@@ -5371,7 +5371,9 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			var side_en: String = "yours" if int(c["p"]) == (owner_p & 1) else "opponent's"
 			var atk_txt := ""
 			if int(c["z"]) < 5:
-				atk_txt = "  ATK %d" % eff_atk(duel, int(c["p"]), int(c["z"]))
+				# The Arabic card texts say هجوم, not ATK: the token inside an otherwise Arabic row was the last
+				# English left in the pick list.
+				atk_txt = lang_text("  هجوم %d", "  ATK %d", "  ATK %d") % eff_atk(duel, int(c["p"]), int(c["z"]))
 			var shown_name: String = display_name(duel, raw_id(duel, int(c["idx"])))
 			if not is_face_up(duel, int(c["p"]), int(c["z"])):
 				# A face-down card never shows its name in the list (monster or Spell/Trap, either side); the zone tells them apart.

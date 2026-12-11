@@ -720,6 +720,81 @@ func _draw_text(font: Font, text: String, at: Vector2, width: float) -> void:
 			from = to
 
 
+
+## The Arabic word for a YES/NO button, on the button's own art with the baked English word removed.
+##
+## The pack has yes_/no_ art in _e_ _f_ _g_ _i_ _s_ and none in Arabic, and _button_tex asks for the _e_
+## image in every language. Rather than replace the ornate cartouches with a flat plate, the oval is
+## cleared out of the image at load and redrawn as a gradient in the same shape, and the Arabic word
+## from Assets.dialog_texts()[2002]/[2003] is drawn on it. The winged ends, the gold rim and the button
+## rect are the original ones.
+static var _ar_button_cache := {}
+
+
+func _arabic_button_tex(base: String, tex: Texture2D) -> Texture2D:
+	var key := "%s_%s" % [base, str(tex.get_instance_id())]
+	if _ar_button_cache.has(key):
+		return _ar_button_cache[key]
+	var img: Image = tex.get_image()
+	if img == null:
+		return tex
+	img = img.duplicate()
+	var w := img.get_width()
+	var h := img.get_height()
+	var cx := w * 0.5
+	var cy := h * 0.485
+	var rx := w * 0.261
+	var ry := h * 0.348
+	var top := Color8(96, 186, 214) if base == "yes" else Color8(214, 120, 150)
+	var bottom := Color8(26, 82, 128) if base == "yes" else Color8(128, 26, 60)
+	# Clear the oval interior, keeping a 1.5px rim so the gold edge stays the art's own.
+	for y in h:
+		for x in w:
+			var dx := (x - cx) / (rx - 1.5)
+			var dy := (y - cy) / (ry - 1.5)
+			if dx * dx + dy * dy <= 1.0:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+	# Paint the plate behind it: a vertical gradient inside the same ellipse.
+	for y in h:
+		var q := 1.0 - pow((y - cy) / ry, 2.0)
+		if q <= 0.0:
+			continue
+		var half := rx * sqrt(q)
+		var t := clampf((y - (cy - ry)) / (2.0 * ry), 0.0, 1.0)
+		var col := top.lerp(bottom, t)
+		var x0 := int(round(cx - half))
+		var x1 := int(round(cx + half))
+		for x in range(maxi(0, x0), mini(w, x1 + 1)):
+			var under := img.get_pixel(x, y)
+			if under.a < 0.5:
+				img.set_pixel(x, y, col)
+	var made := ImageTexture.create_from_image(img)
+	_ar_button_cache[key] = made
+	return made
+
+
+func _draw_arabic_button(it: Dictionary, r: Rect2, state: int, font: Font) -> void:
+	var base := String(it.get("base", "yes"))
+	var art: Texture2D = it["tex"][state]
+	if art != null:
+		var plate := _arabic_button_tex(base, art)
+		draw_texture(plate if plate != null else art, r.position)
+	var texts: Variant = Assets.dialog_texts()
+	var id: int = 2002 if base == "yes" else 2003
+	var word := "نعم" if id == 2002 else "لا"
+	if texts is Array and id < (texts as Array).size():
+		var row := str((texts as Array)[id]).strip_edges()
+		if row != "" and row.to_lower() != "reserved.":
+			word = row
+	var size := 15
+	var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var cx := r.position.x + r.size.x * 0.5
+	var cy := r.position.y + r.size.y * 0.485
+	var base_pos := Vector2(cx - w / 2.0, cy + (font.get_ascent(size) - font.get_descent(size)) / 2.0)
+	draw_string(font, base_pos + Vector2(1, 1), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.03, 0.10, 0.16, 0.55))
+	draw_string(font, base_pos, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.93, 0.98, 1.0))
+
+
 func _draw_item(i: int, font: Font) -> void:
 	var it := _items[i]
 	var r: Rect2 = it["rect"]
@@ -731,9 +806,16 @@ func _draw_item(i: int, font: Font) -> void:
 		"icon":
 			pass # La capa de iconos conserva la ampliacion discreta16->32.
 		"button":
-			var tex: Texture2D = it["tex"][state]
-			if tex != null:
-				draw_texture(tex, r.position)
+			# YES/NO are BAKED PICTURES in the pack, one image per state per language (_e_/_f_/_g_/_i_/_s_),
+			# and the pack carries no Arabic pair at all - _button_tex asks for the _e_ image in every
+			# language. In Arabic the button keeps its art and only the oval is redrawn, with the word
+			# from the same table the question comes from: dialog ids 2002 YES / 2003 NO.
+			if Assets.lang == "a" and String(it.get("base", "")) in ["yes", "no"]:
+				_draw_arabic_button(it, r, state, font)
+			else:
+				var tex: Texture2D = it["tex"][state]
+				if tex != null:
+					draw_texture(tex, r.position)
 			if game == "joey" and _feedback > 0 and _feedback_item == i:
 				var frame := clampi(DuelVisualMath.trunc_div(224 - _feedback, 32), 0, 3) + 1
 				var circle := _tex("y_n_cir%d" % frame)
