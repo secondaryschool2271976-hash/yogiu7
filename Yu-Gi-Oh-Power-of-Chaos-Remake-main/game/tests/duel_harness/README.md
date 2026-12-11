@@ -195,6 +195,37 @@ Each of these was measured on this rig; they are the readings that separate a ve
 - **The one-candidate guard is real and measurable.** On 3181 Ojama Match a three-target pick opened two windows and took the third silently, with the option list shrinking from three to two. That single run proves the pick and the guard.
 - **`prompt_pick` repairs a cell that asserts an EFFECT OUTCOME. It cannot repair a cell that asserts the PROMPT SURFACE**, because the hook answers instead of the surface. Worked case: `prompt_which_twin` asserts `p0.dlgseen`, `dlgtext`, `listcount` and `listloc`, and every one collapses to nothing under the hook. Leave such a cell red and say why; a `prompt_pick` repair there deletes what the cell measures.
 
+## A placement can be pending: the fact exists and is cheap (2026-12-11)
+
+Chasing a "the card is in the graveyard and still on the field" race, the useful fact to know before anything else
+is that `special_summon_from_pile` (`custom_duel_ops.gd:4123`) defers a placement two ways and both are readable
+from a tick for the price of an `is_empty()`:
+
+- Joey: `after_queue(duel, ...)` at `:4132`.
+- Core: a `duel.set_meta("after_queue_core", ...)` list at `:4143-4150`.
+
+Both are drained from `on_phase_tick` once the command queue is empty, so "is a placement pending" is a cheap
+question and does not need a scan of the board. What it does NOT tell you is whether a placement was REFUSED:
+both deferral branches require `free_monster_zone(...) < 0` (a full field), so on a board with a free zone the
+summon runs synchronously inside the trigger and a refusal there leaves no queued trace at all.
+
+## A store declares its writers in the commit that creates it (2026-12-11)
+
+Every custom-layer store in `custom_duel_ops.state()` is written by the custom layer only. Counted 2026-12-11:
+`fused_ids`, `fused_count`, `fused_normal`, `knight_bonus`, `fused_light`, `union_battle_dmg`, `attack_decision`
+and `damage_window` each have exactly ONE writer line, and the four `fused_*` writers are four consecutive
+statements in one function (`custom_effects_monsters_1.gd:1730`, `:1744`, `:1748`, `:1756`).
+
+That makes every one of them a question rather than a fact: a card that depends on the store is correct only when
+the ENGINE happened to reach the custom path that fills it. When the engine takes its own route - native effect,
+engine fusion, engine draw - nothing is written and every reader sees an empty store. 3215 Grandmerge and 3183
+Wake Up read `fused_ids` this way today.
+
+So: a store declares its writers in the commit that creates it, in the same breath as the write. A store whose
+writers are not named is a store somebody reads from the wrong path in six months. The map lives in
+`STORE_BYPASS_TABLE.md` in this directory, one row per store, and the question each row answers is "did the engine
+reach our writer, yes or no, and if no, which route did it take instead".
+
 ## A store declares its writers in the commit that creates it (2026-12-11)
 
 Every custom-layer store in `custom_duel_ops.state()` is written by the custom layer only. Counted 2026-12-11:
