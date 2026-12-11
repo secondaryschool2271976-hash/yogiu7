@@ -94,3 +94,40 @@ Spell. In all three the machine reached the response state (`flags=0x0117` = sta
 active count still 1, so `f552090`/`f551dc0` returned 0 for the responder. Whether that verdict is correct
 for 2944 is unresolved. The next measurement is a per-zone `f551dc0` print inside state 11 with a responder
 that can legally answer, and until it lands, no cell in this harness has measured a real two-link chain.
+
+## The corpus's first real two-link chain, measured (depth 2)
+
+The open question above is answered, and the answer was a board problem in every attempt, never the
+instrument. Cell `cap_depth2.json`, two arms, `st_native` `hand_activate`, DIAGCHAIN prints on
+`f551dc0`'s four returns, on `f551a40`'s returns and on `f53bac0` / `f53baa0` / `f53c2a0`.
+
+Arm 1, 336 Raigeki (a real Normal Spell) from p0's hand against 2944 Anti-Spell set at p1 z5 with two Spell
+Counters seeded on p1 z0:
+
+    f551dc0 p=1 z=5 -> f551a40=1 (the response gate reached the card)
+    f53bac0 APPEND-to-active-list code=0x80250617 count_before=1
+
+`count_before=1` is the point: the engine's own writer appended **link 2** from a real activation. Board
+after: Raigeki in p0's GY, 2944 in p1's GY (the Counter Trap resolved), p1's monster alive because the Spell
+was negated.
+
+Arm 2, the same board with no counters: `f551dc0 p=1 z=5 -> f551a40=0`, no `f53bac0` line, 2944 still on the
+field, and the monster destroyed by Raigeki. The only difference between the arms is whether the responder
+could pay, so a link 2 in arm 1 is attributable to that and not to the board.
+
+## The lesson: three failures, three reasons, and only the third was informative
+
+The first three attempts at a second link all ended in the same `chain_list=1`, and each failed for a
+different reason:
+
+1. 3102 face-up: Trap Jammer negates **Traps**, so it is right not to answer a Spell.
+2. 3102 set: still a Trap, same refusal.
+3. 2944 Anti-Spell against 2521: the responder could pay nothing because **2521 is a Trap**, not the Spell
+   the cell believed it activated. `build_core_ctx` said so (`is_spell: false, is_trap: true`) and the harness
+   had reported `mask=0x10 set=true` on the activation. Anti-Spell declining a Trap is correct.
+4. 2944 against 336 Raigeki with counters: offered, accepted, link 2 written.
+
+A responder that is offered and declines is a different observation from a responder that is never offered,
+and from one that cannot pay. The only way to tell them apart was printing the return per zone inside the
+gate rather than the verdict once per run. Carry that: a 0 from a chain gate is not a finding until the
+line that returned it is named.
