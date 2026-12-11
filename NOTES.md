@@ -2868,3 +2868,47 @@ holding for the session (his words: ask every time he opens the game). It needs 
 Android launcher showing the question before it ships, because it is the first screen every player meets.
 The reset alone is NOT to be shipped: online_service.gd:124 is the right place for it (it runs after
 LauncherSettings has loaded), and it is one line, but alone it opens the login panel every launch.
+
+## 11.125 Hourly log pass, 23:15. Four things tonight, three of them NOT shipped
+
+None of the three unshipped items below is in any build. They are recorded as measurements and held.
+
+### 1. A player activating a SECOND Field Spell loses the card and the effect never applies (MEASURED, NOT SHIPPED)
+Measured on 2809c38b with the player seat: Hamon 2589 and Necrovalley 2846 in the Field Zone, Mound
+2619 in hand, activate 2619 in phase 2. After: Field Zone empty, 2619 in the GY, no effect landed. The
+control is green in the same file - same board with an empty Field Zone, 2619 stays and applies. The old
+card's disappearance is the harness doing the placement and the lane says so; the DESTROY that follows is
+the engine's, and that is the defect. Chain link count not yet printed.
+This is the player's third "a card is consumed and nothing happens" claim, on the player seat, reachable in
+a real duel. It is the highest-value open item in this file.
+
+### 2. The CPU never plays most of its own Spells, and that is a policy (MEASURED, NOT SHIPPED)
+On 2809c38b the CPU sets every Trap in its hand on its first main phase and keeps every Normal, Equip,
+Continuous and Field Spell. A Field Spell is csub 2; the allowlist takes Traps plus csub 5, which is
+Quick-Play. So this is not a card problem. It is the baseline the whole CPU job rests on and it was never
+written down as one.
+
+### 3. The hand-spells job is at r5 and r5 MUST NOT BE BUILT (IN FLIGHT)
+It fixes the Trap regression and it activates a custom Normal Spell face-up where it then never resolves -
+3615 sits face-up in the Spell/Trap zone, the GY is empty, the monster's ATK is 2400 on every build.
+Against 2809c38b that is strictly worse: the CPU sets its four cards AND puts two Spells face-up that do
+nothing. Rejected by the rig. Do not build r5 into anything.
+
+### 4. The Android online question: written, proven, and ON ITS OWN BRANCH (NOT IN A BUILD)
+Branch `lane/android-online-question`, commit 60f74edb. The question was never drawn on Android at all -
+`_show_online_launch_prompt` lives only in launcher.gd and launcher_android.gd extends Node2D and inherits
+nothing - so the dialog is a deliberate duplicate there, and `online_service.gd` no longer adopts the
+persisted latch at boot, which is what makes it ask on every launch while a No holds for the session.
+Proven headless (the scene builds a layer-110 prompt carrying the question and both buttons; No sets the
+latch, clears play_online_this_session and frees the prompt) and rendered at phone shape in Arabic and
+English, reading correctly in both. It is NOT on tmp-1.4.9-test and NOT in any build.
+
+### The version string is deliberate, and its bytes say so
+The launcher footer reads `v1.4.9-ʂĦαdow-android`. That is not a font fallback and not corruption: the
+bytes in the shipped `assets/build_version.txt` are `31 2e 34 2e 39 2d CA82 C4A6 CEB1 64 6f 77`, i.e.
+U+0282, U+0126, U+03B1 - and `game/tools/version_scheme.py:53` writes them as explicit escapes,
+`SUFFIX = "\u0282\u0126\u03b1dow-android"`. Nobody types an escape by accident, so the string is authored.
+The consequence to know rather than fix: those three glyphs are missing from many UI fonts, so a device
+whose font lacks them shows boxes or a section sign where the rig showed the letters. Changing it means
+changing SUFFIX, which is a standing instruction not to touch - so it is the user's decision, not a bug
+report, and it is recorded here instead of being quietly "fixed".
