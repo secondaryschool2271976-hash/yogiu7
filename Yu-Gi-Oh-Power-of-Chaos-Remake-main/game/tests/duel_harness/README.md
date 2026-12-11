@@ -3348,6 +3348,12 @@ Two traps, both hit on 2026-12-11, both producing a confident "it is not there" 
   `tmp-1.4.8-test` at `596a7511`, the previous line, not the one that ships. A patch that "does not apply" on the wrong
   branch says nothing about the right one.
 
+- **Grep for a phrase from the FILE, not from your summary of it.** "Grep the new text back out" is not enough on its
+  own: a patch described as adding "BATTLE DESTROY HANDLER RUNS BEFORE THE STATE==1 QUEUE STEP" landed as
+  "3. **The battle destroy handler runs BEFORE the state==1 queue step, not after.**", and the all-caps summary form
+  grepped zero on a file that had it. Prefer a short distinctive substring over a whole sentence, and no punctuation
+  or capitalisation from the summary - the summary is your paraphrase, the file is the evidence.
+
 A confident negative is what gets a landed change re-landed. Say which tree you checked, at which sha, before you say
 something is absent.
 
