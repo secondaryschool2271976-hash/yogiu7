@@ -404,7 +404,10 @@ func _layout() -> void:
 	# El arte se dibuja unos 6 unidades fuera de su caja SLOT por el halo, asi que el aviso
 	# empieza 10 debajo del borde de la caja y el alto baja a 32: con 44 el texto asomaba por
 	# debajo de la tarjeta y el bloque acababa dentro del dock, que empieza en 749.
-	_status.position = Vector2(20.0, slot_bottom + 10.0)
+	# La linea de estado compartia banda con la etiqueta de origen de la primera tarjeta
+	# (slot_bottom + 12, 20 px de alto) y las dos se dibujaban una encima de otra: dos textos
+	# superpuestos bajo la tarjeta YUGI. Baja a su propia linea.
+	_status.position = Vector2(20.0, slot_bottom + 34.0)
 	_status.size = Vector2(260.0, 32.0)
 	_controls.dock_reserve_top = minf(dock_top, dock_top - 53.0)
 	if _controls.has_method("_check_rect"):
