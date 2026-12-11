@@ -625,7 +625,7 @@ func _set_preview(id: int, from_rival_hand := false) -> void:
 		scroll.scroll_vertical = 0
 	_detail_stats.text = ""
 	if has_stats:
-		_detail_stats.text = "ATK/%4d DEF/%4d" % [int(card.get("atk", 0)), int(card.get("defense", 0))]
+		_detail_stats.text = "ATK/%4s DEF/%4s" % [CardDB.printed_stat(card, false), CardDB.printed_stat(card, true)]
 	_fit_description()
 
 

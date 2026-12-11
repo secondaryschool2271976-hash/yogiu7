@@ -1139,6 +1139,10 @@ func f569c30() -> int:
 		for z in range(5, 10):
 			var index := m.u16(DuelMem.zone(p, z)) & 0xfff
 			if index != 0:
+				# Already a link of this chain: f53b960 refuses the append (duel_port_b.gd:196) and the refusal
+				# changes nothing, so choosing it only re-opens this window with the same card forever.
+				if f551d40(p, z):
+					continue
 				var speed := f551990(index)
 				var valid := f5691b0(0xa160aa, p, z)
 				var _ai := 0

@@ -2628,3 +2628,243 @@ some point tonight.
 
 This is the third false fingerprint of the night and they share a shape: a patch NAME with no file, a
 green with no mutant that can go red, and a size with no hash. Each looks like evidence and is not.
+
+A CONTAINER HASH IS NOT A MEMBER HASH, one level up from the same mistake. `arabic_cards.zip` was rebuilt
+twice from the same 1,974 entries and the two files came out 24,732,418 bytes both times with different
+md5s - same entries, different zip metadata. So a whole-zip hash identifies ONE BUILD of the pack and
+nothing about its contents, and it goes stale the moment anyone re-zips. What identifies a pack change is
+the member: one entry replaced, that entry's own md5, the other entries byte-identical, the entry count
+unchanged, the integrity test, and the entry extracted back out of the built artifact. Chasing a
+container hash across rebuilds is the same error as comparing two builds by their byte size.
+
+## 11.123 Hourly log pass, 21:05, against build 97015505
+
+STRUCK AS SHIPPED, one line each, detail dropped. البيلد: 97015505.
+- The twelve Arabic faces - 3913 Nibelung's Ring, 3912 Nibelung's Treasure, 3902 Rainbow Bridge
+  Bifrost, 3914 Wotan's Judgment, 3900 Monster Reincarnation, 3924-3930 the Crystal Beasts - proven
+  by extracting arabic_cards.zip back OUT of the APK: 1,974 entries, md5
+  f1a34b878414ff18a515bfec58d82e32. البيلد: 97015505.
+- 52 online state dot and profile toggle. البيلد: 97015505.
+- 0009 harness dead-script refusal. البيلد: 97015505.
+- the zz_pd plain-destruction cell. البيلد: 97015505.
+
+APPENDED, all measured tonight. Nothing here went into a build tonight; F is tomorrow's first item.
+
+### 1. The destruction patch is now F (HELD for tomorrow)
+dd-F-after-destroy-asks-tip, md5 6d038a5269c17854a8557dbca845db48, cut against 9cc2cce8, 174 lines.
+It fixes the two things that made E wrong: the queue append moved inside `cb_run`, so a DECLINED
+placement is never queued and nothing carries it out later, and the drain calls `mark_continuous_spell`
+after `set_st_from_pile`, with the source zone carried in the entry, so `set_st_from_pile` stays generic
+and `mark_continuous_spell` stays the only writer. Files out at custom_duel_ops.gd
+63135ac22844811dc2d4ca7238f0a1ff and duel_port_e.gd 0284e7d657caa2cc85492e81dbe2fb87.
+Measured on the COMMITTED cell first: zz_crystal_destroy.json (xvfb; it refuses headless as a declared
+prompt cell) 3/3 GREEN on pristine 9cc2cce8 and 3/3 GREEN on F - YES green with cspell_mask 1 and not in
+the GY, NO green with the card staying in the GY and no bit set, CONTROL green. 3137 on the same tree:
+zz_sub8 3/3 (POS, CONTROL, CONDITION NEG), zz_pd green, zz_bt 4/4 on the battle arm. Red-before on
+pristine in the same session: 3137 POS RED, Crystal Beast YES and NO RED, the three controls green.
+D, D2 and E are all dead. zz_sub3 (nine-cell union battle substitution) came back 9/9 GREEN on
+9cc2cce8+F, so the union chain is intact and F is fully cleared: zz_crystal_destroy 3/3, 3137 POS /
+CONTROL / CONDITION NEG 3/3, plain destruction green, zz_bt 4/4, zz_sub3 9/9, controls unmoved from
+pristine. F is the first item of tomorrow's build.
+WHY E WAS REJECTED, kept because the shape will recur: E turned zz_crystal_destroy.json from 3/3 GREEN
+to 2 FAILED on the committed fixture - reproduced twice, one variable (only the two duel files changed),
+back to GREEN when reverted. The lane's green was on its own untracked zz_cb.json; same card, different
+file. Two lanes can measure the same card in different files and disagree, so the file that decides is
+the COMMITTED one, because that is the one the next reader will run.
+
+### 2. The end-of-cell pump eats the last declared answer, and frames are not the lever
+Six budgets from 120 to 3200 frames all flag identically, and the control - one answer, one window -
+flags too. The cause is a SECOND budget: `answer_tail_frames`, default 120, at duel_harness.gd:11451,
+which caps the step's own extension before it hands the cell to the pump. One test settles it tomorrow:
+frames held at 240, `answer_tail_frames` at 600.
+
+### 3. Three run-configuration traps, all the same shape: a working thing looks broken
+(a) A fresh worktree with no import cache spends every run building the class cache, and the log carries
+a repeating SCRIPT ERROR from autoload/platform_input.gd:155 - not just the banner - so "no SCRIPT ERROR"
+is the wrong distinguishing line for that case. (b) `frames` and `answer_tail_frames` are two different
+budgets. (c) A fixture whose cell names say joey must run with `--game=joey`: wedju_2680_millennium.json
+returns REFUSED R-GA on all three cells INCLUDING the control on the default engine, and green on joey.
+Measured twice, by two lanes.
+
+### 4. Five gap entries queued for the instrument lane
+Applying in order on top of 7673eb1d: harness-witness-resolved, witness, check-only,
+setup-placement-and-dead-script (5a272ae6b45a141351bae8087213b6fd), record-cell-is-not-a-claim
+(f080683c62788e953d0806e2190b8fd8). The setup rule has its worked example inside one file:
+group_a_2697_stats.json activates 2697 from the hand and measures a delta, then places it in zone 10 in
+its third cell where it cannot measure at all.
+
+### 5. A third dead-op class
+`banish` (2 steps in field_2577_prot), `setlang` and `cname` (2 each in nm_limiter) appear in no
+dispatcher. 56 ops in use, 56 handled, three not. The harness printed `UNKNOWN STEP OP 'banish'` itself.
+
+### 6. The opponent now plays on the real client
+p1's seat accepts real pointer input and the engine resolves both a set and a summon - P1 field {5: 1043}
+in one run, {0: 1110} in another, engine waiting again straight after. Two probe faults fixed: a missing
+Input.warp_mouse on the park frames, and pressing at a fixed frame instead of holding until
+_waiting_for_player().
+
+### 7. core_regression: 0 RED of 33
+After four fixture repairs, all four REDs having been cells that never answered the card's own prompt.
+And a harness rule that now governs static expects: a static expect is refused unless a mutation twin on
+the same board went RED earlier in the same file - "no mutant, no green" at duel_harness.gd:3168.
+
+### 8. Field spells: the corpus finding, not a card finding
+33 files, ~102 cells, and ZERO OF SIXTEEN CARDS MEASURED WORKING END TO END. Every red so far resolved
+to a stale cell, a dead op or an engine-answered window; no red has found a card defect. That is the
+sentence this census earns.
+
+### 9. His correction on the God display, 21:02 on voice
+Slifer shows X000/X000 (hand cards x 1000), Ra shows a question mark (depends on LP paid), Obelisk shows
+4000/4000 and is the only one of the three that does. Turning 0/0 into 4000/4000 for all three was wrong,
+and this supersedes the 0/0 work: the three Gods do NOT share one display rule.
+
+### Fixture run modes, the trap that cost lanes all night (belongs next to F)
+
+zz_crystal_destroy.json is COMMITTED and XVFB ONLY: it declares answers, so headless refuses it R-AA and
+nothing runs. zz_sub8.json (760a3580a675561a747f0547ba9066ba), zz_pd.json
+(a08525b09cc84c5c1816600133fad9fc), zz_bt.json (bc36d30cba520d6d8d368895caf35b01) and zz_sub3.json all
+run HEADLESS. Someone who runs zz_crystal_destroy headless tomorrow will see a refusal and conclude F is
+broken - that is a run-mode trap, not a card finding, and it is the same shape as a lane's green on an
+untracked fixture: the run configuration is part of the claim.
+
+AND THE LOCATION TRAP THAT COSTS A CELL ITS MEANING: `loc: "field"` maps to the MONSTER field, so a cell
+for a card whose dispatcher guards `loc == LOC_FIELD_ST` (custom_effects_spells.gd:1068) skips the gate
+entirely and measures nothing while looking like it ran. The 3254 cells declare `loc: "st"`. Any Spell or
+Trap card gated on LOC_FIELD_ST needs the same, and a green from one that declares "field" is not a green.
+
+### Two second homes in one night, which makes it a pattern
+
+Both arrived as patches that would have ADDED a mechanism beside one that already existed, and both
+looked correct in isolation:
+
+1. The online startup prompt - the decision had two homes and the save path copied from the wrong one
+   (11.122 #4). Fixed by making one home the writer.
+2. The printed ATK/DEF form - a new `CardStatText` module carrying 2502 X000 / 2501 ? / 2503 4000,
+   arriving when `CardDB.printed_stat` with `PRINTED_STATS` at card_db.gd:404 already said the same
+   thing and two of its four callers already used it. Landing it would have left two implementations
+   describing the same two cards. What was actually missing was the other two callers:
+   replay_viewer.gd:628 and reward_modals.gd:712 still printed the row's numbers, so Ra and Slifer
+   showed their 0 on half the panels. Fixed in 5b2667e9 by routing those two to printed_stat and
+   moving the module's two warnings onto printed_stat itself, where the next reader will be.
+
+AND ONE DO-NOT THAT CAME OUT OF CHECKING IT: internal id 2503 prints 0/0 and that is CORRECT - it is The
+Winged Dragon of Ra - Sphere Mode and 0/0 is its real printed value. It is not a fourth God case and it
+must not be added to PRINTED_STATS.
+
+THE RULE THIS EARNS: before landing a patch that introduces a mechanism, search the tree for the rule it
+implements. A patch is a diff against a tree the sender had, and that tree is not always this one - the
+same reason the union chain, dd-A/B/C and the god-stats patch all arrived describing work already done
+or half done here. The question is not "does this apply" but "does this rule already have a home".
+
+### Open question: does main stay dispatch-only once main can build a correct artifact
+
+main's `.github/workflows/build-android.yml` at db800ef5 is `on: workflow_dispatch:` and nothing else, and
+that was set DELIBERATELY on 2026-12-11: main holds no client history, no version_scheme.py, no
+build_counter.txt and an ancient client, so a push-triggered build there republishes an old APK under a
+higher version_code. Both main build workflows were made dispatch-only for that reason.
+
+The build branch's copy of the same workflow still says `branches: [main, master, tmp-1.4.9-test]`, which
+is why the two branches behave differently on a push: a push runs the workflow file from the branch that
+was pushed, so a push to main starts nothing while a push to the build branch builds.
+
+THIS IS AN OPEN QUESTION AND NOT A FACT: when main becomes the trunk, and once main can produce a correct
+artifact, does the push trigger come back? Nobody has decided that. It must not be inherited by accident
+in either direction - neither "main never builds" nor "main always builds" - and the person who makes main
+the trunk is the one who decides it.
+
+## 11.124 Hourly log pass, 22:12, struck against 2809c38b (build 97015505)
+
+The walk is against `2809c38b`, because that is the commit 97015505 was cut at - not against main, and not
+against the working tip. Everything reachable from it is struck with its build id; everything after it is
+named and is NOT shipped.
+
+STRUCK, البيلد: 97015505:
+- **the twelve blank cards.** 3913, 3912, 3902, 3914, 3900 and 3924-3930 now resolve a face, proved by
+  extracting `arabic_cards.zip` back out of the APK: 1,974 entries, md5
+  f1a34b878414ff18a515bfec58d82e32, and `Assets.exists("common/card/<file>")` true for all twelve against a
+  data dir where it had been false for eleven. البيلد: 97015505.
+- **the dangling product-code pointer.** `extra_card_effects.gd:196` pointed at
+  `game/tests/duel_harness/GOD_RACE_STANDINS.md` and the file did not exist in the tree or any ref. It is in
+  the tree at 2809c38b, so the pointer resolves. البيلد: 97015505.
+
+STILL OPEN, named rather than summarised, all verified against 2809c38b:
+- **the phase-plate click routing (`545fc139`) is NOT in the build** - `git merge-base --is-ancestor` says no.
+  Unverified anyway, four arms owed. The dead-strip half shipped earlier as ef20fabc; this is the other half.
+- 25 `end_phase_tick` cells across 11 files, unverified.
+- the 2523/2578/2601 material gap, with no decision on it since the guard was withdrawn at 18:00.
+- 2746 placement: the fix site is `custom_effects_monsters_1.gd:2744`.
+- the union host's third removal path is the engine itself rewriting the zone entry, so the pending mark has
+  nowhere in our code to be written.
+- the card-activation cell still cannot confirm a phase after resolution, and 3914 clause 2 has no cell at
+  all - that one is NOT WRITTEN, not "not verified".
+- presence bucket + presence revert (need a re-cut), step-0 click routing, 50a relay half, patch 16, patch
+  34, `_cpu_da`.
+- 3137 and the Crystal Beast placement: F is measured and green but NOT shipped; it is the first item of the
+  next build.
+
+NOT "unshipped fixes", and they must not sit under «لسه»: the docs and harness commits after 2809c38b - the
+hourly passes, the container-hash note, the second-homes note, the loc/st note, entry 25 v6, the flip cells.
+They never enter a build by design. The two product changes after 2809c38b that ARE waiting are 5b2667e9 (the
+two panels join the printed stat form) and 38a3b93f (3254 Ojama Country's Graveyard half), plus F and the
+Slifer face.
+
+### main is the trunk now, and that is one line because the next reader will assume otherwise
+
+Before tonight main was a FORK: db800ef5 held relay and CI work only and had stopped taking client commits,
+while the client ran 3,452 commits ahead on tmp-1.4.9-test. Origin main is `eca6af89` now and holds both
+lineages - the client trunk (merged at 10879142), audit-tip's two measurement commits, the server half of the
+unlock revert marker, and the Burst Breath / Stern Mystic / Princess of Tsurugi fixes. No branch was deleted.
+
+### The honest half of the same line: the unlock revert marker is half a pair
+
+`d9338677` is the server half and only the server half. The server reads `unlockRevertedAt` and
+`allCardsUnlocked`; NO client anywhere sends either, and the client half was never written. So it is inert:
+it changes nothing a player can observe, and a branch list would never show it, because a missing client half
+is not a missing commit. It is on origin as `relay/unlock-revert-marker` so it exists, and it stays inert
+until somebody writes the other half.
+
+### The CPU chain loop fix is applied on a SOURCE READ, not measured
+
+`f467689c`: in `f569c30`'s state-200 scan, a CPU spell/trap already a link of the current chain is
+skipped. The append refuses it anyway - `f53b960` guards `sc_z <= 10 and f551d40(sc_pl, sc_z)` at
+duel_port_b.gd:196 - so the choice changed nothing and the window re-opened with the same card forever:
+activation visual, refusal, same window.
+
+Why it is safe by construction rather than by argument: the guard is the append's OWN predicate on the
+same values (`f551d40`, duel_port_h.gd:137-143, answers "already in the pending or the active list" for
+this player and zone), and the scan walks `range(5, 10)`, so every zone it can skip is one the append's
+`sc_z <= 10` guard would have refused.
+
+THE STATUS, which must travel with the commit and not be tidied away later: the mechanism is read from
+source and is complete, and the patch has NOT been reproduced on the rig, because the rig never got a card
+that could re-enter the scan. A fix applied on a source read is not a measured fix, and this line is what
+says so.
+
+And the tool lesson, earned again tonight: `git apply -p1` from inside the project directory returned 0 and
+changed NOTHING, because git resolves patch paths from the repository root, so `game/duel/...` did not
+exist there. The proof that it did not land was `git diff --stat` printing nothing - the same trap as
+11.118, hit again four hours later by the same lane. `-p1 --directory=Yu-Gi-Oh-Power-of-Chaos-Remake-main`
+from the repo root is the correct invocation, and `git diff --stat` after every apply is the only check
+that matters.
+
+### The online question was never drawn on Android, and the duplication is the reason
+
+He reported that the launch question ("do you want to play online, yes or no") never appears. It is not a
+latch and not a regression: `_show_online_launch_prompt()` exists ONLY in `scenes/launcher/launcher.gd`
+(called at :193 when the desktop launcher builds), and on Android `Game.open_launcher()` picks
+`scenes/launcher/launcher_android.gd` when a pack is installed. That file contains no reference to
+`launch_prompt` at all, and `android_content_setup.gd` neither. What the Android launcher does instead at
+startup is open the LOGIN panel (launcher_android.gd:186-187), gated on the same
+`startup_prompt_dismissed` latch. So the question has never existed on his platform.
+
+THE REASON IT WAS MISSED, which is the line worth keeping: `launcher_android.gd` `extends Node2D`, not
+`launcher.gd`, so it inherits nothing. The ~90 lines of dialog cannot be shared by inheritance and must be
+written for that scene. When the two launchers are compared, the question is deliberately duplicated rather
+than accidentally absent - and until it is written there, any "reset the latch" change makes the LOGIN panel
+appear every launch instead, which is a different feature wearing the same words.
+
+DECIDED, not done: add the question to the Android launcher AND reset the latch per launch, with a No
+holding for the session (his words: ask every time he opens the game). It needs a screenshot of the real
+Android launcher showing the question before it ships, because it is the first screen every player meets.
+The reset alone is NOT to be shipped: online_service.gd:124 is the right place for it (it runs after
+LauncherSettings has loaded), and it is one line, but alone it opens the login panel every launch.

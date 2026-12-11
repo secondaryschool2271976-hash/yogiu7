@@ -371,38 +371,53 @@ resolution is partly a claim about the harness's end-of-cell pump. A lane quotin
 more than it measured. Measured by the card lane, 2026-12-11; this lane verified the two field names exist and where the
 counter is printed.
 
-## 25. "The cell is flaky" was an unrecorded code change - bisect your own edits first
+## 25. A card file that fails to compile runs as a file whose every effect silently does nothing
 
-READS: the `== CELL` verdict, run to run, on what looks like one unchanged file.
-CLAIMED: "this cell varies between runs, so a single run is not a verdict."
-GAP: THE VARIANCE WAS REAL AND THE CELL WAS NOT THE CAUSE. Measured 2026-12-11 on 3618 C2b: 14 consecutive runs
-printed `expected p0.field.any:3618 == true, got false` and `2 of 2 declared answers were never used`, while an
-earlier run of the same scenario printed the summon assertion PASSING. It read as flakiness across two versions of
-this entry, and both versions were wrong.
-WHAT IT ACTUALLY WAS: an edit to the card-side file that had not been recorded as part of the experiment. With that
-edit in place - one extra term in the target predicate, `_idx != 0` - 14 runs out of 14 failed to summon. With the
-file as the tip has it, 4 runs out of 4 summoned and only the target assertion failed. Same scenario, same harness,
-same board. The only variable was the code under test.
-THREE VERSIONS OF THIS ENTRY, all written in one evening, and the history is the point: version one claimed a
-print placed before the window stopped the window from opening (withdrawn - three later runs with no print behaved
-the same). Version two claimed the outcome varies between runs of an unchanged file (withdrawn - the file was not
-unchanged). Version three is this one: there was no variance at all, there was an unrecorded change, and the change
-was the author's own fix. A reader who sees only version three learns the rule; a reader who sees all three learns
-why the rule exists.
+READS: the `== CELL` verdict, the `!! UNUSED DECLARATION` line, and - the one that mattered - the size of the log.
+CLAIMED: five different things in one evening, listed at the bottom. All five were about the wrong object.
+MEASURED: a three-argument `raw_id(duel, p, 0)` inside a clause is a PARSE ERROR, not a read. The engine says so
+once, at the top of a 242,316-line log:
 
-AND THE SHARPER LINE, kept as its own paragraph because it is the one worth remembering: a fix with no red behind
-it did not merely stay unproven - it silently disabled the feature it was written to protect. Fourteen runs of a
-clause that had stopped firing, and the only reason anyone knows is that a lane went looking for a coin toss and
-found its own hand.
+    SCRIPT ERROR: Parse Error: Too many arguments for "raw_id()" call. Expected at most 2 but received 3.
+    SCRIPT ERROR: Compile Error: Failed to compile depended scripts.        (31 times)
+    SCRIPT ERROR: Invalid call. Nonexistent function 'on_continuous_enforce' in base 'GDScript'.   (22,006 times)
 
-THE RULE THIS MAKES, and it is the reason the entry survives in this form: an unexplained variance between runs is
-almost always an unrecorded change. Bisect your own edits before you call a cell flaky, and before you write the
-word "nondeterministic" in a note. A lane that had bisected its own file would have found this in one run instead
-of fourteen.
-KEPT FROM THE EARLIER VERSIONS, because it stands on its own reasoning and not on the measurement that was wrong:
-an instrument that reads a live window should write to state and be printed AFTER the act rather than printed
-inside the resolution it is watching. That is good practice regardless of whether a print is what loses a window.
-STILL UNEXPLAINED, AND A DIFFERENT VARIABLE: this residual is not the variance this entry withdraws and is not explained by it - it survives the bisect, it is a separate variable on the same board, and it neither revives the withdrawn claim nor is undone by the finding. It is left open on purpose. On the same board and step shape, changing only the second pump answer from `[1,0]` to `[1,1]`
+With that line in the file, every effect in custom_effects_monsters_2.gd does nothing for the whole run, and the
+harness reports it as a card that does not work: `2 of 2 declared answers were never used`, no window, no verdict.
+Log sizes, which is how this should have been caught hours earlier: a clean run is 99 lines with 0 parse errors; the
+broken run is 242,316 lines with 1 parse error and 22,017 nonexistent-function errors.
+WHAT THE MATRIX BELOW ACTUALLY MEASURED: every variant that summoned was a file that COMPILED, and every variant that
+did not was a file that did not. The accessor was never the variable.
+
+| Variant inside the branch | Compiled | Clause summons |
+|---------------------------|----------|----------------|
+| nothing (control) | yes | 2 of 2 |
+| grave count, grave single entry, grave walk, hand read, deck read | yes | 2 of 2 each |
+| `zone_idx(duel, p, 0)` (2 args) | yes | 2 of 2 |
+| `raw_id(duel, p, 0)` (3 args - a parse error) | NO | 0 of 2 |
+| `raw_id` over five zones (3 args each) | NO | 0 of 2 |
+
+THE DEFECT IS NOT THAT ERRORS ARE INVISIBLE. The engine printed the parse error 22,006 times and the harness read
+240 KB of its own log and reported `declared answers never used`. A tool designed to report what happened ignored the
+loudest thing in its own output. That is the same shape as a false green, pointed the other way.
+FIXED, both measured 2026-12-11: the harness now enumerates res://duel/core at startup, checks each script with
+`(sc as GDScript).can_instantiate()` - a null check does NOT catch a script with a parse error, it still loads as an
+object - and refuses the whole run with exit 3 and zero cells, naming the file once. Clean tree: no refusal, cells
+unchanged. Broken tree: `!! DEAD SCRIPT(S) - 1 file(s) in res://duel/core do not load: res://duel/core/
+custom_effects_monsters_2.gd`, zero cells. The scan is deliberately not recursive: loading every script under
+res://duel hung the harness past its 100s timeout.
+WHAT IT COSTS A LANE: every lane that ever inserted an instrument with the wrong arity has been reading a dead file,
+and it is not hypothetical - it happened five times in one evening here and produced four wrong versions of this
+entry. Before trusting a "the card does nothing" observation, check the log SIZE and grep for Parse Error.
+FIVE VERSIONS, kept because the history is why the sixth can be trusted: (1) "a print before the window stops the
+window" - wrong, a bare print is harmless. (2) "the outcome varies between runs of an unchanged file" - wrong, the
+file was not unchanged. (3) "the author's predicate fix broke the clause" - wrong, the fix alone summons in 2 of 2.
+(4) "reading the grave pile stops the clause" - wrong, every pile read is harmless. (5) "one `raw_id` call stops the
+clause" - wrong, `raw_id` with three arguments does not compile, and the call never happened at all. Versions one to
+four came from bisecting the feature and the instrument together; the fifth and sixth from bisecting the instrument
+itself. The rule: when a cell changes behaviour under instrumentation, bisect the instrument before the feature, and
+read the log's size before its verdict.
+STILL UNEXPLAINED: on the same board and step shape, changing only the second pump answer from `[1,0]` to `[1,1]`
 produced the summon in three runs and no dialog in three others. No mechanism is known.
 
 ## 26. The harness knows "nobody declared an answer" from "the wrong window was answered", and the report a lane reads does not
