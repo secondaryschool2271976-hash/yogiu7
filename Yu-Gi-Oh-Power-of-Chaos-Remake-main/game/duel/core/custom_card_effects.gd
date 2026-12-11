@@ -1105,8 +1105,12 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 	# The Secret of the Bandit (2789): el monstruo elegido hace descartar al rival cada vez que le
 	# hace dano de batalla ese turno.
 	# dmg_p/dmg_z is the monster that INFLICTS the damage and opp_p the player who takes it (Core and Joey call it that way).
+	# The printed clause is damage to YOUR OPPONENT, and the target may be either player's monster: bandit_owner carries
+	# the activator, so a designated monster that damages the activator itself does not trigger it (and the activator
+	# does not discard for it). A flag with no owner never fires, which is the safe reading for an old flag.
 	if amount > 0 and dmg_z >= 0 and dmg_z < 5 and (dmg_p & 1) != (opp_p & 1) \
-			and int(CustomDuelOps.zflags(duel, dmg_p & 1, dmg_z).get("bandit_discard_turn", -1)) == CustomDuelOps.turn_number(duel):
+			and int(CustomDuelOps.zflags(duel, dmg_p & 1, dmg_z).get("bandit_discard_turn", -1)) == CustomDuelOps.turn_number(duel) \
+			and int(CustomDuelOps.zflags(duel, dmg_p & 1, dmg_z).get("bandit_owner", -1)) == (1 - (opp_p & 1)):
 		CustomDuelOps.discard_random(duel, opp_p & 1, 1)
 	# Begone, Knave! (3103): el monstruo que hace dano de batalla vuelve a la mano al terminar la batalla.
 	if amount > 0 and (CustomDuelOps.has_faceup_id(duel, 0, 3103) or CustomDuelOps.has_faceup_id(duel, 1, 3103)):

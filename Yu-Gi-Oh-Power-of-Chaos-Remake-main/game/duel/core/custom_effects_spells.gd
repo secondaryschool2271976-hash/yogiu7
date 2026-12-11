@@ -906,7 +906,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2786: # The Warrior Returning Alive
 			return not CustomDuelOps.is_necrovalley_active(duel) and _find_race_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, 15) >= 0
 		2789: # The Secret of the Bandit
-			return CustomDuelOps.turn_player(duel) == p and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_M1 and CustomDuelOps.count_monsters(duel, p, true) > 0
+			# Printed text: "Select 1 face-up monster on the field." Either player's monster is a legal target, so the
+			# gate asks for a face-up monster on the field, not one of your own. A board where only the opponent has a
+			# monster is a legal activation and used to be refused here.
+			return CustomDuelOps.turn_player(duel) == p and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_M1 and _has_faceup_monster_any(duel)
 		2793: # Book of Life
 			return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_race_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, 2) >= 0 and CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) >= 0
 		2806: # Reversal Quiz
@@ -2198,8 +2201,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2788: # Spiritual Energy Settle Machine
 			return true
 		2789: # The Secret of the Bandit
-			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(tgt: Dictionary) -> void:
-				CustomDuelOps.set_zflag_net(duel, p, int(tgt["z"]), "bandit_discard_turn", t))
+			# Either side's face-up monster is a legal target, and the designation lives on the SELECTED monster's own
+			# zone: the write used to go to the activator's side, so a target on the opponent's field put the flag on a
+			# zone its monster is not in and the clause could never fire. bandit_owner carries the activator, because the
+			# clause triggers on damage to the activator's opponent, not on damage to whoever was hit.
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(tgt: Dictionary) -> void:
+				CustomDuelOps.set_zflag_net(duel, int(tgt["p"]), int(tgt["z"]), "bandit_discard_turn", t)
+				CustomDuelOps.set_zflag_net(duel, int(tgt["p"]), int(tgt["z"]), "bandit_owner", p))
 			return true
 		2793: # Book of Life
 			var zi = _find_race_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, 2)
