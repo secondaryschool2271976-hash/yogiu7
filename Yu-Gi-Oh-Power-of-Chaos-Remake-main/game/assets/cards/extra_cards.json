@@ -37370,8 +37370,7 @@
     "ara": "الطحلب المضيء الفضائي المستحدث"
    },
    "descriptions": {
-    "eng": "If this card attacks or is attacked: Your opponent draws 1 card and shows it, then, based on its type apply this effect. ● Monster: End the Battle Phase of this turn. ● Spell: If this card is attacking, you can change it to a direct attack instead. ● Trap: Change this card to Defense Position.",
-    "ara": ""
+    "eng": "If this card attacks or is attacked: Your opponent draws 1 card and shows it, then, based on its type apply this effect. ● Monster: End the Battle Phase of this turn. ● Spell: If this card is attacking, you can change it to a direct attack instead. ● Trap: Change this card to Defense Position."
    },
    "atk": 300,
    "defense": 900,
@@ -37411,8 +37410,7 @@
     "ara": "الدلفين المائي الفضائي المستحدث"
    },
    "descriptions": {
-    "eng": "Once per turn: You can discard 1 card; look at your opponent's hand and choose 1 monster. If you control a monster with ATK greater than or equal to the ATK of the chosen card, destroy the chosen card, and if you do, inflict 500 damage to your opponent. Otherwise, take 500 damage.",
-    "ara": ""
+    "eng": "Once per turn: You can discard 1 card; look at your opponent's hand and choose 1 monster. If you control a monster with ATK greater than or equal to the ATK of the chosen card, destroy the chosen card, and if you do, inflict 500 damage to your opponent. Otherwise, take 500 damage."
    },
    "atk": 600,
    "defense": 800,
@@ -37452,8 +37450,7 @@
     "ara": "الطنان الجوّي الفضائي المستحدث"
    },
    "descriptions": {
-    "eng": "Once per turn: You can gain 500 LP for each card in your opponent's hand.",
-    "ara": ""
+    "eng": "Once per turn: You can gain 500 LP for each card in your opponent's hand."
    },
    "atk": 800,
    "defense": 600,
@@ -37493,8 +37490,7 @@
     "ara": "النمر المظلم الفضائي المستحدث"
    },
    "descriptions": {
-    "eng": "Once per turn: You can target 1 face-up monster your opponent controls; until the End Phase, this card's name becomes that monster's original name, also replace this effect with that monster's original effects (if any).",
-    "ara": ""
+    "eng": "Once per turn: You can target 1 face-up monster your opponent controls; until the End Phase, this card's name becomes that monster's original name, also replace this effect with that monster's original effects (if any)."
    },
    "atk": 1000,
    "defense": 500,
@@ -37534,8 +37530,7 @@
     "ara": "الخلد الكبير الفضائي المستحدث"
    },
    "descriptions": {
-    "eng": "At the start of the Damage Step, if this card battles an opponent's monster: You can return both the opponent's monster and this card to the hand.",
-    "ara": ""
+    "eng": "At the start of the Damage Step, if this card battles an opponent's monster: You can return both the opponent's monster and this card to the hand."
    },
    "atk": 900,
    "defense": 300,
@@ -37575,8 +37570,7 @@
     "ara": "الخنفس المتوهج الفضائي المستحدث"
    },
    "descriptions": {
-    "eng": "Gains 400 ATK for each Spell/Trap your opponent controls.",
-    "ara": ""
+    "eng": "Gains 400 ATK for each Spell/Trap your opponent controls."
    },
    "atk": 500,
    "defense": 500,
@@ -37616,8 +37610,7 @@
     "ara": "الدلفين البحري الفضائي المستحدث"
    },
    "descriptions": {
-    "eng": "This card's name is also treated as \"Neo-Spacian Aqua Dolphin\". This card cannot be Special Summoned except with \"NEX\". Once per turn, you can discard 1 card to look at your opponent's hand and select 1 Monster Card in it. If you control a monster with ATK greater than or equal to the selected monster's, destroy the selected monster and inflict 500 damage to your opponent.",
-    "ara": ""
+    "eng": "This card's name is also treated as \"Neo-Spacian Aqua Dolphin\". This card cannot be Special Summoned except with \"NEX\". Once per turn, you can discard 1 card to look at your opponent's hand and select 1 Monster Card in it. If you control a monster with ATK greater than or equal to the selected monster's, destroy the selected monster and inflict 500 damage to your opponent."
    },
    "atk": 900,
    "defense": 1100,
@@ -40946,8 +40939,7 @@
     "ara": "يد نِفتيس"
    },
    "descriptions": {
-    "eng": "You can Tribute this card and 1 other monster; Special Summon 1 \"Sacred Phoenix of Nephthys\" from your hand or Deck.",
-    "ara": ""
+    "eng": "You can Tribute this card and 1 other monster; Special Summon 1 \"Sacred Phoenix of Nephthys\" from your hand or Deck."
    },
    "atk": 600,
    "defense": 600,
