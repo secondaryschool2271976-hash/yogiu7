@@ -1,5 +1,8 @@
 class_name CustomEffectsSpells
 extends RefCounted
+## The shared effect-driven Extra Deck fusion primitive (hand and/or field materials, real Fusion Summon).
+## See custom_fusion_extra.gd: a card with this clause is a call site here, not another copy of the four steps.
+const FusionExtra := preload("res://duel/core/custom_fusion_extra.gd")
 ## Faithful implementations for all 146 custom Spell cards (2507..3120) across Core and Joey.
 
 const IDS: Array[int] = [
@@ -1344,8 +1347,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			_fs_grant(duel, p, int(pick["z"])))
 		return true
 	if cid == 3700: # Dark Fusion: the materials go from the hand or the field to the GY, then a real Fusion Summon
-		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _df_sources(d, p, CustomDuelOps.raw_id(d, idx)).size() == 2, true, func(fi: int) -> void:
-			_df_fuse(duel, p, fi))
+		# The four steps are the shared primitive now (custom_fusion_extra.gd). What stays here is what is THIS
+		# card: its recipe table (the 3653/3666 rows live beside it, not in EXTRA_FUSION_RECIPES), its "Fiend"
+		# target rule, and its own rider after the summon lands.
+		FusionExtra.resolve(duel, p, _df_recipe, [CustomDuelOps.LOC_HAND], CustomDuelOps.LOC_GRAVE,
+			func(d, fidx, _fid) -> bool: return CustomDuelOps.monster_race(d, fidx) == 3,
+			func(df_z: int) -> void:
+				if df_z >= 0:
+					CustomDuelOps.set_zflag_net(duel, p, df_z, "untargetable_until_turn", CustomDuelOps.turn_number(duel)))
 		return true
 	if cid == 3699: # Dark Calling: banish the materials from the hand and/or the GY, then Fusion Summon with "Dark Fusion"
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return _dc_sources(d, p, CustomDuelOps.raw_id(d, idx)).size() == 2, true, func(fi: int) -> void:
