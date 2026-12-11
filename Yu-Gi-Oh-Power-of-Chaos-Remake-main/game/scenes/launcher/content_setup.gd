@@ -135,6 +135,10 @@ func _ready() -> void:
 		path_label.add_theme_font_size_override("font_size", 13)
 		path_label.add_theme_color_override("font_color", GOLD_LIGHT)
 		path_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# Recorta, no ensanche: sin clip_text la etiqueta crece hasta el ancho de su propio texto y
+		# una linea larga alineada a la derecha (arabe) se sale por el borde izquierdo de la tarjeta.
+		# El mismo defecto ya se corrigio en _subtitle (:106); las tres etiquetas de tarjeta no.
+		path_label.clip_text = true
 		add_child(path_label)
 		_labels[game] = path_label
 		var reimport := Button.new()
