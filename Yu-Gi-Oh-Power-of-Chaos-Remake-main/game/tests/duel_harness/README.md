@@ -3257,3 +3257,17 @@ environment to fix it with. The route for every lane that is not the ship lane i
 
 A finished patch sitting in `/downloads` waiting for a push that will never happen is the failure this section exists to
 prevent. If you have committed and cannot push, say so in the same message that carries the patch - not later.
+
+## A confident negative is the dangerous answer - grep the new text back, and name the tree you checked
+
+Two traps, both hit on 2026-12-11, both producing a confident "it is not there" that was wrong:
+
+- **The narrow grep.** A lane reported a fix as missing because it searched for `row_own` and `_row_ara` when the
+  variable is called `own`. Search for the text you wrote, not for a name you invented for it, and grep the new text
+  back out of the tree after the edit - the same rule as re-reading an applied patch.
+- **The wrong tree.** The same lane reported four patches as not applying because it had checked them against
+  `tmp-1.4.8-test` at `596a7511`, the previous line, not the one that ships. A patch that "does not apply" on the wrong
+  branch says nothing about the right one.
+
+A confident negative is what gets a landed change re-landed. Say which tree you checked, at which sha, before you say
+something is absent.
