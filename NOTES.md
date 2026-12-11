@@ -2501,3 +2501,19 @@ REPOSITORY, and the files they modify have never existed at any ref here:
   game/tests/duel_harness/copier_hermos_3502.json missing
 Only copier_self_destruct.json is a new file in the patch. So the lane's tree carries a doc and two
 fixtures that were never landed here, and both patches are blocked on that, not on anything we did.
+
+### A commit message is checked against the commit, from 19:35
+
+A note must be checked against the tree; a commit message must be checked against the COMMIT, and for the
+same reason. Tonight a commit went out saying "0004 and 0005 land here" whose body was a file rename,
+because one bad pathspec aborted the whole `git add` and the commit was made anyway. Everything about
+the message was true except the part that mattered: the work it described.
+
+The check costs one command - `git show --stat` against the message - and it belongs before the push,
+not after. This is the same failure as a withdrawn md5 quoted as current, a stale line number, and a
+section that was never landed, one layer down: in the ledger itself.
+
+Also: a number nobody else can reproduce is worse than no number. The deadcards reshape was reported by
+two people as "0 of 9 executed with 24 rejection lines" and "9 rejected cells with 39 matching lines";
+the cell count agrees, the line counts were different greps. The cell count is the number that goes in
+the record and the line count is dropped.
