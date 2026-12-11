@@ -227,11 +227,15 @@ class JsonStore {
     this._persist();
   }
 
-  async syncPlayerData(playerId, collection, stats, decks) {
+  async syncPlayerData(playerId, collection, stats, decks, allCardsUnlocked, unlockRevertedAt) {
     const p = this.state.players[playerId];
     if (!p) return null;
     p.collection = collection;
     if (decks !== undefined) p.decks = decks;
+    if (typeof allCardsUnlocked === "boolean") p.allCardsUnlocked = allCardsUnlocked;
+    if (Number.isFinite(unlockRevertedAt) && unlockRevertedAt > 0) {
+      p.unlockRevertedAt = Math.max(Number(p.unlockRevertedAt || 0), Math.floor(unlockRevertedAt));
+    }
     p.stats = { ...defaultStats(), ...stats };
     p.lastSeenAt = Date.now();
     this._persist();
@@ -878,16 +882,20 @@ class PostgresStore {
     await this.pool.query("UPDATE players SET last_seen_at = $2 WHERE player_id = $1", [playerId, Date.now()]);
   }
 
-  async syncPlayerData(playerId, collection, stats, decks) {
+  async syncPlayerData(playerId, collection, stats, decks, allCardsUnlocked, unlockRevertedAt) {
     const mergedStats = { ...defaultStats(), ...stats };
+    // The unlock flag is only touched when the client sends it: the unlock-all undo clears it together
+    // with the collection it reverts, and an older client leaves it alone.
+    const unlock = typeof allCardsUnlocked === "boolean" ? allCardsUnlocked : null;
+    const revertedAt = Number.isFinite(unlockRevertedAt) && unlockRevertedAt > 0 ? Math.floor(unlockRevertedAt) : null;
     const res = decks === undefined
       ? await this.pool.query(
-        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, last_seen_at = $4 WHERE player_id = $1 RETURNING *",
-        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now()]
+        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, last_seen_at = $4, all_cards_unlocked = COALESCE($5, all_cards_unlocked), unlock_reverted_at = GREATEST(unlock_reverted_at, COALESCE($6, 0)) WHERE player_id = $1 RETURNING *",
+        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now(), unlock, revertedAt]
       )
       : await this.pool.query(
-        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, decks = $5::jsonb, last_seen_at = $4 WHERE player_id = $1 RETURNING *",
-        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now(), JSON.stringify(decks)]
+        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, decks = $5::jsonb, last_seen_at = $4, all_cards_unlocked = COALESCE($6, all_cards_unlocked), unlock_reverted_at = GREATEST(unlock_reverted_at, COALESCE($7, 0)) WHERE player_id = $1 RETURNING *",
+        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now(), JSON.stringify(decks), unlock, revertedAt]
       );
     return this._rowToPlayer(res.rows[0]);
   }
