@@ -51,3 +51,41 @@ no-union control that still kills 795.
 It does not apply to the tip on its own: it needs 0003 and 0004 under it, so a failure on the tip says nothing about the
 patch. The first cut was against the text-test patch alone and is gone - it would not apply on a tree carrying the battle
 fix, because both edit the tail of `battle_indestructible` and conflict at line 3514.
+
+## Dead on arrival - never stored in this directory
+
+Three patches were cut on 2026-12-09 and checked against the tip on 2026-12-11. None of them is in this
+directory, in the tree, or in any ref; the only copies sit in the lane's scratch downloads. Recorded here so
+nobody re-cuts from that list.
+
+| file | md5 | why it is dead |
+| --- | --- | --- |
+| `ar_ec_3288_hero_kid_name.patch` | `84e5296f88699ae5feb362a786bcb942` | the tip already reads the corrected name and the residue row is closed |
+| `ar_ec_3666_english_materials.patch` | `761cdb80caec4f7e85d7a69f6f44bdec` | the tip's English column already opens with the materials |
+| `ar_ec14_fixes.patch` | `ee1cad5d495a099943380abad96cb5d2` | dead in all fourteen hunks: twelve are present verbatim at the tip, and 3695, 3701 and 3235 have moved to better text than the patch carries |
+
+### 3235 is the hazard, and the mechanism is not what it looks like
+
+The hunk at `internal_id` 3235 removes one description line and adds another, and **both lines carry** `ظل الموت`.
+The only difference between them is the parenthetical the patch drops. It does not swap `نيكروشيد` for `ظل الموت`: it was
+cut against the older `translations/arabic-cards.json` text, which still says `ظل الموت` for 3235.
+
+The patch's removed line:
+
+    "ara": "\"القلب الشرس، بطل العناصر\" + \"ظل الموت، بطل العناصر\"\n(تعامل هذه البطاقة دائما كبطاقة \"رويد\".)\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بأية طرق أخرى. عندما تُستدعى هذه البطاقة بشكل خاص: استهدف وحش 1 يتحكم به خصمك؛ دمّر ذلك الهدف، ثمّ استدعِ وحش 1 بشكل خاص من مقبرة خصمك إلى جانبه من الملعب."
+
+The patch's added line:
+
+    "ara": "\"القلب الشرس، بطل العناصر\" + \"ظل الموت، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بأية طرق أخرى. عندما تُستدعى هذه البطاقة بشكل خاص: استهدف وحش 1 يتحكم به خصمك؛ دمّر ذلك الهدف، ثمّ استدعِ وحش 1 بشكل خاص من مقبرة خصمك إلى جانبه من الملعب."
+
+The tip's `extra_cards.json` row says:
+
+    "القلب الشرس، بطل العناصر" + "نيكروشيد، بطل العناصر" / يجب استدعاؤه بالدمج ولا يمكن استدعاؤه بأية طرق أخرى. عندما تُستدعى هذه البطاقة بشكل خاص: استهدف وحش 1 يتحكم به خصمك؛ دمّر ذلك الهدف، ثمّ استدعِ وحش 1 بشكل خاص من مقبرة خصمك إلى جانبه من الملعب.
+
+which is right against its own English ("Elemental HERO Wildheart" + "Elemental HERO Necroshade"). In `extra_cards.json`, `نيكروشيد` appears 3 times and `ظل الموت` 0 times;
+in `translations/arabic-cards.json`, `ظل الموت` still appears in the 3184 and 3235 descriptions, which is where this
+patch's context came from.
+
+So the hunk cannot apply to the tip (its context is not there), and a forced or re-cut version would put a
+name the EC pack no longer carries back into a row that is currently correct. Do not apply it, and do not
+re-cut from this list.
