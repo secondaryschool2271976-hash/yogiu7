@@ -2846,3 +2846,25 @@ exist there. The proof that it did not land was `git diff --stat` printing nothi
 11.118, hit again four hours later by the same lane. `-p1 --directory=Yu-Gi-Oh-Power-of-Chaos-Remake-main`
 from the repo root is the correct invocation, and `git diff --stat` after every apply is the only check
 that matters.
+
+### The online question was never drawn on Android, and the duplication is the reason
+
+He reported that the launch question ("do you want to play online, yes or no") never appears. It is not a
+latch and not a regression: `_show_online_launch_prompt()` exists ONLY in `scenes/launcher/launcher.gd`
+(called at :193 when the desktop launcher builds), and on Android `Game.open_launcher()` picks
+`scenes/launcher/launcher_android.gd` when a pack is installed. That file contains no reference to
+`launch_prompt` at all, and `android_content_setup.gd` neither. What the Android launcher does instead at
+startup is open the LOGIN panel (launcher_android.gd:186-187), gated on the same
+`startup_prompt_dismissed` latch. So the question has never existed on his platform.
+
+THE REASON IT WAS MISSED, which is the line worth keeping: `launcher_android.gd` `extends Node2D`, not
+`launcher.gd`, so it inherits nothing. The ~90 lines of dialog cannot be shared by inheritance and must be
+written for that scene. When the two launchers are compared, the question is deliberately duplicated rather
+than accidentally absent - and until it is written there, any "reset the latch" change makes the LOGIN panel
+appear every launch instead, which is a different feature wearing the same words.
+
+DECIDED, not done: add the question to the Android launcher AND reset the latch per launch, with a No
+holding for the session (his words: ask every time he opens the game). It needs a screenshot of the real
+Android launcher showing the question before it ships, because it is the first screen every player meets.
+The reset alone is NOT to be shipped: online_service.gd:124 is the right place for it (it runs after
+LauncherSettings has loaded), and it is one line, but alone it opens the login panel every launch.
