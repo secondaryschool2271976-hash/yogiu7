@@ -200,3 +200,24 @@ are therefore unmeasurable for a reason that has nothing to do with the cards th
 the corpus lane has been asked for it.
 Measured by the field spell lane, 2026-12-11. Not run by this lane. The entry stays until the count exists, because
 "some number of cells are unmeasurable" is not a number, and this file does not hold claims it cannot date or size.
+
+## 17. The board is not frozen between setup and the act: the engine gets up to 4000 frames to act first
+
+READS: the setup applies the fixture (`duel.apply_scenario(...)`, `duel_harness.gd:4041`) and then immediately idles -
+`_idle(duel, 4000)` at `:4045`, `_idle` at `:11897`, `run_until_idle` at `duel/core/duel.gd:352`, which calls `frame()`
+in a loop, and `frame()` (`duel.gd:361`) calls `_place_scenario_field()` (`:372`) and then the engine's command loop. So
+the fixture hands the engine up to 4000 frames with the AI free to act.
+CLAIMED: "the board the fixture declares is the board the act measures."
+GAP: it is not. The AI acts inside that window, so the board can drift before the act starts - a pre-Set legal trap on
+the CPU's side is a card the CPU may choose to use, and a cell that pre-Sets one is measuring the CPU's play rather than
+its own act. The harness's own "FIELD ENTRY LOST AT SETUP" guard already names its own drift when it fires.
+CONSEQUENCE: any fixture that pre-Sets a legal trap, or anything else the CPU will choose to use, on the CPU's side is
+exposed. Measured by the field spell lane on a real pack (harness md5 `3ea270823e658477acb04f7c03ef5d33`, whose line
+numbers are ~4 lines off this tree's - re-read, do not trust the number): 3107 Blasting the Ruins face-down in p1 zone 5
+LANDS with 25, 28 or 29 cards in p1's grave, and RESOLVES DURING SETUP at 30 and 31 - `p0.lp` drops to 5000 and 3107 is
+in p1's grave before the act runs. The same card face-down in p0's zone 5 lands at every count, so the actor is the CPU.
+A frame trace on a throwaway build put the 3000 damage at setup frame 162, engine on turn 1 phase 0.
+Not fixed, and not this lane's to fix: the fix is a frozen setup, which needs a decision about what the engine is allowed
+to do between placement and act. The corpus lane has been asked for the blast radius - how many fixtures pre-Set
+something legal on the CPU's side. That count is what turns this from a mechanism into a number, and until it exists the
+entry stays unsized on purpose.
