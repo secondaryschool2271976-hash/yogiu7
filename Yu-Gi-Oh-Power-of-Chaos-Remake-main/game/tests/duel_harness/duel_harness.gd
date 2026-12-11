@@ -5414,6 +5414,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# phase_hook is a reentrancy DEPTH, not a hit count: custom_card_effects.gd:738 bumps it on entry and :740
 		# drops it on exit, so a run that reads 0 afterwards means the hook closed cleanly, not that it never ran.
 		# Read it as depth_before -> depth_after, and a leak is a failure here.
+		# HOW MANY END PHASES THE ACT DELIVERS, DECLARED AND CHECKED (2026-12-11). The phase byte cycles 4 -> 5 -> 2 -> 5
+		# inside one cell, so a hook guarded on "turn or phase changed" runs once per entry, and an act that drives the
+		# real panel can deliver more than one End Phase. Measured: one cell held 606 PHASE_EP entries with the guard open
+		# on four of them, across two turns, and a card ticked on each - the cell expected one and read a doubled total.
+		# A cell therefore DECLARES how many entries it intends (ep_entries, default 1) and a mismatch is a failure, so a
+		# cell can never pass because its number was tuned to whatever came out.
+		var ep_declared: int = int(act.get("ep_entries", 1))
 		var ep_depth_before: int = int(CustomDuelOps.state(eng).get("phase_hook", 0))
 		print("  EP_TICK turn_p=%d depth_before=%d phase=%s lp=%s net_remote_owner=%s" % [ep_p, ep_depth_before, PHASE_FIELD_NAMES.get(int(CustomDuelOps.phase(duel)), "field %d" % int(CustomDuelOps.phase(duel))), str([CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]), str(CustomDuelOps.net_remote_owner(eng, ep_p))])
 		# THE PHASE THE TICK ENTERED, CAPTURED BEFORE THE HOOK RUNS (2026-12-11). The hook is what ENDS the phase, so a
@@ -5423,7 +5430,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# step and not a claim of the cell.
 		var ep_phase_at_tick: int = int(CustomDuelOps.phase(duel))
 		CustomCardEffects.on_phase_tick(duel, ep_p, CustomDuelOps.PHASE_EP)
-		_idle(duel, 400)
+		# Sample the phase every frame while the act idles, so every entry into EP the engine makes on its own is counted
+		# rather than inferred. _idle(duel, 1) in a loop is the same 400 frames the act used to take in one call.
+		var ep_prev_sample: int = int(CustomDuelOps.phase(duel))
+		var ep_entries_seen: int = 0
+		for _ep_f in 400:
+			_idle(duel, 1)
+			var ep_ph_s: int = int(CustomDuelOps.phase(duel))
+			if ep_ph_s == CustomDuelOps.PHASE_EP and ep_prev_sample != CustomDuelOps.PHASE_EP:
+				ep_entries_seen += 1
+			ep_prev_sample = ep_ph_s
+		var ep_produced: int = ep_entries_seen + 1
+		print("  EP ENTRIES declared=%d produced=%d (the act's own call 1 + %d further entries into the End Phase observed in the idle frames)" % [ep_declared, ep_produced, ep_entries_seen])
 		# A question the tick raised is answered through the same pump every other act uses, so a cell can declare its
 		# answer instead of ending on PROMPT LEFT OPEN. The queue size before and after is the trace: a busy dialog
 		# means the card's ask returned false and NO question was ever raised, which looks identical on the board to a
@@ -5437,6 +5455,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# EXPECT_PHASE (2026-12-11): the claim "the game was in the End Phase when the hook ran" is what makes the
 		# transition checkable from inside a cell. Reads a phase NAME ("EP", "M1", ...) or an int, counts as an
 		# assertion, and charges a failure on a mismatch - so a cell can go red for the transition being wrong.
+		if ep_produced != ep_declared:
+			failures += 1
+			print("  !! EP ENTRIES expected %d End Phase entr(ies), the act delivered %d" % [ep_declared, ep_produced])
 		if act.has("expect_phase"):
 			_asserted += 1
 			_asserted_claim += 1
