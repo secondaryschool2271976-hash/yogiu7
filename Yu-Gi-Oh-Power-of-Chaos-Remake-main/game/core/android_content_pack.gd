@@ -69,9 +69,15 @@ static func validate_pack(path: String) -> Dictionary:
 			return {"ok": false, "error": "resources"}
 		# Same lookup as Duel.create/create_native: without it the duel stops on
 		# "Faltan los datos del motor de duelo" after the pack was accepted.
-		var engine_files: Array = ["joey_image.bin", "kaiba_image.bin", "yugi_image.bin"] if game == "joey" else ["yugi_image.bin", "kaiba_image.bin"]
-		if not engine_files.any(func(name: String) -> bool: return entries.has("res://data/common/duel/" + name)):
-			return {"ok": false, "error": "engine", "game": game}
+		# THE GAME'S OWN IMAGE, not "one of the two". Duel.create falls back to the other
+		# game's image without saying so (duel.gd:36-40), so a kaiba pack carrying only
+		# yugi_image.bin validated and then played as Yugi; and a joey pack carrying only
+		# yugi_image.bin validated and then died in joey_base.gd:103, because load_data
+		# reads common/duel/joey_image.bin and nothing else - both after the pack had been
+		# accepted and installed.
+		var own_image := str({"yugi": "yugi_image.bin", "kaiba": "kaiba_image.bin", "joey": "joey_image.bin"}.get(game, ""))
+		if own_image.is_empty() or not entries.has("res://data/common/duel/" + own_image):
+			return {"ok": false, "error": "engine", "game": game, "missing": own_image}
 	var cards_entry: Dictionary = entries["res://data/common/db/cards.json"]
 	if cards_entry.size < 2 or cards_entry.size > 32 * 1024 * 1024:
 		return {"ok": false, "error": "resources"}
