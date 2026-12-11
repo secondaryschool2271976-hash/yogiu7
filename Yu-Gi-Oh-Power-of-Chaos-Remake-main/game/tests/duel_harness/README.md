@@ -135,6 +135,30 @@ Three gates, and no one of them implies the others:
 - A CONTROL IS PROVEN BY A MUTANT THAT WENT RED, because a compile that has never failed is not evidence that it can.
 Paste the command and its result on the same line as the number.
 
+## A DECLARE PICKER IS ANSWERED WITH `list_picks`, AND `allow_open_prompt` MAKES ANY ANSWER UNCREDITABLE (2026-12-11)
+
+Two halves of one rule, because a lane that fixes only the first spends a second round on the second. That is what
+happened: the key was changed, the cell stayed red with the same two lines, and the flag was the other half.
+
+**Half one: a declare picker takes `list_picks`, not `answers`.** The run prints `LIVE_CHOICE declare picker: row N ->
+value V` when one opens; that line, not the fixture, is how you know which window you are looking at. A cell that
+declared `answers` against a declare picker charges `ANSWERS CREDIT WITH NO WINDOW` and `ANSWERS UNACCOUNTED` while its
+after-state shows the effect working, so the failure reads like a product defect. Measured on 3222 Aqua Neos: the same
+board with `list_picks` is GREEN with three assertions, and the only difference between the two cells is the key. 3268
+and 3203's window shape are the same case, and in all three the card was fine and the cell was wrong.
+
+**Half two: `allow_open_prompt: true` makes the cell uncreditable whichever key it uses.** The flag says "no window is
+expected here", so the pick is credited (`PUMP ANSWERS declare=row1->1`) while the harness reports `windows=0`, and the
+cell charges the same two lines as half one. Measured on `hero_lane3545_ignition`'s 3222 cell: changing the key alone
+left it red with both failures; removing the flag as well turned it green; adding the flag to a known-green cell turned
+that cell red with exactly those two lines, and removing it turned it green again. That is not a correlation, it is the
+flag.
+
+WHY IT IS EASY TO GET WRONG, and why the two halves are one entry: `answers` is the right key for the ordinary prompt,
+so it is what everyone reaches for first, and the declare picker's own key name - `list_picks` - appears nowhere in
+either failure line. A lane that sees the pair and fixes only the key will be back with the same two lines and no new
+information.
+
 ## A KIND THAT PRINTS A PREDICATE WITHOUT COMPARING IT IS NOT A CHECK (2026-12-11)
 
 285 dicts on tip 9d309c20 declare `expect_can: false` across 148 files, bucketed by declared act kind: activate 251, special_summon 31, can_attack_probe 2, st_native 1. By the branch that CHARGES the key the same set is 283 charged and 2 decoration - `can_attack_probe` prints the predicate and never compares it, and its two cells are marked record-only with the key removed by the same patch. `st_native`'s `hand_activate` is a third hole, named separately. The two buckets are different measurements of one set, not two answers: a cell that declares `activate` can charge on ctx or core_link.
