@@ -53,6 +53,11 @@ DEV_ONLY = (
     "game/scenarios/route_poly_field.json",
     "game/scenarios/route_poly_hand.json",
     "game/scenarios/route_poly_missing.json",
+    # The ui_driver click-transform fixture from 1df4f9d4. Same class as the four above, and the
+    # DEV_ONLY question is answered the same way: nothing reads it - no .gd, .py or .json in the
+    # tree names zz_hh - and the publish policy refuses every path under a scenarios directory,
+    # so this entry cannot put anything into a build.
+    "game/scenarios/zz_hh.json",
 )
 
 
