@@ -99,6 +99,7 @@ var _card_back_modal: CanvasLayer = null
 var _resume_button := Button.new()
 var _resume_summary: Dictionary = {}
 var _avatar: Button = null
+var _online_state_dot: Panel = null
 var _profile_panel: CanvasLayer = null
 ## How far the bar's left cluster (crest, wordmark, name chip) moves right to make room for the avatar.
 var _bar_shift := 0.0
@@ -416,6 +417,21 @@ func _setup_profile_avatar() -> void:
 	var show_ui: bool = DisplayServer.get_name() != "headless"
 	_avatar = ProfileAvatar.new()
 	_avatar.size = Vector2(AVATAR_SIZE, AVATAR_SIZE)
+	# The answer to "do you play online" in one glance: a dot on the avatar, green when other players
+	# may send challenges and red when they may not. It is the same flag the chip and the prompt
+	# write, so the three surfaces cannot disagree.
+	_online_state_dot = Panel.new()
+	_online_state_dot.custom_minimum_size = Vector2(13, 13)
+	_online_state_dot.size = Vector2(13, 13)
+	_online_state_dot.position = Vector2(-2, -2)
+	_online_state_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dot_style := StyleBoxFlat.new()
+	dot_style.bg_color = Color(0.45, 1.0, 0.60)
+	dot_style.border_color = Color(0.03, 0.04, 0.09)
+	dot_style.set_border_width_all(2)
+	dot_style.set_corner_radius_all(7)
+	_online_state_dot.add_theme_stylebox_override("panel", dot_style)
+	_avatar.add_child(_online_state_dot)
 	_avatar.visible = show_ui
 	_avatar.pressed.connect(_open_profile)
 	add_child(_avatar)
@@ -624,6 +640,13 @@ func _refresh_online_button() -> void:
 		_online_availability_button.text = _availability_label()
 		var available: bool = Online.play_online_this_session
 		_online_availability_button.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60) if available else Color(1.0, 0.48, 0.48))
+		if is_instance_valid(_online_state_dot):
+			var dot_style_now := StyleBoxFlat.new()
+			dot_style_now.bg_color = Color(0.45, 1.0, 0.60) if available else Color(1.0, 0.34, 0.34)
+			dot_style_now.border_color = Color(0.03, 0.04, 0.09)
+			dot_style_now.set_border_width_all(2)
+			dot_style_now.set_corner_radius_all(7)
+			_online_state_dot.add_theme_stylebox_override("panel", dot_style_now)
 		if is_inside_tree() and _screen != Vector2.ZERO:
 			_layout()
 	if is_instance_valid(_online_button):

@@ -64,11 +64,23 @@ func close_panel() -> void:
 	visible = false
 
 
+## One flag, one colour rule: green when other players may send challenges, red when they may not.
+func _refresh_online_row(lbl: Label, btn: Button) -> void:
+	var on: bool = is_instance_valid(Online) and Online.play_online_this_session
+	btn.text = _t("online_on") if on else _t("online_off")
+	var col: Color = Color(0.45, 1.0, 0.60) if on else Color(1.0, 0.34, 0.34)
+	btn.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_color", col)
+
+
 func _t(key: String) -> String:
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	var table := {
 		"title": {"a": "الملف الشخصي", "s": "Perfil", "e": "Profile"},
 		"avatar": {"a": "الأيقونة", "s": "Icono", "e": "Avatar"},
+		"online_row": {"a": "اللعب أونلاين", "s": "Jugar online", "e": "Play online"},
+		"online_on": {"a": "مفعول", "s": "Activado", "e": "On"},
+		"online_off": {"a": "مقفول", "s": "Desactivado", "e": "Off"},
 		"from_device": {"a": "من الجهاز", "s": "Del dispositivo", "e": "From device"},
 		"account": {"a": "الحساب", "s": "Cuenta", "e": "Account"},
 		"current": {"a": "الحالي", "s": "Actual", "e": "Current"},
@@ -182,6 +194,37 @@ func _build_ui() -> void:
 	_state_label.add_theme_font_size_override("font_size", 11)
 	_state_label.add_theme_color_override("font_color", Color(GOLD_LIGHT, 0.72))
 	ident_text.add_child(_state_label)
+
+	# The answer to "do you play online", changeable here at any time - not only at first run and
+	# not only by restarting. It calls the same setter the top-bar chip calls, so the chip, this row
+	# and the dot on the avatar all read one flag and cannot disagree.
+	var online_row := HBoxContainer.new()
+	online_row.add_theme_constant_override("separation", 8)
+	root.add_child(online_row)
+	var online_lbl := Label.new()
+	online_lbl.text = _t("online_row")
+	online_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	online_lbl.add_theme_font_size_override("font_size", 14)
+	online_row.add_child(online_lbl)
+	var online_btn := Button.new()
+	online_btn.custom_minimum_size = Vector2(104, 34)
+	online_btn.add_theme_font_override("font", Assets.ui_font(700))
+	online_btn.add_theme_font_size_override("font_size", 13)
+	# It has to read as a control, not a coloured label: a bordered field the size of a button, the
+	# same shape the panel's other buttons have, so being asked to press it is not a guess.
+	var btn_style := StyleBoxFlat.new()
+	btn_style.bg_color = Color(0.07, 0.09, 0.19, 0.96)
+	btn_style.border_color = Color(GOLD_LIGHT, 0.75)
+	btn_style.set_border_width_all(1)
+	btn_style.set_corner_radius_all(8)
+	btn_style.set_content_margin_all(6)
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		online_btn.add_theme_stylebox_override(state, btn_style)
+	online_btn.pressed.connect(func() -> void:
+		Online.set_online_available(not Online.play_online_this_session)
+		_refresh_online_row(online_lbl, online_btn))
+	online_row.add_child(online_btn)
+	_refresh_online_row(online_lbl, online_btn)
 
 	# Avatar picker
 	_icons_title = Label.new()
