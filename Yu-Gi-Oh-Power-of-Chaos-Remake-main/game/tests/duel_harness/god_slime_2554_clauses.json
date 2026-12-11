@@ -1,0 +1,266 @@
+{
+ "scenarios": [
+  {
+   "name": "B2554-0 Special Summon from the Extra Deck by Tributing Guardian Slime (Level 10 Aqua, 0 ATK)",
+   "field": [
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2554
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2554,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2554,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.any:2554": true,
+    "p0.grave.has:2588": true,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "B2554-0C CONTROL: no Level 10 Aqua 0 ATK monster - the procedure is refused and nothing moves",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2554
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2554,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2554,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.any:2554": false,
+    "p0.grave.has:81": false
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "B2554-2 clause 2: cannot be destroyed by battle - attacked by a 4500 ATK monster it stays on the field",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2554,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2554": true,
+    "p1.lp": 6500
+   }
+  },
+  {
+   "name": "B2554-2C clause 2 CONTROL: a 3000 ATK monster on the same board is destroyed by the same attack",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2000": true,
+    "p1.lp": 6500
+   }
+  },
+  {
+   "name": "B2554-3 clause 3: the opponent's monsters cannot target another monster I control for attacks",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2554,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:81": true,
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "B2554-3P clause 3 CONTROL: the same attack on God Slime itself is legal and lands its damage",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2554,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2554": true,
+    "p1.lp": 6500,
+    "p1.field.any:81": true
+   }
+  }
+ ]
+}
