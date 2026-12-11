@@ -1701,9 +1701,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			# card: on_left_field sweeps any marker equal to the card that left, so a marker written before the
 			# banish would be swept away by this card's own departure.
 			CustomDuelOps.banish_zone(duel, p, g45_z)
-			var g45_zf: Dictionary = CustomDuelOps.zflags(duel, p, g45_tz)
-			g45_zf["max_attacks"] = 2
-			g45_zf["gainer_grant"] = g45_tid
+			# Both writes go through the net setter: a second attack that exists on one screen and not
+			# the other is a rules disagreement, not a cosmetic one.
+			CustomDuelOps.set_zflag_net(duel, p, g45_tz, "max_attacks", 2)
+			CustomDuelOps.set_zflag_net(duel, p, g45_tz, "gainer_grant", g45_tid)
 			CustomDuelOps.sync_visuals(duel))
 		return
 	if cid == 3706 and loc == CustomDuelOps.LOC_FIELD_MONSTER:
@@ -1730,9 +1731,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			var cp_lv: int = CustomDuelOps.monster_level(duel, int(cp_tgt["idx"]))
 			if cp_lv < 1:
 				return
-			var cp_zf: Dictionary = CustomDuelOps.zflags(duel, p, cp_z)
-			cp_zf["set_level_to_turn_lv"] = cp_lv
-			cp_zf["set_level_to_turn_no"] = CustomDuelOps.turn_number(duel)
+			# A Level that exists on one screen and not the other changes what a card can be tributed
+			# for, so both halves travel.
+			CustomDuelOps.set_zflag_net(duel, p, cp_z, "set_level_to_turn_lv", cp_lv)
+			CustomDuelOps.set_zflag_net(duel, p, cp_z, "set_level_to_turn_no", CustomDuelOps.turn_number(duel))
 			CustomDuelOps.sync_visuals(duel))
 		return
 	if cid == 3622: # Destiny HERO - Malicious: banish this copy from the GY, then Special Summon a copy from the Deck
@@ -2801,11 +2803,11 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					var ks_lock := func() -> void:
 						CustomDuelOps.set_pflag_net(duel, p, "only_xyz_attack_turn", t)
 					var ks_take := func() -> void: # the target becomes this card's Level
-						CustomDuelOps.zflags(duel, p, ks_tz)["set_level_to"] = ks_my_lv
+						CustomDuelOps.set_zflag_net(duel, p, ks_tz, "set_level_to", ks_my_lv)
 						ks_lock.call()
 						CustomDuelOps.sync_visuals(duel)
 					var ks_give := func() -> void: # this card becomes the target's Level
-						CustomDuelOps.zflags(duel, p, z)["set_level_to"] = ks_tg_lv
+						CustomDuelOps.set_zflag_net(duel, p, z, "set_level_to", ks_tg_lv)
 						ks_lock.call()
 						CustomDuelOps.sync_visuals(duel)
 					CustomDuelOps.optional_one_of(duel, p,

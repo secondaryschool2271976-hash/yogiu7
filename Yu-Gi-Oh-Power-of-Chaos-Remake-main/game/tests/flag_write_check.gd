@@ -22,6 +22,12 @@ extends SceneTree
 ## the replicated board state every frame, so there is nothing to replicate and a set_*_net call there would put a
 ## packet per zone per frame on the wire. The count of the writes it carries is printed, so it cannot grow quietly.
 ##
+## DIRECT_ALLOWED is the same record for the one-line shape, and it exists because one write is local by
+## design and says so in its own comment: duel_prims.gd f5422b0 writes summoned_by from the pending native
+## intent, and a replayed move on the peer has no intent, so the peer must not name the replayer. Sending it
+## would be a behaviour change with no arm behind it, so it is named here instead of routed. An entry that
+## stops matching a write FAILS the gate, like the alias records do.
+##
 ## ALIAS_ALLOWED is the record of the aliased writes that exist today, one entry per file/function/key, with the
 ## reason each one is not a bug. It is a record, not a hole: an entry that stops matching a write FAILS the gate,
 ## because a record that outlives the code it describes is the same lie as a gate that cannot fail.
@@ -40,7 +46,7 @@ const CORE := "res://duel/core/custom_duel_ops.gd"
 ## Functions whose flag writes are derived and therefore local by design. Name them here, never by line number.
 const LOCAL_BY_DESIGN := ["on_continuous_enforce"]
 
-const RE_DIRECT := "(?:pflags|zflags)\\([^)]*\\)\\[\\s*\"[a-z0-9_]+\"\\s*\\]\\s*="
+const RE_DIRECT := "(?:pflags|zflags)\\([^)]*\\)\\[\\s*\"([a-z0-9_]+)\"\\s*\\]\\s*="
 const RE_ALIAS_DECL := "var\\s+([A-Za-z_]\\w*)\\s*(?::\\s*[A-Za-z_]\\w*\\s*)?:?=\\s*CustomDuelOps\\.(?:pflags|zflags)\\("
 const RE_ALIAS_WRITE := "\\b%s\\[\\s*\"([a-z0-9_]+)\"\\s*\\]\\s*="
 const RE_FUNC := "^\\s*(?:static\\s+)?func\\s+([A-Za-z0-9_]+)"
@@ -50,6 +56,10 @@ const RE_FUNC := "^\\s*(?:static\\s+)?func\\s+([A-Za-z0-9_]+)"
 ## sides; L = local latch between two hooks; W = the key is whitelisted, so op 13/14 would overwrite the peer.
 ## 17 writes, 16 entries: extra_atk_n is written twice in one function and one entry covers both. The Wiseman
 ## rewrite (fc9878d2) is NOT one of these - it is inside the enforce pass, which is exempt by function.
+const DIRECT_ALLOWED: Array[Dictionary] = [
+	{"file": "res://duel/core/duel_prims.gd", "func": "f5422b0", "key": "summoned_by", "why": "local by design, in the code's own words: a replayed move (net_apply_zone_move) has no pending intent, so it writes nothing and cannot name the replayer. Moving it needs an arm proving the peer should learn the source record; there is none"},
+]
+
 const ALIAS_ALLOWED: Array[Dictionary] = [
 	{"file": "res://duel/core/custom_card_effects.gd", "func": "double_summon_refresh", "key": "double_summon_used", "why": "T - stamped with the local turn; this refresh runs when the hand menu is built on both engines (its own comment says so), so the peer writes it too"},
 	{"file": "res://duel/core/custom_card_effects.gd", "func": "on_attack_declare", "key": "first_attacker_turn", "why": "T - stamped with the local turn at attack declare, an engine event both machines raise"},
@@ -75,6 +85,8 @@ var _re_func := RegEx.new()
 
 var _scanned := 0
 var _offenders: Array[String] = []
+var _exempt_direct_named := 0
+var _direct_matched: Array[String] = []
 var _exempt_direct := 0
 var _exempt_alias := 0
 var _alias_hits := 0
@@ -99,6 +111,10 @@ func _initialize() -> void:
 		_scan_file(path)
 
 	# An allowlist entry that no longer matches a write is a stale record, and a stale record is a lie.
+	for entry in DIRECT_ALLOWED:
+		var dtag: String = "%s|%s|%s" % [entry["file"], entry["func"], entry["key"]]
+		if not _direct_matched.has(dtag):
+			_offenders.append("STALE DIRECT ALLOWLIST ENTRY (no such write any more, remove it): %s in %s()" % [entry["key"], entry["func"]])
 	for entry in ALIAS_ALLOWED:
 		var tag: String = "%s|%s|%s" % [entry["file"], entry["func"], entry["key"]]
 		if not _alias_matched.has(tag):
@@ -107,6 +123,7 @@ func _initialize() -> void:
 	print("flag_write_check: scanned %d .gd files under %s (%d outside the core)" % [_scanned + 1, SCAN_ROOT, _scanned])
 	print("flag_write_check: %d writes inside %s (derived, local by design): %d direct, %d aliased" % [_exempt_direct + _exempt_alias, str(LOCAL_BY_DESIGN), _exempt_direct, _exempt_alias])
 	print("flag_write_check: %d aliased writes matched against %d allowlist entries" % [_alias_hits, ALIAS_ALLOWED.size()])
+	print("flag_write_check: %d direct write(s) exempted by name against %d entries" % [_exempt_direct_named, DIRECT_ALLOWED.size()])
 	print("flag_write_check: %d offenders outside the op-23 path" % _offenders.size())
 	for line in _offenders:
 		print("  " + line)
@@ -152,9 +169,12 @@ func _scan_file(path: String) -> void:
 	for i in lines.size():
 		var line := lines[i]
 		var fn := _enclosing(lines, i)
-		if _re_direct.search(line) != null:
+		var direct := _re_direct.search(line)
+		if direct != null:
 			if LOCAL_BY_DESIGN.has(fn):
 				_exempt_direct += 1
+			elif _allowed_direct(path, fn, direct.get_string(1)):
+				_exempt_direct_named += 1
 			else:
 				_offenders.append("%s:%d in %s()  %s" % [path, i + 1, fn, line.strip_edges()])
 		var m := _re_alias_decl.search(line)
@@ -181,6 +201,15 @@ func _scan_alias(path: String, lines: PackedStringArray, idx: int, var_name: Str
 			_alias_matched.append(tag)
 			continue
 		_offenders.append("%s:%d in %s()  aliased write through %s: %s" % [path, k + 1, fn, var_name, lines[k].strip_edges()])
+
+
+func _allowed_direct(path: String, fn: String, key: String) -> bool:
+	var tag: String = "%s|%s|%s" % [path, fn, key]
+	for entry in DIRECT_ALLOWED:
+		if tag == "%s|%s|%s" % [entry["file"], entry["func"], entry["key"]]:
+			_direct_matched.append(tag)
+			return true
+	return false
 
 
 func _allowed(tag: String) -> bool:

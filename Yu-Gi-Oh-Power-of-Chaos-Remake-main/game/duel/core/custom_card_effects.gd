@@ -1459,9 +1459,9 @@ static func _heart_of_the_underdog(duel, draw_p: int, count: int) -> void:
 		return
 	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("قلب المستضعف: هل تسحب بطاقة 1 أخرى؟", "Corazón del Oprimido: ¿robar 1 carta más?", "Heart of the Underdog: draw 1 more card?"), func() -> void:
 		CustomDuelOps.mark_hopt(duel, p, 3120)
-		CustomDuelOps.pflags(duel, p)["underdog_busy"] = true
+		CustomDuelOps.set_pflag_net(duel, p, "underdog_busy", true)
 		CustomDuelOps.draw(duel, p, 1)
-		CustomDuelOps.pflags(duel, p)["underdog_busy"] = false)
+		CustomDuelOps.set_pflag_net(duel, p, "underdog_busy", false))
 
 
 static func on_draw(duel, draw_p: int, count: int) -> void:
