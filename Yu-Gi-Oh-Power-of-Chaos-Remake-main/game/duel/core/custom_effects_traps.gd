@@ -313,7 +313,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			# and refused a Pyro one.
 			return _has_race_on_field(duel, p, 4, false)
 		2774: # Fiend Comedian
-			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE) > 0
+			# Printed text: "Toss a coin and call it. If you call it right, all your opponent's cards in the Graveyard
+			# are removed from play immediately. If you call it wrong, send a number of cards equal to the cards in your
+			# opponent's Graveyard from your Deck to your Graveyard." Both branches read the opponent's Graveyard when they
+			# run and neither needs it to be non-empty, so an empty Graveyard was refusing an activation the card allows.
+			return true
 		2779: # Spirit's Invitation
 			return true
 		2780: # The Dragon's Bead
