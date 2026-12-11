@@ -203,6 +203,13 @@ func _ready() -> void:
 func _show_online_launch_prompt() -> void:
 	if DisplayServer.get_name() == "headless" and not Online.force_launch_prompt:
 		return
+	# A first-run question, not a launch ritual. The decision has one home -
+	# Online.startup_prompt_dismissed, which the hub already sets when the player skips sign-in -
+	# and LauncherSettings only mirrors it on save (launcher_settings.gd:137 copies Online into the
+	# settings), so writing the settings copy here was erased by the next save. Asking again after
+	# the answer exists is what made "No" feel like it did nothing.
+	if is_instance_valid(Online) and Online.startup_prompt_dismissed:
+		return
 	_online_launch_prompt = CanvasLayer.new()
 	_online_launch_prompt.layer = 110
 	var backdrop := ColorRect.new()
@@ -284,6 +291,12 @@ func _online_prompt_panel_style() -> StyleBoxFlat:
 
 func _on_online_launch_choice(will_play_online: bool) -> void:
 	Online.set_online_available(will_play_online)
+	# The answer is also the record that the question was asked: nothing counts, and no launch
+	# asks again once this is set.
+	if is_instance_valid(Online):
+		Online.startup_prompt_dismissed = true
+	if is_instance_valid(LauncherSettings):
+		LauncherSettings.save_preferences()
 	_refresh_online_button()
 	if _online_launch_prompt != null and is_instance_valid(_online_launch_prompt):
 		_online_launch_prompt.queue_free()
