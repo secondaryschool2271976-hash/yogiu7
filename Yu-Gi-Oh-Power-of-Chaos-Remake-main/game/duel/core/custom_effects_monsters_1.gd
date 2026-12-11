@@ -1070,7 +1070,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				ri = CustomDuelOps.find_pile_index_by_id(duel, controller, CustomDuelOps.LOC_DECK, 2501)
 				rloc = CustomDuelOps.LOC_DECK
 			if ri >= 0:
-				var rz = CustomDuelOps.special_summon_from_pile(duel, controller, rloc, ri, controller, true, false)
+				# ignore_conditions: the card's own text says "ignoring its Summoning conditions", and without the
+				# argument the pile route refuses Ra ("Cannot be Special Summoned") AFTER Sphere Mode is Tributed -
+				# the cost is paid and nothing arrives. The same clause one card over already passes it: 2504's End
+				# Phase summons 2503 with "-1, true" (custom_effects_monsters_1.gd:2983, measured 2026-12-10).
+				var rz = CustomDuelOps.special_summon_from_pile(duel, controller, rloc, ri, controller, true, false, -1, true)
 				if rz >= 0:
 					CustomDuelOps.set_stat_val(duel, controller, rz, 4000, 4000, false)
 		2504: # Immortal Phoenix pay 1000 LP send 1 monster to GY
