@@ -228,7 +228,7 @@ including the `sr_hand` half of the 3013 fix - 3013's measured effect came from 
 The timer lives in `scenes/duel/normal_duel.gd` (`_step_online_timer`, defined at :1492 and called at :522), so the
 duel harness cannot see it: the harness drives `Duel` directly and never builds the scene. The timer is proven
 headless at the rule level (`tests/online_turn_timer_test.gd`) and at the wire level only with this pair. Constants
-read on `596a7511` in `core/online_turn_timer.gd`: `TURN_LIMIT_SEC` 120, `OPPONENT_GRACE_SEC` 10, `STALL_SEC` 130
+read on `17e52fa5` in `core/online_turn_timer.gd`: `TURN_LIMIT_SEC` 120, `OPPONENT_GRACE_SEC` 10, `STALL_SEC` 130
 (the sum), `RESPONSE_LIMIT_SEC` 25, `PROMPT_GRACE_SEC` 100.
 
 - Driver: `game/tests/duel_harness/timer_pair.gd` / `.tscn`. It connects through the real `Lan` autoload, then
@@ -262,7 +262,7 @@ setsid nohup $G --headless --path game res://tests/duel_harness/timer_pair.tscn 
 - Budget wall clock, not frames: the turn is 120 s and the stall 130 s, so one auto-end cycle is 2 minutes and a
   two-sided run needs 8-10 minutes. `--seconds` is wall clock.
 - Run one Godot job at a time on a 2 GB box. A starved client stops sending, the other one hits the 35 s socket
-  timeout (`autoload/lan.gd:1009-1013`, `peer_left_reason = "local_timeout"`), and the duel ends with no winner
+  timeout (`autoload/lan.gd:1011-1014`, `peer_left_reason = "local_timeout"`), and the duel ends with no winner
   ("Duel ended: draw") instead of exercising the timer. That is what a starved run looks like in the log: the clock
   columns freeze and then one side reports `left=local_timeout finished=true`.
 - Worktrees do not belong in `/tmp` on this box: `/tmp` is wiped between sessions, which is what cost the earlier
