@@ -4877,7 +4877,9 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 	# The log is the owner's own matches. Another player's profile has no log to show, and showing his
 	# under their name would attribute his matches to them.
 	var rows: Array = Online.match_log() if (is_self and is_instance_valid(Online)) else []
-	if rows.is_empty():
+	# Another player's log never arrives here, so "nothing recorded yet" is only true on the owner's
+	# own profile: on a peer's it printed under a header that read 12 wins, 7 losses.
+	if rows.is_empty() and is_self:
 		var empty := Label.new()
 		empty.text = _t("record_empty")
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
