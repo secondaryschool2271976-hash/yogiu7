@@ -25,7 +25,7 @@ func _run() -> void:
 	var plain: Texture2D = FV.texture_for("joey", 6)
 	_check("control: terrain 6 alone is not the Necrovalley art", plain == null or plain.get_image().get_data() != FV.custom_art_texture(2846).get_image().get_data())
 	_index_names()
-	for cid in [2846, 2577, 2619]:
+	for cid in [2846, 2577, 2619, 3610, 3797, 3798]:
 		var duel: Duel = Duel.create(data, "yugi")
 		var mainc := _filler()
 		mainc.append(cid)
@@ -40,6 +40,8 @@ func _run() -> void:
 		CustomDuelOps.refresh_field_terrain(duel)
 		var code: int = ids.find(cid) + 1
 		_check("%d: face-up field spell selects art code %d" % [cid, code], CustomDuelOps.custom_art_code(duel) == code and (FV.terrain(duel) >> 4) == code)
+		var pres: Dictionary = FV.normalize({"a": FV.terrain(duel), "game": "joey"}, duel)
+		_check("%d: the presentation keeps terrain %d through normalize (masked & 0x1ff)" % [cid, FV.terrain(duel)], int(pres.get("terrain", -1)) == FV.terrain(duel))
 		var tex2: Texture2D = FV.texture_for("joey", FV.terrain(duel))
 		_check("%d: texture_for returns its own image" % cid, tex2 != null and tex2.get_image().get_data() == FV.custom_art_texture(cid).get_image().get_data())
 	print("== FIELD ART %d failed" % failed)

@@ -2820,8 +2820,10 @@ const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646
 
 ## Index+1 into duel_field_visual CUSTOM_ART_IDS of the face-up custom Field Spell that has its own background, else 0.
 ## APPEND ONLY: the code is positional (find(id) + 1 here, read back as `id >> 4` in duel_field_visual.texture_for),
-## so inserting or reordering a row renumbers the background of every card after it.
-const CUSTOM_ART_IDS := [2846, 2576, 2577, 2645, 2646, 2680, 2697, 2760, 3078, 2619, 3915, 3292, 3254]
+## so inserting or reordering a row renumbers the background of every card after it. The value travels as
+## `want | (art << 4)` and is masked & 0x1ff in duel_field_visual.normalize, so art codes 1..31 fit: the 16 rows
+## below reach code 16, which is the first one that needs the fifth bit.
+const CUSTOM_ART_IDS := [2846, 2576, 2577, 2645, 2646, 2680, 2697, 2760, 3078, 2619, 3915, 3292, 3254, 3610, 3797, 3798]
 
 
 static func custom_art_code(duel) -> int:
