@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "3239 C3 RED-BEFORE: with 500 LP and 3239 in the GY it Special Summons itself with its effects negated",
+   "lp": [
+    500,
+    8000
+   ],
+   "grave": [
+    [
+     3239
+    ],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3239
+   },
+   "expect": {
+    "p0.field.any:3239": true,
+    "p0.zflag.0.negated": true
+   },
+   "note": "3239 Morning Star clause 3: 'If this card is in your GY and your LP are 500 or less: You can Special Summon this card, but negate its effects.' Driven through the engine's own Graveyard activation (f53a400 action 3), which filters on GY_ACT_IDS at duel_port_f.gd:83. Red before the card is in that list and has a branch: the engine does not offer the activation at all."
+  },
+  {
+   "name": "3239 C3 CONTROL: the same board at 4000 LP offers nothing and summons nothing",
+   "lp": [
+    4000,
+    8000
+   ],
+   "grave": [
+    [
+     3239
+    ],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3239
+   },
+   "expect": {
+    "p0.field.any:3239": false,
+    "p0.zflag.0.negated": false
+   },
+   "absence": true,
+   "red_witness": "3239 C3 RED-BEFORE in this same file: the same board at 500 LP is the arm that must summon and set the negated flag.",
+   "note": "Control: the printed condition is LP 500 or less, so at 4000 the effect must not be offered."
+  }
+ ]
+}

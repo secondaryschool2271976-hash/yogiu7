@@ -1,0 +1,97 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "3618 C2 RED-BEFORE: a monster you control is destroyed while 3618 is in the GY -> 3618 Special Summons itself",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3618
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3618": true
+   },
+   "note": "3618 Vicious Claws clause 2: 'If a monster(s) you control is destroyed by battle or card effect, while this card is in your GY: You can Special Summon this card...' The step destroys p0's monster through destroy_zone, the destruction path that fires on_destroyed. RED BEFORE the branch existed with no answers declared (nothing summoned); the only change since is answers [1], because the branch now asks. The answers ride on a pump step, because the destruction queues its prompt and the pump is the op that answers a window opened between steps."
+  },
+  {
+   "name": "3618 C2 CONTROL: the same destruction with 3618 in the hand instead of the GY summons nothing",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3618
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3618": false
+   },
+   "absence": true,
+   "red_witness": "3618 C2 RED-BEFORE in this same file: the same destruction with 3618 in the GY is the arm that must summon it.",
+   "note": "Control: the clause reads the GY, so a copy in the hand must do nothing."
+  }
+ ]
+}
