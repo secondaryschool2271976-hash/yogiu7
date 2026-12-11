@@ -18,6 +18,7 @@ signal open_classic_lan_requested(game_id: String)
 signal open_cloud_sync_requested
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
+const NeutralAvatar := preload("res://core/neutral_avatar.gd")
 const RankedTab := preload("res://scenes/launcher/ranked_tab.gd")
 const CARDS_PER_PAGE := 36
 
@@ -4596,8 +4597,10 @@ func _style_switch_btn(btn: Button, on: bool) -> void:
 
 # --- Profile: record, online deck, copy gate -----------------------------
 
-## One finished match. The name and the picture both open the opponent's profile, and the picture is
-## the opponent's own avatar when it can be fetched: a missing picture leaves the row alone.
+## One finished match. The name and the picture both open the opponent's profile. The picture is the
+## opponent's own avatar when it can be fetched, and the neutral silhouette until then: an empty ring
+## is the one thing this row may not show, because it reads as a broken image rather than as "no
+## picture", and a player with no avatar is the common case, not the exception.
 func _match_row(row: Dictionary) -> Control:
 	var opp_id: String = str(row.get("opp", ""))
 	var line := HBoxContainer.new()
@@ -4608,6 +4611,9 @@ func _match_row(row: Dictionary) -> Control:
 	av.add_theme_stylebox_override("normal", _make_box(Color(0.13, 0.17, 0.28), Color(DialogTheme.CYAN, 0.35), 22, 1, 0))
 	av.add_theme_stylebox_override("hover", _make_box(Color(0.17, 0.22, 0.34), Color(DialogTheme.CYAN, 0.55), 22, 1, 0))
 	av.add_theme_stylebox_override("pressed", _make_box(Color(0.11, 0.14, 0.24), Color(DialogTheme.CYAN, 0.55), 22, 1, 0))
+	# Drawn before any fetch, so the row is never an empty ring: the fetch replaces it only when it
+	# really has a picture, and a failed fetch leaves the silhouette in place.
+	av.icon = NeutralAvatar.texture()
 	av.pressed.connect(func() -> void: _open_profile_by_id(opp_id))
 	line.add_child(av)
 	var name_btn := Button.new()
