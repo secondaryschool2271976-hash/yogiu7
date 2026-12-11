@@ -1047,9 +1047,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.destroy_zone(duel, tgt["p"], tgt["z"])))
 			return true
 		2824: # Rite of Spirit
-			var gi = _find_archetype_in_gy(duel, p, CustomDuelOps.GRAVEKEEPER_IDS)
-			if gi >= 0:
-				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
+			# PRINTED: target 1 "Gravekeeper's" monster in your GY; Special Summon that target. The target is the player's,
+			# so the pick goes through choose_pile_then, which asks, and not through _find_archetype_in_gy, which scored
+			# the GY silently and summoned the highest-ATK one. The gate keeps its silent legality scan; a scan answers
+			# "is there a legal target", a prompt answers "which one", and only the second one belongs to the player.
+			var rs_gy := func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.GRAVEKEEPER_IDS
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, rs_gy, true, func(rs_i: int) -> void:
+				if rs_i >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, rs_i, p))
 			return true
 		2827: # Reckless Greed
 			CustomDuelOps.draw_replicated(duel, p, 2)
@@ -1253,10 +1258,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.set_zflag_net(duel, opp, zz, "must_attack_turn", t)
 			return true
 		2957: # Miracle Restoring
+			# PRINTED: remove 2 Spell Counters from your field, then target 1 "Dark Magician" or "Buster Blader" in your
+			# GY. Both can be in the GY at once, so the target is the player's: choose_pile_then asks, and _find_in_gy
+			# used to take the higher-ATK one without a word. The counters are paid before the question, as the print's
+			# order says.
 			if CustomDuelOps.remove_spell_counters(duel, p, 2):
-				var gi = _find_in_gy(duel, p, [34, 2034, CustomDuelOps.NATIVE_BUSTER_BLADER])
-				if gi >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
+				var mr_gy := func(d, idx, _i) -> bool: return CustomDuelOps.raw_id(d, idx) in [34, 2034, CustomDuelOps.NATIVE_BUSTER_BLADER]
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, mr_gy, true, func(mr_i: int) -> void:
+					if mr_i >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, mr_i, p))
 			return true
 		2971: # Dramatic Rescue
 			var tz := int(ctx.get("target_z", -1))
@@ -1391,13 +1401,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.send_from_deck_to_gy(duel, opp, ei))
 			return true
 		3042: # Archfiend's Roar
+			# PRINTED: pay 500 Life Points, then target 1 "Archfiend" monster in your GY. The target is the player's, so
+			# the pick goes through choose_pile_then and not through _find_archetype_in_gy, which scored the GY silently.
+			# The 500 is paid first, as the print's order says; the cannot-tribute flag and the End Phase destroy ride
+			# on the monster that was actually chosen.
 			if CustomDuelOps.pay_lp(duel, p, 500):
-				var gi = _find_archetype_in_gy(duel, p, CustomDuelOps.ARCHFIEND_IDS)
-				if gi >= 0:
-					var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
+				var ar_gy := func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ARCHFIEND_IDS
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, ar_gy, true, func(ar_i: int) -> void:
+					if ar_i < 0:
+						return
+					var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ar_i, p)
 					if mz >= 0:
 						CustomDuelOps.net_set_zflag(duel, p, mz, CustomDuelOps.ZF_CANNOT_TRIBUTE, 1)
-						CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 3042, "destroy_zone", {"p": p, "z": mz})
+						CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 3042, "destroy_zone", {"p": p, "z": mz}))
 			return true
 		3044: # Frozen Soul
 			CustomDuelOps.set_pflag_net(duel, opp, "skip_next_bp", true)
