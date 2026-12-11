@@ -1045,6 +1045,8 @@ func f53b930(entry: int) -> int:
 
 ## FUN_0053bac0: inserta una entrada en la lista de efectos activos.
 func f53bac0(a: int, b: int) -> int:
+	if OS.get_environment("DIAGCHAIN") != "":
+		print("DIAGCHAIN f53bac0 APPEND-to-active-list code=0x%x count_before=%d" % [a & 0xffffffff, m.u16(0xa15fc0)])
 	f53b960(1, a, b)
 	return 0
 
@@ -1389,6 +1391,8 @@ func _f_chain_advance(delta: int = 2) -> void:
 
 ## FUN_0053c2a0: prepara efectos, ofrece respuestas en prioridad y monta la cadena.
 func f53c2a0() -> int:
+	if OS.get_environment("DIAGCHAIN") != "":
+		print("DIAGCHAIN f53c2a0 ENTER chain_build flags=0x%04x pending=%d active=%d" % [m.u16(0xa15fce), m.u16(0xa15fc2), m.u16(0xa15fc0)])
 	var state := m.u8(0xa15fce) >> 1
 	if OS.get_environment("DIAG3224") != "":
 		print("DIAG3224 chain_resolve_pass state=%d links=%d idx=%d" % [state, m.u16(0xa15fc0), m.u8(0xa15fcf)])

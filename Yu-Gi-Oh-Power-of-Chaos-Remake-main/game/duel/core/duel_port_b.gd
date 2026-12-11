@@ -141,17 +141,23 @@ func f53aca0() -> int:
 ## el contador, y con el la direccion que calcula el lector de la propia maquina, asi que el desbordamiento
 ## cambiaria de sitio y el lector quedaria roto. Un tope deja el mapa de memoria que la maquina espera.
 const CHAIN_LINK_CAP := 16
+## La lista de pendientes vive en 0xa15c00 con 32 entradas de 0x14 bytes (0xa15c00-0xa15e7f) y contador
+## u16 en 0xa15fc2. Su entrada 33 se escribiria en 0xa15e80, que es el primer eslabon de la lista activa:
+## una lista pisando a la otra, en silencio. Mismo tope, mismo aviso.
+const CHAIN_PENDING_CAP := 32
 
 ## Devuelve true cuando el eslabon NO cabe y ya se ha avisado. Un descarte silencioso seria el mismo
 ## defecto que el desbordamiento silencioso: el aviso es la mitad de la correccion.
 func chain_link_refused(list: int) -> bool:
-	if list == 0:
-		return false  # la lista de pendientes (0xa15c00) tiene su propio contador y su propio tope
-	var n := m.u16(0xa15fc0)
-	if n < CHAIN_LINK_CAP:
+	var cap := CHAIN_PENDING_CAP if list == 0 else CHAIN_LINK_CAP
+	var counter := 0xa15fc2 if list == 0 else 0xa15fc0
+	var base := 0xa15c00 if list == 0 else 0xa15e80
+	var n := m.u16(counter)
+	if n < cap:
 		return false
-	push_warning("chain link refused: the active chain list already holds %d links (0xa15e80-0xa15fbf) and link %d would be written at 0x%x, on top of the chain counter at 0xa15fc0 and the pending counter at 0xa15fc2" % [n, n + 1, 0xa15e80 + n * 0x14])
-	print("CHAIN LINK REFUSED: the active chain is full (%d of %d); link %d was not written, so the counter at 0xa15fc0 and the pending counter at 0xa15fc2 keep their values" % [n, CHAIN_LINK_CAP, n + 1])
+	var what := "the pending list (0xa15c00-0xa15e7f), whose next entry would land on active chain link 1 at 0xa15e80" if list == 0 else "the active chain list (0xa15e80-0xa15fbf), whose next entry would land on the chain counter at 0xa15fc0 and the pending counter at 0xa15fc2"
+	push_warning("chain link refused: %s already holds %d entries and link %d would be written at 0x%x" % [what, n, n + 1, base + n * 0x14])
+	print("CHAIN LINK REFUSED: the list is full (%d of %d); link %d was not written, so the counter at 0x%x and the neighbouring structure keep their values" % [n, cap, n + 1, counter])
 	return true
 
 
@@ -227,6 +233,8 @@ func f53b960(list: int, code: int, extra: int) -> int:
 
 ## FUN_0053baa0
 func f53baa0(code: int, extra: int) -> int:
+	if OS.get_environment("DIAGCHAIN") != "":
+		print("DIAGCHAIN f53baa0 APPEND-to-pending-list code=0x%x pending_before=%d" % [code & 0xffffffff, m.u16(0xa15fc2)])
 	f53b960(0, code, extra)
 	return 0
 
