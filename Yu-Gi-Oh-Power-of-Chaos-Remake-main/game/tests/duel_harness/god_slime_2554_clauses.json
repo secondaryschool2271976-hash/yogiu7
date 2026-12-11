@@ -33,7 +33,8 @@
     "p0.field.any:2554": true,
     "p0.grave.has:2588": true,
     "p0.field.0": 0
-   }
+   },
+   "note": "Population: 2554 is NOT staged through field - it arrives through the card's own Extra Deck procedure (core_hand_action), which the setup enforce call does not reach. Do not compare this cell's numbers against a field-staged cell as if they were the same population."
   },
   {
    "name": "B2554-0C CONTROL: no Level 10 Aqua 0 ATK monster - the procedure is refused and nothing moves",
@@ -68,7 +69,8 @@
     "p0.field.any:2554": false,
     "p0.grave.has:81": false
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "note": "Population: 2554 is NOT staged through field - it arrives through the card's own Extra Deck procedure (core_hand_action), which the setup enforce call does not reach. Do not compare this cell's numbers against a field-staged cell as if they were the same population."
   },
   {
    "name": "B2554-2 clause 2: cannot be destroyed by battle - attacked by a 4500 ATK monster it stays on the field",
@@ -113,7 +115,8 @@
    "expect": {
     "p1.field.any:2554": true,
     "p1.lp": 6500
-   }
+   },
+   "note": "Population: 2554 is STAGED THROUGH field, so this is the population a setup-time on_continuous_enforce call reaches. A before/after comparison of this cell across the new instrument is a comparison of the same population."
   },
   {
    "name": "B2554-2C clause 2 CONTROL: a 3000 ATK monster on the same board is destroyed by the same attack",
@@ -158,7 +161,8 @@
    "expect": {
     "p1.grave.has:2000": true,
     "p1.lp": 6500
-   }
+   },
+   "note": "Population: 2554 is NOT staged through field - it arrives through the card's own Extra Deck procedure (core_hand_action), which the setup enforce call does not reach. Do not compare this cell's numbers against a field-staged cell as if they were the same population."
   },
   {
    "name": "B2554-3 clause 3: the opponent's monsters cannot target another monster I control for attacks",
@@ -211,7 +215,7 @@
     "p1.field.any:81": true,
     "p1.field.any:2554": true
    },
-   "note": "Printed (3): the opponent's monsters cannot target for attacks any monsters you control except this card, so the attack aimed at the other monster (81, p1 zone 1) must be refused. The step declares expect_refused, and the board keys are the absence shape: a legal attack would take 81 off the field and P1's LP with it. The red witness is B2554-3P, the same attack aimed at 2554 itself, which lands.",
+   "note": "Printed (3): the opponent's monsters cannot target for attacks any monsters you control except this card, so the attack aimed at the other monster (81, p1 zone 1) must be refused. The step declares expect_refused, and the board keys are the absence shape: a legal attack would take 81 off the field and P1's LP with it. The red witness is B2554-3P, the same attack aimed at 2554 itself, which lands. Population: 2554 is STAGED THROUGH field, so this is the population a setup-time on_continuous_enforce call reaches. A before/after comparison of this cell across the new instrument is a comparison of the same population.",
    "absence": true,
    "red_witness": "B2554-3P clause 3 CONTROL: the same attack on God Slime itself is legal and lands its damage"
   },
@@ -264,7 +268,8 @@
     "p1.field.any:2554": true,
     "p1.lp": 6500,
     "p1.field.any:81": true
-   }
+   },
+   "note": "Population: 2554 is STAGED THROUGH field, so this is the population a setup-time on_continuous_enforce call reaches. A before/after comparison of this cell across the new instrument is a comparison of the same population."
   }
  ]
 }

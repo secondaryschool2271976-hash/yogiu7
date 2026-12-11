@@ -39,7 +39,8 @@
    "expect": {
     "p0.field.any:2501": true,
     "p0.grave.has:2554": true
-   }
+   },
+   "note": "Population: 2554 is STAGED THROUGH field, so this is the population a setup-time on_continuous_enforce call reaches. A before/after comparison of this cell across the new instrument is a comparison of the same population."
   },
   {
    "name": "E3-CONTROL Ra with ONE plain monster (Red-Eyes 81) as Tribute: needs 3, so no summon",
@@ -83,7 +84,7 @@
    },
    "absence": true,
    "red_witness": "E3 Ra Tribute Summon with ONE face-up God Slime as the only Tribute",
-   "note": "Control for printed (2): Ra needs 3 Tributes and there is one plain monster on the field, so nothing is summoned and nothing moves - the absence shape, with the God Slime arm named as the red witness (there the same click summons Ra)."
+   "note": "Control for printed (2): Ra needs 3 Tributes and there is one plain monster on the field, so nothing is summoned and nothing moves - the absence shape, with the God Slime arm named as the red witness (there the same click summons Ra). Population: 2554 is NOT staged through field - it arrives through the card's own Extra Deck procedure (core_hand_action), which the setup enforce call does not reach. Do not compare this cell's numbers against a field-staged cell as if they were the same population."
   }
  ]
 }
