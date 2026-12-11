@@ -19,6 +19,8 @@ signal open_cloud_sync_requested
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const NeutralAvatar := preload("res://core/neutral_avatar.gd")
+## The device profile's parked save: the cards a player had before his first sign-in.
+const AccountSwitcher := preload("res://core/account_switcher.gd")
 const RankedTab := preload("res://scenes/launcher/ranked_tab.gd")
 const CARDS_PER_PAGE := 36
 
@@ -42,6 +44,8 @@ var _after_login_mode := "" # "", "pick_game", "profile", "friends"
 var _selected_game := "yugi"
 var _joining_game := "yugi"
 var _hub_tab := "duel" # "duel", "players", "friends", "chat", "profile"
+## Set once the parked device cards have been moved in this session, so the row goes away.
+var _device_cards_adopted := false
 var _login_register_mode := false
 var _busy := false
 var _google_polling := false
@@ -286,6 +290,10 @@ func _t(key: String) -> String:
 			"record_losses": return "خسارة"
 			"record_draws": return "تعادل"
 			"record_empty": return "لسه مفيش مباريات مسجّلة."
+			"parked_cards": return "على الجهاز ده %d بطاقة من ملفك القديم — مش ضايعة، تقدر تنقلها لحسابك."
+			"parked_move": return "انقلها لحسابي"
+			"parked_moved": return "تم نقل %d بطاقة"
+			"parked_none": return "مفيش بطاقات على الجهاز"
 			"record_stub": return "نموذج للشكل — محتاج سجل مباريات من السيرفر"
 			"copy_collection": return "انسخ دكه"
 			"copy_deck_name": return "نسخة دك"
@@ -486,6 +494,10 @@ func _t(key: String) -> String:
 			"record_losses": return "Perdidas"
 			"record_draws": return "Empates"
 			"record_empty": return "Todavia sin partidas."
+			"parked_cards": return "En este dispositivo hay %d cartas de tu perfil anterior. No se han perdido: puedes moverlas."
+			"parked_move": return "Moverlas a mi cuenta"
+			"parked_moved": return "%d cartas movidas"
+			"parked_none": return "No hay cartas en el dispositivo"
 			"record_stub": return "Muestra: falta el historial del servidor"
 			"copy_collection": return "Copiar su mazo"
 			"copy_deck_name": return "Mazo copiado"
@@ -685,6 +697,10 @@ func _t(key: String) -> String:
 		"record_losses": return "Lost"
 		"record_draws": return "Drawn"
 		"record_empty": return "No matches recorded yet."
+		"parked_cards": return "This device holds %d cards from your earlier profile. Nothing is lost: you can move them into this account."
+		"parked_move": return "Move them into my account"
+		"parked_moved": return "Moved %d cards"
+		"parked_none": return "No cards on this device"
 		"record_stub": return "Sample shape: needs the server match log"
 		"copy_collection": return "Copy their deck"
 		"copy_deck_name": return "Deck copy"
@@ -4734,6 +4750,22 @@ func _format_match_time(ts: int) -> String:
 	return "%02d/%02d %s" % [int(d["day"]), int(d["month"]), hm]
 
 
+## Moves the parked device cards into the signed-in account, then redraws the tab. Same call the
+## launcher's profile panel makes; the count it returns is what the status line reports.
+func _on_move_device_cards() -> void:
+	if not is_instance_valid(Online) or not Online.is_logged_in():
+		return
+	var added: int = AccountSwitcher.merge_device_into_current()
+	if added <= 0:
+		_set_hub_status(_t("parked_none"))
+		return
+	SaveData.save()
+	_device_cards_adopted = true
+	_set_hub_status(_t("parked_moved") % added)
+	Online.sync_collection_now()
+	_switch_tab("profile")
+
+
 func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> void:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", _make_box(Color(0.055, 0.075, 0.17, 0.96), Color(DialogTheme.GOLD, 0.45), 10, 1, 10))
@@ -4789,6 +4821,33 @@ func _record_section(parent: VBoxContainer, p: Dictionary, is_self: bool) -> voi
 			close_all()
 			open_online_deck_editor_requested.emit(g))
 		deck_row.add_child(eb)
+
+	# A first sign-in parks the device save instead of merging it (core/account_switcher.gd), so the
+	# cards a player had before signing in are off this screen. They are not gone, and this row is
+	# where he learns that and moves them across. The move is AccountSwitcher.merge_device_into_current,
+	# the same call the launcher's profile panel uses: one implementation, two doors.
+	# The row is absent when the device holds nothing, so a player with no parked profile never sees it.
+	if is_self and is_instance_valid(Online) and Online.is_logged_in() and not _device_cards_adopted:
+		var parked: int = AccountSwitcher.device_card_count()
+		if parked > 0:
+			var parked_row := HBoxContainer.new()
+			parked_row.add_theme_constant_override("separation", 10)
+			v.add_child(parked_row)
+			var parked_lbl := Label.new()
+			parked_lbl.text = _t("parked_cards") % parked
+			parked_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			parked_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			parked_lbl.add_theme_font_size_override("font_size", 13)
+			parked_lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.64))
+			parked_row.add_child(parked_lbl)
+			var move_btn := Button.new()
+			move_btn.text = _t("parked_move")
+			move_btn.custom_minimum_size = Vector2(0, 40)
+			move_btn.focus_mode = Control.FOCUS_NONE
+			move_btn.add_theme_font_override("font", Assets.ui_font(700))
+			move_btn.add_theme_font_size_override("font_size", 13)
+			move_btn.pressed.connect(_on_move_device_cards)
+			parked_row.add_child(move_btn)
 
 	# The log is written by the result screen from the opponent the relay named. No rows means no
 	# matches have been played on this account yet, and the line says exactly that.
