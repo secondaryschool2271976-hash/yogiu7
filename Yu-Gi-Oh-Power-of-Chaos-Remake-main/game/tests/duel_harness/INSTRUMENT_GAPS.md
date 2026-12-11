@@ -297,3 +297,40 @@ covers both faces - which is the reason not to build a second mechanism for eith
 CORRECTION 2026-12-11: the first cut of this entry cited :10682 and :10863 as `p16_steps` ops. Both are inside
 `can_attack_probe`, which starts at :10405. The substance stood and the example did not; the numbers above are re-read on
 tip d755b68b and the entry now names the function before the line.
+
+## 21. A refusal gives its charges back on purpose - read `refused_dropped`, not `failure_events`
+
+READS: at verdict time `_sc_done(...)` (`duel_harness.gd:13679`) is called with `failures > f0` and increments
+`_sc_failed`; the refusal block (`:3407`) then computes
+`_refused_dropped = (failures - fail_before) + (guard_failures - guard_before)` and resets `failures = fail_before`, and
+the `== CELL` line prints the given-back count as `refused_dropped+N` (`:3497`).
+CLAIMED (by a reader counting verdicts): "failure_events=0 means nothing failed in this run."
+GAP: IT DOES NOT. A cell that is refused for one reason gives back every charge it had already earned, including a real
+mismatch. Measured by the corpus lane on a HERO 35 probe: a charged `can_activate` mismatch inside a cell that is then
+refused reads FAILED with `failed_scenarios=1` but `failure_events=0`, and the only evidence is `refused_dropped=N` on
+the cell line beside the `!!` lines above it.
+THIS IS A READING RULE, NOT A DEFECT: the give-back is deliberate, so a refusal does not charge a card for the
+instrument's own failure. The consequence for every lane is that greens and reds counted off `failure_events` alone can
+miss a real mismatch in any cell refused for an unrelated reason - read `refused_dropped` and the `!!` lines.
+
+## 22. `lane_base_gate.py` has no verdict for a new file, and three different faults print one string
+
+READS: `game/tools/lane_base_gate.py`, given `--base` and `--paths`.
+CLAIMED: "this result was measured on a tree the build contains."
+GAP: A FILE THAT IS ABSENT AT THE BASE IS NOT A DIFFERENCE. Measured on 2026-12-11 against base
+`0183873c933ca2ad1daff41e665e03ea8504f982`: `--paths Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/
+INSTRUMENT_GAPS.md` (a file this lane added today, so legitimately absent at the base) prints
+`DIFFERS (absent -> absent)` and the verdict `MEASURED ON A TREE THE BUILD DOES NOT CONTAIN`. A new file wants its own
+verdict - added, gate clean, and a note that the base cannot be compared.
+WORSE, THE PATH TRAP PRINTS THE SAME STRING: the same run with the GAME-relative path `tests/duel_harness/
+duel_harness.gd` - a file that exists at both ends - also prints `DIFFERS (absent -> absent)`. So a lane cannot tell "my
+path is wrong" from "this file is new": the two faults are indistinguishable in the output, and the gate's own advice
+("re-measure on the tip, or name the other tree") is wrong for both.
+AND A THIRD MEANING COLLAPSES IN TOO: with no `--tip`, the gate compares against its own default tip
+(`origin/tmp-1.4.8-test` at `596a7511` in this run) and prints `GATE NOT-ANCESTOR` with the same verdict, which is a true
+statement about a different question - whether the base is on the release line at all. Three faults, one verdict string,
+and only one of them is about the file.
+Related, already documented and worth restating here: repo-relative paths are required (game-relative gives a false
+DIFFERS), and passing the tip as its own base prints ANCESTOR / all IDENTICAL / MEASURED ON THE RELEASE TREE, which is
+true and says less than it looks.
+This one is a defect, not a reading rule.
