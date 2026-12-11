@@ -93,15 +93,6 @@ func load_or_create() -> void:
 		if (migrated or loaded["recovered"] or reverted_extra) and not revert_blocked:
 			if not save():
 				push_error("La partida no se pudo guardar tras la migracion; se reintentara en el siguiente arranque")
-		# One-time undo of the unlock-all path: the wheel handed out 3 copies of every card. It runs here,
-		# at load, so the collection is already right before any screen reads it. A save that never carried
-		# the snapshot is untouched, and UNLOCK_REVERT_DONE keeps a second launch from running it again.
-		# The account copy is settled by the next sync (online_service.sync_collection_now).
-		if has_pending_unlock_revert():
-			if _backup_before_migration():
-				apply_unlock_revert()
-			else:
-				push_error("La retirada del desbloqueo no se aplica: no se pudo respaldar la partida, que queda intacta")
 		return
 	if FileAccess.file_exists(path()) or FileAccess.file_exists(path() + ".bak"):
 		push_warning("Sin partida valida; se crea una nueva tras conservar los archivos danados como .damaged: %s" % path())
@@ -267,144 +258,6 @@ func unlock_all() -> void:
 		if CardDB.has_card_art(card) and int(card.get("pack", 0)) != 0:
 			var key := str(int(card["internal_id"]))
 			data["collection"][key] = maxi(3, card_count(int(card["internal_id"])))
-	save()
-
-
-## The one-time undo of the unlock-all path (the special-sets wheel and the code both end in
-## unlock_all). The subtraction is local and runs at load; the account copy is settled by the next
-## sync, in online_service.sync_collection_now, which merges the account's own list reverted and then
-## pushes. Three keys keep it straight: UNLOCK_REVERT_DONE stops the subtraction from running twice,
-## UNLOCK_REVERT_ACCOUNT stops a pull from putting the granted list back before the push, and
-## pre_unlock stays until the account has been rewritten, because the account merge needs it.
-const UNLOCK_REVERT_DONE := "unlock_revert_done"
-const UNLOCK_REVERT_ACCOUNT := "unlock_revert_account_pending"
-
-
-## A save that was unlocked and has not been undone yet. pre_unlock is the record: unlock_all is the
-## only writer, so a save without it was never unlocked and is left alone, whatever its flag says. The
-## flag is not required, because the ready-made deck editor and the card-pack import both unlock
-## without setting it. A save that already ran the revert answers false.
-func has_pending_unlock_revert() -> bool:
-	if data.has(UNLOCK_REVERT_DONE):
-		return false
-	return data.get("pre_unlock", null) is Dictionary
-
-
-## How many copies unlock_all put on a card: it raised every covered card to max(3, owned).
-func _unlock_granted(pre: Dictionary, key: String) -> int:
-	return maxi(0, 3 - int(pre.get(key, 0)))
-
-
-## Takes back exactly what unlock_all wrote. The copies it added are max(0, 3 - pre) and everything
-## the player already had stays. Copies earned above that floor survive too: a card at 5 whose pre was
-## 1 keeps 5 - 2 = 3. A card sitting exactly at the floor that the player owned 1 or 2 of before loses
-## those copies, the same known edge _revert_extra_cards documents: the snapshot says what was owned,
-## not what was earned.
-## Returns how many copies came out.
-func apply_unlock_revert() -> int:
-	if not has_pending_unlock_revert():
-		return 0
-	var pre: Dictionary = data["pre_unlock"]
-	var col: Dictionary = data["collection"]
-	var removed := 0
-	for raw_k: Variant in col.keys():
-		var key := str(raw_k)
-		var before := int(pre.get(key, 0))
-		var granted := _unlock_granted(pre, key)
-		if granted <= 0:
-			continue
-		var owned := int(col[key])
-		var keep: int = maxi(before, owned - granted)
-		if keep >= owned:
-			continue
-		if keep <= 0:
-			col.erase(key)
-		else:
-			col[key] = keep
-		removed += owned - keep
-	data["all_cards_unlocked"] = false
-	data[UNLOCK_REVERT_DONE] = int(Time.get_unix_time_from_system())
-	data[UNLOCK_REVERT_ACCOUNT] = true
-	_clear_unlock_options()
-	save()
-	return removed
-
-
-## The wheel also turned Joey's full set on. Same rule as the cards: what appeared by itself goes.
-func _clear_unlock_options() -> void:
-	var opts_root: Variant = data.get("options", null)
-	if not (opts_root is Dictionary):
-		return
-	for g in GAMES:
-		var g_opts: Variant = (opts_root as Dictionary).get(g, null)
-		if g_opts is Dictionary and bool((g_opts as Dictionary).get("card_set_full", false)):
-			(g_opts as Dictionary)["card_set_full"] = false
-			set_native_option_byte(0x10f4, 0)
-
-
-## A save that took the unlocked list from the account (it has no snapshot of its own, so there is
-## nothing to subtract on its side) follows the account once the account says it was reverted: on every
-## card the unlock covers, the copies the account no longer has are the ones it handed out. Cards the
-## unlock never covered are not touched, and the rule runs once, guarded by the done marker.
-func adopt_reverted_account(cloud: Variant) -> int:
-	if not (cloud is Dictionary) or data.has(UNLOCK_REVERT_DONE) or has_unlock_snapshot():
-		return 0
-	var col: Dictionary = data["collection"]
-	var changed := 0
-	for card: Dictionary in CardDB.cards:
-		if not CardDB.has_card_art(card) or int(card.get("pack", 0)) == 0:
-			continue
-		var key := str(int(card["internal_id"]))
-		var have := int(col.get(key, 0))
-		var theirs := int((cloud as Dictionary).get(key, 0))
-		if have <= theirs:
-			continue
-		if theirs <= 0:
-			col.erase(key)
-		else:
-			col[key] = theirs
-		changed += have - theirs
-	data["all_cards_unlocked"] = false
-	data[UNLOCK_REVERT_DONE] = int(Time.get_unix_time_from_system())
-	_clear_unlock_options()
-	save()
-	return changed
-
-
-## The local save is reverted and the account copy has not been rewritten yet.
-func account_revert_pending() -> bool:
-	return data.get("pre_unlock", null) is Dictionary and bool(data.get(UNLOCK_REVERT_ACCOUNT, false))
-
-
-## Brings in what the account copy still holds, with the unlock already taken out of it: the value
-## that goes into the save is max(pre, account - granted), never the raw account list. Two reverted
-## lists combine by taking the larger one, so a card only the account has lands exactly where it would
-## have landed had it been merged before the subtraction, and nothing is subtracted twice.
-## Returns how many cards changed.
-func merge_reverted_account(cloud: Variant) -> int:
-	if not (cloud is Dictionary) or not account_revert_pending():
-		return 0
-	var pre: Dictionary = data["pre_unlock"]
-	var col: Dictionary = data["collection"]
-	var changed := 0
-	for raw_k: Variant in (cloud as Dictionary).keys():
-		var key := str(raw_k)
-		var copies: int = mini(int((cloud as Dictionary)[raw_k]), 99)
-		var keep: int = maxi(int(pre.get(key, 0)), copies - _unlock_granted(pre, key))
-		if keep > int(col.get(key, 0)):
-			col[key] = keep
-			changed += 1
-	if changed > 0:
-		save()
-	return changed
-
-
-## The account copy now holds the reverted list: the snapshot has done its job.
-func mark_account_revert_synced() -> void:
-	if not data.has(UNLOCK_REVERT_ACCOUNT) and not data.has("pre_unlock"):
-		return
-	data.erase(UNLOCK_REVERT_ACCOUNT)
-	data.erase("pre_unlock")
 	save()
 
 
@@ -636,19 +489,6 @@ func _ensure_startup_deck(game: String) -> bool:
 		var cur_deck: Dictionary = data.get("decks", {}).get(game, {})
 		if cur_deck.get("main", []).size() >= ONLINE_DECK_MIN and cur_deck.get("main", []).size() <= ONLINE_DECK_MAX \
 				and cur_deck.get("fusion", []).size() <= 15 and cur_deck.get("side", []).size() <= 15:
-			# An imported deck that fits the zones still goes through the ownership prune every other
-			# deck gets, so a deck cannot keep a card the save no longer owns (the unlock revert takes
-			# cards back). Only the size checks are skipped here, not the prune.
-			var native_ext: Dictionary = data.get("native_system", {})
-			var limit_fn := func(id: int) -> int: return NativeCardLimits.copy_limit(game, id, native_ext)
-			var filtered: Dictionary = preload("res://core/native_deck_import.gd").filter(
-				cur_deck, game, data.collection, limit_fn, NativeCardLimits.COPY_VARIANTS, CardDB.by_id)
-			var cleaned_import: Dictionary = filtered.get("deck", {})
-			if not cleaned_import.is_empty() and cleaned_import != cur_deck:
-				_preserve_startup_deck(game, cur_deck, "deck_startup_prune")
-				data["decks"][game] = cleaned_import
-				_startup_checked[game] = true
-				return true
 			_startup_checked[game] = true
 			return false
 	var by_index := {}
