@@ -43,7 +43,7 @@ const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 256
 ## (3256 is already in HERO_IDS and is already offered there: a separate pre-existing leak this lane does not touch).
 ## name_matches("masked hero") would answer the same through its printed-name fallback (CardDB name, lowercased); the
 ## ID list is used so the clause does not depend on a DB lookup for a pool row.
-const MASKED_HERO_IDS := [3249, 3256, 3625, 3660, 3685, 3686, 3707]
+const MASKED_HERO_IDS := [3248, 3249, 3256, 3625, 3660, 3685, 3686, 3707]
 
 
 ## True for a monster whose printed name contains "HERO": every HERO_IDS entry plus the Masked HERO rows.
@@ -51,9 +51,15 @@ static func is_hero_name(duel, idx: int) -> bool:
 	if not is_monster(duel, idx):
 		return false
 	var cid := raw_id(duel, idx)
-	return cid in HERO_IDS or cid in MASKED_HERO_IDS
+	return cid in HERO_IDS or cid in MASKED_HERO_IDS or cid in HERO_NAME_EXTRA_IDS
 
 
+## HERO-named cards that are neither in HERO_IDS nor Masked HEROes: Destiny HERO - Denier (3207), Destiny HERO -
+## Doom Overlord (3208), Evil HERO Adusted Gold (3218), Evil HERO Infernal Rider (3219). Their printed names contain
+## HERO, so a "HERO" clause must find them - but they must NOT go into HERO_IDS, because the "elemental hero" arm of
+## name_matches reads HERO_IDS and would then offer them to Elemental HERO searches (the pre-existing 3256 leak is
+## that same mistake, and it stays where it is until its own cell exists).
+const HERO_NAME_EXTRA_IDS := [3207, 3208, 3218, 3219]
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
 const AMAZONESS_IDS := [2907, 2940, 2945, 2955, 2968, 2972, 2981]
 const SACRED_BEAST_IDS := [2513, 2514, 2525, 2577, 2589, 2594, 2595, 2624, 2677]
@@ -1896,7 +1902,10 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 	match low:
 		"exodia": return cid in EXODIA_IDS
 		"forbidden one": return cid in FORBIDDEN_ONE_IDS
-		"hero": return cid in HERO_IDS
+		# A card that says "HERO" means any printed name containing HERO - Destiny, Evil, Masked, Vision - so the
+		# plain lookup reads both lists, the same way is_hero_name (:50) already does. "Elemental HERO" is a
+		# different rule and keeps reading HERO_IDS alone (the arm below).
+		"hero": return cid in HERO_IDS or cid in MASKED_HERO_IDS or cid in HERO_NAME_EXTRA_IDS
 		# "elemental hero" is a MONSTER-name lookup: two cards whose printed names contain "hero" without
 		# being Elemental HERO cards (Skyscraper 2 - Hero City 2646, A Hero Emerges 3108) stay in HERO_IDS so
 		# plain "hero" lookups still match them, but an Elemental HERO effect must never offer them. Measured
