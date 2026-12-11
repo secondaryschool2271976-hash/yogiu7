@@ -1000,10 +1000,14 @@ func _cloud_changed() -> void:
 		_cloud_dialog.popup_centered()
 
 
-## El modo se aplica al instante para que el jugador vea lo que elige sin salir del panel. La pantalla
-## sigue fijando EXPAND al entrar (launcher.gd:105, launcher_android.gd:96), asi que esto no se lo quita:
-## solo adelanta lo que game.gd:660 haria al cambiar de pantalla, y volver a "ممتد" lo deshace en el acto.
+## La fila elige el aspecto de la MESA, no el del lanzador. Este canvas esta pensado para EXPAND (lo dice
+## el comentario del selector) y escribir aqui el valor del juego estiraba el propio panel a 2.37x hasta
+## el siguiente cambio de pantalla: el aviso del pie prometia que no se quitaba y el codigo si lo quitaba.
+## Con un duelo en pantalla si se aplica, porque ahi el jugador esta mirando la mesa; si no, la eleccion
+## queda guardada y game.gd:660 la aplica al empezar la partida.
 func _apply_aspect_live() -> void:
+	if not (is_instance_valid(Game) and Game.is_in_match()):
+		return
 	var tree := get_tree()
 	if tree != null and tree.root != null:
 		tree.root.content_scale_aspect = LauncherSettings.gameplay_aspect()
