@@ -3337,3 +3337,26 @@ exists every later push has to be a named-sha push until it lands or is reverted
 `game/**` outside `game/tests/**` starts a build immediately, so a stray commit is not just history: it is an APK that
 replaces the one on the release link. If a held commit does go out, say so within the minute and revert it with a real
 revert commit - never a force-push, so the held work stays in history and re-lands when it is approved.
+
+## Grepping a shipped build: the NAME does not survive compilation, the VALUES do (2026-12-11)
+
+Asked whether a constant was in the APK the owner had, the obvious move is to grep the compiled script for its name. That
+answer is always "absent", and it is wrong. GDScript exports strip every identifier: `GOD_STANDIN_IDS` appears **zero**
+times as ASCII in the shipped `assets/duel/core/extra_card_effects.gdc`, and the ten ids it holds are right there.
+
+The APK does not carry a single `.pck` - it exports loose assets - so there is nothing to grep wholesale. The compiled
+script is present by name (`assets/duel/core/extra_card_effects.gdc`, with a `.gd.remap` beside it pointing at it), and
+reading that one entry out of the zip is the way in.
+
+What a constant array looks like in there, measured on that file (136,000 bytes): the ten values appear as ONE contiguous
+run of 80 bytes at offset 17260, each element encoded as int32 little-endian followed by the four-byte word `02 00 00 00`,
+in the array's own order - `c4090000 02000000 c5090000 02000000 c6090000 02000000` is 2500, 2501, 2502.
+
+Two controls make it a match rather than a byte-run coincidence, and both returned zero on the same file: the same ten
+values with the first two swapped, and the same nine values with the last replaced by a value not in the list. Without a
+control like that, "found a pattern in a 136 KB binary" is not evidence - it is the same class of claim as a green with no
+failing arm.
+
+What the method does NOT prove, and say so when you report it: the constant's presence shows the LIST shipped, not that
+every call site reads it. Proving a branch compiled needs disassembly, not a grep. Keep the two claims apart - "the
+artifact contains it" and "the code uses it" are different questions with different evidence.
