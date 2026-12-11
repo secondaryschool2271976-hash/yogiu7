@@ -65,7 +65,7 @@ const FALLEN_PARADISE_IDS := [2513, 2589, 2624, 2677]
 const PHANTASM_IDS := [2513, 2514, 2595, 2624, 2625]
 const EGYPTIAN_GOD_IDS := [2500, 2501, 2502]
 const WICKED_GOD_IDS := [2661, 2662, 2663]
-const BLUE_EYES_IDS := [2000, 379, 2518, 2519, 2620, 766]
+const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620, 766]
 ## Red-Eyes membership, settled 2026-12-09 against the source that enumerates members by name:
 ## https://yugipedia.com/wiki/List_of_%22Red-Eyes%22_cards (English and Japanese names for every member).
 ## REMOVED on that list, not on printed names: 3134 Cards of the Red Stone, 3135 Inferno Fire Blast,
