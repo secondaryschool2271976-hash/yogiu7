@@ -111,6 +111,7 @@ func _ready() -> void:
 	add_child(_retry_timer)
 	if is_instance_valid(SaveData) and not SaveData.saved.is_connected(_on_save_data_saved):
 		SaveData.saved.connect(_on_save_data_saved)
+	_sync_unlock_revert_session()
 	if not Lan.room_code_ready.is_connected(_on_lan_room_code_ready):
 		Lan.room_code_ready.connect(_on_lan_room_code_ready)
 	# La bandera del cuadro de login de arranque viene del disco: si el jugador lo cerro una vez,
@@ -282,7 +283,14 @@ func _apply_auth_result(res: Dictionary) -> void:
 		username = str(p.get("username", username))
 		auth_provider = str(p.get("authProvider", auth_provider))
 		if p.has("allCardsUnlocked"):
-			all_cards_unlocked = bool(p.get("allCardsUnlocked", false))
+			# A relay that has not seen the reverted push yet still reports the wheel's unlock. The save
+			# says it is gone, so the account's stale true is not taken back.
+			var stale_unlock: bool = bool(p.get("allCardsUnlocked", false)) \
+					and is_instance_valid(SaveData) and not SaveData.data.is_empty() \
+					and SaveData.data.has(SaveData.UNLOCK_REVERT_DONE) \
+					and not bool(SaveData.data.get("all_cards_unlocked", false))
+			if not stale_unlock:
+				all_cards_unlocked = bool(p.get("allCardsUnlocked", false))
 	if is_instance_valid(SaveData) and not SaveData.data.is_empty() and bool(SaveData.data.get("all_cards_unlocked", false)):
 		all_cards_unlocked = true
 	if all_cards_unlocked:
@@ -319,6 +327,20 @@ func _bootstrap_async() -> void:
 func _on_save_data_saved() -> void:
 	if is_logged_in() and _sync_timer != null:
 		_sync_timer.start()
+
+
+## The save itself is reverted at load (save_data.load_or_create), so every launch that carries the
+## unlock comes up already correct. This only keeps the session flag in step: the wheel set it in the
+## session file too, and a stale true keeps a competitive player in the sandbox pool.
+func _sync_unlock_revert_session() -> void:
+	if not is_instance_valid(SaveData) or SaveData.data.is_empty():
+		return
+	if SaveData.has_pending_unlock_revert():
+		SaveData.apply_unlock_revert()
+	if SaveData.data.has(SaveData.UNLOCK_REVERT_DONE) \
+			and not bool(SaveData.data.get("all_cards_unlocked", false)) \
+			and (all_cards_unlocked or online_pool != "competitive"):
+		clear_all_cards_unlocked()
 
 
 func _on_retry_timer_timeout() -> void:
@@ -511,12 +533,13 @@ func _is_starter_deck(game: String, deck: Dictionary) -> bool:
 
 
 ## Adds to the local collection every card the account has, keeping the larger copy count.
-## Not while an unlock-all code is active (its 3 copies of every card are not won cards).
+## Not while an unlock-all code is active (its 3 copies of every card are not won cards), unless the
+## caller is the unlock revert itself, which has to merge the account before it takes the grant out.
 ## Returns how many cards changed.
-func merge_cloud_collection(cloud: Variant) -> int:
+func merge_cloud_collection(cloud: Variant, ignore_unlock_guard := false) -> int:
 	if not (cloud is Dictionary) or not is_instance_valid(SaveData) or SaveData.data.is_empty():
 		return 0
-	if SaveData.has_unlock_snapshot() or bool(SaveData.data.get("all_cards_unlocked", false)):
+	if not ignore_unlock_guard and (SaveData.has_unlock_snapshot() or bool(SaveData.data.get("all_cards_unlocked", false))):
 		return 0
 	var changed := 0
 	for key: Variant in (cloud as Dictionary).keys():
@@ -740,6 +763,24 @@ func sync_collection_now() -> Dictionary:
 	if not is_logged_in() or _syncing:
 		return {"ok": false, "error": "busy_or_logged_out"}
 	_syncing = true
+	# The unlock-all undo is settled here, and this is the only place that talks to the account about
+	# it. The save is already reverted; what the account still holds is the granted list. Merging it
+	# through merge_reverted_account takes the grant out of the account's own copy before it lands, so a
+	# card earned on another device survives and the 3-copies-per-card grant does not come back. Then the
+	# reverted list replaces the account copy: nothing pulls after that, which is why _cloud_merged is
+	# set before the push.
+	if not _cloud_merged and is_instance_valid(SaveData) and SaveData.account_revert_pending():
+		var rev: Dictionary = await _request(HTTPClient.METHOD_GET, "/api/me", null, true)
+		if not bool(rev.get("ok", false)):
+			_syncing = false
+			if int(rev.get("http_status", 0)) == 401:
+				logout()
+			return rev
+		var rev_player: Variant = rev.get("player", {})
+		if rev_player is Dictionary:
+			SaveData.merge_reverted_account((rev_player as Dictionary).get("collection", {}))
+			merge_cloud_decks((rev_player as Dictionary).get("decks", {}))
+		_cloud_merged = true
 	if not _cloud_merged:
 		# First sync of this session: take the account's cards before sending ours.
 		var me: Dictionary = await _request(HTTPClient.METHOD_GET, "/api/me", null, true)
@@ -750,6 +791,11 @@ func sync_collection_now() -> Dictionary:
 			return me
 		var pl: Variant = me.get("player", {})
 		if pl is Dictionary:
+			# The account says it was reverted somewhere else. This save may hold the unlocked list it
+			# pulled earlier, with no snapshot to subtract from, so it follows the account on the cards the
+			# unlock covers before the merge below can hand them back.
+			if int((pl as Dictionary).get("unlockRevertedAt", 0)) > 0:
+				SaveData.adopt_reverted_account((pl as Dictionary).get("collection", {}))
 			var got: int = merge_cloud_collection((pl as Dictionary).get("collection", {}))
 			got += merge_cloud_decks((pl as Dictionary).get("decks", {}))
 			if got > 0:
@@ -759,6 +805,13 @@ func sync_collection_now() -> Dictionary:
 	# This list already contains the account's cards (merged above), so it may replace the stored one.
 	# Relays that do not know the flag ignore it; newer relays otherwise merge by most copies.
 	payload["replace"] = true
+	# The revert also has to clear the account's unlock flag: the wheel set it there, and a client that
+	# leaves it set comes back from every login marked unlocked and locked out of the competitive pool.
+	if is_instance_valid(SaveData) and SaveData.data.has(SaveData.UNLOCK_REVERT_DONE):
+		payload["allCardsUnlocked"] = bool(SaveData.data.get("all_cards_unlocked", false))
+		# Stored on the account so a device that pulled the unlocked list can tell that the account was
+		# reverted, and follow it instead of pushing the list back.
+		payload["unlockRevertedAt"] = int(SaveData.data.get(SaveData.UNLOCK_REVERT_DONE, 0))
 	# Decks always merge on the relay (per deck, newest wins; a missing deck is never removed).
 	payload["decks"] = _decks_snapshot(true)
 	var sent_hash: String = JSON.stringify([payload.get("collection", {}), _decks_snapshot(false)], "", true)
@@ -766,6 +819,8 @@ func sync_collection_now() -> Dictionary:
 	_syncing = false
 	if bool(res.get("ok", false)):
 		_cloud_hash = sent_hash
+		if is_instance_valid(SaveData) and SaveData.account_revert_pending():
+			SaveData.mark_account_revert_synced()
 		_save_session()
 		_apply_auth_result(res)
 	return res
