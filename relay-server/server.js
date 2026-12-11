@@ -596,6 +596,7 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     online: isOnline(player.playerId),
     inMatch: isOnline(player.playerId) && isInMatch(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
+    unlockRevertedAt: Number(player.unlockRevertedAt || 0),
     // The owner's switch, and only the switch. Every account that never touched it reads true, which
     // is the default the feature shipped with.
     allowCopy: player.allowCopy !== false,
@@ -1589,7 +1590,13 @@ async function handleHttp(req, res) {
       const stats = sanitizeStats(body.stats, collection);
       // Optional, new clients only: decks merge per deck by newest update; an old client sends none.
       const decks = body.decks !== undefined ? mergeDecks(me.decks, body.decks) : undefined;
-      const updated = await store.syncPlayerData(me.playerId, collection, stats, decks);
+      // Optional, new clients only: the unlock-all undo sends the flag down with the reverted list, so the
+      // account stops reporting an unlock whose cards are gone. Absent means "leave it as it is".
+      const allCardsUnlocked = typeof body.allCardsUnlocked === "boolean" ? body.allCardsUnlocked : undefined;
+      // Stamped once by the client that ran the unlock-all undo, and kept: a device that pulled the
+      // unlocked list reads it and follows the account instead of pushing the list back.
+      const unlockRevertedAt = Number.isFinite(body.unlockRevertedAt) ? Number(body.unlockRevertedAt) : undefined;
+      const updated = await store.syncPlayerData(me.playerId, collection, stats, decks, allCardsUnlocked, unlockRevertedAt);
       writeJson(res, 200, { ok: true, player: publicPlayerSummary(updated, true, "self") });
       return;
     }
