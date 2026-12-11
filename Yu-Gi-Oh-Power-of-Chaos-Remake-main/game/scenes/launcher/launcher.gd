@@ -283,9 +283,8 @@ func _online_prompt_panel_style() -> StyleBoxFlat:
 
 
 func _on_online_launch_choice(will_play_online: bool) -> void:
-	Online.play_online_this_session = will_play_online
+	Online.set_online_available(will_play_online)
 	_refresh_online_button()
-	Online.session_changed.emit()
 	if _online_launch_prompt != null and is_instance_valid(_online_launch_prompt):
 		_online_launch_prompt.queue_free()
 		_online_launch_prompt = null
@@ -594,9 +593,8 @@ func _availability_label() -> String:
 
 
 func _toggle_online_availability() -> void:
-	Online.play_online_this_session = not Online.play_online_this_session
+	Online.set_online_available(not Online.play_online_this_session)
 	_refresh_online_button()
-	Online.session_changed.emit()
 
 
 func _refresh_online_button() -> void:

@@ -117,6 +117,9 @@ func _ready() -> void:
 	# no se le vuelve a abrir en el siguiente lanzamiento.
 	if is_instance_valid(LauncherSettings):
 		startup_prompt_dismissed = LauncherSettings.startup_prompt_dismissed
+		# The online answer is a setting, not a launch flag: it comes from disk, so a player who
+		# changed his mind in the settings tab keeps that answer on the next launch.
+		play_online_this_session = LauncherSettings.online_available
 	if DisplayServer.get_name() != "headless":
 		_build_global_invite_toast()
 		_bootstrap_async.call_deferred()
@@ -734,6 +737,17 @@ func _build_collection_payload() -> Dictionary:
 			"best_streak_sandbox": sandbox["best_streak"]
 		}
 	}
+
+
+## The one place the answer is written: the launcher's question and the settings switch both land
+## here, so the two can never disagree, and the change is live because every reader looks at
+## play_online_this_session rather than at what was chosen at startup.
+func set_online_available(value: bool) -> void:
+	play_online_this_session = value
+	if is_instance_valid(LauncherSettings):
+		LauncherSettings.online_available = value
+		LauncherSettings.save_preferences()
+	session_changed.emit()
 
 
 func sync_collection_now() -> Dictionary:

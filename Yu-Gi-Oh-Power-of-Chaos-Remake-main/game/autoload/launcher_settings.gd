@@ -34,6 +34,10 @@ var startup_prompt_dismissed := false
 ## al crear o unirse a una sala y se lee otra vez aqui antes de emitir, porque el interruptor tiene que
 ## hacer algo en los dos sitios y no solo en la pantalla que lo dibuja.
 var allow_watch := true
+## Whether the player wants to play online: the answer to the launcher's question, kept on disk so it
+## survives a restart and can be changed from the settings tab without one. Green mark and challenges
+## allowed when true; red mark and no challenges when false.
+var online_available := true
 var improved_card_texts := false
 ## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
 var music_percent := 100
@@ -86,6 +90,7 @@ func reload_preferences() -> void:
 	fast_play = bool(config.get_value("launcher", "fast_play", false))
 	net_trace = bool(config.get_value("launcher", "net_trace", false))
 	allow_watch = bool(config.get_value("online", "allow_watch", true))
+	online_available = bool(config.get_value("online", "online_available", true))
 	startup_prompt_dismissed = bool(config.get_value("online", "startup_prompt_dismissed", false))
 	music_percent = clampi(int(config.get_value("launcher", "bg_music_percent", 100)), 0, 100)
 	voice_percent = clampi(int(config.get_value("launcher", "voice_percent", 100)), 0, 100)
@@ -125,6 +130,7 @@ func save_preferences() -> void:
 	config.set_value("launcher", "fast_play", fast_play)
 	config.set_value("launcher", "net_trace", net_trace)
 	config.set_value("online", "allow_watch", allow_watch)
+	config.set_value("online", "online_available", online_available)
 	# La fuente viva de la bandera es Online mientras la app corre; aqui se copia al archivo para
 	# que el siguiente arranque la lea. Sin Online (celdas, herramientas) manda el valor local.
 	if is_instance_valid(Online):
