@@ -2809,7 +2809,13 @@ static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
 ## starfield. TERRAIN ONLY: it has no row in CUSTOM_ART_IDS because assets/field_art/fie_custom_3797.jpg does not exist,
 ## and an art row pointing at a missing file is a row that does nothing. When that asset lands, append the id there -
 ## that const is append-only and positional.
-const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6, 3915: 6, 3292: 6, 3254: 4, 3797: 6}
+## 2619 Mound of the Bound Creator -> 2 [wasteland]: the drawn field in assets/field_art/fie_custom_2619.jpg is broken
+## grey-brown rock and rubble, not sand, so wasteland is the terrain that matches it and desert is not.
+## 3798 Dark City at Midnight -> 6 [yami]: a city at night, the same dark terrain 3292 and 3797 were given. TERRAIN
+## ONLY for the same reason as 3797: there is no fie_custom_3798.jpg, so there is no art row for it either.
+## BOTH ROWS WERE MISSING while the cards themselves had terrain effects, which is the case this const cannot express:
+## a Field Spell whose switch works and whose drawn field never changes.
+const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6, 3915: 6, 3292: 6, 3254: 4, 3797: 6, 2619: 2, 3798: 6}
 
 
 ## Index+1 into duel_field_visual CUSTOM_ART_IDS of the face-up custom Field Spell that has its own background, else 0.
