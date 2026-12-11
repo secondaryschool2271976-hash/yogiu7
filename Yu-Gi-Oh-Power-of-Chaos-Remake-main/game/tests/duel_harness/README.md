@@ -589,14 +589,25 @@ This is not a near miss. It is an instrument that silently does the wrong thing 
 
 The row set depends on the board, and the order inside it does not: the same window printed two rows on one board and three on another, and the extra row was a card on the player's own side that survived into the window. In both runs the order was the player's zones ascending and then the opponent's, so the opponent's card was last and its index moved with the count. A fixed index is only safe on a board whose count is fixed, which is why a cell that must hit the opponent's card should either pin the board exactly and say so, or find a way to name the zone rather than the row.
 
-### A declared `answers` list answers a target window as a BUTTON, and the button beats `list_picks` (2026-12-11)
+### A button answer and a list row are not alternatives - they answer different windows in one resolution (2026-12-11)
 
-The two carriers compete for the same window. When a cell declares `answers`, the target window is answered through the dialog button list, so a `list_picks` declared for the same window is never used and the harness prints `UNUSED DECLARATION ... 1 of 1 declared list_picks were never used`. The cell then looks like it answered when it answered something else.
+A resolution can open more than one window, and the two carriers are not competing for the same one. The summon's
+dialog is a button list and the target picker is a list of rows: answer the first with `answers` in the step that
+raises it and the second with `list_picks`, and the cell measures the card.
 
-Measured on the same 3618 cell: `answers` on the `destroy` step plus `list_picks [2]` produced `2 answer(s) and 0 pick(s) were consumed`, and the declared row was reported unused.
+Measured on 3618 C2b, same board every time:
+- `answers: [1,0]` in the pump step: the summon happens, the opponent's monster is untouched (`p1.field.0 = 2000`).
+- `answers: [1,1]` in the pump step: same, the opponent's monster is untouched.
+- `answers: [1]` in the pump step PLUS `list_picks: [1]` at cell level: GREEN, `asserted+2`, three runs of three.
 
-The carrier has to match the shape the window actually opens in, and only one of them will be consumed. This sits beside the pump rule above for the same reason: both are about which carrier actually takes the window, and in both cases the wrong one fails silently rather than loudly.
+So a cell that declares only button answers can look like a card that does not destroy while it answers every dialog
+it is given. The signal is the cell-level line `declared answers were never used` or, in the mixed shape, a cell
+that summons and does nothing else.
 
+This replaces an earlier version of this section which said the button "beats" `list_picks`. That version came from
+a run whose card file did not compile (see INSTRUMENT_GAPS 25), so what it measured was a dead tree, not a carrier.
+The withdrawn rule is kept here on purpose: a conclusion drawn from an instrument that later changed has to be
+re-tested, not inherited.
 
 ## A TIMEOUT IS NOT A RED, AND A MISSING VERDICT IS NOT A FAILURE (2026-12-09)
 

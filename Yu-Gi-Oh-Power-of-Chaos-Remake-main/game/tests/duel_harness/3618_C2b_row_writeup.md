@@ -1,7 +1,23 @@
-# 3618 Evil HERO Vicious Claws, clause 2 - cell C2b, written up as it stands (2026-12-11, end of session)
+# 3618 Evil HERO Vicious Claws, clause 2 - cell C2b: GREEN (measured 2026-12-11, 3 of 3)
 
-Repo state: tip b58de8d1 for docs; the cell work ran in a tree at e58d0a42 plus the uncommitted `vc_pred` fix.
-No verdict. Zero green cells. This is a cell problem so far, not a card finding.
+VERDICT: the clause works. `bf_3618_c2b.json` runs GREEN three times on the tip: `asserted+2`, `failure_events+0`. It
+Special Summons 3618 from the GY when a monster the player controls is destroyed, then destroys the opponent's monster.
+
+THE CARRIER THAT WORKS, and it is a mixed one: the summon is answered by a BUTTON in the pump step (`answers: [1]`)
+and the target by a LIST ROW at cell level (`list_picks: [1]`). Two button answers do not destroy anything - `[1,0]`
+and `[1,1]` both summon and both leave the opponent's monster at 2000. One button plus one list row destroys it. A
+button and a list row are not alternative carriers for one window; they answer different windows in the same
+resolution.
+
+THE WINDOW, printed where it is built: `CZT ROWS n=2 cancelable=true | p0 z0 id3618, p1 z0 id2000`. Two occupied rows,
+the card just summoned and the opponent's monster. No empty zone is offered on this board.
+
+WHAT WAS RETRACTED: the empty-zone predicate change (`zz < 10 and _idx != 0`) was written because the window was
+believed to offer empty zones. It does not, on the board that reaches this window, and the clause destroys correctly
+with the tip's predicate. The change is dropped, not held.
+
+Everything below is the history of how the cell was found, kept because four of the five explanations in it were
+wrong and the reasons are instructive.
 
 ## What the cell is trying to measure, in one sentence
 
