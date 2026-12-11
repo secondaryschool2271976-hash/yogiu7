@@ -2771,3 +2771,54 @@ THIS IS AN OPEN QUESTION AND NOT A FACT: when main becomes the trunk, and once m
 artifact, does the push trigger come back? Nobody has decided that. It must not be inherited by accident
 in either direction - neither "main never builds" nor "main always builds" - and the person who makes main
 the trunk is the one who decides it.
+
+## 11.124 Hourly log pass, 22:12, struck against 2809c38b (build 97015505)
+
+The walk is against `2809c38b`, because that is the commit 97015505 was cut at - not against main, and not
+against the working tip. Everything reachable from it is struck with its build id; everything after it is
+named and is NOT shipped.
+
+STRUCK, البيلد: 97015505:
+- **the twelve blank cards.** 3913, 3912, 3902, 3914, 3900 and 3924-3930 now resolve a face, proved by
+  extracting `arabic_cards.zip` back out of the APK: 1,974 entries, md5
+  f1a34b878414ff18a515bfec58d82e32, and `Assets.exists("common/card/<file>")` true for all twelve against a
+  data dir where it had been false for eleven. البيلد: 97015505.
+- **the dangling product-code pointer.** `extra_card_effects.gd:196` pointed at
+  `game/tests/duel_harness/GOD_RACE_STANDINS.md` and the file did not exist in the tree or any ref. It is in
+  the tree at 2809c38b, so the pointer resolves. البيلد: 97015505.
+
+STILL OPEN, named rather than summarised, all verified against 2809c38b:
+- **the phase-plate click routing (`545fc139`) is NOT in the build** - `git merge-base --is-ancestor` says no.
+  Unverified anyway, four arms owed. The dead-strip half shipped earlier as ef20fabc; this is the other half.
+- 25 `end_phase_tick` cells across 11 files, unverified.
+- the 2523/2578/2601 material gap, with no decision on it since the guard was withdrawn at 18:00.
+- 2746 placement: the fix site is `custom_effects_monsters_1.gd:2744`.
+- the union host's third removal path is the engine itself rewriting the zone entry, so the pending mark has
+  nowhere in our code to be written.
+- the card-activation cell still cannot confirm a phase after resolution, and 3914 clause 2 has no cell at
+  all - that one is NOT WRITTEN, not "not verified".
+- presence bucket + presence revert (need a re-cut), step-0 click routing, 50a relay half, patch 16, patch
+  34, `_cpu_da`.
+- 3137 and the Crystal Beast placement: F is measured and green but NOT shipped; it is the first item of the
+  next build.
+
+NOT "unshipped fixes", and they must not sit under «لسه»: the docs and harness commits after 2809c38b - the
+hourly passes, the container-hash note, the second-homes note, the loc/st note, entry 25 v6, the flip cells.
+They never enter a build by design. The two product changes after 2809c38b that ARE waiting are 5b2667e9 (the
+two panels join the printed stat form) and 38a3b93f (3254 Ojama Country's Graveyard half), plus F and the
+Slifer face.
+
+### main is the trunk now, and that is one line because the next reader will assume otherwise
+
+Before tonight main was a FORK: db800ef5 held relay and CI work only and had stopped taking client commits,
+while the client ran 3,452 commits ahead on tmp-1.4.9-test. Origin main is `eca6af89` now and holds both
+lineages - the client trunk (merged at 10879142), audit-tip's two measurement commits, the server half of the
+unlock revert marker, and the Burst Breath / Stern Mystic / Princess of Tsurugi fixes. No branch was deleted.
+
+### The honest half of the same line: the unlock revert marker is half a pair
+
+`d9338677` is the server half and only the server half. The server reads `unlockRevertedAt` and
+`allCardsUnlocked`; NO client anywhere sends either, and the client half was never written. So it is inert:
+it changes nothing a player can observe, and a branch list would never show it, because a missing client half
+is not a missing commit. It is on origin as `relay/unlock-revert-marker` so it exists, and it stays inert
+until somebody writes the other half.
