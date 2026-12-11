@@ -7415,6 +7415,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							ta = int(tdecl[tdecl.size() - 1])
 					_ans_used += 1
 					print("  CACT TICK answer #%d -> %d" % [_tk + 1, ta])
+					# USE-THEN-CREDIT (2026-12-11): the tick path answers the card's own trigger window, so the
+					# answer IS the cell's. Without this the log read "CACT TICK answer #1 -> 1" and the cell was
+					# still charged AUTO-ANSWERED PROMPT, i.e. the engine was credited with answering a window the
+					# harness had answered. Same disease as bp_ans/dlg_ans, different branch.
+					_credit_declared("answers", _window_sig(duel, "dlg"))
 					_answer(duel, ta)
 					_idle(duel, 2500)
 					print("  CACT TICK answered ui_pending=%s dialog_open=%s" % [str(duel.ui_pending).substr(0, 120), str(duel.dialog_open).substr(0, 120)])
