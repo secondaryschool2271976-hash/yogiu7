@@ -197,17 +197,23 @@ function open(url) {
   });
 }
 
+// The room's watch key, set by pair(). Every watch and watch_list below carries it: the code alone
+// stopped being a credential when watch_list was found handing live codes to any socket.
+let ROOM_KEY = "";
+
 async function pair(relay) {
   const host = await open(relay.url);
   host.name = "host";
   host.send({ type: "host", game: "yugi", name: "Hana" });
   const hosted = await host.waitFor("hosted");
+  ROOM_KEY = hosted.watchKey;
   const guest = await open(relay.url);
   guest.name = "guest";
   guest.send({ type: "join", code: hosted.code, game: "yugi", name: "Omar" });
   await host.waitFor("ready");
   await guest.waitFor("ready");
-  return { host, guest, code: hosted.code };
+  ROOM_KEY = hosted.watchKey;
+  return { host, guest, code: hosted.code, watchKey: hosted.watchKey };
 }
 
 test("a spectator sees the duel, and nothing about it can reach the players", async (t) => {
@@ -225,7 +231,7 @@ test("a spectator sees the duel, and nothing about it can reach the players", as
   const obs1 = await open(relay.url);
   obs1.name = "obs1";
   t.after(() => obs1.close());
-  obs1.send({ type: "watch", code, name: "Sam" });
+  obs1.send({ type: "watch", keyAware: true, watchKey: ROOM_KEY, code, name: "Sam" });
   const watching = await obs1.waitFor("watching");
   assert.strictEqual(watching.live, true, "a spectator on a paired match is told it is live");
   const attached = await host.waitFor("watch_attached");
@@ -259,7 +265,7 @@ test("a spectator sees the duel, and nothing about it can reach the players", as
   const obs2 = await open(relay.url);
   obs2.name = "obs2";
   t.after(() => obs2.close());
-  obs2.send({ type: "watch", code, name: "Nour" });
+  obs2.send({ type: "watch", keyAware: true, watchKey: ROOM_KEY, code, name: "Nour" });
   await obs2.waitFor("watching");
   const late = await obs2.waitFrames(1);
   assert.deepStrictEqual(late[0], PUBLIC_VIEW, "a spectator joining mid-match starts on the current board");
@@ -279,7 +285,10 @@ test("a spectator sees the duel, and nothing about it can reach the players", as
   const viewer = await open(relay.url);
   viewer.name = "viewer";
   t.after(() => viewer.close());
-  viewer.send({ type: "watch_list" });
+  // The room is private until its owner says otherwise, and only a public room is listed.
+  host.send({ type: "set_public", public: true });
+  await host.waitFor("public");
+  viewer.send({ type: "watch_list", keyAware: true, watchKey: ROOM_KEY });
   const list = await viewer.waitFor("watch_list");
   const entry = list.matches.find((m) => m.code === code);
   assert.ok(entry, "the live match is in the watchable list");
@@ -297,7 +306,7 @@ test("a spectator sees the duel, and nothing about it can reach the players", as
   await obs2.expectSilence();
   await guest.expectSilence();
   viewer.msgs.length = 0;
-  viewer.send({ type: "watch_list" });
+  viewer.send({ type: "watch_list", keyAware: true, watchKey: ROOM_KEY });
   assert.deepStrictEqual(
     (await viewer.waitFor("watch_list")).matches.map((m) => m.code),
     [],
@@ -306,7 +315,7 @@ test("a spectator sees the duel, and nothing about it can reach the players", as
   const refused = await open(relay.url);
   refused.name = "refused";
   t.after(() => refused.close());
-  refused.send({ type: "watch", code });
+  refused.send({ type: "watch", keyAware: true, watchKey: ROOM_KEY, code });
   assert.strictEqual((await refused.waitFor("error")).code, "watch_disabled");
 
   // --- when the match ends, the spectators are told and the room goes ------------------------
@@ -315,7 +324,7 @@ test("a spectator sees the duel, and nothing about it can reach the players", as
   const obs3 = await open(relay.url);
   obs3.name = "obs3";
   t.after(() => obs3.close());
-  obs3.send({ type: "watch", code });
+  obs3.send({ type: "watch", keyAware: true, watchKey: ROOM_KEY, code });
   await obs3.waitFor("watching");
   await host.waitFor("watch_attached", (m) => m.count === 1);
   guest.close();
@@ -354,6 +363,8 @@ test("a matchmade room can be watched, and a spectator leaving cannot end it", a
   const foundB = await b.waitFor("match_found");
   assert.strictEqual(foundA.roomCode, foundB.roomCode, "both queued players get the same room");
   const code = foundA.roomCode;
+  // A matchmaking room mints its key with the room; both seats are told it in match_found.
+  ROOM_KEY = foundA.watchKey;
   const host = foundA.isHost ? a : b;
   const guest = foundA.isHost ? b : a;
   host.name = "host";
@@ -368,7 +379,7 @@ test("a matchmade room can be watched, and a spectator leaving cannot end it", a
 
   const obs = await open(relay.url);
   obs.name = "obs";
-  obs.send({ type: "watch", code, name: "Sam" });
+  obs.send({ type: "watch", keyAware: true, watchKey: ROOM_KEY, code, name: "Sam" });
   const watching = await obs.waitFor("watching");
   assert.strictEqual(watching.live, true);
   await host.waitFor("watch_attached", (m) => m.count === 1);
@@ -397,6 +408,7 @@ test("a host who turned watching off is not watchable anywhere", async (t) => {
   t.after(() => host.close());
   host.send({ type: "host", game: "yugi", name: "Hana", allowWatch: false });
   const hosted = await host.waitFor("hosted");
+  ROOM_KEY = hosted.watchKey;
   const guest = await open(relay.url);
   guest.name = "guest";
   t.after(() => guest.close());
@@ -408,7 +420,7 @@ test("a host who turned watching off is not watchable anywhere", async (t) => {
   const viewer = await open(relay.url);
   viewer.name = "viewer";
   t.after(() => viewer.close());
-  viewer.send({ type: "watch_list" });
+  viewer.send({ type: "watch_list", keyAware: true, watchKey: ROOM_KEY });
   assert.deepStrictEqual(
     (await viewer.waitFor("watch_list")).matches.map((m) => m.code),
     [],
@@ -419,7 +431,7 @@ test("a host who turned watching off is not watchable anywhere", async (t) => {
   const obs = await open(relay.url);
   obs.name = "obs";
   t.after(() => obs.close());
-  obs.send({ type: "watch", code: hosted.code });
+  obs.send({ type: "watch", keyAware: true, watchKey: ROOM_KEY, code: hosted.code });
   assert.strictEqual((await obs.waitFor("error")).code, "watch_disabled");
 
   // 3. the host's counter never rises, so its emitter never opens. A count-0 message at creation is
@@ -443,6 +455,7 @@ test("a guest who turned watching off closes the room to spectators", async (t) 
   t.after(() => host.close());
   host.send({ type: "host", game: "yugi", name: "Hana" });
   const hosted = await host.waitFor("hosted");
+  ROOM_KEY = hosted.watchKey;
   const guest = await open(relay.url);
   guest.name = "guest";
   t.after(() => guest.close());
@@ -453,7 +466,7 @@ test("a guest who turned watching off closes the room to spectators", async (t) 
   const viewer = await open(relay.url);
   viewer.name = "viewer";
   t.after(() => viewer.close());
-  viewer.send({ type: "watch_list" });
+  viewer.send({ type: "watch_list", keyAware: true, watchKey: ROOM_KEY });
   assert.deepStrictEqual(
     (await viewer.waitFor("watch_list")).matches.map((m) => m.code),
     [],
@@ -462,7 +475,7 @@ test("a guest who turned watching off closes the room to spectators", async (t) 
   const obs = await open(relay.url);
   obs.name = "obs";
   t.after(() => obs.close());
-  obs.send({ type: "watch", code: hosted.code });
+  obs.send({ type: "watch", keyAware: true, watchKey: ROOM_KEY, code: hosted.code });
   assert.strictEqual((await obs.waitFor("error")).code, "watch_disabled");
   await host.waitFor("watch_attached", (m) => m.count === 0);
 });

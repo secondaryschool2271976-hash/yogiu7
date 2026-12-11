@@ -127,6 +127,33 @@ const PUBLIC_VIEW_BEAT_HEAD = Buffer.from([PUBLIC_VIEW_BEAT_TYPE & 0xff, (PUBLIC
 const MAX_OBSERVERS_PER_ROOM = 20;
 // How many live matches a watch_list answer carries.
 const MAX_WATCH_LIST = 50;
+// The watch key. A room code is not a credential: watch_list used to hand every live code to any
+// socket and watch attached on the code alone (measured: 2,000 watch attempts answered in 38 ms,
+// and the live code delivered to a socket with no account). The key is 12 characters over A-Z2-9,
+// 32 symbols, 60 bits, and it is deliberately not base64url: both ends' room-field normalizers
+// strip - and _ and lower case, so a key carrying them would be silently corrupted the moment a
+// player typed it. Displayed in groups of four: K7QM 3XPD ZR9A.
+//
+// The key alone would have made the live board a browse of strangers' matches, so the key is only
+// half of it: a room also carries an explicit public flag, off unless its owner sets it. A public
+// room is listed and watched by anyone; every other room is private, and for a private room the
+// list says nothing at all and the watch path says nothing that a dead label would not say.
+const WATCH_KEY_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ23456789";
+const WATCH_KEY_LENGTH = 12;
+// Same shape as the chat limiter (a sliding window on the socket), with a second axis on the
+// address because a fresh socket is free and the measured probe made 2,000 attempts from one.
+const WATCH_SOCKET_WINDOW_MS = 10000;
+const WATCH_SOCKET_MAX = 12;
+const WATCH_ADDRESS_WINDOW_MS = 60000;
+const WATCH_ADDRESS_MAX = 60;
+const watchAddressHits = new Map();
+// The single answer every failed watch gets. Defined once so the three failures cannot drift into
+// three different strings, which is how a refusal becomes an oracle.
+const WATCH_UNAVAILABLE = {
+  type: "error",
+  code: "watch_unavailable",
+  message: "This match is not open to spectators"
+};
 const MAX_JSON_BODY_BYTES = 128 * 1024;
 const WAITING_ROOM_TTL_MS = 15 * 60 * 1000;
 const HEARTBEAT_MS = 15 * 1000;
@@ -712,6 +739,68 @@ function generateRoomCode() {
   return null;
 }
 
+/** A room's watch key: 12 characters over A-Z2-9, minted once when the room is made. */
+function generateWatchKey() {
+  let out = "";
+  for (let i = 0; i < WATCH_KEY_LENGTH; i += 1) {
+    out += WATCH_KEY_ALPHABET[crypto.randomInt(0, WATCH_KEY_ALPHABET.length)];
+  }
+  return out;
+}
+
+/** What a player typed, made comparable: upper case, only the alphabet's characters, 12 of them. */
+function normalizeWatchKey(value) {
+  if (typeof value !== "string") return "";
+  const ascii = value
+    .replace(/[\u0660-\u0669]/g, (ch) => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06F0));
+  return ascii.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, WATCH_KEY_LENGTH);
+}
+
+/**
+ * Constant-time comparison of the presented key against the room's. A length mismatch is a
+ * mismatch, and it never short-circuits on the first differing character.
+ */
+function watchKeyMatches(room, presented) {
+  if (!room || typeof room.watchKey !== "string") return false;
+  const given = normalizeWatchKey(presented);
+  if (given.length !== room.watchKey.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(room.watchKey));
+}
+
+/**
+ * Sliding-window limiter for the two watch paths. Two axes, because either alone is a free
+ * bypass: a new socket resets the socket window, and one address can open as many sockets as it
+ * likes. Returns true when the attempt should be refused.
+ */
+function watchThrottled(ws, kind) {
+  const now = Date.now();
+  const key = `${kind}:socket`;
+  const stamps = (ws[`_watch_${key}`] || []).filter((t) => now - t < WATCH_SOCKET_WINDOW_MS);
+  if (stamps.length >= WATCH_SOCKET_MAX) {
+    ws[`_watch_${key}`] = stamps;
+    return true;
+  }
+  stamps.push(now);
+  ws[`_watch_${key}`] = stamps;
+
+  const addr = ws._addr || "unknown";
+  const akey = `${kind}:${addr}`;
+  const hits = (watchAddressHits.get(akey) || []).filter((t) => now - t < WATCH_ADDRESS_WINDOW_MS);
+  if (hits.length >= WATCH_ADDRESS_MAX) {
+    watchAddressHits.set(akey, hits);
+    return true;
+  }
+  hits.push(now);
+  watchAddressHits.set(akey, hits);
+  if (watchAddressHits.size > 4096) {
+    for (const [k, v] of watchAddressHits) {
+      if (!v.length || now - v[v.length - 1] > WATCH_ADDRESS_WINDOW_MS) watchAddressHits.delete(k);
+    }
+  }
+  return false;
+}
+
 function sendWsJson(ws, payload) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   try {
@@ -885,6 +974,13 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     // watchable only when both say yes; refreshWatchable() is the only thing that combines them.
     hostAllowsWatch: true,
     guestAllowsWatch: true,
+    // The watch key: minted with the room, handed to both players, required to watch. Matchmaking
+    // rooms get one too, so the watch path has a single rule instead of two.
+    watchKey: generateWatchKey(),
+    // Never public. A matchmade room has no owner and no switch, so there is no path in this file
+    // that could mark it public, and this false is not a default that something later flips. That is
+    // what makes the queue safe: a room only becomes discoverable when a host decides it should be.
+    publicRoom: false,
     observers: new Set(),
     lastSnapshot: null,
     snapshotAt: 0,
@@ -898,6 +994,8 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     pool,
     roomCode: code,
     isHost: firstIsHost,
+    // Both seats get the key: either player may hand it to whoever they want watching.
+    watchKey: rooms.get(code).watchKey,
     opponentId: b.playerId,
     opponentName: b.displayName
   });
@@ -907,6 +1005,7 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     pool,
     roomCode: code,
     isHost: !firstIsHost,
+    watchKey: rooms.get(code).watchKey,
     opponentId: a.playerId,
     opponentName: a.displayName
   });
@@ -1868,11 +1967,13 @@ const wss = new WebSocketServer({
   perMessageDeflate: false
 });
 
-wss.on("connection", (ws) => {
+wss.on("connection", (ws, req) => {
   ws._alive = true;
   ws._roomCode = null;
   ws._role = null;
   ws._presenceId = null;
+  // The address, for the second axis of the watch throttle. One socket is free; an address is not.
+  ws._addr = (req && req.socket && req.socket.remoteAddress) || "unknown";
 
   ws.on("pong", () => {
     ws._alive = true;
@@ -2187,14 +2288,14 @@ wss.on("connection", (ws) => {
         ws._playerId = hostPlayerId || null;
         ws._roomCode = claimCode;
         ws._role = "host";
-        sendWsJson(ws, { type: "hosted", code: claimCode, game, pool: reservedPool });
+        sendWsJson(ws, { type: "hosted", code: claimCode, game, pool: reservedPool, watchKey: reservedRoom.watchKey });
         if (reservedRoom.guest && reservedRoom.guest.readyState === WebSocket.OPEN) {
           reservedRoom.pairedAt = Date.now();
           // opponentId rides beside opponent so a hosted duel can log who it was against: a room's
           // ready message used to carry the name only, and a match row is keyed on the id. Additive:
           // an older client ignores the field, and a missing id costs a row, never the room.
-          sendWsJson(reservedRoom.host, { type: "ready", code: claimCode, role: "host", pool: reservedPool, opponent: reservedRoom.guestName, opponentId: reservedRoom.guestId });
-          sendWsJson(reservedRoom.guest, { type: "ready", code: claimCode, role: "guest", pool: reservedPool, opponent: reservedRoom.hostName, opponentId: reservedRoom.hostId });
+          sendWsJson(reservedRoom.host, { type: "ready", code: claimCode, role: "host", pool: reservedPool, watchKey: reservedRoom.watchKey, opponent: reservedRoom.guestName, opponentId: reservedRoom.guestId });
+          sendWsJson(reservedRoom.guest, { type: "ready", code: claimCode, role: "guest", pool: reservedPool, watchKey: reservedRoom.watchKey, opponent: reservedRoom.hostName, opponentId: reservedRoom.hostId });
         }
         return;
       }
@@ -2231,6 +2332,12 @@ wss.on("connection", (ws) => {
         watchable: true,
         hostAllowsWatch: true,
         guestAllowsWatch: true,
+        // The key the two friends share with whoever they want watching. A typed room code is not
+        // a credential (watch_list used to hand live codes out), so the room carries its own.
+        watchKey: generateWatchKey(),
+        // Off unless the host asked for it when it made the room: nothing becomes discoverable by
+        // accident, and a room that says nothing stays private.
+        publicRoom: msg.public === true,
         observers: new Set(),
         lastSnapshot: null,
         snapshotAt: 0
@@ -2243,7 +2350,7 @@ wss.on("connection", (ws) => {
         newRoom.hostAllowsWatch = msg.allowWatch !== false;
         refreshWatchable(newRoom);
       }
-      sendWsJson(ws, { type: "hosted", code, game, pool });
+      sendWsJson(ws, { type: "hosted", code, game, pool, watchKey: rooms.get(code) ? rooms.get(code).watchKey : "" });
       return;
     }
 
@@ -2307,8 +2414,8 @@ wss.on("connection", (ws) => {
 
       if (room.host && room.host.readyState === WebSocket.OPEN) {
         room.pairedAt = Date.now();
-        sendWsJson(room.host, { type: "ready", code, role: "host", pool: roomPool, opponent: room.guestName, opponentId: room.guestId });
-        sendWsJson(room.guest, { type: "ready", code, role: "guest", pool: roomPool, opponent: room.hostName, opponentId: room.hostId });
+        sendWsJson(room.host, { type: "ready", code, role: "host", pool: roomPool, watchKey: room.watchKey, opponent: room.guestName, opponentId: room.guestId });
+        sendWsJson(room.guest, { type: "ready", code, role: "guest", pool: roomPool, watchKey: room.watchKey, opponent: room.hostName, opponentId: room.hostId });
       }
       return;
     }
@@ -2319,13 +2426,35 @@ wss.on("connection", (ws) => {
         sendWsJson(ws, { type: "error", code: "bad_request", message: "A player cannot watch their own match" });
         return;
       }
+      // A socket that does not say it understands the key is a build that cannot present one. It
+      // gets version_mismatch, which every shipped build already turns into "update the game on
+      // both sides", and it learns nothing about the room: the flag is checked before the room is
+      // looked up, so the answer is the same for a live room, a dead label and a closed room.
+      if (msg.keyAware !== true) {
+        sendWsJson(ws, { type: "error", code: "version_mismatch", message: "Update the game on both sides to play online" });
+        return;
+      }
+      if (watchThrottled(ws, "watch")) {
+        sendWsJson(ws, WATCH_UNAVAILABLE);
+        return;
+      }
       if (ws._roomCode) leaveRoom(ws, "rewatch");
       const code = normalizeCode(msg.code);
       const room = code ? rooms.get(code) : null;
-      if (!room) {
-        sendWsJson(ws, { type: "error", code: "not_found", message: "Match not found" });
+      // One answer for everything a caller who is not entitled to the room can reach: a room that
+      // does not exist, a private room with a wrong key, a private room with no key, and a public
+      // room its owner has closed. Same bytes, so the watch path cannot be used to find out which
+      // rooms exist, which are public, or whether a key is close.
+      const holdsKey = watchKeyMatches(room, msg.watchKey);
+      const openToAll = Boolean(room && room.publicRoom === true && room.watchable);
+      if (!room || (!openToAll && !holdsKey)) {
+        sendWsJson(ws, WATCH_UNAVAILABLE);
         return;
       }
+      // Past this line the caller is either looking at a public room or holds this room's own key,
+      // so it is entitled to the reason: a room its players closed is a different fact from a room
+      // that does not exist. A closed public room was refused above, byte for byte as a dead label,
+      // so this branch cannot describe one to a stranger.
       if (!room.watchable) {
         sendWsJson(ws, { type: "error", code: "watch_disabled", message: "This match is not open to spectators" });
         return;
@@ -2371,8 +2500,22 @@ wss.on("connection", (ws) => {
     }
 
     if (msg.type === "watch_list") {
+      // Public rooms only, because the old answer handed every live room code to any socket: the
+      // code space stopped mattering the moment a list was on offer (measured, see the row). A
+      // private room is absent whether it is live, closed or dead, so the answer carries nothing
+      // about it and is byte-identical either way. No key is asked for here: the list is a list of
+      // rooms their owners published, and it opens nothing.
+      if (msg.keyAware !== true) {
+        sendWsJson(ws, { type: "error", code: "version_mismatch", message: "Update the game on both sides to play online" });
+        return;
+      }
+      if (watchThrottled(ws, "watch_list")) {
+        sendWsJson(ws, { type: "watch_list", matches: [] });
+        return;
+      }
       const matches = [];
       for (const room of rooms.values()) {
+        if (room.publicRoom !== true) continue;
         if (!room.watchable || !roomIsLive(room)) continue;
         matches.push({
           code: room.code,
@@ -2401,6 +2544,20 @@ wss.on("connection", (ws) => {
       room.hostAllowsWatch = Boolean(msg.watchable);
       refreshWatchable(room);
       sendWsJson(ws, { type: "watchable", watchable: room.watchable });
+      return;
+    }
+
+    if (msg.type === "set_public") {
+      const code = ws._roomCode;
+      const room = code ? rooms.get(code) : null;
+      if (!room || ws._role !== "host") {
+        sendWsJson(ws, { type: "error", code: "bad_request", message: "Only the host of a room can open it to spectators" });
+        return;
+      }
+      // One field, one enforcement point, the same shape as the watch switch: a room is public
+      // because its owner said so, and off is what it is until then.
+      room.publicRoom = msg.public === true;
+      sendWsJson(ws, { type: "public", public: room.publicRoom });
       return;
     }
 
