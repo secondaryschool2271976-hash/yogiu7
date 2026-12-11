@@ -1830,12 +1830,15 @@ func _tick_grace() -> void:
 	if secs == _grace_shown or _grace_label == null:
 		return
 	_grace_shown = secs
+	# Honest and short: there is no rejoin, so nothing here may promise one. It says what is happening and
+	# what happens next, and the number is the real remaining time, which can be under ten seconds when the
+	# relay was slow to notice - the owner's rule counts those ten from the rival's last living moment.
 	if Assets.lang == "a":
-		_grace_label.text = "الخصم انقطع. بانتظار عودته... %d" % secs
+		_grace_label.text = "الخصم انقطع — لو ما رجعش في %d ث تكسب" % secs
 	elif Assets.lang == "s":
-		_grace_label.text = "Rival desconectado. Esperando a que vuelva... %d" % secs
+		_grace_label.text = "Rival desconectado: si no vuelve en %d s, ganas" % secs
 	else:
-		_grace_label.text = "Opponent disconnected. Waiting for them to reconnect... %d" % secs
+		_grace_label.text = "Opponent disconnected: win in %d s if they do not return" % secs
 
 
 func _finish_online_forfeit_win(reason: String, lost := false) -> void:

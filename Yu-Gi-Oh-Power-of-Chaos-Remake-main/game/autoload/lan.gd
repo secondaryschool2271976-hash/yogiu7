@@ -117,8 +117,9 @@ var status_detail := ""
 var peer_left_reason := ""
 ## Disconnect window (no rejoin exists): the scene sets grace_until_msec when it starts the countdown that precedes the
 ## forfeit win; in_grace() is true until then. peer_left_msec / last_peer_packet_msec time the relay's peer_left and the
-## last game packet from the rival.
-const PEER_GRACE_MSEC := 30000
+## last game packet from the rival. Ten seconds is the owner's rule (voice note, 2026-12-11): a dropped player gets about
+## ten seconds and then the survivor is declared the winner. It is not an instant win and not an open-ended wait.
+const PEER_GRACE_MSEC := 10000
 var grace_until_msec := 0
 var peer_left_msec := 0
 var last_peer_packet_msec := 0
@@ -1176,12 +1177,20 @@ func grace_eligible() -> bool:
 	return peer_left_reason in ["disconnected", "error", "timeout"] and not peer_surrendered and not peer_forfeited and not peer_timed_out
 
 
-## Window start: the moment the survivor was told the rival is gone (the relay's peer_left). The same clock for every
-## reason, because the countdown a player watches has to start when something happens to them, not at the rival's last
-## packet: for a silent drop the relay's detection delay used to be spent inside the window, which left 2.3 s of a 30 s
-## wait (measured, cell B). peer_left is the only moment both sides can see.
+## Window start: the last moment the rival's link was known alive, not the moment this side was told. The owner's rule
+## is ten seconds for the player who dropped, and a window that starts at the relay's notice spends the relay's own
+## detection delay out of those ten - the dropped player gets less than he was promised. So it starts at his last packet.
+## One exception, because "last packet" is not "last alive": a rival who was thinking when his link died can have been
+## silent for longer than the whole window, and starting there would hand the survivor an instant win. In that case the
+## window starts one length before the notice, which is the earliest start that still gives the dropped player his ten.
 func grace_start_msec() -> int:
-	return peer_left_msec
+	if last_peer_packet_msec <= 0:
+		return peer_left_msec
+	# If his last packet is older than the whole window, his link died somewhere we cannot see: he may
+	# have been thinking. Start at the notice so he still gets his ten seconds instead of losing at once.
+	if peer_left_msec - last_peer_packet_msec > PEER_GRACE_MSEC:
+		return peer_left_msec
+	return last_peer_packet_msec
 
 
 ## True when the session may end: the application drained _incoming, or it has not for LOST_DRAIN_MAX_MSEC. _finish_close keeps
