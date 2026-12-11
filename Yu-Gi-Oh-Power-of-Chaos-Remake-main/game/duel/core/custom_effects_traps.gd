@@ -195,7 +195,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		3286: # Hero Spirit: an Elemental HERO of yours was destroyed by battle this turn
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and _hero_battle_destroyed_turn(duel, p)
 		3288: # Kid Guard: Tribute 1 "Hero Kid". The pool HAS that card: 3614 Hero Kid, printed "Hero Kid" (ara "الفتى الشجاع")
-			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and _hero_kid_zone(duel, p) >= 0 and _ehero_in_deck(duel, p)
+			# Printed text: "Tribute 1 \"Hero Kid\"; negate the attack, then add 1 \"Elemental HERO\" monster from your Deck
+			# to your hand." The Tribute is the activation condition; the Deck is read only when the add resolves, and the
+			# resolve already guards on a target existing. Requiring _ehero_in_deck here refused an activation the card allows.
+			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and _hero_kid_zone(duel, p) >= 0
 		3291: # Mirror Gate: the attack targets a face-up Elemental HERO you control
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and int(ctx.get("def_p", -1)) == p \
 					and _mirror_gate_zone(duel, p, int(ctx.get("def_z", -1))) >= 0
