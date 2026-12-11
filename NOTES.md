@@ -2397,3 +2397,26 @@ for the same accident, which is the shape of a rule being patched by name each t
 general question - whether any file matching harness, probe or witness at any depth should be excluded,
 and whether a root-level game script should be admitted at all - is OPEN and is not a question to
 answer during a freeze.
+
+### 3188 probe control: a RED that is not yet a verdict (UNMEASURED, deliberately)
+
+With expect_can moved into `act` on both cells (530eabd9), the 3188 fixture now reports:
+  Rampart Blaster 3188   GREEN, asserted+1
+  CONTROL Mudballman 3146 RED, failure_events+1, `!! expected can_attack == false`
+Card 3146 is a Fusion monster with no such clause, face-up in DEFENSE position, opponent field empty.
+Its claim is that the gate answers false. The gate answered TRUE. Before 530eabd9 that cell was
+record-only and could not go red at all, so this number is visible for the first time tonight.
+
+IT IS NOT A VERDICT. Two possibilities, far apart, and one test separates them:
+  A. The gate is POSITION-BLIND: a face-up Defense monster is being told it can attack. That would be
+     a real defect and a player-visible one.
+  B. `can_attack` is a legality check that runs BEFORE position is considered, so TRUE here is the
+     gate doing its job one step early, and the RED is the fixture asking a pre-position question in
+     post-position words - a fixture defect, not a card defect.
+
+THE TEST, named and NOT run: the same card 3146 in ATTACK position, same empty opponent field, same
+reader. If the gate's answer CHANGES with position, it is B. If the answer does not change, the gate is
+position-blind and it is A.
+
+Not run tonight on purpose: the freeze would stop the work, and "Defense monsters can attack" is the
+kind of sentence that costs a night chasing nothing. A wrong verdict here is worse than a late one.
