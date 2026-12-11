@@ -1191,7 +1191,9 @@ func _draw_cloud_badge(c: Vector2, r: float, hot: bool) -> void:
 	draw_icon_on(self, "cloud", c, ICON_SIZE * (1.10 if hot else 1.0), Color.WHITE if hot else CYAN_SOFT)
 	# Sin vincular no se dibuja el punto: un punto gris apagado sobre el boton se lee como un
 	# aviso sin leer. El estado sigue en _cloud_dot() y el punto vuelve al vincular la cuenta.
-	if CloudSync.state == "off":
+	# Ni con la cuenta al dia: un punto gris sobre el boton no dice nada y solo se lee como algo
+	# pendiente. El punto vuelve cuando hay algo que contar: trabajando, vinculando o error.
+	if CloudSync.state == "off" or CloudSync.state == "idle":
 		return
 	var dot_pos := c + Vector2(16, -16)
 	draw_circle(dot_pos, 6.2, STONE)
