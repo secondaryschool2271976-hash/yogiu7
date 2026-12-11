@@ -4629,6 +4629,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if not _pick_ids.is_empty() and _pick_route_on("pile"):
 					var pp_id: int = int(_pick_ids[0])
 					var pp_id_row: int = _pick_id_row_in_pile(duel, int(_dp_act.get("p", 0)), int(extra.get("loc", -1)), pp_id, "PROMPT pile")
+					if pp_id_row >= 0 and extra.has("filter"):
+						# A CARD THE WINDOW NEVER OFFERED IS A GUARD, NOT A ROW (2026-12-11). _pick_id_row_in_pile scans the
+						# whole pile, so naming a card the window's own filter rejects used to return an index the port
+						# then range-checked away, and the -1 path is silent: measured on 2600 Magical Scientist, a Level 8
+						# card named into a Level 6-or-lower window produced a quiet board that read exactly like a broken
+						# card. The filter now travels with the prompt, so the check is the port's own test.
+						if not CustomDuelOps._pile_pick_in_range(duel, int(_dp_act.get("p", 0)), int(extra.get("loc", -1)), extra["filter"], pp_id_row):
+							_pick_id_guard(pp_id, _name_of(pp_id), CustomDuelOps.pile_count(duel, int(_dp_act.get("p", 0)), int(extra.get("loc", -1))), "PROMPT pile (not a legal candidate of this window)")
+							return {"yes": false, "val": -1}
 					if pp_id_row >= 0:
 						_pick_ids.pop_front()
 						_decl_consumed_list += 1

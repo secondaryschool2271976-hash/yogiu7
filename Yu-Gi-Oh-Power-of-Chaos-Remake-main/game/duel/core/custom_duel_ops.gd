@@ -7184,7 +7184,11 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 			if solo:
 				net_scope_end(duel)
 		if net_test_hook.is_valid():
-			var ans: Dictionary = net_test_hook.call("pile", "", {"loc": loc})
+			# `filter` travels with the prompt so a test hook can check a named card against the WINDOW'S OWN candidate
+			# set before answering. Without it a hook that names an illegal card returns a row the port then rejects,
+			# and the rejection is a silent -1 (2026-12-11, 2600 Magical Scientist naming a Level 8 card into a
+			# Level 6-or-lower window). Test-hook payload only; nothing else reads it.
+			var ans: Dictionary = net_test_hook.call("pile", "", {"loc": loc, "filter": filter})
 			fin.call(int(ans.get("val", -1)))
 			return true
 		if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
