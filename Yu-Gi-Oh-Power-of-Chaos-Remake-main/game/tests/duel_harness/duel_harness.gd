@@ -77,6 +77,8 @@ const ACT_KINDS := [
 	"card_action",
 	"card_event",
 	"card_table_census",
+	"chain_cap_probe",
+	"chain_writer_probe",
 	"cc",
 	"control",
 	"core_flute_summon",
@@ -5355,6 +5357,57 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# carries no card: a top-level expect was then read against a board nothing touched, which is a false claim
 		# rather than an unread one. Read it here, on the board this kind built, and return so the generic body never
 		# runs for it.
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if act_kind == "chain_cap_probe" or act_kind == "chain_writer_probe":
+		var cw_list: int = int(act.get("list", 1))
+		var cw_n: int = int(act.get("n", 17))
+		var cw_zone: int = int(act.get("zone", 5))
+		var cw_p: int = int(act.get("owner", p))
+		var cw_idx: int = int(act.get("index", 1))
+		var cw_counter: int = 0xa15fc0 if cw_list != 0 else 0xa15fc2
+		var cw_base: int = 0xa15e80 if cw_list != 0 else 0xa15c00
+		var cw_cap: int = 16 if cw_list != 0 else 32
+		if int(act.get("seed_active", 0)) != 0:
+			eng.f53bac0((cw_p << 31) | ((cw_zone & 0x3f) << 16) | (cw_idx & 0xffff), 0)
+			print("  CAP_PROBE seeded active link 1: count(0xa15fc0)=%d entry0=0x%x" % [eng.m.u16(0xa15fc0), eng.m.u16(0xa15e80)])
+		if int(act.get("seed_flags", 0)) != 0:
+			eng.m.set_u16(0xa15fce, int(act["seed_flags"]) & 0xffff)
+			eng.m.set_u8(0xa15fcf, int(act.get("seed_cursor", 0)) & 0xff)
+			print("  CAP_PROBE seeded flags(0xa15fce)=0x%04x cursor=%d" % [eng.m.u16(0xa15fce), eng.m.u8(0xa15fcf)])
+		print("  CAP_PROBE start list=%d n=%d index=%d zone=%d owner=%d | counter(0x%x)=%d pending(0xa15fc2)=%d flags=0x%04x cursor=%d" % [cw_list, cw_n, cw_idx, cw_zone, cw_p, cw_counter, eng.m.u16(cw_counter), eng.m.u16(0xa15fc2), eng.m.u16(0xa15fce), eng.m.u8(0xa15fcf)])
+		for cw_i in cw_n:
+			var cw_before: int = int(eng.m.u16(cw_counter))
+			var cw_e: int = cw_base + cw_before * 0x14
+			var cw_code: int = (cw_p << 31) | ((cw_zone & 0x3f) << 16) | (cw_idx & 0xffff)
+			var cw_ret: int = eng.f53b960(cw_list, cw_code, 0)
+			var cw_after: int = int(eng.m.u16(cw_counter))
+			var cw_over: String = "no"
+			if cw_e >= cw_counter:
+				cw_over = "YES (slot %d of %d, on the counter)" % [cw_before, cw_cap]
+			elif cw_list == 0 and cw_e >= 0xa15e80:
+				cw_over = "YES (slot %d of %d, on active link 1)" % [cw_before, cw_cap]
+			print("  CAP_PROBE call %2d: counter %d -> %d | entry 0x%x | add_ret=0x%x | flags=0x%04x cursor=%d | over=%s" % [cw_i + 1, cw_before, cw_after, cw_e, cw_ret, eng.m.u16(0xa15fce), eng.m.u8(0xa15fcf), cw_over])
+			if cw_e >= cw_counter or (cw_list == 0 and cw_e >= 0xa15e80):
+				var cw_hex := ""
+				var cw_at: int = cw_counter if cw_e >= cw_counter else 0xa15e80
+				for cw_k in 20:
+					cw_hex += "%02x " % eng.m.u8(cw_at + cw_k)
+				print("  CAP_PROBE bytes at 0x%x after call %2d: %s" % [cw_at, cw_i + 1, cw_hex])
+		var cw_show: int = mini(int(eng.m.u16(cw_counter)), 20)
+		for cw_s in cw_show:
+			var cw_sa: int = cw_base + cw_s * 0x14
+			print("  CAP_PROBE slot %2d at 0x%x: index=%d packed=0x%04x flag=0x%02x" % [cw_s, cw_sa, eng.m.u16(cw_sa), eng.m.u16(cw_sa + 2), eng.m.u8(cw_sa + 4)])
+		if cw_list != 0:
+			var cw_q0: int = int(eng.m.u16(DuelMem.QUEUE_COUNT))
+			eng.f403010(cw_base, 0)
+			var cw_q1: int = int(eng.m.u16(DuelMem.QUEUE_COUNT))
+			print("  CAP_PROBE reader f403010(0x%x, 0) with count=%d enqueued %d numbering command(s)" % [cw_base, eng.m.u16(cw_counter), cw_q1 - cw_q0])
+			var cw_q2: int = int(eng.m.u16(DuelMem.QUEUE_COUNT))
+			eng.f403010(cw_base, 1)
+			print("  CAP_PROBE reader f403010(0x%x, 1) enqueued %d last-link command(s)" % [cw_base, int(eng.m.u16(DuelMem.QUEUE_COUNT)) - cw_q2])
+		print("  CAP_PROBE end: counter(0x%x)=%d pending(0xa15fc2)=%d flags=0x%04x cursor=%d" % [cw_counter, eng.m.u16(cw_counter), eng.m.u16(0xa15fc2), eng.m.u16(0xa15fce), eng.m.u8(0xa15fcf)])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return

@@ -3,6 +3,25 @@
 memory through the harness. No cell draws a frame, and none measures pixels, animation, sound or anything that appears
 on screen. A claim about presentation needs the rendering rig in `tests/summon_shot` or the real scene, never a cell.
 
+## Before you report a result: name the commit you measured on
+
+A result is only shippable if the tree it was measured on is the tree the build contains. Three lanes in one morning
+reported careful work measured one release behind the shipped tip - a launcher fix cut against 1.4.7's launcher.gd,
+a run anchored on a branch whose `origin/main` stopped on 7 Dec, and a fix that looked unlanded because the branch
+predated the commit that landed it. In every case the number was right and the address was wrong.
+
+Run `game/tools/lane_base_gate.py` before you call anything shippable, and quote its `BASE` and `VERDICT` lines:
+
+```
+python3 game/tools/lane_base_gate.py --base <the commit you measured on> \
+    --paths <every file the result depends on, comma separated>
+```
+
+It asks both questions that matter. Is the base an ancestor of `origin/tmp-1.4.8-test`? And is every file you name
+identical at the tip? Ancestry alone is not enough: the 1.4.7 release commit is a legitimate ancestor of the 1.4.8
+tip, and a lane anchored there still measured a `launcher.gd` 128 lines shorter than the one that ships. The gate
+prints `VERDICT MEASURED ON A TREE THE BUILD DOES NOT CONTAIN` and exits 1 in exactly that case.
+
 ## Read this first: a fusion cell without `picks` is unmeasured, not red
 
 The choice-fusion family - 258 cell shapes in 82 files - was recorded as blocked by the instrument. It was not:
