@@ -922,6 +922,24 @@ static func _seeker_after_damage(duel, p: int, amount: int) -> void:
 	optional_effect(duel, p, 2612, body)
 
 
+## True when p controls a face-up monster whose EFFECT id is `cid` - the zone's own id resolved through the copy
+## binding, so a 3243 Dark Panther or 3502 Hermos holding a copy of `cid` answers yes. The binding is a property of
+## the CARD, not of the call site, so every reader that asks "is card X on that side" asks it through here
+## (2026-12-11: the attack-target arms were re-cut one by one and this is the shape they all took).
+static func has_effect_id(duel, p: int, cid: int) -> bool:
+	return effect_id_zone(duel, p, cid) >= 0
+
+
+## The zone index of the first face-up monster p controls whose EFFECT id is `cid`, or -1. See has_effect_id.
+static func effect_id_zone(duel, p: int, cid: int) -> int:
+	p &= 1
+	for z in 5:
+		if zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) \
+				and CustomLegendary.copied_effect_cid(duel, p, zone_id(duel, p, z), LOC_FIELD_MONSTER, z) == cid:
+			return z
+	return -1
+
+
 ## Egyptian God Slime (2554): zona del God Slime boca arriba que controla `p`, o -1.
 static func _god_slime_zone(duel, p: int) -> int:
 	p &= 1

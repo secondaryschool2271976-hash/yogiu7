@@ -164,7 +164,12 @@ Not yet re-cut, and why, so that none is left alone without a reason on the reco
 
 - **2702 Marauding Captain, 2907 Amazoness Tiger, 3058 Vilepawn Archfiend, 3272 Poison Rose,
   2589 Hamon, 2603 Marshmallon** - real gaps, same shape as 2554 (`has_faceup_id` / `zone_id ==`
-  on the SOURCE side of `can_attack_target`). Next pass.
+  on the SOURCE side of `can_attack_target`). **RE-CUT 2026-12-11** through two new helpers,
+  `CustomDuelOps.has_effect_id` and `CustomDuelOps.effect_id_zone`, which resolve the zone's effect
+  id through the copy binding. Twelve cells (`copier_attack_target_readers.json` and
+  `..._readers2.json`): six where a Panther carrying the clause refuses the click and six no-binding
+  controls where the same click lands. The census cells for the same cards re-run unchanged (8/8),
+  because `copied_effect_cid` returns the zone's own id whenever no copier stands there.
 - **2604 Marshmallon Glasses, 2745 Dragon's Rage** - NOT gaps: both are Spell/Trap cards, a copy
   binding exists only in a monster zone, so a monster copier can never be them.
 - **2993 Kay'est** - its arm in `can_attack_target` already reads `tg_eff`, the resolved id. The

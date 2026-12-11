@@ -1662,20 +1662,20 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 				if rg_tz >= 0 and rg_tz < 5 and CustomDuelOps.zone_idx(duel, def_p, rg_tz) != 0 and rg_tz != def_z:
 					return false
 	# Amazoness Tiger (2907): the opponent's monsters can't attack "Amazoness" monsters except Tiger itself.
-	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2907) and tg_eff != 2907 \
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_effect_id(duel, def_p, 2907) and tg_eff != 2907 \
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, def_z), "amazoness") \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
 	# Vilepawn Archfiend (3058): the opponent's monsters cannot attack any "Archfiend" monster you control,
 	# except Vilepawn itself.
-	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 3058) and tg_eff != 3058 \
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_effect_id(duel, def_p, 3058) and tg_eff != 3058 \
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)) in CustomDuelOps.ARCHFIEND_IDS \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
 	# Elemental HERO Poison Rose (3272): "Your opponent can only target Elemental HERO Poison Rose for attacks."
 	# The shape is inverted relative to the entries above - it protects every OTHER monster its controller has, so
 	# the opponent is forced onto Poison Rose itself. Same structure and the same Skill Drain gate as 2907/3058.
-	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 3272) and tg_eff != 3272 \
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_effect_id(duel, def_p, 3272) and tg_eff != 3272 \
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
 	# Spirit Message monster placed by Dark Sanctuary: cannot be targeted for attacks.
@@ -1717,18 +1717,18 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 		if tg_id != 2554 and CustomDuelOps._god_slime_zone(duel, def_p) >= 0:
 			return false
 		# Hamon (2589, c32491822): while face-up in Defense Position, the opponent's monsters cannot target other monsters for attacks.
-		var hm_z: int = CustomDuelOps.find_zone_of_id(duel, def_p, 2589, true)
+		var hm_z: int = CustomDuelOps.effect_id_zone(duel, def_p, 2589)
 		if hm_z >= 0 and hm_z < 5 and hm_z != def_z and not CustomDuelOps.is_atk_pos(duel, def_p, hm_z):
 			return false
 		# Marauding Captain (2702, c02460565): the opponent's monsters cannot target Warrior monsters for attacks, except the Captain.
 		if tg_id != 2702 and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.monster_race(duel, tg_idx) == 15:
-			var mc_z: int = CustomDuelOps.find_zone_of_id(duel, def_p, 2702, true)
+			var mc_z: int = CustomDuelOps.effect_id_zone(duel, def_p, 2702)
 			if mc_z >= 0 and mc_z < 5:
 				return false
 	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2604) \
 			and tg_eff != 2603:
 		for z in 5:
-			if CustomDuelOps.zone_idx(duel, def_p, z) != 0 and CustomDuelOps.zone_id(duel, def_p, z) == 2603:
+			if CustomDuelOps.zone_idx(duel, def_p, z) != 0 and CustomLegendary.copied_effect_cid(duel, def_p, CustomDuelOps.zone_id(duel, def_p, z), CustomDuelOps.LOC_FIELD_MONSTER, z) == 2603:
 				# the Glasses only count as a Spell/Trap in the back row
 				for sz in range(5, 10):
 					if CustomDuelOps.zone_idx(duel, def_p, sz) != 0 and CustomDuelOps.is_face_up(duel, def_p, sz) \

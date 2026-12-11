@@ -1,0 +1,372 @@
+{
+ "_note": "Part 2 of the attack-target readers: 3272, 2589, 2603.",
+ "scenarios": [
+  {
+   "name": "3272-1 copier: a Dark Panther copying 3272 carries its attack restriction (Poison Rose: every OTHER monster its controller has)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400,
+      "expect_target_refused": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 3272
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:3243": true
+   },
+   "note": "Same shape as the 2702/2907/3058 cells: the SOURCE side of the arm now asks CustomDuelOps.has_effect_id / effect_id_zone, which resolves the zone's effect id through the copy binding. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED binding to 3272 (act.zflag, until turn 2), the protected monster at z1, click at z1, refused. ",
+   "absence": true,
+   "red_witness": "3272-0C copier: a Dark Panther copying 3272 carries its attack restriction (Poison Rose: every OTHER monster its controller has) - the same board with no binding, where the click lands"
+  },
+  {
+   "name": "3272-0C CONTROL: the same board with no binding - the click lands",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5900,
+    "p1.field.any:81": false
+   },
+   "note": "Subtractive control for 3272-1: identical board, no binding, same click. It lands."
+  },
+  {
+   "name": "2589-1 copier: a Dark Panther copying 2589 carries its attack restriction (Hamon in Defense Position: other monsters cannot be targeted)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400,
+      "expect_target_refused": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2589
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:3243": true
+   },
+   "note": "Same shape as the 2702/2907/3058 cells: the SOURCE side of the arm now asks CustomDuelOps.has_effect_id / effect_id_zone, which resolves the zone's effect id through the copy binding. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED binding to 2589 (act.zflag, until turn 2), the protected monster at z1, click at z1, refused. The copier stands in DEFENSE position (c=1) because the clause is gated on the card NOT being in Attack Position; the arm reads the zone through effect_id_zone and then asks is_atk_pos on that same zone.",
+   "absence": true,
+   "red_witness": "2589-0C copier: a Dark Panther copying 2589 carries its attack restriction (Hamon in Defense Position: other monsters cannot be targeted) - the same board with no binding, where the click lands"
+  },
+  {
+   "name": "2589-0C CONTROL: the same board with no binding - the click lands",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5900,
+    "p1.field.any:81": false
+   },
+   "note": "Subtractive control for 2589-1: identical board, no binding, same click. It lands."
+  },
+  {
+   "name": "2603-1 copier: a Dark Panther copying 2603 carries its attack restriction (Marshmallon: with the Glasses up, nothing else can be targeted)",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2604,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400,
+      "expect_target_refused": 1
+     }
+    ],
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_cid",
+      "value": 2603
+     },
+     {
+      "p": 1,
+      "z": 0,
+      "key": "panther_copy_until",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:3243": true
+   },
+   "note": "Same shape as the 2702/2907/3058 cells: the SOURCE side of the arm now asks CustomDuelOps.has_effect_id / effect_id_zone, which resolves the zone's effect id through the copy binding. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED binding to 2603 (act.zflag, until turn 2), the protected monster at z1, click at z1, refused. 2604 Marshmallon Glasses is face-up in S/T zone 5; the arm's inner loop now resolves each monster zone's effect id, so the copier standing in for 2603 satisfies it. The Glasses themselves are a Spell, so no copier can ever be 2604 - that half of the pair needs no change.",
+   "absence": true,
+   "red_witness": "2603-0C copier: a Dark Panther copying 2603 carries its attack restriction (Marshmallon: with the Glasses up, nothing else can be targeted) - the same board with no binding, where the click lands"
+  },
+  {
+   "name": "2603-0C CONTROL: the same board with no binding - the click lands",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3243,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2604,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5900,
+    "p1.field.any:81": false
+   },
+   "note": "Subtractive control for 2603-1: identical board, no binding, same click. It lands."
+  }
+ ]
+}
