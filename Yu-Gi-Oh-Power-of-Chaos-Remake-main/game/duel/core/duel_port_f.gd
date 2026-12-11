@@ -80,7 +80,7 @@ func f53f860(index: int) -> int:
 
 ## Graveyard activation in Core (Yugi/Kaiba). The original Core engine has no such action; Joey wires the same
 ## ids in joey_port_w.gd. Clicking your own Graveyard offers Activate when one of these cards can use its GY effect.
-const GY_ACT_IDS := [2507, 2625, 2650, 2653, 2658, 3138, 3139, 3181, 3401, 3402, 3403, 3404, 3405, 3504]
+const GY_ACT_IDS := [2507, 2625, 2650, 2653, 2658, 3138, 3139, 3181, 3239, 3401, 3402, 3403, 3404, 3405, 3504, 3901]
 
 ## Every Graveyard card whose effect can be activated right now, as pile slots, in pile order.
 func _m_gy_act_slots(p: int) -> Array:

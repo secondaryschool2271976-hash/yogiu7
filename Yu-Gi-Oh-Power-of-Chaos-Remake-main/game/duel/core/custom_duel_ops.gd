@@ -3823,6 +3823,42 @@ static func spin_zone(duel, p: int, z: int, to_bottom := false) -> bool:
 	return true
 
 
+## Campo -> ARRIBA del mazo. The same take-and-insert as spin_zone, but the card lands on pile index 0 (the top)
+## instead of the bottom: spin_zone's to_bottom=true path appends through f5425a0 and its to_bottom=false path
+## shuffles through f54e510, so neither is "place it on top of the Deck" as cards like 3209 Dreadnought Servant
+## print it. This one goes through _core_put_pile_entry(..., to_bottom=false), the branch that calls f542520 - the
+## insert-at-0 the deck readers document as the top (custom_effects_monsters_2.gd:3128).
+## MIRROR: this is spin_zone line for line - the same take, the same Joey arm, the same net presentation - with only
+## the destination slot changed. If spin_zone changes, this has to change with it, and the same goes the other way.
+static func spin_zone_top(duel, p: int, z: int) -> bool:
+	p &= 1
+	var idx: int = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	var cid: int = raw_id(duel, idx)
+	var entry_val: int = zone_entry(duel, p, z)
+	var owner: int = (entry_val >> 12) & 1
+	net_rep_send_move(duel, 8, p, 0, 0, owner, 0, false, cid, 0, z)
+	if is_joey(duel):
+		var jtmp: int = duel.m.local(4)
+		duel.m.set_u32(jtmp, duel.m.u32(JoeyMem.zone(p, z)))
+		duel.f570790(p, z, 0)
+		duel.f5708d0(owner, LOC_DECK, 0, jtmp)
+		_present(duel, "move", {"p": p, "card": cid, "from": (p & 1) | ((z & 0xf) << 1),
+			"to": (owner & 1) | ((LOC_DECK & 0xf) << 1), "reason": 0})
+	else:
+		var tmp: int = duel.m.local(4)
+		duel.m.set_u32(tmp, duel.m.u32(DuelMem.zone(p, z)))
+		duel.f54ca50(p, z, 0)
+		duel.f542c40(p, z)
+		_core_put_pile_entry(duel, owner, LOC_DECK, tmp, false)
+		_present(duel, "move", {"p": p, "card": cid, "from": (p & 1) | ((z & 0xf) << 1),
+			"to": (owner & 1) | ((LOC_DECK & 0xf) << 1), "reason": 0})
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
+	clear_zone_state(duel, p, z)
+	sync_visuals(duel)
+	return true
+
 static func tribute_zone(duel, p: int, z: int) -> bool:
 	p &= 1
 	var idx = zone_idx(duel, p, z)

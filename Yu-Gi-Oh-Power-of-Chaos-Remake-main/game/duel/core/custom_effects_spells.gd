@@ -979,7 +979,13 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if not CustomDuelOps.can_hopt(duel, p, 3911) or not CustomDuelOps.can_pay_lp(duel, p, 1000):
 				return false
 			return not _final_light_ids(duel, p).is_empty()
-		3901: # Ride of the Valkyries: a differently-named "Valkyrie" in the hand and a free monster zone
+		3901: # Ride of the Valkyries: a differently-named "Valkyrie" in the hand and a free monster zone, or the GY effect
+			if loc == CustomDuelOps.LOC_GRAVE:
+				# "You can banish this card from your GY; add 1 'Mischief of the Time Goddess' from your Deck to your
+				# hand. You can only use this effect of 'Ride of the Valkyries' once per turn." Slot 1 keeps the GY
+				# effect apart from the hand activation, which has its own once-per-turn.
+				return CustomDuelOps.can_hopt(duel, p, 3901, 1) \
+						and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3910) >= 0
 			if CustomDuelOps.free_monster_zone(duel, p) < 0:
 				return false
 			return not _ride_valkyries_ids(duel, p).is_empty()
@@ -1122,7 +1128,18 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		CustomDuelOps.mark_hopt(duel, p, 3911)
 		_final_light_resolve(duel, p)
 		return true
-	if cid == 3901: # Ride of the Valkyries: Special Summon the differently-named "Valkyrie" monsters in the hand
+	if cid == 3901:
+		if loc == CustomDuelOps.LOC_GRAVE:
+			# GY effect: banish this card, then add 1 "Mischief of the Time Goddess" (3910) from the Deck to the hand.
+			CustomDuelOps.mark_hopt(duel, p, 3901, 1)
+			var rv_gi: int = int(ctx.get("pile_i", -1))
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, rv_gi)
+			var mt_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3910)
+			if mt_i >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, mt_i)
+				CustomDuelOps.shuffle_deck(duel, p)
+			return true
+		# Hand activation: Special Summon the differently-named "Valkyrie" monsters in the hand
 		_ride_valkyries_resolve(duel, p)
 		return true
 	if cid == 3912: # Nibelung's Treasure: equip Nibelung's Ring from the Deck to an opponent's monster, then draw to 3

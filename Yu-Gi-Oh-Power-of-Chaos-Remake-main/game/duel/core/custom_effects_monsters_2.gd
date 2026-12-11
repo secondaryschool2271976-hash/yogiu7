@@ -568,6 +568,13 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	return true
 
 
+## Destiny HERO - Dreadnought Servant (3209) clause 2: the "1 card your opponent controls" it places on top of
+## the Deck. Any card they control, monster zone or S/T zone, face-up or face-down - the text names no other limit.
+static func _dhs_opp_pred(opp: int) -> Callable:
+	return func(d, pl: int, zz: int, idx: int) -> bool:
+		return pl == opp and zz < 10 and idx != 0
+
+
 ## Evil HERO Vicious Claws (3618): the "1 HERO monster on the field" its hand Special Summon targets. Face-up only -
 ## a face-down monster has no name to match, and the card says "target", so it is the same set choose_zone_then offers.
 static func _vclaws_pred() -> Callable:
@@ -1291,6 +1298,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.free_st_zone(duel, p) >= 0 and _bmd_target(duel, p, z if loc == CustomDuelOps.LOC_FIELD_MONSTER else -1) >= 0
 		3136: # Black Dragon's Chick: send itself to the GY; SS "Red-Eyes B. Dragon" from the hand
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.is_face_up(duel, p, z) and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NATIVE_RED_EYES) >= 0
+		3239: # Heroic Challenger - Morning Star clause 3: from the GY, while your LP are 500 or less
+			if loc == CustomDuelOps.LOC_GRAVE:
+				return CustomDuelOps.can_hopt(duel, p, 3239, 1) and CustomDuelOps.get_lp(duel, p) <= 500 \
+						and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_skill_drain_active(duel)
+			return false
 		3138: # The Black Stone of Legend: Tribute -> SS from the Deck, or from the GY -> add to hand
 			if not CustomDuelOps.can_hopt(duel, p, 3138):
 				return false
@@ -1533,8 +1545,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# "If you control a "Destiny HERO" monster or a face-up Field Spell: You can Special Summon this card from
 		# your hand, then you can destroy 1 card you control, and if you do, add 1 "Polymerization" from your Deck to
 		# your hand." Clause 2 (banish this card from the GY when a Level 8 "Destiny HERO" is Special Summoned, then
-		# place 1 card the opponent controls on top of the Deck) is NOT implemented: no Level 8 "Destiny HERO" is in
-		# the pool, so that trigger cannot fire and a branch for it would be dead code dressed as a measurement.
+		# place 1 card the opponent controls on top of the Deck) is implemented in on_summon_or_flip below. This note
+		# used to say it was not, on the ground that "no Level 8 Destiny HERO is in the pool" - false when it was
+		# written: 3683 Plasma, 3687 Dreadnought Master and 3916 Dreadmaster are all Level 8 and all reachable.
 		CustomDuelOps.mark_opt(duel, p, 3209, 0)
 		var dhs_i: int = _dhs_hand_index(duel, p)
 		if dhs_i < 0 or CustomDuelOps.free_monster_zone(duel, p) < 0:
@@ -2048,6 +2061,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ch_flt, true, func(ch_i: int) -> void:
 					if ch_i >= 0:
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ch_i, p, true, false)))
+		3239: # Heroic Challenger - Morning Star clause 3: GY -> Special Summon itself, but negate its effects.
+			# The printed clause negates THIS summon's effects, so the "negated" zone flag is written on the zone it
+			# lands in - the flag the effect paths already read (custom_effects_monsters_1.gd:770, :3181 and the
+			# Monsters2 readers) and the enforce pass prunes. The once-per-turn here is slot 1, separate from the
+			# hand summon's slot 0.
+			CustomDuelOps.mark_hopt(duel, p, 3239, 1)
+			var ms_gi: int = int(ctx.get("pile_i", -1))
+			var ms_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ms_gi, p, true, false)
+			if ms_z >= 0:
+				CustomDuelOps.set_zflag_net(duel, p, ms_z, "negated", true)
 		3138: # The Black Stone of Legend
 			CustomDuelOps.mark_hopt(duel, p, 3138)
 			if loc == CustomDuelOps.LOC_FIELD_MONSTER:
@@ -2358,6 +2381,29 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+
+	# Destiny HERO - Dreadnought Servant (3209) clause 2: "If you Special Summon a Level 8 'Destiny HERO' monster(s)
+	# (except during the Damage Step): You can banish this card from your GY, then target 1 card your opponent
+	# controls; place it on top of the Deck. You can only use each effect of this card once per turn." The Level 8
+	# Destiny HEROs in the pool are 3683 Plasma, 3687 Dreadnought Master and 3916 Dreadmaster
+	# (assets/cards/extra_cards.json). The note that used to sit at can_activate said no Level 8 Destiny HERO was in
+	# the pool and that a branch here would be dead code; that was false, and it suppressed this clause.
+	if kind == "special" and cid in [3683, 3687, 3916] and not CustomDuelOps.net_remote_owner(duel, p) \
+			and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_hopt(duel, p, 3209, 1) \
+			and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3209) >= 0 \
+			and not CustomDuelOps.collect_matching_zones(duel, _dhs_opp_pred(opp)).is_empty():
+		CustomDuelOps.optional_effect(duel, p, 3209, func() -> void:
+			var dhs_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3209)
+			if dhs_gy < 0:
+				return
+			CustomDuelOps.mark_hopt(duel, p, 3209, 1)
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dhs_gy)
+			# "target 1 card your opponent controls" - any of their cards, monster zones and S/T zones both.
+			# Cancelable: a target that has left the field by resolution means the effect does nothing.
+			# "place it on top of the Deck": spin_zone_top, because neither of spin_zone's two paths inserts at the top.
+			var dhs_place := func(pk: Dictionary) -> void:
+				CustomDuelOps.spin_zone_top(duel, int(pk["p"]), int(pk["z"]))
+			CustomDuelOps.choose_zone_then(duel, p, _dhs_opp_pred(opp), true, true, dhs_place, "", true))
 	# Heroic Challenger - Clasp Sword (3238): "When this card is Special Summoned by the effect of a 'Heroic Challenger'
 	# monster: You can add 1 'Heroic Challenger' monster from your Deck to your hand. You can only use the effect of
 	# 'Heroic Challenger - Clasp Sword' once per turn." The trigger is DEPENDENT on who summoned it, so it reads
@@ -4263,6 +4309,37 @@ static func _wu_fusion_summoned(duel, p: int) -> bool:
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int, destruction: Dictionary = {}) -> void:
+	# Evil HERO Vicious Claws (3618) clause 2: "If a monster(s) you control is destroyed by battle or card effect,
+	# while this card is in your GY: You can Special Summon this card, then if you have a monster that mentions
+	# 'Dark Fusion' in your GY, you can destroy 1 card on the field. You can only use this effect of 'Evil HERO
+	# Vicious Claws' once per Duel." Once per DUEL, so a pflag and not the once-per-turn table. The trigger is this
+	# player's monster being destroyed, which is the event this hook already carries - the same hook 3263 uses to
+	# summon from the GY.
+	if not CustomDuelOps.net_remote_owner(duel, p) and not CustomDuelOps.is_skill_drain_active(duel) \
+			and int(CustomDuelOps.pflags(duel, p).get("vclaws_duel_used", 0)) == 0 \
+			and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3618) >= 0 \
+			and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+		CustomDuelOps.optional_effect(duel, p, 3618, func() -> void:
+			var vc_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3618)
+			if vc_gi < 0:
+				return
+			CustomDuelOps.set_pflag_net(duel, p, "vclaws_duel_used", 1)
+			var vc_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, vc_gi, p, true, false)
+			if vc_z < 0:
+				return
+			# "then if you have a monster that mentions 'Dark Fusion' in your GY, you can destroy 1 card on the field":
+			# the tree's existing reading of that phrase is DARK_FUSION_LISTERS_M1, the list the Dark Calling code
+			# uses. Cancelable, because the destroy is a "you can".
+			var vc_df := false
+			for vc_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+				if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, vc_i)) in CustomEffectsMonsters1.DARK_FUSION_LISTERS_M1:
+					vc_df = true
+					break
+			if vc_df:
+				var vc_pred := func(_d, _pl, zz, _idx): return zz < 10
+				var vc_kill := func(pk: Dictionary) -> void:
+					CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"]))
+				CustomDuelOps.choose_zone_then(duel, p, vc_pred, true, false, vc_kill, "", true))
 	# The invariant describes this destruction, not any older copy of the card.
 	if not destruction.is_empty() and int(destruction.gy_slot) >= 0:
 		var inv_state := CustomDuelOps.state(duel)
