@@ -4553,6 +4553,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_pile_decl = sc.get("pile_picks", [])
 	_ans_used = 0
 	_list_row_used = 0
+	_pick_id_used = 0
 	_pick_used = 0
 	_opt_keys_counted.clear()
 	# declare_picks: option indices for DECLARE dialogs, in order (see _answer). Reset here so a previous scenario's
@@ -5486,6 +5487,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if bool(act.get("decline_after_first", false)) and int(d7.get("type", 1)) == 1 and dlg7 > 0:
 					ans7 = 0
 				print("   CFS dlg it%d type=%s -> %d | %s" % [it7, str(d7.get("type", 1)), ans7, _state(eng)])
+				# A PICK WINDOW IS ANSWERED WITH A ROW, NOT A YES (2026-12-11). ask_pick raises an ask_optional dialog
+				# carrying declare_mode "list" + declare_holder + declare_options, and its own code treats a Yes with no
+				# row in the holder as a CLOSE: the question is re-queued and reopens when the screen is free
+				# (custom_duel_ops.gd:6836-6851, deliberate anti-automatic-pick behaviour). Answering it with dlg_ans
+				# therefore never resolved it - 966's two-dragon arm printed 400 identical "Choose a card" dialogs and
+				# summoned nothing. Route it through the picker, which selects the declared row (by card id) and answers Yes.
+				if not (d7.get("declare_options", []) as Array).is_empty():
+					if _answer_open_picker(duel, eng, sc, act, "CFS"):
+						dlg7 += 1
+						continue
+					break
 				if int(d7.get("type", 1)) != 6 and act.has("dlg_ans"):
 					_credit_declared("dlg_ans", _window_sig(duel, "dlg"))
 				duel.answer_dialog(ans7)
@@ -7730,7 +7742,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_idle(duel, 1)
 				duel.frame()
 				if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-					print("   DIALOG ", str(duel.dialog_open).substr(0, 80))
+					print("   DIALOG ", str(duel.dialog_open).substr(0, 300))
+					# A PICK WINDOW IS ANSWERED WITH A ROW, NOT A YES (2026-12-11): ask_pick raises an ask_optional dialog
+					# carrying declare_mode "list" + declare_holder + declare_options, and its own code treats a Yes with no
+					# row in the holder as a CLOSE, re-queueing the question (custom_duel_ops.gd:6836-6851 - deliberate
+					# anti-automatic-pick behaviour). A scalar answer here never resolves it: 966's two-dragon arm printed
+					# 400 identical "Choose a card" dialogs and summoned nothing. Select the declared row, then answer Yes.
+					if not (duel.dialog_open.get("declare_options", []) as Array).is_empty():
+						if _answer_open_picker(duel, eng, sc, act, "ANSWER_ALL"):
+							continue
+						# Nothing declared for a window that offers rows: stop rather than answer it 400 times. The gap
+						# _answer_open_picker just recorded says which window and how many rows it offered.
+						break
 					_credit_declared("dlg_ans", _window_sig(duel, "dlg"))
 					duel.answer_dialog(int(act.get("dlg_ans", 1)))
 			print("   ANSWERED ", _state(eng))
@@ -14217,6 +14240,7 @@ var _block_held := false      # a window was actually held this scenario (the cl
 var _block_frames_held := 0
 var _block_shape := ""
 var _list_row_used := 0   # picker rows consumed by _answer_open_picker
+var _pick_id_used := 0   # identity picks (pick_ids / pick_names) consumed by _answer_open_picker
 var _pick_used := 0
 ## Declared candidates for a DECLARE dialog (`dialog_open["declare_holder"]`), one option index per dialog, in order.
 ## An `answers` entry cannot express a candidate: the dialog's answer is always Yes and the candidate is written into
@@ -14418,6 +14442,35 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 		row = int(act["list_ans"])
 		declared = true
 	var shape: String = "declare dialog" if is_declare else "list window"
+	# IDENTITY PICK (2026-12-11): a row named by CARD ID (`pick_ids`) or by option label (`pick_names`), resolved
+	# against the window's own declare_options at the moment it is answered. A row index is a position, and a pick
+	# aimed by position at a window that moved is the frame-index defect one layer up. The label is what a player
+	# taps, so the label is what a cell names. When two rows carry the same label they are two copies of one card and
+	# either row is the same pick: that is the only place position is used, and it cannot change the outcome. An id
+	# that matches no row is reported as a gap, never guessed at.
+	var _pick_ids: Array = act.get("pick_ids", sc.get("pick_ids", []))
+	var _pick_names: Array = act.get("pick_names", sc.get("pick_names", []))
+	if is_declare and (_pick_id_used < _pick_ids.size() or _pick_id_used < _pick_names.size()):
+		var want: String = ""
+		var want_src: String = ""
+		if _pick_id_used < _pick_ids.size():
+			var wid: int = int(_pick_ids[_pick_id_used])
+			want = CustomDuelOps.display_name(duel, wid)
+			want_src = "id %d ('%s')" % [wid, want]
+		else:
+			want = str(_pick_names[_pick_id_used])
+			want_src = "name '%s'" % want
+		_pick_id_used += 1
+		var hits: Array = []
+		for oi in decl_opts.size():
+			if str(decl_opts[oi]) == want:
+				hits.append(oi)
+		if hits.is_empty():
+			_pump_gap(sc, "%s declared pick %s but the %s offers %s; nothing answered" % [route, want_src, shape, str(decl_opts).substr(0, 160)])
+			return is_declare
+		row = int(hits[0])
+		declared = true
+		print("   %s IDENTITY pick %s -> row %d of %d%s" % [route, want_src, row, decl_opts.size(), "" if hits.size() == 1 else " (label appears %d times: same card, either row is the same pick)" % hits.size()])
 	if not declared:
 		_pump_gap(sc, "%s opened a %s with %d row(s) and no declared list_picks; nothing answered" % [route, shape, n])
 		# A ROW DIALOG IS NOT ANSWERED BY A SCALAR. Falling through to the caller's scalar path made a cell that
@@ -14776,6 +14829,9 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 	# exercise its row was reported as never using it, which is the same false gap in the other direction.
 	if li + _list_row_used < picks.size():
 		_pump_gap(sc, "%d of %d declared list_picks were never used (no list window opened for them)" % [picks.size() - li - _list_row_used, picks.size()], "decl_unused")
+	var _pid_decl: Array = sc.get("pick_ids", [])
+	if _pick_id_used < _pid_decl.size():
+		_pump_gap(sc, "%d of %d declared pick_ids were never used (no pick window opened for them)" % [_pid_decl.size() - _pick_id_used, _pid_decl.size()], "decl_unused")
 	# `declare_picks` is NOT judged here: this pump may run before the declare dialog opens. Its verdict is taken
 	# once per scenario in _run, after _scenario() has returned.
 
