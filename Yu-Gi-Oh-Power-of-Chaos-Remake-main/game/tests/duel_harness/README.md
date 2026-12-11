@@ -3041,3 +3041,39 @@ invocation - X11 or `--headless`, and the data path; (4) the control, and whethe
 words, which is what this measurement cannot answer. A number without (2) is not comparable to anything, including
 itself tomorrow. A green without (4) is not a result. A claim without (5) is the one that reaches the owner as a defect
 and gets retracted an hour later.
+
+
+## TRAP: the offline Joey duel is not the duel_port_* engine
+
+A print inside any `duel/core/duel_port_*.gd` function stays SILENT on an offline Joey board, and silence reads as
+"that function is not called" when the truth is "you are in the wrong engine". Both engines are called "the duel", so
+the mistake is invisible: the print simply never appears, and a plausible site in the other engine fits every fact you
+have gathered so far.
+
+Measured 2026-12-11 on 1.4.7, offline Joey, `--scenario=route_poly_hand`, real touches through `tests/ui_driver/ui_walk`:
+a print at `duel/core/duel_port_k.gd:662` (`_k_fusion_pick`) and one at `duel_base.gd:249` (`dialog_format`) both
+produced ZERO lines across a full Polymerization activation, while the prompts were plainly on screen. A print at
+`scenes/duel/joey_presentation_adapter.gd:837` produced them, with this stack:
+
+```
+joey_native_normal.gd:193  _process
+normal_duel.gd:634         _process
+replay_viewer.gd:1292      _perf_engine_step
+joey_presentation_adapter.gd:469  frame
+joey_presentation_adapter.gd:837  _collect_native_events   <- dialog published here
+```
+
+So the offline Joey path is `joey_native_normal -> normal_duel -> replay_viewer._perf_engine_step ->
+joey_presentation_adapter._collect_native_events`, and it does not run `duel_port_*` at all. Anything written for
+"the duel" that must hold on a Joey board has to be measured there, and anything measured there says nothing about
+the Core/Yugi port, and the reverse.
+
+Dialogs arrive as native events: `joey_presentation_adapter.gd:829-837` handles event `"5bf800"`, takes `args[0]` as
+the message id (`_dialog_msg = int(args[0])`, :830), builds the template and calls `_open_native_dialog()`. Two ids
+that matter for fusion, measured on the Polymerization board:
+
+- **msg 91** - "Select from the list a Fusion Monster that you wish to Special Summon" (the fusion-monster list).
+- **msg 92** - "Select 2 monsters that you wish to use as Fusion material" (the material pick).
+
+Neither is opened by `f5417e0`. Matching 92 to `0x5c` because the two facts fit was a fit, not a proof: instrument the
+raiser and read its stack before naming any site.
