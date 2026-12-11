@@ -463,3 +463,81 @@ list is one deep by inspection, not by exhaustion, and it should be read that wa
 THIS ENTRY GOT SMALLER WHEN IT WAS CHECKED, and that is worth recording rather than tidying away: its first cut called
 the gap a class of unmeasurable cards, the check found one confirmed member, and a gap entry that shrinks under
 inspection is the kind that makes the rest of this file credible.
+
+## A STATIC EXPECTATION IS WITNESSED BY A MUTANT THE HARNESS CHECKS, AND AN ABSENCE BY A STRING IT NEVER LOOKS UP
+
+READS: `allow_static_expect`, `static_expect_mutant`, and the per-cell witness record `_cell_mutant_red` /
+`_cell_mutant_keys`; and, one branch over, `absence` and `red_witness`.
+CLAIMED: "an arm whose expectation equals the unmodified value is a measurement, because a mutation on the same board
+turns it red."
+GAP: not in the mechanism - it is already the right shape and it already refuses in the right bucket. The gap is in how
+far it reaches, and in one witness it never checks.
+
+WHAT IS ENFORCED, measured at 7673eb1d. The rule lives at duel_harness.gd:3136-3203 and fires only when all of these
+hold: the cell has at least one cell-level `expect` (`_ex_n > 0`), EVERY one of them already held its value before the
+act (`_no_delta_keys.size() == _ex_n`), NO step-level expect moved (`_step_moved == 0`), nothing failed, and the cell is
+not already unmeasured. Then `allow_static_expect` (a bool, or a list that must cover every no-delta key) is required,
+and `static_expect_mutant` must name a twin that (a) exists, (b) ran EARLIER in the same file, (c) went red, and (d)
+went red on at least one key this arm asserts (:3158-3174). All three failures - no twin named, twin never ran, twin
+passed - land in UNMEASURED with the `== STATIC EXPECT UNWITNESSED` line, never green and never red (:3175-3182). The
+(d) check is the parent ruling of 2026-12-11 and it is the one that makes the rule mean something: a twin that died on
+an attack step while all three asserted keys still held went red for a reason unrelated to the claim.
+
+BOUNDARY 1, AND IT IS THE ONE THAT SILENTLY MANUFACTURES COVERAGE: the rule is attached to the NO-DELTA guard, not to
+the word "static". A cell with one moving step-level expect is outside it entirely - it prints `.. STEP DELTA: N
+step-level expect(s) moved during the act`, and the same line declares the cell-level keys that coincide with the
+opening board "backed by that measurement" (:3147). That is an inference, not a witness: a step that moved says nothing
+about a DIFFERENT key that did not move. So the route to a green with no mutant at all is to give a static arm one
+step-level expect that moves, and the harness prints a sentence that reads like a justification for it.
+
+BOUNDARY 2, THE UNCHECKED WITNESS - CLOSED by `harness-witness-resolved.patch` (md5 981dd9c5). As it stood at
+7673eb1d, the absence branch took a witness as a STRING and never resolved it: `red_witness` was read once (:3188),
+stored (:3193) and printed in the verdict (:3488), and compared to no cell, run or file. So the price of the ABSENCE
+bucket was a non-empty string. The patch resolves it against the cells that already ran in this file - exact name, then
+the cell sharing the witness's leading label, since 6 of the corpus's 12 absence cells write a sentence rather than a
+name - and an unresolvable name is UNMEASURED with the name in the output. IT FOUND ONE IMMEDIATELY: `bf_3209_gy.json`
+names `3209 C2 RED-BEFORE` and that file contains `3209 C2 CONTROL` and no such cell, so a bucket was being granted on a
+witness that does not exist. Measured after the patch on `bf_3618_gy.json`: 3/3 cells, rc=0, and the ABSENCE line names
+the cell it resolved to. RESIDUAL, and it is written into the printed line so a reader cannot miss it: the patch proves
+the witness EXISTS and RAN, not that it went red, because there is no per-cell verdict record to consult. A record of
+which cells went red is the next patch; until then that line is not a redness check.
+
+BOUNDARY 3, THE WITNESS RECORD GATED ON THE KEY RATHER THAN ON A MUTATION THAT APPLIED - CLOSED by the same patch.
+Measured at 7673eb1d with a two-cell fixture written for the purpose (`witness_proof.json`): W1 declares
+`expect_fail: true` with `"mutant": true`, W2 is a static arm naming W1. W1 printed `!! MUTANT DECLARED BUT NOT AN
+OBJECT ... nothing was mutated` and then read GREEN, control-ok, failure_events+0; W2 read UNMEASURED with "twin 'W1'
+went RED, but not on any key this cell asserts: it failed only non-expect checks". So the shape was not merely a
+misattributed reason: A CELL THAT MUTATED NOTHING WAS CERTIFIED AS A PASSING CONTROL while being recorded internally as
+a witness that went red, and the second hid the first. Cause: `_apply_mutant` raised a plain failure, `expect_fail`
+absorbs failures, and `_cell_mutant_red[name] = got_check > 0` ran on `sc.has("mutant")`, which is true for a boolean.
+The patch makes a mutation that cannot apply a GUARD (`mutant-declared-but-not-an-object`, `mutant-with-no-writes`,
+`mutant-changed-nothing`), which no expect_fail can absorb, and gates the witness record on a write having actually
+applied. Same two cells after: W1 reads BROKEN CONTROL with `!! WITNESS NOT RECORDED`, W2 reads UNMEASURED with "no
+mutation control that went RED before it in this file". The gate is "a mutation happened", not "the value has the right
+type", because `"mutant": {}` passes a type check and mutates nothing.
+
+BOUNDARY 1 IS THE ONE THAT IS STILL OPEN, and it is the route that silently manufactures coverage. The rule is attached
+to the NO-DELTA guard, not to the word "static": a cell with one moving step-level expect is outside it entirely, prints
+`.. STEP DELTA`, and the same line declares the cell-level keys which coincide with the opening board "backed by that
+measurement" (:3147). A step that moved says nothing about a DIFFERENT key that did not move. OPINION, offered as an
+opinion and not as a decision: do not try to settle which keys a step delta may back. Require the arm to NAME the step
+expect that backs each cell-level key it claims, the way it names its mutant - a delta you can point at, rather than a
+delta that exists somewhere in the cell. If naming is too much, the cheap version is that a step delta backs only a key
+in the same pile family, and every other no-delta key stays UNMEASURED.
+
+ONE CORRECTION TO THE REPORT THAT PRODUCED THIS ENTRY, recorded because the file's value is that it says what the
+instrument does and not what a lane expected: a control cell whose act names a card that is not on the board does not
+stop quietly at setup. It prints `!! card N is declared at loc 'field' but sits in no zone of P0 and no act.z names
+one: the act would run against zone -1 and its red would blame the card`, raises the guard `card-d-is-declared-at-loc`
+and fails the cell (:6527-6533). That is a RED with a name, which is the right shape; it costs a run, not a
+measurement.
+
+WHAT THIS ENTRY WOULD LOOK LIKE CLOSED: (1) the `typeof` clause above, so a witness record can only come from an
+applied mutation; (2) `red_witness` resolved like `static_expect_mutant`; (3) the STEP DELTA line stops claiming the
+no-delta keys are "backed by" a step that measured something else, and either requires a mutant for them or says
+plainly that they are not witnessed. None of the three is a new capability - each is a check the harness already knows
+how to make, applied to the branch next door.
+
+ALL LINE NUMBERS ABOVE WERE READ AT TREE 7673eb1d, HARNESS MD5 6eaacef5, 19,040 LINES, with INSTRUMENT_GAPS.md at 465
+lines before this entry. An entry that cites line numbers has an expiry date; this one names the tree it was read at so
+the next reader re-measures rather than trusts.
