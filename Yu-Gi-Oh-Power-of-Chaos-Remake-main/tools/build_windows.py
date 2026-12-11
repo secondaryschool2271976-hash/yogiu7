@@ -184,7 +184,8 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
             # digest del sha256 de la misma linea.
             android_version = str(android_release.get("version", ""))
             android_core = "v" + android_version.split("-")[0].lstrip("v")
-            if android_core != release_version or digest(android_apk) != android_release.get("sha256"):
+            release_core = "v" + release_version.split("-")[0].lstrip("v")
+            if android_core != release_core or digest(android_apk) != android_release.get("sha256"):
                 raise ValueError("El APK Android no corresponde a esta versión: " + android_version)
             android_source = work/"android-source.zip"
             android_release["source_manifest_sha256"] = bundle_source(android/"source", android_source)
