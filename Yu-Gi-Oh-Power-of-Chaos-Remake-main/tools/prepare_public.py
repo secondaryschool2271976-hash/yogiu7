@@ -280,6 +280,20 @@ def allowed(relative: Path) -> bool:
         return True
     if path == "game/share_smoke.gd":
         return False
+    # EXCLUDED BY EXACT PATH: game/duel_harness.gd, the duel harness copied to the game root instead of
+    # living under game/tests/duel_harness/. Nothing matches this loosely - not duel_harness_*.gd, not a
+    # directory rule - because a rule wide enough to catch a real file is how a feature disappears from a
+    # build and nobody notices for six weeks.
+    # WHY: allowed() admits any game/*.gd with no assets/tests part, and export_presets.cfg does not match a
+    # file at the game root either, so a committed copy would go into the game data AND into the public tree,
+    # at a path no pre-flight validates. The harness is a dev tool that imports editor-only paths; shipped, it
+    # is a file no player can reach and that can only be a liability. Same accident as share_smoke above.
+    # IF THIS LINE IS REMOVED: a harness committed at the game root ships silently. Checked at the time it was
+    # added - the allowed() file list is 2,126 files and 69,115,722 bytes with and without this line, so it
+    # removes nothing that exists today and cannot shrink a pack unexpectedly.
+    # THIS IS A PATCH, NOT A FIX: the general question (any harness or probe file at any depth) is open.
+    if path == "game/duel_harness.gd":
+        return False
     if path.startswith("game/tests/duel_harness/"):
         return relative.suffix in {".gd", ".tscn", ".json", ".md"}
     if path.startswith("game/"):
