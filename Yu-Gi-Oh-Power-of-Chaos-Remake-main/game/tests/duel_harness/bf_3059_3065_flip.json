@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+  {
+   "name": "3059 Iron Blacksmith Kotetsu FLIP: the player picks Horn of the Unicorn 313 from a Deck holding two Equip Spells and Axe of Despair 303 stays in the Deck",
+   "note": "FIRST CELL FOR THIS CARD. Printed text from cards['3059'] ('Iron Blacksmith Kotetsu'): FLIP - add 1 Equip Spell from your Deck to your hand. monsters_2.gd:3302 hangs it on the flip hook (kind flip_summon or flipped) and runs choose_pile_then on the DECK filtered to is_spell and csub==3, so the window is a PILE window and the card is named by id. Two Equip Spells on top (303 Axe of Despair, 313 Horn of the Unicorn) so the window cannot auto-resolve: with one candidate the pick is a default and the cell could not tell a pick from one. Driven by a real flip summon (native_flip_summon), not by a hook call. Asserted: 313 in hand, 303 still in the Deck.",
+   "field": [
+    [
+     {
+      "card": 3059,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     303,
+     313
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0,
+    "frames": 200
+   },
+   "pick_ids": [
+    313
+   ],
+   "pick_ids_route": "pile",
+   "expect": {
+    "p0.hand.has:313": true,
+    "p0.deck.has:303": true,
+    "p0.deck.has:313": false
+   }
+  },
+  {
+   "name": "3065 Des Feral Imp FLIP: the player picks Blue-Eyes 2000 out of a two-card grave and it is shuffled into the Deck while Mystical Elf 1 stays in the grave",
+   "note": "FIRST CELL FOR THIS CARD. Printed text from cards['3065'] ('Des Feral Imp'): FLIP - target 1 card in your Graveyard; shuffle that target into your Deck. monsters_2.gd:3320 runs choose_pile_then on the GRAVE with a filter that accepts everything, then move_pile_card to the DECK and shuffle_deck. Pile window, so the card is named by id, and the grave holds two cards (2000 Blue-Eyes, 1 Mystical Elf) so the pick is a real choice. Asserted on both: 2000 in the Deck and out of the grave, 1 still in the grave. Driven by a real flip summon.",
+   "field": [
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     1,
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0,
+    "frames": 200
+   },
+   "pick_ids": [
+    2000
+   ],
+   "pick_ids_route": "pile",
+   "expect": {
+    "p0.deck.has:2000": true,
+    "p0.grave.has:2000": false,
+    "p0.grave.has:1": true
+   }
+  }
+ ]
+}
