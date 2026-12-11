@@ -173,3 +173,30 @@ Two consequences, both of which make a green say something narrower than its nam
   a red.
 Found by the HERO lane, 2026-12-11. Not run by this lane. The fix is not a harness change: a cell that claims a player
 path has to reach the dispatch path (`core_hand_action` with `action` 0) rather than the input write.
+
+## 15. A mandatory pick cannot be answered, and the harness REOPENS it instead of taking a default
+
+READS: a custom text list closes through `_close_list_like_window` (`duel_harness.gd:15922-15927`), which selects a ROW
+only when the open window's mode is 1 - `if stp.has("list_pick") and int(duel.list_open.get("mode", 0)) == 1:
+duel.f4073a0(int(stp["list_pick"]))` - and otherwise passes `list_ans` to `duel.list_close()` and nothing else.
+CLAIMED: "this cell answered the pick, so the card's cost was paid and the effect resolved."
+GAP: a custom text list is not mode 1, so a row can never be selected on it. Card 2737's cost builds one row per
+multiple of 100 and calls `ask_pick`; closing it with no declared row does not take row 0, it REOPENS, and it reopened
+484 times in one run. Declaring `list_ans` 19 alone produced 488 failure events. So every card whose cost is a
+mandatory pick is unmeasurable through this path, and the shape of the failure is that the card looks like it did
+nothing - which is the same face a genuinely broken card shows.
+Measured by the field spell lane on a real pack, 2026-12-11. Not run by this lane. The reader is the finding: the mode
+check is the reason a declaration cannot land, and until it is understood a red on such a card names the instrument.
+
+## 16. The 2710 exemplar cell cannot produce a verdict on any tree, and cells copied from it inherit that
+
+READS: a cell's own declarations, at cell end, through `_resolve_accusations` (`duel_harness.gd:12119`) and the R-AA
+refusal it sets.
+CLAIMED: "this cell measured card 2710" (and, for anything copied from it, "this cell measured <its card>").
+GAP: the exemplar is refused R-AA at `43118d23` both with and without patch `7bd5bf65`, and refused again on
+`tmp-1.4.8-test` at `596a7511`. The cause is the exemplar's own declaration, not card 2710, so the refusal is stable
+across trees and does not move when the card's code moves. An unknown number of corpus cells that were copied from it
+are therefore unmeasurable for a reason that has nothing to do with the cards they name, and the count is not known -
+the corpus lane has been asked for it.
+Measured by the field spell lane, 2026-12-11. Not run by this lane. The entry stays until the count exists, because
+"some number of cells are unmeasurable" is not a number, and this file does not hold claims it cannot date or size.
