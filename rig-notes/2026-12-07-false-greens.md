@@ -1,5 +1,24 @@
 # False greens: the ways a test result lied, 2026-12-07
 
+**A rig that does not reproduce what a player does produces a product defect that does not exist.** That
+is the one sentence this document exists for, and it is at the top because the five instances below arrived
+from five different lanes in one afternoon and none of them looked alike:
+
+1. **A probe that never set the language** photographed an English frame of a game that is Arabic for the
+   player, and the English button was reported as a shipping defect. Section 34. Measured, with file:line.
+2. **A probe that mapped a card to y=996 in a 959-pixel window** measured nothing and reported "no menu".
+   Reported by the main agent from another lane's run; no file:line in this note.
+3. **A press and a release in the same frame.** `ui_walk.gd`'s `click` step sends a motion, a press, and a
+   release 0.12 s later at the same point, so a run from it cannot tell a press-read row from a
+   release-read row - the reason the separate `press_at` / `release_at` steps exist.
+4. **The non-uniform canvas transform** - x*1.25, y*1.1667 - turned two correct taps into "the press does
+   not land". Section 33. Measured, with both lines quoted.
+5. **A mask read without the 280 ms preparation** produced "the game offers one action" out of a mask of
+   zero. Reported by the main agent from another lane's run; no file:line in this note.
+
+Five different bugs, one sentence. A rig that reproduces the boot path, the geometry, the event order and
+the timing a player's hands produce cannot produce any of them.
+
 **Running count, measured 2026-12-08.** **Seven instruments produced a wrong verdict** on the way through this audit, and
 the scope of the count is exactly that: an instrument, including the harness's own pre-flight, that said something
 false about a cell. They were the `summon_hook` route in `hero3_ss.json`, `declare_picks` for a list window at 3273, a
@@ -1686,6 +1705,74 @@ monsters, itself included. On a random toss the cell's expect is a one-in-eight 
 passes: this cell says what it is testing in its own name - whether the ignition is OFFERED - so it should assert the
 offer, and the board after a random resolution should not be part of the claim. Pinning `rng_seed` would also walk into
 the reseed trap below.
+
+## 34. The probe that does not reproduce the boot path
+
+**What happened.** A probe opened the real duel scene, asked the pick question a FLIP effect asks, and
+photographed the window. The button read "Auto-select" and the title "Choose the target", both in English,
+over a board whose card names were Arabic. It went up as "a shipping English control on an Arabic build".
+Neither string was the game's.
+
+**The evidence.** `scenes/duel/card_name_picker.gd:128` is
+`cancel.text = lang_text("اختيار تلقائي", "Elección automática", "Auto-select")`, and that `lang_text`
+(`:22-27`) returns Arabic when `Assets.lang == "a"`. The probe printed `Assets.lang=e`. The title was the
+probe's own literal, passed by hand: `ask_pick(duel, 0, "Choose the target", ...)`. The real path is
+generic and translated - `choose_zone_then` defaults to
+`lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")` - and of the 196 `choose_zone_then`
+call sites, the 39 that pass a title pass `CustomDuelOps.lang_text(...)` as well.
+
+**Why it looked trustworthy.** A screenshot is the most convincing artefact this project produces, and it
+was a real frame of the real client. What it was not was a frame of the profile a player boots into:
+`Assets.lang` defaults to `"e"` and the boot path sets it from the profile, so a probe that skips the boot
+path photographs a build nobody plays. This is the same rule as section 21's cells and it reaches further,
+because a picture does not look like an assertion.
+
+**Rule.** A probe reproduces what the boot path sets before it photographs a screen: language, window
+size, profile, and the data pack. If it cannot, it says which of those it did not set, in the report, next
+to the picture.
+
+## 35. The screenshot is not a coordinate system
+
+**What happened.** Two taps aimed from the screenshot's own pixels missed the drawn YES button of a dialog
+by 25 px, and the run read "the press does not land" - a false negative on exactly the question the run
+existed to answer.
+
+**The evidence.** `tests/ui_driver/ui_walk.gd:_to_window` maps an 800x560 canvas to a 1000x700 window
+non-uniformly: `CLICK canvas=(455.0, 300.0) window=(568.75, 350.0)` missed; `canvas=(455.0, 321.0)
+window=(568.75, 374.5)` landed and the ATK went 0 -> 8000. The x scale is 1.25 and the y scale 1.1667, so
+a coordinate read off the image is 25 px low in y and looks right.
+
+**Why it looked trustworthy.** The image and the step file both talk about "the screen", and the first
+miss is silent: the click is delivered, nothing happens, and the natural reading is that the control does
+not respond.
+
+**Rule.** Aim a tap in the space the step file declares, computed from the transform, never from pixels
+read off a picture. When a press "does not land", the transform is the first thing to check and the
+control is the last.
+
+## 36. The helper that scaled a point already in render space
+
+**What happened.** `ui_driver.press_zone(s, 0, 0)` reported the right card and clicked somewhere
+else. It hit-tested `DuelGeometry.zone(0, 0)`, got the card, printed its id - and then aimed the
+press 92 px right and 58 px below it. Every lane that drives the client by a zone or a coordinate
+inherits the same miss, and the miss reads as "the menu does not open".
+
+**The evidence.** On a 1000x700 window the card's own hit rect is `P(333,327) S(72,50)`, centre
+`(369,352)`, and `DuelGeometry.zone(0,0)` returns exactly `(369,352)` - the same space the renderer
+draws in. `_to_window` multiplied it by the canvas scale and produced `(461.25, 410.6667)`;
+`461.25/369 = 1.25` and `410.67/352 = 1.1667`. The point was scaled twice, by the transform that
+belongs to a step file's canvas coordinates.
+
+**Why it looked trustworthy.** The function's own hit test used the untransformed point, so the log
+line named the right card next to a click that landed on empty board. A reader sees `id=540` and a
+rect and believes the press went there.
+
+**Rule.** A point that is already in the space the renderer draws in passes through untouched; only
+a point a step file writes in canvas coordinates is converted. The two are different functions with
+different names (`_render_to_window` and `_to_window` in `ui_driver.gd`), because the fault was that
+one function was doing both. Fixed 2026-12-11: `press_zone` and `hover_zone` now aim at `(369,352)`
+and land on the card. The card menu still does not open from a press there, so this was one fault
+and not the whole story - which is the point of recording it rather than closing the question.
 
 ## Traps worth their own line
 

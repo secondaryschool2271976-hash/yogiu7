@@ -475,3 +475,134 @@ func _find_var_owner(n: Node, v: String) -> Node:
 		if r != null:
 			return r
 	return null
+
+
+## PROBE (FLIP/2660 lane, tests only): board placement + the damage-calculation hook the harness
+## drives as act kind "damage_calc", called on the REAL duel so the real scene draws whatever box
+## the custom layer opens. Plus a per-frame tick that reads box_text_full().present - the only
+## witness for a drawn box (dialog_open reads 0 through a whole battle).
+var _zz_n := 0
+var _zz_first := -1
+
+func zz_place(p: int, z: int, cid: int, faceup: bool) -> String:
+	var d = duel()
+	if d == null:
+		return "ZZ no duel"
+	var idx: int = d.cards.index_of(cid)
+	if idx <= 0:
+		return "ZZ no index for %d" % cid
+	d.m.set_u16(DuelMem.zone(p, z), idx)
+	d.m.set_u16(DuelMem.zone(p, z) + PublicView.ZONE_FLAGS, 2 if faceup else 0)
+	return "ZZ place p%d z%d id=%d idx=%d zone_now=%d" % [p, z, cid, idx, CustomDuelOps.zone_id(d, p, z)]
+
+func zz_dmg(ap: int, az: int, dp: int, dz: int) -> String:
+	var d = duel()
+	if d == null:
+		return "ZZ no duel"
+	CustomCardEffects.on_damage_calc(d, ap, az, dp, dz)
+	return "ZZ dmg ap=%d az=%d dp=%d dz=%d dialog=%s" % [ap, az, dp, dz, str(d.dialog_open).substr(0, 160)]
+
+func zz_tick() -> String:
+	_zz_n += 1
+	var b := box_text_full()
+	var d = duel()
+	var atk := -1
+	var lp0 := -1
+	if d != null:
+		atk = CustomDuelOps.eff_atk(d, 0, 0)
+		lp0 = CustomDuelOps.get_lp(d, 0)
+	var pr := bool(b.get("present", false))
+	if pr and _zz_first < 0:
+		_zz_first = _zz_n
+	return "TICK n=%d present=%s first=%d atk0=%d lp0=%d text=%s" % [_zz_n, str(pr), _zz_first, atk, lp0, str(b.get("text", "")).substr(0, 50)]
+
+func zz_box() -> String:
+	var r := box_rects()
+	var nodes: Array = r.get("nodes", [])
+	var out: Array = []
+	for e in nodes:
+		var d: Dictionary = e
+		var bits: String = "%s/%s" % [str(d.get("name", "")), str(d.get("cls", ""))]
+		if d.has("rect"):
+			bits += " rect=%s" % str(d["rect"])
+		if d.has("pos"):
+			bits += " pos=%s" % str(d["pos"])
+		if d.has("text"):
+			bits += " text=%s" % str(d["text"]).substr(0, 24)
+		out.append(bits)
+	return "BOX n=%d :: %s" % [nodes.size(), " | ".join(out)]
+
+func zz_flip(p: int, z: int) -> String:
+	var d = duel()
+	if d == null:
+		return "ZZ no duel"
+	var before := CustomDuelOps.zone_id(d, p, z)
+	d.f54d420(p, z, 1, 1, 0)
+	return "ZZ flip p%d z%d before=%d after=%d dialog=%s" % [p, z, before, CustomDuelOps.zone_id(d, p, z), str(d.dialog_open).substr(0, 180)]
+
+func zz_state() -> String:
+	var d = duel()
+	if d == null:
+		return "ZZ no duel"
+	var f0: Array = []
+	var f1: Array = []
+	for z in 5:
+		var a := CustomDuelOps.zone_id(d, 0, z)
+		if a != 0:
+			f0.append("%d:%d" % [z, a])
+		var b := CustomDuelOps.zone_id(d, 1, z)
+		if b != 0:
+			f1.append("%d:%d" % [z, b])
+	return "STATE p0 hand=%d field=%s | p1 hand=%d field=%s" % [
+		CustomDuelOps.pile_count(d, 0, CustomDuelOps.LOC_HAND), str(f0),
+		CustomDuelOps.pile_count(d, 1, CustomDuelOps.LOC_HAND), str(f1)]
+
+func zz_tick2() -> String:
+	_zz_n += 1
+	var b := box_text_full()
+	var d = duel()
+	var sc := duel_screen()
+	var dp = sc.get("_declare_picker") if sc != null else null
+	var db = sc.get("_dialog_box") if sc != null else null
+	var dlg := "no-duel"
+	if d != null:
+		dlg = "open" if not d.dialog_open.is_empty() else "closed"
+	var pr := bool(b.get("present", false))
+	if pr and _zz_first < 0:
+		_zz_first = _zz_n
+	var btn := 0
+	if sc != null:
+		var out: Array = []
+		_collect_buttons(sc, out)
+		btn = out.size()
+	return "T2 n=%d dialog=%s box=%s picker=%s buttons=%d text=%s" % [_zz_n, dlg, str(db != null), str(dp != null), btn, str(b.get("text", "")).substr(0, 40)]
+
+func zz_state2() -> String:
+	var d = duel()
+	if d == null:
+		return "ZZ no duel"
+	var f0: Array = []
+	var f1: Array = []
+	for z in 5:
+		var a := CustomDuelOps.zone_id(d, 0, z)
+		if a != 0:
+			f0.append("%d:%d flags=0x%x up=%s" % [z, a, d.m.u8(DuelMem.zone(0, z) + 6), str(CustomDuelOps.is_face_up(d, 0, z))])
+		var b := CustomDuelOps.zone_id(d, 1, z)
+		if b != 0:
+			f1.append("%d:%d flags=0x%x up=%s" % [z, b, d.m.u8(DuelMem.zone(1, z) + 6), str(CustomDuelOps.is_face_up(d, 1, z))])
+	return "S2 p0 hand=%d %s | p1 hand=%d %s" % [
+		CustomDuelOps.pile_count(d, 0, CustomDuelOps.LOC_HAND), str(f0),
+		CustomDuelOps.pile_count(d, 1, CustomDuelOps.LOC_HAND), str(f1)]
+
+func zz_where2() -> String:
+	var d = duel()
+	var sc := duel_screen()
+	if d == null:
+		return "ZZW2 no duel"
+	var turn_p: int = d.m.u16(0xa133f2) & 1
+	var phase_bits: int = (d.m.u16(0xa133f2) >> 1) & 7
+	var waiting := false
+	if sc != null and sc.has_method("_waiting_for_player"):
+		waiting = bool(sc.call("_waiting_for_player"))
+	return "ZZW2 turn_p=%d phase_bits=%d state=%d waiting=%s mask=0x%x z0=%d" % [
+		turn_p, phase_bits, d.m.u8(0xa133f4), str(waiting), d.m.u32(0xa13408), CustomDuelOps.zone_id(d, 0, 0)]

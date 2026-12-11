@@ -593,11 +593,22 @@ func press_hand(s: Node, i: int) -> String:
 
 ## Pulsa una zona del campo como lo haria un dedo: movimiento, toque, y el estado del motor en ese instante.
 ## Existe para la secuencia de sacrificios, que es una pulsacion sobre monstruos y no un boton.
+## A point from DuelGeometry is ALREADY in the space the renderer draws in, and it must not be
+## scaled again. Measured 2026-12-11 on a 1000x700 window: the card's own hit rect is
+## P(333,327) S(72,50), centre (369,352), and DuelGeometry.zone(0,0) returns (369,352) - the same
+## numbers. Passing it through _to_window multiplied by the canvas scale (x1.25, y1.1667) and aimed
+## (461.25,410.67), 92 px right and 58 px below a 72x50 card: a press that hit-tests the card and
+## then clicks a different part of the board. Render space passes through; only a point a step file
+## writes in canvas coordinates goes through _to_window.
+func _render_to_window(pos: Vector2) -> Vector2:
+	return pos
+
+
 func press_zone(s: Node, p: int, z: int) -> String:
 	if not _visual_ready(s):
 		return "PRESSZONE no visual layer yet"
 	var pos: Vector2 = DuelGeometry.zone(p, z)
-	var at := _to_window(pos)
+	var at := _render_to_window(pos)
 	var mv := InputEventMouseMotion.new()
 	mv.position = at
 	mv.global_position = at
@@ -620,7 +631,7 @@ func hover_zone(s: Node, p: int, z: int) -> String:
 	if not _visual_ready(s):
 		return "HOVERZONE no visual layer yet"
 	var pos: Vector2 = DuelGeometry.zone(p, z)
-	var at := _to_window(pos)
+	var at := _render_to_window(pos)
 	var mv := InputEventMouseMotion.new()
 	mv.position = at
 	mv.global_position = at
@@ -700,3 +711,78 @@ func detail_scroll_to(s: Node, v: int) -> String:
 	sc.get_v_scroll_bar().value = v
 	sc.scroll_vertical = v
 	return detail_geom(s)
+
+
+## PROBE (added by the FLIP lane, tests only): put a card straight into a monster zone the way
+## public_view_feed_probe.gd does, because opts.field_p/field_o did not land on 1.4.9 - the board
+## stayed empty and the AI summoned its own monster instead.
+func zz_place(p: int, z: int, cid: int, faceup: bool) -> String:
+	var d = _duel()
+	if d == null:
+		return "ZZPLACE no duel"
+	var idx: int = d.cards.index_of(cid)
+	if idx <= 0:
+		return "ZZPLACE no index for %d" % cid
+	var m = d.m
+	m.set_u16(DuelMem.zone(p, z), idx)
+	m.set_u16(DuelMem.zone(p, z) + PublicView.ZONE_FLAGS, 2 if faceup else 0)
+	return "ZZPLACE p%d z%d id=%d idx=%d up=%s zone_id_now=%d" % [p, z, cid, idx, str(faceup), CustomDuelOps.zone_id(d, p, z)]
+
+func zz_click(x: float, y: float) -> String:
+	var mm := InputEventMouseMotion.new()
+	mm.position = Vector2(x, y)
+	mm.global_position = mm.position
+	Input.parse_input_event(mm)
+	var b := InputEventMouseButton.new()
+	b.position = Vector2(x, y)
+	b.global_position = b.position
+	b.button_index = MOUSE_BUTTON_LEFT
+	b.pressed = true
+	Input.parse_input_event(b.duplicate())
+	var up: InputEventMouseButton = b.duplicate()
+	up.pressed = false
+	get_tree().create_timer(0.12).timeout.connect(func() -> void: Input.parse_input_event(up))
+	return "ZZCLICK window=(%s,%s)" % [str(x), str(y)]
+
+func zz_touch(x: float, y: float) -> String:
+	var d = _duel()
+	var at := Vector2(x, y)
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	get_viewport().push_input(mv)
+	var t := InputEventScreenTouch.new()
+	t.index = 0
+	t.pressed = true
+	t.position = at
+	get_viewport().push_input(t)
+	var st := "mask=0x%x state=%d dlg=%d" % [d.m.u32(0xa13408), d.m.u8(0xa1340d), d.dialog_open.size()]
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.pressed = false
+	up.position = at
+	get_viewport().push_input(up)
+	return "ZZTOUCH at=(%s,%s) %s" % [str(x), str(y), st]
+
+func zz_where(s: Node) -> String:
+	var d = s._duel
+	if d == null:
+		return "ZZWHERE no duel"
+	var turn_p: int = d.m.u16(0xa133f2) & 1
+	var phase_bits: int = (d.m.u16(0xa133f2) >> 1) & 7
+	var state: int = d.m.u8(0xa133f4)
+	var waiting := false
+	if s.has_method("_waiting_for_player"):
+		waiting = bool(s.call("_waiting_for_player"))
+	var can_act: int = CustomDuelOps.zone_id(d, 0, 0)
+	var mask: int = d.m.u32(0xa13408)
+	return "ZZWHERE turn_p=%d phase_bits=%d state=%d waiting_for_player=%s mask=0x%x card_in_z0=%d dlg=%d" % [
+		turn_p, phase_bits, state, str(waiting), mask, can_act, d.dialog_open.size()]
+
+func zz_phase(s: Node, ph: int) -> String:
+	var d = s._duel
+	if d == null:
+		return "ZZPHASE no duel"
+	var v: int = d.m.u16(0xa133f2)
+	d.m.set_u16(0xa133f2, (v & ~0xe) | ((ph & 7) << 1))
+	return "ZZPHASE wrote phase=%d (was bits=%d now bits=%d)" % [ph, (v >> 1) & 7, (d.m.u16(0xa133f2) >> 1) & 7]
