@@ -3,33 +3,45 @@
 | file | md5 | reproduces | cut from | waiting on | state |
 | --- | --- | --- | --- | --- | --- |
 | `0001-unlock-all-client-half-156a6efd.patch` | `fc1200a5f89d5c5685977e2606cab35c` | 156a6efd | b58de8d1 tree, re-cut against the tip | the user's approval: the unlock-all revert takes cards back out of his account | HELD - reverted on the branch as b04a9ef7, in history, re-lands with `git am` |
-| `0002-prot-union-battle-2690-2692.patch` | `17f7fbfb6978c0973360d79266fa9706` | no commit - a patch file only | 0003, which is itself not landed | the freeze, and a replacement cut | SUPERSEDED - does not apply on a tree carrying the battle fix; both edit the tail of `battle_indestructible` and conflict at line 3514. This first cut was against the text-test patch alone |
 | `0003-union-text-route.patch` | `e3902dfaf0f376e6807f61b734616eb3` | no commit - a patch file only | 27f7225f | the freeze | HELD - product code, measured, not shipped |
+| `0004-battle-2513-2881-v2.patch` | `c2646d84f47189692c30e958842a4992` | no commit - a patch file only | 0003 | the freeze | HELD - product code, measured, not shipped. RE-CUT: drops 2514, see below |
+| `0002-prot-union-battle-2690-2692.patch` | `af0516fbaa33a1e8b7d563e06ac0f126` | no commit - a patch file only | 0003 + 0004 (text-test + battle-v2) | the freeze | HELD - product code, measured, not shipped. This file is the v2 cut; the first cut was against text-test alone and would not apply on a tree carrying the battle fix |
 
-Chain: `27f7225f` -> 0003 -> 0002. Apply 0003 first; 0002 does not apply without it.
+Chain: `27f7225f` -> 0003 (union text route) -> 0004 (battle, 2513/2881) -> 0002 (clause, 2690/2692). Apply in that order.
 
-Nothing else is unpushed product work right now. The 2985 and 2916 card fixes are already in the tree via
-12b1d7cb, so the patches that arrived for them were re-cuts of landed work and are not held here.
+Nothing else is unpushed product work right now. The 2985 and 2916 card fixes are already in the tree via 12b1d7cb, so
+the patches that arrived for them were re-cuts of landed work and are not held here.
+
+## The measured stack, for every row above
+
+text-test + battle-v2 (0004) + clause-v2 (0002), with `custom_duel_ops.gd` at md5 `9a571b0866a20c9eca107b4c7e59ddce`:
+
+- `zz_bt.json` 4/4 GREEN - 2513, 2881, 2554, 3685.
+- `zz_u1.json` GREEN, `field={0:"2555@1000"} gy=[2690]`.
+- The must-fail control, `zz_bt_2514.json`, two cells in one run on the same reader: 2514 attacked by 379 DIES
+  (`field={}`, `gy=[2514]`, lp 3500, `last_destroyed=2514/0/true`) and 2513 attacked by the same monster SURVIVES
+  (`field={0:"2513@0"}`, no destruction). That control is the reason 2514 is out of the list.
+
+## 0004 - why 2514 was dropped, and it is the trap in the old id list
+
+2514 is Armityle the Chaos Phantasm - Phantom of Fury, ATK 0 / DEF 0, and its own loaded row's text has no
+battle-destruction clause anywhere in it, nor in the other six descriptions. The first cut gave a 0/0 monster an immunity
+it does not print, which is a card that can never be attacked down. The control above is what caught it: the same monster
+kills 2514 and cannot kill 2513, on the same reader, in one run.
 
 ## 0003 - the union text route
 
-Product code, held by the freeze, nothing shipped. Measured on its own: 2690 equipped, Raigeki resolves, the host survives
-and the union dies - GREEN. And 2914 on the same fixture now DIES to Raigeki, GREEN, where it was RED before. It is also
-the baseline both battle reds were taken against, which is why it has to exist before 0002 means anything.
+Product code, held by the freeze. Measured on its own: 2690 equipped, Raigeki resolves, the host survives and the union
+dies - GREEN. And 2914 on the same fixture now DIES to Raigeki, GREEN, where it was RED before. It is the baseline both
+battle reds were taken against, which is why it has to exist before 0004 or 0002 mean anything.
 
-## 0002 - the union battle substitution, and why its row says what it says
+## 0002 - the union battle substitution
 
-Product code: `custom_duel_ops.gd`, `UNION_BATTLE_SUBSTITUTE_IDS` and the substitution itself. Held by the freeze; nothing
-here is shipped.
+`UNION_BATTLE_SUBSTITUTE_IDS [2690, 2692]` with each card's printed text quoted beside it, `union_battle_substitute()`
+walking the equip links and destroying the union, and `battle_indestructible` ending with `return union_battle_substitute()`.
+Measured red before and green after on the same cell: `field={} gy=[2555,2690]` -> `field={0:"2555@1000"} gy=[2690]`, with a
+no-union control that still kills 795.
 
-It adds `UNION_BATTLE_SUBSTITUTE_IDS [2690, 2692]` with each card's printed text quoted beside it,
-`union_battle_substitute()` which walks the equip links and destroys the union, and `battle_indestructible` ending with
-`return union_battle_substitute()`.
-
-Measured, red before and green after on the same cell: `field={} gy=[2555,2690]` -> `field={0:"2555@1000"} gy=[2690]`,
-with a no-union control that still kills 795.
-
-Two things the next reader needs before trying it. It does NOT apply to the tip on its own, so a failure there says nothing
-about the patch - it needs 0003 under it. And it is SUPERSEDED: it will not apply on a tree that already carries the battle
-fix, because both edit the tail of `battle_indestructible` and conflict at line 3514. A replacement is being cut; when it
-arrives it replaces this file and this row rather than becoming a 0004.
+It does not apply to the tip on its own: it needs 0003 and 0004 under it, so a failure on the tip says nothing about the
+patch. The first cut was against the text-test patch alone and is gone - it would not apply on a tree carrying the battle
+fix, because both edit the tail of `battle_indestructible` and conflict at line 3514.

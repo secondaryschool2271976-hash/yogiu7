@@ -51,9 +51,9 @@
  ## Union monster `union_id` equipada al monstruo `p:z` (usa los enlaces de equipo del estado).
  static func union_equipped_to(duel, p: int, z: int, union_id: int) -> bool:
  	var links: Dictionary = state(duel).get("equip_links", {})
-@@ -3514,7 +3551,11 @@
- 		return true # 3916 Dreadmaster clause 2: this turn, "Destiny HERO" monsters you control cannot be destroyed
- 	if yubel_battle_protected(duel, p, z):
+@@ -3526,7 +3563,11 @@
+ 	var rid: int = raw_id(duel, zone_idx(duel, p, z))
+ 	if rid == 2513 or rid == 2881:
  		return true
 -	return phoenix_enforcer_protected(duel, p, z)
 +	if phoenix_enforcer_protected(duel, p, z):
