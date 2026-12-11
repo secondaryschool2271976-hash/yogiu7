@@ -1,5 +1,5 @@
 {
- "_note": "Joey-mode arm of fsd_flip_allowlist_2026-12-12.json, kept because it MEASURED A RED. Joey fixtures place a face-down monster with jfield down=true and a S/T with jst (a Core-shaped `field` S/T entry is refused on the Joey adapter). Cell 1 (2757 face-up beside two set S/T on the flipper's opponent's side) is RED after the CardDB.is_flip_monster fix: both S/T still leave the field, so 1521's flip effect still resolved under 2757 in Joey mode. Cell 2 (the same board with 2757 replaced by a normal monster) did not finish inside the run window. The negation gate itself is reachable in Joey: zz_joey_allowlist_probe (throwaway, not committed) showed allowlisted 2842's 500 damage suppressed by 2757 in the same mode on the same tree. So the Joey flip route reaches 1521's effect somewhere the custom drain gate does not cover. NOT FIXED, NOT EXPLAINED here.",
+ "_note": "Joey-mode arm of fsd_flip_allowlist_2026-12-12.json. Joey fixtures place a face-down monster with jfield down=true and a S/T with jst (a Core-shaped `field` S/T entry is refused on the Joey adapter), and jst's p is the ENGINE side: jst p=0 puts the card on the ADAPTER's p0, which is the flipper's opponent and therefore the side Tornado Bird's pick targets. Assert the S/T on p0, not p1 - asserting p1 is how this file first read RED with nothing wrong in the tree, and the harness's own WRONG PLAYER warning says so on every such claim. Cell 1 (2757 face-up, two set S/T on p0): RED before the fix (both S/T left the field and reached p0's hand), GREEN after. Cell 2 (the same board with 2757 replaced by a normal monster) does NOT run in Joey: with the effect resolving the pick window opens and nothing answers it, so the run stalls until the timeout (measured, exit 124). The yugi control in the sibling file is the positive arm.",
  "scenarios": [
   {
    "name": "JOEY 1521 under 2757: effect negated, both Spell/Traps STAY, and 1521 is FACE-UP",
@@ -43,8 +43,10 @@
    },
    "expect": {
     "p1.up.0": true,
-    "p1.field.5": 2971,
-    "p1.field.6": 2859
+    "p0.field.5": 2971,
+    "p0.field.6": 2859,
+    "p0.hand.has:2971": false,
+    "p0.hand.has:2859": false
    }
   },
   {
@@ -88,8 +90,8 @@
    },
    "expect": {
     "p1.up.0": true,
-    "p1.field.5": 0,
-    "p1.field.6": 0
+    "p0.field.5": 0,
+    "p0.field.6": 0
    }
   }
  ]
