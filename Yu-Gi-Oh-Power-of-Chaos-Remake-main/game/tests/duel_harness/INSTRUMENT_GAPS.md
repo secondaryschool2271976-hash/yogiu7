@@ -15,6 +15,19 @@ Every entry names the tree it was read at. A line without a tree is a line about
 `7dc3ddcd4f84cd6ba0a551da2ce33020` | `build_missing_frame_packs.sh` 532 lines md5
 `e74790940ef4a2a371404eb512f9aea2`.
 
+## How to prove a fix whose subject is what a line SAYS
+
+A run is the mutant arm. When a fix changes what a log line reports and nothing about what the run decides, a mutant
+patch is the wrong instrument: run the same fixture on the same tip twice, once before the change and once after, and
+quote both lines side by side. The before-run IS the must-fail arm - it prints the empty field the fix exists for - and
+it costs the same 25 seconds the fixture costs anyway. A green cannot validate this class of fix, because the fix must
+not move a single verdict: the evidence is the two lines and an unmoved refusal count beside them.
+Measured on the accusation line, 2026-12-11: zz_anki_3248_direct printed `msg 223 literal ''` before, and
+`msg 223 literal='This monster can attack to your opponent's LP directly. Would you like to do so?'
+(reader=pack:dlg_<lang>.json[223])` after, with R-AA:2 and the asserted counts identical on both sides. The same fixture
+also proves the negative: the CHOICE line a previous commit had fixed never printed in that run at all, which is how a
+landed fix was found to have missed its own subject.
+
 ---
 
 ## 1. The reader table `_query()` - duel_harness.gd:13265-13704, 76 keys
