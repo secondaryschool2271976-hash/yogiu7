@@ -132,6 +132,29 @@ func f53aca0() -> int:
 	return 0
 
 
+## Tope de la lista de efectos activos. La lista vive en 0xa15e80 y tiene 16 entradas de 0x14 bytes
+## (0xa15e80-0xa15fbf). El contador u16 de 0xa15fc0 esta pegado detras de la decimosexta y es justo donde
+## lo lee el lector de la cadena: f403010 lee u16(entries + 0x140) y, al resolver, lee el ultimo eslabon en
+## entries - 0x12 + count * 0x14 (duel_port_f.gd:1355-1367). Una decimoseptima entrada se escribiria en
+## 0xa15fc0: encima del contador y, por el u16 empaquetado de +2, encima del contador de la lista de
+## pendientes en 0xa15fc2. Se rechaza en el sitio de escritura. Agrandar la lista no es la salida: moveria
+## el contador, y con el la direccion que calcula el lector de la propia maquina, asi que el desbordamiento
+## cambiaria de sitio y el lector quedaria roto. Un tope deja el mapa de memoria que la maquina espera.
+const CHAIN_LINK_CAP := 16
+
+## Devuelve true cuando el eslabon NO cabe y ya se ha avisado. Un descarte silencioso seria el mismo
+## defecto que el desbordamiento silencioso: el aviso es la mitad de la correccion.
+func chain_link_refused(list: int) -> bool:
+	if list == 0:
+		return false  # la lista de pendientes (0xa15c00) tiene su propio contador y su propio tope
+	var n := m.u16(0xa15fc0)
+	if n < CHAIN_LINK_CAP:
+		return false
+	push_warning("chain link refused: the active chain list already holds %d links (0xa15e80-0xa15fbf) and link %d would be written at 0x%x, on top of the chain counter at 0xa15fc0 and the pending counter at 0xa15fc2" % [n, n + 1, 0xa15e80 + n * 0x14])
+	print("CHAIN LINK REFUSED: the active chain is full (%d of %d); link %d was not written, so the counter at 0xa15fc0 and the pending counter at 0xa15fc2 keep their values" % [n, CHAIN_LINK_CAP, n + 1])
+	return true
+
+
 ## FUN_0053b960: anade una entrada de 0x14 bytes a la lista `list` (0 -> 0xa15c00 con
 ## contador u16 en 0xa15fc2; otra -> 0xa15e80 con contador en 0xa15fc0). Los 16 bits bajos
 ## de `code` van a +0; los altos se reempaquetan en el u16 +2 (bit 0 jugador, bits 4-9
@@ -165,6 +188,10 @@ func f53b960(list: int, code: int, extra: int) -> int:
 	# mismos bits, y un numero de zona que coincida por casualidad no debe negarla.
 	var sc_z: int = (packed >> 4) & 0x3f
 	if sc_z <= 10 and f551d40(sc_pl, sc_z):
+		return 0
+	# El tope va despues del guard de "ya es un eslabon" y antes de calcular la direccion: el eslabon 17 de la
+	# lista activa no cabe y se rechaza en vez de escribir encima del contador (ver CHAIN_LINK_CAP).
+	if chain_link_refused(list):
 		return 0
 	var e: int
 	if list == 0:

@@ -1051,6 +1051,10 @@ func f53bac0(a: int, b: int) -> int:
 
 ## FUN_0053bae0: copia un efecto con jugadores invertidos a la lista elegida.
 func f53bae0(active: int, src: int) -> int:
+	# Mismo tope que f53b960: esta es la otra escritura de la lista de efectos activos (ruta de red) y sin el
+	# tope desbordaria igual, encima del contador de 0xa15fc0.
+	if chain_link_refused(active):
+		return 0
 	var counter := 0xa15fc2 if active == 0 else 0xa15fc0
 	var dst := (0xa15c00 if active == 0 else 0xa15e80) + m.u16(counter) * 0x14
 	m.copy(dst, src, 0x14)
