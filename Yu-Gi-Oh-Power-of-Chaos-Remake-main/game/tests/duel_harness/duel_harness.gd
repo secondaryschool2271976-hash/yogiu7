@@ -4635,6 +4635,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						# then range-checked away, and the -1 path is silent: measured on 2600 Magical Scientist, a Level 8
 						# card named into a Level 6-or-lower window produced a quiet board that read exactly like a broken
 						# card. The filter now travels with the prompt, so the check is the port's own test.
+						# DO NOT NARROW THE RESOLVER. Matching the whole pile is deliberate: a card that is present in the
+						# pile but filtered out of the window has to be REPORTED by name, and a _pick_id_row_in_pile narrowed
+						# to the filtered candidates would make that card silently absent and turn this guard back into the
+						# silent -1 it exists to end.
 						if not CustomDuelOps._pile_pick_in_range(duel, int(_dp_act.get("p", 0)), int(extra.get("loc", -1)), extra["filter"], pp_id_row):
 							_pick_id_guard(pp_id, _name_of(pp_id), CustomDuelOps.pile_count(duel, int(_dp_act.get("p", 0)), int(extra.get("loc", -1))), "PROMPT pile (not a legal candidate of this window)")
 							return {"yes": false, "val": -1}
