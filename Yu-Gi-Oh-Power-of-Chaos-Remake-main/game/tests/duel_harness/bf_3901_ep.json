@@ -1,0 +1,80 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "3901 EP RED-BEFORE: the End Phase of the turn it was activated shuffles all monsters you control into the Deck",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3901,
+     3906,
+     3903,
+     3905
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3901,
+      "loc": "hand"
+     },
+     {
+      "op": "enter_phase",
+      "n": 5,
+      "calls": 6,
+      "frames": 10
+     }
+    ]
+   },
+   "expect": {
+    "p0.deck.has:3906": true,
+    "p0.deck.has:3903": true,
+    "p0.deck.has:3905": true,
+    "p0.field.0": 0
+   },
+   "note": "3901 Ride of the Valkyries: 'During the End Phase of the turn you activated this card, shuffle all monsters you control into the Deck.' The cell activates it from the hand (the shape lane3_3901 uses), lets the three Valkyries land, then ENTERS the End Phase through the engine's own phase command (enter_phase n=5, PHASE_EP). Red before the clause exists: the three stay on the field. The claim is written on the three cards being IN THE DECK, because they start in the hand: asserting an empty field alone is true at setup and the cell came back UNMEASURED, which is the harness saying the keys could not move."
+  },
+  {
+   "name": "3901 EP CONTROL: the same activation, no End Phase entered, the three stay on the field",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3901,
+     3906,
+     3903,
+     3905
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3901,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3906,
+    "p0.field.1": 3903,
+    "p0.field.2": 3905
+   },
+   "absence": true,
+   "red_witness": "3901 EP RED-BEFORE in this same file: the same activation plus an entered End Phase is the arm that must empty those zones.",
+   "note": "Control: without the End Phase the monsters stay, so the shuffle is the phase's work and not the activation's."
+  }
+ ]
+}
