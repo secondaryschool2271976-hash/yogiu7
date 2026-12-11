@@ -15,10 +15,10 @@
    "act": {
     "p": 0,
     "z": 0,
-    "kind": "can_attack_probe"
+    "kind": "can_attack_probe",
+    "expect_can": true
    },
-   "allow_open_prompt": true,
-   "expect_can": true
+   "allow_open_prompt": true
   },
   {
    "name": "3188 CONTROL probe: Mudballman 3146, a Fusion Monster with no such clause, face-up Defense Position with an empty opponent field. The gate must answer false.",
@@ -35,11 +35,10 @@
    "act": {
     "p": 0,
     "z": 0,
-    "kind": "can_attack_probe"
+    "kind": "can_attack_probe",
+    "expect_can": false
    },
-   "allow_open_prompt": true,
-   "record_only": true,
-   "record_reason": "record-only: act kind 'can_attack_probe' PRINTS the can_attack predicate and never compares it - the harness's own guard says so on every run: 'NO EXPECTATION REGISTERED: act kind can_attack_probe declared an expect and returned without checking one, so this cell cannot go red'. The expect_can this cell used to carry was decoration and has been removed rather than left to read as coverage: a green here proves nothing about the gate."
+   "allow_open_prompt": true
   }
  ]
 }
