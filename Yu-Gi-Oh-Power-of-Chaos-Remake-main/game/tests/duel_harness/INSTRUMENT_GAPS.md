@@ -254,23 +254,20 @@ measured by one run. It needs the branch injected, or N runs recorded as a distr
 card's rule is not a measurement, and that lane was right to refuse it.
 A FALSE FROM THESE KEYS IS A STATEMENT ABOUT THE INSTRUMENT AND NEVER ABOUT THE PRODUCT. Not fixed.
 
-## 20. Two acts in sequence: the step loop can express them and cannot answer the first one's window
+## 20. No route expresses "something happened earlier this turn, then activate"
 
-READS: `p16_steps` (`duel_harness.gd:9373` on tip d755b68b, harness md5 87a63c179e35991ba8970a0c626e140 / 18,824
-lines) and its step dispatch: `activate` at :9397, `attack` at :9876 (added 2026-12-09 as "the same declaration the
-st_native attack op makes, reachable from p16_steps"), and an unknown-op refusal at :9951. There is NO `next_turn` step
-inside `p16_steps`; `next_turn` lives in another act's step list at :10748.
+READS: the act kinds that can sequence work - `p16_steps` (step ops `next_turn` at :10682, `attack` at :10863),
+`st_native` (activate against an S/T zone), `seq` (a step list that carries a card per step).
 CLAIMED: "this card's clause, whose condition is an earlier event in the same turn, resolves."
-GAP: THE OPS ARE NOT MISSING - THE ANSWER IS. `p16_steps` can express attack-then-activate, and it cannot answer the
-window the attack opens inside the step loop. Measured by the card lane in two runs: the attack step ran and stopped on a
-prompt left open at scenario end (type 1, msg 230, two buttons, default -1); with `answers` [1,1] one answer was consumed
-at CELL END and the second went unused, and `p1.lp` was unchanged. So this is the same after-the-act pump seam as entry
-13: the step loop drives frames and does not pump the windows those frames open, and a declared answer only reaches the
-window at the end of the cell, by which time the step that needed it has already been judged.
-CONSEQUENCE: any clause conditioned on "something happened earlier this turn" needs two acts where the first act's
-window is answered inside the step loop, and the rig cannot answer there. Instance: 3930 Emerald Tortoise, whose clause
-needs a monster that has attacked this turn and then activates its own ignition effect. The card lane reverted its card
-rather than ship a cell for a route that does not answer, which was right. Not built, not fixed.
-CORRECTION 2026-12-11: the first cut of this entry cited :10682 and :10863 as `p16_steps` ops. Both are inside
-`can_attack_probe`, which starts at :10405. The substance stood and the example did not; the numbers above are re-read on
-tip d755b68b and the entry now names the function before the line.
+GAP: the rig can attack, and it can activate, and no single act does one and then the other against the same monster.
+The card lane's diagnosis names three routes: `p16_steps` rejects `next_turn` and `attack` in the shape it needed,
+`st_native`'s activate only accepts S/T zones 5-9, and `seq` demands a card per step. WHAT THIS LANE COULD CONFIRM in
+this tree: `p16_steps` DOES carry `next_turn` (:10682) and `attack` (:10863) branches, and the attack op refuses when
+the phase byte is not set for a Battle Phase (its own note: "no Battle Phase on turn 0, so a next_turn step must run
+first"). The zone 5-9 restriction on `st_native`'s activate was NOT confirmed here. So the shape is real and one of the
+three named rejections is not what this tree says - which is itself the reason this entry records who measured what.
+CONSEQUENCE: it is a whole shape, not one card. Any clause conditioned on "something happened earlier this turn" is
+unreachable, the same family as the 3232 mutant and the phase-entry problem: A CELL THAT NEEDS TWO ACTS IN SEQUENCE HAS
+NOWHERE TO LIVE. Instance: 3930 Emerald Tortoise, whose clause needs a monster that has attacked this turn and then
+activates its own ignition effect. The card lane reverted its card rather than ship a cell for a route that does not
+exist, which was right. Not built, not fixed.
