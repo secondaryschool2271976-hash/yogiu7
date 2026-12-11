@@ -3434,3 +3434,17 @@ failing arm.
 What the method does NOT prove, and say so when you report it: the constant's presence shows the LIST shipped, not that
 every call site reads it. Proving a branch compiled needs disassembly, not a grep. Keep the two claims apart - "the
 artifact contains it" and "the code uses it" are different questions with different evidence.
+
+## Verify a ref with ls-remote, and never hand over a patch whose base cannot be fetched (2026-12-11)
+
+Two rules and the measurement behind them, from a night when a lane reported that origin's newest ref was hours old while the ship lane was pushing every few minutes.
+
+**1. Verify a ref with `git ls-remote --heads origin | grep <branch>`.** No fetch, no local state, nothing to go stale. It answers the only question worth asking - what is on the remote right now - and it costs one round trip. Never answer it from a fetch, and never from `for-each-ref --sort=-committerdate` over tracking refs.
+
+**2. A patch's base must be pushed before the patch circulates.** Check with `git fetch origin <sha>`. If that fails with "couldn't find remote ref", the patch is not ready to hand over, whatever it does on the lane's own tree. Treat that as "not ready", not as a problem at the receiving end.
+
+**The measurement behind rule 1.** `git config --get-all remote.origin.fetch` in the ship-lane clone returns exactly one line, `+refs/heads/build-135:refs/remotes/origin/build-135`. So a bare `git fetch origin` or `git fetch --all --prune` updates one branch and says nothing about the other 321. `refs/remotes/origin/tmp-1.4.9-test` sat at `3d9474e3` (committed 13:56) while `git ls-remote` showed the real head at `538bebca` (18:28); the tracking ref only moved when that ref was fetched by name. "The newest ref on origin is 09:11" was a true reading of a false instrument.
+
+**The measurement behind rule 2.** Three bases named tonight - `de650c31`, `e0ec56040`, `1388bb12` - all fail `git fetch origin <sha>` with "couldn't find remote ref". They are on no ref and cannot be fetched; those commits exist only in the lanes' own trees. A patch cut against one of them is unverifiable no matter how cleanly it applies.
+
+**Keep the two causes apart.** Stale tracking refs hide pushed work. Unpushed bases make a patch unverifiable. Neither of them is "the remote is different", and the same two commands tell you which one you have.
