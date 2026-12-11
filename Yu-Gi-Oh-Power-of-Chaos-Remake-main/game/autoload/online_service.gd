@@ -118,10 +118,15 @@ func _ready() -> void:
 		SaveData.saved.connect(_on_save_data_saved)
 	if not Lan.room_code_ready.is_connected(_on_lan_room_code_ready):
 		Lan.room_code_ready.connect(_on_lan_room_code_ready)
-	# La bandera del cuadro de login de arranque viene del disco: si el jugador lo cerro una vez,
-	# no se le vuelve a abrir en el siguiente lanzamiento.
+	# THE QUESTION IS ASKED ON EVERY LAUNCH (user, 2026-12-11): "ask me every time I open the game".
+	# So the latch is NOT adopted from disk here - it starts false on every boot and the answer holds
+	# only for the session, which is what 51b fixed (a No that stuck within the run) without turning
+	# the question into a once-per-install ritual. The setting itself is kept and still written on
+	# save; nothing is deleted, and this line is the only place that decides the launch behaviour.
+	# This runs after LauncherSettings has loaded, which is why the reset belongs here and not in a
+	# static initialiser or an earlier autoload.
 	if is_instance_valid(LauncherSettings):
-		startup_prompt_dismissed = LauncherSettings.startup_prompt_dismissed
+		startup_prompt_dismissed = false
 		# The online answer is a setting, not a launch flag: it comes from disk, so a player who
 		# changed his mind in the settings tab keeps that answer on the next launch.
 		play_online_this_session = LauncherSettings.online_available

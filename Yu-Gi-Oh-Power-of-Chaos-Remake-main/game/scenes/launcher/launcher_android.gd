@@ -48,6 +48,9 @@ const LOOP_FADE := 2.5
 const EXIT_FADE := 0.4
 
 var _selected := 0
+## The launch question. This scene extends Node2D and inherits nothing from launcher.gd, so the dialog is
+## DUPLICATED here on purpose - sharing it would mean moving it out of a shipped screen at midnight.
+var _online_launch_prompt: CanvasLayer = null
 var _music := AudioStreamPlayer.new()
 var _music_stream: AudioStream = null
 var _controls: Node2D = preload("res://scenes/launcher/launcher_controls.gd").new()
@@ -183,8 +186,9 @@ func _start_deferred_boot_tasks() -> void:
 	await get_tree().create_timer(0.35).timeout
 	if not is_inside_tree() or _leaving:
 		return
-	if is_instance_valid(Online) and not Online.is_logged_in() and not Online.startup_prompt_dismissed:
-		_open_startup_login()
+	# The QUESTION, not the login panel: he asked to be asked on every launch, and the login only
+	# follows an explicit Yes (the same order the desktop launcher ships).
+	_show_online_launch_prompt()
 	await get_tree().create_timer(1.2).timeout
 	if not is_inside_tree() or _leaving:
 		return
@@ -1435,3 +1439,110 @@ func _classic_glow_texture() -> Texture2D:
 	tex.width = 360
 	tex.height = 200
 	return tex
+
+
+## The launch question, written for THIS scene. See the note on _online_launch_prompt: launcher_android.gd
+## extends Node2D and inherits nothing from launcher.gd, so this is a deliberate duplicate of the desktop
+## dialog rather than a shared one. The answer is what sticks for the session; the question is asked again
+## on the next launch because online_service.gd no longer adopts the persisted latch at boot.
+func _show_online_launch_prompt() -> void:
+	if DisplayServer.get_name() == "headless" and not Online.force_launch_prompt:
+		return
+	# Mirrors the desktop dialog exactly: the question is gated on the latch and on nothing else. It
+	# is deliberately NOT gated on being logged in - that is what the desktop ships, and two surfaces
+	# that ask under different conditions is how "asked once" and "never asked" both got shipped.
+	if not is_instance_valid(Online):
+		return
+	if Online.startup_prompt_dismissed:
+		return
+	_online_launch_prompt = CanvasLayer.new()
+	_online_launch_prompt.layer = 110
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.012, 0.015, 0.045, 0.78)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_online_launch_prompt.add_child(backdrop)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.add_child(center)
+	var panel := PanelContainer.new()
+	panel.theme = DialogTheme.theme()
+	panel.add_theme_stylebox_override("panel", _online_prompt_panel_style())
+	panel.custom_minimum_size = Vector2(420, 0)
+	center.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 22)
+	panel.add_child(content)
+	var question := Label.new()
+	question.text = _online_prompt_question()
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	question.add_theme_font_override("font", Assets.ui_font(700))
+	question.add_theme_font_size_override("font_size", 24)
+	question.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	content.add_child(question)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 16)
+	content.add_child(buttons)
+	for choice in [
+		{"label": _online_prompt_yes_label(), "value": true},
+		{"label": _online_prompt_no_label(), "value": false}
+	]:
+		var button := Button.new()
+		button.text = choice["label"]
+		button.custom_minimum_size = Vector2(128, 44)
+		button.theme = DialogTheme.theme()
+		button.add_theme_font_override("font", Assets.ui_font(700))
+		button.pressed.connect(_on_online_launch_choice.bind(bool(choice["value"])))
+		buttons.add_child(button)
+	add_child(_online_launch_prompt)
+
+
+func _online_prompt_question() -> String:
+	if Assets.lang == "a": return "هل ستلعب أونلاين؟"
+	if Assets.lang == "s": return "¿Vas a jugar online?"
+	if Assets.lang == "g": return "Möchtest du online spielen?"
+	if Assets.lang == "j": return "オンラインでプレイしますか？"
+	return "Will you play online?"
+
+
+func _online_prompt_yes_label() -> String:
+	if Assets.lang == "a": return "نعم"
+	if Assets.lang == "s": return "Sí"
+	if Assets.lang == "g": return "Ja"
+	if Assets.lang == "j": return "はい"
+	return "Yes"
+
+
+func _online_prompt_no_label() -> String:
+	if Assets.lang == "a": return "لا"
+	if Assets.lang == "s": return "No"
+	if Assets.lang == "g": return "Nein"
+	if Assets.lang == "j": return "いいえ"
+	return "No"
+
+
+func _online_prompt_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = DialogTheme.BACKGROUND
+	style.border_color = DialogTheme.CYAN.lerp(DialogTheme.GOLD, 0.55)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(24)
+	style.anti_aliasing = true
+	return style
+
+
+func _on_online_launch_choice(will_play_online: bool) -> void:
+	Online.set_online_available(will_play_online)
+	# The answer holds for this session: it is what stops the question re-opening while the game is open.
+	Online.startup_prompt_dismissed = true
+	if is_instance_valid(LauncherSettings):
+		LauncherSettings.save_preferences()
+	if _online_launch_prompt != null and is_instance_valid(_online_launch_prompt):
+		_online_launch_prompt.queue_free()
+		_online_launch_prompt = null
+	# Sign-in is the next step only after an explicit Yes; never stack it over the question.
+	if will_play_online:
+		_open_startup_login.call_deferred()
