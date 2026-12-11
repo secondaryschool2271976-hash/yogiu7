@@ -84,6 +84,9 @@ proves the file still loads. The ship lane proved it by applying a one-line chan
 Three gates, and no one of them implies the others:
 - AN APPLY IS PROVEN BY A NON-EMPTY `git diff --stat`, never by an exit code. The ship lane applied a patch, got exit 0
   and the word "applied", and nothing changed: the paths carried no wrapper prefix and git silently skipped the file.
+- AND A PATCH THAT ONLY ADDS A FILE IS PROVEN BY `git status --porcelain`, because `git diff --stat` does not count an
+  untracked file: a new-file patch shows an EMPTY diff and looks exactly like that silent skip. Both halves are the same
+  lesson - read the tree, not the tool's opinion of the tree.
 - A PARSE IS PROVEN BY A PROJECT BOOT THAT LOADS AUTOLOADS, not `--check-only`: a single-script load cannot resolve
   autoload identifiers and reports noise that is not a defect. On a fresh checkout the boot needs an import pass first
   (`--headless --path game --import`), or every class_name global reads unresolved.
