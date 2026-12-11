@@ -318,7 +318,21 @@ func f563e50(p: int, index: int, out_addr: int) -> int:
 		var er0 := f563c20(p, extra_mats[1], er1, 0xffff)
 		m.set_u16(out_addr, er0)
 		if (er0 & 0xffff) == 0xffff or m.u16(out_addr + 2) == 0xffff:
-			return 0
+			# BACKTRACKING (2026-12-11). f563c20 scans the FIELD before the HAND, so a monster on the field
+			# that can fill the FIRST slot is consumed by it, and a later slot only the hand can fill then
+			# fails: 3267 Gaia [9001, 9044] with Clayman (EARTH) on the field and Avian in the hand opened NO
+			# list at all, while the same pair both in the hand opened it at once. Retry with the two slots
+			# swapped and keep whichever assignment resolved, so the greedy order stays a preference and is
+			# no longer a filter. Nothing else changes: a pair with no legal assignment still returns 0.
+			var sr1 := f563c20(p, extra_mats[1], 0xffff, 0xffff)
+			var sr0 := f563c20(p, extra_mats[0], sr1, 0xffff)
+			if (sr1 & 0xffff) != 0xffff and (sr0 & 0xffff) != 0xffff:
+				er1 = sr1
+				er0 = sr0
+				m.set_u16(out_addr + 2, er1)
+				m.set_u16(out_addr, er0)
+			if (er0 & 0xffff) == 0xffff or m.u16(out_addr + 2) == 0xffff:
+				return 0
 		if f563b40(effect_card_id(f563df0(p, er0))) != 0 \
 				and f563b40(effect_card_id(f563df0(p, m.u16(out_addr + 2)))) != 0:
 			return 0
