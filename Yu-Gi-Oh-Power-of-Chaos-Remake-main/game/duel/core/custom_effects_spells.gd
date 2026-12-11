@@ -316,7 +316,10 @@ static func _final_light_resolve(duel, p: int) -> void:
 ## Ride of the Valkyries (3901): the differently-named "Valkyrie" monsters in the hand, each name once.
 ## GAPS, named in the lane doc: the text says "any number", so a subset is a choice this does not offer; the
 ## "3 or more -> no battle damage until the end of the next turn" clause is set for THIS turn only; the End Phase
-## shuffle of every monster you control and the GY effect that adds "Mischief of the Time Goddess" are not implemented.
+## shuffle of every monster you control is not implemented (on_end_phase has no 3901 arm). The GY effect IS
+## implemented: the LOC_GRAVE arm of can_activate and of resolve banishes this card and adds 3910 Mischief of the
+## Time Goddess from the Deck on its own once-per-turn slot. This line used to list the GY effect as missing; stale,
+## corrected 2026-12-11 on dd07cbe7.
 static func _ride_valkyries_ids(duel, p: int) -> Array:
 	var out: Array = []
 	var seen: Dictionary = {}
