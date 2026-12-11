@@ -1,0 +1,183 @@
+{
+ "scenarios": [
+  {
+   "name": "S3407-1 clause 1: activation adds Ra's Disciple (3406), a card that mentions Ra, from the Deck",
+   "hand": [
+    [
+     3407
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3406
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3407,
+    "loc": "hand",
+    "ctx": {
+     "chain_entry": {
+      "p": 0,
+      "z": 5,
+      "idx": 0
+     }
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3406": true
+   },
+   "note": "Printed (1): add 1 'The Winged Dragon of Ra' OR 1 card that mentions it from your Deck, except The True Sun God. 3406 Ra's Disciple prints 'The Winged Dragon of Ra' in its own text, so it is a legal target."
+  },
+  {
+   "name": "S3407-1C clause 1 CONTROL: activation adds Ra itself (2501)",
+   "hand": [
+    [
+     3407
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3407,
+    "loc": "hand",
+    "ctx": {
+     "chain_entry": {
+      "p": 0,
+      "z": 5,
+      "idx": 0
+     }
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:2501": true
+   }
+  },
+  {
+   "name": "S3407-2 clause 2: a monster Special Summoned this turn cannot attack while 3407 is face up",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "how": "special"
+   },
+   "expect": {
+    "p0.canatk.0": false
+   }
+  },
+  {
+   "name": "S3407-2C clause 2 CONTROL: the same monster Normal Summoned can attack",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "how": "normal"
+   },
+   "expect": {
+    "p0.canatk.0": true
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "S3407-2R clause 2: The Winged Dragon of Ra is exempt and can attack the turn it is Special Summoned",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "how": "special"
+   },
+   "expect": {
+    "p0.canatk.0": true
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "S3407-3 clause 3: send this card from the field to the GY, then send Ra from the Monster Zone to the GY",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3407,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:3407": true,
+    "p0.grave.has:2501": true,
+    "p0.field.5": 0
+   }
+  }
+ ]
+}

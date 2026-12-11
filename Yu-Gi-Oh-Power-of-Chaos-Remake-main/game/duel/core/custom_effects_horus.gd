@@ -440,7 +440,12 @@ const RA_PHOENIX := 2504
 const ANKH := 2608
 ## Cards in this pool whose printed text mentions "The Winged Dragon of Ra" (taken from assets/cards/extra_cards.json;
 ## the native cards below 2500 carry no description in that file, so this list covers the custom pool plus Ra itself).
-const RA_MENTION_IDS: Array[int] = [2501, 2503, 2504, 2505, 2507, 2517, 2588, 2610, 2652, 2664]
+## 3406 Ra's Disciple was missing from this list and is a printed mention ("Special Summon up to 2 'The Winged Dragon
+## of Ra' from your hand and/or Deck"): measured 2026-12-11, a board with only 3406 in the Deck made the ACTIVATION
+## itself illegal (can_activate=false) and the card added nothing, so the search refused a legal target. The list is
+## the printed-text scan of extra_cards.json: 2503, 2504, 2505, 2507, 2517, 2588, 2610, 2652, 2664, 3406, and 3407
+## itself, which the effect excludes by name.
+const RA_MENTION_IDS: Array[int] = [2501, 2503, 2504, 2505, 2507, 2517, 2588, 2610, 2652, 2664, 3406]
 
 
 # --- Exxod Fires of Rage (3405) -------------------------------------------------------------------------------------------
