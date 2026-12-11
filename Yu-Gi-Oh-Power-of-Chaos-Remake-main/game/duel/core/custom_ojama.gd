@@ -135,6 +135,21 @@ static func _ojama_in_pile(duel, p: int, loc: int) -> Array:
 	return out
 
 
+## Ojama MONSTERS in a pile. The GY half of Ojama Country's clause asks for an Ojama MONSTER, not an Ojama
+## card: CARD_IDS carries five ids that are not monsters (3015, 3095, 3181, 3254, 3255), so filtering the GY on
+## is_ojama_card made the effect legal with only Ojamagic in the Graveyard. MEASURED 2026-12-11 on tip d254feb9,
+## harness md5 11c10b127b213d6833d0c2405bc68bd3, cell lane_fz_3254_clause1_ojama_card CLAIM: can_activate read
+## true with a Spell as the only Ojama card in the GY, and the resolver offered that Spell as a summon target.
+## The HAND half keeps is_ojama_card, because the printed text says "send 1 'Ojama' CARD from your hand".
+static func _ojama_monsters_in_pile(duel, p: int, loc: int) -> Array:
+	var out: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, loc):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) in MONSTER_IDS:
+			out.append({"i": i, "idx": idx})
+	return out
+
+
 ## Hook from CustomCardEffects.on_destroyed. Only a battle destruction, only the card's controller.
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool) -> void:
 	if cid != BLUE or not by_battle:
@@ -258,7 +273,7 @@ static func country_can_activate(duel, p: int, z: int) -> bool:
 		return false
 	if _ojama_in_pile(duel, p, CustomDuelOps.LOC_HAND).is_empty():
 		return false
-	return not _ojama_in_pile(duel, p, CustomDuelOps.LOC_GRAVE).is_empty()
+	return not _ojama_monsters_in_pile(duel, p, CustomDuelOps.LOC_GRAVE).is_empty()
 
 
 static func country_resolve(duel, p: int, z: int) -> bool:
@@ -275,7 +290,7 @@ static func country_resolve(duel, p: int, z: int) -> bool:
 			return
 		if CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE) == 0:
 			return
-		var gys: Array = _ojama_in_pile(duel, p, CustomDuelOps.LOC_GRAVE)
+		var gys: Array = _ojama_monsters_in_pile(duel, p, CustomDuelOps.LOC_GRAVE)
 		if gys.is_empty():
 			return
 		var glabels: Array = []

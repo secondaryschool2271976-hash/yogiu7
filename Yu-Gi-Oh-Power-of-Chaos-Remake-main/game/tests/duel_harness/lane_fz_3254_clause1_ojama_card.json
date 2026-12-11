@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "3254 clause 1 CLAIM: the hand holds only Ojamagic, a Spell, and the GY holds no Ojama monster - the cost may be paid but nothing may be summoned",
+   "note": "PRINTED: \"Once per turn: You can send 1 'Ojama' card from your hand to the Graveyard, then target 1 'Ojama' monster in your Graveyard; Special Summon that target.\" Two different words: a CARD from the hand, a MONSTER from the GY. ROUTE, read at d254feb9: custom_ojama.gd country_can_activate (:252) asks _ojama_in_pile for the hand AND for the GY, and _ojama_in_pile (:129) filters on is_ojama_card, which is membership in CARD_IDS (:23) - twelve ids of which five are not monsters. So a non-monster Ojama card in the GY makes the effect legal, which is the defect this cell claims. THE DEFECT IS THE PREDICATE, NOT THE CELL: the GY half must ask for an Ojama MONSTER. Hand holds a real Ojama monster 3177 so the hand half of the condition is satisfied and the cell isolates the GY half. 3255 Ojamagic is a Spell and is in CARD_IDS. THE DECLARED ANSWER IS OUT OF THIS CELL NOW THAT THE PREDICATE IS FIXED: with the fix the effect is not offered on this board, so no window opens and a declaration would be refused R-UA rather than judged. The first cut of this cell declared one because the defect itself opened the window - that is recorded in the commit that found it. LOCATION: the dispatcher guards this card's effect with `loc == LOC_FIELD_ST` (custom_effects_spells.gd:1068), so these cells declare loc 'st' - a first cut declared loc 'field' and the gate was never called at all (a print inside country_can_activate never fired), which is why that cut asserted a gate it did not reach. BOARD CORRECTION: the first cut of this cell put an Ojama MONSTER in the hand, so the cost it paid became the GY target and the effect was legal with the fix - the cell was measuring a legal play. The illegal board needs the hand to hold only the Spell and the GY to hold no Ojama monster: the cost is paid (Ojamagic reaches the GY) and then, with the fix, there is no Ojama MONSTER to summon, which is what this cell asserts. WITHOUT the fix the same board offered the just-paid Spell as the summon target.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3254,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3255
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "first": 0,
+   "allow_static_expect": true,
+   "act": {
+    "p": 0,
+    "card": 3254,
+    "loc": "st",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:3255": true,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3254 clause 1 CONTROL: the same board with a real Ojama MONSTER in the GY instead of the Spell - the effect must be offered",
+   "note": "The control is what makes the claim mean the PREDICATE rather than the board: one card changed, a monster instead of a Spell, and the answer must flip. If this is not offered either, the cell is measuring something else and the claim proves nothing. THE ANSWER IS DECLARED because this board really does open the effect's window (measured: the first cut was refused R-AA with the harness auto-answering 0), and a declaration nothing consumes is refused the same way. LOCATION: the dispatcher guards this card's effect with `loc == LOC_FIELD_ST` (custom_effects_spells.gd:1068), so these cells declare loc 'st' - a first cut declared loc 'field' and the gate was never called at all (a print inside country_can_activate never fired), which is why that cut asserted a gate it did not reach.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3254,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3177
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3177
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "p": 0,
+    "card": 3254,
+    "loc": "st",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3254 clause 1 HAND HALF: Ojamagic (a Spell, and an Ojama CARD) in the hand is a legal cost, and the Ojama monster in the GY is summoned",
+   "note": "The arm the fix must not break. The printed text asks for a CARD from the hand and a MONSTER from the GY, so Ojamagic 3255 in the hand is a legal cost and 3177 in the GY is a legal target: refusing this board would be the fix overshooting into the hand half. This is the arm that makes the narrowing a predicate change rather than a blanket refusal. LOCATION: the dispatcher guards this card's effect with `loc == LOC_FIELD_ST` (custom_effects_spells.gd:1068), so these cells declare loc 'st' - a first cut declared loc 'field' and the gate was never called at all (a print inside country_can_activate never fired), which is why that cut asserted a gate it did not reach. THE WINDOW IS THE WRONG SIGNAL ON THIS BOARD AND THAT IS MEASURED, NOT ASSUMED: a print inside country_resolve shows costs=1 (3255) and, after the cost, gy_monsters=1 (3177), and NO prompt opens - a single-candidate pick does not prompt. The first cut of this cell asked 'does a window open' and read the silence as a refusal. The assertion that answers the printed text is the OUTCOME: the Spell is sent as the cost and the Ojama monster reaches the field.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3254,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3255
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3177
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "p": 0,
+    "card": 3254,
+    "loc": "st",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:3255": true,
+    "p0.field.0": 3177,
+    "p0.deck.has:3177": false
+   }
+  }
+ ]
+}
