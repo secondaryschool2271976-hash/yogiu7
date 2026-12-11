@@ -541,3 +541,37 @@ how to make, applied to the branch next door.
 ALL LINE NUMBERS ABOVE WERE READ AT TREE 7673eb1d, HARNESS MD5 6eaacef5, 19,040 LINES, with INSTRUMENT_GAPS.md at 465
 lines before this entry. An entry that cites line numbers has an expiry date; this one names the tree it was read at so
 the next reader re-measures rather than trusts.
+
+## `--check-only --script` IS NOT A PARSE GATE: it exits 1 for a good file, a broken file and a missing file alike
+
+READS: the exit code and the message of `godot --headless --path game --check-only --script res://<file>`.
+CLAIMED: "this script compiles" / "this script has a parse error".
+GAP: the exit code carries no information at all, and the message carries two unrelated things in the same shape.
+
+MEASURED 2026-12-11 on Godot 4.7.2, tree 7673eb1d, in `game/`, five invocations:
+
+- `res://scenes/launcher/launcher.gd` -> rc=1, `SCRIPT ERROR: Compile Error: Identifier not found: Online`.
+- `res://scenes/launcher/online_hub.gd` -> rc=1, `Compile Error: Identifier not found: Assets`.
+- `res://autoload/online_service.gd` -> rc=1, `Compile Error: Identifier not found: SaveData`.
+- a deliberately broken copy of online_hub.gd (`func __probe_broken(:`) -> rc=1, `Parse Error: Expected parameter name.`
+- a path that does not exist -> rc=1, nothing beyond the engine banner.
+
+So rc=1 every way, including for files that boot cleanly. All three of the real files boot in the project - measured
+the same night, `godot --headless --path game --quit-after 90` returned rc=0 with zero `SCRIPT ERROR` and zero `Parse
+Error` lines. In `--check-only` the autoloads are not registered, so every file that touches one reports a compile
+error that is not there; the identifier named is simply the FIRST unresolved autoload in file order, which is why the
+three files name three different ones and why "the message says Online" is not a property of the gate.
+
+WHAT IS READABLE, and it is only the message: `Parse Error: ...` is a real syntax fault and names it (`Expected
+parameter name.`), while `Compile Error: Identifier not found: <name>` in this project is the autoload gap. A CI step
+must therefore not gate on the exit code - it is 1 either way - and must not grep for `Compile Error` either.
+
+THE GATE IS A PROJECT BOOT: `godot --headless --path game --quit-after 90`, require rc=0 and no `SCRIPT ERROR` or
+`Parse Error` line in the log. It registers the autoloads, so it answers the question this flag cannot.
+
+WHY THIS IS A GAP ENTRY AND NOT A NOTE: a check that always reports a failure is worse than a check that reports
+nothing. A lane that learns to ignore it will ignore a real parse error with it, and a lane that trusts it will chase an
+identifier that is declared in the project and fine - both cost the same night this file exists to save.
+
+ALL OF THE ABOVE WAS MEASURED AT TREE 7673eb1d, with Godot 4.7.2.stable.official.ed1daf0bf. Re-measure on a new engine
+version: the autoload behaviour of this mode is the engine's, not this project's.
