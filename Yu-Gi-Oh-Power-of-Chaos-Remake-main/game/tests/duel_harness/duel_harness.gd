@@ -10283,8 +10283,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							at_click = 0x200
 						_:
 							pass
-				duel.set_frame_input(at_click, 0, {}, at_hover)
-				duel.frame()
+				_click_phase_panel(duel, at_hover, at_click)
 			var at_key: String = "%d/%d/%d" % [at_st, at_ph, at_tn]
 			if at_key != at_last:
 				at_last = at_key
@@ -12254,6 +12253,16 @@ var _idle_calls := 0
 var _scripted_windows := 0   # windows the port answered itself (auto_answer) instead of opening them
 var _idle_frames := 0
 const IDLE_CHUNK := 250      # frames per chunk while a budget is armed
+
+## One phase-panel click, the primitive both acts need (2026-12-11). `auto_turn` and `end_phase_tick` must not carry two
+## copies of the hover word, the button and the frame - that is the part that can drift. THE ANSWER POLICIES STAY IN THE
+## ACTS AND MUST NOT BE MERGED: auto_turn answers with dialog_close + dialog_gone because the engine re-offers the window
+## inside its own turn flow, while end_phase_tick answers from the act's declared dlg_ans through _pump_choices. Two
+## situations, two policies; one click primitive.
+func _click_phase_panel(duel: Duel, plate: int, click: int = 0x200) -> void:
+	duel.set_frame_input(click, 0, {}, plate)
+	duel.frame()
+
 
 func _idle(obj, cap: int) -> bool:
 	if _cell_over:
