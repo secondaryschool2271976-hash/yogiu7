@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "265 Princess of Tsurugi with 1 S/T on its side -> 500 damage",
+   "name": "265 Princess of Tsurugi with 1 S/T on its own side -> no damage (the count is the opponent's)",
    "field": [
     [
      {
@@ -29,11 +29,13 @@
     "kind": "native_flip_summon"
    },
    "expect": {
-    "p0.lp": 7500
-   }
+    "p0.lp": 8000,
+    "p1.up.0": true
+   },
+   "note": "265 counts the OPPONENT Spell/Trap cards (official text, every printing). The only set S/T here is the controller own, so the flip must deal nothing; p1.up.0 asserts the flip happened, so the cell is not a static expectation."
   },
   {
-   "name": "CONTROL 265 with 1 S/T: expecting no damage (must fail)",
+   "name": "CONTROL 265 with 1 S/T on its own side: expecting 500 damage (must fail)",
    "expect_fail": true,
    "field": [
     [
@@ -62,7 +64,7 @@
     "kind": "native_flip_summon"
    },
    "expect": {
-    "p0.lp": 8000
+    "p0.lp": 7500
    }
   },
   {

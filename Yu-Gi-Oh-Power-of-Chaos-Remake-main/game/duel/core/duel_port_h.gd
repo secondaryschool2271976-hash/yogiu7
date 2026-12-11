@@ -784,12 +784,14 @@ func f555e60(e: int) -> int:
 func f555ee0(e: int) -> int:
 	var ctrl := m.u8(e + 2) & 1
 	var p := 1 - ctrl
-	# 265 Princesa de Tsurugi: la carta cuenta las Magias/Trampas del PROPIO controlador ("on your side of
-	# the field"). The port counted the RIVAL's side, which is the card inverted: measured on 61492c73, the
-	# opponent's two set Spell/Trap gave exactly 1000 and the controller's own one gave 0. The Arabic string
-	# on the panel already said "your side"; the English string describes the old behaviour and has to be
-	# corrected with this fix, in every locale the card carries.
-	var count := f543480(ctrl, 0, 0, 1)
+	# 265 Princesa de Tsurugi: cuenta las Magias/Trampas del RIVAL y le hace el daño a ese rival ("for
+	# each Spell and Trap Card on your opponent's side of the field"). Asi lo dice el texto de la carta
+	# en los seis idiomas del pack, la fila arabe y la cara arabe, y asi lo dice la carta oficial en
+	# todas sus impresiones: la errata cambia la redaccion (Magic->Spell, "your opponent has"->"on your
+	# opponent's side") y nunca el lado. d69d4913 leyo la cuenta del controlador y dejo la carta
+	# invertida: puso verde p20_flip_c moviendo la contradiccion a zzdr_p20_flip_c. Revertido aqui, con
+	# las dos celdas devueltas a la regla oficial.
+	var count := f543480(p, 0, 0, 1)
 	if not (m.u8(e + 4) & 4) and count > 0:
 		f54ef90(p, count * 500)
 	return 0

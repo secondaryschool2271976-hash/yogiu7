@@ -26,13 +26,12 @@
    "act": {
     "p": 1,
     "z": 0,
-    "kind": "native_flip_summon",
-    "auto_dlg": true,
-    "jdlg": 1
+    "kind": "native_flip_summon"
    },
    "expect": {
     "p0.lp": 7500
-   }
+   },
+   "note": "265 counts the OPPONENT Spell/Trap cards (official text, every printing). One set S/T on the opponent side -> 500 damage. auto_dlg/jdlg dropped: this flip opens no dialog on this engine, and the declared answer was raising a guard instead of measuring the rule."
   },
   {
    "name": "CONTROL 265 with 1 S/T on the opponent side: expecting no damage (must fail)",
@@ -61,9 +60,7 @@
    "act": {
     "p": 1,
     "z": 0,
-    "kind": "native_flip_summon",
-    "auto_dlg": true,
-    "jdlg": 1
+    "kind": "native_flip_summon"
    },
    "expect": {
     "p0.lp": 8000
