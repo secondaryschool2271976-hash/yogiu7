@@ -75,7 +75,7 @@ func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
 	# destroyed at all. Measured 2026-12-10 on one board (2937 with 2914 Union-equipped), two acts: the battle arm
 	# kept the host and sent 2914 to the GY, the native_destroy arm killed the host ("expected p0.field.0 == 2937.0,
 	# got 0"). Both arms are green with this call in place.
-	if z < 5 and CustomDuelOps.union_substitute(self, p, z):
+	if z < 5 and CustomDuelOps.union_substitute(self, p, z, false):
 		return 0
 	var was_set_facedown: bool = z >= 5 and (m.u8(zone + 6) & 2) == 0
 	# UNION SUBSTITUTION IS CONSULTED HERE, at the top of this function (the call is directly above). This is the
