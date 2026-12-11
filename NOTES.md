@@ -2974,3 +2974,60 @@ chain-loop fix and the printed-stat formatter instead of dropping them. The reas
 holds as a habit - check what main actually carries before calling it the trunk - but the gap itself is closed.
 
 The push trigger is still off on main and on the build lane, so nothing builds from either without a dispatch.
+
+## 11.128 01:30 pass. Four game-facing items in, and one mechanism the report did not name.
+
+Appended from the hourly pass at 01:28. Each item says what was measured, by whom, and what it waits on. Where I
+checked a claim against the tree I say so; where the measurement is another lane's I say that instead of
+inheriting it as mine. Line numbers in the reports had drifted, so each is given at the tip I read (63aedbf4 on
+the build lane, the same `game/` content as main 19ceba3c) with the function named.
+
+### 1. 2567 Tempest: the protection is never consulted on the battle path (MEASURED, NOT SHIPPED)
+Read at the tip and it holds: `tempest_protects` is defined at custom_duel_ops.gd:3390 and has exactly one
+caller, custom_duel_ops.gd:3781, inside `destroy_zone` (the function opens at :3754). The battle route never
+reaches it - duel_port_m.gd:1327 `_m_battle_immune` asks `battle_indestructible`, whose body consults
+`indest_battle_holds`, `dreadmaster_protects`, `yubel_battle_protected` and the 2513/2881 list, and never
+Tempest. (The report's ":3690" is the old line; the claim is right, the number moved.)
+Measured by the lane: RED on yugi and on kaiba, GREEN on both after the fix, and the attack's damage landed in
+the before run, so the attack provably happened rather than being refused upstream.
+Patch `hero_tempest_battle_prot`, md5 fd4359bf0641814691ef5d39dfbded02.
+Blast radius answered: 2567 was the only card with this hole. The class was closed before; this was a straggler.
+Joey not measurable: the harness refuses ST_NATIVE there.
+WAITS ON: the next build.
+
+### 2. 3254 Ojama Country: the effect is offered when its own condition refuses (MEASURED, NOT SHIPPED)
+Read at the tip and the mechanism is the one named: `can_activate` opens at custom_effects_spells.gd:616 and
+carries a multi-pattern `match` arm at :800 listing ~40 ids including 3254, whose body special-cases a handful
+and then falls through to true. 3254's own arm at :1067 - `return loc == LOC_FIELD_ST and
+CustomOjama.country_can_activate(duel, p, z)` - is therefore unreachable, and that is the whole defect: the gate
+exists, it is just behind an arm that already answered.
+Measured by the lane: the legal board reads GREEN both before and after (the control that says the fix did not
+break the working case), and the empty-Graveyard control reads RED before and GREEN after.
+Patch `country_3254_gate`, md5 d546cfd92825ebde0a28e154701bc0aa. Joey cannot host the cell - field entry is
+lost at setup.
+WAITS ON: the next build.
+CENSUS, OPEN, and it is a read rather than a fix: every other id in that :800 arm also returns true
+unconditionally, so any whose own arm could refuse is unguarded in exactly the same way. Nobody has walked the
+list. Until someone does, "3254 is fixed" does not mean "the shape is gone".
+
+### 3. The online state dot: it existed on the desktop launcher and not on the phone (MEASURED, NOT SHIPPED)
+He is on a phone, so the surface that had the indicator was the surface he does not use. Both surfaces are now
+measured with frames on the android code path, red for no and green for yes. Patches 53 and 54, plus the bundle
+`online-state-dot-android-panel`. His 20:43 four-part online spec is now fully met by that reading.
+Worth its own line: the phone has no availability chip at all, so outside the profile panel the dot IS the whole
+indicator - which is why its absence read as "nothing there" rather than as a missing dot.
+This one is the lane's measurement; I have not re-run it here.
+WAITS ON: the build after this one.
+
+### 4. 3901 Ride of the Valkyries: a stale comment, and a cell that named itself wrong (CORRECTED, DOCS ONLY)
+Both clauses measured GREEN on yugi with controls by the lane. The Joey arm is unmeasurable for a harness reason
+- no `set_step` on the native adapter - and it is named rather than guessed.
+Verified here: the comment at custom_effects_spells.gd:322 still said the End Phase shuffle "is not implemented
+(on_end_phase has no 3901 arm)" while `on_end_phase` at :2889 has that arm and shuffles the zones at :2898-2903.
+A reader trusting the comment would have rewritten a working arm. One harness cell was also named RED-BEFORE
+while asserting behaviour that already worked. Both corrected in patch 0011.
+WAITS ON: nothing. It is a docs and naming fix and it belongs in no build.
+
+### The rule for everything else marked as unshipped
+Nothing that predates 7773a99f gets struck without the walk. The word «لسه» appears 109 times in this file and
+most of them are prose, so the walk is over the structured open-items list, not a grep. It is not done.
