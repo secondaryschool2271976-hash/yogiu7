@@ -2912,3 +2912,51 @@ The consequence to know rather than fix: those three glyphs are missing from man
 whose font lacks them shows boxes or a section sign where the rig showed the letters. Changing it means
 changing SUFFIX, which is a standing instruction not to touch - so it is the user's decision, not a bug
 report, and it is recorded here instead of being quietly "fixed".
+
+## 11.126 The Android question ships. Build 97024628, 23:32.
+
+The question from §11.124/§11.125 is now in a published APK, on his instruction relayed at 23:22: build it and
+publish it tonight rather than at the 09:30 slot.
+
+### What was built, and the trap in the instruction
+Base is main PINNED at eca6af89 (2773 Burst Breath), merged with 60f74edb from `lane/android-online-question`.
+The instruction read "main plus that branch only". Bare main would have silently DROPPED the five client files
+this lane shipped in 97020666 - the 3254 Graveyard half, the chain-loop fix, the printed-stat formatter and its
+two callers - because main is behind the build lane on exactly those five and nothing else in `game/`. The
+android branch sits on 6841ab10, so merging it carries them; the result is main + those five + the question,
+and `git diff main..HEAD` over non-test `game/` is exactly seven files.
+
+### The merge took the build lane's push trigger away
+main carries aea74cf5 "the push trigger is gone, dispatch only". Merging main applied it to BOTH build
+workflows on tmp-1.4.9-test, so the push built nothing and only the card-pool gates ran. The APK was cut with
+`workflow_dispatch` instead (run 48879757691). Decision from Main: leave the trigger off tonight, put it on
+tomorrow's list - and if main becomes the build source, main needs it back or every push builds nothing and the
+release page goes stale quietly.
+
+### The artifact
+version_code 97024628 (up from 97020666), sha256 186f631db0919d5ec392405a8e5336a76d621a87132da12f61ecc2973f626673,
+115,898,819 bytes, signed by 5e1946af..., published to `latest-build` as PowerOfChaos-Android.apk and
+PowerOfChaos-v1.4.9.apk. `assets/build_version.txt` inside the APK is `1.4.9-` CA82 C4A6 CEB1 `dow-android`:
+counter 15 untouched, so the number is main's number.
+
+### The proof that was missing before, and how it was obtained
+The earlier proof called `_show_online_launch_prompt` directly. That was never the failing path: the real boot
+path is `_ready` -> `_start_deferred_boot_tasks` -> the call, and `_ready` only schedules those tasks when the
+display server is NOT headless. So a headless run cannot reach the call site at all, and the direct call proved
+only the dialog. This time: a display server (X11, 720x1280), the real launcher scene, and the deferred boot
+reaches the call - `BOOT_PROMPT=true`, `L:Will you play online?`, `B:Yes`, `B:No`. No dismisses and frees the
+prompt; a second call while dismissed does not re-open it (the control); after the per-boot latch reset the next
+launch shows it again. Arabic reads correctly. In the artifact, launcher_android.gdc carries both language
+strings, so the phone dialog is in the APK and not only in the tree.
+
+### Confirming the five files inside the APK, and the limit of that method
+Scripts ship as .gdc, so a fix is only greppable when it changes a string literal. Two of the five do:
+replay_viewer.gdc holds "ATK/%4s" (old "ATK/%4d" absent) and reward_modals.gdc holds "ATK/%s  DEF/%s" (old
+"ATK/%d  DEF/%d" absent). custom_ojama.gd, duel_port_l.gd and card_db.gd add no string - the first two are
+source-confirmed at the built commit and NOT artifact-greppable, and card_db's change is comments only. Say it
+that way rather than implying all five were found in the binary.
+
+### Still unverified
+No run on a phone. The Yes path opens the login panel and was not exercised end to end; only No is measured.
+The dialog sits over the three edition cards. The run is Android only - the release's Windows files are still
+the 20:29 ones.
