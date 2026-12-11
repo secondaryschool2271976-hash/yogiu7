@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "E2660-4 clause 4: in the End Phase, 2660 Sets 1 Obliterate!!! (2621) from the Deck",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2621
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2660,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 5,
+      "frames": 120
+     },
+     {
+      "op": "pump",
+      "frames": 180
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 2621
+   },
+   "prompt_pick_any": true,
+   "list_picks": [
+    0
+   ],
+   "note": "Printed (4): once per turn, during the End Phase: you can Set 1 'Exodd' or 'Obliterate!!!' Spell/Trap from your Deck. End Phase is 5 (CustomDuelOps PHASE_EP), entered through the engine's own phase command, not by writing the byte. The phase-entry count is in the log's enter_phase DONE line: it must read calls=1 for one entry, not a re-entry."
+  },
+  {
+   "name": "E2660-4C clause 4 CONTROL: the same End Phase with no 2660 on the field Sets nothing",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2621
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 81,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 5,
+      "frames": 120
+     },
+     {
+      "op": "pump",
+      "frames": 180
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0
+   },
+   "absence": true,
+   "red_witness": "E2660-4 clause 4: in the End Phase, 2660 Sets 1 Obliterate!!! (2621) from the Deck",
+   "note": "Control for printed (4): the same End Phase, entered the same way, with a monster that has no End Phase Set clause. Nothing is Set, and the red witness is the 2660 arm, where the same phase Sets 2621 into zone 5."
+  }
+ ]
+}
