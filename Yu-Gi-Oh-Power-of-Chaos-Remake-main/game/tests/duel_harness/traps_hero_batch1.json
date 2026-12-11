@@ -462,13 +462,14 @@
    },
    "expect_can": false,
    "expect": {}
-  }
-  ,
+  },
   {
    "name": "HERO12 3288 Kid Guard: the Hero Kid is Tributed, the attack is negated, and 1 Elemental HERO comes from the Deck",
-   "note": "Written to the printed text, not to the code. Printed: Tribute 1 \"Hero Kid\"; negate the attack, then add 1 \"Elemental HERO\" monster from your Deck to your hand. The attack is asserted through LP (8000 stays 8000: Gaia 37 would deal 2000 through a 300 ATK Hero Kid), the Tribute through the zone and the GY, and the add through the hand and the deck. A cell that cannot fail on any of the four would measure nothing.",
+   "note": "Repair of the first HERO12, which PF16 rejected (the act declared no loc, so the harness read a hand activation, while the field block already placed the card at st z=5). Shape copied from the corpus's proven attack-window cells (lane_hi_mirrorforce_1056, lane_t1_batch1 960/1214/1098/1055/1099): the trap starts in the HAND, a set step puts it face down, and the attack step carries dlg_ans 1 and list_ans 0 so the windows it opens are owned by the declared path and not by the engine. A cell that comes back REFUSED has measured nothing. Printed text: Tribute 1 \"Hero Kid\"; negate the attack, then add 1 \"Elemental HERO\" monster from your Deck to your hand. LP 8000 is the negation: Gaia 37 puts 2000 through a 300 ATK Hero Kid if the attack is not negated.",
    "hand": [
-    [],
+    [
+     3288
+    ],
     []
    ],
    "deck_top": [
@@ -485,11 +486,6 @@
       "card": 3614,
       "zone": 0,
       "c": 0
-     },
-     {
-      "card": 3288,
-      "zone": 5,
-      "c": 0
      }
     ],
     [
@@ -504,9 +500,14 @@
     "kind": "st_native",
     "p": 0,
     "card": 3288,
+    "loc": "hand",
     "steps": [
      {
       "op": "set",
+      "card": 3288
+     },
+     {
+      "op": "expect_fd",
       "card": 3288
      },
      {
@@ -527,7 +528,9 @@
     "p0.grave.has:3614": true,
     "p0.hand.has:2555": true,
     "p0.deck.has:2555": false
-   }
+   },
+   "first": 0,
+   "expect_guards": 0
   },
   {
    "name": "HERO13 3288 Kid Guard: Hero Kid on the field and no Elemental HERO in the Deck - the printed text still allows the activation",
