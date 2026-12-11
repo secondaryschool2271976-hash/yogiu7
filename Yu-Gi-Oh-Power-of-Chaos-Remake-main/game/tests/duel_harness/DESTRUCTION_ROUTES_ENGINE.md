@@ -90,3 +90,36 @@ the handler saw `{"spell_immune": false}` two frames later.
 So the armed state is `CustomDuelOps.arm_banish_on_leave(duel, p, cid)`, a per-(player, card id) counter
 in the custom state, consumed once by `banishes_on_leave` when a copy of that id leaves the field. It
 survives the zone clear because it is keyed by card id and not by zone.
+
+### Union substitution in battle: what is measured, and the order that surprises
+
+Card 2690 (a union monster) equipped to 2555 protects it from destruction. The effect route is fine
+(`UNION_EFFECT_SUBSTITUTE_IDS` in `union_substitute`, green). The battle route is not, and the reason is
+an ordering that the state numbering gets backwards. Five facts, each with the run that shows it:
+
+1. **The empty-zone sweep eats the equip link before the handler ever looks.** `sweep_empty_zone_state`
+   (`custom_duel_ops.gd:1101`, reached from `on_continuous_enforce` on a phase tick) clears the host's
+   zone state on a zone whose entry still carries `0xc000`. Measured with a print of the zone entry and
+   the caller at the moment of the clear: zone `0:0`, entry `0xc000`, caller `sweep_empty_zone_state`.
+2. **With the link preserved, the substitution itself works.** Skip the sweep for that zone and
+   `union_substitute` finds the link, destroys 2690 and returns true. The union dies as it should.
+3. **The battle destroy handler runs BEFORE the state==1 queue step, not after.** `_m_battle_destroy`
+   (state==2) prints `DBG-MDEST seq=0`; the queue step of `f574d20` prints `DBG-PRE seq=1` in the same
+   battle. Anyone reading the state numbers will assume the opposite. They are wrong.
+4. **The host's Graveyard write is command `0x7d` -> `f548000`** (`duel_port_c.gd:1048`), issued by
+   `f54cf50` (`duel_port_g.gd:442`, with `0x7a` at `:440` from `bind_core_battle_grave`).
+5. **There is exactly one state==1 pass on this board, and the sweep decides what it carries.** The pass
+   is turn 1, `p=1 def=0 src=0 tgt=0`, and it runs once. With the sweep clearing the link its words are
+   `w_own=0xffff w_other=0x0`, i.e. a destruction queued for the host, which is how 2555 reaches the
+   Graveyard. With the sweep skipped the same single pass reads `w_own=0xffff w_other=0xffff`: nothing is
+   queued at all. So the queue word is not a site to gate at. The sweep is upstream of it, and the
+   pending mark belongs at the sweep.
+
+Two things this row has not established. With the sweep skipped the host still leaves the field and lands
+in no pile (`gy=[2690]`, 2555 nowhere) - a third removal path exists and it is unnamed, so no fix may ship
+on the skip. And the skip as written is a permanent carve-out, which is the wrong shape: a zone it skips is
+never cleaned again. The shape is a pending mark the sweep honours once and the resolution then clears.
+
+Every conditional written on this row before fact 5 existed was written against a guessed site, and all
+five of them failed for that reason. That is the row's lesson and it is the reason the row stops at the
+measurement until the third path is named.
