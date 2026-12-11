@@ -26,7 +26,11 @@ TOOL_TOP = {"tools/pyproject.toml", "tools/prepare_public.py", "tools/build_wind
             "game/tests/version_gate_test.gd", "game/tests/unlock_revert_test.gd",
             "game/tests/card_search_engine_test.gd",
             "game/assets/icons/launcher-adaptive-foreground.svg", "game/assets/icons/launcher-adaptive-background.svg",
-            "game/assets/icons/launcher-adaptive-monochrome.svg"}
+            "game/assets/icons/launcher-adaptive-monochrome.svg",
+            # Added 2026-12-11: a rig note documenting the copier work, and a headless gate that reads
+            # res://duel for unconverted wire player bytes. Both are published on purpose - the note is
+            # provenance for a fix that shipped, and the gate is a tool anyone reading this tree can run.
+            "docs/rig-notes/2026-12-11-copier-scope.md", "game/tests/net_seat_check.gd"}
 OWN_ASSETS = {"game/assets/music/launcher_theme.mp3",
               "game/assets/backgrounds/yugi_duel.jpg",
               "game/assets/backgrounds/joey_duel.png",
