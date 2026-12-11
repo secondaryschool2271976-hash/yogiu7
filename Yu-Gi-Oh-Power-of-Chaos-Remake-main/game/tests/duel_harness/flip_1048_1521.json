@@ -1,30 +1,30 @@
 {
- "_note": "1048 The Stern Mystic and 1521 Tornado Bird had no flip effect at all (native cards with no custom handler). Fixed by porting both into the custom flip hook and adding them to NATIVE_OVERRIDES.",
+ "_note": "1048 The Stern Mystic and 1521 Tornado Bird had no flip effect at all (native cards with no custom handler). Fixed by porting both into the custom flip hook and adding them to NATIVE_OVERRIDES. The 1048 cells were then rewritten: the printed text is 'FLIP: Reveal all face-down cards on the field (Flip Effects are not activated), then return them to their original positions' (YGOPRODeck id=87557188; arabic-cards.json key 1048: '... ثم أعدها لوضعها المقلوب'), so the end state is back FACE-DOWN, a net no-change board. The old cells asserted p0.up.0 == true and were green while the card left every revealed card face-up, i.e. they certified the bug.",
  "scenarios": [
   {
-   "name": "1048 The Stern Mystic FLIP: the opponent's face-down monster turns face-up",
+   "name": "1048 The Stern Mystic FLIP: reveals the opponent's face-down monster, then returns it face-down (printed text)",
    "field": [[{"card": 37, "zone": 0, "c": 11}], [{"card": 1048, "zone": 0, "c": 11}]],
    "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
-   "expect": {"p0.up.0": true}
+   "expect": {"p0.up.0": false, "p0.field.0": 37, "p0.events.flip.0": 2}
   },
   {
-   "name": "CONTROL 1048: expects the opponent's card to stay face-down (must fail)",
+   "name": "CONTROL 1048: expects the revealed card to stay face-up (must fail: the text returns it)",
    "field": [[{"card": 37, "zone": 0, "c": 11}], [{"card": 1048, "zone": 0, "c": 11}]],
    "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
-   "expect": {"p0.up.0": false},
+   "expect": {"p0.up.0": true},
    "expect_fail": true
   },
   {
-   "name": "1048 The Stern Mystic: a face-down Spell/Trap on the field also turns face-up",
+   "name": "1048 The Stern Mystic: reveals a face-down Spell/Trap on the field, then returns it face-down",
    "field": [[{"card": 37, "zone": 0, "c": 0}, {"card": 2971, "zone": 5, "c": 1}], [{"card": 1048, "zone": 0, "c": 11}]],
    "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
-   "expect": {"p0.up.5": true}
+   "expect": {"p0.up.5": false, "p0.field.5": 2971}
   },
   {
-   "name": "CONTROL 1048 S/T: expects the Spell/Trap to stay face-down (must fail)",
+   "name": "CONTROL 1048 S/T: expects the Spell/Trap to stay face-up (must fail: the text returns it)",
    "field": [[{"card": 37, "zone": 0, "c": 0}, {"card": 2971, "zone": 5, "c": 1}], [{"card": 1048, "zone": 0, "c": 11}]],
    "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
-   "expect": {"p0.up.5": false},
+   "expect": {"p0.up.5": true},
    "expect_fail": true
   },
   {
