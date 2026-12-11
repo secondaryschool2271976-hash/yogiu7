@@ -910,7 +910,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2793: # Book of Life
 			return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_race_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, 2) >= 0 and CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) >= 0
 		2806: # Reversal Quiz
-			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0 and (CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) + CustomDuelOps.total_field_cards(duel, p)) > 1
+			# Printed text: "Send all cards in your hand and on your side of the field to the Graveyard. Call the type of card
+			# (Spell, Trap, or Monster) on top of your Deck." Sending is unconditional and a single card satisfies it, so the
+			# only thing the activation needs is a top card to call. The old arm also demanded hand + field > 1, which refused
+			# a legal activation on a board with one card to send.
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0
 		2808: # Hieroglyph Lithograph
 			return CustomDuelOps.can_pay_lp(duel, p, 1000)
 		2809: # Different Dimension Capsule

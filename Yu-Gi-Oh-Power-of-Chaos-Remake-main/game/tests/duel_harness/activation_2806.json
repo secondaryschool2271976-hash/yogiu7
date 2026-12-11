@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "2806 Reversal Quiz: one card in hand and an empty field is enough to activate",
+   "note": "Written to the printed gate. The old arm demanded Deck > 0 AND (hand + field) > 1; the print sends whatever is there and a single card satisfies it. hand_exact trims the dealt opening hand down to the declared cards, so the Quiz is the only card to send: the old gate refuses and the new one allows.",
+   "hand": [
+    [
+     2806
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     81,
+     77
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2806,
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2806": true
+   },
+   "answers": [
+    0
+   ],
+   "hand_exact": true
+  }
+ ]
+}
