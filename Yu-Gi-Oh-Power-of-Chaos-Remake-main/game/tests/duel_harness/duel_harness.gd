@@ -4330,6 +4330,34 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if not _lost_field.is_empty():
 		_guard_raise("field-entry-lost-at-setup-s")
 		failures += 1
+	# BOARD DIFF, NOT ONLY A LOST ENTRY (2026-12-11). The guard above sees a declared field entry that VANISHED. It cannot
+	# see a card that ACTIVATED during the setup window, a face-down that flipped, an LP change, or a hand the AI played
+	# from - and those are the shapes `_idle(duel, 4000)` produces, because the setup hands the engine up to 4000 frames
+	# with the AI free to act before the act runs. One line per difference, on every cell, so the class is NAMED rather
+	# than counted: a count by shape said 2,474 cells could be affected and 0 were provable from the logs, and that gap
+	# is a gap in the evidence rather than a fact about the corpus.
+	var _bd_diffs: Array = []
+	var _bd_lp: Variant = sc.get("lp", null)
+	if typeof(_bd_lp) == TYPE_ARRAY:
+		for _bp in range(mini((_bd_lp as Array).size(), 2)):
+			var _bwant: int = int((_bd_lp as Array)[_bp])
+			var _bgot: int = int(CustomDuelOps.get_lp(duel, _bp))
+			if _bwant != _bgot:
+				_bd_diffs.append("lp p%d declared %d live %d" % [_bp, _bwant, _bgot])
+	var _bd_hand: Variant = sc.get("hand", null)
+	if typeof(_bd_hand) == TYPE_ARRAY:
+		for _bp2 in range(mini((_bd_hand as Array).size(), 2)):
+			var _bhw: Variant = (_bd_hand as Array)[_bp2]
+			if typeof(_bhw) == TYPE_ARRAY:
+				var _bwc: int = (_bhw as Array).size()
+				var _bgc: int = int(CustomDuelOps.pile_count(duel, _bp2, 11))
+				# A HAND THAT GREW IS THE OPENING DEAL, not drift: the deal adds five to each hand after the declaration,
+				# so `declared 3 live 6` is the normal case (measured on hero3213_route the first time this line ran).
+				# What the setup window can do is SPEND a card, so only a hand that SHRANK is a difference.
+				if _bgc < _bwc:
+					_bd_diffs.append("hand p%d declared %d live %d (cards left the hand)" % [_bp2, _bwc, _bgc])
+	if not _bd_diffs.is_empty():
+		print("  !! BOARD DIFFERS FROM DECLARATION AT SETUP '%s': %s" % [name, ", ".join(_bd_diffs)])
 	if sc.has("deck_only") or _deck40:
 		for pp in 2:
 			var top := []
