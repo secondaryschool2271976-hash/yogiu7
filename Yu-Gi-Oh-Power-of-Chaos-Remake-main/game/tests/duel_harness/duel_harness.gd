@@ -12587,7 +12587,19 @@ func _resolve_accusations(duel = null) -> void:
 		_auto_answered_total += 1
 		if not _auto_answered_cells.has(_sc_cur):
 			_auto_answered_cells.append(_sc_cur)
-		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): %s - no declared answer was consumed for this window, so the ENGINE answered it and the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, _k, str(_ac.get("ident", ""))])
+		# THE ACCUSATION NAMES THE QUESTION (2026-12-11). The ident was built in _note_prompt from the ENGINE's own
+		# dialog text, which is empty on every dialog this port opens, so the line whose job is to accuse a cell of not
+		# answering a question named nothing: a lane reading "msg 229 literal ''" concluded the window carried no choice
+		# and that R-AA was over-firing, the opposite of the truth. _dlg_say reads the PACK's sentence for that msg and
+		# says which reader answered, and the engine's field is kept beside it - the two disagreeing is a finding, and
+		# dropping one would hide it. Measured on zz_anki_3248_direct: 223 "This monster can attack to your opponent's LP
+		# directly. Would you like to do so?" and 229 the Main Phase menu, both of which the old line printed as ''.
+		var _ac_ident: String = str(_ac.get("ident", ""))
+		var _ac_sig: String = str(_ac.get("sig", ""))
+		if _k == "dlg" and _ac_sig.begins_with("dlg:msg="):
+			var _ac_msg: int = int(_ac_sig.substr(8).split("/")[0])
+			_ac_ident = "msg %d %s" % [_ac_msg, _dlg_say(duel, _ac_msg)]
+		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): %s - no declared answer was consumed for this window, so the ENGINE answered it and the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, _k, _ac_ident])
 		# HARD REFUSAL (parent ruling 2026-12-10). This used to be a note beside a verdict that still counted. A cell
 		# that declared an answer and consumed none of it was answered by the ENGINE, so the choice it measures is not a
 		# player's and it is not a measurement at all: it is refused, by name, in the refusal voice, and the exit turns
