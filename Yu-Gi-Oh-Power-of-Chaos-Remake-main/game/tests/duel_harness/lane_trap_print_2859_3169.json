@@ -1,0 +1,142 @@
+{
+ "scenarios": [
+  {
+   "name": "2859 Statue of the Wicked: destroyed while SET, so the printed trigger fires and one Wicked Token arrives - and the token's id and name are printed by the run",
+   "note": "PRINTED: if this Set card is destroyed and sent to the GY, Special Summon 1 Wicked Token (Fiend/DARK/Level 4/ATK 1000/DEF 1000). The gate is the destroyed_set event and the resolution spawns token_type 0, which is card id 1920. 1920 IS NOT IN THE EXTRA PACK - the only token card in it is 1924, the Ojama Token - and the base tables that would name 1920 (CARD_ID.bin and CARD_IntID.bin under data/common/bin) are not in this repository, so no source here can say what 1920 is. This cell is the run that settles it: it asserts the statue reached the GY, its zone is empty, and the token's id is 1920. Read the harness's card-name line for that zone in the log. If it names the Wicked Token with Fiend/DARK/Level 4/1000/1000 the id is right; if it names another card, or prints no name, that is a defect and a row. If p0.grave.has:2859 is false the destruction itself did not fire the trigger, and the token line says nothing.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2859,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2859,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 6,
+      "frames": 120
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.6": 0,
+    "p0.grave.has:2859": true,
+    "p0.field.0": 1920
+   }
+  },
+  {
+   "name": "3169 Clay Charge A: the attacker cannot be destroyed (Destiny HERO under Dreadmaster's protection), so Clayman still dies but the 800 must NOT be paid",
+   "note": "PRINTED: destroy the attacking monster and that Elemental HERO Clayman, and inflict 800 damage to your opponent. The damage is conditional on the destruction ('and if you do' in the print's own phrasing of the pair), and the code pays it unconditionally: the 800 sits after the two destroy_zone calls with no test on either result. The prevention here is Dreadmaster's clause 2, switched on for p1 through set_pflags dreadmaster_turn = 1, which is the only prevention a fixture can turn on in this tree. Arm A expects: Clayman in the GY, its zone empty, the attacker still on the field, and p1.lp 8000. Today p1.lp goes to 7200 and that is the red. IF p0.grave.has:2558 IS FALSE the effect never resolved and the lp line means nothing - the three field lines are there to tell those two apart.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3169,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3633,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "set_pflags": [
+    {},
+    {
+     "dreadmaster_turn": 1
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3169,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true,
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2558": true,
+    "p1.field.0": 3633,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "3169 Clay Charge B CONTROL: same board with the protection OFF, so both monsters are destroyed and the 800 IS paid - the arm that proves the damage follows the destruction",
+   "note": "The control for arm A, one variable: no set_pflags, so the Destiny HERO can be destroyed. Expected: the attacker in p1's GY, Clayman in p0's, and p1.lp 7200. This arm is green before and after the fix, and it is what makes arm A's green mean the damage became conditional rather than the damage having stopped being paid at all.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3169,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3633,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3169,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true,
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2558": true,
+    "p1.field.0": 0,
+    "p1.grave.has:3633": true,
+    "p1.lp": 7200
+   }
+  }
+ ]
+}
