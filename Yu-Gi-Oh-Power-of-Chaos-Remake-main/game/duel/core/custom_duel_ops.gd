@@ -3249,7 +3249,12 @@ static func union_host_zone(duel, p: int, z: int) -> int:
 ##   2989 Metallizing Parasite - Lunatite - "... If the monster that this card is equipped to is destroyed as a result
 ##                        of battle, destroy this card instead." Its OTHER clause, the Spell immunity, is a separate
 ##                        reader and is measured separately (it holds).
-const UNION_BATTLE_SUBSTITUTE_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989]
+##   3275 Bubble Blaster - equip SPELL, not a union: "You can only equip this card to Elemental Hero Bubbleman...
+##                        If the equipped monster would be destroyed as a result of battle, destroy this card instead,
+##                        and make the Battle Damage to the controller of the equipped monster 0." Measured
+##                        2026-12-11: its equip link carries union_equipped=true, so it reaches this walk like a union
+##                        and needs no second walk. Its damage half is read in CustomCardEffects.battle_damage_blocked.
+const UNION_BATTLE_SUBSTITUTE_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989, 3275]
 ## The EFFECT route is a different list and stays exactly two: only 2690 and 2692 print "battle or card effect". The
 ## battle list above must never be read by the effect route, and the NEG-EFFECT cells are what keep that true.
 const UNION_EFFECT_SUBSTITUTE_IDS := [2690, 2692]
@@ -3315,6 +3320,12 @@ static func union_battle_substitute(duel, p: int, z: int) -> bool:
 		if uid not in UNION_BATTLE_SUBSTITUTE_IDS:
 			continue
 		if destroy_zone(duel, uep, uez):
+			# Bubble Blaster (3275) clause 2: "make the Battle Damage to the controller of the equipped monster 0".
+			# The equip is already in the Graveyard by the time damage is calculated - measured 2026-12-11, the host
+			# is back to its printed 800 ATK with 3275 in the GY - so a reader that asks "is it still equipped" can
+			# never answer yes. The mark outlives the equip, the way arm_banish_on_leave does for the banish rider.
+			if uid == 3275:
+				state(duel).get_or_add("bubble_blaster_zero", {})["%d:%d" % [p, z]] = 1
 			return true
 	return false
 

@@ -1755,6 +1755,15 @@ static func battle_damage_blocked(duel, p: int, z: int) -> bool:
 		return true
 	if bool(CustomDuelOps.zflags(duel, p & 1, z).get("no_battle_dmg_to_controller", false)):
 		return true
+	# Bubble Blaster (3275): "If the equipped monster would be destroyed as a result of battle, destroy this card
+	# instead, and make the Battle Damage to the controller of the equipped monster 0." The substitution has already
+	# put the equip in the Graveyard by now, so this reads the mark it stamped (CustomDuelOps.union_battle_substitute)
+	# and spends it: one substitution, one battle with no damage.
+	var bb: Dictionary = CustomDuelOps.state(duel).get_or_add("bubble_blaster_zero", {})
+	var bbk := "%d:%d" % [p & 1, z]
+	if bb.has(bbk):
+		bb.erase(bbk)
+		return true
 	# Destiny HERO - Dreadmaster (3916) clause 2, the damage half: "you take no battle damage from battles
 	# involving them". Same predicate as the destruction half; see CustomDuelOps.dreadmaster_protects.
 	if CustomDuelOps.dreadmaster_protects(duel, p & 1, z):
