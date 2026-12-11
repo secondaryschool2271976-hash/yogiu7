@@ -340,7 +340,7 @@
    }
   },
   {
-   "name": "HERO9 3288 Kid Guard: never legal, no card in the pool is named Hero Kid",
+   "name": "HERO9 3288 Kid Guard: no face-up Hero Kid on your field -> not legal",
    "hand": [
     [],
     []
