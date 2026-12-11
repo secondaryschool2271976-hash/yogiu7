@@ -268,6 +268,8 @@ var _pump_at_end_total: int = 0
 var _c_decl_unused: int = 0
 var _c_pump_at_end: int = 0
 var _c_unconsumed_decl: int = 0
+var _c_wrong_window: int = 0               # this cell: ANSWER SPENT ON ANOTHER WINDOW charges
+var _c_credit_open: int = 0                # this cell: CREDITED BUT STILL OPEN charges
 var _refused_dropped: int = 0     # failure events given back because the cell was refused; printed on its line
 var _sc_refused_key: String = ""   # R-KEY: an expect key that cannot be parsed, so the assertion measures nothing
 var _auto_answered_cells: Array[String] = []
@@ -287,6 +289,10 @@ var _wrong_window_n: int = 0               # ANSWER SPENT ON ANOTHER WINDOW line
 ## this tree (md5 361faf50, 19,023 lines); the old comment here said "print-only so far" from before the parent ruling
 ## that made it a real charge, and a lane reading this list concluded the case cost nothing.
 var _wrong_window_charged: int = 0         # cells charged ANSWER SPENT ON ANOTHER WINDOW in this run
+## CREDITED BUT STILL OPEN used to increment the counter above, so one number carried two defects whose repairs differ:
+## "your answer landed on another window" is fixed by moving the declaration, "your credit named a window that was
+## still open" is fixed by answering the re-ask. They are counted apart and both are printed (CELL line, census).
+var _credit_open_charged: int = 0          # cells charged CREDITED BUT STILL OPEN in this run
 var _decl_consumed_dlg: int = 0
 var _decl_consumed_list: int = 0
 var _cell_answers_declared: bool = false
@@ -2895,6 +2901,8 @@ func _run() -> void:
 		_c_decl_unused = 0
 		_c_pump_at_end = 0
 		_c_unconsumed_decl = 0
+		_c_wrong_window = 0
+		_c_credit_open = 0
 		_refused_dropped = 0
 		_cell_answers_declared = false
 		_sc_allow_open = false
@@ -3497,7 +3505,7 @@ func _run() -> void:
 		# number can never disagree: they are the same increments, added once.
 		_decl_unused_total += _c_decl_unused
 		_pump_at_end_total += _c_pump_at_end
-		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d refused_dropped+%d%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _refused_dropped, _claim_field])
+		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field])
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
@@ -3638,7 +3646,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _wrong_window_charged, _credit_open_charged])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -12667,6 +12675,7 @@ func _resolve_accusations(duel = null) -> void:
 			# measured no decision of its own. Charged by name, like every other refusal.
 			_wrong_window_n += 1
 			_wrong_window_charged += 1
+			_c_wrong_window += 1
 			failures += 1
 			print("  !! ANSWER SPENT ON ANOTHER WINDOW in '%s' (%s): this window (%s) has no declared answer of its own, and a declared answer landed on %s instead - so the window under test was answered by the ENGINE and this cell measured no decision of its own" % [_sc_cur, _k, _sig, _elsewhere])
 		_auto_answered += 1
@@ -12706,7 +12715,8 @@ func _resolve_accusations(duel = null) -> void:
 		for _r in _credit_log:
 			if str((_r as Dictionary).get("sig", "")) in _still:
 				failures += 1
-				_wrong_window_charged += 1
+				_credit_open_charged += 1
+				_c_credit_open += 1
 				print("  !! CREDITED BUT STILL OPEN in '%s': the declared %s was credited to %s and that window is STILL OPEN at cell end, so the credit resolved nothing - the answer bought a re-ask, not an answer" % [_sc_cur, str((_r as Dictionary).get("key", "")), str((_r as Dictionary).get("sig", ""))])
 	_accuse_pending.clear()
 
