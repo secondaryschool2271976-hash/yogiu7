@@ -5796,33 +5796,65 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_ok = true
 		return
 	if act_kind == "card_action":
-		# Core only. The dispatch below calls f53a400, the game's own card-action entry, which exists on the Core
-		# engine classes (duel_decl.gd:382, duel_port_f.gd:108) and NOT on NativeSessionEngine. Run against a Joey
-		# session the act died at its first call with "Invalid call. Nonexistent function 'f53a400' in base
-		# 'RefCounted (NativeSessionEngine)'", and because the abort lands before any expectation is registered the
-		# six reds that followed read like a card defect for hours. Refuse the act by name instead.
-		if CustomDuelOps.is_joey(eng):
-			print("  !! NOT MEASURABLE ON THIS ENGINE: CARD_ACTION calls f53a400, which has no native implementation on Joey - the cell fails here and this is not a card finding")
-			not_measurable += 1
-			_guard_raise("not-measurable-on-this-engine-cardaction")
-			failures += 1
-			_sc_ok = true
-			return
-		# Field card-menu dispatch, ported from the flip-census-b88 line (their card_action act kind,
-		# 62951c4 / 6f389d0): set the menu fields the way the UI does and call f53a400, the game's own
-		# card-action entry. action 1 with the field location is the position change / flip (f56ffe0).
+		# Both engines now, through their OWN card-action entry. Core: f53a400 (duel_decl.gd:382,
+		# duel_port_f.gd:108). Joey: f59df40, the hand-action handler - f53a400 has no native implementation on
+		# NativeSessionEngine, and calling it there aborted the act before any expectation was registered, which
+		# is how six reds once read like a card defect for hours. The act refused Joey by name until 2026-12-11.
+		var _tgt_done := false
 		var cz: int = int(act.get("z", 0))
 		var ca: int = int(act.get("action", 1))
 		var czb: int = DuelMem.zone(p & 1, cz)
-		var _tgt_done := false
-		# The zone word holds the card INDEX, not the id: printing it as "id" made a correctly seated card read as the
-		# wrong card and sent a lane chasing a fixture defect that did not exist. Print both, labelled.
-		print("CARDACT before action=%d p=%d z=%d +6=0x%x +7=0x%x idx=%d id=%d" % [ca, p & 1, cz, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff, CustomDuelOps.zone_id(eng, p & 1, cz)])
-		eng.m.set_u8(0xa1340f, (p & 1) | (0 << 1))
-		eng.m.set_u8(0xa13410, cz & 0xff)
-		eng.m.set_u16(0xa13404, eng.m.u16(czb) & 0xfff)
-		eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | ((ca & 0xf) << 2))
-		eng.f53a400()
+		if CustomDuelOps.is_joey(eng):
+			# THE JOEY DISPATCH (primitive 2). card_action used to refuse here by name, because f53a400 - the Core
+			# card-action entry - has no native implementation on Joey. The click entry on Joey is f59df40, the
+			# hand-action handler: it reads the engine's own request fields and runs the action. The two menu
+			# functions f5a02a0 (hand mask) and f5a08f0 (S/T zone mask) answer "which actions are legal" and are
+			# NOT actions, so dispatching to them would build a menu instead of clicking a card.
+			# Request fields, in the engine's own layout: 0xa57802 = card index, 0xa5780b = player | loc, 0xa5780c =
+			# hand slot, 0xa57804 bits 3-7 = action kind, 0xa57809 = handler state.
+			var jep: int = int(act.get("ep", p))
+			# The hand slot is found by the card id the act names, not read from ctx: ctx is declared far below this
+			# handler (duel_harness.gd:6212) and is not in scope here - reading it made the whole script fail to
+			# parse, which the import check did not catch because it ran on the cached copy.
+			var jpi: int = -1
+			for _js in 5:
+				if CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, jep, 11, _js)) == int(act.get("card", 0)):
+					jpi = _js
+					break
+			if jpi < 0:
+				jpi = 0
+			var jeidx: int = CustomDuelOps.pile_idx(eng, jep, 11, jpi)
+			eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (2 << 1))
+			if act.has("turn_ep"):
+				# A Normal Summon needs the acting engine player to be the turn player.
+				eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | (int(act["turn_ep"]) & 1))
+			eng.m.set_u16(0xa57802, jeidx)
+			eng.m.set_u8(0xa5780c, jpi)
+			eng.m.set_u8(0xa5780b, (11 << 1) | (jep & 1))
+			eng.m.set_u16(0xa57804, (eng.m.u16(0xa57804) & 0xff87) | (int(act.get("kind_code", 10)) << 3))
+			if act.has("kind_loc"):
+				eng.m.set_u16(0xa5780a, (int(act["kind_loc"]) << 9) | (eng.m.u16(0xa5780a) & 0x1ff))
+			eng.m.set_u8(0xa57809, 0)
+			eng.recorded.clear()
+			print("CARDACT joey ep=%d slot=%d idx=%d id=%d kind_code=%d" % [jep, jpi, jeidx, CustomDuelOps.raw_id(eng, jeidx), int(act.get("kind_code", 10))])
+			for _ji in 8:
+				var jr: int = eng.f59df40(int(act.get("face", 1)), int(act.get("set", 1)), 0)
+				print("   iter %d ret=%d state=%d" % [_ji, jr, eng.m.u8(0xa57809)])
+				if jr != 0:
+					break
+			print("   IMMEDIATE ", _state(eng))
+		else:
+			# Field card-menu dispatch, ported from the flip-census-b88 line (their card_action act kind,
+			# 62951c4 / 6f389d0): set the menu fields the way the UI does and call f53a400, the game's own
+			# card-action entry. action 1 with the field location is the position change / flip (f56ffe0).
+			# The zone word holds the card INDEX, not the id: printing it as "id" made a correctly seated card read as the
+			# wrong card and sent a lane chasing a fixture defect that did not exist. Print both, labelled.
+			print("CARDACT before action=%d p=%d z=%d +6=0x%x +7=0x%x idx=%d id=%d" % [ca, p & 1, cz, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff, CustomDuelOps.zone_id(eng, p & 1, cz)])
+			eng.m.set_u8(0xa1340f, (p & 1) | (0 << 1))
+			eng.m.set_u8(0xa13410, cz & 0xff)
+			eng.m.set_u16(0xa13404, eng.m.u16(czb) & 0xfff)
+			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | ((ca & 0xf) << 2))
+			eng.f53a400()
 		for _ck in int(act.get("frames", 40)):
 			_idle(duel, 400)
 			duel.frame()
