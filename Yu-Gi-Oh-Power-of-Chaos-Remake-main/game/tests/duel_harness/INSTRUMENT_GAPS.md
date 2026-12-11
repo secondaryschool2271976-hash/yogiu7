@@ -334,3 +334,39 @@ Related, already documented and worth restating here: repo-relative paths are re
 DIFFERS), and passing the tip as its own base prints ANCESTOR / all IDENTICAL / MEASURED ON THE RELEASE TREE, which is
 true and says less than it looks.
 This one is a defect, not a reading rule.
+
+## 23. A refusal exits nonzero while failing nothing - rc is not a verdict
+
+READS: the run's exit code, the `== FILE END` line and the `== EXIT` lines.
+CLAIMED: "exit 1 means a claim failed."
+GAP: A REFUSAL EXITS NONZERO AND FAILS NOTHING. Reproduced by this lane on tip
+`b0e7e07c7acf55a5cc4472dab8bb8eda91ddc87c` (harness md5 `73cccd745704a29b4121c4f949c14402` / 18,980 lines, pack
+card_id.bin `00129527721aa4f71e1d8e5e519029f9`), running `bf_3088_3062_summon.json` under xvfb: `rc=1`,
+`FILE END ... declared=2 executed=2 failed_scenarios=1 unmeasured=0 ... refused_by_rule=R-UA:1`, and
+`EXIT NONZERO FROM REFUSED CELLS: refused=1, judged claims failed=0`. The 3062 cell is refused because it declares 1
+answer and 0 picks and opened NO window at all (`windows=0`), so the declaration was never read by anything - R-UA, with
+R-DU on the declaration.
+CONSEQUENCE: a nonzero exit with `failed_scenarios=1` and a refusal in `refused_by_rule` means "a cell was refused", not
+"a claim failed". Anyone summarising rc as pass/fail reports a refusal as a defect. It is the mirror of entry 21: there a
+real charge is released and disappears from `failure_events`; here the release surfaces as a nonzero exit that looks like
+a failure.
+ALSO MEASURED, same file, same tip: IN HEADLESS the same fixture refuses BOTH cells for a different reason - "declares 2
+cell(s) that need a player answer and this run has no display (DisplayServer=headless)" - and exits 2. So the exit code
+AND the reason both depend on the display mode, and a lane comparing its rc with another lane's is comparing two
+different questions.
+THE REPORTING RULE THIS MAKES, and it is not only about this fixture: "the file is red" is an incomplete statement. A
+lane that reports a verdict without saying which display mode it ran in has not said which question it asked, and two
+lanes comparing numbers from different modes are comparing different fixtures. Say the mode on the same line as the
+verdict, beside the sha and the md5 - `xvfb` or `--headless` - the same way the pack and the harness identity go there.
+
+## 24. A green that carries `pump_at_end+1` is measuring its aftermath at least partly
+
+READS: the `pump_at_end` count on the `== CELL` line (`duel_harness.gd:3497`) and the `auto_answer` key.
+CLAIMED: "this cell measured the card's effect."
+GAP: an optional ("you can") clause leaves its window open at scenario end and the cell reads RED with the window named;
+`auto_answer: -1` plus `answers: [1]` is the shape that answers it, and the pump then reports the answer as consumed at
+cell end rather than inside the act - which prints as `pump_at_end+1` on an otherwise green cell. So a green carrying
+`pump_at_end+1` answered at least one window after the act finished: the claim about what the card did inside its own
+resolution is partly a claim about the harness's end-of-cell pump. A lane quoting that green without the `+1` is quoting
+more than it measured. Measured by the card lane, 2026-12-11; this lane verified the two field names exist and where the
+counter is printed.
