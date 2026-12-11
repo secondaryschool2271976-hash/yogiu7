@@ -2329,3 +2329,51 @@ CELL2 = زون تانية، CELL3 = تنشيط من pile (`z=11`)، CELL4 = لا
 - **مؤشر معلّق في كود المنتج:** `game/duel/core/extra_card_effects.gd:196` بيشاور على `game/tests/duel_harness/GOD_RACE_STANDINS.md` والملف مش موجود في الشجرة ولا في أي ref. ده سطر مستقل مش تعليق عابر: القارئ بيدوّر على دليل مش موجود. أنضف قفل ليه إن الملف يتكتب في شجرة الـharness (توثيق، مسموح تحت الفريز) بدل ما يتلمس كود المنتج.
 - **12 كارت بيترسموا من غير وش**، مقاسين بـresolver اللعبة نفسها؛ السبعة اللي قبلهم اتكذبوا.
 - **ضغطة بلاطة الفاز:** الضغطة اللي بتيجي فوراً بعد ما المحرك بيسأل بتقفل الفاز، ونفس الضغطة بعد نص ثانية بتتبلع. دي بصمة لحد دلوقتي، والحد الفاصل بيتسح.
+
+## 11.121 Freeze back on, 19:24, and the queue list corrected
+
+The user told main at 17:30 that no builds go into the game. Two did after it. The freeze is back on
+from 19:24: no push that touches game code, no build, nothing uploaded to the fixed-name release link,
+until he lifts it in his own words. Docs-only and harness-only pushes are still allowed where they sit
+outside the build filter.
+
+Landed tonight, newest first, so nobody plans around work that does not exist:
+  ff3f6877  gap 25 state sentence recut, index note on line snapping
+  658428ec  0032 gap entry 25
+  68f53958  0031 two charges counted and printed apart
+  d3a090c1  0030 the wrong-window comment
+  acafe6d0  0029 README declared-answer line
+  3d72dd50  online_service comment: the answer is a setting, autoload order named
+  2dad70e9  card-list ATK/DEF strip inside the box, text stops on a line edge
+  dde61f70  50c the online answer persisted
+  e81bc061  Arabic wait banner draws text, not the English picture
+  111a0b2c  TOOL_TOP names tools/subset_ja_font.py
+  a1243d4c  scroll step, widened Japanese face, God hide/printed stats, Ra ATK
+
+What is queued: nothing. No patch sits unapplied. The one thing blocked is
+expect_can_moved_into_act, which does not apply on this tip (see below).
+
+Release link at freeze: version_code 97008898, 115,612,099 B, sha256 c9cf1db5... It carries everything
+above except the four docs commits. 97008577 and 97008898 both went out after the user's 17:30 word.
+No rollback: 97002370 is a LOWER version_code, so it would not install over what players already hold.
+
+### expect_can_moved_into_act does not apply on this tip
+
+The patch's pre-image for the CONTROL cell still has `"expect_can": false` at scenario level and no
+record_only keys. Our tree's control cell was rewritten by 0026-record-only (a3c17113) into a
+record-only cell carrying `record_only: true` and `record_reason`, with no expect_can at all. Hunk 1
+(the Rampart Blaster cell, which still carries scenario-level `expect_can: true`) would apply; hunk 2
+does not. Reconciling by hand means moving expect_can into `act` on both cells and DROPPING the
+record_only marker and reason from the control, because the harness refuses a cell that is both
+record-only and judged (PF28). That is a substantive edit to a fixture that decides whether a card
+claim is judged, so it waits for a word rather than being done quietly.
+
+### The stray game/duel_harness.gd
+
+Not in this repository: no branch, no history, not in this worktree. If it is real in the corpus
+lane's directory it is untracked there, and builds are made from a clean checkout of the pushed
+commit, so it has never shipped. But it is outside BOTH filters: export_presets exclude_filter is
+`tests/*,scenarios/*,temp/*,artifacts/*,data/*`, which does not match a file at the game root, and
+prepare_public.allowed() returns TRUE for a `game/*.gd` with no assets/tests part. Committing it would
+put a second harness inside the game data and inside the public tree. The policy already carries a
+named exclusion for exactly this accident once: `if path == "game/share_smoke.gd": return False`.
