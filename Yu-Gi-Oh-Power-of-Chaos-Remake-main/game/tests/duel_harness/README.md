@@ -22,6 +22,22 @@ reports `DIFFERS (absent -> absent)`, because two empty blob ids compare equal o
 gate covers files that already exist; a NEW file is not gated by it. For new files the evidence is the apply-check
 itself plus a `cmp` against the tree the measurement was made on - say which one you used.
 
+One trap, measured 2026-12-11 on the pick-census lane: `--paths` is relative to the **git root**, not to `game/`. The two forms do not differ by formatting, they differ by a verdict:
+
+    # WRONG: game-relative - reads as a real difference for a file that is identical
+    python3 tools/lane_base_gate.py --base b271dfbf --tip origin/tmp-1.4.9-test \
+        --paths "game/tests/duel_harness/hero_inert8.json"
+    FILE     game/tests/duel_harness/hero_inert8.json  DIFFERS (absent -> absent)
+    VERDICT  MEASURED ON A TREE THE BUILD DOES NOT CONTAIN
+
+    # RIGHT: git-root-relative
+    python3 game/tools/lane_base_gate.py --base b271dfbf --tip origin/tmp-1.4.9-test \
+        --paths "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_inert8.json"
+    FILE     Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_inert8.json  IDENTICAL
+    VERDICT  MEASURED ON THE RELEASE TREE
+
+A wrong path gives a wrong answer rather than an error, which is the worst kind: nothing in the output says the path was the problem, and it reads exactly like the new-file case above. Two more facts before quoting a verdict: the default tip is `origin/tmp-1.4.8-test`, so a base that is fine reads NOT-ANCESTOR without `--tip origin/tmp-1.4.9-test`; and passing the tip as its own base reads ANCESTOR / all IDENTICAL / MEASURED ON THE RELEASE TREE, which is true and says less than it looks - the FILE lines are the part that carries weight.
+
 It asks both questions that matter. Is the base an ancestor of `origin/tmp-1.4.8-test`? And is every file you name
 identical at the tip? Ancestry alone is not enough: the 1.4.7 release commit is a legitimate ancestor of the 1.4.8
 tip, and a lane anchored there still measured a `launcher.gd` 128 lines shorter than the one that ships. The gate
