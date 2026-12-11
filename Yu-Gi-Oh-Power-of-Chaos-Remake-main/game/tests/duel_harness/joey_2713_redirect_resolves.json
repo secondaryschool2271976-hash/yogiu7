@@ -1,0 +1,15 @@
+{
+  "scenarios": [
+    {
+      "name": "2713 on Joey: the declared target is rewritten to zone 1 (81, 2400 ATK) and the attack RESOLVES on it - the 2000 attacker dies and its controller takes 400",
+      "hand": [[38], [2713, 81]],
+      "jfield": [
+        {"p": 0, "card": 38, "zone": 0},
+        {"p": 1, "card": 2713, "zone": 0},
+        {"p": 1, "card": 81, "zone": 1}
+      ],
+      "act": {"p": 0, "card": 38, "loc": "field", "kind": "joey_battle", "az": 0, "dz": 0, "frames": 40, "turn_hi": 2, "ui_target": true},
+      "expect": {"p0.field.0": 0, "p0.lp": 7600, "p1.field.0": 2713, "p1.field.1": 81, "p1.lp": 8000}
+    }
+  ]
+}
