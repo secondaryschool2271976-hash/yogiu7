@@ -657,6 +657,34 @@ This is the same failure as a prompt count that disagrees with the lines above i
 number that meant something other than what it looked like, and the number was read at face value. A green that
 cannot be shown red is not a green; a red that was never measured is not a red.
 
+**WHEN A CELL'S RESULT SURPRISES YOU, CHECK THE FIXTURE BEFORE YOU CHECK THE CODE (2026-12-11).** Same family as the
+rule above, one altitude down: a killed run manufactures the ending the reader expects, and a fixture manufactures the
+board the reader expects. Two of the three retractions this instrument lane made on 2026-12-11 were fixture
+assumptions, not instrument defects - one of them this lane's own (a 75 s outer timeout read as a stall, above), and
+one another lane's, below.
+
+**A control that means "this resource is ABSENT" must prove the absence in the same line as the verdict.** Not in a
+comment, not by trusting the default deck, not by "the filler cannot hold that card" - print the count it is asserting
+about. The case that cost four hours: a control arm for 2746 Troop Dragon named "NO second Troop Dragon in the deck"
+was written and never checked, the trigger found a replacement every time, the card in zone 0 was the replacement, and
+three patches were written against a symptom that was the card working. Reported by the engine lane on
+2026-12-11, and its own log held the number that disproved it.
+
+**What that arm actually read, and why "the filler deck" is the wrong suspect.** `_filler()` (duel_harness.gd:3850-3855,
+read at `7673eb1d`) builds exactly 40 cards, `2521 + (i % 2)` for `i in 40`: two ids, alternating, and no path by which
+any other card id can enter it. So a real card at slot 10 of a 35-card deck is not the filler. It is the DEFAULT DECK
+MODE: unless the cell sets `deck_only` or `seed_deck40`, the declared cards are APPENDED to the 40 fillers rather than
+taken out of them (the harness says so itself at :3990-3996: one declared card gives a 41-card pool, `deck=35` after the
+opening six), so `deck=35` is the signature of a fixture that put a card in that deck - the opposite of a disproof.
+`seed_deck40: true` is the mode where declared cards come OUT of the 40 and the pool stays 40. The `SETUP` line prints
+which mode a cell ran in (`decks=filler40` / `seed_deck40` / `deck_only`); read it before reasoning about a pile count,
+and when a control needs a card absent, clear it explicitly and print the resulting count next to the verdict.
+
+The actionable form, since a reader meets this as a surprising result and not as a rule: **when a cell's result
+surprises you, the fixture is the first suspect, not the card.** The question is not "is this plausible" but "which
+line in this log would read differently if the board were what I assumed" - and if no line would, the cell cannot tell
+the two apart and the result is unmeasured.
+
 ## act.p and expect.p flip the same way, so a mismatched pair prints one player and asserts another
 
 Both are written in the adapter space and both are turned into the engine player by the same flip. That means
