@@ -378,7 +378,11 @@ func _layout() -> void:
 		_reimport_buttons[i].position = _logos[i].position + Vector2(SLOT.x / 2.0 - REIMPORT_SIZE - 4.0, -SLOT.y / 2.0 + 4.0)
 		_reimport_buttons[i].size = Vector2(REIMPORT_SIZE, REIMPORT_SIZE)
 	# Dock 1: Online Mode + Lucky Wheel + Ready Decks / Sets Wheel + Card Code
-	_layout_feature_dock(_origin.y + 338.0)
+	# The help line under the cards had no band of its own: its box started at slot_bottom + 34,
+	# 18 units inside the dock's top row, and on a phone it read as text running into the left
+	# card's glow. The dock and the hero move down 52, the line moves down 20 into the space that
+	# opens, so the line keeps 21 units of air under the card's halo and 14 above the dock.
+	_layout_feature_dock(_origin.y + 338.0 + 52.0)
 	# Dock 2: Resources & Android setup (clean gap below 2-row Dock 1)
 	# Below the Online button (it ends at about y=476). The "more resources" and Android
 	# buttons are not shown on the PC main screen; Import .pck sits to the right side.
@@ -407,7 +411,7 @@ func _layout() -> void:
 	# La linea de estado compartia banda con la etiqueta de origen de la primera tarjeta
 	# (slot_bottom + 12, 20 px de alto) y las dos se dibujaban una encima de otra: dos textos
 	# superpuestos bajo la tarjeta YUGI. Baja a su propia linea.
-	_status.position = Vector2(20.0, slot_bottom + 34.0)
+	_status.position = Vector2(20.0, slot_bottom + 54.0)
 	_status.size = Vector2(260.0, 32.0)
 	_controls.dock_reserve_top = minf(dock_top, dock_top - 53.0)
 	if _controls.has_method("_check_rect"):
