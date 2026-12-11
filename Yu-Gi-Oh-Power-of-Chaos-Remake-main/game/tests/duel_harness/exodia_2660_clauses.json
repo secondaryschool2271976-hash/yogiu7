@@ -30,7 +30,46 @@
    "expect": {
     "p0.atk.0": 7000
    },
-   "note": "Printed (2): once per turn, if this card battles, during damage calculation: gain ATK equal to your LP. 2660 is printed 0 ATK. The controller's LP at the window is 7000, not 8000, because the card's own printed (5) standby clause has already taken its 1000 by the time the window opens (the setup line reads lp=7000 before the act). The window reads 7000, which is exactly the LP at that moment. Measured WITHOUT primitive1_damage_window - that patch was not in this lane's hands, so this is 8c96dedc as it stands."
+   "note": "Printed (2): once per turn, if this card battles, during damage calculation: gain ATK equal to your LP. 2660 prints 0 ATK, so the reading before the window is 0 and the reading after the affirmative answer is the claim. The controller's LP at the window is 7000, not 8000, because the card's own printed (5) standby clause has already taken its 1000 by the time the window opens. The window WAITS for an answer: with primitive1_damage_window in the tree the engine raises 'Make this card gain ATK equal to your LP?' and holds the ATK at 0 until it is answered, so this cell declares the affirmative answer. The control below is the same board answering the other button and must fail, which is what makes the 7000 a decision the cell made rather than the board it set up. Do NOT add allow_open_prompt to either cell: that flag sets _sc_allow_open and skips the credit-to-window reconciliation (duel_harness.gd:3180), which then charges ANSWERS CREDIT WITH NO WINDOW for an answer the pump legitimately delivered inside a duel.frame loop.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "CONTROL E2660-2 must NOT gain when the window's other button is the answer (must fail)",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "damage_calc",
+    "p": 0,
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p0.atk.0": 7000
+   },
+   "expect_fail": true,
+   "note": "Same board, the other button. If this passes, the 7000 in the cell above came from the act and not from the answer, and that cell proves nothing. Measured on dd07cbe7: CONTROL OK, the 7000 claim fails at 2660@0 as intended."
   }
  ]
 }
