@@ -1,0 +1,83 @@
+{
+ "scenarios": [
+  {
+   "name": "3292 Neo Space A: played from the hand it takes its own background (art code 12, 570x600) and Elemental HERO Neos reads 3000 instead of 2500",
+   "note": "PRINTED: Elemental HERO Neos and every Fusion Monster that lists Elemental HERO Neos as material gain 500 ATK. The aura half was measured on 2026-12-10 (neospace_3292_aura_probe, Neos 3000/2000 against 2500/2000); this arm re-measures it AT THE CURRENT TIP and adds the half no cell has ever read, the drawn field. ART CODE IS THE ROW NUMBER PLUS ONE: 3292 is the twelfth entry of CUSTOM_ART_IDS (custom_duel_ops.gd:2623), so p0.field_art must read 12 and not 3292. field_art_size asks the duel scene's own loader for the texture, and assets/field_art/fie_custom_3292.jpg is 570x600 on disk. Four lines, three different jobs: the card reached the field zone, the aura applied, the art was picked, the texture loaded.",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [
+     3292
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3292,
+    "loc": "hand",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3292,
+      "frames": 300,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.10": 3292,
+    "p0.atk.0": 3000,
+    "p0.field_art": 12,
+    "p0.field_art_size": "570x600"
+   }
+  },
+  {
+   "name": "3292 Neo Space B: with Neo Space face up a Neos Fusion Monster must NOT be shuffled back at the End Phase - the clause with no code behind it",
+   "note": "PRINTED, second sentence: Fusion Monsters that specifically list Elemental HERO Neos as a Fusion Material do not have to activate their effects during the End Phase that shuffle them into the Extra Deck. Aqua Neos 3222 is such a Fusion and its own text shuffles it at the End Phase. The shuffle lives in _cf_end_phase_return (custom_effects_monsters_2.gd:305-328) and nothing in that path asks whether Neo Space is up, so today the card goes back to the Extra Deck and this cell reds on p0.field.0 = 0. That red is the finding the census already carries for C2 at the clause level; this is the same finding as an end-to-end arm at the current tip. The Field Spell is placed face up in zone 10 at setup because arm A covers the placement.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3222,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3292,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3292,
+    "loc": "field",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "end_phase"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3222
+   }
+  }
+ ]
+}

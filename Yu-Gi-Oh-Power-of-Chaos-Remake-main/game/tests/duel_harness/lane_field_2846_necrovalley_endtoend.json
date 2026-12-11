@@ -1,0 +1,83 @@
+{
+ "scenarios": [
+  {
+   "name": "2846 Necrovalley A: played from the hand it lands in the Field Spell zone and the duel picks ITS background - art code 1, texture 570x600",
+   "note": "THE FIRST END-TO-END FIELD SPELL CELL, and its job is the half no cell has ever read. p0 activates Necrovalley from the hand; the activation path calls CustomDuelOps.refresh_field_terrain (custom_effects_spells.gd:1119 -> custom_duel_ops.gd:2632), which reads zone 10 and sets custom_terrain 6 (dark) and custom_art 1. ART CODE IS NOT THE CARD ID: custom_art_code returns find(id)+1 in CUSTOM_ART_IDS, and 2846 is the FIRST row of that const (custom_duel_ops.gd:2623), so the value is 1. field_art_size asks the duel scene's own loader for the texture (duel_harness.gd:13590), and assets/field_art/fie_custom_2846.jpg is 570x600 on disk, so a wrong or missing asset reads as a different size or as an empty string rather than as a pass. If p0.field.10 is 0 the card never reached the field zone and the other two lines say nothing.",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [
+     2846
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2846,
+    "loc": "hand",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2846,
+      "frames": 300,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.10": 2846,
+    "p0.field_art": 1,
+    "p0.field_art_size": "570x600"
+   }
+  },
+  {
+   "name": "2846 Necrovalley B: with Necrovalley face up a card in the GY cannot be banished - the guard refuses the move and the card stays in the GY",
+   "note": "PRINTED: cards in the GY cannot be banished, and any card effect that would move a card in the GY to another place is negated. The move goes through CustomDuelOps.move_pile_card, whose guard at custom_duel_ops.gd:2278 reads is_necrovalley_active (:6819), and the harness's banish_pile op calls banish_from_pile, which passes ignore_necrovalley false, so the refusal is the guard's and not the fixture's. Asserted both ways: the card is still in the GY and it is not in the banish pile. Necrovalley is placed face up in zone 10 at setup because this cell is about the guard, not the placement - arm A covers the placement. IF the seq prelude's can_activate complains about a GY card, the step never ran and this cell measured nothing; the log says so above the assertions.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2524
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "seq",
+    "steps": [
+     {
+      "op": "banish_pile",
+      "card": 2524,
+      "loc": "grave"
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2524": true,
+    "p0.banish.has:2524": false
+   }
+  }
+ ]
+}
