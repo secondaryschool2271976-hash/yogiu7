@@ -96,6 +96,9 @@ var _rate_font: DigitFont
 var _text := RichTextLabel.new()
 var _detail_reveal: RefCounted = preload("res://core/card_detail_reveal.gd").new()
 var _stats := Label.new()
+## Alto REAL de la linea de ATK/DEF, medido al montar el panel: la tabla trae 13 px pero el Label
+## no baja de su minimo (23 a 12 px) y colgaba fuera del recuadro. Ver _setup_detail.
+var _stats_height := 0
 var _text_clip := Control.new()
 var _scroll: NativeScrollBar
 var _text_rect := Rect2i()           # +0x160..+0x16c del panel
@@ -551,8 +554,13 @@ func _build_detail() -> void:
 	_stats.add_theme_font_size_override("font_size", 12)
 	_stats.add_theme_color_override("font_color", Color(DETAIL_COLORS[game]["stats"]))
 	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_stats.position = Vector2(_text_rect.position.x, _text_rect.end.y - STATS_HEIGHT[game])
 	_stats.size = Vector2(_text_rect.size.x, STATS_HEIGHT[game])
+	# La tabla trae 13 px (0xd), pero Godot limita el Label a su tamano minimo -23 px a 12- y lo
+	# colgaba 10 px por debajo del recuadro, con el recorte del texto 1 px por encima de su borde:
+	# la ultima linea visible quedaba partida por la mitad y el ATK/DEF encima de ella. Se reserva
+	# el alto REAL y la linea se coloca dentro del recuadro.
+	_stats_height = maxi(STATS_HEIGHT[game], int(ceil(_stats.size.y)))
+	_stats.position = Vector2(_text_rect.position.x, _text_rect.end.y - _stats_height)
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stats)
 	# Kaiba 45fee0: mascaras de arriba y abajo (list_detail 5 y 6) encima del texto.
@@ -1414,7 +1422,18 @@ func _update_detail() -> void:
 	_text.text = text
 	_detail_reveal.reset(_text.get_parsed_text(), Assets.lang == "j")
 	_text.visible_characters = -1 if Assets.lang == "a" else 0
-	_text_clip.size.y = _text_rect.size.y - _text_top_padding - (1 + STATS_HEIGHT[game] if _is_monster(card) else 0)
+	var clip_h: int = _text_rect.size.y - _text_top_padding
+	if _is_monster(card):
+		clip_h -= 1 + _stats_height
+		# Con el alto real reservado el recorte todavia puede partir una linea por la mitad, y media
+		# linea se lee como texto roto, asi que el borde se baja al paso real de las lineas: el alto
+		# del contenido entre las lineas que tiene, no get_line_height -en arabe el interlineado de
+		# 3 px lo deja en 20.07, y con 21 el borde partia la novena linea 7 px-. El sobrante se
+		# recupera desplazando.
+		var pitch: float = float(_text.get_content_height()) / maxf(1.0, float(_text.get_line_count()))
+		if pitch > 1.0:
+			clip_h = int(floor(float(clip_h) / pitch) * pitch)
+	_text_clip.size.y = clip_h
 	_text.position.y = 0
 	_scroll.set_value(0)
 	_update_detail_scroll_range()
