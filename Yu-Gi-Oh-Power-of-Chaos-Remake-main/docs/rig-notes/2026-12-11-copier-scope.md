@@ -160,3 +160,36 @@ Not yet re-cut, and why, so that none is left alone without a reason on the reco
   and a different row.
 - **2760** - an attacker-side "cannot attack" restriction in `can_attack`, not a target
   restriction; it belongs with the activation-gate half of the floor, not this fix.
+
+## 8. The corollary to the fix rule
+
+The rule in section 6 has a second half, and the four self-destruction rules are the example: when
+a site is re-cut to resolve the copied id, every helper it calls must be asked the same question -
+**and so must every helper that asks about the SAME card from a different direction**, because the
+copy binding is a property of the card, not of the call site. 2602/2706/2761/3166 are read from
+places that have nothing to do with attack targeting, and they began behaving differently for a
+copier because of a change made for another reason. That is the right outcome and it was not
+predicted by the site that was changed.
+
+## 9. Instrument gap, sized and not built
+
+A control whose claim is "nothing moves" cannot pass. The harness has a bucket for the absence
+shape (`absence: true` plus a named `red_witness` -> ABSENCE, duel_harness.gd:3128) but nothing for
+the mirror: "nothing moves AND the thing is still there". So a presence control falls into NO DELTA
+-> UNMEASURED by construction (duel_harness.gd:3150). That is a hole in the instrument, not in the
+cells that land in it.
+
+Size, statically over the corpus: **5156 cells**, of which 18 declare an absence claim and 196
+declare a static expectation. **148 cells** (2.9%) are presence claims that cannot be a pass: their
+act is a no-op for the board (only next_turn / hold / wait / enter_phase style ops), every expect
+key is a presence read (`.field.any:`, `.field`, `.count`, `.up`, `.lp`, `.atk`, `.isnamed`), and
+they declare neither `absence` nor `allow_static_expect`. This is a static count of the population,
+not the bucket total: the bucket is decided at run time, and a full corpus run would give the exact
+number.
+
+Smallest change that would let a presence claim be a claim, costed and NOT built: mirror the
+absence branch. A `presence: true` plus a named `red_witness`, handled in the same NO DELTA branch
+right beside the absence one - the harness has already computed everything it needs (every key
+held, nothing moved), so the missing piece is a sanctioned label and the witness that turns it red
+(the twin where the thing is gone). About 12 lines in duel_harness.gd, one new KNOWN_KEYS entry, no
+new evaluator, no pre-flight change.
