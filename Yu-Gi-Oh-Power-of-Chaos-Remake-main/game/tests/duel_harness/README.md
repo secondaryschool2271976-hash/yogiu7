@@ -90,6 +90,9 @@ Three gates, and no one of them implies the others:
 - A PARSE IS PROVEN BY A PROJECT BOOT THAT LOADS AUTOLOADS, not `--check-only`: a single-script load cannot resolve
   autoload identifiers and reports noise that is not a defect. On a fresh checkout the boot needs an import pass first
   (`--headless --path game --import`), or every class_name global reads unresolved.
+  A COLD TREE IS NOT A BROKEN CELL: in a fresh worktree the first run pays the whole Godot import (about 25s here, and
+  the boot prints nothing about the cell while it does), so a lane that waits 90s for a CELL line and sees none has a
+  cold tree, not a broken cell. Warm the tree once, then run.
 - A CONTROL IS PROVEN BY A MUTANT THAT WENT RED, because a compile that has never failed is not evidence that it can.
 Paste the command and its result on the same line as the number.
 
