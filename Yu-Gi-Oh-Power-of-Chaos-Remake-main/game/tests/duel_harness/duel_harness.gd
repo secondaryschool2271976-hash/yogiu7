@@ -14486,17 +14486,17 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 	# taps, so the label is what a cell names. When two rows carry the same label they are two copies of one card and
 	# either row is the same pick: that is the only place position is used, and it cannot change the outcome. An id
 	# that matches no row is reported as a gap, never guessed at.
-	var _pick_ids: Array = act.get("pick_ids", sc.get("pick_ids", []))
-	var _pick_names: Array = act.get("pick_names", sc.get("pick_names", []))
-	if is_declare and (_pick_id_used < _pick_ids.size() or _pick_id_used < _pick_names.size()):
+	var _pk_ids_local: Array = act.get("pick_ids", sc.get("pick_ids", []))
+	var _pk_names_local: Array = act.get("pick_names", sc.get("pick_names", []))
+	if is_declare and (_pick_id_used < _pk_ids_local.size() or _pick_id_used < _pk_names_local.size()):
 		var want: String = ""
 		var want_src: String = ""
-		if _pick_id_used < _pick_ids.size():
-			var wid: int = int(_pick_ids[_pick_id_used])
+		if _pick_id_used < _pk_ids_local.size():
+			var wid: int = int(_pk_ids_local[_pick_id_used])
 			want = CustomDuelOps.display_name(duel, wid)
 			want_src = "id %d ('%s')" % [wid, want]
 		else:
-			want = str(_pick_names[_pick_id_used])
+			want = str(_pk_names_local[_pick_id_used])
 			want_src = "name '%s'" % want
 		_pick_id_used += 1
 		var hits: Array = []
