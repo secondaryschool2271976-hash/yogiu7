@@ -83,6 +83,7 @@ var _ydc_export_button := Button.new()
 var _card_test_button := Button.new()
 var _online_hub: CanvasLayer = null
 var _avatar: Button = null
+var _online_state_dot: Panel = null
 var _profile_panel: CanvasLayer = null
 var _reward_modals: CanvasLayer = null
 var _card_back_modal: CanvasLayer = null
@@ -732,6 +733,15 @@ func _setup_profile_avatar() -> void:
 	_avatar.size = Vector2(AVATAR_BOX, AVATAR_BOX)
 	_avatar.visible = show_ui
 	_avatar.pressed.connect(_open_profile)
+	# The same state dot the desktop bar carries: green when other players may send challenges, red
+	# when they may not. The phone is the launcher most players actually run, and a state only the
+	# desktop can show is a state half the players never see.
+	_online_state_dot = Panel.new()
+	_online_state_dot.custom_minimum_size = Vector2(13, 13)
+	_online_state_dot.size = Vector2(13, 13)
+	_online_state_dot.position = Vector2(-2, -2)
+	_online_state_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_avatar.add_child(_online_state_dot)
 	add_child(_avatar)
 	if show_ui:
 		_profile_panel = ProfilePanel.new()
@@ -822,6 +832,14 @@ func _open_card_back() -> void:
 
 func _refresh_online_controls() -> void:
 	_refresh_avatar()
+	if is_instance_valid(_online_state_dot):
+		var available: bool = Online.play_online_this_session
+		var dot_style := StyleBoxFlat.new()
+		dot_style.bg_color = Color(0.45, 1.0, 0.60) if available else Color(1.0, 0.34, 0.34)
+		dot_style.border_color = Color(0.03, 0.04, 0.09)
+		dot_style.set_border_width_all(2)
+		dot_style.set_corner_radius_all(7)
+		_online_state_dot.add_theme_stylebox_override("panel", dot_style)
 	if is_instance_valid(_online_button):
 		if is_instance_valid(Online) and Online.is_logged_in():
 			var badge: String = " (%d)" % Online.incoming_request_count if Online.incoming_request_count > 0 else ""

@@ -26,6 +26,9 @@ const CYAN_SOFT := DialogTheme.CYAN_SOFT
 var _panel: PanelContainer = null
 var _title: Label = null
 var _big_avatar: ProfileAvatar = null
+## Same dot the top bar carries, on the avatar this panel shows. The panel is the one place the
+## answer can be changed, so the state it changes has to be visible where the change is made.
+var _avatar_state_dot: Panel = null
 var _name_label: Label = null
 var _id_label: Label = null
 var _state_label: Label = null
@@ -49,6 +52,13 @@ func _ready() -> void:
 	layer = 97
 	visible = false
 	_build_ui()
+	if is_instance_valid(Online) and not Online.session_changed.is_connected(_refresh_state_dot):
+		Online.session_changed.connect(_refresh_state_dot)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(Online) and Online.session_changed.is_connected(_refresh_state_dot):
+		Online.session_changed.disconnect(_refresh_state_dot)
 
 
 func is_open() -> bool:
@@ -65,6 +75,20 @@ func close_panel() -> void:
 
 
 ## One flag, one colour rule: green when other players may send challenges, red when they may not.
+## One flag, one colour: this reads Online.play_online_this_session, the same value the row's
+## button sets and the top-bar dot shows, so the three cannot disagree.
+func _refresh_state_dot() -> void:
+	if not is_instance_valid(_avatar_state_dot):
+		return
+	var available: bool = is_instance_valid(Online) and Online.play_online_this_session
+	var dot_style := StyleBoxFlat.new()
+	dot_style.bg_color = Color(0.45, 1.0, 0.60) if available else Color(1.0, 0.34, 0.34)
+	dot_style.border_color = Color(0.03, 0.04, 0.09)
+	dot_style.set_border_width_all(2)
+	dot_style.set_corner_radius_all(7)
+	_avatar_state_dot.add_theme_stylebox_override("panel", dot_style)
+
+
 func _refresh_online_row(lbl: Label, btn: Button) -> void:
 	var on: bool = is_instance_valid(Online) and Online.play_online_this_session
 	btn.text = _t("online_on") if on else _t("online_off")
@@ -171,6 +195,13 @@ func _build_ui() -> void:
 	_big_avatar.custom_minimum_size = Vector2(64, 64)
 	_big_avatar.show_ring = true
 	ident.add_child(_big_avatar)
+	_avatar_state_dot = Panel.new()
+	_avatar_state_dot.custom_minimum_size = Vector2(13, 13)
+	_avatar_state_dot.size = Vector2(13, 13)
+	_avatar_state_dot.position = Vector2(-2, -2)
+	_avatar_state_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_big_avatar.add_child(_avatar_state_dot)
+	_refresh_state_dot()
 
 	var ident_text := VBoxContainer.new()
 	ident_text.add_theme_constant_override("separation", 2)
@@ -355,6 +386,7 @@ func refresh() -> void:
 	var signed_in: bool = is_instance_valid(Online) and Online.is_logged_in()
 	var key := _key()
 	_big_avatar.load_profile(key)
+	_refresh_state_dot()
 	if signed_in:
 		_name_label.text = Online.display_name if Online.display_name != "" else "Duelist"
 		_id_label.text = "#" + Online.player_id
