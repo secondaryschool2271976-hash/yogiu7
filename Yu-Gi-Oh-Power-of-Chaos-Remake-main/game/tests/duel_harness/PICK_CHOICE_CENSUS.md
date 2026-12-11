@@ -15,6 +15,19 @@ line names it.
 - The 61 undriven split as 2 that need a battle step, 9 optional_effect candidates, and 50 drivable with an act that
   already exists. The 50 are the work queue, taken in batches of five.
 
+**CORRECTION 2026-12-11 16:44, measured rather than bucketed.** The "50 drivable" above came from bucketing the 61
+undriven cards, not from reading the code. A scan of every `case` label in `duel/core/custom_effects_*.gd` whose body
+calls a pick primitive (`choose_pile_then`, `choose_pile_card`, `choose_zone_then`, `ask_pick`, `pick_pile_then`,
+`_pick_n_piles`, `optional_one_of`) finds **239 cards that ask the player for something**, and **20 of them have no
+cell that names the card id anywhere in `tests/duel_harness/*.json`**:
+
+    2539, 2560, 2569, 2583, 2618, 2706, 2758, 2767, 2794, 2817, 2967, 3001, 3032, 3062, 3064, 3085, 3115, 3126, 3127, 3140
+
+Two of those are already known: 2758 is blocked on the undriven Damage Step and 3062 on its own summon condition; 3127 is
+measured green in a cell that lives on the 1.4.8 lane tree and is not in this tree yet. So the real work queue in this
+tree is about 17 cards, not 50, and each of them needs its printed text read before it is called drivable - the scan
+finds cards that call a pick primitive, not cards whose pick is reachable in a cell.
+
 ## Measured green, each with a cell and a log
 
 3127, 2673, 3137, 2863, 3277, 3186, 3295, 3699, 3296 (twice: the driven split-stat battle and the hook cell), 3005,
