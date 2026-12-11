@@ -709,7 +709,7 @@ func _card_translation_bbcode(cid: int) -> String:
 	var type_str := CardDB.type_text(card).replace("[", "[lb]")
 	var header := "[color=#ffd978]%s[/color]" % type_str
 	if str(card.get("category", "")) == "monster":
-		header += "  [color=#9fe4ff]ATK/%d  DEF/%d[/color]" % [int(card.get("atk", 0)), int(card.get("defense", 0))]
+		header += "  [color=#9fe4ff]ATK/%s  DEF/%s[/color]" % [CardDB.printed_stat(card, false), CardDB.printed_stat(card, true)]
 	var desc := CardDB.text(card, "descriptions").strip_edges().replace("[", "[lb]")
 	if desc == "":
 		return header

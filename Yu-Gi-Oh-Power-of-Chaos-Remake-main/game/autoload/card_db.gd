@@ -406,6 +406,13 @@ const PRINTED_STATS := {2501: ["?", "?"], 2502: ["X000", "X000"]}
 
 ## The ATK/DEF text for a card's detail panel: the printed form when the row's number is a placeholder, the
 ## row's number otherwise. Returned as text so the panel does not have to know which cards are special.
+##
+## THIS IS THE ONLY HOME FOR THE PRINTED FORM. Two things a future reader will be tempted to change, and
+## must not: (a) the DUEL FIELD is not a caller and must not become one - duel_card_stats.gd draws the LIVE
+## value from the engine, and a live Slifer at 6000 with six cards in hand is the right thing to show on the
+## field; the printed form belongs on the card and in the panels. (b) the POOL ROW stays numeric - the
+## engine, the deck validator and the search filters all read atk/defense as numbers, so "X000" belongs to
+## this formatter and never to extra_cards.json. A row holding "X000" breaks every reader of it.
 func printed_stat(card: Dictionary, use_def: bool) -> String:
 	var id := int(card.get("internal_id", 0))
 	if PRINTED_STATS.has(id):
