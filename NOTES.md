@@ -2654,8 +2654,10 @@ prompt cell) 3/3 GREEN on pristine 9cc2cce8 and 3/3 GREEN on F - YES green with 
 the GY, NO green with the card staying in the GY and no bit set, CONTROL green. 3137 on the same tree:
 zz_sub8 3/3 (POS, CONTROL, CONDITION NEG), zz_pd green, zz_bt 4/4 on the battle arm. Red-before on
 pristine in the same session: 3137 POS RED, Crystal Beast YES and NO RED, the three controls green.
-D, D2 and E are all dead. zz_sub3 (nine-cell union battle substitution) NOT yet re-run on F, and F does
-not ship until it is.
+D, D2 and E are all dead. zz_sub3 (nine-cell union battle substitution) came back 9/9 GREEN on
+9cc2cce8+F, so the union chain is intact and F is fully cleared: zz_crystal_destroy 3/3, 3137 POS /
+CONTROL / CONDITION NEG 3/3, plain destruction green, zz_bt 4/4, zz_sub3 9/9, controls unmoved from
+pristine. F is the first item of tomorrow's build.
 WHY E WAS REJECTED, kept because the shape will recur: E turned zz_crystal_destroy.json from 3/3 GREEN
 to 2 FAILED on the committed fixture - reproduced twice, one variable (only the two duel files changed),
 back to GREEN when reverted. The lane's green was on its own untracked zz_cb.json; same card, different
@@ -2707,3 +2709,12 @@ sentence this census earns.
 Slifer shows X000/X000 (hand cards x 1000), Ra shows a question mark (depends on LP paid), Obelisk shows
 4000/4000 and is the only one of the three that does. Turning 0/0 into 4000/4000 for all three was wrong,
 and this supersedes the 0/0 work: the three Gods do NOT share one display rule.
+
+### Fixture run modes, the trap that cost lanes all night (belongs next to F)
+
+zz_crystal_destroy.json is COMMITTED and XVFB ONLY: it declares answers, so headless refuses it R-AA and
+nothing runs. zz_sub8.json (760a3580a675561a747f0547ba9066ba), zz_pd.json
+(a08525b09cc84c5c1816600133fad9fc), zz_bt.json (bc36d30cba520d6d8d368895caf35b01) and zz_sub3.json all
+run HEADLESS. Someone who runs zz_crystal_destroy headless tomorrow will see a refusal and conclude F is
+broken - that is a run-mode trap, not a card finding, and it is the same shape as a lane's green on an
+untracked fixture: the run configuration is part of the claim.
