@@ -126,12 +126,21 @@ Pack counts are dated facts: `extra_cards.json` in this tree holds 891 rows; `ca
 
 READS: the harness takes `--data=DIR`, a directory holding `yugi/`, `kaiba/`, `joey/` and `common/`.
 CLAIMED: a cell's verdict is reproducible by anyone who checks out the tree.
-GAP: `git ls-files | grep -i pck` is empty. The ship lane runs on `/tmp/dataext/data`, a 313MB extracted tree created
-on 2026-12-09 from `/downloads/YU_GI_OH_DATA.pck` (307,552,788 bytes), and an untracked `game/bundled_data.pck` of the
-same size exists only in that worktree - nobody can say how it got there. So A CLEAN CHECKOUT CANNOT RUN THIS HARNESS
-WITHOUT A STEP NOBODY HAS WRITTEN DOWN, which is why lanes measure on boxes nobody else can reproduce. The harness does
-name the pack on every run line (`== PACK card_id.bin md5=... path=...`, and `md5=MISSING` when it is absent), so the
-check is loud; what is missing is the pack.
+GAP: `git ls-files | grep -i pck` is empty, and it must be: `duel_mem.gd:11` says `common/duel/yugi_image.bin` is
+Konami's and does not go in the repository, and `core/android_content_pack.gd:66-74` validates a USER-IMPORTED pack that
+has to carry `data/common/duel/yugi_image.bin`, `data/inventory.json` and `data/common/db/cards.json`. So the pack is a
+user import by design and no release will ever carry it - the 313MB `/tmp/dataext/data` tree the ship lane runs on was
+extracted from one, and an untracked `game/bundled_data.pck` of the same size exists only in that worktree.
+THE STEP IS WRITTEN DOWN, IN THE LAUNCHER: `scenes/launcher/content_setup.gd:54-55` (same constant at
+`scenes/launcher/android_content_setup.gd:19`) is the stable address a player uses -
+`https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file` - and the comment above it says why it is a page
+and not a URL: the `download*.mediafire.com` link behind it is signed and expires, so the launcher opens it in the
+browser instead of fetching it itself. Fetching the page and following the link is the route a player takes, not a
+workaround: 307,552,788 bytes, seconds, and it contains the three files the importer requires.
+So a clean checkout CAN run this harness, in five minutes, by that route. What it cannot do is run it without the
+import, and the harness says so loudly on every run line (`== PACK card_id.bin md5=... path=...`, and `md5=MISSING` when
+it is absent). Corrected 2026-12-11: an earlier cut of this entry called the step unwritten, which was true of the
+documentation and false of the launcher.
 
 ## 13. The act boundary is not the window boundary
 
@@ -143,3 +152,24 @@ credited to it, the cell is REFUSED for a window it never had the means to answe
 `dlg_ans` reaches such a window through the end-of-cell pump (credit site :13151); an act-level one does not. Measured
 shape: 3927 Amethyst Cat and the reference fixture zz_anki_3248_direct refuse for this reason - not yet run by this
 lane, so the guard/fixture question is open, not settled.
+
+## 14. The `hand_activate` step - it writes the activation input, it does not dispatch the action
+
+READS: the seq (and st_native) `hand_activate` step writes the engine's hand-activation input directly and then drives
+frames: the phase byte at `0xa133f2`, the mask from `f570450`, action 3 into `0xa13408`, loc 11 into `0xa1340f`, the hand
+index into `0xa13410`, the card index into `0xa13404`, then it pumps whatever window opens
+(`duel_harness.gd:11273-11301`; the step's own log line is `SEQ hand_activate card=<id> p=<n> mask=0x<hex>
+activate_bit=<bool> | <state>`).
+CLAIMED: "this card activates from the hand", i.e. a player-path activation.
+GAP: it bypasses action dispatch. The engine's own handler for card action `0x80` carries a gate the harness never
+consults - `duel_port_k.gd:535`: `0x80: if f552e00(e) == 0: return 0` - so a cell built on `hand_activate` tests the
+handler, not the game. `f552e00` is defined twice in the tree (`duel_decl.gd:1758`, `duel_port_h.gd:1016`), which is its
+own reason to be careful about which one a claim is about.
+Two consequences, both of which make a green say something narrower than its name:
+- A CELL CAN SHOW AN ILLEGAL ACTION SUCCEEDING. 1003 Polymerization with a pair the engine would refuse activates and is
+  sent to the GY on the harness path, because the gate that would have refused it is never asked.
+- A CELL CAN SHOW A LEGAL ACTION SUCCEEDING WHILE THE GATE IS BROKEN IN THE OTHER DIRECTION. The same run shows
+  `f552e00` returning 0 on a legal board, so the gate itself may be wrong; a green here cannot see that, and neither can
+  a red.
+Found by the HERO lane, 2026-12-11. Not run by this lane. The fix is not a harness change: a cell that claims a player
+path has to reach the dispatch path (`core_hand_action` with `action` 0) rather than the input write.
