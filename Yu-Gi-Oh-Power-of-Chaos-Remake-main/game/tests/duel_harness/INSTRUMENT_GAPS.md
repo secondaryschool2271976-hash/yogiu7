@@ -370,3 +370,30 @@ cell end rather than inside the act - which prints as `pump_at_end+1` on an othe
 resolution is partly a claim about the harness's end-of-cell pump. A lane quoting that green without the `+1` is quoting
 more than it measured. Measured by the card lane, 2026-12-11; this lane verified the two field names exist and where the
 counter is printed.
+
+## 25. The harness knows "nobody declared an answer" from "the wrong window was answered", and the report a lane reads does not
+
+READS: `== REFUSED [R-AA] <cell> :: declared answers=0, consumed dlg=1 list=0 :: the dlg window was answered by the
+ENGINE` and `refused_dropped+N` on the `== CELL` line.
+CLAIMED: "this cell's R-AA refusal means nobody declared an answer for the window under test."
+GAP: two different defects print the same refusal. A cell that declared nothing and a cell whose declared answer landed
+on ANOTHER window both end on that string; only the log line `!! ANSWER SPENT ON ANOTHER WINDOW` separates them, and a log
+line is not a verdict. At md5 361faf50, 19,023 lines, the `== CELL` line (`:3497`) carried `refused_dropped` and no
+wrong-window count, the census line (`:3638`) had no field for it, and `_wrong_window_charged` (`:286`) was incremented at
+`:12666` and printed nowhere. Measured with `zz_anki_3248_direct.json` on that md5: the CLAIM cell prints both the `!!`
+line and the R-AA refusal and reads `refused_dropped+1`; its own CONTROL cell in the same file is refused R-AA with the
+identical string, prints no `!!` line, and reads `refused_dropped+0`. That is the whole of the visible difference, and
+`refused_dropped` moves for any other refused cell too, so it is not a discriminator.
+ALSO MEASURED IN THE SAME READING: one counter carried two defects. `_wrong_window_charged` was incremented at both
+`:12666` (answer spent on another window) and `:12706` (`!! CREDITED BUT STILL OPEN`, where the credit named a window that
+was still open at cell end), and those two have different repairs - move the declaration, versus answer the re-ask. A
+single number could not tell a lane which one it had.
+THE RULE: an instrument that knows a distinction and does not print it is indistinguishable from one that does not know
+it. Before repairing an R-AA refusal, grep the run for `ANSWER SPENT ON ANOTHER WINDOW`: if that line is there, the
+declaration exists and is aimed at the wrong window, and adding another answer fixes nothing.
+STATE OF THE FIX, held as patch 0031 and not landed: `wrong_window+N` and `credit_still_open+N` on the `== CELL` line,
+`wrong_window=N` and `credit_still_open=N` on the census, the two charges counted apart. Proven with a mutant arm rather
+than by reading the code: with the credit increment forced in the wrong-window block, the same fixture printed
+`wrong_window+1 credit_still_open+1` on the claim cell and `wrong_window=1 credit_still_open=1` in the census while the
+control cell stayed `+0` - so both fields are wired to the counters, not to a constant. After it lands, the numbers above
+are the ones to expect; until then they describe the patch, not the tree.
