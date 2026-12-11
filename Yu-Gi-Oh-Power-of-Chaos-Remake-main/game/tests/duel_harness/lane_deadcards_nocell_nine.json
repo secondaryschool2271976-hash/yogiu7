@@ -4,13 +4,13 @@
    "name": "1107 Banisher of the Light :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"ما دامت هذه البطاقة مكشوفة، أي بطاقة تُرسل إلى المقبرة تُزال من اللعب بدلاً من ذلك.\"",
    "note": "CLAUSE IS A CLASS, NOT ONE SITE. The flag is read at every send-to-GY decision: duel/core/duel_port_e.gd:99-101 (destroy route: issue 0x7b instead of 0x79, and the destroyed card's own id is subtracted with `- is453`, so the Banisher's own body still goes to the GY), duel/core/duel_port_g.gd:435, :553, :785, :902, duel/core/duel_port_f.gd:1556, duel/core/duel_port_h.gd:694, duel/core/duel_port_l.gd:1254, duel/core/custom_duel_ops.gd:2496. THIS CELL PROVES ONLY THE EFFECT-DESTROY ROUTE (duel_port_e.gd:99). The other routes each need their own cell; a green here is not a green for the class. Harness route: st_native `destroy` -> CustomDuelOps.destroy_zone (duel_harness.gd:9638). UNMEASURED: no Godot on the box this was written on.",
    "hand": [
-    [
-     1107
-    ],
+    [],
     []
    ],
    "field": [
-    [],
+    [
+     {"card": 1107, "zone": 0}
+    ],
     [
      {"card": 165, "zone": 0}
     ]
@@ -47,8 +47,12 @@
     {
      "kind": "st_native",
      "op": "next_turn",
-     "p": 1,
-     "n": 2
+     "n": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
     },
     {
      "kind": "st_native",
@@ -62,7 +66,8 @@
      "op": "attack",
      "p": 1,
      "z": 0,
-     "dz": 0
+     "dz": 0,
+     "frames": 300
     }
    ]},
    "expect": {
@@ -87,8 +92,19 @@
    "act": {"kind": "st_native", "steps": [
     {
      "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
      "op": "direct_attack",
-     "p": 0
+     "p": 0,
+     "frames": 300
     }
    ]},
    "expect": {
@@ -127,9 +143,8 @@
     [],
     []
    ],
-   "expect": {
-    "p0.hand.count": 6
-   }
+   "record_only": true,
+   "record_reason": "No act: the cell declares an expect and carried an empty act list, so nothing could check it (NO EXPECTATION REGISTERED / ACT DID NOT ASSERT). The route it names - Dark Sage summoned by tributing Dark Magician right after Time Wizard's effect - has no st_native op, which is the route gap its own name records. Kept as a RECORD so its board still prints and the gap stays visible: not a pass, not a card finding."
   },
   {
    "name": "1124 Kotodama :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"إذا وُجدت وحوش بنفس الاسم على الملعب، يُدمّر الوحش الذي استُعي لاحقاً.\"",
@@ -205,10 +220,21 @@
    "act": {"kind": "st_native", "steps": [
     {
      "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
+     "op": "next_turn",
+     "n": 1
+    },
+    {
+     "kind": "st_native",
      "op": "attack",
      "p": 0,
      "z": 0,
-     "dz": 0
+     "dz": 0,
+     "frames": 300
     }
    ]},
    "expect": {
