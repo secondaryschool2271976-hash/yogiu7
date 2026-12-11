@@ -89,6 +89,29 @@ the difference (same board, `tick_after` false then true, the pick lands only in
 cell is then refused R-AA, because the choice it measures was not a player's. A window answered by the engine is not a
 measurement of the card; it is a measurement of the default.
 
+A window that opens with NO declaration is answered by the engine and the cell is refused R-AA
+(`declared answers=0, consumed dlg=1 list=0 :: the dlg window was answered by the ENGINE, so the choice this cell
+measures is not a player's`) - whatever colour it earned and whatever `hot_seat` says, because the guard counts
+declared answers and not seats. `_note_prompt` (duel_harness.gd:12570 at md5 361faf50, 19,023 lines) has exactly one
+early return, `allow_open_prompt`; `hot_seat` (:4626) changes which windows the chooser helpers open and never the
+accusation. The corpus lane counted 536 refusals of this shape across 67 saved logs, 411 of them from one probe sweep;
+that count is theirs and is not re-measured here, but the shape is a habit rather than a run of accidents.
+
+A declared answer that lands on a DIFFERENT window is a second, separately charged case, not the same one wearing a
+different name: `!! ANSWER SPENT ON ANOTHER WINDOW` (duel_harness.gd:12668 at that md5), charged by name in
+`_resolve_accusations` and then refused R-AA as well. "Nobody declared an answer" and "the wrong window was answered"
+do not share a repair - the first needs a declaration, the second needs the declaration moved to the window it answers.
+
+WHAT A LANE CAN ACTUALLY SEE OF THE DIFFERENCE, measured on this tree: only the `!!` line. Both cases end on the same
+R-AA refusal string; the `== CELL` line (:3497) carries `refused_dropped` and no wrong-window count, and the census
+line (:3638) has no field for it either. `_wrong_window_charged` (:286) is incremented and never printed - the comment
+beside it still says "print-only so far" from before the case was charged. Measured on `zz_anki_3248_direct.json` at
+that md5: its claim cell prints both the `!!` line and the R-AA refusal, and its own control cell in the same file is
+refused R-AA with the identical string and no `!!` line. Their verdict lines differ only as `refused_dropped+1` against
+`refused_dropped+0`, which every other refused cell also produces. So a lane reading the verdict line or the census
+cannot tell the two apart, and one repairing an R-AA refusal should grep `ANSWER SPENT ON ANOTHER WINDOW` first: if
+that line is there, the declaration exists and is aimed at the wrong window, and adding another answer fixes nothing.
+
 **6. ANSWER A CUSTOM LIST WINDOW BY ROW, NEVER BY CARD ID.** Use `declare_picks` / `list_picks` for a list window.
 `pick_ids` addresses a pile view, and against a list window it is a silent no-op: it is credited as a declared answer
 and applies nothing, so the window stays open and the cell's claim about it is empty. 2702 Marauding Captain is the
