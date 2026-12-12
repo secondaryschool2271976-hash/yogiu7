@@ -1,0 +1,384 @@
+{
+ "scenarios": [
+  {
+   "name": "ADD16 STATS A MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RED",
+   "note": "Mutation control for ADD16 STATS A. Same board, same act, one memory write: the 3000-ATK card at zone 0 is removed from its zone, so p0.atk.0 cannot still read 3000. It must go RED for the control to count as a measurement. It witnesses that the stat keys are read off the live board, not echoed from the fixture. It says nothing about any effect of these cards; none of the sixteen has one yet.",
+   "field": [
+    [
+     {
+      "card": 3931,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3932,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3933,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3934,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3944,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ADD16 STATS A: the new rows carry the printed numbers the engine reads",
+   "note": "Placement-only cell over the sixteen ids added at extra_cards.json indices 2060-2075 (internal ids 3931-3946). Each card is placed by fixture and the engine's own readers are asserted: atk, def, level, race. Those come from the prop word and the row fields, so a row whose prop disagreed with its fields would show here as a wrong number rather than a wrong name. allow_static_expect is backed by the MUTANT cell immediately above, which clears zone 0 on the same board and goes RED on p0.atk.0.",
+   "field": [
+    [
+     {
+      "card": 3931,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3932,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3933,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3934,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3944,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "ADD16 STATS A MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RED",
+   "expect": {
+    "p0.atk.0": 3000,
+    "p0.def.0": 2500,
+    "p0.level.0": 8,
+    "p0.race.0": 1,
+    "p0.atk.1": 2800,
+    "p0.def.1": 2300,
+    "p0.level.1": 8,
+    "p0.race.1": 18,
+    "p0.atk.2": 3000,
+    "p0.def.2": 2500,
+    "p0.level.2": 8,
+    "p0.race.2": 18,
+    "p0.atk.3": 2800,
+    "p0.def.3": 2300,
+    "p0.level.3": 8,
+    "p0.race.3": 18,
+    "p0.atk.4": 3800,
+    "p0.def.4": 2500,
+    "p0.level.4": 9,
+    "p0.race.4": 15
+   }
+  },
+  {
+   "name": "ADD16 STATS B MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RED",
+   "note": "Mutation control for ADD16 STATS B. Same board, same act, one memory write: the 1400-ATK card at zone 0 is removed from its zone, so p0.atk.0 cannot still read 1400. It must go RED for the control to count as a measurement. It witnesses that the stat keys are read off the live board, not echoed from the fixture. It says nothing about any effect of these cards; none of the sixteen has one yet.",
+   "field": [
+    [
+     {
+      "card": 3942,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3935,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3936,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3939,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3945,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ADD16 STATS B: the new rows carry the printed numbers the engine reads",
+   "note": "Placement-only cell over the sixteen ids added at extra_cards.json indices 2060-2075 (internal ids 3931-3946). Each card is placed by fixture and the engine's own readers are asserted: atk, def, level, race. Those come from the prop word and the row fields, so a row whose prop disagreed with its fields would show here as a wrong number rather than a wrong name. allow_static_expect is backed by the MUTANT cell immediately above, which clears zone 0 on the same board and goes RED on p0.atk.0.",
+   "field": [
+    [
+     {
+      "card": 3942,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3935,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3936,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3939,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3945,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "ADD16 STATS B MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RED",
+   "expect": {
+    "p0.atk.0": 1400,
+    "p0.def.0": 1100,
+    "p0.level.0": 3,
+    "p0.race.0": 1,
+    "p0.atk.1": 0,
+    "p0.def.1": 0,
+    "p0.level.1": 9,
+    "p0.race.1": 3,
+    "p0.atk.2": 0,
+    "p0.def.2": 0,
+    "p0.level.2": 1,
+    "p0.race.2": 3,
+    "p0.atk.3": 0,
+    "p0.def.3": 0,
+    "p0.level.3": 1,
+    "p0.race.3": 3,
+    "p0.atk.4": 900,
+    "p0.def.4": 1200,
+    "p0.level.4": 5,
+    "p0.race.4": 10
+   }
+  },
+  {
+   "name": "ADD16 STATS C MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RED",
+   "note": "Mutation control for ADD16 STATS C. Same board, same act, one memory write: the 1800-ATK card at zone 0 is removed from its zone, so p0.atk.0 cannot still read 1800. It must go RED for the control to count as a measurement. It witnesses that the stat keys are read off the live board, not echoed from the fixture. It says nothing about any effect of these cards; none of the sixteen has one yet.",
+   "field": [
+    [
+     {
+      "card": 3946,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ADD16 STATS C: the new rows carry the printed numbers the engine reads",
+   "note": "Placement-only cell over the sixteen ids added at extra_cards.json indices 2060-2075 (internal ids 3931-3946). Each card is placed by fixture and the engine's own readers are asserted: atk, def, level, race. Those come from the prop word and the row fields, so a row whose prop disagreed with its fields would show here as a wrong number rather than a wrong name. allow_static_expect is backed by the MUTANT cell immediately above, which clears zone 0 on the same board and goes RED on p0.atk.0.",
+   "field": [
+    [
+     {
+      "card": 3946,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "ADD16 STATS C MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RED",
+   "expect": {
+    "p0.atk.0": 1800,
+    "p0.def.0": 1600,
+    "p0.level.0": 5,
+    "p0.race.0": 7
+   }
+  },
+  {
+   "name": "ADD16 SPELLTRAP LOAD PROBE: the five new Spell/Trap rows resolve (print only, no claim)",
+   "note": "PROBE, not a claim, and it declares no expect on purpose: the harness refuses a record_only cell that carries one. The five Spell/Trap rows are placed in the Graveyard so the 'before:' line shows them resolving; an id with no row cannot be placed at all. The real evidence for these five arrives with their effect cells.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3937,
+     3938,
+     3940,
+     3941,
+     3943
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "record_only": true,
+   "record_reason": "load probe: proves the five Spell/Trap ids resolve to rows; no act would turn their presence into a delta"
+  }
+ ]
+}

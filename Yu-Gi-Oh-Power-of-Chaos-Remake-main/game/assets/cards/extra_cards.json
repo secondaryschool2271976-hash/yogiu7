@@ -358,7 +358,23 @@
   "3659": {"pack": 7, "image": "ad_53466826.webp"},
   "3660": {"pack": 7, "image": "ad_58147549.webp"},
   "3670": {"pack": 7, "image": "ad_61132951.webp"}
- },
+ ,
+  "3950": {"pack": 7, "image": "ad_41721210.webp"},
+  "3951": {"pack": 7, "image": "ad_73452089.webp"},
+  "3952": {"pack": 7, "image": "ad_37818794.webp"},
+  "3934": {"pack": 7, "image": "ad_50237654.webp"},
+  "3935": {"pack": 7, "image": "ad_80453041.webp"},
+  "3936": {"pack": 7, "image": "ad_24215921.webp"},
+  "3937": {"pack": 7, "image": "ad_65261141.webp"},
+  "3938": {"pack": 7, "image": "ad_80312545.webp"},
+  "3939": {"pack": 7, "image": "ad_62318994.webp"},
+  "3940": {"pack": 7, "image": "ad_87532344.webp"},
+  "3941": {"pack": 7, "image": "ad_93729896.webp"},
+  "3942": {"pack": 7, "image": "ad_39191307.webp"},
+  "3943": {"pack": 7, "image": "ad_15381252.webp"},
+  "3944": {"pack": 7, "image": "ad_6150044.webp"},
+  "3945": {"pack": 7, "image": "ad_65878864.webp"},
+  "3946": {"pack": 7, "image": "ad_84636823.webp"}},
  "original_art": {
   "1745": "ad_25290459.webp",
   "0": "ad_89631139.webp",
@@ -44034,6 +44050,695 @@
 ,{"index": 2060, "internal_id": 3931, "password": "18511384", "ara_source": "arab-duelists.com/cards/18511384 (Arabic name and text)", "names": {"eng": "Fusion Recovery", "ara": "استعادة الدمج"}, "descriptions": {"eng": "Target 1 \"Polymerization\" in your GY, and 1 monster in your GY that was used as material for a Fusion Summon; add them to your hand.", "ara": "استهدف 1 \"الانصهار\" في مقبرتك، ووحش 1 في مقبرتك استُخدِم كمادة لاستدعاء دمج؛ أضفهما إلى يدك."}, "atk": 0, "defense": 0, "level": 0, "attribute": "spell", "type_id": 22, "kind_bits": 0, "category": "spell", "pack": 7, "games": ["yugi", "kaiba", "joey"], "image": null, "prop": 23068672, "effect_alias": 0, "ygojson_id": "", "abilities": [], "classifications": [], "monster_card_types": [], "subcategory": "normal", "divine": false, "series": [], "frame_type": "spell", "card_shape": "spell_normal", "custom_effect": true},
 {"index": 2061, "internal_id": 3932, "password": "92058902", "ara_source": "arab-duelists.com/cards/92058902 (Arabic name and text)", "names": {"eng": "Future Fusion Nova", "ara": "الدمج المستقبلي المستعر"}, "descriptions": {"eng": "When this card is activated: Fusion Summon 1 LIGHT Machine Fusion Monster from your Extra Deck, using monsters from your Deck, including \"Cyber Dragon\", also for the rest of this turn after this effect resolves, you cannot Special Summon, except Machine monsters, and you cannot declare attacks, except with the Summoned monster. When this card leaves the field, destroy that monster. When that monster is destroyed, destroy this card. You can only activate 1 \"Future Fusion Nova\" per turn.", "ara": "عندتفعيل هذه البطاقة: استدع بالدمج وحش دمج 1 ضوء من نوع آلي من مجموعتك الإضافية، باستخدام وحوش من مجموعتك كمواد، بما في ذلك \"التنين الإلكتروني\"، أيضاً لبقية هذا الدور بعد تنفيذ هذه البطاقة، لا يمكنك الاستدعاء بشكل خاص، باستثناء وحوش من نوع آلي، أيضا لا يمكنك الإعلان عن هجوم، إلا بالوحش الذي تم استدعاؤه. عندما تغادر هذه البطاقة الملعب، دمر ذلك الوحش. عندما يُدمر ذلك الوحش، فدمر هذه البطاقة.\nيمكنك فقط تفعيل 1 \"الدمج المستقبلي المستعر\" كل دور."}, "atk": 0, "defense": 0, "level": 0, "attribute": "spell", "type_id": 22, "kind_bits": 0, "category": "spell", "pack": 7, "games": ["yugi", "kaiba", "joey"], "image": null, "prop": 23592960, "effect_alias": 0, "ygojson_id": "", "abilities": [], "classifications": [], "monster_card_types": [], "subcategory": "continuous", "divine": false, "series": [], "frame_type": "spell", "card_shape": "spell_continuous", "custom_effect": true},
 {"index": 2062, "internal_id": 3933, "password": "9264485", "ara_source": "arab-duelists.com/cards/9264485 (Arabic name and text)", "names": {"eng": "Horus' Servant", "ara": "خادم حورس"}, "descriptions": {"eng": "Your opponent cannot target face-up \"Horus the Black Flame Dragon\" monsters with Spells, Traps, or card effects.", "ara": "لا يمكن لخصمك استهداف وحوش \"حورس تنين اللهب الأسود\" المكشوفة بسحر، الفخ، أو تأثيرات البطاقات."}, "atk": 100, "defense": 100, "level": 1, "attribute": "fire", "type_id": 12, "kind_bits": 1, "category": "monster", "pack": 7, "games": ["yugi", "kaiba", "joey"], "image": null, "prop": 2193888266, "monster_kind": "effect", "effect_alias": 0, "ygojson_id": "", "abilities": [], "classifications": ["effect"], "monster_card_types": [], "subcategory": "normal", "divine": false, "series": [], "frame_type": "effect", "card_shape": "effect", "custom_effect": true}
-],
+,
+{
+    "index": 2079,
+    "internal_id": 3950,
+    "password": "41721210",
+    "names": {
+      "eng": "Dark Magician the Dragon Knight",
+      "ara": "ساحر الظلام فارس التنين"
+    },
+    "descriptions": {
+      "eng": "\"Dark Magician\" + 1 Dragon monster\r\nThis card's name becomes \"Dark Magician\" while on the field or in the GY. Your opponent cannot target Spells/Traps you control with card effects, also they cannot be destroyed by your opponent's card effects.",
+      "ara": "\"ساحر الظلام\" + 1 وحش تنين\nيصبح اسم هذه البطاقة \"ساحر الظلام\" بينما هي في الملعب أو المقبرة. لا يمكن لخصمك استهداف بطاقات السحر/الفخ التي تتحكم بها بتأثيرات البطاقات، أيضا لا يمكن تدميرهم بتأثيرات بطاقات خصمك."
+    },
+    "atk": 3000,
+    "defense": 2500,
+    "level": 8,
+    "attribute": "dark",
+    "type_id": 1,
+    "kind_bits": 2,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_41721210.webp",
+    "prop": 1343903994,
+    "monster_kind": "fusion",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [
+      "fusion"
+    ],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "fusion",
+    "card_shape": "fusion",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/41721210"
+  },
+{
+    "index": 2080,
+    "internal_id": 3951,
+    "password": "73452089",
+    "names": {
+      "eng": "Dark Cavalry",
+      "ara": "خيالة الظلام"
+    },
+    "descriptions": {
+      "eng": "\"Dark Magician\" + 1 Warrior monster\r\nGains 100 ATK for each Spell/Trap on the field and in the GYs. If this card attacks a Defense Position monster, inflict piercing battle damage. When a card or effect is activated that targets a card on the field (Quick Effect): You can discard 1 card; negate the activation, and if you do, destroy it.",
+      "ara": "\"ساحر الظلام\" + 1 وحش محارب\nيكسب 100 نقطة هجوم لكل سحر/فخ في الملعب والمقابر. إذا هاجمت هذه البطاقة وحشًا في وضعية الدفاع، ألحق ضرر معركة نافذًا بخصمك. عند تفعيل بطاقة أو تأثير يستهدف بطاقة على الملعب (تأثير سريع): يمكنك رمي بطاقة 1؛ ألغِ تفعيلها، واذا فعلت، فدمرها."
+    },
+    "atk": 2800,
+    "defense": 2300,
+    "level": 8,
+    "attribute": "dark",
+    "type_id": 18,
+    "kind_bits": 2,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_73452089.webp",
+    "prop": 1361719526,
+    "monster_kind": "fusion",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [
+      "fusion"
+    ],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "fusion",
+    "card_shape": "fusion",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/73452089"
+  },
+{
+    "index": 2081,
+    "internal_id": 3952,
+    "password": "37818794",
+    "names": {
+      "eng": "Red-Eyes Dark Dragoon",
+      "ara": "الفارس المظلم أحمر العينين"
+    },
+    "descriptions": {
+      "eng": "\"Dark Magician\" + \"Red-Eyes Black Dragon\" or 1 Dragon Effect Monster\r\nCannot be destroyed by card effects. Neither player can target this card with card effects. During your Main Phase: You can destroy 1 monster your opponent controls, and if you do, inflict damage to your opponent equal to that monster's original ATK. You can use this effect a number of times per turn up to the number of Normal Monsters used as Fusion Material for this card. Once per turn, when a card or effect is activated (Quick Effect): You can discard 1 card; negate the activation, and if you do, destroy that card, and if you do that, this card gains 1000 ATK.",
+      "ara": "\"ساحر الظلام\" + \"التنين الأسود أحمر العينين\" أو وحش تأثير 1 من نوع تنين \n(1) لا يمكن لأي لاعب استهداف أو تدمير هذه البطاقة بتأثيرات البطاقات. (2) خلال مرحلتك الرئيسية: يمكنك تدمير وحش 1 يتحكم به خصمك، وإذا فعلت، فألحق ضرراً بخصمك مساويًا لنقاط الهجوم الأصلية لذلك الوحش. يمكنك فقط استخدام هذا التأثير كل دور بعدد مرات يصل إلى عدد الوحوش العادية المُستَخدَمة كمواد دمج لاستدعاء هذه البطاقة. (3) مرة كل دور، عند تفعيل بطاقة أو تأثير (تأثير سريع): يمكنك رمي بطاقة 1؛ ألغِ التفعيل، وإذا فعلت، فدمَّر تلك البطاقة، وإذا فعلت ذلك، فتكسب هذه البطاقة 1000 نقطة هجوم."
+    },
+    "atk": 3000,
+    "defense": 2500,
+    "level": 8,
+    "attribute": "dark",
+    "type_id": 18,
+    "kind_bits": 2,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_37818794.webp",
+    "prop": 1361729786,
+    "monster_kind": "fusion",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [
+      "fusion"
+    ],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "fusion",
+    "card_shape": "fusion",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/37818794"
+  },
+{
+    "index": 2063,
+    "internal_id": 3934,
+    "password": "50237654",
+    "names": {
+      "eng": "The Dark Magicians",
+      "ara": "ساحرا الظلام"
+    },
+    "descriptions": {
+      "eng": "\"Dark Magician\" or \"Dark Magician Girl\" + 1 Spellcaster monster\r\nOnce per turn, if a Spell/Trap Card or effect is activated (except during the Damage Step): You can draw 1 card, then if it was a Spell/Trap, you can Set it, and if it was a Trap or Quick-Play Spell, you can activate it this turn. If this card is destroyed: You can Special Summon both 1 \"Dark Magician\" and 1 \"Dark Magician Girl\" from your hand, Deck, and/or GY.",
+      "ara": "\"ساحر الظلام\" أو \"الفتاة ساحرة الظلام\" + وحش 1 من نوع ساحر\n(1) مرة كل دور، عند تفعيل بطاقة سحر/فخ أو تأثيرها (إلا خلال خطوة الضرر): يمكنك سحب بطاقة 1، ثم إذا كانت بطاقة سحر/فخ، يمكنك وضعها محجوبة في ملعبك، وإذا كانت فخًا أو سحر لعب سريع، فيمكنك تفعيلها هذا الدور. \n(2) إذا تم تدمير هذه البطاقة: يمكنك استدعاء كل من \"ساحر الظلام\" 1 و \"الفتاة ساحرة الظلام\" 1 بشكل خاص من يدك و/أو مجموعتك و/أو مقبرتك."
+    },
+    "atk": 2800,
+    "defense": 2300,
+    "level": 8,
+    "attribute": "dark",
+    "type_id": 18,
+    "kind_bits": 2,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_50237654.webp",
+    "prop": 1361719526,
+    "monster_kind": "fusion",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [
+      "fusion"
+    ],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "fusion",
+    "card_shape": "fusion",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/50237654"
+  },
+{
+    "index": 2064,
+    "internal_id": 3935,
+    "password": "80453041",
+    "names": {
+      "eng": "Phantom of Yubel",
+      "ara": "شبح يوبيل"
+    },
+    "descriptions": {
+      "eng": "1 \"Yubel\" monster + 1 Fiend monster with 0 ATK/DEF\r\nMust be Special Summoned (from your Extra Deck) by shuffling the above cards from your hand, field, and/or GY into the Deck/Extra Deck. Cannot be used as Fusion Material. Cannot be destroyed by battle, also you take no damage from battles involving this card. When your opponent activates a monster effect (Quick Effect): You can Tribute this card; the activated effect becomes \"Your opponent destroys 1 \"Yubel\" monster in their hand, Deck, or field\". You can only use this effect of \"Phantom of Yubel\" once per turn.",
+      "ara": "وحش 1 \"يوبيل\" + وحش شيطان 1 بـ 0 نقطة هجوم ودفاع\nيجب استدعاؤه بشكل خاص (من مجموعتك الإضافية) بخلط البطاقات المذكورة من يدك و/أو ملعبك و/أو مقبرتك في المجموعة/المجموعة الإضافية. لا يمكن استخدامه كمادة دمج. لا يمكن تدميره في معركة، أيضا لا تتلقى ضرر معركة من المعارك التي تتضمن هذه البطاقة. عندما يُفَعِل خصمك تأثير وحش(تأثير سريع): يمكنك التضحية بهذه البطاقة؛ يصبح ذلك التأثير \"يُدمِّر خصمك وحش 1 \"يوبيل\" من يده أو مجموعته أو ملعبه\". يمكنك فقط استخدام هذا التأثير لـ\"شبح يوبيل\" مرة كل دور."
+    },
+    "atk": 0,
+    "defense": 0,
+    "level": 9,
+    "attribute": "dark",
+    "type_id": 3,
+    "kind_bits": 2,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_80453041.webp",
+    "prop": 1379401728,
+    "monster_kind": "fusion",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [
+      "fusion"
+    ],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "fusion",
+    "card_shape": "fusion",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/80453041"
+  },
+{
+    "index": 2065,
+    "internal_id": 3936,
+    "password": "24215921",
+    "names": {
+      "eng": "Gruesome Grave Squirmer",
+      "ara": "مقلب القبور الجحيمي"
+    },
+    "descriptions": {
+      "eng": "If you control a Fiend monster (Quick Effect): You can Special Summon this card from your hand, then you can destroy 1 \"Yubel\", or 1 monster that mentions it, in your Monster Zone. You can banish this card from your GY; Special Summon 1 Fiend monster with 0 ATK/DEF from your hand or GY, except \"Gruesome Grave Squirmer\". You can only use each effect of \"Gruesome Grave Squirmer\" once per turn.",
+      "ara": "إذا كنت تتحكم بوحش من نوع شيطان (تأثير سريع): يمكنك استدعاء هذه البطاقة بشكل خاص من يدك، ثم يمكنك تدمير وحش 1 \"يوبيل\" أو وحش يتضمنها تحديدًا. يمكنك استبعاد هذه البطاقة من مقبرتك؛ استدعِ بشكل خاص وحش 1 من نوع شيطان بـ 0 نقاط هجوم/دفاع من يدك أو مقبرتك، باستثناء \"مقلب القبور الجحيمي\". يمكنك فقط استخدام كل تأثير لـ\"مقلب القبور الجحيمي\" مرة كل دور."
+    },
+    "atk": 0,
+    "defense": 0,
+    "level": 1,
+    "attribute": "dark",
+    "type_id": 3,
+    "kind_bits": 1,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_24215921.webp",
+    "prop": 1110704128,
+    "monster_kind": "effect",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "effect",
+    "card_shape": "effect",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/24215921"
+  },
+{
+    "index": 2066,
+    "internal_id": 3937,
+    "password": "65261141",
+    "names": {
+      "eng": "Nightmare Pain",
+      "ara": "ألم الكابوس"
+    },
+    "descriptions": {
+      "eng": "During your Main Phase: You can destroy 1 DARK monster in your hand or face-up field, and if you do, add 1 \"Yubel\", or 1 card that mentions it, from your Deck to your hand, except \"Nightmare Pain\". You can only use this effect of \"Nightmare Pain\" once per turn. While you control a \"Yubel\" monster, your opponent's monsters that can attack must attack \"Yubel\" monsters. Your opponent takes any battle damage you would have taken from battles involving your \"Yubel\" monsters.",
+      "ara": "خلال مرحلتك الرئيسية: يمكنك تدمير وحش ظلام 1 في يدك أو مكشوفا في ملعبك، وإذا فعلت، أضف 1 \"يوبيل\"، أو بطاقة 1 تتضمنها باستثناء \"ألم الكابوس\"، من مجموعتك إلى يدك. يمكنك فقط استخدام هذا التأثير لـ\"ألم الكابوس\" مرة كل دور. بينما تتحكم بوحش \"يوبيل\"، يجب على كل وحوش خصمك التي يمكنها الهجوم مهاجمة وحش \"يوبيل\". يتلقى خصمك أي ضرر معركة بدلًا منك من المعارك التي تتضمن وحوش \"يوبيل\" لك."
+    },
+    "atk": 0,
+    "defense": 0,
+    "level": 0,
+    "attribute": "spell",
+    "type_id": 22,
+    "kind_bits": 0,
+    "category": "spell",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_65261141.webp",
+    "prop": 23592960,
+    "monster_kind": null,
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [],
+    "monster_card_types": [],
+    "subcategory": "continuous",
+    "divine": false,
+    "series": [],
+    "frame_type": "spell",
+    "card_shape": "spell_continuous",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/65261141"
+  },
+{
+    "index": 2067,
+    "internal_id": 3938,
+    "password": "80312545",
+    "names": {
+      "eng": "Opening of the Spirit Gates",
+      "ara": "فتح البوابات الروحية"
+    },
+    "descriptions": {
+      "eng": "When this card is activated: Add 1 \"Uria, Lord of Searing Flames\", \"Hamon, Lord of Striking Thunder\", or \"Raviel, Lord of Phantasms\", OR 1 monster that specifically lists any of those cards in its text, from your Deck to your hand. Once per turn: You can discard 1 card; Special Summon 1 Fiend monster with 0 ATK/DEF from your GY. Once per turn, if you control a Level 10 monster: You can add 1 Continuous Spell from your GY to your hand. You can only activate 1 \"Opening of the Spirit Gates\" per turn.",
+      "ara": "عند تفعيل هذه البطاقة: أضف 1 \"أوريا، سيد اللهب الحارق\" أو \"هامون، سيد الرعد الضارب\" أو \"راڤييل، سيد الأشباح\"، أو وحش 1 يتضمن تحديدا أيّا من تلك البطاقات في نصها، من مجموعتك إلى يدك. مرة كل دور: يمكنك رمي بطاقة 1؛ استدع وحش شيطان 1 بـ 0 نقطة هجوم/دفاع بشكل خاص. من مقبرتك. مرة كل دور، إذا كنت تتحكم بوحش من المستوى 10: فيمكنك إضافة سحر مستمر 1 من مقبرتك إلى يدك. يمكنك فقط تفعيل 1 \"فتح البوابات الروحية\" كل دور."
+    },
+    "atk": 0,
+    "defense": 0,
+    "level": 0,
+    "attribute": "spell",
+    "type_id": 22,
+    "kind_bits": 0,
+    "category": "spell",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_80312545.webp",
+    "prop": 23592960,
+    "monster_kind": null,
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [],
+    "monster_card_types": [],
+    "subcategory": "continuous",
+    "divine": false,
+    "series": [],
+    "frame_type": "spell",
+    "card_shape": "spell_continuous",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/80312545"
+  },
+{
+    "index": 2068,
+    "internal_id": 3939,
+    "password": "62318994",
+    "names": {
+      "eng": "Samsara D Lotus",
+      "ara": "لوتس سمسارا المتجدد"
+    },
+    "descriptions": {
+      "eng": "You can Tribute this card; Special Summon 1 \"Yubel\" monster from your Deck. During your opponent's turn, when a monster effect is activated, while you control a \"Yubel\" monster (Quick Effect): You can Tribute this card; the activated effect becomes \"Destroy 1 \"Yubel\" monster on the field\". During your End Phase, if you control \"Yubel\" and this card is in your GY: You can add this card to your hand, or Special Summon it. You can only use each effect of \"Samsara D Lotus\" once per turn.",
+      "ara": "يمكنك التضحية بهذه البطاقة؛ استدعِ وحش \"يوبيل\" 1 بشكل خاص من مجموعتك. خلال دور خصمك، عندما يتم تفعيل تأثير وحش بينما أنت تتحكم بوحش \"يوبيل\" (تأثير سريع): يمكنك التضحية بهذه البطاقة؛ هذا التأثير يصبح \"دمر وحش \"يوبيل\" 1 في الملعب\". خلال مرحلة النهاية لك، إذا كنت تتحكم بـ\"يوبيل\" وكانت هذه البطاقة في مقبرتك: يمكنك إضافة هذه البطاقة إلى يدك أو استدعها بشكل خاص إلى ملعبك. يمكنك فقط استخدام كل تأثير لـ\"لوتس سمسارا المتجدد\" مرة كل دور."
+    },
+    "atk": 0,
+    "defense": 0,
+    "level": 1,
+    "attribute": "dark",
+    "type_id": 3,
+    "kind_bits": 1,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_62318994.webp",
+    "prop": 1110704128,
+    "monster_kind": "effect",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "effect",
+    "card_shape": "effect",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/62318994"
+  },
+{
+    "index": 2069,
+    "internal_id": 3940,
+    "password": "87532344",
+    "names": {
+      "eng": "Eternal Favorite",
+      "ara": "المفضل الأبدي"
+    },
+    "descriptions": {
+      "eng": "Once per turn: You can activate 1 of these effects (but you can only use each effect of \"Eternal Favorite\" once per turn);\r\n● Special Summon 1 of your \"Yubel\" monsters that is banished or in your GY. Neither player can activate cards or effects when that monster is Special Summoned.\r\n● If you control \"Yubel\": Discard 1 card and send this face-up card to the GY; Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from either field as material, including a \"Yubel\" monster.",
+      "ara": "مرة كل دور: يمكنك تفعيل 1 من هذه التأثيرات ( لكن يمكنك فقط استخدام كل تأثير لـ\"المفضل الأبدي\" مرة كل دور)؛\n● استدعِ وحش \"يوبيل\" 1 مستبعد لك أو في مقبرتك بشكل خاص. لا يمكن لأي لاعب تفعيل بطاقة ولا تأثير عند استدعاء ذلك الوحش بشكل خاص.\n● إذا كنت تتحكم بـ\"يوبيل\": ارمِ بطاقة 1 وأرسل هذه البطاقة المكشوفة من منطقة السحر والفخ لديك إلى المقبرة؛ استدع بالدمج وحش دمج 1 من مجموعتك الإضافية، باستخدام وحوش من أي ملعب كمواد، بما في ذلك وحش \"يوبيل\"."
+    },
+    "atk": 0,
+    "defense": 0,
+    "level": 0,
+    "attribute": "trap",
+    "type_id": 21,
+    "kind_bits": 0,
+    "category": "trap",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_87532344.webp",
+    "prop": 22544384,
+    "monster_kind": null,
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [],
+    "monster_card_types": [],
+    "subcategory": "continuous",
+    "divine": false,
+    "series": [],
+    "frame_type": "trap",
+    "card_shape": "trap_continuous",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/87532344"
+  },
+{
+    "index": 2070,
+    "internal_id": 3941,
+    "password": "93729896",
+    "names": {
+      "eng": "Nightmare Throne",
+      "ara": "عرش الكابوس"
+    },
+    "descriptions": {
+      "eng": "When this card is activated: You can take 1 Fiend monster with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it. Once per turn, if a face-up \"Yubel\" monster(s) you control leaves the field by card effect: You can add to your hand 1 \"Yubel\" monster from your Deck, GY, or banishment, whose original Level is 1 higher or lower than 1 of those monsters, then you can Special Summon it, ignoring its Summoning conditions. You can only activate 1 \"Nightmare Throne\" per turn.",
+      "ara": "عند تفعيل هذه البطاقة، يمكنك أخذ وحش 1 من نوع شيطان بـ 0 نقاط هجوم/دفاع من مجموعتك، ودمره أو أضفه إلى يدك. مرة كل دور، إذا تم تدمير وحش(وحوش) \"يوبيل\" مكشوفة تتحكم بها بتأثير بطاقة: فيمكنك أن تضيف إلى يدك وحش 1 \"يوبيل\" مستواها الأصلي أعلى أو أقل بـ 1 من 1 من تلك الوحوش المُدَّمرة من مجموعتك أو مقبرتك أو مُستبعدة لك، ثم يمكنك استدعاؤها بشكل خاص، متجاهلًا شروط استدعائها. يمكنك فقط تفعيل 1 \"عرش الكابوس\" كل دور."
+    },
+    "atk": 0,
+    "defense": 0,
+    "level": 0,
+    "attribute": "spell",
+    "type_id": 22,
+    "kind_bits": 0,
+    "category": "spell",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_93729896.webp",
+    "prop": 23330816,
+    "monster_kind": null,
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [],
+    "monster_card_types": [],
+    "subcategory": "field",
+    "divine": false,
+    "series": [],
+    "frame_type": "spell",
+    "card_shape": "spell_field",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/93729896"
+  },
+{
+    "index": 2071,
+    "internal_id": 3942,
+    "password": "39191307",
+    "names": {
+      "eng": "Masked Dragon",
+      "ara": "التنين المقنّع"
+    },
+    "descriptions": {
+      "eng": "When this card is destroyed by battle and sent to the Graveyard: You can Special Summon 1 Dragon-Type monster with 1500 or less ATK from your Deck.",
+      "ara": "عند تدمير هذه البطاقة في المعركة وإرسالها إلى المقبرة: يمكنك استدعاء وحش 1 بشكل خاص من نوع تنين بـ1500 نقطة هجوم أو أقل من مجموعتك."
+    },
+    "atk": 1400,
+    "defense": 1100,
+    "level": 3,
+    "attribute": "fire",
+    "type_id": 1,
+    "kind_bits": 1,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_39191307.webp",
+    "prop": 2249529454,
+    "monster_kind": "effect",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "effect",
+    "card_shape": "effect",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/39191307"
+  },
+{
+    "index": 2072,
+    "internal_id": 3943,
+    "password": "15381252",
+    "names": {
+      "eng": "Berserker Soul",
+      "ara": "الروح الهائجة"
+    },
+    "descriptions": {
+      "eng": "When a monster you control inflicts 1500 or less damage to your opponent by a direct attack: Discard your entire hand (min. 1); excavate the top card of your Deck, and if it is a Monster Card, send it to the Graveyard, and if you do that, inflict 500 damage to your opponent, then repeat this effect up to 7 more times or until you excavate a non-Monster Card. If a non-Monster Card is excavated, place it on the top of your Deck. You can only activate 1 \"Berserker Soul\" per turn.",
+      "ara": "عندما يُلحِق وحش تتحكم به 1500 ضرر أو أقل بخصمك بهجوم مباشر: ارمِ يدك بالكامل (1 كحد أدنى)؛ اكشف أعلى بطاقة في مجموعتك، وإذا كانت بطاقة وحش، أرسلها إلى المقبرة، وإذا فعلت ذلك، ألحق 500 ضرر بخصمك، ثم كرر هذا التأثير إلى ما يصل إلى 7 مرات إضافية أو حتى تكشف بطاقة غير وحش. إذا كُشِف عن بطاقة غير وحش، ضعها في أعلى مجموعتك. يمكنك فقط تفعيل 1 \"الروح الهائجة\" كل دور."
+    },
+    "atk": 0,
+    "defense": 0,
+    "level": 0,
+    "attribute": "spell",
+    "type_id": 22,
+    "kind_bits": 0,
+    "category": "spell",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_15381252.webp",
+    "prop": 23724032,
+    "monster_kind": null,
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [],
+    "monster_card_types": [],
+    "subcategory": "quickplay",
+    "divine": false,
+    "series": [],
+    "frame_type": "spell",
+    "card_shape": "spell_quickplay",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/15381252"
+  },
+{
+    "index": 2073,
+    "internal_id": 3944,
+    "password": "6150044",
+    "names": {
+      "eng": "Arcana Knight Joker",
+      "ara": "الجوكر فارس آركينا"
+    },
+    "descriptions": {
+      "eng": "\"Queen's Knight\" + \"Jack's Knight\" + \"King's Knight\"\r\nA Fusion Summon of this card can only be done with the above materials. Once per turn, when a Spell/Trap Card, or monster effect, is activated that targets this face-up card on the field (Quick Effect): You can discard the same type of card (Monster, Spell, or Trap); negate the effect.",
+      "ara": "\"ملك الفرسان\" + \"قائد الفرسان\" + \"ملكة الفرسان\"\nاستدعاء الدمج لهذه البطاقة لا يمكن إتمامه إلا بالمواد المذكورة أعلاه. مرة كل دور، عند تفعيل بطاقة سحر/فخ أو تأثير وحش، يستهدف هذه البطاقة المكشوفة (تأثير سريع): يمكنك رمي بطاقة 1 من نفس النوع (وحش أو سحر أو فخ)؛ ألغِ ذلك التأثير."
+    },
+    "atk": 3800,
+    "defense": 2500,
+    "level": 9,
+    "attribute": "light",
+    "type_id": 15,
+    "kind_bits": 2,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_6150044.webp",
+    "prop": 855308538,
+    "monster_kind": "fusion",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [
+      "fusion"
+    ],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "fusion",
+    "card_shape": "fusion",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/6150044"
+  },
+{
+    "index": 2074,
+    "internal_id": 3945,
+    "password": "65878864",
+    "names": {
+      "eng": "Nobleman-Eater Bug",
+      "ara": "الحشرة آكلة النبلاء"
+    },
+    "descriptions": {
+      "eng": "FLIP: Destroy 2 monsters on the field.",
+      "ara": "قلب: دمّر وحشين 2 في الملعب."
+    },
+    "atk": 900,
+    "defense": 1200,
+    "level": 5,
+    "attribute": "earth",
+    "type_id": 10,
+    "kind_bits": 1,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_65878864.webp",
+    "prop": 2862920824,
+    "monster_kind": "effect",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [
+      "flip"
+    ],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [],
+    "subcategory": "flip",
+    "divine": false,
+    "series": [],
+    "frame_type": "effect",
+    "card_shape": "effect",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/65878864"
+  },
+{
+    "index": 2075,
+    "internal_id": 3946,
+    "password": "84636823",
+    "names": {
+      "eng": "Spell Canceller"
+    },
+    "descriptions": {
+      "eng": "Spell Cards, and their effects on the field, cannot be activated. Negate all Spell effects on the field."
+    },
+    "atk": 1800,
+    "defense": 1600,
+    "level": 5,
+    "attribute": "wind",
+    "type_id": 7,
+    "kind_bits": 1,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_84636823.webp",
+    "prop": 3396692128,
+    "monster_kind": "effect",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "effect",
+    "card_shape": "effect",
+    "custom_effect": true
+  }],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }
