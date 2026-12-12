@@ -270,6 +270,11 @@ var _detail_height := 0
 var _leaving := false
 var _new_badge_tex: Texture2D = null
 var _search_query := ""
+## Query and filter/sort signature the current _view was built from. While the new query only
+## extends it and the filters are unchanged, the walk can start from _view instead of the trunk;
+## on a backspace, a clear or any filter change it starts from the trunk again.
+var _view_query := ""
+var _view_filter_key := ""
 var _filter_attr := "all"
 var _filter_type := "all"
 var _filter_sub := "all"
@@ -436,12 +441,19 @@ func _build_trunk() -> void:
 ## Aplica filtro y orden a la bolsa, conservando la carta seleccionada si sigue visible.
 func _apply_view() -> void:
 	var current := _trunk_card()
+	var filter_key := "%s|%s|%s|%s|%s|%s" % [_filter, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race"), _sort]
+	var source: Array = _trunk
+	var narrowed := filter_key == _view_filter_key and _view_query != "" and _search_query.begins_with(_view_query)
+	if narrowed:
+		source = _view.duplicate()
 	_view.clear()
-	for card in _trunk:
+	for card in source:
 		if (_filter == "all" or CardDB.group_of(card) == _filter_group(_filter)) and CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race")):
 			_view.append(card)
 	if _sort != "default":
 		_sort_records(_view, func(card): return _native_sort_key(card, _sort))
+	_view_query = _search_query
+	_view_filter_key = filter_key
 	_trunk_cursor = maxi(0, _view.find(current)) if not current.is_empty() else 0
 	_trunk_scroll = clampi(_trunk_cursor - TRUNK_ROWS / 2, 0, maxi(0, _view.size() - TRUNK_ROWS))
 	_update_search_button_label()
@@ -2681,8 +2693,81 @@ func _process(delta: float) -> void:
 	_refresh_add_card_button()
 	_update_detail_scroll()
 	_cursor.update(_mouse, _cursor_over, CURSOR_OVER, PlatformInput.mouse_pressed(MOUSE_BUTTON_LEFT))
-	queue_redraw()
-	_deck_layer.queue_redraw()
+	if _draws_live() or _draw_signature() != _last_draw_signature:
+		_last_draw_signature = _draw_signature()
+		queue_redraw()
+		_deck_layer.queue_redraw()
+
+
+# --- redibujado solo cuando hay algo que dibujar distinto -------------------------------
+## Un dibujado de esta pantalla cuesta varios milisegundos y, con la pantalla quieta, el
+## fotograma sale identico al anterior: medido en la 4.7.2 con la pantalla abierta y sin
+## tocar nada, 130 dibujados seguidos sin un solo pixel distinto en 5.5 s. El original
+## dibuja una vez por tick y aqui se dibujaba una vez por fotograma, siempre.
+## Se dibuja cuando algo vivo se esta moviendo, o cuando cambia la firma de lo que _draw lee.
+var _last_draw_signature := ""
+
+
+## Algo en movimiento: mientras dure, el fotograma siguiente no es identico y se dibuja.
+func _draws_live() -> bool:
+	if _swap or _leaving or _modal != null:
+		return true
+	if _animating or not _anim.is_empty() or not _glide.is_empty():
+		return true
+	if _bag_direction != 0 or _replacement_phase != 0 or not _bag_flights.is_empty():
+		return true
+	if _dragging or _rect_state != 0 or _held != 0:
+		return true
+	if not _swap_surface_cache.is_empty() and _swap:
+		return true
+	return false
+
+
+## Lo que _draw lee, en una cadena. Si no cambia y no hay nada vivo, el dibujado seria igual.
+func _draw_signature() -> String:
+	var parts := PackedStringArray()
+	parts.append(str(_view.size()))
+	parts.append(str(_trunk_scroll))
+	parts.append(str(_trunk_cursor))
+	parts.append(str(_deck_cursor))
+	parts.append(str(_focus))
+	parts.append(str(_hover))
+	parts.append(str(_pressed))
+	parts.append(str(_held))
+	parts.append(str(_grab))
+	parts.append(str(_marks))
+	parts.append(str(_toggle))
+	parts.append(str(_dragging))
+	parts.append(str(_sel_zone))
+	parts.append(str(_rect_state))
+	parts.append(str(_rect))
+	parts.append(str(_pulse_phase))
+	parts.append(str(_held_phase))
+	parts.append(str(_selected_trunk_id))
+	parts.append(str(_detail_card))
+	parts.append(str(_detail.visible_characters))
+	parts.append(str(_view_query))
+	parts.append(str(_view_filter_key))
+	parts.append(str(_search_query))
+	parts.append(str(_search_selected_id))
+	parts.append(str(_search_selected_key))
+	parts.append(str(_search_box != null and _search_box.visible))
+	parts.append(str(_add_card_btn != null and _add_card_btn.visible))
+	parts.append(str(_trunk_bar.value if _trunk_bar != null else -1.0))
+	parts.append(str(_detail_scroll.value if _detail_scroll != null else -1.0))
+	parts.append(str(_cursor.pointer_position))
+	parts.append(str(_cursor_over))
+	parts.append(str(_mouse))
+	parts.append(str(_bag_progress))
+	parts.append(str(_bag_clone))
+	parts.append(str(_deck))
+	parts.append(str(_new_rows))
+	parts.append(str(_nav_region))
+	parts.append(str(_nav_indices))
+	parts.append(str(_nav_hold_age))
+	parts.append(str(_leaving))
+	parts.append(str(Assets.lang))
+	return "|".join(parts)
 
 
 # --- edicion ----------------------------------------------------------------------------
