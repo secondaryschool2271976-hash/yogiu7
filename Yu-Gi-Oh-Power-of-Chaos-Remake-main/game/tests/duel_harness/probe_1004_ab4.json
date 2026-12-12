@@ -1,0 +1,299 @@
+{
+ "scenarios": [
+  {
+   "name": "A click only (designate_accept -1, no dlg_ans, auto_answer -1): PREDICT RED, trap stays",
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "designate_accept": -1,
+      "auto_answer": -1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 328
+   },
+   "hand": [
+    [
+     1004
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ]
+  },
+  {
+   "name": "B designate + feed accept 1 (no dlg_ans, auto_answer -1): PREDICT GREEN, trap destroyed",
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "auto_answer": -1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "hand": [
+    [
+     1004
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ]
+  },
+  {
+   "name": "C designate + dlg_ans 1, feed accept off, auto_answer -1: does the dialog answer alone close it?",
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220,
+      "designate": [
+       {
+        "p": 1,
+        "loc": 5,
+        "z": 0
+       }
+      ],
+      "designate_accept": -1,
+      "dlg_ans": 1,
+      "auto_answer": -1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "hand": [
+    [
+     1004
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ]
+  },
+  {
+   "name": "D NO designate + dlg_ans 1, auto_answer -1: if green the click is irrelevant",
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220,
+      "dlg_ans": 1,
+      "auto_answer": -1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "hand": [
+    [
+     1004
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ]
+  },
+  {
+   "name": "E red control: no designate, no dlg_ans, auto_answer -1: nothing answers, trap stays",
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1004,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220,
+      "auto_answer": -1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.5": 328
+   },
+   "hand": [
+    [
+     1004
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1004,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 328,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ]
+  }
+ ]
+}
