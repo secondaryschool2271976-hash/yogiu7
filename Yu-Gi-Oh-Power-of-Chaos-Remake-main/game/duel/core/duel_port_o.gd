@@ -988,6 +988,26 @@ func f580940() -> int:
 						f546470(0, slot, effect)
 						if strongest <= _o_s32(m.u32(effect + 4)) and _o_s32(m.u32(effect + 8)) < strongest and f580370(0x413) != 0:
 							return 0
+			# CUSTOM HAND SPELLS. The two tables above are read out of the engine image and their highest id is
+			# 1427, so no custom Spell can ever be named by them and the issuer below is never asked about one.
+			# Offer a custom hand Spell to the same issuer, after the original tables, so nothing the port
+			# already did changes order. The card still has to pass f580370's own gates: this only asks.
+			for chand in range(m.u8(0xa1269a)):
+				var cidx := m.u16(0xa12d0c + chand * 4) & 0xfff
+				var cid := effect_card_id(cidx) & 0xffff
+				if cid >= 2500 and ctype(cidx) == 0x16 and CustomCardEffects.handles(cid):
+					if f580370(cid) != 0:
+						return 0
+			# CUSTOM HAND SPELLS. The two tables above are read out of the engine image and their highest id is
+			# 1427, so no custom Spell can ever be named by them and the issuer below is never asked about one.
+			# Offer a custom hand Spell to the same issuer, after the original tables, so nothing the port
+			# already did changes order. The card still has to pass f580370's own gates: this only asks.
+			for chand in range(m.u8(0xa1269a)):
+				var cidx := m.u16(0xa12d0c + chand * 4) & 0xfff
+				var cid := effect_card_id(cidx) & 0xffff
+				if cid >= 2500 and ctype(cidx) == 0x16 and CustomCardEffects.handles(cid):
+					if f580370(cid) != 0:
+						return 0
 			return 1
 		100:
 			if f57dad0() == 0 and (f5430d0(1, 0x2f) >= 1 or f5430d0(1, 0x23d) >= 1):
@@ -1119,7 +1139,13 @@ func f583250() -> int:
 			if hand >= 0:
 				var acted := _o_summon_from_hand(player, hand, 0, immediate, false)
 				if acted == 1:
-					return 1
+					# BEHAVIOUR CHANGE. A summon used to end the CPU's main phase here, so the effect walk (2),
+					# the monster-effect stage (3) and the cast walk (4) never ran on any turn the CPU
+					# summoned - which is most turns - and no Spell could ever follow a summon. Continue the
+					# same main phase at stage 1 instead. Measured with two bodies in hand: the CPU still makes
+					# one Normal Summon per turn, because the second stage-0 summon lands on its next turn.
+					m.set_u8(0xa1343d, 1)
+					return 0
 				if acted == 2:
 					return 0
 		1:
