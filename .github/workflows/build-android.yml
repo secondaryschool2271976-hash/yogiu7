@@ -20,6 +20,18 @@ jobs:
       run:
         working-directory: Yu-Gi-Oh-Power-of-Chaos-Remake-main
     steps:
+      # Builds publish to the same rolling 'latest-build' release whatever ref they run from, so a
+      # branch build silently replaces the shipped artifact - that is how 1.5.8 was cut from
+      # build-1.5.2 on 2026-12-12 and handed out as if it were main. Artifacts come from main, or
+      # from a v* tag when a release is being named. Anything else refuses before it builds.
+      - name: Refuse to build anything but main
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/main|refs/tags/v*) echo "allowed ref: $GITHUB_REF" ;;
+            *) echo "::error::refusing to build $GITHUB_REF. This workflow ships to the rolling latest-build release, so it builds refs/heads/main (or a v* tag) only. Merge the branch into main and dispatch from there."; exit 1 ;;
+          esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
