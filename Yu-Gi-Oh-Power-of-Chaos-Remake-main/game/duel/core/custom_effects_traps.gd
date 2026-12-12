@@ -504,15 +504,25 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			var tw_cands: Array = _tw_dragon_zones(duel)
 			if tw_cands.is_empty():
 				return true
+			var tw_z: int = CustomDuelOps.restore_equip_trap(duel, p, z, 3513)
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx) -> bool:
 				return zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 1, false, false, func(pick: Dictionary) -> void:
 					if z < 5:
 						return
 					var tp: int = int(pick["p"])
 					var tz: int = int(pick["z"])
-					CustomDuelOps.link_equip(duel, p, z, tp, tz)
+					CustomDuelOps.link_equip(duel, p, tw_z, tp, tz)
 					CustomDuelOps.apply_equip_flags(duel, 3513, tp, tz)
-					CustomDuelOps.add_stat_mod(duel, tp, tz, 400, 400, false),
+					# until_ep TRUE, not false: false writes a per-ZONE accumulator with no source record, so the
+					# +400/+400 outlives the card that granted it and nothing can remove it (see the 32-site note).
+					# The card's real duration is "while equipped", which this primitive cannot express; until_ep is
+					# the bounded answer and the equip-scoped one is a separate pass.
+					CustomDuelOps.add_stat_mod(duel, tp, tz, 400, 400, true)
+					CustomDuelOps.defer_until_grave(duel, p, 3513, func() -> void:
+						var rz: int = CustomDuelOps.restore_equip_trap(duel, p, tw_z, 3513)
+						if rz >= 0:
+							CustomDuelOps.link_equip(duel, p, rz, tp, tz)
+							CustomDuelOps.apply_equip_flags(duel, 3513, tp, tz)),
 				CustomDuelOps.lang_text("جناح الطاغية: اختر تنينًا مكشوفًا لتجهيز هذه البطاقة إليه", "Ala del Tirano: elige un Dragon boca arriba para equipar esta carta", "Tyrant Wing: choose the face-up Dragon to equip this card to"))
 			return true
 		3172: # Hero Counterattack: random card from your hand; if an Elemental HERO, destroy 1 opposing monster and SS it
@@ -1001,8 +1011,18 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
 			return true
 		2787: # Blast with Chain
+			# The engine sends the activated Trap to the Graveyard on the activation frame, so the equip has to be
+			# given a zone that holds the card again before it is linked (see restore_equip_trap).
+			var bwc_z: int = CustomDuelOps.restore_equip_trap(duel, p, z, 2787)
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(tgt: Dictionary) -> void:
-				CustomDuelOps.link_equip(duel, p, z, tgt["p"], tgt["z"]))
+				CustomDuelOps.link_equip(duel, p, bwc_z, tgt["p"], tgt["z"])
+				# The engine sends the activated Trap to the Graveyard AFTER the resolution (measured 2026-12-12: the
+				# zone still holds 2787 at the append and reads 0 sixty frames later), so the card has to be taken
+				# back out once it lands. Deferred on the GY arrival, the same primitive 3690 uses.
+				CustomDuelOps.defer_until_grave(duel, p, 2787, func() -> void:
+					var rz: int = CustomDuelOps.restore_equip_trap(duel, p, bwc_z, 2787)
+					if rz >= 0:
+						CustomDuelOps.link_equip(duel, p, rz, int(tgt["p"]), int(tgt["z"]))))
 			return true
 		2791: # Pyro Clock of Destiny
 			CustomDuelOps.advance_turn_counter_net(duel)

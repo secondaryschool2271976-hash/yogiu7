@@ -5352,6 +5352,24 @@ static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int, nativ
 		sync_visuals(duel)
 
 
+## An EQUIP TRAP (2787 Blast with Chain, 3513 Tyrant Wing) is activated from the Spell & Trap zone and must STAY
+## face up there as the equip it becomes. The engine resolves a Normal Trap by sending it to the Graveyard on the
+## ACTIVATION frame, so by the time the effect resolves the zone is empty and the equip link has no source: measured
+## 2026-12-12, at the end of the engine's own activation zone 5 reads id=0 and Gradius stays at 1200. This brings the
+## card back out of the Graveyard into a free S/T zone and ANSWERS that zone, so the caller links the equip to a zone
+## that actually holds the card. The harness's direct-activate path leaves the card in place already, in which case
+## this returns the zone it was given and nothing moves.
+static func restore_equip_trap(duel, p: int, z: int, cid: int) -> int:
+	p &= 1
+	if z >= 5 and z <= 9 and zone_idx(duel, p, z) != 0:
+		return z
+	var gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+	if gi < 0:
+		return z
+	var nz: int = set_st_from_pile(duel, p, LOC_GRAVE, gi, p, true)
+	return nz if nz >= 0 else z
+
+
 static func get_equip_target(duel, eq_p: int, eq_z: int) -> Dictionary:
 	var k = "%d:%d" % [eq_p & 1, eq_z]
 	var st = state(duel)

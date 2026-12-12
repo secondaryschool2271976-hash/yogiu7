@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "3513 Tyrant Wing: set natively, activated through the engine's own append, resolved - the Trap leaves the zone and its effect applies",
+   "name": "3513 Tyrant Wing: set natively, activated through the engine's own append, resolved - the Trap is taken back OUT of the Graveyard into its S/T zone, stays face up there, and its effect applies",
    "lang": "e",
    "hand": [
     [
@@ -28,9 +28,9 @@
     "resolve": 60,
     "rz": 5
    },
-   "note": "Sets 3513 from the hand with the engine's own set (f53a400), then appends the activation with the engine's validated activation append (f53b960) and pumps 60 frames, so the zone is read AFTER the resolution instead of after the append. Measured 2026-12-08 X11: the append is accepted (appended=true at the set turn and the turn after), and after resolution the S/T zone reads id=0 with the Dragon at 3400 - the card leaves the zone and the equip applies. This is what the two leg7 3513 cells cannot show: they activate through the harness's direct-activate path, which leaves the card in the zone afterwards (5: \"3513(fd)\").",
+   "note": "Sets 3513 from the hand with the engine's own set (f53a400), then appends the activation with the engine's validated activation append (f53b960) and pumps 60 frames, so the zone is read AFTER the resolution instead of after the append. Measured 2026-12-08 X11: the append is accepted (appended=true at the set turn and the turn after), and after resolution the S/T zone reads id=0 with the Dragon at 3400 - the card leaves the zone and the equip applies. This is what the two leg7 3513 cells cannot show: they activate through the harness's direct-activate path, which leaves the card in the zone afterwards (5: \"3513(fd)\"). UPDATED 2026-12-12: this arm used to assert p0.field.5 == 0, i.e. it baked in the defect (the Trap leaving the field on activation). The card is an equip and stays; the arm now asserts that.",
    "expect": {
-    "p0.field.5": 0,
+    "p0.field.5": 3513,
     "p0.atk.0": 3400
    }
   },
