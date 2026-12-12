@@ -1,0 +1,188 @@
+{
+ "scenarios": [
+  {
+   "name": "3513 Tyrant Wing KNOWN-RED: the +400 must not outlive the card that granted it - it does, and this cell is the record of that gap",
+   "lang": "e",
+   "hand": [
+    [
+     3513
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3513,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "expect": {
+       "p0.field.5": 3513,
+       "p0.atk.0": 3400
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5,
+      "frames": 60,
+      "expect": {
+       "p0.field.5": 0
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "expect_fail": true,
+   "note": "MEASURED RED 2026-12-12 on the equip-trap patch (bwc3513, until_ep false->true): after the Trap is destroyed the equipped Dragon still reads 3400. The card prints 'while equipped', and neither duration primitive expresses that: until_ep=false wrote a per-zone accumulator that nothing can remove, and until_ep=true bounds the buff to the turn instead of to the card. This cell asserts the card's real text and is marked expect_fail because the engine does not meet it yet; the equip-scoped duration primitive is a separate pass and this cell is what it has to turn green. It is NOT a witness that the patch is wrong - the patch removed the permanent accumulator, which is why the buff now ends with the turn (see the next two arms)."
+  },
+  {
+   "name": "3513 Tyrant Wing: the +400 ends with the TURN - one turn after the activation the Dragon is back to 3000 and the Trap is still equipped",
+   "lang": "e",
+   "hand": [
+    [
+     3513
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3513,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "expect": {
+       "p0.field.5": 3513,
+       "p0.atk.0": 3400
+      }
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2,
+      "expect": {
+       "p0.field.5": 3513,
+       "p0.atk.0": 3000
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "note": "THE ARM FOR THE until_ep false->true CHANGE. add_stat_mod(..., false) wrote perm_atk, a per-zone accumulator with no source record and no expiry; the patch writes temp_atk, whose [delta, turn] entry stops applying once the turn number passes. This cell proves the difference the change makes: on the pre-fix tree the same four steps leave the Dragon at 3400 after the turn advance (measured, see the report), because the permanent accumulator never expires. The equip link and the card are still in zone 5, so nothing else in the board can explain the drop."
+  },
+  {
+   "name": "3513 CONTROL: the same board and activation with NO turn advance - the Dragon is still 3400, so the drop in the arm above is the turn, not the activation failing",
+   "lang": "e",
+   "hand": [
+    [
+     3513
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3513,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "expect": {
+       "p0.field.5": 3513,
+       "p0.atk.0": 3400
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 3400
+   },
+   "note": "Control for the arm above: identical setup, the activation step is the last one. If the 3000 in that arm came from the activation never having granted the buff, this control would read 3000 too; it reads 3400, so the buff was there and the turn took it away."
+  }
+ ]
+}
