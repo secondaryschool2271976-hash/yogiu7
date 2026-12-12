@@ -3078,7 +3078,7 @@ static func negate_attack(duel, effect_p: int, atk_p: int, atk_z: int) -> bool:
 ## END THE BATTLE PHASE from an effect. The engine already had negate_attack (0x35 release the attacker,
 ## 0x37 close the battle) and nothing that leaves the phase: after negate_attack the opponent can declare a
 ## second attack in the same Battle Phase, which is not what 3914 Wotan's Judgment clause 2 prints ("negate the
-## attack and end the Battle Phase").
+## attack and end the Battle Phase"). 3914 calls it, after negate_attack, since 2026-12-12 (custom_effects_traps.gd).
 ## This is the engine's OWN phase change, not a byte write: Core command 0x50-0x55 -> DuelCmds.f402840
 ## (duel/core/duel_cmds.gd:479), Joey command 0x2d-0x32 -> JoeyPortY._c5b9470_31 (duel/joey/joey_port_y.gd:717)
 ## -> JoeyPortG.f404920 (duel/joey/joey_port_g.gd:141), which also drops the Battle-Phase object on the way out.

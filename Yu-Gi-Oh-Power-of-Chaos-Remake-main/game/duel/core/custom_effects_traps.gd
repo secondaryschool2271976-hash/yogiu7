@@ -166,7 +166,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		return false
 	match cid:
 		3914: # Wotan's Judgment: a monster is targeted for an attack, and there is a Spell in the hand to switch with
-			# the top of the Deck. The "end the Battle Phase" half has no facility in this tree (see the card record).
+			# the top of the Deck. Both halves are written as of 2026-12-12: the "negate the attack and end the Battle
+			# Phase" half used to be refused here with a note saying this tree could not end a Battle Phase, and that note
+			# was stale - CustomDuelOps.end_battle_phase exists (custom_duel_ops.gd:3088) and 3233 Glow Moss already
+			# called it. See the resolve arm for the order the two primitives have to run in.
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and int(ctx.get("def_p", -1)) == p \
 					and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0 and _wj_spell_in_hand(duel, p)
 		3513: # Tyrant Wing: equip to 1 face-up Dragon monster on the field
@@ -479,13 +482,23 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
-		3914: # Wotan's Judgment, CLAUSE 1 ONLY: switch the top card of the Deck with a Spell Card in the hand, then shuffle.
-			# Clause 2 (negate the attack AND end the Battle Phase) is deliberately NOT written: this tree can negate an
-			# attack but has no facility to end a Battle Phase, and half of that clause would read as a working card.
+		3914: # Wotan's Judgment, BOTH CLAUSES: switch the top card of the Deck with a Spell Card in the hand, then shuffle
+			# "to negate the attack and end the Battle Phase". The shuffle is the condition the printed text puts in front of
+			# the second half ("then shuffle your Deck TO ..."), so the negation is issued after it, inside the same pick
+			# callback, and not before the switch.
+			# THE ORDER OF THE TWO PRIMITIVES IS MEASURED, NOT CHOSEN: on 3233 Glow Moss (2026-12-10) end_battle_phase alone
+			# returned true, the phase was BP, and the attack still resolved - the phase change does not retract a battle
+			# the engine has already committed. negate_attack is what releases the attacker (0x35) and closes the battle
+			# (0x37); end_battle_phase is what stops the opponent declaring a second attack in the same Battle Phase.
+			var wj_az: int = int(ctx.get("atk_z", -1))
+			var wj_ap: int = int(ctx.get("atk_p", -1))
 			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, 0, p, CustomDuelOps.LOC_HAND)
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx), true, func(wi: int) -> void:
 				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, wi, p, CustomDuelOps.LOC_DECK)
-				CustomDuelOps.shuffle_deck(duel, p))
+				CustomDuelOps.shuffle_deck(duel, p)
+				if wj_ap >= 0 and wj_az >= 0 and wj_az < 5:
+					CustomDuelOps.negate_attack(duel, p, wj_ap, wj_az)
+				CustomDuelOps.end_battle_phase(duel, p))
 			return true
 		3513: # Tyrant Wing: the player picks the Dragon, then the Trap equips itself to it (+400 ATK/DEF, 2 attacks on monsters)
 			var tw_cands: Array = _tw_dragon_zones(duel)
