@@ -1,0 +1,154 @@
+{
+ "scenarios": [
+  {
+   "name": "DMG 2588 Guardian Slime: Ookazi 2695 deals 800 effect damage to p1, Slime in p1 hand Special Summons itself",
+   "hand": [
+    [
+     2695
+    ],
+    [
+     2588
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p1.field.any:2588": true,
+    "p1.hand.has:2588": false
+   }
+  },
+  {
+   "name": "DMG 2612A Millennium Seeker: the same 800 is under 1000, so it stays in p1 hand",
+   "hand": [
+    [
+     2695
+    ],
+    [
+     2612
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p1.hand.has:2612": true,
+    "p1.field.any:2612": false
+   },
+   "absence": true
+  },
+  {
+   "name": "DMG 2612B Millennium Seeker: Stealth Bird 3089 flip deals 1000, so it Special Summons itself",
+   "field": [
+    [
+     {
+      "card": 3089,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     2612
+    ]
+   ],
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0,
+    "frames": 200
+   },
+   "expect": {
+    "p1.lp": 7000,
+    "p1.field.any:2612": true
+   }
+  },
+  {
+   "name": "DMG 3708A Thousand Blades: Ookazi 800 with 3708 in p1 GY Special Summons it in Attack Position",
+   "grave": [
+    [],
+    [
+     3708
+    ]
+   ],
+   "hand": [
+    [
+     2695
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p1.field.any:3708": true,
+    "p1.up.0": true
+   }
+  },
+  {
+   "name": "DMG 2880 Dark Room of Nightmare: face-up on p0, the same Ookazi inflicts 800+300 on p1",
+   "field": [
+    [
+     {
+      "card": 2880,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2695
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.lp": 6900
+   }
+  },
+  {
+   "name": "COST must-fail 2588: Hieroglyph Lithograph 2808 pays 1000 LP, an LP COST is not a damage event, so Slime stays in hand",
+   "hand": [
+    [
+     2808,
+     2588
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2808,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p0.hand.has:2588": true,
+    "p0.field.any:2588": false
+   },
+   "absence": true
+  }
+ ]
+}

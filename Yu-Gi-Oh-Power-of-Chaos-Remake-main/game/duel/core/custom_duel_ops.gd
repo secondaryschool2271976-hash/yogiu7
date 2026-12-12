@@ -623,6 +623,82 @@ static func _open_effect_damage_window(duel, p: int, amount: int) -> void:
 	st["in_damage_window"] = false
 
 
+## --- THE DAMAGE-EVENT SURFACE (2026-12-12) ----------------------------------------------------------
+## Every card that reacts to damage needs the damage EVENT, and until now only damage the custom layer dealt
+## itself produced one: f54ef90 issued the LP command and told nobody, so a burn from a normal card in the
+## pool never reached 2588 Guardian Slime, 2612 Millennium Seeker or 3708 Thousand Blades, and the flags the
+## wrapper reads (2509 "no effect damage", 2525, 2880's +300) never saw a native burn either.
+## The emission sites are the only place damage and a cost are distinguishable - a cost is emitted by
+## duel_port_h.gd f551390 and by nothing else - so the event is raised where the damage is emitted, not by
+## watching the LP: a watcher cannot tell a burn from a payment, and 2622 pays half its controller's LP.
+## TWO MOMENTS, because the cards need two: pre() before the amount is committed (protections, 2880's +300),
+## post() after it (the "if you take damage" triggers). The LP themselves are written later, by f54b910 when
+## the counter animates (duel_prims.gd:837), so post() runs with the old LP still in memory; every card on
+## this surface keys on the amount, not on the new LP. A card that reads LP after taking damage would need a
+## third moment and does not exist yet.
+static func effect_damage_pre(duel, p: int, amount: int) -> int:
+	p &= 1
+	if amount <= 0:
+		return 0
+	var pf = pflags(duel, p)
+	# Armed Dragon LV10 White (2509) / Calamity of the Sacred Beasts - Hamon (2525): "you take no effect damage".
+	if int(pf.get("no_effect_damage_turn", 0)) == turn_number(duel):
+		return 0
+	if int(pf.get("halve_damage_turn", 0)) == turn_number(duel):
+		amount = int(amount / 2)
+	# Dark Room of Nightmare (2880): the opponent of its controller takes 300 more from each effect damage.
+	if has_faceup_id(duel, 1 - p, 2880):
+		amount += 300
+	return maxi(0, amount)
+
+
+static func effect_damage_post(duel, p: int, amount: int) -> void:
+	p &= 1
+	if amount <= 0:
+		return
+	state(duel)["last_damage"][p] = amount
+	_guardian_slime_after_damage(duel, p)
+	_seeker_after_damage(duel, p, amount)
+	CustomCardEffects.on_damage_taken(duel, p, amount, false)
+
+
+## An effect-damage emission that does not go through f54ef90: the 14 sites that issued the LP command
+## themselves. `c` is the command's reaction word and is kept exactly as the site had it (0 = no bust-up
+## reaction), so routing a site through here changes nothing about how the damage is presented.
+static func effect_damage_to(duel, p: int, amount: int, c := 0) -> int:
+	p &= 1
+	if amount <= 0:
+		return 0
+	if is_joey(duel):
+		var jp: int = effect_damage_pre(duel, p, amount)
+		if jp <= 0:
+			return 0
+		duel.f5784e0(p, mini(jp, 0xffff))
+		effect_damage_post(duel, p, jp)
+		return jp
+	var applied: int = effect_damage_pre(duel, p, amount)
+	if applied <= 0:
+		return 0
+	duel.issue((0x8000 if p != 0 else 0) | 0x43, applied, 1, c)
+	effect_damage_post(duel, p, applied)
+	return applied
+
+
+## BATTLE damage that used to be emitted through f54ef90 (port_m's 0x2da reflection, and battle_damage()).
+## Same payload and the same 0xf notice, WITHOUT the effect-damage hooks: "you take no EFFECT damage" must
+## not stop a battle, and the battle machine fires the "you take damage" triggers itself.
+static func battle_damage_emit(duel, p: int, amount: int) -> int:
+	p &= 1
+	if amount <= 0:
+		return 0
+	if is_joey(duel):
+		duel.f5784a0(p, mini(amount, 0xffff))
+		return amount
+	duel.issue((0x8000 if p != 0 else 0) | 0x43, amount, 0, 1)
+	duel.f56a380(p, 0xf, ((p & 0xffff) << 16) | (amount & 0xffff))
+	return amount
+
+
 static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 	p &= 1
 	if amount <= 0:
@@ -646,23 +722,23 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 		return damage(duel, 1 - p, amount, false)
 	if int(pf.get("effect_dmg_to_heal_turn", 0)) == turn_number(duel) and not is_battle:
 		return heal(duel, p, amount)
-	if int(pf.get("halve_damage_turn", 0)) == turn_number(duel):
-		amount = int(amount / 2)
-	# Dark Room of Nightmare (2880): el rival del controlador recibe 300 mas por cada dano de efecto.
-	if not is_battle and has_faceup_id(duel, 1 - p, 2880):
-		amount += 300
+	# Halving and Dark Room of Nightmare (2880) moved into effect_damage_pre, which f54ef90 runs before it
+	# commits; keeping them here as well would apply both twice (300 would become 600).
 	if amount <= 0:
 		return 0
-	var st = state(duel)
-	st["last_damage"][p] = amount
 	if is_joey(duel):
+		# The Joey engine does not go through f54ef90, so its triggers stay here.
 		duel.f5784e0(p, mini(amount, 0xffff))
-	else:
-		duel.f54ef90(p, mini(amount, 0xffff))
-	_guardian_slime_after_damage(duel, p)
-	_seeker_after_damage(duel, p, amount)
-	CustomCardEffects.on_damage_taken(duel, p, amount, false)
-	return amount
+		state(duel)["last_damage"][p] = amount
+		_guardian_slime_after_damage(duel, p)
+		_seeker_after_damage(duel, p, amount)
+		CustomCardEffects.on_damage_taken(duel, p, amount, false)
+		return amount
+	# f54ef90 raises the damage event itself (duel_port_e.gd): pre, the LP command, then post. last_damage is
+	# cleared first so a damage that a protection suppresses reports 0 rather than the previous amount.
+	state(duel)["last_damage"][p] = 0
+	duel.f54ef90(p, mini(amount, 0xffff))
+	return int(state(duel)["last_damage"].get(p, 0))
 
 
 static func battle_damage(duel, p: int, amount: int) -> int:
@@ -681,7 +757,8 @@ static func battle_damage(duel, p: int, amount: int) -> int:
 	if is_joey(duel):
 		duel.f5784a0(p, mini(amount, 0xffff))
 	else:
-		duel.f54ef90(p, mini(amount, 0xffff))
+		# f54ef90 now raises the EFFECT-damage event, so battle damage must not go through it.
+		battle_damage_emit(duel, p, mini(amount, 0xffff))
 	_guardian_slime_after_damage(duel, p)
 	_seeker_after_damage(duel, p, amount)
 	CustomCardEffects.on_damage_taken(duel, p, amount, true)

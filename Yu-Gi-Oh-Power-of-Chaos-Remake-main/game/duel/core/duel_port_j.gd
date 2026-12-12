@@ -581,7 +581,7 @@ func f5615d0(e: int) -> int:
 		# Tambien la CPU pasa por el cuadro: el original no distingue el jugador.
 		if m.u16(0xa16178) != 0:
 
-			issue(m.s16(e + 2) << 15 | 0x43, 1000, 1, 0)
+			CustomDuelOps.effect_damage_to(self, m.s16(e + 2) & 1, 1000)
 			issue(m.s16(e + 2) << 15 | 0x4b, 1, 0, 0)
 	return 0
 
