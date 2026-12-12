@@ -45,6 +45,13 @@ OWN_ASSETS = {"game/assets/music/launcher_theme.mp3",
               "game/assets/fonts/DejaVuSans.ttf",
               "game/assets/fonts/DejaVuSans-Bold.ttf",
               "game/assets/fonts/DroidSansFallback-ja-subset.ttf",
+              # Added 2026-12-12: Arabic is bundled instead of borrowed from the device, because a
+              # fallback with no Arabic drew every Arabic string blank. Both weights are referenced from
+              # assets.gd, and the licence text travels with them. Named here or the ship check refuses
+              # the build: the fonts exist, every source test is green, and they are absent on the phone.
+              "game/assets/fonts/NotoNaskhArabic-Regular.ttf",
+              "game/assets/fonts/NotoNaskhArabic-Bold.ttf",
+              "game/assets/fonts/NotoNaskhArabic-OFL.txt",
               "game/assets/cards/arabic_cards.zip",
               "game/assets/cards/face_text_stale.json"}
 LAUNCHER_ART = {"game/assets/icons/launcher.svg", "game/assets/icons/launcher.png", "game/assets/icons/launcher.ico", "game/assets/icons/launcher-adaptive-foreground.png"}
