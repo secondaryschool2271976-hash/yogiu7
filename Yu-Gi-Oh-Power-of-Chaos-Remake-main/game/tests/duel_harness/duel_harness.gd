@@ -220,6 +220,14 @@ var _sc_fail_keys: Array[String] = []
 # produce a change the cell can point at even when every CELL-level key coincides with the opening board.
 var _pre_step: Dictionary = {}
 var _step_moved: int = 0
+## SELF-READ EXPECT KEYS (parent ruling 2026-12-12): an op that reads and asserts its OWN expect dictionary must not have
+## those keys sent to _query by the GAP A pre-act snapshot below, because _query refuses any key without a dot and that
+## refusal would land on a key the op itself consumes. The skip is KEY BY KEY on purpose: a key in the same dictionary
+## that is NOT named here still goes through _query and still refuses R-KEY, so this is a carve-out and not a hole. If the
+## op grows a fourth key it refuses until someone names it here deliberately.
+const _STEP_SELF_EXPECT_KEYS: Dictionary = {
+	"expect_summon_source": ["state", "cid", "src_loc"],
+}
 var _sc_unmeasured_nodelta: bool = false
 ## ABSENCE (2026-12-10): a cell whose claim is an ABSENCE ("cannot be Normal Summoned", "is not a Blue-Eyes") has no
 ## delta in the passing direction - when it is right nothing in the state moves, so the no-delta rule would file it as
@@ -5439,7 +5447,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var _se0: Variant = (_stp0 as Dictionary).get("expect", {})
 		if typeof(_se0) != TYPE_DICTIONARY:
 			continue
+		var _sop0: String = str((_stp0 as Dictionary).get("op", ""))
+		var _self0: Array = _STEP_SELF_EXPECT_KEYS.get(_sop0, [])
 		for _sk0 in (_se0 as Dictionary):
+			if str(_sk0) in _self0:
+				continue
 			if _pre_step.has(str(_sk0)) or _is_blocked_key(str(_sk0)):
 				continue
 			var _gf1: int = guard_failures
