@@ -365,3 +365,30 @@ engine's own effect row, so a red on this card would be an engine finding, not a
 | 2543 Dark Magician Girl the Magician's Apprentice (21 decks) | DEFECTIVE, no cell | The search clause is not implemented: custom_effects_monsters_1.gd:1973 marks the once-per-turn and adds nothing. The card it fetches, "Shining Sarcophagus", is not in the pool at all (extra_cards.json has only 3400 King's Sarcophagus). A "nothing is added" cell would be green whether the search is broken or the target is absent, so it would prove nothing. Fix is a card-list decision, not a code patch. |
 | 2627 Red-Eyes Darkness Dragon (15 decks) | GREEN, ATK clause | Two Red-Eyes (81) in the GY: p0.atk.0 = 3000 (2400 + 2x300). Control with an empty GY: 2400. |
 | 2536 Cyber Dragon Vier (16 decks) | GREEN, continuous ATK clause, 3 cells | With Vier face-up: Drei (2533) reads 2300 (1800+500) and Vier itself 1600 (1100+500, its own name becomes Cyber Dragon). Control 1: 2555 Avian on the same board stays at 1000. Control 2: Drei with Vier removed reads 1800. Arm at custom_effects_monsters_1.gd:2990-2993. |
+| 2670 Toon Gemini Elf (17 decks) | GREEN, direct-attack + discard clauses | With Toon World face-up and p1's monster zones empty: direct attack for 1900 (p1.lp 6100), Toon Gemini Elf survives, and p1's hand drops 5 -> 4 (the discard-on-battle-damage clause). Control with Toon World removed: direct-attack reader false. Harness note: Toon World (954) is a CONTINUOUS Spell in this pool - declared at zone 10 the setup moves it to zone 5, so declare it at zone 5. |
+| 3256 Masked HERO Furnace (16 decks) | GREEN, clause 1 | Reveal in hand: 3697 Mask Change comes from the deck and one card is discarded, net hand 6 -> 6 with the added card named. Control with no Mask Change in the deck: can_activate false, nothing moves. The same branch's own comment records that the Extra-Deck HERO-only summon lock and clause 2 are NOT implemented - unmeasured, named here. |
+| 2533 Cyber Dragon Drei (15 decks) | UNMEASURED, needs a level reader | Its Normal-Summon clause ("make all Cyber Dragon you control become Level 5") is the one worth a cell, and the harness has no level reader: field_stats prints atk/def/attr only and no expect key reads a monster's Level. Its name clause is already exercised by the 2536 cell (Drei is boosted as a Cyber Dragon). Its banished clause needs a banish plus an optional target plus a destruction-immunity read. Instrument need, not a card verdict. |
+| 2885 Dark Dust Spirit (15 decks) | UNMEASURED, blocked on two instruments | Its destroy-all-other-face-up-monsters clause triggers on Normal Summon (Lv6, so it needs the Tribute step the instrument lane has queued) or on a flip, and the spirit End Phase return needs `auto_turn`. Neither was attempted tonight on purpose: the Tribute step is queued and will make this cheap, and the flip-through-attack route would have cost runs to prove a phase transition I could not confirm in the same run. |
+
+## BUCKET 8 (parent's order, 22:35)
+
+| card | verdict | the number or state that proves it |
+| --- | --- | --- |
+| 2566 Elemental HERO Sparkman | GREEN, data cell | Card DB row matches the printed card: atk 1600, def 1400, level 4, all three asserted on the live board. No effect cell is owed - it is a vanilla Normal monster. |
+| 81 Red-Eyes B. Dragon | GREEN, data cell | atk 2400, def 2000, level 7, three asserts. Printed numbers taken from game/translations/arabic-cards.json, not common/db/cards.json: the base pack is not in this tree. |
+| 2586 Golem that Guards the Millennium Treasures | MEASURED, cell rerun pending | Claim run: `can_activate: true`, `resolved: true`, after-state `hand=[2521,2521,2522,2521,2521] field={5:"2586"}` - the card leaves the hand and sits face-up in Spell/Trap zone 5. The clause works. The first cell read `p0.st.count`, which returned 0 on that same board, so the expect now reads `p0.field.5` directly. The corrected cell has NOT been rerun green (see the harness note below), so this is a measured board state, not yet a green cell. Control: 2555 Avian in the same hand position is refused at can_activate and nothing moves. |
+| 3503 Timaeus the Legendary Dragon | NOT STARTED | |
+| 2591 Horus the Black Flame Dragon LV4 | NOT STARTED | |
+| 3142 Red-Eyes Wyvern | NOT STARTED | |
+| 2511 Armed Dragon LV5 | NOT STARTED | |
+| 2524 Breaker the Magical Warrior | NOT STARTED | |
+| 2587 Granmarg the Rock Monarch | BLOCKED, named | Tribute Summon trigger (custom_effects_monsters_1.gd:2057); waits on the queued Tribute step. |
+| 2617 Mobius the Frost Monarch | BLOCKED, named | Tribute Summon trigger (:2062-2072 through optional_effect); waits on the queued Tribute step. "Up to 2" also needs a claim plus a control with nothing legal to destroy. |
+
+### Harness note: the box is CPU-starved, not the fixture
+
+From 22:49 to 22:59 four separate runs of bucket8_2586_golem.json hung at the OpenGL banner and were killed at 100s
+with no cell output at all (`/tmp/log_b8_2586.txt` is 4-5 lines). The usual remedy in note 7 above was applied before
+each attempt (`pkill -9 -f Godot; pkill -f Xvfb; rm -f /tmp/.X*-lock`) and did not help. The box reports 1 CPU and 22
+Godot processes from the parallel lanes, so a cold start that took ~40s earlier in the evening now exceeds 100s. The
+cells themselves are unchanged and were green/red as recorded above. Nothing in this section is a card finding.
