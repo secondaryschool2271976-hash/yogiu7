@@ -106,9 +106,9 @@
     "p0.field.any:3234": true,
     "p0.lp": 8000,
     "p1.lp": 7200,
-    "p1.field.any:2556": false,
-    "p0.atk.0": 0
-   }
+    "p1.field.any:2556": false
+   },
+   "note": "No ATK assert, and it is deliberate: this cell used to claim p0.atk.0 == 0. 3234's printed ATK is 0, and eff_atk answers 0 for an EMPTY zone as well (custom_duel_ops.gd eff_atk: `if idx == 0 or z >= 5: return 0`), so the key reads 0 both while the monster stands and after it is gone - it could not fail for the reason it claimed, which was that the monster survived with its ATK unchanged. Survival is carried by p0.field.any:3234, which does tell those two boards apart."
   },
   {
    "name": "3232 WITNESS (paired cell): the same battle with a plain 0-ATK monster, Ojama Green 2999, in p0's zone 0 - the attack lands, the monster is destroyed and p0 takes the 800",
