@@ -202,6 +202,23 @@ var _sc_refused_ua: String = ""
 ## whatever state the previous step left and the cell still got a verdict - a 3188 cell whose "position" step
 ## did not exist attacked at full ATK and was read as "the halving does not fire".
 var _sc_refused_op: String = ""
+## R-EK (2026-12-12): an act kind that cannot exist on the engine this run selected. st_native's ops write the
+## yugi/kaiba memory map through DuelMem; the joey_* kinds drive the Joey adapter. A cell that mixes them RUNS,
+## drives nothing, and returns a handful of REDs that name the card - measured tonight: st_native on --game=joey ran
+## and returned four REDs, so a card was blamed for a fixture that could not run. Refused by name before the act,
+## in the same voice as R-OP, and named in the preflight so the census carries it as well as the run.
+var _sc_refused_ek: String = ""
+## WHICH KINDS CAN RUN ON WHICH ENGINE. Only the families provable from the dispatch are named: every joey_* kind
+## drives the Joey adapter and nothing else, and st_native's step ops write DuelMem addresses directly. A kind in
+## neither table is NOT checked, and the line that prints this table says so - an instrument that claims to have
+## checked what it did not is worse than one that says what it looked at.
+const KINDS_JOEY_ONLY := ["joey_ai", "joey_battle", "joey_chain_ctx", "joey_endphase_link", "joey_evolve",
+	"joey_flip", "joey_gate_drive", "joey_hand_action", "joey_menu", "joey_multi", "joey_native_cast",
+	"joey_native_destroy", "joey_pbattle", "joey_resolve", "joey_st_menu", "joey_sweep", "joey_turn_probe",
+	"joey_zone_menu"]
+const KINDS_CORE_ONLY := ["st_native"]
+## ONE ORDERED DECLARATION QUEUE (2026-12-12). See _dq_take and the block above _pump_gap.
+var _dq: Array = []
 var _sc_unmeasured_count: int = 0
 var _sc_unmeasured_instrument: bool = false
 ## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
@@ -378,7 +395,7 @@ const ACT_KEYS_READ := [
 	"bz" ,"call_slots" ,"card" ,"cases" ,"cause" ,"cause_p" ,"chain_card" ,"chain_entry",
 	"chain_run" ,"choice" ,"choose_owner" ,"chunk" ,"clear_a54e5c" ,"consume" ,"counters" ,"cpu",
 	"ctx" ,"custom_destroy" ,"damage" ,"dbg" ,"decline_after_first" ,"def_destroyed" ,"designate_accept" ,"dest",
-	"direct" ,"dlg" ,"dlg_ans" ,"dlg_answer" ,"dlg_any" ,"dlg_map" ,"dlg_seq" ,"dp",
+	"direct" ,"direct_ans" ,"dlg" ,"dlg_ans" ,"dlg_answer" ,"dlg_any" ,"dlg_map" ,"dlg_seq" ,"dp",
 	"drain" ,"drawer" ,"drive" ,"drive_frames" ,"dump_cmds" ,"dump_from" ,"dump_n" ,"dump_row",
 	"dz" ,"dzs" ,"empty_only" ,"end_turn" ,"engine" ,"engine_p" ,"ep" ,"event",
 	"every" ,"expect_activate" ,"expect_atk" ,"expect_can" ,"expect_cid" ,"expect_dialogs" ,"expect_f850" ,"expect_list",
@@ -406,7 +423,7 @@ const ACT_KEYS_READ := [
 const STEP_KEYS_READ := [
 	"action" ,"answer_tail_frames" ,"answers" ,"atk_destroyed" ,"atk_idx" ,"auto_answer" ,"battle" ,"bp_ans",
 	"by_battle" ,"calls" ,"can" ,"card" ,"clear" ,"count" ,"cpu" ,"ctx",
-	"dbg" ,"dbg_frames" ,"declare_picks" ,"def_destroyed" ,"def_idx" ,"designate" ,"designate_accept" ,"direct",
+	"dbg" ,"dbg_frames" ,"declare_picks" ,"def_destroyed", "direct_ans" ,"def_idx" ,"designate" ,"designate_accept" ,"direct",
 	"discard_pick" ,"dlg" ,"dlg_ans" ,"do" ,"dp" ,"dz" ,"eff_pick" ,"end_ans",
 	"expect" ,"expect_activate_bit" ,"expect_can" ,"expect_counters_after" ,"expect_flag_after" ,"expect_legal" ,"expect_mask_set" ,"expect_negated",
 	"expect_phase" ,"expect_refused" ,"expect_ret" ,"expect_route" ,"face_up" ,"flags" ,"forced_z" ,"frames",
@@ -478,7 +495,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -1721,7 +1738,23 @@ func _pf_truthy(v: Variant) -> bool:
 	return true
 
 
+## PF-EK (2026-12-12): the cell's act kind cannot exist on the engine this run selected, so the cell can never run
+## here. A preflight line matters more than the run-time refusal: it tells the whole corpus, not one reader.
+var _pf_ek_pairs: Array = []
+var _pf_ek_n: int = 0
+
+
 func _pf_scenario(fname: String, sc: Dictionary) -> void:
+	# PF-EK, before anything else in this cell: a kind that cannot exist on this engine makes every other preflight
+	# statement about the cell true and irrelevant.
+	var _pfek_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	var _pfek: String = _kind_engine_problem(str(_pfek_act.get("kind", "activate")), _arg("game", "yugi"))
+	if _pfek != "":
+		_pf_ek_n += 1
+		var _pfek_pair: String = "%s :: %s" % [fname, str(sc.get("name", ""))]
+		if not _pf_ek_pairs.has(_pfek_pair):
+			_pf_ek_pairs.append(_pfek_pair)
+		print("== PF-EK CELL CANNOT RUN ON THIS ENGINE: %s :: %s" % [_pfek_pair, _pfek])
 	var sname := str(sc.get("name", sc.get("card", "?")))
 	_pf_cells_seen += 1
 	# The same counter the runtime bucket uses (_count_declared), so the census number and the trailer number are the
@@ -2894,6 +2927,9 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	# PF25 HEADER, same rule as PF21: the count AND every cell, because a sweep record that reads the header must not
 	# be able to miss a wrong-player claim in the two families PF21 cannot attribute. LP is named here as an exclusion
 	# with its reason, so the next reader does not take the missing family for an oversight.
+	print("== PF-EK cells whose act kind cannot exist on --game=%s: %d across %d file::cell pair(s) :: %s" % [_arg("game", "yugi"), _pf_ek_n, _pf_ek_pairs.size(), _kind_engine_table_line()])
+	for _ekp in _pf_ek_pairs:
+		print("== PF-EK cell cannot run here (file::cell): %s" % str(_ekp))
 	print("== PF25 WRONG-PLAYER zone/pile warnings: %d stat key(s) + %d count key(s) across %d file::cell pair(s) - the two key families PF21 cannot attribute (a zone or a pile either holds a card this cell declared or it does not). LP is EXCLUDED ON PURPOSE: an LP key names no card, and the offline rule that would catch a wrong-side LP claim also fires on ordinary combat damage (111 cells / 57 cards measured over 1,199 files on 2026-12-10), so it stays a hand method on the flip-and-measure row." % [_pf25_zone_keys, _pf25_count_keys, _pf25_pairs.size()])
 	for _zc in _pf25_pairs:
 		print("== PF25 warned pair (file::cell): %s" % str(_zc))
@@ -4047,6 +4083,10 @@ func _run() -> void:
 				print("== REFUSED [R-GA] %s :: %s" % [_sc_cur, _sc_refused_guard])
 			elif _ga_guards > _ga_arms:
 				print("  !! GUARD/ARM IMBALANCE '%s': guards=%d arms=%d. THIS IS A COUNT, NOT A REACHABILITY PROOF - two assertions per arm is legitimate, so this line is for a reader, and only guards-with-no-arms-at-all is refused (R-GA). Guards fired: %s" % [_sc_cur, _ga_guards, _ga_arms, str(_guard_log.slice(maxi(0, _guard_log.size() - _ga_guards)))])
+		if _sc_refused_ek != "":
+			# R-EK: the act kind cannot exist on this engine, so nothing ran. Registered first: it is the most upstream
+			# fact about the cell, and every other rule would be describing the wreckage of a drive that never happened.
+			_refused_cells[_sc_name] = "R-EK :: %s" % _sc_refused_ek
 		if _sc_refused_aa != "":
 			# REFUSED, and deliberately before every other bucket: a cell whose answer the engine supplied has no verdict
 			# to bucket, and letting it land in "passed" is the defect this rule exists to stop.
@@ -4126,7 +4166,9 @@ func _run() -> void:
 		else:
 			_cell_bucket(_sc_name, "passed")
 		var _cell_verdict: String = "GREEN"
-		if _sc_refused_ua != "":
+		if _sc_refused_ek != "":
+			_cell_verdict = "REFUSED (R-EK: %s - neither a pass nor a card finding)" % _sc_refused_ek
+		elif _sc_refused_ua != "":
 			_cell_verdict = "REFUSED (R-UA: %s - neither a pass nor a card finding)" % _sc_refused_ua
 		elif _sc_refused_aa != "":
 			_cell_verdict = "REFUSED (R-AA: %s - neither a pass nor a card finding)" % _sc_refused_aa
@@ -4469,12 +4511,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0}
+	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
@@ -5085,6 +5127,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				failures += 1
 	var act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	_sc_kind = str(act.get("kind", "activate"))
+	# R-EK: A KIND THAT CANNOT EXIST ON THE SELECTED ENGINE IS REFUSED BEFORE THE ACT, not measured into four REDs.
+	var _ek: String = _kind_engine_problem(_sc_kind, _arg("game", "yugi"))
+	if _ek != "" and _sc_refused_ek == "":
+		_sc_refused_ek = _ek
+		print("== REFUSED [R-EK] %s :: %s" % [_sc_cur, _ek])
+		print("   %s" % _kind_engine_table_line())
+		_guard_raise("act-kind-cannot-exist-on-this-engine")
+		_instrument_guards += 1
 	# A key in the act or in a step that nothing in this file reads is a gate nobody set (see _check_dict_keys).
 	if not act.is_empty():
 		_check_dict_keys(act, "ACT", name)
@@ -5338,6 +5388,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_list_row_used = 0
 	_pick_id_used = 0
 	_pick_used = 0
+	# ONE QUEUE PER CELL, registered before any consumer runs (see _dq_take).
+	_dq_reset(sc)
 	_opt_keys_counted.clear()
 	# declare_picks: option indices for DECLARE dialogs, in order (see _answer). Reset here so a previous scenario's
 	# unused pick cannot answer this one's dialog.
@@ -6756,17 +6808,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var ca_decl: Array = sc.get("answers", act.get("answers", []))
 				var ca_val: int = int(act.get("answer", 1))
 				if typeof(ca_decl) == TYPE_ARRAY and not ca_decl.is_empty():
-					if _ans_used < ca_decl.size():
-						ca_val = int(ca_decl[_ans_used])
+					var _ca_t: Dictionary = _dq_take(ca_decl, "answers", _dq_lvl(sc, act, "answers"), "CARDACT")
+					if bool(_ca_t["ok"]):
+						ca_val = int(_ca_t["val"])
 						# COUNTED WHERE IT IS APPLIED (2026-12-10). This sat above the `if`, so a dialog answered with
 						# the scalar default - and a route that opened no dialog at all - both read consumed=1. The
 						# counter means "a declared answer was applied to a window"; the credited counters are what
 						# mean "a window was decided by a declaration".
 						_ans_consumed += 1
 					else:
-						_pump_gap(sc, "card_action dialog #%d opened with no declared answer; answered %d (the scalar) by default" % [_ans_used + 1, ca_val])
-					_ans_used += 1
-					print("   CARDACT answers[%d] -> %d" % [_ans_used - 1, ca_val])
+						_pump_gap(sc, "card_action dialog opened with no declared answer left; answered %d (the scalar) by default :: %s" % [ca_val, _dq_shape_hint("answers")])
+					print("   CARDACT answer #%d -> %d" % [_dq_used(ca_decl, "answers", _dq_lvl(sc, act, "answers")), ca_val])
 				_answer(duel, ca_val)
 			# Zone/target selection, ported from the FLIP lane's card_action (patch card_action_zone_click, md5
 			# 3ec519049902d4c5bf6502bb70fbc7e7, proven there on 09ab135e oc_g1_arr: CUT 7 rc=1 with the dialog answered
@@ -6980,13 +7032,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var nf_decl: Array = sc.get("answers", act.get("answers", []))
 					var nf_val: int = int(act.get("answer", 1))
 					if typeof(nf_decl) == TYPE_ARRAY and not nf_decl.is_empty():
-						if _ans_used < nf_decl.size():
-							nf_val = int(nf_decl[_ans_used])
+						var _nf_t: Dictionary = _dq_take(nf_decl, "answers", _dq_lvl(sc, act, "answers"), "NFS")
+						if bool(_nf_t["ok"]):
+							nf_val = int(_nf_t["val"])
 							_ans_consumed += 1   # counted where it is applied, not where a dialog happens to be open
 						else:
-							_pump_gap(sc, "native_flip_summon (ui) dialog #%d opened with no declared answer; answered %d (the scalar) by default" % [_ans_used + 1, nf_val])
-						_ans_used += 1
-						print("   NFS answers[%d] -> %d" % [_ans_used - 1, nf_val])
+							_pump_gap(sc, "native_flip_summon (ui) dialog opened with no declared answer left; answered %d (the scalar) by default :: %s" % [nf_val, _dq_shape_hint("answers")])
+						print("   NFS answer #%d -> %d" % [_dq_used(nf_decl, "answers", _dq_lvl(sc, act, "answers")), nf_val])
 					_answer(duel, nf_val)
 				if int(duel.ui_target_selection_mask) != 0 and act.has("targets") and not _nfs_tgt:
 					var ntl: Array = act["targets"]
@@ -8241,11 +8293,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var tdecl: Array = sc.get("answers", act.get("answers", []))
 					var ta: int = int(act.get("answer", 1))
 					if typeof(tdecl) == TYPE_ARRAY and not tdecl.is_empty():
-						if _ans_used < tdecl.size():
-							ta = int(tdecl[_ans_used])
+						var _tk_t: Dictionary = _dq_take(tdecl, "answers", _dq_lvl(sc, act, "answers"), "CACT TICK")
+						if bool(_tk_t["ok"]):
+							ta = int(_tk_t["val"])
 						else:
 							ta = int(tdecl[tdecl.size() - 1])
-					_ans_used += 1
 					print("  CACT TICK answer #%d -> %d" % [_tk + 1, ta])
 					# USE-THEN-CREDIT (2026-12-11): the tick path answers the card's own trigger window, so the
 					# answer IS the cell's. Without this the log read "CACT TICK answer #1 -> 1" and the cell was
@@ -11725,19 +11777,32 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							# instrument that invents a declaration and charges for it cannot measure the cell that
 							# left it implicit. The answer itself is unchanged: _answer(duel, 1) runs either way, so
 							# no cell's behaviour moves beyond the credit.
+							# THE QUESTION CAN BE DECLARED ON ITS OWN (2026-12-12). Until this key existed the only way to
+							# say "this cell declares the direct-attack answer" was an `answers` array, which every other
+							# window in the cell also reads - so a cell that wanted to own THIS question had to give the
+							# engine an answer for whatever else asked first, and the recut went back to the plain attack
+							# op. `direct_ans` names this question and nothing else: the value delivered, credited here.
+							var _da_val: int = int(stp.get("direct_ans", 1))
+							var _da_declared: bool = stp.has("direct_ans")
 							if stp.has("answers"):
-								_credit_declared("answers", _window_sig(duel, "dlg"))
+								var _da_arr: Array = sc.get("answers", []) if typeof(sc.get("answers", null)) == TYPE_ARRAY else stp.get("answers", [])
+								var _da_t: Dictionary = _dq_take(_da_arr, "answers", _dq_lvl_step(sc, stp), "direct_attack")
+								if bool(_da_t["ok"]):
+									_da_val = int(_da_t["val"])
+									_da_declared = true
+							if _da_declared:
+								_credit_declared("answers" if stp.has("answers") else "direct_ans", _window_sig(duel, "dlg"))
 							droute_seen = true
 							# THE PRINT SAYS WHAT ACTUALLY HAPPENED (2026-12-12). It read "as this cell's declaration"
 							# unconditionally, so a cell that declared nothing still logged that phrase while the credit
 							# above (now gated on stp.has) correctly stayed silent - a log line that tells a reader
 							# something false about the cell, which is the same sin as crediting it, and a reader trusts
 							# the line more than the counter. _answer(duel, 1) is unchanged either way.
-							if stp.has("answers"):
-								print("  ST_NATIVE direct_attack answers msg 0xdf %s YES as this cell's declaration" % _dlg_say(duel, 0xdf))
+							if _da_declared:
+								print("  ST_NATIVE direct_attack answers msg 0xdf %s %s as this cell's declaration (%s)" % [_dlg_say(duel, 0xdf), ("YES" if _da_val == 1 else "NO"), ("direct_ans" if not stp.has("answers") else "answers")])
 							else:
-								print("  ST_NATIVE direct_attack answers msg 0xdf %s YES on the op's own default: this cell declares no answers, so the answer is not the cell's" % _dlg_say(duel, 0xdf))
-							_answer(duel, 1)
+								print("  !! ST_NATIVE direct_attack answers msg 0xdf %s YES on the op's own default: this cell declares neither direct_ans nor answers, so the answer is not the cell's and R-AA will refuse it :: %s" % [_dlg_say(duel, 0xdf), _dq_shape_hint("direct_ans")])
+							_answer(duel, _da_val)
 						elif dcurph != 3:
 							# "to Battle Phase?" -> 0 = Battle; credited when declared (see the p_attack branch).
 							if stp.has("bp_ans"):
@@ -11909,7 +11974,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 									# Printed once per cell: the window stays open, so this branch is re-entered every frame and
 									# 600 frames of the same line buries the trailer (the first draft printed 514 copies).
 									if _sc_refused_ua == "":
-										_sc_refused_ua = "the cpu attack op reached a response window (kind 0x%x on %s) and the step declares neither dlg_ans nor win_kinds, so the op refused instead of answering it with its own default" % [wk, _window_sig(duel, "dlg")]
+										_sc_refused_ua = "the cpu attack op reached a response window (kind 0x%x on %s) and the step declares neither dlg_ans nor win_kinds, so the op refused instead of answering it with its own default :: the shape this cell needed: dlg_ans (the value to deliver to that window) or win_kinds (which window kinds this cell answers), on the step that runs the attack" % [wk, _window_sig(duel, "dlg")]
 										print("== REFUSED [R-UA] %s :: %s" % [_sc_cur, _sc_refused_ua])
 								else:
 									_credit_declared("win_kinds", _window_sig(duel, "dlg"))
@@ -13500,7 +13565,7 @@ func _resolve_accusations(duel = null) -> void:
 		# declared nothing and let the engine answer, read identically here apart from the counts. The declared mode is the
 		# key families the cell actually wrote (with their level) and the window's mode is the sig shape that opened, so a
 		# mismatch says so in the refusal instead of leaving it to be inferred from consumed=0.
-		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: declared mode=%s, window mode=%s (%s) :: the %s window (%s) was answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=%d" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _declared_mode_str, _k, _sig, _k, _sig, _accuse_pending.size()]
+		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: declared mode=%s, window mode=%s (%s) :: the %s window (%s) was answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=%d :: %s" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _declared_mode_str, _k, _sig, _k, _sig, _accuse_pending.size(), _dq_shape_hint("answers" if _k == "dlg" else "list_picks")]
 		print("== REFUSED [R-AA] %s :: %s" % [_sc_cur, _sc_refused_aa])
 	# A CREDIT WHOSE WINDOW IS STILL OPEN (parent ruling 2026-12-10). The 3641 clause-2 board was answered four times,
 	# credited four times, and the question was STILL open: each declared answer bought one more re-ask. A credit that
@@ -15717,8 +15782,10 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 	var n: int = decl_opts.size() if is_declare else int(eng.m.u16(0xa11924))
 	var row := -1
 	var declared := false
-	if rows.size() > _list_row_used:
-		row = int(rows[_list_row_used])
+	var _ap_lvl: String = "cell" if typeof(sc.get("list_picks", null)) == TYPE_ARRAY else "act"
+	var _row_t: Dictionary = _dq_peek(rows, "list_picks", _ap_lvl)
+	if bool(_row_t["ok"]):
+		row = int(_row_t["val"])
 		declared = true
 	elif act.has("list_ans"):
 		row = int(act["list_ans"])
@@ -15762,6 +15829,10 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 	if row < 0 or row >= n:
 		_pump_gap(sc, "%s declared row %d is outside the %s (%d row(s)); nothing answered" % [route, row, shape, n])
 		return is_declare
+	# THE ROW IS SPENT HERE, where it is applied - not when it was peeked, so a window the identity path answers
+	# does not burn a row it never read.
+	if bool(_row_t["ok"]):
+		_dq_spend(rows, "list_picks", _ap_lvl, route)
 	_list_row_used += 1
 	if is_declare:
 		print("   %s declare row=%d of %d declared=%s" % [route, row, n, str(rows)])
@@ -15823,6 +15894,183 @@ func _hold_screen(ui, sc: Dictionary, was_dialog: bool) -> bool:
 	_asserted_claim += 1
 	print("  BLOCK_SCREEN held %d frame(s), %s still open, answering it now" % [n, shape])
 	return true
+
+
+## ===== ONE ORDERED DECLARATION QUEUE (2026-12-12) =====================================================
+## A cell's declarations are arrays in its JSON, and until tonight four consumers each kept their own idea of what
+## had been spent: _pump_live MUTATED them (pop_front) and counted in a per-call dict that died with the call,
+## _script_attack_window and _pump_choices_once read them by index (_ans_used/_pick_used), and _answer_open_picker
+## used a third cursor (_list_row_used) that never mutated anything. The leftover arithmetic then subtracted one
+## cursor from an array another consumer had been shrinking: a cell that declared five picks and spent three
+## reported "2 of 2 declared list_picks were never used" - the remainder printed as the total - and a cell whose
+## declare window the live pump answered still printed "1 of 1 declared answers were never used" beside an ANSWERS
+## line saying consumed=1 (NOTES.md:420).
+## This is ONE queue per declaration ARRAY: registered once with its DECLARED total, one cursor, non-destructive.
+## Every consumer spends through _dq_take/_dq_spend, and every report reads _dq_left/_dq_total, so an entry is
+## taken once, in the order the cell wrote it, by whichever consumer meets its window - and the denominator is
+## always what the cell declared. The record also keeps the LEVEL (cell / act / step) the array was written at,
+## because a cell that declares the same channel at two levels has two arrays and one of them is shadowed.
+func _dq_find(arr: Array) -> int:
+	for _i in _dq.size():
+		if is_same((_dq[_i] as Dictionary)["arr"], arr):
+			return _i
+	return -1
+
+
+func _dq_reg(arr: Array, ch: String, lvl: String) -> int:
+	var _i := _dq_find(arr)
+	if _i >= 0:
+		return _i
+	_dq.append({"ch": ch, "lvl": lvl, "arr": arr, "total": arr.size(), "used": 0, "takers": []})
+	return _dq.size() - 1
+
+
+func _dq_rec(arr: Array, ch: String, lvl: String = "?") -> Dictionary:
+	return _dq[_dq_reg(arr, ch, lvl)]
+
+
+func _dq_total(arr: Array, ch: String, lvl: String = "?") -> int:
+	return int(_dq_rec(arr, ch, lvl)["total"])
+
+
+func _dq_used(arr: Array, ch: String, lvl: String = "?") -> int:
+	return int(_dq_rec(arr, ch, lvl)["used"])
+
+
+func _dq_left(arr: Array, ch: String, lvl: String = "?") -> int:
+	return maxi(0, _dq_total(arr, ch, lvl) - _dq_used(arr, ch, lvl))
+
+
+## The next entry WITHOUT spending it: the one place a consumer may look at a declaration twice (a cycling picker
+## walks to a row with No answers before the Yes that takes it).
+func _dq_peek(arr: Array, ch: String, lvl: String = "?") -> Dictionary:
+	var _r := _dq_rec(arr, ch, lvl)
+	var _i := int(_r["used"])
+	if _i >= int(_r["total"]):
+		return {"ok": false, "val": null, "i": _i}
+	return {"ok": true, "val": arr[_i], "i": _i}
+
+
+## Spend the next entry. `who` names the route that took it, so the log can say which consumer answered the window.
+func _dq_take(arr: Array, ch: String, lvl: String = "?", who: String = "") -> Dictionary:
+	var _r := _dq_rec(arr, ch, lvl)
+	var _i := int(_r["used"])
+	if _i >= int(_r["total"]):
+		return {"ok": false, "val": null, "i": _i}
+	_r["used"] = _i + 1
+	if who != "":
+		var _tk: Array = _r["takers"]
+		if not _tk.has(who):
+			_tk.append(who)
+	return {"ok": true, "val": arr[_i], "i": _i}
+
+
+func _dq_spend(arr: Array, ch: String, lvl: String = "?", who: String = "") -> void:
+	_dq_take(arr, ch, lvl, who)
+
+
+func _dq_set_used(arr: Array, ch: String, lvl: String, n: int) -> void:
+	var _r := _dq_rec(arr, ch, lvl)
+	_r["used"] = clampi(n, 0, int(_r["total"]))
+
+
+## Registered once per cell, before any consumer runs: every declaration array the cell wrote, at the level it
+## wrote it. An array first seen at use (a step's own answers) is registered then, and named as a step.
+func _dq_reset(sc: Dictionary) -> void:
+	_dq.clear()
+	var _act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	for _ch in ["answers", "list_picks", "declare_picks", "pick_ids", "pile_picks", "prompt_picks", "prompt_pick_any", "net_picks"]:
+		if typeof(sc.get(_ch, null)) == TYPE_ARRAY:
+			_dq_reg(sc[_ch], str(_ch), "cell")
+		if typeof(_act.get(_ch, null)) == TYPE_ARRAY:
+			_dq_reg(_act[_ch], str(_ch), "act")
+
+
+func _dq_used_total(ch: String) -> int:
+	var _n := 0
+	for _r in _dq:
+		if str((_r as Dictionary)["ch"]) == ch:
+			_n += int((_r as Dictionary)["used"])
+	return _n
+
+
+## The level a channel was declared at, for a call site that reads `act` first and falls back to the cell (or the
+## other way round). Both levels are registered at setup, so the level named here is the level whose consumption is
+## recorded - a cell that writes the same key at both levels gets two records and the leftover line names which.
+func _dq_lvl(sc: Dictionary, act: Dictionary, ch: String, act_first := true) -> String:
+	var _a: bool = typeof(act.get(ch, null)) == TYPE_ARRAY
+	var _s: bool = typeof(sc.get(ch, null)) == TYPE_ARRAY
+	if act_first:
+		if _a:
+			return "act"
+		if _s:
+			return "cell"
+	else:
+		if _s:
+			return "cell"
+		if _a:
+			return "act"
+	return "act"
+
+
+## The level of a PUMP call: `stp` is the act dict on every act-kind route and a STEP dict inside st_native's step
+## loop. A step's own declaration is a different array with its own cursor, and it is named as one.
+func _dq_lvl_step(sc: Dictionary, stp: Dictionary) -> String:
+	var _act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	if is_same(_act, stp):
+		return "act"
+	return "step"
+
+
+## THE ONE READER OF "WHAT WAS NEVER USED". It walks the queue, not an array minus a cursor, so no other consumer
+## can make it lie: the total is what the cell declared, the remainder is the queue's, and the level is named.
+func _dq_report_leftovers(sc: Dictionary, chans: Array) -> void:
+	for _r in _dq:
+		var _rec: Dictionary = _r
+		if not chans.has(str(_rec["ch"])):
+			continue
+		var _total: int = int(_rec["total"])
+		var _left: int = maxi(0, _total - int(_rec["used"]))
+		if _left == 0 or _total == 0:
+			continue
+		var _lvl: String = str(_rec["lvl"])
+		var _lvl_txt: String = "at cell level" if _lvl == "cell" else ("at act level" if _lvl == "act" else "on a step")
+		_pump_gap(sc, "%d of %d declared %s were never used (no window of the kind that reads them opened for them) %s :: %s" % [_left, _total, str(_rec["ch"]), _lvl_txt, _dq_shape_hint(str(_rec["ch"]))], "decl_unused")
+
+
+## WHAT SHAPE THE CELL NEEDED, in the words of the key that would have worked. Every refusal this lane owns
+## carries one: a refusal that only says "failed" makes the next reader guess at the declaration that was wanted.
+func _dq_shape_hint(ch: String) -> String:
+	match ch:
+		"answers":
+			return "the shape this cell needed: one dialog window per declared answer, in the order declared; if the effect asks for a ROW instead of a Yes/No, the declaration belongs in list_picks (a row) or declare_picks (the candidate a declare dialog takes)"
+		"list_picks":
+			return "the shape this cell needed: one list window per declared row, in the order declared; if the effect asks a Yes/No instead of a row the declaration belongs in answers, and if it asks a card from a pile it belongs in pile_picks"
+		"declare_picks":
+			return "the shape this cell needed: a declare dialog (declare_holder) whose options the declared row indexes"
+		"pick_ids":
+			return "the shape this cell needed: a declare dialog whose option labels name the cards declared here"
+		"pile_picks":
+			return "the shape this cell needed: one pile prompt (ask_pile_card) per declared row"
+		"direct_ans":
+			return "the shape this cell needed: the direct-attack question itself - `direct_ans` on the step that runs the attack, or `answers: [1]` in the order the windows open"
+	return "the shape this cell needed: a window that reads this channel"
+
+
+## The engine/kind mismatch, as one sentence both the run and the preflight print. Empty string = no mismatch.
+func _kind_engine_problem(kind: String, game: String) -> String:
+	if kind == "":
+		return ""
+	var _joey: bool = game == "joey"
+	if not _joey and KINDS_JOEY_ONLY.has(kind):
+		return "act kind '%s' drives the Joey adapter and cannot exist on engine '%s' (--game=%s): the act would drive nothing and every expect would read an untouched board. Re-run with --game=joey, or write the cell with a kind this engine has" % [kind, game, game]
+	if _joey and KINDS_CORE_ONLY.has(kind):
+		return "act kind '%s' writes the yugi/kaiba memory map (DuelMem) and cannot exist on engine 'joey' (--game=joey): the act would drive nothing and every expect would read an untouched board. The kinds this engine has are the joey_* family (%s, ...); re-run with --game=yugi, or write the cell with one of them" % [kind, ", ".join(KINDS_JOEY_ONLY.slice(0, 5))]
+	return ""
+
+
+func _kind_engine_table_line() -> String:
+	return "kinds checked for an engine mismatch: %d joey-only + %d core-only (%s); a kind in neither table is NOT checked" % [KINDS_JOEY_ONLY.size(), KINDS_CORE_ONLY.size(), ", ".join(KINDS_CORE_ONLY)]
 
 
 func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void:
@@ -15953,10 +16201,14 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 	# with declare_picks outstanding the loop runs, so a declare dialog the pump has to open gets opened.
 	# `_pile_decl` JOINED THIS TEST (2026-12-11): a cell whose only declaration was `pile_picks` returned here before any
 	# window was touched, so its pile pick could never be consumed and R-DU reported it unused on a window it never met.
-	if ans.is_empty() and picks.is_empty() and _declare_picks.is_empty() and _pile_decl.is_empty():
+	# LEFT, NOT SIZE: an array another consumer has already spent is empty of nothing, and the old test (size) also
+	# fired on a cell whose answers the live pump had taken - which is what made the end-of-cell pump re-answer.
+	var _pc_lvl_a: String = "cell" if typeof(sc.get("answers", null)) == TYPE_ARRAY else "act"
+	var _pc_lvl_p: String = "cell" if typeof(sc.get("list_picks", null)) == TYPE_ARRAY else "act"
+	if _dq_left(ans, "answers", _pc_lvl_a) == 0 and _dq_left(picks, "list_picks", _pc_lvl_p) == 0 and _declare_picks.is_empty() and _pile_decl.is_empty():
 		return
-	var ai: int = _ans_used
-	var li: int = _pick_used
+	var ai: int = _dq_used(ans, "answers", _pc_lvl_a)
+	var li: int = _dq_used(picks, "list_picks", _pc_lvl_p)
 	var pump_done := false
 	for _n in int(sc.get("choice_steps", 10)):
 		var has_d: bool = not ui.dialog_open.is_empty()
@@ -16124,18 +16376,19 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 					_captured = true
 			_log_list_closed(_closed_v, _captured)
 		_idle(ui, 600)
+	# THE CURSOR IS THE QUEUE'S (2026-12-12): written back here so the act's own routes and this pump share one
+	# count. _ans_used/_pick_used are kept as mirrors for the routes that still print them.
+	_dq_set_used(ans, "answers", _pc_lvl_a, ai)
+	_dq_set_used(picks, "list_picks", _pc_lvl_p, li)
 	_ans_used = ai
 	_pick_used = li
 	if not pump_done:
 		if not ui.dialog_open.is_empty() or not ui.list_open.is_empty():
 			_pump_gap(sc, "a dialog/list window is still open after choice_steps=%d" % int(sc.get("choice_steps", 10)))
-	if ai < ans.size():
-		_pump_gap(sc, "%d of %d declared answers were never used" % [ans.size() - ai, ans.size()], "decl_unused")
-	# _list_row_used counts the rows _answer_open_picker consumed (a declare dialog or a list window answered
-	# from inside an act kind, which does not go through this pump's own `li`). Without it a cell that DID
-	# exercise its row was reported as never using it, which is the same false gap in the other direction.
-	if li + _list_row_used < picks.size():
-		_pump_gap(sc, "%d of %d declared list_picks were never used (no list window opened for them)" % [picks.size() - li - _list_row_used, picks.size()], "decl_unused")
+	# THE LEFTOVERS COME FROM THE QUEUE, NOT FROM size()-minus-a-cursor. That arithmetic read the remainder as the
+	# total ("2 of 2" on a cell that declared five) and could not see a row _answer_open_picker had spent, because
+	# it subtracted one cursor from an array a different consumer was shrinking.
+	_dq_report_leftovers(sc, ["answers", "list_picks"])
 	var _pid_decl: Array = sc.get("pick_ids", [])
 	if _pick_id_used < _pid_decl.size():
 		_pump_gap(sc, "%d of %d declared pick_ids were never used (no pick window opened for them)" % [_pid_decl.size() - _pick_id_used, _pid_decl.size()], "decl_unused")
@@ -16328,14 +16581,14 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	if duel.get("invoke_log") != null and not duel.invoke_log.is_empty():
 		print("  INVOKE_LOG ", ",".join(duel.invoke_log.map(func(a): return "%x" % a)))
 		duel.invoke_log = []
-	var _ae_ans: int = _ans_used
-	var _ae_pick: int = _pick_used
+	var _ae_ans: int = _dq_used_total("answers")
+	var _ae_pick: int = _dq_used_total("list_picks")
 	_pump_choices(duel, sc)
-	if _ans_used != _ae_ans or _pick_used != _ae_pick:
+	if _dq_used_total("answers") != _ae_ans or _dq_used_total("list_picks") != _ae_pick:
 		_c_pump_at_end += 1
 		if not _pump_at_end_cells.has(_sc_cur):
 			_pump_at_end_cells.append(_sc_cur)
-		print("  !! WINDOW ANSWERED AT CELL END in '%s': %d answer(s) and %d pick(s) were consumed by the end-of-cell pump, not by the act, so the act measured this cell's aftermath" % [_sc_cur, _ans_used - _ae_ans, _pick_used - _ae_pick])
+		print("  !! WINDOW ANSWERED AT CELL END in '%s': %d answer(s) and %d pick(s) were consumed by the end-of-cell pump, not by the act, so the act measured this cell's aftermath" % [_sc_cur, _dq_used_total("answers") - _ae_ans, _dq_used_total("list_picks") - _ae_pick])
 	# Lo que las respuestas movieron: sin esto el "after:" impreso es el estado ANTES de contestar y no
 	# se ve si la eleccion hizo algo.
 	if not _choices_seen.is_empty():
@@ -17222,6 +17475,8 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			return
 	var ans: Array = stp.get("answers", sc.get("answers", []))
 	var picks: Array = stp.get("list_picks", sc.get("list_picks", []))
+	# THE LEVEL THIS CALL READS: the act dict on every act-kind route, a STEP dict inside st_native's step loop.
+	var _pl_lvl: String = _dq_lvl_step(sc, stp)
 	if not duel.dialog_open.is_empty() and duel.dialog_open.has("declare_holder"):
 		# The scene's declare picker (normal_duel._show_declare_picker) works exactly like this: the engine
 		# holds a Yes/No dialog with declare_holder + declare_options, the picker puts the chosen value in
@@ -17233,12 +17488,24 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# on a window the cell itself had answered, which _resolve_accusations then read as "the engine chose" and
 		# _check_expect read as UNCONSUMED DECLARATION. Measured 2026-12-09 on 2737 with declare_picks [0]:
 		# PUMP ANSWERS declare=row0->0, p0.lp 7300 and p1.atk.0 1600 both tracking the row, and still accused.
-		var had_row: bool = not picks.is_empty() or not ans.is_empty()
-		var drow: int = 0
-		if not picks.is_empty():
-			drow = int(picks.pop_front())
-		elif not ans.is_empty():
-			drow = int(ans.pop_front())
+		# ONE ENTRY, ONE WINDOW: the row is TAKEN from the queue (non-destructive, one cursor shared with the
+		# end-of-cell pump and with every other route) instead of popped out of the cell's own declaration.
+		var _dpick: Dictionary = _dq_take(picks, "list_picks", _pl_lvl, "LIVE_CHOICE declare")
+		var _dans: Dictionary = {"ok": false, "val": null}
+		if not bool(_dpick["ok"]):
+			_dans = _dq_take(ans, "answers", _pl_lvl, "LIVE_CHOICE declare")
+		var had_row: bool = bool(_dpick["ok"]) or bool(_dans["ok"])
+		var drow: int = int(_dpick["val"]) if bool(_dpick["ok"]) else (int(_dans["val"]) if bool(_dans["ok"]) else 0)
+		# THE YES IS A DECLARATION TOO (2026-12-12). A declare picker asks two things: which ROW (the holder) and
+		# the Yes that accepts it. This branch used to hardcode the Yes to 1 and read only the row, so a cell that
+		# declared `answers: [1]` for the Yes was told "1 of 1 declared answers were never used" beside an ANSWERS
+		# line saying consumed=1 - the contradiction NOTES.md:420 records. The entry is taken here when one is left
+		# (the row already took its own), so the declaration the cell wrote is the one the window reads.
+		var _dyes: int = 1
+		var _dyes_t: Dictionary = _dq_take(ans, "answers", _pl_lvl, "LIVE_CHOICE declare yes")
+		if bool(_dyes_t["ok"]):
+			_dyes = int(_dyes_t["val"])
+			had_row = true
 		# Credit a declared row the way the answer pass does: this route consumes the declaration too, and without
 		# the credit _resolve_accusations accuses the engine for a window the cell had already answered.
 		if had_row:
@@ -17252,16 +17519,17 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		var holder: Array = duel.dialog_open["declare_holder"]
 		holder[0] = dval
 		print("  LIVE_CHOICE declare picker: row %d -> value %d (options %s)" % [drow, dval, str(opts).substr(0, 60)])
-		_live_seen.append("declare=row%d->%d" % [drow, dval])
-		_answer(duel, 1)
+		_live_seen.append("declare=row%d->%d yes=%d" % [drow, dval, _dyes])
+		_answer(duel, _dyes)
 		return
 	if not duel.dialog_open.is_empty() and (duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done")):
 		var ai: int = int(cnt.get("ai", 0))
 		# A DIALOG-shaped choice (declare a Type, choose a banished card (1/3)) cycles with Yes = this one,
 		# No = next. A fixture that declares list_picks [n] means "the player picked row n", so the pump walks
 		# to row n with n No answers and then answers Yes - the same result a real click on that row gives.
-		if ans.is_empty() and not picks.is_empty():
-			var want_row: int = int(picks[0])
+		var _cyc: Dictionary = _dq_peek(picks, "list_picks", _pl_lvl)
+		if not bool(_dq_peek(ans, "answers", _pl_lvl)["ok"]) and bool(_cyc["ok"]):
+			var want_row: int = int(_cyc["val"])
 			var dstep: int = int(cnt.get("dstep", 0))
 			if dstep < want_row:
 				cnt["dstep"] = dstep + 1
@@ -17269,7 +17537,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 				_live_seen.append("dialog#%d=No(cycle %d/%d)" % [ai + 1, dstep + 1, want_row])
 				_answer(duel, 1)
 				return
-			picks.pop_front()
+			_dq_spend(picks, "list_picks", _pl_lvl, "LIVE_CHOICE cycle")
 			_credit_declared("list_picks", _window_sig(duel, "list"))  # the declared row decided this cycling picker
 			cnt["dstep"] = 0
 			print("  LIVE_CHOICE declare Yes for row %d of '%s'" % [want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
@@ -17279,8 +17547,9 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			return
 		# POP the entry we consume: the end-of-scenario _pump_choices reads the same array, so an answer the pump
 		# already used must not still look unused (that produced false PUMP GAPs on cells the pump had answered).
-		var had_a: bool = not ans.is_empty()
-		var a: int = int(ans.pop_front()) if had_a else 0
+		var _at: Dictionary = _dq_take(ans, "answers", _pl_lvl, "LIVE_CHOICE dialog")
+		var had_a: bool = bool(_at["ok"])
+		var a: int = int(_at["val"]) if had_a else 0
 		if had_a:
 			_credit_declared("answers", _window_sig(duel, "dlg"))  # a declared answer decided this custom dialog
 		# REUSE THE LAST ANSWER FOR THE SAME WINDOW, WITH TWO GUARDS. Measured by the spells-1 lane 2026-12-09: 958 Black
@@ -17314,10 +17583,15 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		_live_seen.append("dialog#%d=%d (%s)" % [ai + 1, a, str(duel.dialog_open.get("literal", "")).substr(0, 60)])
 		_answer(duel, a)
 		return
-	if not duel.list_open.is_empty() and (not picks.is_empty() or stp.has("list_ans")):
+	# THE TAKE HAPPENS ONLY WHEN A WINDOW IS OPEN. Taking before the guard consumed a declared row on a frame
+	# that had nothing to answer, which is the same defect in the other direction.
+	var _lt: Dictionary = {"ok": false, "val": null}
+	if not duel.list_open.is_empty():
+		_lt = _dq_take(picks, "list_picks", _pl_lvl, "LIVE_CHOICE list")
+	if not duel.list_open.is_empty() and (bool(_lt["ok"]) or stp.has("list_ans")):
 		var li: int = int(cnt.get("li", 0))
-		var had_p: bool = not picks.is_empty()
-		var row: int = int(picks.pop_front()) if had_p else int(stp.get("list_ans", 0))
+		var had_p: bool = bool(_lt["ok"])
+		var row: int = int(_lt["val"]) if had_p else int(stp.get("list_ans", 0))
 		if had_p:
 			_credit_declared("list_picks", _window_sig(duel, "list"))  # same credit, at the route that answers a live window
 		if not had_p and not stp.has("list_ans"):
@@ -17375,25 +17649,27 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 ## ordered consumption read by the verdict. It does not use or change the end-of-cell fallback.
 func _script_attack_window(duel, sc: Dictionary) -> void:
 	if not duel.dialog_open.is_empty():
-		var answers: Array = sc.get("answers", [])
-		if _ans_used >= answers.size():
-			_pump_gap(sc, "native attack opened an undeclared dialog " + _window_sig(duel, "dlg"))
+		var _sa_lvl_a: String = _dq_lvl(sc, sc, "answers")
+		var answers: Array = sc.get("answers", []) if _sa_lvl_a == "cell" else (sc.get("act", {}) as Dictionary).get("answers", [])
+		var _sa_t: Dictionary = _dq_take(answers, "answers", _sa_lvl_a, "NATIVE ATTACK SCRIPT")
+		if not bool(_sa_t["ok"]):
+			_pump_gap(sc, "native attack opened an undeclared dialog " + _window_sig(duel, "dlg") + " :: " + _dq_shape_hint("answers"))
 			return
-		var answer := int(answers[_ans_used])
-		_ans_used += 1
+		var answer := int(_sa_t["val"])
 		_ans_consumed += 1
 		print("  NATIVE ATTACK SCRIPT dialog ", _window_sig(duel, "dlg"), " answer=", answer)
 		_answer(duel, answer, "answers")
 		return
-	var picks: Array = sc.get("list_picks", [])
-	if _pick_used >= picks.size():
-		_pump_gap(sc, "native attack opened an undeclared list " + _window_sig(duel, "list"))
+	var _sa_lvl_p: String = _dq_lvl(sc, sc, "list_picks")
+	var picks: Array = sc.get("list_picks", []) if _sa_lvl_p == "cell" else (sc.get("act", {}) as Dictionary).get("list_picks", [])
+	var _sp_t: Dictionary = _dq_take(picks, "list_picks", _sa_lvl_p, "NATIVE ATTACK SCRIPT")
+	if not bool(_sp_t["ok"]):
+		_pump_gap(sc, "native attack opened an undeclared list " + _window_sig(duel, "list") + " :: " + _dq_shape_hint("list_picks"))
 		return
-	var row := int(picks[_pick_used])
+	var row := int(_sp_t["val"])
 	if row < 0 or row >= int(duel.f4073e0()):
 		_pump_gap(sc, "native attack list row %d is not on screen" % row)
 		return
-	_pick_used += 1
 	_ans_consumed += 1
 	_log_prompt(duel, "list")
 	_credit_declared("list_picks", _window_sig(duel, "list"))

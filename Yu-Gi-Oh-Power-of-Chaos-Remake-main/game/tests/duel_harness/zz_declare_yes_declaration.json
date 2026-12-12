@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "DECLARE-YES both declared: 2774 Fiend Comedian asks a coin-call declare picker (Heads/Tails) and this cell declares BOTH halves of that window - the ROW in list_picks and the YES in answers. The claim is the activation gate (expect_can), so the coin face cannot change it: what this cell measures is whether the harness reads the declaration the cell wrote.",
+   "note": "THE MEASUREMENT CELL FOR THE ONE-QUEUE FIX. Before 2026-12-12 the declare branch of _pump_live read the row from list_picks and hardcoded the Yes to 1, so this cell's answers entry was never read and the end-of-cell pump reported '1 of 1 declared answers were never used' -> REFUSED R-DU, on a window the cell had answered. NOTES.md:420 is the same shape measured by hand. After the fix the Yes is taken from answers and the leftover count is 0. The control cells below declare one half each and must stay GREEN both before and after.",
+   "hand": [[], []],
+   "field": [[{"card": 2774, "zone": 5, "c": 0}], []],
+   "grave": [[], []],
+   "deck_top": [[81, 77], []],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {"is_trap": true},
+    "answers": [1],
+    "list_picks": [1]
+   },
+   "expect_can": true,
+   "expect": {}
+  },
+  {
+   "name": "DECLARE-YES control, row only: the same window with the ROW declared and no answers - the shape every existing coin cell uses, which must stay GREEN",
+   "note": "Control. A cell that declares only the row leaves nothing unused, so this must be GREEN before and after the fix; if it flips the fix is refusing a cell that declares nothing extra.",
+   "hand": [[], []],
+   "field": [[{"card": 2774, "zone": 5, "c": 0}], []],
+   "grave": [[], []],
+   "deck_top": [[81, 77], []],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {"is_trap": true},
+    "list_picks": [1]
+   },
+   "expect_can": true,
+   "expect": {}
+  },
+  {
+   "name": "DECLARE-YES control, answer only: the same window with the YES declared and no row - the row then falls back to the declared answer, which is the legacy shape this fix must not break",
+   "note": "Control for the fallback: with no list_picks the declared answer supplies the row, so nothing is left over either side.",
+   "hand": [[], []],
+   "field": [[{"card": 2774, "zone": 5, "c": 0}], []],
+   "grave": [[], []],
+   "deck_top": [[81, 77], []],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {"is_trap": true},
+    "answers": [1]
+   },
+   "expect_can": true,
+   "expect": {}
+  }
+ ]
+}
