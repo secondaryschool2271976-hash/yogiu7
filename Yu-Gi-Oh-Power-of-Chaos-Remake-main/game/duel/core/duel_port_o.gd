@@ -573,6 +573,14 @@ func f581e40() -> int:
 			return 0
 		m.set_u8(0xa1343a, 0)
 	elif m.u8(0xa1343d) == 1:
+		# POLICY (CpuPolicy): the port acted on the FIRST card its allowlist accepted, so hand order was the whole
+		# decision and two candidates were never compared. The allowlist below is untouched; the loop now collects
+		# every accepted candidate and CpuPolicy ranks them, with the lowest hand slot winning a tie - which is the
+		# port's own answer, so a hand whose candidates all score the same plays exactly as it did before.
+		var best_hand := -1
+		var best_slot := -1
+		var best_index := 0
+		var best_value := -1
 		while m.u8(0xa1343a) < m.u8(0xa11946 + player * 0xd54):
 			var hand := m.u8(0xa1343a)
 			var index := m.u16(0xa11fb8 + player * 0xd54 + hand * 4) & 0xfff
@@ -597,10 +605,18 @@ func f581e40() -> int:
 			elif id not in [0x4dd, 0x522]:
 				place = ctype(index) == 0x15 or (ctype(index) == 0x16 and csub(index) == 5)
 			if place:
-				f56e0b0(player)
-				issue((m.u16(0xa133f2) << 15) | 0xc5, f401a70(index), (hand << 4) | (slot & 0xf), 0)
-				return 0
+				var value := CpuPolicy.hand_set_value(self, player, index)
+				if value > best_value:
+					best_value = value
+					best_hand = hand
+					best_slot = slot
+					best_index = index
 			m.set_u8(0xa1343a, hand + 1)
+		if best_hand >= 0:
+			f56e0b0(player)
+			m.set_u8(0xa1343a, best_hand)
+			issue((m.u16(0xa133f2) << 15) | 0xc5, f401a70(best_index), (best_hand << 4) | (best_slot & 0xf), 0)
+			return 0
 	else:
 		return 1
 	m.set_u8(0xa1343d, m.u8(0xa1343d) + 1)
