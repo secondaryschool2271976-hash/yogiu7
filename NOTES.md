@@ -3387,3 +3387,38 @@ them would have been inert - eight cells labelled on paper, six the harness coul
 greens land there. The two `nohandler_dispatch` cells are green and bucket WEAK; the four net cells produce no CELL
 line at all; the two `ss_2505_steps2` cells are not judgeable in a Core sweep. Eight markers, two bucketed, and the gap
 is the counting rule rather than a marker that failed to apply.
+
+## 11.139 08:47 pass. Two rules that each cost a lane a red tonight, and the two items that landed after the build.
+
+Both rules are about the gap between what a tool looks like it does and what it does. They belong where the next lane
+reads before it is told to "add a mutant" or to apply a patch. (11.138 is the strike pass against 97056034, on its own
+branch; this section is numbered past it so the two cannot collide when it lands.)
+
+### RULE 1: "add a mutant" is two different things in this harness, and only one of them can be declared
+The `mutant` key writes emulated MEMORY - addr, width, value. It cannot remove a line of GDScript, so a fixture asked
+to "mutate the fix away" cannot do it with that key, and a lane sent to do it will hunt for a key that cannot express
+what it was asked for.
+- A MEMORY mutant is DECLARED in the fixture.
+- A CODE mutant can only be WITNESSED, by an `expect_fail` sibling that asserts the outcome the fix removes.
+`dragon_lords_3137_battle.json` carries that witness as its third scenario: same board, same attack, expects
+`p1.field.0 == 0` and `p1.grave.has:3137`, `expect_fail` true. With the fix it reads green as a control; with the queue
+push removed it goes CONTROL BROKEN on its own. That is what a code mutant looks like here, and it is the only shape
+that can prove a code fix is load-bearing.
+
+### RULE 2: a patch's header path is not always the same shape, and it bites at apply time, not at review time
+Two patches against the same repository needed two different strips on the same night:
+- `rtdl3137_battle` is game-dir relative and needs `-p1` from `game/`.
+- `dd-G-tempest-live-reader` carries a worktree directory name (`a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/...`) and
+  needs `-p1` from the repository root.
+A green apply is not proof the right file was touched - it is proof that SOME file was. So the strip and the directory
+go in the commit message beside the md5s, and a reviewer reading the message can see which file was meant.
+
+### Two landings AFTER build 97056034, and they change nothing about what he was told this morning
+- `7f4023a5`: 3137 Return of the Dragon Lords answers on the battle route - `CustomDuelOps.after_destroy_asks` with a
+  deferred flag so a battle that came through destroy_zone does not ask twice - and it RETIRES `rtdl3137_replace.json`,
+  the cell that had been asserting the old behaviour.
+- `188a4e1e`: 2567 Tempest's protection is read on the battle route, from the flag its own effect stamps.
+  `tempest_protects` now has a caller at custom_duel_ops.gd:3669 beside the destroy_zone one at :3802.
+Neither is in 97056034, so 11.138's STATUS blocks stay true of the artifact - which is the point of checking against a
+tree rather than against the day's list. These two are the next build's material, and this line exists so the log says
+"next build" instead of leaving a reader to infer they shipped.
