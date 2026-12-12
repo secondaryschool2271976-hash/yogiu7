@@ -1,0 +1,46 @@
+{
+ "scenarios": [
+  {
+   "name": "oc727MUT Toon World gate MUTANT: the same refusal board with 727 already written into p0 zone 0, so the refusal claim must fail",
+   "note": "MUTATION CONTROL for oc727R and oc727S: same board and act, plus a real memory write that puts 727 (pack index 622) into p0's monster zone 0. The refusal claims in this file read p0.field.0 == 0 and p0.hand.has:727, which already hold at setup, so they are static unless a mutation on the same board turns them red - this is that mutation. It MUST go RED.",
+   "hot_seat": false,
+   "hand": [[727], []],
+   "field": [[], []],
+   "mutant": {"mem_ops": [[10557788, 2, "set", 622]]},
+   "expect_fail": true,
+   "act": {"kind": "core_hand_action", "p": 0, "card": 727, "loc": "hand", "action": 0, "frames": 200},
+   "expect": {"p0.field.0": 0, "p0.hand.has:727": true}
+  },
+  {
+   "name": "oc727R Toon Mermaid 727 cannot be Normal Summoned with no Toon World on the field",
+   "note": "THE DEFECT AND ITS GATE. Board p0 hand [727], empty field, no Toon World anywhere. Act core_hand_action action 0 = a real Normal Summon. Printed text (pack index 622): 'This card cannot be summoned unless Toon World is on the field'. Measured 2026-12-12 on 12acd820 BEFORE the gate: p0.field.0 == 727, GREEN - the summon landed with no condition on the board. With the gate (duel_port_f.gd action-0 handler, asked per summon against has_toon_world) the card stays in hand and the field stays empty. RED ARM: remove the action-0 Toon gate and this cell reads RED on p0.field.0 (727, not 0).",
+   "hot_seat": false,
+   "hand": [[727], []],
+   "field": [[], []],
+   "allow_static_expect": true,
+   "static_expect_mutant": "oc727MUT Toon World gate MUTANT: the same refusal board with 727 already written into p0 zone 0, so the refusal claim must fail",
+   "act": {"kind": "core_hand_action", "p": 0, "card": 727, "loc": "hand", "action": 0, "frames": 200},
+   "expect": {"p0.field.0": 0, "p0.hand.has:727": true}
+  },
+  {
+   "name": "oc727C CONTROL: the same Normal Summon WITH Toon World face-up on the field still lands",
+   "note": "THE CONTROL, and the reason the refusal is a condition and not a ban. Same board and act as oc727R with Toon World (954) face-up in p0's Spell/Trap zone 5 (c: 0 = face-up). p0.field.0 == 727. A face-down Toon World does NOT count (measured: c: 1 leaves 727 refused), which is has_faceup_id, the same predicate the existing Toon Special Summon arm reads at custom_effects_monsters_1.gd:289.",
+   "hot_seat": false,
+   "hand": [[727], []],
+   "field": [[{"card": 954, "zone": 5, "c": 0}], []],
+   "act": {"kind": "core_hand_action", "p": 0, "card": 727, "loc": "hand", "action": 0, "frames": 200},
+   "expect": {"p0.field.0": 727}
+  },
+  {
+   "name": "oc727S Toon Mermaid 727 cannot be SET with no Toon World on the field",
+   "note": "THE SET BRANCH, a different branch with the same printed condition. Act core_hand_action action 4 = Set. Without the gate a face-down Set of 727 landed (measured 2026-12-12 on the pre-gate tree: p0.field.0 == 727); with the gate the card stays in hand and the field stays empty. The claim is read against the same mutation control as oc727R.",
+   "hot_seat": false,
+   "hand": [[727], []],
+   "field": [[], []],
+   "allow_static_expect": true,
+   "static_expect_mutant": "oc727MUT Toon World gate MUTANT: the same refusal board with 727 already written into p0 zone 0, so the refusal claim must fail",
+   "act": {"kind": "core_hand_action", "p": 0, "card": 727, "loc": "hand", "action": 4, "frames": 200},
+   "expect": {"p0.field.0": 0, "p0.hand.has:727": true}
+  }
+ ]
+}
