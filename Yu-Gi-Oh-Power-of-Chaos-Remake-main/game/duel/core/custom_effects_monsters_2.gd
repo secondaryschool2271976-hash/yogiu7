@@ -5068,16 +5068,28 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 		var cid = CustomDuelOps.zone_id(duel, turn_p, z)
 		if cid == 3154 and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_opt(duel, turn_p, 3154, z): # Elemental HERO Woodsman: add "Polymerization" from Deck or GY
 			var wz: int = z
+			var w_deck := CustomDuelOps.LOC_DECK
+			var w_gy := CustomDuelOps.LOC_GRAVE
+			var w_has_deck := CustomDuelOps.find_pile_index_by_id(duel, turn_p, w_deck, 1003) >= 0
+			var w_has_gy := CustomDuelOps.find_pile_index_by_id(duel, turn_p, w_gy, 1003) >= 0
 			var woodsman_body := func() -> void:
-				var wloc: int = CustomDuelOps.LOC_DECK
-				var wi: int = CustomDuelOps.find_pile_index_by_id(duel, turn_p, wloc, 1003)
-				if wi < 0:
-					wloc = CustomDuelOps.LOC_GRAVE
-					wi = CustomDuelOps.find_pile_index_by_id(duel, turn_p, wloc, 1003)
-				if wi >= 0:
-					CustomDuelOps.mark_opt(duel, turn_p, 3154, wz)
-					CustomDuelOps.add_from_pile_to_hand(duel, turn_p, wloc, wi)
-			if CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_DECK, 1003) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 1003) >= 0:
+				if not CustomDuelOps.can_opt(duel, turn_p, 3154, wz):
+					return
+				var w_take := func(wloc: int) -> void:
+					if not CustomDuelOps.can_opt(duel, turn_p, 3154, wz):
+						return
+					var wi: int = CustomDuelOps.find_pile_index_by_id(duel, turn_p, wloc, 1003)
+					if wi >= 0:
+						CustomDuelOps.mark_opt(duel, turn_p, 3154, wz)
+						CustomDuelOps.add_from_pile_to_hand(duel, turn_p, wloc, wi)
+				if w_has_deck and w_has_gy:
+					var title := CustomDuelOps.lang_text("اختر مكان البوليمرة", "Elige de dónde añadir Polimerización", "Choose where to add Polymerization from")
+					var labels := [CustomDuelOps.lang_text("مجموعتك", "Tu Deck", "Your Deck"), CustomDuelOps.lang_text("مقبرتك", "Tu Cementerio", "Your Graveyard")]
+					if CustomDuelOps.ask_or_queue(duel, turn_p, func() -> bool:
+						return CustomDuelOps.ask_pick(duel, turn_p, title, labels, [w_deck, w_gy], w_take)):
+						return
+				w_take.call(w_deck if w_has_deck else w_gy)
+			if w_has_deck or w_has_gy:
 				CustomDuelOps.optional_effect(duel, turn_p, cid, woodsman_body)
 		if cid == 3158 and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_opt(duel, turn_p, 3158, z): # Elemental HERO Ocean: return 1 HERO from the field or GY to the hand
 			var oc_z: int = z
