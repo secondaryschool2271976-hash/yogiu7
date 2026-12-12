@@ -499,8 +499,6 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	# Carta que resuelve este eslabon (jugador, id y sitio). La necesita la negacion de los Archfiend para
 	# destruir la carta del rival cuando el motor no le da la entrada de la cadena.
 	st_src["resolving_card"] = {"p": p, "cid": cid, "loc": loc, "z": z}
-	if OS.get_environment("DIAG3224") != "":
-		print("DIAG3224 dispatcher_resolve cid=%d p=%d loc=%d z=%d" % [cid, p, loc, z])
 	# Resoluciones en la Damage Step (p.ej. Bark of Dark Ruler 2737): Brain Controller (2523)
 	# no se dispara por los LP pagados en ellas.
 	var ds_ev: bool = str(ctx.get("event", "")) in ["damage_step", "damage_calc"]
@@ -1410,6 +1408,28 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	# Yubel - Terror Incarnate (3231): "When this face-up card leaves the field" - every destroy, battle or effect.
 	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	CustomOjama.on_destroyed(duel, p, cid, by_battle)  # Ojama Blue (3252): battle destruction only
+	# 3137 Return of the Dragon Lords ON THE BATTLE ROUTE. The "you can" asks live in CustomDuelOps.after_destroy_asks,
+	# which had two callers - destroy_zone and f54de00 (the native effect route) - and neither is the battle route: a
+	# battle destroys through the engine's own 0x7a (duel_port_a.gd f4054b0 moves the card), so destroy_zone never runs.
+	# Measured 2026-12-12: 379 destroyed a Dragon with 3137 in the GY and nothing asked. The eligibility was stamped by
+	# battle_indestructible while the card was still on the field (the zone is empty here); the EXISTING
+	# after_destroy_asks_deferred flag keeps a battle that did come through destroy_zone from asking a second time.
+	if by_battle and not CustomDuelOps.is_joey(duel) and not bool(CustomDuelOps.state(duel).get("after_destroy_asks_deferred", false)):
+		var bdl: Dictionary = CustomDuelOps.state(duel).get_or_add("battle_dl_elig", {})
+		for _bdl_k in bdl.keys():
+			var _bdl_parts: PackedStringArray = str(_bdl_k).split(":")
+			if _bdl_parts.size() != 2 or int(_bdl_parts[0]) != (p & 1):
+				continue
+			var _bdl_cid: int = int(bdl[_bdl_k])
+			var _bdl_z: int = int(_bdl_parts[1])
+			bdl.erase(_bdl_k)
+			if _bdl_cid == cid:
+				# QUEUED, not called here: at this moment the engine has cleared the zone but has NOT yet landed the
+				# card in the Graveyard (measured 2026-12-12: find_pile_index_by_id is -1 for the destroyed card
+				# here, while the asks look the Dragon up in the Graveyard by id and return early when it is absent).
+				# process_pending_gy_banish drains this once the card has landed, the same way it drains the Crystal
+				# Beast placement for the same reason on the effect route.
+				CustomDuelOps.state(duel).get_or_add("pending_battle_asks", []).append([p & 1, _bdl_z, cid, CustomDuelOps.turn_number(duel)])
 	# Horus (3401..3404): the engine calls this hook for its own (native) destructions too, with opp_effect already
 	# worked out by the port, so a native card effect removing a Horus card fires the leave-field trigger.
 	if not by_battle:

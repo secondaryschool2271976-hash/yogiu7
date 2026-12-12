@@ -3631,6 +3631,15 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
 		return false
+	# 3137 Return of the Dragon Lords: its "you can banish this card instead" replacement has to know, AFTER the
+	# destruction, whether the card was eligible - and after_destroy_asks takes that as a PARAMETER for exactly this
+	# reason: dragon_lords_pick reads the monster's race off the zone, which is empty by the time the asks run
+	# (duel_port_m.gd:1466: "the engine has already cleared a destroyed monster's zone"). This predicate is the battle
+	# ports' own reader and is called BEFORE they commit the destruction (duel_port_m.gd:1328, duel_port_f.gd:535/537),
+	# so this is the last moment the answer exists. Stamped per (player, zone), consumed by on_destroyed's battle
+	# dispatch, and carrying the card id so the consumer can tell which stamp belongs to the card it was handed.
+	var dl_st: Dictionary = state(duel).get_or_add("battle_dl_elig", {})
+	dl_st["%d:%d" % [p, z]] = raw_id(duel, zone_idx(duel, p, z)) if dragon_lords_pick(duel, p, z) >= 0 else -1
 	if indest_battle_holds(duel, p, z):
 		return true
 	if dreadmaster_protects(duel, p, z):
@@ -8235,6 +8244,22 @@ static func process_pending_gy_banish(duel) -> void:
 	# Guarded BEFORE the default: `get(key, [])` builds an Array literal on every call, and this function runs on every
 	# phase tick (sweep_empty_zone_state drains the queue there), so the empty case must not allocate at all. One dict
 	# has() and a return is the whole cost of a tick with nothing pending.
+	# BATTLE-DESTRUCTION ASKS (3137, and anything that hangs off the same hook). The battle route dispatches
+	# on_destroyed before the engine has landed the destroyed card in the Graveyard, and after_destroy_asks looks the
+	# destroyed card up in the Graveyard by id - so the ask is queued there and drained here, once it has landed.
+	# Same shape and same drain as the Crystal Beast placement below, which has the same problem on the effect route.
+	if state(duel).has("pending_battle_asks"):
+		var pbq: Array = state(duel).get("pending_battle_asks", [])
+		var pbkeep: Array = []
+		for pb in pbq:
+			var pbp: int = int(pb[0])
+			var pbz: int = int(pb[1])
+			var pbc: int = int(pb[2])
+			if find_pile_index_by_id(duel, pbp, LOC_GRAVE, pbc) >= 0:
+				after_destroy_asks(duel, pbp, pbz, pbc, true)
+			elif int(pb[3]) == turn_number(duel):
+				pbkeep.append(pb)
+		state(duel)["pending_battle_asks"] = pbkeep
 	if not state(duel).has("pending_gy_banish"):
 		return
 	var pend: Array = state(duel).get("pending_gy_banish", [])

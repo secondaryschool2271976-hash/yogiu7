@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "3137 Return of the Dragon Lords BY BATTLE: 379 destroys Armed Dragon LV3 (2510) with 3137 in the GY - the clause says you can banish 3137 instead, so the Dragon must be KEPT and 3137 banished. RED today: the battle route never reaches the destroy path that asks.",
+   "note": "The battle route destroys through the engine's own 0x7a (duel_port_a.gd f4054b0 moves the card), so CustomDuelOps.destroy_zone - the only place after_destroy_asks is dispatched from on a custom destruction - never runs. What DOES run on a battle is CustomCardEffects.on_destroyed(..., by_battle=true) from duel_port_m.gd:1459 and :1464, and that hook does not dispatch the asks. So the cell asserts the card's printed outcome and goes red on the missing hook, not on the card. The cell declares no answer on purpose: on this route optional_text applies the replacement without asking (there is nobody to ask in a driven battle), so the cell measures the REPLACEMENT, and the question's own two arms live in zz_dragon_lords_3137.json, which declares them on the effect route.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     3137
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2510,
+    "p1.banish.has:3137": true
+   }
+  },
+  {
+   "name": "CONTROL 3137 BY BATTLE with no 3137 in the GY: the Dragon is destroyed as normal - the replacement belongs to the card in the Graveyard, not to the battle",
+   "note": "The battle route destroys through the engine's own 0x7a (duel_port_a.gd f4054b0 moves the card), so CustomDuelOps.destroy_zone - the only place after_destroy_asks is dispatched from on a custom destruction - never runs. What DOES run on a battle is CustomCardEffects.on_destroyed(..., by_battle=true) from duel_port_m.gd:1459 and :1464, and that hook does not dispatch the asks. So the cell asserts the card's printed outcome and goes red on the missing hook, not on the card. The cell declares no answer on purpose: on this route optional_text applies the replacement without asking (there is nobody to ask in a driven battle), so the cell measures the REPLACEMENT, and the question's own two arms live in zz_dragon_lords_3137.json, which declares them on the effect route.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2510": true
+   }
+  }
+ ]
+}
