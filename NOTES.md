@@ -3077,3 +3077,44 @@ claims were withdrawn tonight for want of that control: a menu mask of 0 from th
 read as "the card left the field" when the assertion was on the wrong player, and a mask 0 that was a legal board.
 **C. A fixture's pre-act idle can make a card legal.** Wave-Motion Cannon accrued counters during 4,000 idle frames
 before the click, so its "false condition" board was not false.
+
+## 11.130 05:30 pass. The counterexample was not one. PF-STATIC-WITNESS changes no verdict, and ad313b32's message is corrected here rather than rewritten.
+
+Written 05:30, after the instrument lane measured the question properly. Nothing in the code changes in this commit;
+this is a correction to the record, and it is the opposite of what was reported at 05:24.
+
+### What was claimed at 05:24, and why it was wrong
+`ad313b32` (the anki cell fix) carries a sentence calling `hero11_3248_anki_direct` the counterexample to
+PF-STATIC-WITNESS's "CHANGES NO VERDICT". **That sentence is wrong and it stays in the pushed history**, because
+rewriting a pushed commit is worse than a wrong sentence with a correction on top of it. The claim itself was right.
+
+The lane's three-tree table, same cells, same run shape:
+
+| tree | the four cells | warnings | judged_passed |
+|---|---|---|---|
+| `63aedbf4` (before patch 6, before the pre-flight, before any credit change) | RED | the same four ANSWERS CREDIT WITH NO WINDOW | 0 |
+| `0776bf5f` | RED | the same four | 0 |
+| `b271d929` (after `39cce9a7`) | RED | the same four | 0 |
+
+Green-before-red-after between `0776bf5f` and `b271d929` is **ZERO**. The red predates the credit change and predates
+the pre-flight. A cell that was already red on every tree back to `63aedbf4` cannot be evidence against a commit
+landed at `39cce9a7`.
+
+### The reading that agrees, checked here rather than taken on trust
+`39cce9a7` adds 39 lines and nothing else, all inside `_pf_file` (`duel_harness.gd:1829`). `_pf_file` is called from
+exactly two places, both in `_preflight_fixtures` (`:2393`, `:2401`), and `_preflight_fixtures` is called only when
+`--preflight=<dir>` is passed (`:2742`). A `--scenarios` run never enters that function, so it cannot print
+PF-STATIC-WITNESS and cannot move a verdict. That is the same conclusion the diff gives, reached independently of the
+lane's table, and the two agree.
+
+### What stands from `ad313b32`
+The cell fix is right and it stays. `hero11_3248_anki_direct` was **vacuous** rather than wrongly charged: the two
+`bp_ans: 0` beside `dlg_ans: 1` were credits that landed against `windows=0`, and removing them left the cell green
+with `decl_unused=0`. What was wrong was only the cause assigned to it - the cell's red was not caused by the credit
+change and not by PF-STATIC-WITNESS.
+
+### The rule this adds
+**A counterexample needs a before.** Before a landed commit is named as the cause of a red, the same cells have to be
+run on the tree that predates it, and on the tree before that commit's own preconditions. A red that is already there
+at the oldest tree measured is a pre-existing red, whatever it looks like beside the new warning. Tonight the red was
+real, the cause was assumed from proximity, and the proximity was an artefact of which trees happened to be at hand.
