@@ -91,6 +91,45 @@
    }
   },
   {
+   "name": "T3407-2C-MUT: the summoned monster's zone 0 put into Defence Position in memory (DuelMem.zone(0,0)=10557788, bit 11), so it cannot attack - the twin S3407-2C names, and it has to FAIL",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "how": "special"
+   },
+   "expect": {
+    "p0.canatk.0": true
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      4,
+      "or",
+      2048
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "note": "Mutation control for S3407-2C, and it took two shapes to build. A position bit written into zone 0 does NOT survive the cell's own Normal Summon - the summon writes the position back, so the first twin's claim passed and the harness called it CONTROL BROKEN, which is the right verdict for a control that cannot fail. This shape keeps the same board and the same 3407 in zone 5, writes the position bit as well, and reaches the monster by SPECIAL Summon: the printed (2) is exactly what stops a Special Summoned monster from attacking, so the claim 'it can attack' must fail here. What that proves about S3407-2C is narrow and worth stating: canatk on this board is read from the engine's summon history, not from a constant."
+  },
+  {
    "name": "S3407-2C clause 2 CONTROL: the same monster Normal Summoned can attack",
    "field": [
     [
@@ -116,7 +155,47 @@
    "expect": {
     "p0.canatk.0": true
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "T3407-2C-MUT: the summoned monster's zone 0 put into Defence Position in memory (DuelMem.zone(0,0)=10557788, bit 11), so it cannot attack - the twin S3407-2C names, and it has to FAIL"
+  },
+  {
+   "name": "T3407-2R-MUT: Ra's zone 0 put into Defence Position in memory (DuelMem.zone(0,0)=10557788, bit 11), so the exemption cannot be read - the twin S3407-2R names, and it has to FAIL",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "how": "special"
+   },
+   "expect": {
+    "p0.canatk.0": true
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      4,
+      "or",
+      2048
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "note": "Mutation control for the static cell below. Same board and same act, and the only difference is that the monster in zone 0 is put into Defence Position in the engine's own memory (bit 11 of the zone word, the position bit the fixture's c byte writes), so 'can attack' cannot hold. Emptying the zone was tried first and did NOT move the read: canatk on an empty zone still answers true, so that mutation was a control that could not fail."
   },
   {
    "name": "S3407-2R clause 2: The Winged Dragon of Ra is exempt and can attack the turn it is Special Summoned",
@@ -144,7 +223,8 @@
    "expect": {
     "p0.canatk.0": true
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "T3407-2R-MUT: Ra's zone 0 put into Defence Position in memory (DuelMem.zone(0,0)=10557788, bit 11), so the exemption cannot be read - the twin S3407-2R names, and it has to FAIL"
   },
   {
    "name": "S3407-3 clause 3: send this card from the field to the GY, then send Ra from the Monster Zone to the GY",

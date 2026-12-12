@@ -112,6 +112,64 @@
    }
   },
   {
+   "name": "T2588-2-MUT: Guardian Slime's own zone emptied in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so nothing on that board can survive the attack - the twin G2588-2 names, and it has to FAIL",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2588": true,
+    "p1.lp": 8000,
+    "p1.def.0": 0
+   },
+   "note": "Mutation control for the static cell below. Same board and same act, and the only difference is that the card the claim reads is no longer in its zone in the engine's own memory, so the declared value cannot be read. The shape is bifrost_cells.json's BF-A-CONTROL MUTANT.",
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      4,
+      "set",
+      0
+     ]
+    ]
+   },
+   "expect_fail": true
+  },
+  {
    "name": "G2588-2 clause 2: in Defence attacked by Red-Eyes (2400) it gains 2400 DEF for that calculation and survives",
    "field": [
     [
@@ -157,7 +215,8 @@
     "p1.def.0": 0
    },
    "allow_static_expect": true,
-   "note": "The board is deliberately unchanged: 2588 survives a 2400 ATK attacker while its printed DEF is 0. The discriminator is G2588-2C, the same card in Attack Position on the same board, which is destroyed."
+   "note": "The board is deliberately unchanged: 2588 survives a 2400 ATK attacker while its printed DEF is 0. The discriminator is G2588-2C, the same card in Attack Position on the same board, which is destroyed.",
+   "static_expect_mutant": "T2588-2-MUT: Guardian Slime's own zone emptied in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so nothing on that board can survive the attack - the twin G2588-2 names, and it has to FAIL"
   },
   {
    "name": "G2588-2C clause 2 CONTROL: the same Guardian Slime in ATTACK position - the DEF gain cannot save it and it is destroyed",

@@ -69,8 +69,9 @@
     "p0.field.any:2554": false,
     "p0.grave.has:81": false
    },
-   "allow_static_expect": true,
-   "note": "Population: 2554 is NOT staged through field - it arrives through the card's own Extra Deck procedure (core_hand_action), which the setup enforce call does not reach. Do not compare this cell's numbers against a field-staged cell as if they were the same population."
+   "note": "Population: 2554 is NOT staged through field - it arrives through the card's own Extra Deck procedure (core_hand_action), which the setup enforce call does not reach. Do not compare this cell's numbers against a field-staged cell as if they were the same population. This is an ABSENCE claim - nothing moves when the procedure is refused - so it is declared as one (absence + red_witness) rather than buying a mutation the claim does not need: B2554-0 is the arm that turns it red, because the same act with a legal Tribute puts 2554 on the field and the same two keys flip.",
+   "absence": true,
+   "red_witness": "B2554-0 Special Summon from the Extra Deck by Tributing Guardian Slime (Level 10 Aqua, 0 ATK)"
   },
   {
    "name": "B2554-2 clause 2: cannot be destroyed by battle - attacked by a 4500 ATK monster it stays on the field",
