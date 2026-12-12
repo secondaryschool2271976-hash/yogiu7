@@ -283,7 +283,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			return true
 		2658: # The Revived Sky God
 			if loc == CustomDuelOps.LOC_GRAVE:
-				return CustomDuelOps.can_hopt(duel, p, 2658) and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0)
+				return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.can_hopt(duel, p, 2658) and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0)
 			# Printed text puts no Slifer-in-GY condition on the activation; resolve special summons Slifer only if it is there and always draws both players to 6.
 			if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2502) < 0:
 				return CustomDuelOps.can_hopt(duel, p, 2658)
@@ -833,21 +833,20 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.heal(duel, p, atk)
 			return true
 		2658: # The Revived Sky God
-			CustomDuelOps.mark_hopt(duel, p, 2658)
 			if loc == CustomDuelOps.LOC_GRAVE:
-				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(ctx.get("pile_i", 0)))
-				var r_idx = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_MONSTER_REBORN)
-				if r_idx >= 0:
-					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, r_idx, p, CustomDuelOps.LOC_DECK, false)
-				else:
-					r_idx = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_MONSTER_REBORN)
-					if r_idx >= 0:
-						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, r_idx, p, CustomDuelOps.LOC_DECK, false)
-				for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
-					if CustomDuelOps.is_divine_beast(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)):
-						CustomDuelOps.draw_replicated(duel, p, 1)
-						break
+				if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(ctx.get("pile_i", -1))) <= 0:
+					return true
+				CustomDuelOps.mark_hopt(duel, p, 2658)
+				var r_title := CustomDuelOps.lang_text("اختر مكان أخذ إحياء الوحش", "Elige de dónde tomar Monster Reborn", "Choose where to take Monster Reborn from")
+				CustomDuelOps.choose_named_deck_or_gy(duel, p, CustomDuelOps.NATIVE_MONSTER_REBORN, r_title, func(src: int, i: int) -> void:
+					if CustomDuelOps.move_pile_card(duel, p, src, i, p, CustomDuelOps.LOC_DECK, false) <= 0:
+						return
+					for gi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+						if CustomDuelOps.is_divine_beast(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)):
+							CustomDuelOps.draw_replicated(duel, p, 1)
+							break)
 				return true
+			CustomDuelOps.mark_hopt(duel, p, 2658)
 			var si = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2502)
 			if si >= 0:
 				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, si, p)
