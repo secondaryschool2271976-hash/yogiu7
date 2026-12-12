@@ -37,6 +37,11 @@ static var _ui_fonts := {}
 ## cambia la principal, para que el arabe siga dibujandose exactamente igual. El archivo es un subconjunto
 ## de Droid Sans Fallback y lo regenera tools/subset_ja_font.py a partir de las cadenas del propio juego.
 const JA_FALLBACK_PATH := "res://assets/fonts/DroidSansFallback-ja-subset.ttf"
+## Arabic has no glyphs in DejaVu either, and until now the game drew it with whatever font the
+## operating system happened to supply. On a device whose fallback has no Arabic every Arabic string
+## came out blank. Noto Naskh Arabic is bundled (SIL OFL, licence text next to the font) and hangs off
+## the same fallback chain as the Japanese subset, after it, so nothing that already drew changes.
+const AR_FALLBACK_PATHS := ["res://assets/fonts/NotoNaskhArabic-Regular.ttf", "res://assets/fonts/NotoNaskhArabic-Bold.ttf"]
 
 
 static func ui_font(weight := 400) -> Font:
@@ -60,11 +65,21 @@ static func ui_font(weight := 400) -> Font:
 static func _attach_ja_fallback(font: Font) -> void:
 	if not font.fallbacks.is_empty():
 		return
-	if not ResourceLoader.exists(JA_FALLBACK_PATH):
-		return
-	var extra: Resource = load(JA_FALLBACK_PATH)
-	if extra is Font:
-		font.fallbacks = [extra as Font]
+	var chain: Array[Font] = []
+	if ResourceLoader.exists(JA_FALLBACK_PATH):
+		var extra: Resource = load(JA_FALLBACK_PATH)
+		if extra is Font:
+			chain.append(extra as Font)
+	var ar_path: String = AR_FALLBACK_PATHS[0]
+	if font is FontFile:
+		if (font as FontFile).font_weight >= 600:
+			ar_path = AR_FALLBACK_PATHS[1]
+	if ResourceLoader.exists(ar_path):
+		var ar: Resource = load(ar_path)
+		if ar is Font:
+			chain.append(ar as Font)
+	if not chain.is_empty():
+		font.fallbacks = chain
 
 
 func port_label(index: int) -> String:

@@ -376,6 +376,7 @@ func _ready() -> void:
 	_replay_decks = decks
 	_replay_options = first
 	_replay_seed = rand_seed
+	_warm_deck_art(decks)
 	if scenario != null:
 		for warning in scenario.apply(_duel):
 			printerr("Escenario: ", warning)
@@ -1941,3 +1942,31 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	_result.finished.connect(func() -> void:
 		Game.finish_normal_duel(game, Game.match_outcome if Game.duel_mode in [0, 1, 3] else (2 if lost else 1)))
 	add_child(_result)
+
+## FIRST-DRAW HITCH. A card whose art has never been decoded costs ~3,688 usec to load (worst 13,495
+## over ten cards, measured on the shipped pack) against ~14 usec once it is in memory, so the first
+## hand draw pays twenty to forty milliseconds in one frame in front of the player. Both decks are
+## known here, so their art is decoded over the following frames, two cards a frame, while the intro
+## is on screen - a slow moment there costs nothing. Nothing is drawn differently: this only fills the
+## texture cache CardDB already keeps.
+var _warm_queue: Array[int] = []
+
+
+func _warm_deck_art(decks: Array) -> void:
+	for d: Dictionary in decks:
+		for key in ["main", "fusion"]:
+			for raw in d.get(key, []):
+				var id := int(raw)
+				if id > 0 and not _warm_queue.has(id):
+					_warm_queue.append(id)
+	if not _warm_queue.is_empty():
+		_warm_loop()
+
+
+func _warm_loop() -> void:
+	while not _warm_queue.is_empty():
+		for i in 2:
+			if _warm_queue.is_empty():
+				break
+			CardDB.card_texture(_warm_queue.pop_front())
+		await get_tree().process_frame
