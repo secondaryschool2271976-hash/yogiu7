@@ -2347,6 +2347,17 @@ func _pf25_subject(sc: Dictionary, board: Dictionary) -> int:
 ## that arrives by effect can legitimately be asserted where the cell never placed it, so read the act before repairing.
 ## `field.count` is deliberately left out: `pN.field.N` already attributes the same key shape to a card id, and this
 ## guard does not get to disagree with PF21 about what a key means.
+## PF25: does this player's own declarations give the grave/banish a way to be non-empty that the pile map cannot
+## see? A field declaration is the shape that matters (destroyed or sent to the grave by the effect); a gy_post
+## declaration says the same thing outright.
+func _pf25_pile_reachable(board: Dictionary, p: int) -> bool:
+	for pk in ["%d:field" % p, "%d:gy_post" % p, "%d:summon_post" % p]:
+		var v: Variant = (board["piles"] as Dictionary).get(pk)
+		if typeof(v) == TYPE_ARRAY and (v as Array).size() > 0:
+			return true
+	return false
+
+
 func _pf_wrong_player_zone(fname: String, sname: String, sc: Dictionary) -> void:
 	var exp: Variant = sc.get("expect")
 	if typeof(exp) != TYPE_DICTIONARY or (exp as Dictionary).is_empty():
@@ -2399,6 +2410,14 @@ func _pf_wrong_player_zone(fname: String, sname: String, sc: Dictionary) -> void
 					break
 			if pile_filled:
 				continue
+			# A CARD DECLARED ON THE FIELD CAN REACH grave/gy/banish BY THE EFFECT UNDER TEST, and this guard cannot
+			# see that move: it compares the claim against DECLARED PILES only, so the two monsters a destruction
+			# clause sent to the grave are invisible and a CORRECT cell is accused. Measured on core_regression
+			# 'Obelisk effect 3 monsters': it asserts p1.grave.count == 2 and the board after the effect reads
+			# P1 gy=[34, 47] - exactly the two monsters the clause destroyed, both declared on the FIELD. A
+			# `gy_post` declaration is the same evidence stated directly, so it counts too.
+			if (pile == "grave" or pile == "gy" or pile == "banish") and _pf25_pile_reachable(board, p):
+				continue
 			fam = "count"
 		else:
 			continue
@@ -2409,7 +2428,7 @@ func _pf_wrong_player_zone(fname: String, sname: String, sc: Dictionary) -> void
 		var pair := "%s::%s" % [fname, sname]
 		if not _pf25_pairs.has(pair):
 			_pf25_pairs.append(pair)
-		print("  !! WRONG PLAYER (zone/pile, warning, not a refusal): '%s' asserts %s = %s but this cell declares card %d only for player(s) %s and p%d %s holds nothing this cell declared - a card that arrives by effect can make this correct, so read the act before repairing it" % [sname, ks, str((exp as Dictionary)[k]), subj, str(owners), p, ("zone" if fam == "stat" else "pile")])
+		print("  !! WRONG PLAYER (zone/pile, warning, not a refusal): '%s' asserts %s = %s but this cell declares card %d only for player(s) %s and p%d %s holds nothing this cell declared - a card that arrives by effect can make this correct, so read the act before repairing it. NOTE: a card the cell declared on the FIELD and the effect sent to the grave or the banish pile does NOT warn here (see _pf25_pile_reachable); a card the effect brought in from a deck or a hand the cell never declared still will" % [sname, ks, str((exp as Dictionary)[k]), subj, str(owners), p, ("zone" if fam == "stat" else "pile")])
 
 
 ## Validates every fixture in `dir_path` (the census) and/or the single file the run named, and reports.
