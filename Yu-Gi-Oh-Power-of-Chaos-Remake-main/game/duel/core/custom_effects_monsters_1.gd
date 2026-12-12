@@ -1947,10 +1947,15 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 						duel.m.set_u8(raddr + 6, duel.m.u8(raddr + 6) & ~2)
 				CustomDuelOps.sync_visuals(duel)
 		1521: # Tornado Bird FLIP: 2 Spell/Trap Cards on the field return to their owner's hand
+			# The range is 5..10, not 5..9: zone 10 is the Field Spell zone and a face-up Field Spell there IS a Spell Card
+			# on the field, so the card must be able to return it. Measured 2026-12-12 (fl2_1521b.json, second arm): with
+			# `zz < 10` the only returnable card was the set one in zone 5 and the Field Spell stayed, one card short of the
+			# two the text asks for. 585 Greenkappa, the sibling "choose 2 Spell/Trap cards on the field", already reads
+			# `zz >= 5 and zz < 11`, so this is the module agreeing with itself rather than a new rule.
 			if kind == "flip_summon" or kind == "flipped":
-				var tb_pred := func(_d, _pl, zz, idx): return zz >= 5 and zz < 10 and idx != 0
+				var tb_pred := func(_d, _pl, zz, idx): return zz >= 5 and zz < 11 and idx != 0
 				var tb_second := func(first_p: int, first_z: int) -> void:
-					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, idx): return zz >= 5 and zz < 10 and idx != 0 and not (pl == first_p and zz == first_z), true, true, func(second: Dictionary) -> void:
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, idx): return zz >= 5 and zz < 11 and idx != 0 and not (pl == first_p and zz == first_z), true, true, func(second: Dictionary) -> void:
 						CustomDuelOps.bounce_zone(duel, int(second["p"]), int(second["z"])))
 				CustomDuelOps.choose_zone_then(duel, p, tb_pred, true, true, func(first: Dictionary) -> void:
 					CustomDuelOps.bounce_zone(duel, int(first["p"]), int(first["z"]))
