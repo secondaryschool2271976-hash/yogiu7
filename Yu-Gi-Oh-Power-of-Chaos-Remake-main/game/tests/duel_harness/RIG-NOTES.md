@@ -538,3 +538,25 @@ Measured on 2026-12-12 for card 1028 Solemn Judgment set on the CPU's side (p1) 
 **Therefore the fix is always at the caller, never inside the validator.** For this row it landed that way: the armed offer is answered where the event descriptor already exists (`duel_port_n.gd` state 5, section 16), not by teaching `f551a40` to guess an event it was not given.
 
 **Do not generalise this to custom cards.** `f551a40`'s custom branch (`row < 0`) does not consult the event at all: it builds a context and answers from `CustomCardEffects.can_activate`. Measured on the two cells for 2599 and 3054 (`nd_cpu_decks_spells.json`): `f551a40` is entered for 2599 eleven times and 3054 ten times, always `row=-1 other=0 hand=1`, and answers `can=1` every time; there is no refusal for either id anywhere in those runs. `f580370` is called 432 times there and never once with 2599 or 3054, so on unpatched main the cast walk never enumerates a custom hand card at all - a coverage gap upstream of the issuer, not a validator refusal. Two rows, two gates; a bare-descriptor refusal and a card that is never offered look identical from the player's side and are fixed in different places.
+
+## 19. A Core cell can make the second seat a human chooser (2026-12-12)
+
+Set `"hot_seat": true` at cell level. This changes p1's local chooser, not p0's, and does not set
+engine `MODE_HOT_SEAT`. On tree `46afe93e6fd0df94cd860d224ca3e27cafa405cb`, harness md5
+`0361f8cf7208bda6a1163aa85a5b86b7` (19,835 lines), Yugi/X11, 100s outer cap: with p0
+Special Summoning Gilasaurus via `core_hand_action` action 11 and 81 in p1's Graveyard, the same
+`p1.grave.has:81 == true` check was RED with the CPU (it revived 81) and GREEN with hot seat and
+`answers: [0]` (No). The harness credited the answer to dialog 14/type 1 at **cell end**, not inside
+the act. A check that needs the answer mid-act must use an in-act consumer and verify the credit.
+`f53e180` is Gilasaurus's optional revive decision on this tree. The CPU tests for a legal revive
+candidate; it no longer returns an unconditional Yes.
+
+Hot seat alone does not fix the coin fixtures. With either flag value, `coin_call_2877_with_2726`
+was R-AA; the 2726 re-roll is a custom p0 prompt, not `f53e180`. On the same tree and harness
+(Yugi/X11, 60s outer cap), the `p_attack` step's scalar/array `dlg_ans` could deliver the re-roll
+answer without crediting it. Explicit `bp_ans: 0` credited only the phase dialog. To own these
+three windows on this route, put `"script_attack_windows": true` on `p_attack`, `"declare_picks": [1]`
+at cell level for Tails, and cell-level `"answers": [0, 1, 1]` for Battle Phase, confirm the call,
+and accept the re-roll. `[0, 1, 0]` declines the re-roll. Both arms credited all three answers
+inside the attack and went GREEN on the original field/Graveyard checks. Those checks do not
+separate Yes from No, so this proves answer delivery, not the re-roll result or the other coin routes.
