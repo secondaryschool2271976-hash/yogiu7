@@ -693,3 +693,12 @@ THE COUNT AT `579622de`, and it reproduces the harness's own preflight exactly (
 WHAT THIS NUMBER IS AND IS NOT: it is missing coverage, not false greens. The run-time guard already refuses the credit, so each of the 163 reads UNMEASURED rather than GREEN. It is a census item, not a defect list, and it is not comparable to the hero-only 41 / 13 figure in entry 31 - different population, and that one is labelled with its own commit.
 
 TO REPRODUCE: run the preflight and grep PF-STATIC-WITNESS; it prints the per-file count and one line per flagged cell with the reason. Do not recount by eye, and do not quote a number from this entry without the population above.
+
+## 35. A census is quotable only when its script reproduces the implementation's own refusal (2026-12-13)
+
+Standing form, and the reason entry 34's number can be quoted at all: a count taken outside the harness has to reproduce what the harness itself refuses, on the same code, before anyone repeats it.
+
+- The check: run the instrument's own phase for the class (for the static-expect population, the preflight's PF-STATIC-WITNESS), and require the outside script to match its total AND its reason-by-reason split. Entry 34 matches 179 and 172 / 4 / 2 / 1. A match on the total alone is not enough - two different rules can land on the same number.
+- The same shape as the rest of the instrument: a green counts only after a twin went RED on the key the claim rests on ("no mutant, no green"); an apply is proven by the file's md5 and a clean-worktree diff, not by an exit code; a fixture names itself in the run output so a run can be tied to the file it read.
+- What it buys: when the count and the implementation disagree, the disagreement is the finding, and it is found before the number reaches a person who would have believed it.
+- What it does not buy: agreement proves the script reads the same rule, not that the rule measures the right thing. Entry 34's caveat - the twin's key is not checked against the claim's key - is exactly the part no reproduction can settle, and it stays labelled as unmeasured.
