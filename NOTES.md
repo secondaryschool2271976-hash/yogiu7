@@ -3323,3 +3323,25 @@ handlers actually read, which is measurement and not a guess. (3) Only then let 
 Step (1) is the only one of the three that changes anything today: it is one pre-flight away from naming the true
 unchecked population, and it costs one line of movement. Steps (2) and (3) are worthless before it, and (3) is
 unsafe after it without (2).
+
+## 11.136 05:40 pass. The seventh phantom, written as a rule.
+
+RULE: a position-related harness cell must carry `"engine": true`.
+`can_attack_probe` answers from `CustomCardEffects.can_attack` unless the act carries `"engine": true`, and that
+hook never reads position - so without the key EVERY monster in face-up Defence Position reads can_attack = true.
+
+Measured on 31530be2 with this harness, using the cell exactly as it stood:
+  scenario 1, 3188, expects true  -> ok       A FALSE GREEN: the gate did not allow that attack at all.
+  scenario 2, 3146, expects false -> FAILED   A FALSE RED: the gate was right.
+One missing key made the cell certify the bug and blame the gate in the same run. That is the shape of every
+phantom in this file: a value that moves for a reason that is not the claim being made.
+
+The cell is fixed in a1219e78 (def_pos and engine on all three scenarios, plus the opponent-monster case the
+card's own condition needs). Red-before on 31530be2 + this harness: 3188 -> f571810 = 0. Green-after on 306fd8bf:
+3188 -> 1. Both controls refuse on both trees, which is what makes the pair mean something.
+
+Two more instruments that lie for the same reason, recorded together so nobody spends a run on them again:
+- `--check-only --script <file>` reports `Identifier not found: Assets` and `Paths` because autoloads are not
+  loaded. That is the mode, not the file.
+- A headless boot does not load `duel_port_*`; those load when a duel starts. A clean boot is not a compile check,
+  and the duel rig that does prove it is the one in this pass.
