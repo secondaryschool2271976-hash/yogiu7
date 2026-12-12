@@ -13,6 +13,14 @@ extends Node
 ##   - It does NOT witness a frame in which the question and the sign-in are both on screen. On this
 ##     path no such frame exists; the hide is defence in depth for the ordering inside the idle
 ##     cycle, which a test cannot sample.
+## WHICH CASE THIS IS, from git rather than from reading: the guard predates the hide. The
+## startup_prompt_dismissed check in _open_startup_login arrived in 8c6db374, the handler began
+## setting that flag in 15cc8411, and the hide in f27376ec came after both. So on every build from
+## 15cc8411 onward the deferred login cannot run from the Yes path, which means the overlap the
+## players reported is NOT explained by this path on a current build. It was reachable before
+## 15cc8411, when the guard existed but nothing set the flag: there the login did run while the
+## question was only queue_free'd and still visible, and that is the window the flag closed a day
+## before the hide landed. The hide is belt and braces.
 ## Run with a display, not --headless: _ensure_online_hub refuses in headless by design, so the
 ## second half would pass there for the wrong reason. The test says so instead of passing quietly.
 ##   xvfb-run -a godot --path game res://tests/launcher/online_launch_prompt_boundary_test.tscn
