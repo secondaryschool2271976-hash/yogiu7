@@ -633,3 +633,42 @@ what separates this class.
 ALL LINE AND FILE FACTS ABOVE WERE READ AT TREE 7673eb1d. The count of 217 and the list of nine files come from a pass
 over every fixture's `scenarios` array in that tree; the classification is a reading of each cell's own name and reason,
 not a measurement of the card.
+
+## `loc: "field"` IS THE MONSTER FIELD, SO A FIELD SPELL'S GATE IS NEVER CONSULTED - and two reader rules that did not survive a check
+
+READS: the `loc` a cell passes into its act, and whatever the effect's own dispatch compares it against.
+CLAIMED: "this Field Spell's effect did not fire", from a cell that declared `loc: "field"`.
+GAP: the gate was never consulted. `loc: "field"` is the MONSTER field, and a Field Spell's custom dispatch tests the
+S/T constant, so the comparison is false before any card code runs - the cell measured the harness's constant, not the
+card.
+
+MEASURED AT 7673eb1d, four facts that together settle it:
+- `custom_effects_spells.gd:1068`, the 3254 arm: `return loc == CustomDuelOps.LOC_FIELD_ST and
+  CustomOjama.country_can_activate(duel, p, z)`.
+- `custom_duel_ops.gd:13-15`: `LOC_FIELD_MONSTER := 0`, `LOC_FIELD_ST := 5`, `LOC_FIELD_SPELL := 10`.
+- `duel_harness.gd:12`, the harness's own map: `{"fusion": 12, "hand": 11, "deck": 13, "grave": 14, "banish": 15,
+  "field": 0, "st": 5, "fspell": 10}`.
+- So `loc: "field"` passes 0, `0 == 5` is false, and the arm returns before `country_can_activate` is called. The rule is
+  `loc: "st"`, and the constants are in this entry because the next reader will ask why a Field Spell dispatches under
+  the S/T constant.
+THE SENTENCE THAT MAKES IT USEFUL: `loc: "field"` does not mean the effect did not happen - it means the gate was never
+consulted. A red from such a cell names a fixture constant, and a green from one proves nothing about the clause.
+
+TWO READER RULES THAT DID NOT SURVIVE A CHECK, recorded as open questions rather than as rules, because each was
+reported as general and each is at most local. This is the fourth, fifth and sixth time tonight that a rule true where it
+was measured turned out false as a general statement, so they go in with their sites named and their test written down.
+- **"The `can_activate:` probe does not read the custom gate."** NOT FOUND as stated. Every `CustomCardEffects.can_activate`
+  call site in the harness reads the gate (:13046, :6847, :7128, :8892, :9012, :9545, :9721, :10870), and there is no
+  `canact` reader in `_query` at all. THE PROBABLE MEANING, unconfirmed: the ENGINE-level keys - `pN.canatk.<z>`,
+  `pN.cannormal.<id>.<z>`, `pN.canactk.<z>` - answer the engine's own predicates and never consult `CustomCardEffects`, so
+  a cell asserting "the effect is not offered" through one of those asserts nothing about the custom gate. THE ONE-GREP
+  TEST: if the cell's assertion used `pN.canatk` or `pN.cannormal`, the rule is real and it is about those keys; if it
+  used `expect_can` or the `SC can_custom` line, the rule is wrong and the probe does read the gate.
+- **"A single-candidate pick opens no window."** FALSE on the path read. `custom_duel_ops.gd:7390` is the pile-choice
+  helper: `if w == 0: on_pick.call(-1); return true`, and then for ANY non-zero count - including one - it sets
+  `duel.list_open` and presents it. So a single candidate DOES open a window there; only zero candidates auto-picks. The
+  observation may hold on another path (the engine's own card-pick, or the `p16_steps` pick loop that arms on a frame),
+  but a general rule that is false on one path is worse than a rule scoped to the path where it was measured.
+
+ALL FILE AND LINE FACTS ABOVE WERE READ AT TREE 7673eb1d, harness md5 6eaacef5, 19,040 lines. The two open questions carry
+no measurement because the cells that produced them were not named to this lane; that is why they are questions.
