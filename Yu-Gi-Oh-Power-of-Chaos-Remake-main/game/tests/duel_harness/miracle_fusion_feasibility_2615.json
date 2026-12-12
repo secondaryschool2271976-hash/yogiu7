@@ -1,0 +1,98 @@
+{
+ "scenarios": [
+  {
+   "lang": "e",
+   "hand": [
+    [
+     2615
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3213
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2615,
+    "p": 0,
+    "loc": "hand",
+    "phase": 2
+   },
+   "name": "Miracle 2615 Nova Master legal split: field Avian pays HERO slot and Graveyard Burstinatrix pays FIRE slot",
+   "expect_can": true,
+   "skip_resolve": true
+  },
+  {
+   "lang": "e",
+   "hand": [
+    [
+     2615
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3213,
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2615,
+    "p": 0,
+    "loc": "hand",
+    "phase": 2
+   },
+   "name": "Miracle 2615 two legal recipes: Nova Master and Flame Wingman must both be offered",
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:2555": true,
+    "p0.banish.has:2557": true,
+    "p0.field.any:3213": true,
+    "p0.listcount": 1
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_row_cards": {
+    "0": 3213
+   }
+  }
+ ]
+}

@@ -3363,41 +3363,48 @@ static func _consume_materials_anywhere(duel, p: int, ids: Array, banish_them: b
 	return true
 
 
-## Miracle Fusion: Fusion Summon 1 "Elemental HERO" Fusion Monster from the Extra Deck, banishing the Fusion
-## Materials listed on it from the field or the GY. Devuelve las fuentes de los materiales de la receta `fid`
-## como [[true si es campo, zona o indice de Cementerio], ...], o [] si no se puede. Primero se usan los del
-## Cementerio (para no perder monstruos del campo).
+## Both activation and the Fusion picker use the same complete material assignment.
 static func _miracle_sources(duel, p: int, fid: int) -> Array:
 	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
 	if recipe.is_empty() or not (fid in CustomDuelOps.ELEMENTAL_HERO_IDS):
 		return []
-	var out: Array = []
-	var used_gy: Array = []
-	var used_z: Array = []
-	var first_idx: int = 0
-	for spec: int in recipe:
-		var found: Array = []
-		for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
-			var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
-			if not (gi in used_gy) and _miracle_match(duel, gx, spec, false, first_idx):
-				found = [false, gi, gx]
-				break
-		if found.is_empty():
-			for zz in 5:
-				var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
-				if zx != 0 and not (zz in used_z) and CustomDuelOps.is_face_up(duel, p, zz) and _miracle_match(duel, zx, spec, true, first_idx):
-					found = [true, zz, zx]
-					break
-		if found.is_empty():
-			return []
-		if found[0]:
-			used_z.append(found[1])
-		else:
-			used_gy.append(found[1])
-		if first_idx == 0:
-			first_idx = int(found[2])
-		out.append(found)
-	return out
+	return _miracle_complete(duel, recipe, _miracle_candidates(duel, p), [])
+
+
+static func _miracle_candidates(duel, p: int) -> Array:
+	var pool: Array = []
+	for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+		var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		if gx != 0:
+			pool.append([false, gi, gx])
+	for zz in 5:
+		var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if zx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+			pool.append([true, zz, zx])
+	return pool
+
+
+static func _miracle_complete(duel, recipe: Array, pool: Array, used: Array) -> Array:
+	if used.size() == recipe.size():
+		return used
+	var first_ix := 0 if used.is_empty() else int(used[0][2])
+	# Identical copies in the same location kind match exactly the same recipe rules. Try one
+	# representative at this depth, but keep each physical copy separately available to other slots.
+	var tried: Dictionary = {}
+	for src: Array in pool:
+		if src in used:
+			continue
+		var key := Vector2i(int(src[0]), int(src[2]))
+		if tried.has(key):
+			continue
+		tried[key] = true
+		if not _miracle_match(duel, int(src[2]), int(recipe[used.size()]), bool(src[0]), first_ix):
+			continue
+		var next: Array = used + [src]
+		var complete := _miracle_complete(duel, recipe, pool, next)
+		if not complete.is_empty():
+			return complete
+	return []
 
 
 static func _miracle_match(duel, ix: int, spec: int, on_field: bool, first_ix: int) -> bool:
