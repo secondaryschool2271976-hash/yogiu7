@@ -1,0 +1,175 @@
+{
+ "scenarios": [
+  {
+   "name": "1307 Bubonic Vermin FLIP, deck seeded with a 1307 on top: the summoned copy must come OUT of the Deck (deck 35 -> 34) and land face-down - the deck count is the assertion the clone artefact cannot fake",
+   "field": [
+    [
+     {
+      "card": 1307,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1307
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "dlg_ans": 1,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.deck.count": 34,
+    "p0.field.1": 1307,
+    "p0.up.1": false
+   }
+  },
+  {
+   "name": "CONTROL 1307: same board with a vanilla face-down 37 - the same three expects must go RED",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1307
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.deck.count": 34,
+    "p0.field.1": 1307,
+    "p0.up.1": false
+   }
+  },
+  {
+   "name": "2820 Gravekeeper's Spy FLIP, deck seeded with 2826 Guard (a DIFFERENT valid target): 2826 must leave the Deck and land face-down - today's cell cannot fail because the clone puts a 2820 there whatever the deck top is",
+   "field": [
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2826
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.field.any:2826": true,
+    "p0.deck.has:2826": false,
+    "p0.up.1": false
+   }
+  },
+  {
+   "name": "CONTROL 2820: same board with a vanilla face-down 37 - the same three expects must go RED",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2826
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.field.any:2826": true,
+    "p0.deck.has:2826": false,
+    "p0.up.1": false
+   }
+  },
+  {
+   "name": "2882 Cobra Jar FLIP: the printed token is a Poisonous Snake Token - Reptile (type_id 20), ATK 1200, DEF 1200, Level 3. Asserting race/ATK/DEF names what a player sees, not an internal flag",
+   "field": [
+    [
+     {
+      "card": 2882,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.race.1": 20,
+    "p0.atk.1": 1200,
+    "p0.def.1": 1200,
+    "p0.level.1": 3
+   }
+  },
+  {
+   "name": "CONTROL 2882: same board with a vanilla face-down 37 - the same four expects must go RED",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.race.1": 20,
+    "p0.atk.1": 1200,
+    "p0.def.1": 1200,
+    "p0.level.1": 3
+   }
+  }
+ ]
+}
