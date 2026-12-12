@@ -998,16 +998,6 @@ func f580940() -> int:
 				if cid >= 2500 and ctype(cidx) == 0x16 and CustomCardEffects.handles(cid):
 					if f580370(cid) != 0:
 						return 0
-			# CUSTOM HAND SPELLS. The two tables above are read out of the engine image and their highest id is
-			# 1427, so no custom Spell can ever be named by them and the issuer below is never asked about one.
-			# Offer a custom hand Spell to the same issuer, after the original tables, so nothing the port
-			# already did changes order. The card still has to pass f580370's own gates: this only asks.
-			for chand in range(m.u8(0xa1269a)):
-				var cidx := m.u16(0xa12d0c + chand * 4) & 0xfff
-				var cid := effect_card_id(cidx) & 0xffff
-				if cid >= 2500 and ctype(cidx) == 0x16 and CustomCardEffects.handles(cid):
-					if f580370(cid) != 0:
-						return 0
 			return 1
 		100:
 			if f57dad0() == 0 and (f5430d0(1, 0x2f) >= 1 or f5430d0(1, 0x23d) >= 1):
