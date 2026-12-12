@@ -412,3 +412,61 @@ only visible symptom of the first.
 
 So the order is: check the base sha, then apply, then run the cell AND its control at the landed tip. A patch that arrives with a
 base this repo has never carried is a re-cut, not a rebase, and a re-cut is cheaper than a wrong verdict in a row.
+
+## 14. The CPU main-phase decision cannot see a custom card, and nothing should be built about it (2026-12-12)
+
+Measured on `d9f0cc96`. This section exists so the next lane does not rebuild a branch that was designed, built,
+measured and rejected in one afternoon.
+
+**Zero custom ids are reachable from the main-phase decision.** `f580940` decides the CPU's main phase by
+walking two id tables it reads out of engine memory - 55 ids at `0x59e448`, then 37 at `0x59e4b8` - and calls
+`f580370(id)` for each. Both tables top out at id 1427. No custom card (>= 2500) is named by either, so none of
+the pool's 119 custom Traps or 213 custom Spells can be chosen there, whatever their text says.
+
+**The port has no self-initiated activation route of its own.** Asking and activating both live inside
+`f569c30`, the local response-window function (`duel_port_l.gd:1029-1185`): its states 100/200/201 hold the
+"is there a response" pre-check and the activation step. The response scan at `duel_port_l.gd:1174` is
+therefore the ONLY route a custom card has today. Measured both ways on that route: a custom Trap set on the
+CPU's side fires (2521 on p1, the player Normal Summons 77, the Trap destroys and banishes it and goes to the
+GY; window states 200 -> 201 with p=1), while a native counter Trap in the same place is refused earlier, at
+`f5691b0`'s last line (`f551a40(entry, 0, 0) == 0`).
+
+**THE ARITHMETIC, AND WHICH FIGURE ANSWERS WHICH QUESTION.** These numbers are quoted in other rows and they
+are easy to mix, so: the pool holds **197 base Spells and 213 custom Spells, 410 together**. The activation
+tables name **92 spell ids, 91 of them base-pack**. So the unnamed spells are **106 base plus 213 custom = 319**
+- and **319 is only their sum. It must never stand as one row's denominator**, because it adds two populations
+with different causes and different fixes. The table-coverage question for cards the CPU already owns is the
+**106**; the custom-card question is the **213**, and that one is unreachable by construction rather than by
+table omission. Measured on 12 unnamed base Spells (two hands, quiet main phase, the same `f551a40` gate): 1
+answered yes (1538 The Dark Door, a Field Spell), 11 no. So the table gap costs the CPU very little on a quiet
+main phase - it is a coverage note, not a defect.
+
+**The one class a main-phase branch could reach is Quick-Plays, and enabling it makes the CPU worse.** Sampled
+16 custom cards in four hands on one quiet-main-phase board: 5 answered yes (about 31%), and all five were
+Quick-Play Spells - Book of Moon, Enemy Controller, Poison of the Old Man, Reload, Spellbook Organization. No
+Trap answered yes, because a Trap needs an event and events arrive in a window. With the class enabled the CPU
+activates Book of Moon from hand at frame 93 where the control sets it at frame 110 and activates it in a window
+later in the SAME turn: it spends a live answer a turn early, on its own main phase.
+
+**What a branch would look like, if anyone ever wants one.** At `f580940` state 5, after both table walks,
+enumerate the CPU's own hand and S/T zones filtered by `CustomCardEffects.handles`, build the descriptor the
+scan builds and ask `f551a40` (which routes to the custom layer's `can_activate` at
+`duel_port_h.gd:821-825`), rank with a policy, and hand the winner to `f580370`. It never widens legality and
+needs no per-card entries. It was written and measured in a throwaway tree and deliberately NOT landed: no
+class survived its own measurement.
+
+**Equips: measurable, and parked on a judgement rather than on a route.** The hand-action route cannot equip at
+all - the link is written by `f54e730` (command `0x84`) and a `core_hand_action` activation never issues it, so
+a base-pack equip fails there exactly as a custom one does. The route that works is `st_650_pair.json`'s: set
+from hand, `next_turn`, then `activate` on zone 5 with a cursor pick (`pick_loc: 0, pick_i: 0`). With that
+route a custom equip attaches and its bonus lands (2950 Big Bang Shot on 77 Axe Raider, 1700 -> 2100,
+`p0.field.5 == 2950`, GREEN). So equips are NOT blocked by the instrument. They are parked because nobody has
+shown that letting the CPU play them makes it better - and their harm case is narrower than the Quick-Play one:
+an equip in hand does nothing at all, so holding it is never better than playing it, and the only risk left is
+the wrong target, which a value term can catch. Parked on value, not on possibility.
+
+**Two fixture limits that produced false findings in this lane, both caught by a comparison rather than by
+review.** `next_turn` is not a turn: it writes the turn byte and issues the turn-start command without passing
+through a phase transition, so a board can sit unchanged for both cards under test. And a cell about what the
+CPU already has cannot be controlled by declaring its field empty while it takes the first turn - it will have
+set its own filler Traps during the setup idle, and the "control" measures the same event again.

@@ -1230,11 +1230,16 @@ var _optional_revive_entry := -1
 
 ## Evaluacion de la CPU para la pregunta 19 (revivir un monstruo del propio cementerio).
 ## Devuelve la entrada del mejor candidato que la ruta de invocacion nativa SI acepta, o -1
-## cuando no hay ninguno y por tanto no hay nada que ganar. La legalidad es la misma que aplica
-## 0x71/ss_intrinsic_refuses_native, no la del filtro de candidatos 0x447: medido 2026-12-12,
-## el filtro deja pasar a The Winged Dragon of Ra (2501) y la invocacion lo rechaza despues, asi
-## que aceptar a ciegas gasta la pregunta y la CPU se queda sin monstruo con un 81 legal al lado.
+## cuando no hay ninguno y por tanto no hay nada que ganar. La pregunta que se hace es la de la
+## propia puerta de aterrizaje, no una lista negra de cartas: 0x71 (duel_port_a.gd:663) rechaza
+## la invocacion con ss_intrinsic_refuses_native y esa es la misma pregunta que se hace aqui,
+## candidato a candidato, mas el bloqueo de invocacion especial del jugador. Medido 2026-12-12:
+## el filtro de candidatos deja pasar a The Winged Dragon of Ra (2501) porque su entrada del
+## cementerio lleva el bit 14, la eleccion automatica lo toma y 0x71 lo rechaza despues, asi que
+## aceptar a ciegas gasta la pregunta y la CPU se queda sin monstruo con un 81 legal al lado.
 func _cpu_optional_revive_pick(p: int) -> int:
+	if CustomCardEffects.special_locked(self, p & 1):
+		return -1
 	var n := f56ba50(p, 0x447, 0)
 	var best_entry := -1
 	var best_power := -1

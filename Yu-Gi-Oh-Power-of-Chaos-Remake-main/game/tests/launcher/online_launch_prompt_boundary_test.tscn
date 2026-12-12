@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/launcher/online_launch_prompt_boundary_test.gd" id="1"]
+
+[node name="OnlineLaunchPromptBoundaryTest" type="Node"]
+script = ExtResource("1")
