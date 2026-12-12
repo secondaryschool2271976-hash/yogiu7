@@ -1734,7 +1734,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 					print("   fixture warning %s :: %s :: card %d in hand AND in %s :: the loader appends summon_post/gy_post ids to the declared hand, so this is TWO real copies in the deck [W01]" % [fname, sname, _pf_id(x), kp])
 	for ek3 in exp.keys():
 		if str(ek3).ends_with(".hand.count"):
-			print("   fixture warning %s :: %s :: expect %s :: the hand is 5 fillers off the front of the 40-card filler deck (2521/2522) plus the declared cards, so this number is 5 + declared + the act's delta and is not a fixed count; assert the pile the card ends in (grave/banish) instead [W04]" % [fname, sname, str(ek3)])
+			print("   fixture warning %s :: %s :: expect %s :: the hand is PADDED TO SIX: the declared cards sit at the front and fillers (2521/2522) fill the rest, so 4 declared arrives as 4 + 2 fillers, 5 as 5 + 1 and 6 as 6 + 0 - measured 2026-12-11 with a hold act, and nothing is spent by setup. The count before the act is therefore always 6, and after it 6 minus whatever the act spent, so this number is not a fixed count; assert the pile the card ends in (grave/banish) instead [W04]" % [fname, sname, str(ek3)])
 		if str(ek3).ends_with(".deck.count"):
 			print("   fixture warning %s :: %s :: expect %s :: the deck is 40 fillers minus the 5 drawn plus the declared cards, so this number is 35 + declared + the act's delta and is not a fixed count; any edit to _filler() rewrites it [W04]" % [fname, sname, str(ek3)])
 	for ek4 in exp.keys():
@@ -14827,11 +14827,15 @@ var _discard_pick := 0
 ## One pick per TYPE-8 window when the cell declares `discard_pick` as a list (the window opens once per hand).
 ## Popped in window order; empty means every window uses `_discard_pick`.
 var _discard_picks: Array = []
-## How many expect keys assert a HAND COUNT. The hand is 5 fillers off the front of the 40-card filler deck
-## (2521/2522) plus the declared cards, so `p0.hand.count` is 5 + declared + the act's delta: it counts filler as
-## well as the card, is not a fixed number, and can pass or fail for reasons that have nothing to do with the card
-## (two lanes lost an hour to this on 5 Dec). A warning and a trailer field, not a failure: the cell may still be
-## measuring something real next to it.
+## How many expect keys assert a HAND COUNT. The hand is PADDED TO SIX: the declared cards sit at the front and
+## fillers (2521/2522) fill the rest, so 4 declared arrives as 4 + 2 fillers, 5 as 5 + 1 and 6 as 6 + 0 (measured
+## 2026-12-11 with a hold act, so nothing was spent by setup). `p0.hand.count` is therefore 6 before the act and 6
+## minus what the act spent after it - it counts filler as well as the card, is not a fixed number, and can pass or
+## fail for reasons that have nothing to do with the card (two lanes lost an hour to this on 5 Dec). This comment and
+## the two warnings below said "5 fillers ... 5 + declared" until 2026-12-11; a lane checked that against a four-card
+## hand, counted six and concluded a card had vanished during setup. A warning that is wrong in a specific direction is
+## worse than a vague one. A warning and a trailer field, not a failure: the cell may still be measuring something real
+## next to it.
 var _handcount_warns := 0
 ## The same for `p0.deck.count`: the deck is 40 fillers minus the 5 drawn plus the declared cards, so the number is
 ## 35 + declared + the act's delta and any edit to _filler() rewrites every such cell. Warning and trailer field.
@@ -15631,7 +15635,7 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	for hck in ex.keys():
 		if str(hck).find(".hand.count") >= 0:
 			_handcount_warns += 1
-			print("  HARNESS WARNING hand.count assertion '%s': the hand is 5 fillers off the front of the 40-card filler deck (2521/2522) plus the declared cards, so this is 5 + declared + the act's delta and not a fixed number. Assert the pile the card ends in (p0.grave.has:<id>, p0.banish.has:<id>), or p0.hand.has:<id> for an id the cell itself declared - never 2521 or 2522, which the opening draw puts in every hand before the act runs. Counted as handcount_warn in the trailer; not a failure." % str(hck))
+			print("  HARNESS WARNING hand.count assertion '%s': the hand is PADDED TO SIX: the declared cards sit at the front and fillers (2521/2522) fill the rest (4 declared arrives as 4 + 2 fillers, 5 as 5 + 1, 6 as 6 + 0 - measured 2026-12-11 with a hold act), so the count before the act is always 6 and after it 6 minus what the act spent, not 5 + declared. Assert the pile the card ends in (p0.grave.has:<id>, p0.banish.has:<id>), or p0.hand.has:<id> for an id the cell itself declared - never 2521 or 2522, which the opening draw puts in every hand before the act runs. Counted as handcount_warn in the trailer; not a failure." % str(hck))
 		if str(hck).find(".events.") >= 0:
 			_events_warns += 1
 			print("  HARNESS WARNING events assertion '%s': this counts PRESENTATION events, not card behaviour - on a native flip the flipper's zone gets 1 change_position AND 1 flip, and the flip comes from the effect, not from the command, so the count can be TRUE and still not be the count the title is about. Pair it with a board read (pN.up.<zone>). Counted as events_warn in the trailer; not a failure." % str(hck))

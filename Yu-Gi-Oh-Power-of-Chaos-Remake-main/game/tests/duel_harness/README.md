@@ -583,6 +583,18 @@ The other six cells in the same file stayed green under the same mutation, which
 
 A hand count is almost never a good claim. Prefer naming the card that must arrive or must not arrive, because a count over a board that already holds filler cards is a number that can be right while the cell measures nothing.
 
+**THE HAND IS PADDED TO SIX, NOT "DECLARED PLUS FIVE FILLERS" (measured 2026-12-11).** The declared cards sit at the
+front of the hand and fillers (2521/2522) fill the rest up to a total of six: 4 declared arrives as 4 + 2 fillers, 5 as
+5 + 1, 6 as 6 + 0. Measured with a `hold` act so nothing could be spent by the act, on declared hands of four, five and
+six - all three arrived complete, and the four-card case held all four declared cards at the start of the act. So the
+count before the act is ALWAYS 6, and after it 6 minus whatever the act spent.
+The old wording in this file and in the two `hand.count` warnings said "5 fillers ... so this number is 5 + declared +
+the act's delta". A lane that checked that against a four-card hand counted six and concluded a card had vanished during
+setup; it had not, the arithmetic was the file's. A warning that is wrong in a specific direction is worse than a vague
+one, because it sends a reader looking for a cause that does not exist.
+The consequence still stands and is the part worth carrying: a `hand.count` claim can be right for the wrong reason, so
+a claim about a specific card must name the card.
+
 Two shapes that look like a claim and are not, both measured on 2026-12-09:
 
 - `expect_text` is read ONLY by the `battle_damage` branch. Declared on any other act it produces a guard, not a measurement: "expect_text declared but the branch that reads it never ran, so the claim was never evaluated (a declared claim that never runs is not a pass)". The guard is doing its job; the declaration is silently inapplicable outside that one branch, so "I declared the text and it went green" would be wrong.
