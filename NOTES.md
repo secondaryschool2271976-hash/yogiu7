@@ -3616,3 +3616,11 @@ does not go to him.
 LEFT ALONE: version_code. He answered about the DISPLAY string, and the numeric code stays whatever the build computes,
 because comparison must never ride on display text. That rule is older than this conversation and this answer does not
 change it.
+
+## 11.145 09:50. ALL WORK LANDS ON MAIN FROM NOW ON.
+
+HIS INSTRUCTION, Telegram 103398103, 2026-12-12 09:50, relayed to me in English: go through every branch, bring everything in them back to main, and all work from now on is on main. On the branches themselves: gather them onto main, and a branch that has no need may be deleted.
+
+THE RULE IT PRODUCES: main is where work lives. A side branch is a place to work, never a place to keep work - nothing sits on a branch waiting to be collected later, and a branch that carries nothing main does not have is a branch that has no need.
+
+WHAT THAT DOES NOT MEAN, written down because it is the part that loses work: "may delete a branch that has no need" is not permission to delete one whose commits main cannot reach. A branch goes only when `git branch --merged main` or an equivalent check proves it, or when the commit that superseded it is named. The inventory behind this pass is measured against main b4045d0c and names, for every branch, its tip, how far ahead and behind it is, and which commit superseded it where one does.
