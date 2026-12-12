@@ -3694,6 +3694,8 @@ THE RULE IT PRODUCES: main is where work lives. A side branch is a place to work
 
 WHAT THAT DOES NOT MEAN, written down because it is the part that loses work: "may delete a branch that has no need" is not permission to delete one whose commits main cannot reach. A branch goes only when `git branch --merged main` or an equivalent check proves it, or when the commit that superseded it is named. The inventory behind this pass is measured against main b4045d0c and names, for every branch, its tip, how far ahead and behind it is, and which commit superseded it where one does.
 
+The pre-consolidation branch tips are preserved under `refs/archive/2026-12-12/*`; do not delete or prune these refs.
+
 ## 11.146 10:10. 3914 AND 3910 LAND, AND THE PART 3910 DOES NOT DO IS WRITTEN DOWN BESIDE IT.
 
 Two cards he sent personally, one defect each, both from the Valkyrie lane's patches.
