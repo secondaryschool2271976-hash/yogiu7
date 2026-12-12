@@ -1222,10 +1222,48 @@ func f53e100(_p: int, card: int) -> int:
 	return 1
 
 
-## FUN_0053e180: la CPU acepta siempre; el humano (p0 o, en hot seat, p1) decide sobre 0x5f0.
+## La entrada del monstruo que la CPU elige al aceptar la pregunta 19, o -1 si no acepta.
+## f5629d0 estado 0x7e la consume para invocar ESE monstruo y no el que deja la eleccion
+## automatica (f57d330, que ordena por potencia y no mira si la invocacion es legal).
+var _optional_revive_entry := -1
+
+
+## Evaluacion de la CPU para la pregunta 19 (revivir un monstruo del propio cementerio).
+## Devuelve la entrada del mejor candidato que la ruta de invocacion nativa SI acepta, o -1
+## cuando no hay ninguno y por tanto no hay nada que ganar. La legalidad es la misma que aplica
+## 0x71/ss_intrinsic_refuses_native, no la del filtro de candidatos 0x447: medido 2026-12-12,
+## el filtro deja pasar a The Winged Dragon of Ra (2501) y la invocacion lo rechaza despues, asi
+## que aceptar a ciegas gasta la pregunta y la CPU se queda sin monstruo con un 81 legal al lado.
+func _cpu_optional_revive_pick(p: int) -> int:
+	var n := f56ba50(p, 0x447, 0)
+	var best_entry := -1
+	var best_power := -1
+	for i in range(n):
+		var entry := m.u32(0xa11624 + i * 4)
+		var idx := entry & 0xfff
+		if idx == 0:
+			continue
+		var cid := cards.id_of(idx) & 0xffff
+		if CustomDuelOps.ss_intrinsic_refuses_native(self, cid, CustomDuelOps.LOC_GRAVE, p & 1):
+			continue
+		var power := f445810(idx) + f445850(idx)
+		if power > best_power:
+			best_power = power
+			best_entry = entry
+	return best_entry
+
+
+## FUN_0053e180: pregunta opcional sobre 0x5f0. El humano (p0 o, en hot seat, p1) la contesta
+## con la ventana; la CPU la evalua: acepta solo si su cementerio tiene un monstruo que esta
+## invocacion puede poner de verdad en el campo, y se queda con el mejor de esos.
 func f53e180(p: int) -> int:
 	if not human_answers(p):
 		_note_remote_decision("f53e180", p, {"card": 0x5f0})
+		var revive := _cpu_optional_revive_pick(p)
+		if revive < 0:
+			m.set_u16(0xa13428, 0)
+			return 1
+		_optional_revive_entry = revive
 		m.set_u16(0xa13428, 1)
 		return 1
 	if m.u8(0xa13426) != 0:

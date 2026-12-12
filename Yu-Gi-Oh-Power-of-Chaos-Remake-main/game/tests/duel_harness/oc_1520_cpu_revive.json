@@ -1,0 +1,49 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1520R Gilasaurus: the CPU revives the monster it can actually summon, not the strongest card in its Graveyard",
+   "note": "THE CLAIM OF THE OPTIONAL-QUESTION HEURISTIC (duel_port_f.gd f53e180, dispatcher action 0x13). Board: p0 hand [1520], empty field; p1 (the offline CPU) empty field, GY [2501, 81]. Act: core_hand_action p0 card 1520 action 11 (the menu's Special Summon, mode 0), no player window at all - the only question in the run is the engine's action 0x13 addressed to the CPU. What the engine asks: Gilasaurus' printed clause (45894482) 'your opponent may select a Monster Card from his/her Graveyard and Special Summon the monster to the field', asked of the GY's owner, which is p1. Provenance: 1520 read from the pack (common/db/cards.json index 405, atk 1400); 81 Ushi Oni (index 81, atk 2150/def 1950) is the legal body; 2501 is The Winged Dragon of Ra, first entry of CustomDuelOps.SS_FORBIDDEN_IDS (custom_duel_ops.gd:3581), i.e. a card no Special Summon may bring back, and the native route refuses it through ss_intrinsic_refuses_native. THE POINT: the constant answered 1 to the question and the automatic pick (f57d330, ordered by ATK+DEF) then took 2501, which the summon refuses - measured 2026-12-12 on this exact board: p1.field empty, p1.gy [81, 2501], the CPU's free monster wasted with a legal 81 sitting in the same Graveyard. With the heuristic the CPU evaluates its Graveyard, keeps only what the summon route accepts, and takes 81. RED ARM: revert the body of f53e180 to 'm.set_u16(0xa13428, 1); return 1' and this cell reads RED on p1.field.0 (0, not 81) with p1.grave.count 2.",
+   "hot_seat": false,
+   "hand": [[1520], []],
+   "field": [[], []],
+   "grave": [[], [2501, 81]],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 1520,
+    "loc": "hand",
+    "action": 11,
+    "frames": 200,
+    "dump_events": true
+   },
+   "expect": {
+    "p0.field.0": 1520,
+    "p1.field.0": 81,
+    "p1.grave.count": 1,
+    "p1.grave.has:2501": true
+   }
+  },
+  {
+   "name": "oc1520S the same question with only 2501 in the CPU's Graveyard: the CPU declines and nothing is summoned",
+   "note": "THE DECLINE SIDE, and its limit stated rather than hidden. Same act and board, p1 GY [2501] only. The candidate filter (f56b9e0) admits 2501, so the question IS asked; the heuristic finds nothing the summon route would accept and answers 0. The board is the same as the constant's, because the constant's 'yes' also ends with a refused summon - so this cell cannot tell the two apart and is NOT the claim; it is here so the decline path is exercised by the corpus and so a later lane cannot read the R cell as if 'yes' were never reachable. Measured 2026-12-12: p1.field empty, p1.gy [2501], p0.field.0 1520.",
+   "hot_seat": false,
+   "hand": [[1520], []],
+   "field": [[], []],
+   "grave": [[], [2501]],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 1520,
+    "loc": "hand",
+    "action": 11,
+    "frames": 200,
+    "dump_events": true
+   },
+   "expect": {
+    "p0.field.0": 1520,
+    "p1.field.0": 0,
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}
