@@ -31,7 +31,8 @@
     "p0.deck.count": 34,
     "p0.field.1": 1307,
     "p0.up.1": false
-   }
+   },
+   "note": "2026-12-12: REFUSED (R-AA), not a card finding. The card's deck question is a DIALOG (msg 52, \"Do you wish to set ... on the Field?\", type 1) and the ENGINE answers it; list_picks and answers are both not consumed by it (declared answers=1, consumed dlg=0). Until the right declaration for msg 52 is known this cell has no verdict. What the run shows is an observation only: a 1307 arrives in z1 while deck.count stays 35."
   },
   {
    "name": "CONTROL 1307: same board with a vanilla face-down 37 - the same three expects must go RED",
@@ -64,7 +65,7 @@
    }
   },
   {
-   "name": "2820 Gravekeeper's Spy FLIP, deck seeded with 2826 Guard (a DIFFERENT valid target): 2826 must leave the Deck and land face-down - today's cell cannot fail because the clone puts a 2820 there whatever the deck top is",
+   "name": "2820 Gravekeeper's Spy FLIP, deck-search window ANSWERED (list_picks [0]): 2826 Guard leaves the Deck and arrives FACE-UP, which is what this pack prints - 'Special Summon 1 \"Gravekeeper's\" monster with 1500 or less ATK from your Deck', no face-down clause",
    "field": [
     [
      {
@@ -84,16 +85,20 @@
    "act": {
     "p": 0,
     "z": 0,
-    "kind": "native_flip_summon"
+    "kind": "native_flip_summon",
+    "list_picks": [
+     0
+    ]
    },
    "expect": {
     "p0.field.any:2826": true,
     "p0.deck.has:2826": false,
-    "p0.up.1": false
-   }
+    "p0.up.1": true
+   },
+   "note": "Corrected 2026-12-12: the first version declared no answer and asserted p0.up.1 false. The window opened, nothing answered it, and the flip stopped - 'PROMPT LEFT OPEN at scenario end' in the log - so the RED was the cell, not the card. The printed text has no face-down clause, so face-up is right."
   },
   {
-   "name": "CONTROL 2820: same board with a vanilla face-down 37 - the same three expects must go RED",
+   "name": "CONTROL 2820: vanilla face-down 37, same deck, no declared pick (nothing opens a window) - the same three expects must go RED",
    "field": [
     [
      {
@@ -119,8 +124,9 @@
    "expect": {
     "p0.field.any:2826": true,
     "p0.deck.has:2826": false,
-    "p0.up.1": false
-   }
+    "p0.up.1": true
+   },
+   "note": "Control for the corrected 2820 cell."
   },
   {
    "name": "2882 Cobra Jar FLIP: the printed token is a Poisonous Snake Token - Reptile (type_id 20), ATK 1200, DEF 1200, Level 3. Asserting race/ATK/DEF names what a player sees, not an internal flag",
