@@ -3118,3 +3118,39 @@ change and not by PF-STATIC-WITNESS.
 run on the tree that predates it, and on the tree before that commit's own preconditions. A red that is already there
 at the oldest tree measured is a pre-existing red, whatever it looks like beside the new warning. Tonight the red was
 real, the cause was assumed from proximity, and the proximity was an artefact of which trees happened to be at hand.
+
+## 11.131 05:35 pass. A wrong hash in a pushed message, the unlock limit retired, and which direction a patch check can run in.
+
+Three corrections to the record. No code, no harness, no cell, no fixture. All three are the same family: a value that
+looked authoritative because it was short and precise, and was wrong.
+
+### 1. The md5 in `29dc149e`'s message is wrong, and here is which of the two numbers to distrust
+The message on the 3797 cell commit reads `hero11_3797_no_battle_damage.json ea96715a -> 9224491d`. The base
+`ea96715a` is right. The second number is **not an md5**: `9224491d` is the prefix on the patch's own
+`index 8ac46e00..9224491d` line, which is a git blob SHA. The file's actual md5 after the patch is
+**`2881cf80e444d4cc3d76148c302a0be5`**. The value was read off the wrong line - the `index` line was treated as if it
+carried the md5 the patch was quoted with - so the error is a transcription, not a measurement: the patch applied
+cleanly, the base md5 matched before it went on, and the file that landed is the file that was measured. Anyone
+reconstructing the hash from this note should take `2881cf80…` and treat `9224491d` as a blob id.
+`29dc149e` is pushed and is not rewritten; this note is the correction.
+
+### 2. The unlock-revert limit in `25bd5fdb`'s message is retired
+That message says the ceiling arming "is proven by the relay test on main (0d572cc7), not by this run", and records
+that the client run pushed an empty collection so `collectionCeiling` came out `{}`. True when written, and now
+understated. The player-path lane later ran the non-empty case on one local relay: an ordinary sync seeded
+`{1001:1,1002:2,1003:1}`, then the revert push carrying collection `{1001:1}` with `replace`, `reverted`, the flag and
+the stamp - 200, and the store afterwards read `allCardsUnlocked False`, `unlockRevertedAt 1797046333058` (**the
+server's own ms stamp**, not the body's value), `collectionCeiling {"1002":0,"1003":0}` and collection `{"1001":1}`.
+Then pushing 1002 back up - **409 `collection_ceiling_exceeded`**. Then raising a NON-reverted id on the same account -
+**200**, which is the control that makes the 409 mean something.
+So the whole path - client body, flag clearing, ceiling written from the ids the revert took away, ceiling refusing a
+re-raise - is proven end to end on a local relay.
+**And the ordering fact, which is the one that saves a wasted run:** the ceiling is computed from what the revert TOOK
+AWAY, not from what the reverted body contains. That is why the first run, which pushed an empty collection against an
+empty account, got `{}` and no refusal - there was nothing taken away, so there was nothing to refuse. A run that
+seeds a collection first is the only one that can see the ceiling at all.
+
+### 3. A patch check has a direction
+"Reverse-apply check clean" was passed along as a clean bill for the 3797 patch. On the tree the patch was cut FROM,
+the check that holds is the **forward** one; reverse applies only to the tree that already carries the patch. Both
+were true of the same patch, and the wording hid which one had been run. Quote the direction with the result.
