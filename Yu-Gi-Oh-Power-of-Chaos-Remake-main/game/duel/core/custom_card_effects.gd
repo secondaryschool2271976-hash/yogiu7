@@ -788,13 +788,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 		# Special Summon route goes through, and below the sof claim above, so one landing boosts exactly once even
 		# when a second call site dispatches the same summon.
 		CustomEffectsSpells.dark_city_boost(duel, p & 1, z, cid)
-	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up.
-	# "Is a Flip Effect monster" is the card DB's own flag through CardDB.is_flip_monster, not a hand list:
-	# the hand list (CustomDuelOps.FLIP_EFFECT_IDS) could not cover a flip card that is not in extra_cards.json,
-	# and 1521 Tornado Bird is base-pack, so its flip effect resolved under 2757 until 2026-12-12.
-	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] \
-			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757)) \
-			and CardDB.is_flip_monster(CardDB.by_id(cid))
+	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up
+	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] and cid in CustomDuelOps.FLIP_EFFECT_IDS \
+			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))
 	if fsd_neg:
 		duel.set_meta("negate_effects_now", true)
 	# Flip effects that only move cards (0xf0c2) run on the owner's machine; the other machine receives the moves.
