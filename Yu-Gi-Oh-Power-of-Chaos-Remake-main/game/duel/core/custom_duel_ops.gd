@@ -4211,6 +4211,12 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 		# (zz_anki_3248_direct's control measures that).
 		if atk_cid in [3248, 3927] and (def_z < 0 or def_z >= 5) and to_def > 0:
 			to_def = (to_def + 1) / 2
+		# 3188 Rampart Blaster: "can attack while in face-up Defense Position ... and if it does, this card's ATK is
+		# halved during damage calculation only." Its own gate withholds the permission unless the opponent controls
+		# no monsters, so this attack is always direct - keyed exactly like 3248 above, and only on the direct route,
+		# so the halving is the damage calculation's and never the card's stat (the stat arm measures that).
+		if atk_cid == 3188 and (def_z < 0 or def_z >= 5) and to_def > 0:
+			to_def = (to_def + 1) / 2
 	if drain:
 		return Vector2i(to_atk, to_def)
 	# Rod of the Mind's Eye (3079): battle damage the equipped monster inflicts becomes 1000.

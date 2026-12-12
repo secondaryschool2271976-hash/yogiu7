@@ -1828,6 +1828,15 @@ static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 	return CustomEffectsMonsters1.can_direct_attack(duel, p, z, id) or CustomEffectsMonsters2.can_direct_attack(duel, p, z, id)
 
 
+## Defence Position attack permission: the engine's gate (duel_port_e.gd f571810) used to allow it for one
+## hardcoded id (0x31c / 796). Same dispatch shape as can_direct_attack above, including the copied-effect
+## resolution, so a copied card's clause is the clause this site enforces.
+static func can_attack_defense(duel, p: int, z: int, cid := -1) -> bool:
+	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
+	return CustomEffectsMonsters1.can_attack_defense(duel, p, z, id) or CustomEffectsMonsters2.can_attack_defense(duel, p, z, id)
+
+
 static func has_pierce(duel, p: int, z: int, cid := -1) -> bool:
 	# Meteorain (2953): los monstruos del jugador perforan durante ese turno.
 	if int(CustomDuelOps.pflags(duel, p & 1).get("piercing_turn", -1)) == CustomDuelOps.turn_number(duel):

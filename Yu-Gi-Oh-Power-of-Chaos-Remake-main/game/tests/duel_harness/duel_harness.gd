@@ -10693,9 +10693,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var ca_p: int = int(act.get("p", p))
 		var ca_z: int = int(act.get("z", 0))
 		var ca_cid: int = CustomDuelOps.zone_id(eng, ca_p, ca_z)
+		# def_pos: put the monster in face-up Defence Position before the query, so a cell can ask the gate the
+		# question the card's text asks. c in a field entry only carries the placement code, and change_position
+		# leaves bit 0 to the engine's own toggle command on Core, so a fixture that asked for Defence Position used
+		# to read attack position - measured 2026-12-12 (flags 0x1002 after change_position(def_pos=1), f571810
+		# offering the attack for every card).
+		if bool(act.get("def_pos", false)):
+			CustomDuelOps.change_position(eng, ca_p, ca_z, 1, 1)
+			var _dz_a: int = DuelMem.zone(ca_p, ca_z)
+			eng.m.set_u16(_dz_a + 6, eng.m.u16(_dz_a + 6) | 3)
+			print("  CAG POSITION p=%d z=%d -> flags=0x%x (def_pos: bit0=1 defence, bit1=1 face-up, both written here)" % [ca_p, ca_z, eng.m.u16(DuelMem.zone(ca_p, ca_z) + 6)])
 		var ca_ok: bool = CustomCardEffects.can_attack(eng, ca_p, ca_z, ca_cid)
 		print("  CAG p=%d z=%d cid=%d can_attack=%s atk=%d" % [ca_p, ca_z, ca_cid, str(ca_ok), CustomDuelOps.eff_atk(eng, ca_p, ca_z)])
-		_check_bool("can_attack", act.get("expect_can", null), ca_ok)
+		# engine: also read the ENGINE's own offer (f571810, the gate that carries the position rule). The custom hook
+		# above never reads position, so a cell whose claim is about the OFFER has to read this one: the hardcoded id
+		# it replaces lives in the gate, not in the hook.
+		var ca_engine: bool = bool(act.get("engine", false))
+		var ca_off: bool = ca_ok
+		if ca_engine:
+			var ca_gate: int = int(eng.f571810(ca_p, ca_z, int(act.get("a3", 1))))
+			ca_off = ca_gate != 0
+			print("  CAG ENGINE f571810(p=%d,z=%d,a3=%d)=%d offer=%s flags=0x%x" % [ca_p, ca_z, int(act.get("a3", 1)), ca_gate, str(ca_off), eng.m.u16(DuelMem.zone(ca_p, ca_z) + 6)])
+		_check_bool("can_attack", act.get("expect_can", null), ca_off if ca_engine else ca_ok)
 		_sc_ok = true
 		_check_expect(eng, sc)
 		_sc_ok = true
@@ -10750,6 +10769,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Cleared on entry and after the read, so a watch from one cell can never answer for another.
 		var _ss_caps: Array = []
 		CustomDuelOps.summon_source_watch = Callable()
+		# def_pos: put a monster in face-up Defence Position before the steps. change_position leaves bit 0 to the
+		# engine's own toggle command on Core (custom_duel_ops.gd), which only lands once the queue runs, so a cell
+		# that asked for Defence Position and then read the gate in the same frame read attack position - measured
+		# 2026-12-12 (flags 0x1002 after change_position(def_pos=1), f571810 offering the attack for every card).
+		if act.has("def_pos"):
+			var _dpd: Dictionary = act["def_pos"] if typeof(act["def_pos"]) == TYPE_DICTIONARY else {"p": p, "z": 0}
+			var _dpz: int = DuelMem.zone(int(_dpd.get("p", p)), int(_dpd.get("z", 0)))
+			eng.m.set_u16(_dpz + 6, eng.m.u16(_dpz + 6) | 3)
+			print("  DEF_POS p=%d z=%d flags=0x%x (bit0=1 defence, bit1=1 face-up, both written directly)" % [int(_dpd.get("p", p)), int(_dpd.get("z", 0)), eng.m.u16(_dpz + 6)])
 		for stp in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			var sop: String = str(stp["op"])
 			# A PICK ON AN OP THAT NEVER READS PICKS (2026-12-11). Checked at the step PROLOGUE, not after the frame loop,
