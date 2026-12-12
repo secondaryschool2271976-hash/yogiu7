@@ -197,6 +197,15 @@ func _process(delta: float) -> void:
 ## Pantalla visible: el selector se estira al ancho del monitor (aspecto EXPAND), asi que los
 ## botones van a las esquinas reales y el panel al centro real.
 func _screen() -> Vector2:
+	# Called from _layout during _ready, which can run before this node is in the tree: get_viewport_rect()
+	# outside the tree prints an engine ERROR on every launch and returns Rect2(), so the corners would be
+	# placed from zero. The fallback is the project's own configured viewport size and not a guess, and
+	# launcher.gd connects the viewport's size_changed to _layout, so a real size replaces it as soon as there
+	# is one. It returns a Vector2 on purpose: an earlier attempt returned a Control's `size` here and the
+	# Android build rejected the parse.
+	if not is_inside_tree():
+		return Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width", 800)),
+			float(ProjectSettings.get_setting("display/window/size/viewport_height", 600)))
 	return get_viewport_rect().size
 
 
