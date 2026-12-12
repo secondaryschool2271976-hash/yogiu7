@@ -502,3 +502,25 @@ The cell is `tests/duel_harness/cpu_summon_negate_value.json`, four arms, CPU at
 Fixture error worth keeping: the first version of the big arm used card 3136 at "2400 ATK", a number taken from a damage figure in a Magic Cylinder cell instead of from the card. 3136 is a level-1 monster with 800 ATK, so that arm was the decline path tested twice. ATK now comes from `CustomDuelOps.base_atk`, and the arms sit either side of the charge with the numbers printed.
 
 Human arm: still a source read. `p == 0` builds the Si/No box from the same `eligible` one line above the branch this change touches, so the change cannot reach it - but the seat-swapped fixture does not run. With `first: 1` the harness fills the second seat's hand with setup filler and refuses with "the fixture declares 1 hand card(s) and the engine holds none of them (p0 hand=[2521, ...])". Tried twice, both times refused at setup; it is a fixture job for the next lane, not a code job.
+
+## 17. A fresh worktree needs one editor pass before any `--script` test, and `--import` is not a substitute (2026-12-12)
+
+Measured while landing `OnlineAbsence`. In a worktree cut from main, `godot --path game --headless --script res://tests/online_absence_test.gd` printed **zero lines** and then died in a cascade:
+
+```
+Parse Error: Could not resolve external class member "SHADER"   (scenes/duel/duel_presentation.gd:2606)
+Parse Error: Could not preload resource file "res://scenes/duel/cursor_wave.gdshader"   (scenes/duel/duel_cursor_visual.gd:152)
+Compile Error: Failed to compile depended scripts   (replay_viewer.gd -> normal_duel.gd -> deck_editor.gd)
+```
+
+**The shader line is an echo, not the cause.** `cursor_wave.gdshader` is tracked on main, the include it needs (`shaders/native_scale.gdshaderinc`) is tracked, `.godot/imported` holds no shader entries at all, and a bare `preload()` of that exact path in a fresh process succeeds. Chasing the shader costs an hour and finds nothing. The first real error is the unresolved `SHADER` member one line earlier.
+
+`--headless --import` does **not** fix it: it returns 0 and the same test still prints nothing. What fixes it is one editor pass in the tree:
+
+```
+godot --path game --editor --quit        # once per fresh worktree, before any --script test
+```
+
+After it, the identical command went from 0 lines to **13 ok / 0 FALLA**, and `online_turn_timer_test.gd` (which never loads the duel scene, so it never hits this) stayed at 40 ok either way.
+
+The harness is unaffected because it runs a scene (`duel_harness.tscn`) and compiles the same scripts in a different order. So: a `--script` test that transitively loads `normal_duel.gd` is unmeasurable until the editor pass has run, and a lane that reports "the test printed nothing" should be asked for the pass, not for a new cell.
