@@ -3497,3 +3497,26 @@ to `CustomCardEffects.on_destroyed` at :9493 BEFORE the drain, which is the engi
 closed before tonight, and the lane was re-authoring something it had already landed.
 That is the third item on the re-author list to turn out covered, after 3137 and 2567. The rule: read main first, and
 if the work is there, the report is "already landed at <sha>" rather than a new patch.
+
+## 11.140 08:51. WHAT BUILD 97056034 WAS BUILT FROM, and the commit is on origin.
+
+Asked whether 1440998b exists on origin, because a build nobody can rebuild is attested only by itself. Three answers,
+each read from the release and from origin rather than from memory:
+
+1. THE WORKFLOW CHECKED OUT 1440998b7e99d84fa164f44769d45c8c498e75c1. Its own checkout step says so:
+   `fetch --depth=1 origin +1440998b... -> refs/remotes/origin/tmp-1.4.9-test`, and the run's head_sha is that commit
+   on branch tmp-1.4.9-test, event workflow_dispatch. The artifact is named for it:
+   `PowerOfChaos-v1.4.9.apk-1440998b`.
+2. IT IS REACHABLE ON ORIGIN. `refs/heads/tmp-1.4.9-test` on origin is 1440998b, and a by-SHA fetch of that commit from
+   origin succeeds - GitHub serves it because a branch still points at it. The tree that produced the APK is one
+   `git fetch origin tmp-1.4.9-test` away for any lane.
+3. SO THERE IS NOTHING TO RECONCILE. 1440998b = main@7c8405ee merged into the build lane; main has moved five commits
+   since (3137's battle route, 2567's battle read, a witness cell, and two notes passes) and the build branch still
+   points at the merge. The gap between the artifact and main is those five commits, not a missing tree.
+
+WHY THE QUESTION AROSE, which is the part worth keeping: a lane that fetches only main does not have the build branch
+and cannot see 1440998b, which reads exactly like a commit that was never pushed. Same shape as 11.126's stale-fetch
+lesson - verify a ref with `git ls-remote --heads origin <branch>`, never with what one clone happens to hold.
+AND THE PRACTICAL CONSEQUENCE, the real reason nothing on origin may be deleted: fetching a commit by SHA works only
+while a ref still reaches it. The branch ref IS the provenance. Delete the branch and the APK's source becomes
+unrecoverable, even though the object existed a minute earlier.
