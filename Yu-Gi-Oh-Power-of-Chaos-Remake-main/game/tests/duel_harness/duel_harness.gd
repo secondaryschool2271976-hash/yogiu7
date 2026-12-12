@@ -15418,9 +15418,18 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 						_guard_raise("board-not-loaded-the-fixture-declares@13033")
 						if _strict: failures += 1
 						return false
-					# Face state is printed, not judged: the load path's own position semantics are not proven here, and a
-					# cell that depends on face state asserts it with pN.up.Z in its own expect. This line is the evidence
-					# that claim is checked against.
+					# FACE STATE IS JUDGED (2026-12-12). PF06 already defines what every `c` means (0 face-up attack,
+					# 1 face-up defence for a monster and FACE-DOWN for an S/T card, 11 face-down defence), so a board
+					# whose declared face state the engine does not hold is a board the cell did not declare - the same
+					# class as the wrong-card check above it, which is why it fails the same way instead of printing.
+					# Zone 10 is the Field Spell zone and is always face-up.
+					var want_up: bool = true if d5z == 10 else ((d5pos == 0) if d5z >= 5 else (d5pos != 11))
+					var got_up: bool = CustomDuelOps.is_face_up(eng, p5, d5z)
+					if want_up != got_up:
+						print("  !! BOARD NOT LOADED: the fixture declares card %d in p%d zone %d %s (c=%d) and the engine holds it %s - every expect on this card measures a board the cell did not declare" % [d5c, p5, d5z, ("face-up" if want_up else "face-down"), d5pos, ("face-up" if got_up else "face-down")])
+						_guard_raise("board-not-loaded-face-state@15328")
+						failures += 1
+						return false
 	if hand_declared > 0 and hand_missing == hand_declared:
 		var h0: Array = _pile(eng, 0, 11)
 		print("  !! BOARD NOT LOADED: the fixture declares %d hand card(s) and the engine holds none of them (p0 hand=%s). Nothing below measures a card." % [hand_declared, str(h0.slice(0, 6))])
