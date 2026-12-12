@@ -7790,7 +7790,8 @@ static func battle_side_flags(duel, p: int, z: int) -> Dictionary:
 
 
 static func _battle_negates(duel, owner_p: int, key: String) -> bool:
-	if is_skill_drain_active(duel):
+	# Baou is an Equip Spell. Ultimate Obedient Fiend is a monster and still loses its effect under Drain.
+	if key != "baou" and is_skill_drain_active(duel):
 		return false
 	var bn: Dictionary = state(duel).get("battle_now", {})
 	if bn.is_empty():
