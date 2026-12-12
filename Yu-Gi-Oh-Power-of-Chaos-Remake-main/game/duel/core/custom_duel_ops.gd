@@ -8672,6 +8672,17 @@ static func activation_locked(duel, p: int) -> bool:
 	return int(pf.get("sc_count", 0)) >= 1
 
 
+## SHARED RESPONSE LOCK (3940 Eternal Favorite, 3946 Spell Canceller). One predicate, read at EVERY activation
+## choke point, so a card that sets the lock cannot leave a route open - activation_locked above is card-specific
+## (Soul Crossing counters) and a second lock read at only some sites is how a card stays silently playable.
+## The flag is stamped with the turn number: a lock left over from an earlier turn cannot silence a later one.
+## NOTHING SETS IT YET. This lands as a no-op primitive and is measured as a no-op: the cells that activate cards
+## are rerun with it wired, and they must behave exactly as before.
+static func response_locked(duel, p: int) -> bool:
+	var pf: Dictionary = pflags(duel, p & 1)
+	return int(pf.get("response_lock_turn", -1)) == turn_number(duel)
+
+
 static func total_field_cards(duel, p: int) -> int:
 	return count_monsters(duel, p, false) + count_st(duel, p, true)
 

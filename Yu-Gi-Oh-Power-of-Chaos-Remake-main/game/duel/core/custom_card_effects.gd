@@ -435,7 +435,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) ->
 					fp_found = true
 			if not fp_found:
 				return false
-	if CustomDuelOps.activation_locked(duel, p) and not CustomDuelOps.is_divine_beast_cid(duel, cid):
+	if (CustomDuelOps.activation_locked(duel, p) or CustomDuelOps.response_locked(duel, p)) and not CustomDuelOps.is_divine_beast_cid(duel, cid):
 		return false  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
 	# Goblin of Greed (2986): neither player can activate an effect by discarding from the hand
 	if cid in CustomDuelOps.DISCARD_COST_IDS and (CustomDuelOps.has_faceup_id(duel, 0, 2986) or CustomDuelOps.has_faceup_id(duel, 1, 2986)) \

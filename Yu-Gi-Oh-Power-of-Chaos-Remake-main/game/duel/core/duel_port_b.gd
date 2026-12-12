@@ -184,7 +184,7 @@ func f53b960(list: int, code: int, extra: int) -> int:
 	var sc_pl: int = (code >> 31) & 1
 	var sc_idx: int = code & 0xffff
 	var sc_cid: int = cards.id_of(sc_idx) & 0xffff
-	if sc_cid > 0 and CustomDuelOps.activation_locked(self, sc_pl) and not CustomDuelOps.is_divine_beast(self, sc_idx):
+	if sc_cid > 0 and (CustomDuelOps.activation_locked(self, sc_pl) or CustomDuelOps.response_locked(self, sc_pl)) and not CustomDuelOps.is_divine_beast(self, sc_idx):
 		return 0  # Soul Crossing: el jugador ya activo su carta/efecto de este turno
 	var packed := ((((((code >> 16) & 0x1f) | ((code >> 25) << 6)) << 3) \
 			| ((code >> 21) & 7)) << 1) | ((code >> 31) & 1)
