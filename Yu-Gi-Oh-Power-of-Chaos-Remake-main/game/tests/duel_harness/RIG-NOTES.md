@@ -562,3 +562,15 @@ at cell level for Tails, and cell-level `"answers": [0, 1, 1]` for Battle Phase,
 and accept the re-roll. `[0, 1, 0]` declines the re-roll. Both arms credited all three answers
 inside the attack and went GREEN on the original field/Graveyard checks. Those checks do not
 separate Yes from No, so this proves answer delivery, not the re-roll result or the other coin routes.
+
+## 20. A green certifies the behaviour on the tree it ran on, and says nothing about the diff (2026-12-12)
+
+Two patches were handed over tonight with a real, honestly-run measurement behind them and were still wrong to land as written.
+
+1. A fixture set measured RED for the right reason - the card stayed in the CPU hand - while its own note claimed the CPU Normal Summoned a specific monster from that same hand. The run's opening state showed that monster on the field, not in the hand: the fixture declared it in both places and the harness resolved it to the field. Every assertion was true and the sentence a reader would trust was false.
+2. A port patch measured GREEN on both of its pairs while its insertion had matched twice in the file and left a duplicated no-op scan behind. The duplicate changed nothing, which is exactly why the pairs stayed green - the measurement could not see it, and only re-reading the file after patching did.
+
+The rule is not "measure more". It is that the two questions are different and both need asking before a patch leaves the hand:
+
+- **Re-read the diff as a document before handing it over.** Does the note say what the run actually did? Does the file contain the change once? A green is about the tree; a reader gets the diff.
+- **The receiver re-reads the file after patching, not the match count.** "Applied cleanly" means the hunks landed somewhere, not that they landed once. `grep -c` the inserted marker, or diff the patched file against a clean tree with the intended version applied - that second check is what settled tonight's duplicate in one command.
