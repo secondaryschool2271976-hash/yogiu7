@@ -765,3 +765,98 @@ Closed in part by a print, not a rule: the act now says `!! SPECIAL SUMMON DID N
 zone N for card C from LOC ...` when the zone is negative. No guard, no verdict change, and nothing printed when the
 summon lands - proved both ways on the refused cell above and on `deadlane_1350_megacyber` (`zone 0`, no new line,
 both cells GREEN). The 11 still pass; what changed is that they now say why.
+
+## Instrument gaps from 2026-12-12
+
+**1. A WALK IS ONLY AS GOOD AS THE TREE IT DIFFS AGAINST.** A lane walked three trees and published a table saying two
+cells had left the reject set. They had not: the diff was keyed by `(file, cell-name-prefix)` and compared against that
+lane's own intermediate trees instead of the baseline, so cells that were never rejects in the baseline were reported
+as "gone". The walk was sound and the READING was wrong, which is the more dangerous half, because a table with a
+narrative in it gets quoted and the raw counts do not.
+**The rule: a corpus comparison names its baseline tree explicitly, and any "left" or "gone" column is a claim about
+the baseline and nothing else. And the arithmetic has to close** - if the events, pairs and cells do not add up, the
+table is wrong before the conclusion is. **THE CENSUS IS THE ENTRY**: "does not enter X, Y or Z" is a claim a reader
+can falsify in a minute; "walks none of the routes" is a claim they can only believe or doubt. Every entry here should
+carry the count and the call sites.
+
+**2. A PROBE'S NAME IS NOT ITS SCOPE.** `drain_spell_effects_probe` is named for the destruction routes it is supposed
+to walk and does not enter three of them. Read on this tree, its calls are `CustomDuelOps.destroy_zone` (2),
+`CustomOjama.on_destroyed`, `CustomEffectsMonsters2.on_destroyed`, `CustomOjama.ojamagic_sent_to_gy` (2),
+`CustomDuelOps.special_summon_from_pile`, plus `has_faceup_id` / `is_skill_drain_active` checks. It does **not** call
+`native_effect_destroy_blocked` - the native destruction route its own header lists as site 2 - it does **not** call
+`battle_damage_final`, and it enters **no negate path**. A change to those three routes has no control here, and the
+probe would have been quoted as one if nobody read it. **The rule: a probe's name is not its scope, and the entry for
+every probe states which routes it actually enters.**
+**The sub-case, and the cleanest example we have:** `Pandemonium` arm 6 cannot observe the add even with Skill Drain
+removed from the board, so arm 7 is UNGRADED and always has been (`_pand_control_ok` gates it; the probe prints
+`UNVERIFIED arm 7 not graded: its control arm 6 could not measure the add`). **An arm that cannot observe the thing
+under test is not a weak control, it is not a control, and it must be kept out of every count rather than counted as a
+pass or a red.**
+
+**3. AN EXTENSION THAT COMPILES AND RUNS IS NOT AN EXTENSION THAT WORKS.** The PF20 parser extension that attributes a
+spawn site to a card named in a lookup guard took three cuts: the first pushed its region frame at the continuation
+line's own indent and the next sibling popped it; the second used `ind-1` and `optional_effect(...)` one indent
+shallower popped it anyway; the third tracks the indent of the `if` that opened the guard. **All three compiled and
+ran** - `--headless --import` rc=0, zero parse errors, a full preflight verdict - and each was caught only by the
+corpus walk moving by the wrong amount (5 cards credited, then 5, then 6; 7 rejects, then 7, then 6). **The walk is
+what says whether an extension works; a green compile says only that it exists.** One site stays genuinely
+unattributed and is written down as such rather than forced into a region: `custom_card_effects.gd:1266`.
+
+**4. A TURN STEP THAT EXPOSES A NEW PLAYER WHILE THE PREVIOUS PHASE IS STILL LIVE.** The 2526 owner-turn arm of
+`phoenix-delayed-b94` goes red: the opponent's Standby correctly leaves 2526 in the Graveyard, the driver then switches
+to the owner's turn **while the printed phase is still 2**, and 2526 revives during that turn step, before the next
+explicit Draw assertion. **If the harness can produce a state where the turn has advanced and the phase has not, then
+any cell that asserts across a turn boundary is asserting about a state a real duel cannot reach - and such a cell can
+go green for a reason that will never happen on a phone.** A "turn step" and a "phase step" are not the same thing, and
+an entry about one must say which it means.
+
+**5. THE DRIVER CAN WRITE THE TURN-PLAYER BYTE DIRECTLY, AND THAT PRODUCES TURN/PHASE COMBINATIONS A REAL DUEL CANNOT
+REACH.** Proven on 897c44aa with a raw engine trace: immediately before the 2526 Graveyard move, owner=0, engine turn
+player=0, engine phase=2 Main Phase 1, raw 0x4, turn counter 3. The preceding harness trace shows its own direct byte
+write changed 0x5 to 0x4 - only the player bit - so the phase never reset, and the card's own condition (owner's turn,
+phase at or past Standby) was true the instant the byte changed.
+**The general form: a driver that writes the player bit without advancing the turn through the engine can put the board
+in owner's-turn-with-the-previous-turn's-phase.** Any cell asserting across a turn boundary then asserts about a state
+no real duel reaches, and it can go red for a fixture reason or green for a fixture reason. This is the same class as
+entry 4 seen from the mechanism side, and the two point at each other.
+**The open half, stated rather than assumed:** proving the phase resets on a real turn change takes one run on the same
+board printing the phase immediately after an engine-driven advance. **Until that print exists, the fixture theory is
+the best explanation and not a proven one.**
+
+**AND THE COUNTING RULE THAT CAME WITH BOTH: UNVERIFIED IS A THIRD STATE.** A suite that hits its timeout leaves the
+remaining cells unverified. Unverified is not a shade of red and it is not a green; it is not counted either way, and a
+summary that folds it into either number is reporting something it did not measure.
+
+**AND ONE POSITIVE, so this section is not only a list of things going wrong: the base-provenance rule works in the
+wild.** A patch of mine was cut against a harness that then moved twice (de9285f5 -> b2f891d6, 19,435 -> 19,448
+lines), and the ship lane caught it by CHECKING the file rather than applying the patch, and refused it. The re-cut was
+then measured on the new base rather than adjusted from the old table. That refusal cost one round trip and prevented
+a patch whose proof belonged to a tree that no longer existed.
+
+**6. A DECLARATION AND ITS CONSUMER CAN LIVE AT DIFFERENT LEVELS.** The `sp2_b6` 1902 cell declares `answers` and
+`list_picks` at cell level. The early `st_native` `hand_activate` re-entry loop checks the step's `dlg_ans`, `list_ans`,
+and `ui_ans`, each only if the matching window is present. The later answer tail can see the cell-level arrays as
+fallbacks; they are not synonyms for those step keys, and seeing a declaration is not the same as applying it.
+**Measured** on tree `8a76266319605516c82fd8ef8cbd43bfe0b85aab`, harness md5
+`b2f891d6bb3a2e878162aac3ddf7a146`, 19,448 lines, X11 with a 110-second outer cap. With no declarations, and again
+with only step-level `dlg_ans: 1`, the act left `1922` in zones 0 and 3 and both `1921` expectations went RED. With
+only cell-level `answers: [1]`, the same board resulted and the answer tail ran, but the harness counted zero windows
+and zero credits, then gave R-UA rather than a field verdict. Declaring at one level does not drive the other consumer.
+The original cell stays UNMEASURED, not RED. No counted window was available, so moving the declarations is not a
+fix. A handler's `pending_list=1` is not a counted player window. Name the declaration level, its consumer and the
+credit before treating the fixture as evidence of a choice.
+
+**7. AN ACT KEY NO CODE READS CANNOT SET THE CELL'S PREMISE.** In `fgate_player_route.json`, the first `fgate2` cell
+uses `play_card` to mean playing 1547 from hand and `enter_action9` to mean entering the fusion action. The placed-Gate
+cell already puts 1547 in zone 10 in fixture setup, but still needs `enter_action9` to enter the fusion action. The
+ship lane's whole-file run reported UNKNOWN ACT KEY and field failures before and after the patch. In the first cell,
+zone 10 read `0` against the expected `1547`. The first needs supported ways to drive both actions; the second needs
+only a supported way to enter fusion. The print-only behavior is also visible on tree `8a76266319605516c82fd8ef8cbd43bfe0b85aab`, harness md5
+`b2f891d6bb3a2e878162aac3ddf7a146`, 19,448 lines: the registry prints the warning and proceeds. **An unknown act key
+must stop the cell, or the verdict must be UNMEASURED.** The warning is not a refusal if the cell still receives a
+field verdict for a premise it did not set.
+
+A filtered sample and both complete files are different measurements. The ship lane's zero-failure result applied to
+the sample, not the complete files. State the scope with any count in a commit body. Record the actual before/after
+verdict delta separately from the patch's intended effect: the ship lane also reported untouched cells flipping green,
+which the intended effect alone does not explain.
