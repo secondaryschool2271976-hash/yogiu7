@@ -6,6 +6,7 @@ const FusionExtra := preload("res://duel/core/custom_fusion_extra.gd")
 ## Faithful implementations for all 146 custom Spell cards (2507..3120) across Core and Joey.
 
 const IDS: Array[int] = [
+	3937, # Nightmare Pain: Main Phase effect, destroy a DARK monster to add a Yubel card.
 	3938, # Opening of the Spirit Gates: activation search for the three Sacred Beasts.
 	3941, # Nightmare Throne: on activation, take a Fiend with 0 ATK/DEF from the Deck (hand branch).
 	3691,
@@ -697,6 +698,28 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	if int(pf.get("locked_st_until_ep", -1)) == t:
 		return false
+	if cid == 3937: # Nightmare Pain, clause 1: needs a DARK monster in hand or face up on your field, a Yubel card
+		# left in the Deck, and the once-per-turn. A card with a resolve branch and no branch here is never offered.
+		if not CustomDuelOps.can_hopt(duel, p, 3937):
+			return false
+		var np_dark: bool = false
+		for np_z0 in 5:
+			var np_i0: int = CustomDuelOps.zone_idx(duel, p, np_z0)
+			if np_i0 != 0 and CustomDuelOps.is_face_up(duel, p, np_z0) and CustomDuelOps.is_monster(duel, np_i0) and ((CustomDuelOps.prop_of(duel, np_i0) >> 29) & 7) == 2:
+				np_dark = true
+				break
+		if not np_dark:
+			for np_h in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+				var np_hi: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, np_h)
+				if np_hi != 0 and CustomDuelOps.is_monster(duel, np_hi) and ((CustomDuelOps.prop_of(duel, np_hi) >> 29) & 7) == 2:
+					np_dark = true
+					break
+		if not np_dark:
+			return false
+		for np_y in [3230, 3231, 3232, 3233, 3234]:
+			if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(np_y)) >= 0:
+				return true
+		return false
 	if cid == 3938: # Opening of the Spirit Gates. Same shape as 3941: can_activate ends in `return false`, so
 		# without this line the card is never offered and the activation clause is unreachable.
 		return true
@@ -1232,6 +1255,34 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3937: # Nightmare Pain (Continuous Spell), clause 1: "During your Main Phase: You can destroy 1 DARK
+		# monster in your hand or face-up field, and if you do, add 1 'Yubel', or 1 card that mentions it, from your
+		# Deck to your hand, except 'Nightmare Pain'. You can only use this effect once per turn." This handler takes
+		# the DARK monster from the FACE-UP FIELD first and from the hand second, and searches the Yubel cards the tree
+		# carries (3230-3234). The "card that mentions Yubel" half is a NAMED GAP, and so are the two continuous
+		# sentences (opponent must attack Yubel; you take no battle damage from Yubel battles).
+		CustomDuelOps.mark_hopt(duel, p, 3937)
+		var np_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and ((CustomDuelOps.prop_of(d, idx) >> 29) & 7) == 2
+		var np_z: int = -1
+		for zz in 5:
+			var zi: int = CustomDuelOps.zone_idx(duel, p, zz)
+			if zi != 0 and CustomDuelOps.is_face_up(duel, p, zz) and np_flt.call(duel, zi, 0):
+				np_z = zz
+				break
+		if np_z >= 0:
+			CustomDuelOps.destroy_zone(duel, p, np_z)
+		else:
+			var np_h: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, np_flt, true)
+			if np_h < 0:
+				return true
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, np_h, p, CustomDuelOps.LOC_GRAVE)
+		for np_y in [3230, 3231, 3232, 3233, 3234]:
+			var np_di: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(np_y))
+			if np_di >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, np_di)
+				CustomDuelOps.shuffle_deck(duel, p)
+				break
+		return true
 	if cid == 3938: # Opening of the Spirit Gates (Continuous Spell): "When this card is activated: Add 1 'Uria,
 		# Lord of Searing Flames', 'Hamon, Lord of Striking Thunder', or 'Raviel, Lord of Phantasms', OR 1 monster that
 		# specifically lists any of those cards in its text, from your Deck to your hand." This handler covers the

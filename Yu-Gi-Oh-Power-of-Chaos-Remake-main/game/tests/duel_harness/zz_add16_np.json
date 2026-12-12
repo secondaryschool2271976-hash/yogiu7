@@ -1,0 +1,112 @@
+{
+ "scenarios": [
+  {
+   "name": "3937 Nightmare Pain CLAIM: it destroys a DARK monster you control and adds a Yubel card from the Deck",
+   "note": "Printed text (YGOPRODeck 65261141), clause 1: 'During your Main Phase: You can destroy 1 DARK monster in your hand or face-up field, and if you do, add 1 Yubel, or 1 card that mentions it, from your Deck to your hand, except Nightmare Pain.' Board: 3937 face up in S/T zone 5, 123 Ancient Tool (DARK, normal, 1700) face up at p0 z0, and 3232 Spirit of Yubel the only Yubel card in the Deck. p16_steps with loc st, can:true is the gate. Expect: 123 destroyed into p0's GY, 3232 leaves the Deck for the hand. The first attempt used 3230 Yubel as the DARK monster and the search never ran: Yubel has its own destroyed-trigger, which is a separate card effect on the same resolution. A plain DARK normal monster (123) isolates Nightmare Pain's clause.",
+   "field": [
+    [
+     {
+      "card": 3937,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 123,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3232
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3937,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3937,
+      "loc": "st",
+      "z": 5,
+      "can": true,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:123": true,
+    "p0.hand.has:3232": true,
+    "p0.deck.has:3232": false,
+    "p0.field.any:123": false
+   }
+  },
+  {
+   "name": "3937 Nightmare Pain RED TWIN: with no Yubel card left in the Deck the effect is not offered, so a claim that one arrived must go RED",
+   "note": "Red twin, rebuilt after the first version measured nothing useful: that one had no DARK monster on the board, but the opening deal puts fillers in the hand and one of them is DARK, so the effect was legally offered and the claim held - the twin was testing the filler, not the condition. This version keeps the same board as the CLAIM (3937 face up, 123 Ancient Tool DARK on the field) and removes the other half of the precondition instead: the Deck holds no Yubel card, so can_activate must refuse and nothing can be added. The claim that 3232 arrived must go RED.",
+   "field": [
+    [
+     {
+      "card": 3937,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 123,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3937,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3937,
+      "loc": "st",
+      "z": 5,
+      "can": true,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3232": true
+   },
+   "expect_fail": true
+  }
+ ]
+}
