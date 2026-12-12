@@ -247,6 +247,7 @@ var _ans_declared: int = 0
 ## [1,0] and _ans_declared read 1. So the field printed 0 for a cell that declared three choices, and it was never a
 ## count of declarations - it was a count of what the pump had not spent yet. Taken once, where _ans_declared is taken.
 var _declared_any_key_n: int = 0
+var _declared_mode_str: String = ""   # the key families this cell declared, with the level each was written at
 var _ans_consumed: int = 0
 # COUNT ONLY: cells that declared an answer or a pick and whose run consumed none of it.
 var _unconsumed_decl_cells: Array = []
@@ -4957,6 +4958,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _sup_a: Array = sc.get("answers", _sup_act.get("answers", []))
 	_ans_declared = _sup_a.size()
 	_declared_any_key_n = _declared_any_key(sc)   # before the pump drains the arrays it spends
+	_declared_mode_str = _declared_modes(sc)
 	var _sup_lp: Array = sc.get("list_picks", _sup_act.get("list_picks", []))
 	var _sup_dp: Array = sc.get("declare_picks", _sup_act.get("declare_picks", []))
 	var _sup_dlg: String = str(sc.get("dlg_ans", _sup_act.get("dlg_ans", "-")))
@@ -6263,7 +6265,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_rclick_pick = act.get("rclick_pick", false)
 		var jfr: int = eng.f575210(p, jfz, 1, 1, 0)
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind, sc), int(act.get("ui_ans", 0)), act.get("pick", null), true)
 		else:
 			_idle(duel, 4000)
 		print("JOEY_FLIP rc=%d before=%s" % [jfr, jfb])
@@ -6435,7 +6437,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("   ANSWER_NOW %s -> %d" % [str(duel.dialog_open).substr(0, 120), int(act["answer_now"])])
 			_answer(duel, int(act["answer_now"]))
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind, sc), int(act.get("ui_ans", 0)), act.get("pick", null), true)
 		else:
 			_idle(duel, 4000)
 		if act.has("bytes"):
@@ -6569,7 +6571,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.f53a400()
 			if act.get("auto_dlg", false):
 				# The same auto drive the descriptor route uses, so a cell written for auto answers keeps its meaning.
-				_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), null, true)
+				_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind, sc), int(act.get("ui_ans", 0)), null, true)
 			var _nfs_tgt := false
 			# The pump gets its own budget. Reusing the act's "frames" made every auto_dlg cell (frames 400) run 400
 			# pump passes of 400 frames each: p20_native_drive went from a 60s file to a timeout. `pump_frames` names
@@ -6627,7 +6629,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var sret: int = eng.f57b6e0()
 		print("NATIVE_FLIP_SUMMON queued=%d state=0x%x cmds=%s" % [eng.m.u16(DuelMem.QUEUE_COUNT), eng.m.u32(DuelMem.CMD_STATE), str(duel.recorded.slice(maxi(0, duel.recorded.size() - 6)))])
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), null, true)
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind, sc), int(act.get("ui_ans", 0)), null, true)
 		else:
 			_idle(duel, 4000)
 		print("NATIVE_FLIP_SUMMON ret=", sret, " +6=0x%x" % eng.m.u8(DuelMem.zone(sp2, sz2) + 6), " after=", _state(eng))
@@ -12421,12 +12423,20 @@ var _rclick_prev := false
 ## Dialog-answer key guard: _drive_auto answers with act["jdlg"], but cells for these kinds were
 ## written with "dlg_ans" / "dlg_answer" / "answers", which the flip kinds never read - the dialog
 ## then got the default (1) and the cell proved the default, not its declared answer. Hard failure.
-func _dlg_answer_for(act: Dictionary, kind: String) -> int:
+func _dlg_answer_for(act: Dictionary, kind: String, sc: Dictionary = {}) -> int:
+	# THE LEVEL IS PART OF THE ACCUSATION (2026-12-12). This loop used to read the ACT dict only, so a SCENARIO-level
+	# `answers` on an act kind whose dialog key is `jdlg` was never seen: measured on two probe cells identical except
+	# the level of the declaration - the act-level one printed the guard, the scenario-level one printed NOTHING, and
+	# both then printed declared_answers=1 consumed=0 credited=0 and refused. The one-line difference between the two
+	# runs was the guard. A declaration an act kind can never read is the same defect wherever it was written, so the
+	# sentence names the level, the key, the kind, and the key that kind actually reads.
 	for wrong in ["dlg_ans", "dlg_answer", "answers", "answer"]:
-		if act.has(wrong):
-			printerr("!! HARNESS: act kind '%s' does not read '%s' (its dialog key is 'jdlg'); the dialog would get the default" % [kind, wrong])
-			_guard_raise("harness-act-kind-s-does-not")
-			failures += 1
+		var _lvl := "act" if act.has(wrong) else ("scenario" if sc.has(wrong) else "")
+		if _lvl == "":
+			continue
+		printerr("!! HARNESS: %s-level '%s' in '%s', but act kind '%s' reads 'jdlg' for its dialog: a %s declaration can never reach that dialog, so it would get the default and the cell would be green for a choice nobody declared" % [_lvl, wrong, _sc_cur, kind, _lvl])
+		_guard_raise("harness-act-kind-s-does-not")
+		failures += 1
 	if _no_dialog and not act.has("jdlg"):
 		print("  DLG none owed: expect_no_dialog is set and no 'jdlg' is declared, so no default is charged")
 		return 1
@@ -12675,6 +12685,19 @@ func _answer(target, v: int, src: String = "") -> void:
 			who = int(target.m.u32(0xa161b0)) & 1
 		_answer_type8(target, who)
 		return
+	# A DECLARED SCALAR MUST BE A BUTTON THE WINDOW OFFERS (2026-12-12). Until now the int went straight to
+	# answer_dialog: an id the window did not have was delivered to the engine, nothing happened, and the cell surfaced
+	# as R-AA - a refusal that says "the engine answered it" about a window the CELL answered with a button nobody can
+	# press. `buttons` is the count the real window builds (duel_port_b.gd:342: 2 for type 1/2/6/7, 3 for type 3, 20/6
+	# for the type-4/5 option lists), so it is the engine's own answer to "what could a player press here". Only a window
+	# that OFFERS buttons is checked: type 0/8/9 carry 0 and their answer means something else (a level, a slot count),
+	# and type 8 already returned above.
+	var _btn_n: int = int(_dlg.get("buttons", 0))
+	if not _dlg.is_empty() and _btn_n > 0 and (v < 0 or v >= _btn_n):
+		printerr("!! HARNESS: declared answer %d in '%s' is outside the %d button(s) the window offers (msg=%d type=%d), so the cell answered with a button nobody can press; nothing was written by a player and the window's own answer would be the engine's" % [v, _sc_cur, _btn_n, int(_dlg.get("msg", -1)), int(_dlg.get("type", -1))])
+		_guard_raise("declared-answer-d-is-outside")
+		if _strict:
+			failures += 1
 	if src != "":
 		_credit_declared(src, _window_sig(target, "dlg"))
 	_log_prompt(target, "dlg")
@@ -12946,6 +12969,25 @@ func _note_prompt(kind: String) -> void:
 		_sig_live_seen[_sig] = int(_sig_live_seen.get(_sig, 0)) + 1
 
 
+## WHAT MODE THE CELL DECLARED, named with the level it was written at. Read from the scenario dict, not from the arrays
+## the pump drains, so it still answers at the end of the cell - which is where the R-AA refusal needs it.
+func _declared_modes(sc: Dictionary) -> String:
+	var a: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	var parts: Array = []
+	for k in ["answers", "dlg_ans", "dlg_answer", "answer", "list_picks", "list_ans", "declare_picks", "pick_ids"]:
+		var v: Variant = sc.get(k, a.get(k, null))
+		if v == null:
+			continue
+		var lvl := "scenario" if sc.has(k) else "act"
+		if typeof(v) == TYPE_ARRAY:
+			parts.append("%s:%s(%d)" % [lvl, k, (v as Array).size()])
+		else:
+			parts.append("%s:%s" % [lvl, k])
+	if parts.is_empty():
+		return "none"
+	return "+".join(parts)
+
+
 func _declared_any_key(sc: Dictionary) -> int:
 	# HOW MANY DECLARATIONS A CELL MADE, over every key family a declared answer can arrive in. `_ans_declared` (:4167)
 	# counts the `answers` array ONLY, while _credit_declared credits six families - so the old line compared a one-key
@@ -13042,7 +13084,11 @@ func _resolve_accusations(duel = null) -> void:
 		# that declared nothing reads 0/0/0 on every refusal and the line could not be told apart from a guard firing on
 		# nothing - two lanes read it that way tonight. `_accuse_pending` is only appended when a window actually opened
 		# (:12595), so the signature and the count belong in the sentence that charges the cell.
-		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: the %s window (%s) was answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=%d" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _k, _sig, _accuse_pending.size()]
+		# THE REFUSAL NAMES BOTH MODES (2026-12-12). A cell that declared `answers` and opened a picker, and a cell that
+		# declared nothing and let the engine answer, read identically here apart from the counts. The declared mode is the
+		# key families the cell actually wrote (with their level) and the window's mode is the sig shape that opened, so a
+		# mismatch says so in the refusal instead of leaving it to be inferred from consumed=0.
+		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: declared mode=%s, window mode=%s (%s) :: the %s window (%s) was answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=%d" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _declared_mode_str, _k, _sig, _k, _sig, _accuse_pending.size()]
 		print("== REFUSED [R-AA] %s :: %s" % [_sc_cur, _sc_refused_aa])
 	# A CREDIT WHOSE WINDOW IS STILL OPEN (parent ruling 2026-12-10). The 3641 clause-2 board was answered four times,
 	# credited four times, and the question was STILL open: each declared answer bought one more re-ask. A credit that
