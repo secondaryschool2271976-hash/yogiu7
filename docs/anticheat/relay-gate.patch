@@ -1,0 +1,483 @@
+diff --git a/relay-server/db.js b/relay-server/db.js
+index c5cb91f..642bd75 100644
+--- a/relay-server/db.js
++++ b/relay-server/db.js
+@@ -48,6 +48,7 @@ class JsonStore {
+       directMessages: [],
+       giftCodes: {},
+       giftRedemptions: [],
++      bans: {},
+       meta: {}
+     };
+   }
+@@ -65,6 +66,7 @@ class JsonStore {
+           this.state.directMessages = Array.isArray(parsed.directMessages) ? parsed.directMessages : [];
+           this.state.giftCodes = parsed.giftCodes && typeof parsed.giftCodes === "object" ? parsed.giftCodes : {};
+           this.state.giftRedemptions = Array.isArray(parsed.giftRedemptions) ? parsed.giftRedemptions : [];
++          this.state.bans = parsed.bans && typeof parsed.bans === "object" ? parsed.bans : {};
+           this.state.meta = parsed.meta && typeof parsed.meta === "object" ? parsed.meta : {};
+         }
+       } catch {
+@@ -73,6 +75,12 @@ class JsonStore {
+     }
+   }
+ 
++  // Active ban for a player id, or null. The record is { caseId, reason, createdAt, liftedAt? }.
++  async getBan(playerId) {
++    const b = this.state.bans[playerId];
++    return b && !b.liftedAt ? { caseId: String(b.caseId || ""), reason: String(b.reason || ""), createdAt: Number(b.createdAt) || 0 } : null;
++  }
++
+   async getMeta(key) {
+     return typeof this.state.meta[key] === "string" && this.state.meta[key].length > 0
+       ? this.state.meta[key]
+@@ -523,6 +531,13 @@ class PostgresStore {
+       );
+       ALTER TABLE players ADD COLUMN IF NOT EXISTS all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
+       ALTER TABLE players ADD COLUMN IF NOT EXISTS decks JSONB NOT NULL DEFAULT '{}'::jsonb;
++      CREATE TABLE IF NOT EXISTS bans (
++        player_id TEXT PRIMARY KEY,
++        case_id TEXT NOT NULL,
++        reason TEXT NOT NULL DEFAULT '',
++        created_at BIGINT NOT NULL,
++        lifted_at BIGINT
++      );
+       CREATE TABLE IF NOT EXISTS friendships (
+         player_a TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+         player_b TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+@@ -688,6 +703,12 @@ class PostgresStore {
+     return this._rowToPlayer(res.rows[0]);
+   }
+ 
++  async getBan(playerId) {
++    const res = await this.pool.query("SELECT case_id, reason, created_at FROM bans WHERE player_id = $1 AND lifted_at IS NULL", [playerId]);
++    const r = res.rows[0];
++    return r ? { caseId: String(r.case_id), reason: String(r.reason || ""), createdAt: Number(r.created_at) || 0 } : null;
++  }
++
+   async getPlayerByUsername(username) {
+     const res = await this.pool.query("SELECT * FROM players WHERE username = $1", [username.toLowerCase()]);
+     return this._rowToPlayer(res.rows[0]);
+diff --git a/relay-server/server.js b/relay-server/server.js
+index a9f3e93..9eb23a3 100644
+--- a/relay-server/server.js
++++ b/relay-server/server.js
+@@ -538,6 +538,56 @@ function resolveEffectivePool(player, requestedPool) {
+   return { ok: true, pool: raw === "sandbox" ? "sandbox" : "competitive" };
+ }
+ 
++// --- Ranked identity gate -----------------------------------------------------------------------
++// Ranked is the "competitive" pool. It needs a player record whose authProvider is "google" or
++// "account" (Guest is for trials only) and that is not banned. Identity comes from the signed
++// session token, checked here on the relay, never from anything the client says about itself.
++// Sandbox stays open to Guests and anonymous sockets, except that a banned account is refused there too.
++const RANKED_PROVIDERS = new Set(["google", "account"]);
++
++const GATE_MESSAGES = {
++  account_required: "Ranked duels need a Google or Username account",
++  account_banned: "This account is banned from online duels",
++  service_unavailable: "Could not verify your account, try again"
++};
++
++// Loads a player without ever throwing. failed=true means the lookup itself broke (database error),
++// which is different from "no such player".
++async function loadPlayerSafe(playerId) {
++  if (!playerId) return { player: null, failed: false };
++  try {
++    return { player: await store.getPlayerById(playerId), failed: false };
++  } catch (err) {
++    console.error("[poc-online-relay] player lookup failed:", err && err.message);
++    return { player: null, failed: true };
++  }
++}
++
++// Returns null when the entry is allowed, otherwise { code, caseId? }. Never bans, flags or voids:
++// an unresolved identity is only ever a refusal of ranked, never a signal against anyone.
++async function entryGate(player, pool, lookupFailed = false) {
++  const ranked = pool === "competitive";
++  if (player) {
++    try {
++      const ban = await store.getBan(player.playerId);
++      if (ban) return { code: "account_banned", caseId: ban.caseId };
++    } catch (err) {
++      console.error("[poc-online-relay] ban lookup failed:", err && err.message);
++      if (ranked) return { code: "service_unavailable" };
++    }
++  }
++  if (!ranked) return null;
++  if (lookupFailed) return { code: "service_unavailable" };
++  if (!player || !RANKED_PROVIDERS.has(player.authProvider)) return { code: "account_required" };
++  return null;
++}
++
++function gateErrorPayload(type, gate, extra = {}) {
++  const out = { type, code: gate.code, message: GATE_MESSAGES[gate.code] || "Not allowed", ...extra };
++  if (gate.caseId) out.caseId = gate.caseId;
++  return out;
++}
++
+ function publicPlayerSummary(player, includeCollection = false, friendStatus = "none") {
+   const out = {
+     playerId: player.playerId,
+@@ -684,6 +734,8 @@ function createMatchRoom(queueKey, game, pool, a, b) {
+     game,
+     pool,
+     reserved: true,
++    // Only the two matched players may claim this room (an anonymous client that learns the code cannot).
++    allowedIds: new Set([String(a.playerId), String(b.playerId)]),
+     host: null,
+     hostName: "",
+     guest: null,
+@@ -1704,6 +1756,11 @@ wss.on("connection", (ws) => {
+         return;
+       }
+       const pool = poolCheck.pool;
++      const mmGate = await entryGate(me, pool);
++      if (mmGate) {
++        sendWsJson(ws, gateErrorPayload("matchmaking_error", mmGate, { expectedPool: "sandbox" }));
++        return;
++      }
+       const queueKey = `${pool}:${game}`;
+       removeFromMatchmaking(ws);
+       const queue = matchmakingQueues[queueKey];
+@@ -1828,7 +1885,20 @@ wss.on("connection", (ws) => {
+         return;
+       }
+       const pool = poolCheck.pool;
+-      const target = await store.getPlayerById(targetId);
++      const inviteGate = await entryGate(sender, pool);
++      if (inviteGate) {
++        sendWsJson(ws, gateErrorPayload("invite_error", inviteGate, { targetId }));
++        return;
++      }
++      const { player: target, failed: targetLookupFailed } = await loadPlayerSafe(targetId);
++      if (targetLookupFailed) {
++        sendWsJson(ws, gateErrorPayload("invite_error", { code: "service_unavailable" }, { targetId }));
++        return;
++      }
++      if (pool === "competitive" && target && !RANKED_PROVIDERS.has(target.authProvider)) {
++        sendWsJson(ws, { type: "invite_error", code: "target_account_required", targetId });
++        return;
++      }
+       if (target && target.allCardsUnlocked && pool === "competitive") {
+         sendWsJson(ws, { type: "invite_error", code: "target_sandbox_only", targetId });
+         return;
+@@ -1869,13 +1939,17 @@ wss.on("connection", (ws) => {
+       const name = sanitizeDisplayName(msg.name || "Player") || "Player";
+       const claimCode = normalizeCode(msg.claimCode || "");
+       const hostPlayerId = ws._presenceId || verifyToken(String(msg.token || ""));
+-      const hostPlayer = hostPlayerId ? await store.getPlayerById(hostPlayerId) : null;
++      const { player: hostPlayer, failed: hostLookupFailed } = await loadPlayerSafe(hostPlayerId);
+       if (claimCode) {
+         const reservedRoom = rooms.get(claimCode);
+         if (!reservedRoom || !reservedRoom.reserved) {
+           sendWsJson(ws, { type: "error", code: "not_found", message: "Room not found" });
+           return;
+         }
++        if (reservedRoom.allowedIds && !reservedRoom.allowedIds.has(String(hostPlayerId || ""))) {
++          sendWsJson(ws, { type: "error", code: "not_found", message: "Room not found" });
++          return;
++        }
+         if (reservedRoom.game !== game) {
+           sendWsJson(ws, { type: "error", code: "game_mismatch", expectedGame: reservedRoom.game, message: "Game version mismatch" });
+           return;
+@@ -1885,6 +1959,11 @@ wss.on("connection", (ws) => {
+           sendWsJson(ws, { type: "error", code: "unlocked_account_sandbox_only", expectedPool: "sandbox", message: "Unlocked accounts must play in Deck Testing server" });
+           return;
+         }
++        const claimGate = await entryGate(hostPlayer, reservedPool, hostLookupFailed);
++        if (claimGate) {
++          sendWsJson(ws, gateErrorPayload("error", claimGate));
++          return;
++        }
+         if (reservedRoom.host && reservedRoom.host.readyState === WebSocket.OPEN) {
+           sendWsJson(ws, { type: "error", code: "room_full", message: "Room already claimed" });
+           return;
+@@ -1908,6 +1987,11 @@ wss.on("connection", (ws) => {
+         return;
+       }
+       const pool = poolCheck.pool;
++      const hostGate = await entryGate(hostPlayer, pool, hostLookupFailed);
++      if (hostGate) {
++        sendWsJson(ws, gateErrorPayload("error", hostGate));
++        return;
++      }
+       if (rooms.size >= MAX_ROOMS) {
+         sendWsJson(ws, { type: "error", code: "server_full", message: "Server is busy, try again" });
+         return;
+@@ -1962,11 +2046,20 @@ wss.on("connection", (ws) => {
+       }
+       const roomPool = room.pool === "sandbox" ? "sandbox" : "competitive";
+       const guestPlayerId = ws._presenceId || verifyToken(String(msg.token || ""));
+-      const guestPlayer = guestPlayerId ? await store.getPlayerById(guestPlayerId) : null;
++      const { player: guestPlayer, failed: guestLookupFailed } = await loadPlayerSafe(guestPlayerId);
++      if (room.allowedIds && !room.allowedIds.has(String(guestPlayerId || ""))) {
++        sendWsJson(ws, { type: "error", code: "not_found", message: "Room not found" });
++        return;
++      }
+       if (roomPool === "competitive" && guestPlayer && guestPlayer.allCardsUnlocked) {
+         sendWsJson(ws, { type: "error", code: "unlocked_account_sandbox_only", expectedPool: "sandbox", message: "Unlocked accounts must play in Deck Testing server" });
+         return;
+       }
++      const joinGate = await entryGate(guestPlayer, roomPool, guestLookupFailed);
++      if (joinGate) {
++        sendWsJson(ws, gateErrorPayload("error", joinGate));
++        return;
++      }
+       const requestedJoinPool = typeof msg.pool === "string" && msg.pool.trim() ? normalizePool(msg.pool) : "";
+       if (requestedJoinPool && requestedJoinPool !== roomPool) {
+         sendWsJson(ws, { type: "error", code: "pool_mismatch", expectedPool: roomPool, message: "Server mode mismatch" });
+diff --git a/relay-server/test/ranked_gate.test.js b/relay-server/test/ranked_gate.test.js
+new file mode 100644
+index 0000000..88e8679
+--- /dev/null
++++ b/relay-server/test/ranked_gate.test.js
+@@ -0,0 +1,248 @@
++"use strict";
++// Run: cd relay-server && npm install && node --test test/ranked_gate.test.js
++// Starts a real relay on a spare port (JSON store in a temp dir) and talks to it over HTTP and WebSocket.
++const test = require("node:test");
++const assert = require("node:assert");
++const { spawn } = require("node:child_process");
++const fs = require("node:fs");
++const os = require("node:os");
++const path = require("node:path");
++const WebSocket = require("ws");
++
++const PORT = 19000 + Math.floor(Math.random() * 900);
++const base = `http://127.0.0.1:${PORT}`;
++let proc;
++let dir;
++const ids = {};
++const tok = {};
++
++const post = async (p, body) => {
++  const r = await fetch(base + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
++  return r.json();
++};
++async function startRelay() {
++  proc = spawn("node", ["server.js"], { cwd: path.join(__dirname, ".."), env: { ...process.env, PORT: String(PORT), STORE_DATA_DIR: dir }, stdio: "ignore" });
++  for (let i = 0; i < 60; i++) { try { await fetch(base + "/health"); return; } catch { await new Promise((r) => setTimeout(r, 100)); } }
++  throw new Error("relay did not start");
++}
++const stopRelay = () => new Promise((r) => { proc.once("exit", r); proc.kill(); });
++
++// One WebSocket, with a queue of received JSON messages.
++async function client() {
++  const ws = new WebSocket(`ws://127.0.0.1:${PORT}`);
++  const inbox = [];
++  const waiters = [];
++  ws.on("message", (d, bin) => {
++    if (bin) return;
++    const m = JSON.parse(d.toString());
++    const i = waiters.findIndex((w) => w.pred(m));
++    if (i >= 0) waiters.splice(i, 1)[0].resolve(m); else inbox.push(m);
++  });
++  await new Promise((r) => ws.once("open", r));
++  const c = {
++    ws,
++    send: (o) => ws.send(JSON.stringify(o)),
++    next: (pred = () => true, ms = 2000) => {
++      const i = inbox.findIndex(pred);
++      if (i >= 0) return Promise.resolve(inbox.splice(i, 1)[0]);
++      return new Promise((resolve, reject) => {
++        const w = { pred, resolve };
++        waiters.push(w);
++        setTimeout(() => { const k = waiters.indexOf(w); if (k >= 0) { waiters.splice(k, 1); reject(new Error("timeout waiting for message")); } }, ms);
++      });
++    },
++    quiet: async (ms = 300) => { await new Promise((r) => setTimeout(r, ms)); return inbox.splice(0); },
++    close: () => ws.close()
++  };
++  return c;
++}
++async function presence(token) {
++  const c = await client();
++  c.send({ type: "presence", token });
++  const m = await c.next();
++  assert.strictEqual(m.type, "presence_ok");
++  return c;
++}
++const rooms = async () => (await (await fetch(base + "/health")).json()).rooms;
++
++test.before(async () => {
++  dir = fs.mkdtempSync(path.join(os.tmpdir(), "relay-gate-"));
++  await startRelay();
++  const g1 = await post("/api/auth/guest", { displayName: "GuestOne" });
++  const g2 = await post("/api/auth/guest", { displayName: "GuestTwo" });
++  const a1 = await post("/api/auth/register", { username: "acctone", password: "secret1", displayName: "AcctOne" });
++  const a2 = await post("/api/auth/register", { username: "accttwo", password: "secret2", displayName: "AcctTwo" });
++  const a3 = await post("/api/auth/register", { username: "acctthree", password: "secret3", displayName: "AcctThree" });
++  const banned = await post("/api/auth/register", { username: "badguy", password: "secret4", displayName: "BadGuy" });
++  const ghost = await post("/api/auth/guest", { displayName: "Ghost" });
++  const up = await post("/api/auth/guest", { displayName: "Upgrader" });
++  for (const [k, v] of Object.entries({ g1, g2, a1, a2, a3, banned, ghost, up })) {
++    assert.ok(v.token, `${k} has a token: ${JSON.stringify(v)}`);
++    tok[k] = v.token;
++    ids[k] = v.player.playerId;
++  }
++  // Seed a ban and delete the "ghost" player (valid token, no record), then restart the relay.
++  await stopRelay();
++  const file = path.join(dir, "store.json");
++  const st = JSON.parse(fs.readFileSync(file, "utf8"));
++  st.bans = { [ids.banned]: { caseId: "CASE-0001", reason: "test", createdAt: Date.now() } };
++  delete st.players[ids.ghost];
++  fs.writeFileSync(file, JSON.stringify(st));
++  await startRelay();
++});
++test.after(() => { proc.kill(); });
++
++// The hole: an anonymous client (no token at all) hosting a competitive (ranked) room.
++test("host: anonymous client cannot host a competitive room (the hole)", async () => {
++  const before = await rooms();
++  for (const pool of ["competitive", undefined]) { // undefined = default pool, which is competitive
++    const c = await client();
++    c.send({ type: "host", game: "joey", name: "anon", pool });
++    const m = await c.next();
++    assert.strictEqual(m.type, "error");
++    assert.strictEqual(m.code, "account_required");
++    c.close();
++  }
++  assert.strictEqual(await rooms(), before, "no room was created");
++});
++test("host: anonymous client can still host a sandbox room", async () => {
++  const c = await client();
++  c.send({ type: "host", game: "joey", name: "anon", pool: "sandbox" });
++  assert.strictEqual((await c.next()).type, "hosted");
++  c.close();
++});
++test("host: forged or garbage token is the same as anonymous", async () => {
++  const c = await client();
++  c.send({ type: "host", game: "joey", name: "x", pool: "competitive", token: "v1.AAAA.BBBB" });
++  assert.strictEqual((await c.next()).code, "account_required");
++  c.close();
++});
++test("host: valid token but no player record fails closed for ranked", async () => {
++  const c = await client();
++  c.send({ type: "host", game: "joey", name: "ghost", pool: "competitive", token: tok.ghost });
++  assert.strictEqual((await c.next()).code, "account_required");
++  c.close();
++});
++test("host: Guest cannot host ranked, can host sandbox; account can host ranked", async () => {
++  let c = await client();
++  c.send({ type: "host", game: "joey", name: "g", pool: "competitive", token: tok.g1 });
++  assert.strictEqual((await c.next()).code, "account_required");
++  c.close();
++  c = await client();
++  c.send({ type: "host", game: "joey", name: "g", pool: "sandbox", token: tok.g1 });
++  assert.strictEqual((await c.next()).type, "hosted");
++  c.close();
++  c = await client();
++  c.send({ type: "host", game: "joey", name: "a", pool: "competitive", token: tok.a1 });
++  const m = await c.next();
++  assert.strictEqual(m.type, "hosted");
++  assert.strictEqual(m.pool, "competitive");
++  c.close();
++});
++test("host: banned account is refused in both pools, with the case number", async () => {
++  for (const pool of ["competitive", "sandbox"]) {
++    const c = await client();
++    c.send({ type: "host", game: "joey", name: "b", pool, token: tok.banned });
++    const m = await c.next();
++    assert.strictEqual(m.code, "account_banned");
++    assert.strictEqual(m.caseId, "CASE-0001");
++    c.close();
++  }
++});
++
++test("join: anonymous and Guest cannot join a competitive room, account can; sandbox stays open", async () => {
++  const host = await client();
++  host.send({ type: "host", game: "joey", name: "h", pool: "competitive", token: tok.a1 });
++  const code = (await host.next()).code;
++  for (const token of [undefined, tok.g1, tok.banned]) {
++    const c = await client();
++    c.send({ type: "join", game: "joey", name: "j", code, token });
++    const m = await c.next();
++    assert.strictEqual(m.type, "error");
++    assert.strictEqual(m.code, token === tok.banned ? "account_banned" : "account_required");
++    c.close();
++  }
++  const ok = await client();
++  ok.send({ type: "join", game: "joey", name: "j", code, token: tok.a2 });
++  assert.strictEqual((await ok.next((m) => m.type === "ready")).role, "guest");
++  host.close(); ok.close();
++
++  const sh = await client();
++  sh.send({ type: "host", game: "joey", name: "s", pool: "sandbox", token: tok.a1 });
++  const scode = (await sh.next()).code;
++  const sg = await client();
++  sg.send({ type: "join", game: "joey", name: "g", code: scode });
++  assert.strictEqual((await sg.next((m) => m.type === "ready")).type, "ready");
++  sh.close(); sg.close();
++});
++
++test("matchmaking: Guest refused in competitive and queued in sandbox; account queued; banned refused", async () => {
++  const g = await presence(tok.g1);
++  g.send({ type: "matchmaking_join", game: "joey", pool: "competitive", points: 0 });
++  assert.strictEqual((await g.next()).code, "account_required");
++  g.send({ type: "matchmaking_join", game: "joey", pool: "sandbox", points: 0 });
++  assert.strictEqual((await g.next()).type, "matchmaking_queued");
++  g.send({ type: "matchmaking_leave" });
++  const b = await presence(tok.banned);
++  b.send({ type: "matchmaking_join", game: "joey", pool: "competitive", points: 0 });
++  const m = await b.next();
++  assert.strictEqual(m.code, "account_banned");
++  assert.strictEqual(m.caseId, "CASE-0001");
++  g.close(); b.close();
++});
++
++test("matched (reserved) room: only the two matched players can claim it; anonymous and third account cannot", async () => {
++  const p1 = await presence(tok.a1);
++  const p2 = await presence(tok.a2);
++  p1.send({ type: "matchmaking_join", game: "joey", pool: "competitive", points: 0 });
++  assert.strictEqual((await p1.next()).type, "matchmaking_queued");
++  p2.send({ type: "matchmaking_join", game: "joey", pool: "competitive", points: 0 });
++  const f1 = await p1.next((m) => m.type === "match_found");
++  const f2 = await p2.next((m) => m.type === "match_found");
++  assert.strictEqual(f1.roomCode, f2.roomCode);
++  const code = f1.roomCode;
++  const anon = await client();
++  anon.send({ type: "host", game: "joey", name: "anon", claimCode: code });
++  assert.strictEqual((await anon.next()).code, "not_found");
++  const third = await client();
++  third.send({ type: "host", game: "joey", name: "t", claimCode: code, token: tok.a3 });
++  assert.strictEqual((await third.next()).code, "not_found");
++  const hostP = f1.isHost ? p1 : p2;
++  const guestP = f1.isHost ? p2 : p1;
++  hostP.send({ type: "host", game: "joey", name: "h", claimCode: code, token: f1.isHost ? tok.a1 : tok.a2 });
++  assert.strictEqual((await hostP.next((m) => m.type === "hosted")).code, code);
++  guestP.send({ type: "join", game: "joey", name: "g", code, token: f1.isHost ? tok.a2 : tok.a1 });
++  assert.strictEqual((await guestP.next((m) => m.type === "ready")).type, "ready");
++  for (const c of [p1, p2, anon, third]) c.close();
++});
++
++test("invite_duel: Guest sender and Guest target are refused for ranked; sandbox invites are open", async () => {
++  const guest = await presence(tok.g1);
++  guest.send({ type: "invite_duel", targetId: ids.a2, roomCode: "123456", game: "joey", pool: "competitive" });
++  assert.strictEqual((await guest.next()).code, "account_required");
++  const acct = await presence(tok.a1);
++  acct.send({ type: "invite_duel", targetId: ids.g2, roomCode: "123456", game: "joey", pool: "competitive" });
++  assert.strictEqual((await acct.next()).code, "target_account_required");
++  const target = await presence(tok.a2);
++  acct.send({ type: "invite_duel", targetId: ids.a2, roomCode: "123456", game: "joey", pool: "competitive" });
++  assert.strictEqual((await acct.next()).type, "invite_status");
++  assert.strictEqual((await target.next((m) => m.type === "duel_invite")).pool, "competitive");
++  const g2 = await presence(tok.g2);
++  guest.send({ type: "invite_duel", targetId: ids.g2, roomCode: "654321", game: "joey", pool: "sandbox" });
++  assert.strictEqual((await guest.next()).type, "invite_status");
++  for (const c of [guest, acct, target, g2]) c.close();
++});
++
++test("promotion: a Guest that upgrades keeps the same player id and passes the ranked gate", async () => {
++  let c = await client();
++  c.send({ type: "host", game: "joey", name: "u", pool: "competitive", token: tok.up });
++  assert.strictEqual((await c.next()).code, "account_required");
++  c.close();
++  const up = await post("/api/auth/register", { username: "upgraded", password: "secret5", displayName: "Upgraded", upgradeGuestToken: tok.up });
++  assert.ok(up.token, JSON.stringify(up));
++  assert.strictEqual(up.player.playerId, ids.up);
++  c = await client();
++  c.send({ type: "host", game: "joey", name: "u", pool: "competitive", token: up.token });
++  assert.strictEqual((await c.next()).type, "hosted");
++  c.close();
++});

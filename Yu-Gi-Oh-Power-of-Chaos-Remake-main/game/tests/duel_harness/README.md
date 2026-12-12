@@ -199,6 +199,40 @@ THIS IS THE ONE PLACE THE CELL FORMAT IS NOT UNIFORM: every other answer in a st
 raises the window (see the `p16_steps` entry above), and a lane reading the failure cannot tell from it that the answer
 it needs is one level up.
 
+**AND THE SAME SPLIT SILENTLY DISARMS THE ANSWER TAIL (measured 2026-12-11).** `sa_declared` (duel_harness.gd:11424) is
+computed from the STEP only - `stp.has("answers")` and friends - and `sf2_tail_max` (:11451) is `answer_tail_frames`
+when that is true and 0 otherwise, while the tail's own consumption path reads `stp.get("answers", sc.get("answers", []))`
+(:11629). So a cell that declares its answers at SCENARIO level, which is what this section tells you to do, gets NO
+tail: the step ends at `frames` and the end-of-cell pump answers the window. Measured on `sp2_b12.json` (scenario-level
+`answers: [0]`, one step, `frames: 300`): before the fix the log carries `WINDOW ANSWERED AT CELL END` and not one
+`ANSWER TAIL` line; with `harness-tail-arms-on-scenario-answers` applied it prints `ANSWER TAIL: at frame 300 the step
+still holds 1 answer(s) ... extending the act`, then `120 extra frame(s) ... the end-of-cell pump will take them`, and
+the flag still fires. TWO CONSEQUENCES, and the first one cost a lane six runs: raising `frames` cannot clear that flag,
+because the mechanism that would use the extra frames was never armed - a ladder over `frames` tests the wrong budget.
+And once armed, the extension is capped by `answer_tail_frames` (default 120) - a SECOND budget, and measured the same
+day it is NOT the lever either: one cell of `sp2_b12.json` at `answer_tail_frames` 120 and at 300 both print `300 extra
+frame(s) ... the end-of-cell pump will take them` and both still raise `WINDOW ANSWERED AT CELL END`, rc=0 each.
+THE CAUSE, read at the one line that decides it: the step loop's only in-loop answer is `_answer(duel, dacc)`
+(duel_harness.gd:11542), and it sits inside `if dwin and _designate_fed >= 2 and int(stp.get("designate_accept", ...))
+>= 0` - THE IN-LOOP ANSWER IS DESIGNATE-ONLY. A plain `type 0, msg 101, buttons 0` dialog is not a designate window, so
+the loop never answers it at any frame count, and the post-loop pump answers it instead. Measured on that cell with two
+temporary prints: at step end `optional_prompts=0 dialog_open={ "type": 0, "msg": 101, "buttons": 0 } list_open={}`
+and `ans_used=0` - the queue is empty, the window is open and unanswered, and the declared answer is still unused while
+it sits there. So:
+- THE FLAG FIRES FOR EVERY NON-DESIGNATE WINDOW IN A STEP LOOP, BY CONSTRUCTION. It is a statement about WHO answered,
+  not about whether the answer was wrong.
+- NO FRAME BUDGET CAN CHANGE IT. `frames` and `answer_tail_frames` are both budgets on a loop that was never going to
+  answer this window; a ladder over either one is testing a lever that is not connected.
+- IT REPORTS ATTRIBUTION, NOT STALENESS. `_check_expect` calls `_pump_choices` (:15558) BEFORE it reads the expects, and
+  the pump idles the engine while it answers, so the board is settled by the time the assertion runs - the flag does not
+  mean the cell asserted a stale board. Measured by the engine primitives lane on the unpatched tree at harness md5
+  `599b33e0919047b3454b3ed22c20ecb4`: its SANCT_ATTACK arm prints `P1 lp=8000` before the pump, the flag fires, and the
+  cell still asserts `p1.lp 7500` and reads GREEN. The consequence is visible and the flag changed nothing about it.
+  SO THE DISTINCTION IS FOR ATTRIBUTION, not for confidence: a claim about what the ACT did needs it (the act did not do
+  it - the pump did), and a claim about the resulting board does not.
+GIVING THE STEP LOOP THE PUMP'S GENERAL ANSWER PATH would remove the flag for these cells. That is a design change to the
+instrument every other measurement stands on, not a clause, and it has not been made.
+
 ## A KIND THAT PRINTS A PREDICATE WITHOUT COMPARING IT IS NOT A CHECK (2026-12-11)
 
 285 dicts on tip 9d309c20 declare `expect_can: false` across 148 files, bucketed by declared act kind: activate 251, special_summon 31, can_attack_probe 2, st_native 1. By the branch that CHARGES the key the same set is 283 charged and 2 decoration - `can_attack_probe` prints the predicate and never compares it, and its two cells are marked record-only with the key removed by the same patch. `st_native`'s `hand_activate` is a third hole, named separately. The two buckets are different measurements of one set, not two answers: a cell that declares `activate` can charge on ctx or core_link.
@@ -549,6 +583,18 @@ The other six cells in the same file stayed green under the same mutation, which
 
 A hand count is almost never a good claim. Prefer naming the card that must arrive or must not arrive, because a count over a board that already holds filler cards is a number that can be right while the cell measures nothing.
 
+**THE HAND IS PADDED TO SIX, NOT "DECLARED PLUS FIVE FILLERS" (measured 2026-12-11).** The declared cards sit at the
+front of the hand and fillers (2521/2522) fill the rest up to a total of six: 4 declared arrives as 4 + 2 fillers, 5 as
+5 + 1, 6 as 6 + 0. Measured with a `hold` act so nothing could be spent by the act, on declared hands of four, five and
+six - all three arrived complete, and the four-card case held all four declared cards at the start of the act. So the
+count before the act is ALWAYS 6, and after it 6 minus whatever the act spent.
+The old wording in this file and in the two `hand.count` warnings said "5 fillers ... so this number is 5 + declared +
+the act's delta". A lane that checked that against a four-card hand counted six and concluded a card had vanished during
+setup; it had not, the arithmetic was the file's. A warning that is wrong in a specific direction is worse than a vague
+one, because it sends a reader looking for a cause that does not exist.
+The consequence still stands and is the part worth carrying: a `hand.count` claim can be right for the wrong reason, so
+a claim about a specific card must name the card.
+
 Two shapes that look like a claim and are not, both measured on 2026-12-09:
 
 - `expect_text` is read ONLY by the `battle_damage` branch. Declared on any other act it produces a guard, not a measurement: "expect_text declared but the branch that reads it never ran, so the claim was never evaluated (a declared claim that never runs is not a pass)". The guard is doing its job; the declaration is silently inapplicable outside that one branch, so "I declared the text and it went green" would be wrong.
@@ -780,8 +826,14 @@ Where the method failed, kept here so it is not rediscovered:
 
 Every entry below was hit today by a lane that got a plausible result out of it, and three of them print no error at all. Each entry ends with the line that tells it apart from a real result, because this list is read by someone looking at a log, not by someone reading the file front to back.
 
+**THE PATTERN, AND IT IS WORTH READING BEFORE THE LIST: MOST OF WHAT LOOKS LIKE A CARD DEFECT IS THE RUN.** Measured over
+one night (2026-12-11/12): seven findings that looked like product defects were the run, the reader, the board or the
+budget, and one was a real card (3254, found by a cell built to the printed text). The three below - a tree with no import cache, a step's two frame budgets, and a fixture
+that names its engine - are the same shape as each other and as most of this list: a working thing that looks broken.
+When a run surprises you, check the fixture and the invocation before the card.
+
 1. **`git fetch origin build-135` fetches a TAG, not the branch.** A tag named `build-135` exists and the bare name resolves to it, so the fetch succeeds, prints nothing, and leaves the tree without the commit `ls-remote` advertises for the branch. Distinguishing line: `git ls-remote origin build-135` does not match the sha your tree is on. Fix: fetch the sha, or the exact refspec `refs/heads/build-135:refs/remotes/origin/build-135`. Never fetch by a bare name, and print the sha you measured on next to the counts.
-2. **A missing `.godot` cache reads as a slow tree.** Godot spends the whole timeout importing and the log holds the banner and nothing else. Distinguishing line: rc=124 with no `== FILE START`. Fix: let the tree import once, or copy a `.godot` from a tree on the same pack, before timing anything.
+2. **A missing `.godot` cache reads as a slow tree.** Godot spends the whole timeout importing and the log holds the banner and nothing else. Distinguishing line: rc=124 with no `== FILE START`. AND THE TAIL IS NOT ALWAYS EMPTY: a tree with no cache can also run far enough to throw a repeating `SCRIPT ERROR` from an autoload (`autoload/platform_input.gd:155` was the one measured 2026-12-11) every frame, so a log whose tail names an autoload and carries no `== RUN` line is this trap and not a broken project. One `--headless --import` before anything else fixes both forms. Fix: let the tree import once, or copy a `.godot` from a tree on the same pack, before timing anything.
 3. **`--path .` from the repo root.** The harness scene is not there, the run never starts, and it looks exactly like trap 2: banner, then rc=124. Distinguishing line: also no `== FILE START`. Fix: `--path` the directory that holds `project.godot`.
 4. **`--headless` answers prompts.** A cell that declares answers, or that expects a window to stay open, gets its window answered by the engine, so the same cell can read RED under X11 and GREEN under `--headless`. Distinguishing line: `AUTO-ANSWERED PROMPT` in the log, or a non-zero `headless_prompt_cells=` in the trailer. A RED that moves RED to GREEN under `--headless` is not a green.
 5. **A fetch by name lands behind.** Even with the refspec, a tree fetched by name can sit one or more commits behind the tree the patch lands on, and nothing in the log says so. This is the likely cause of greens that did not survive the move to the tree they landed on. Distinguishing line: the sha on your run line is not the sha the ship lane names.
@@ -797,6 +849,8 @@ Every entry below was hit today by a lane that got a plausible result out of it,
 13. **A GY-activation cell whose witness card sits in the wrong player's pile.** `"deck_top": [[], [3910]]` puts the card in player 1's Deck; the effect asks player 0's Deck, `can_activate` answers false, and the run prints `GY_ACTIVATE card=3901 pile_i=0 candidates=[]` - the exact line a card with no branch prints. Distinguishing line: `candidates=[]` on a card that IS already in `GY_ACT_IDS` is a fixture question before it is a code question, so check the seat before you check the code. Hit 2026-12-11 on 3901, and it cost two runs: the first was the wrong seat, the second lost its control.
 
 14. **A control that claims a card the fixture never places is refused, not run.** The pre-flight prints `!! FIXTURE REJECTED (nothing measured) ... card 3901 is in no declaration` and the cell counts as `not_run`, so the arm silently disappears from the file's result and the file looks like it simply has one fewer cell. Distinguishing line: `declared=2 executed=1 ... rejected=1` in the PRE-FLIGHT VERDICT and `not_run=1 ["<cell name>"]` in the CHUNK line. Place the card the claim names somewhere in the fixture - the GY is enough - even when the whole point of the control is that the card is not in the Deck.
+15. **A fixture whose cells name JOEY is refused on the default engine.** `wedju_2680_millennium.json` on the default engine: every cell `REFUSED (R-GA: guards=1 arms=0 :: a guard fired and not one assertion was ...)`, the control included; the same file with `--game=joey`: GREEN. Measured 2026-12-11 at 7673eb1d. Distinguishing line: R-GA with `guards=1 arms=0` on a file whose scenario names say joey - a run-configuration error, not a dead cell. A sweep that scores it as a refusal reads a whole file as a corpus of dead cards.
+16. **A step has TWO frame budgets, and raising the one you know about cannot fix the other.** `frames` (`stp.get("frames", 200)`) is the step; `answer_tail_frames` (default 120) is how far the step will extend itself when its frames run out with answers unconsumed. Past `frames + tail` it prints `ANSWER TAIL ... the end-of-cell pump will take them` and the pump answers. Distinguishing line: the `ANSWER TAIL` lines name which budget ran out. Measured cost: a lane raised `frames` from 120 to 3200 in six runs and saw the same flag every time, because the tail was never armed for its scenario-level answers at all.
 
 
 ### Where the pump is called, and why a branch can still forget it
@@ -3618,3 +3672,92 @@ Two rules and the measurement behind them, from a night when a lane reported tha
 **The measurement behind rule 2.** Three bases named tonight - `de650c31`, `e0ec56040`, `1388bb12` - all fail `git fetch origin <sha>` with "couldn't find remote ref". They are on no ref and cannot be fetched; those commits exist only in the lanes' own trees. A patch cut against one of them is unverifiable no matter how cleanly it applies.
 
 **Keep the two causes apart.** Stale tracking refs hide pushed work. Unpushed bases make a patch unverifiable. Neither of them is "the remote is different", and the same two commands tell you which one you have.
+
+## Four instrument facts measured on 2026-12-12, and the family they belong to
+
+**1. `p16_steps` `damage` notifies the hooks; it does not change LP.** The step reads `p` (source player, default
+the cell's `p`), `z` (SOURCE zone, default 0), `n` (default 100) and `direct` (default true), prints
+`STEP damage p=%d z=%d n=%d direct=%s`, and calls `CustomCardEffects.on_battle_damage(eng, sp, sz, 1-sp, n, direct)`.
+The victim is hardcoded to `1-sp`: **no key chooses it.** And `on_battle_damage` contains no LP write at all - it
+records `union_battle_dmg` and calls the on-damage hooks - so a cell that uses this op to move a life total fails
+while the log line reads as if damage happened. Measured on `bf_3708_gy.json` at `fba7ac15`: `STEP damage p=1 z=0
+n=1200 direct=true` followed by `STEP damage P0 lp=8000` - the victim is player 0 and its LP did not move. `z` must
+hold a monster, or the hooks get an empty source zone and nothing reacts. Two independent ways for this step to do
+nothing while looking like it did something: an empty `z`, and an expect on LP.
+
+**2. A declaration the runner cannot consume is a refusal, not a silent skip.** Three instances on this line, one
+rule: an answer for a window nothing reads, a display the run cannot show, and a step key no code reads. The SUPPLIED
+line near the top of every cell now prints what the run actually RECEIVED (`answers`, `list_picks`, `declare_picks`,
+`dlg_ans`, `list_ans`), so a declaration that never reached the harness is visible without reading the fixture.
+Measured: `2569` declares `list_ans: 0, dlg_ans: 1, ui_ans: 0` on its `hand_activate` step and the run prints
+`== SUPPLIED answers=[1.0] list_picks=[] declare_picks=[] dlg_ans=- list_ans=-`. Either the loader drops those keys
+at step level or the op never reads them; either way the fixture and the harness disagree and the cell was refused
+`R-DU` for a pick that was not there. **A pick that was never supplied is not the same as a pick with no window** -
+the first is a fixture or loader bug, the second is a capability gap.
+
+**3. A mutation twin that names ITSELF survives every check except the index comparison.** Two cells in the corpus
+declare `allow_static_expect` with `static_expect_mutant` set to their own name: `bifrost_cells` #2 and
+`zz_hero_poison_rose_3272` #0. The twin is in the file, it is RED, it carries `expect_fail`, and it is the cell
+itself - so the only test that catches it is "is the twin EARLIER than this cell". The pre-flight now prints
+`== PF-STATIC-WITNESS` for a cell whose twin is missing, is itself, sits later, or does not declare `expect_fail`.
+It changes no verdict: the run-time guard already marks such a cell UNMEASURED, which is why this is missing
+coverage rather than a false green.
+
+**4. `--preflight=<one file>` validates zero cells.** The single-file form reaches the census as a file with
+`files=0 (validated) cells=0` and refuses ("A clean verdict over zero cells proves nothing about the corpus"),
+while `--preflight=<dir>/` validates the same fixture. Hit twice on 2026-12-12 before switching to a directory.
+A pre-flight that silently validates nothing is the same family as the rest of this section.
+
+## Which window a cell can own, and the act kind that owns it (2026-12-12)
+
+A window is ownable when the code path that reaches it reads a declaration. The path decides, not the window: the
+same prompt can be unownable from one act kind and ownable from another. Measured rows only; the last row is what
+the corpus shows and NOT yet a mapping.
+
+| window | what owns it | evidence |
+| --- | --- | --- |
+| `msg=229/type=3` (battle prompt) | **no act kind measured by this lane to reach it yet.** A step key on an `attack` step is measured NOT to reach it | two lanes, same night, measured the negative: the `bp_ans` credit in `elif dcurph != 3:` never runs for a board that arrives at phase 3, and `dlg_ans` in the `attack` branch sits behind `elif dcurph == 3`, so a step declaring either key on an attack step is not read when the phase is already 3. That `ai_battle` or `prot` reaches it is a HYPOTHESIS other lanes are testing, not a measurement this row can cite - and an unmeasured row is worse than no row, because the next lane plans around it |
+| `msg=101/type=0` (equip designate) | the CELL-level `answers` list | `3076 Morale Boost` refused R-AA on both cells until it declared `answers: [1]`, then ran and passed; the same window refuses a declared `list_picks`, which has nothing to consume |
+| `msg=91/type=0`, `msg=92/type=0`, `msg=247/type=6` | not established | 13-14 cells each in the 97-cell dump, all arriving through `st_native` + `hand_activate`; no act kind is assigned yet, and `msg=247/type=6` is the one the 3215 log credits as `CREDIT dlg_ans landed on dlg:msg=247/type=6` |
+
+**The 229 row from the other side: declaring `answers` to get past the 0xdf prompt does not buy you 229.** Measured on
+`3248 ... CLAIM` with `answers: [1]` added to its `direct_attack` step, one key and nothing else changed: the declared
+answer is consumed by the direct-attack confirmation (msg 223/type=1), and the battle prompt that follows opens with no
+declared answer of its own and is charged
+`!! ANSWER SPENT ON ANOTHER WINDOW ... this window (dlg:msg=229/type=3) has no declared answer of its own, and a declared
+answer landed on dlg:msg=223/type=1 instead`. **The string to grep for is `ANSWER SPENT ON ANOTHER WINDOW` - it does not
+contain the words "wrong window"**, which is why the counter reads `wrong_window=1` in the census while the per-cell line
+says something else entirely; a reader who greps the counter's name finds nothing and concludes the line was never
+printed. The charge is correct and by name (`_accuse_pending` vs `_credit_log` signature matching): the credit names 223,
+the accusation names 229, and they do not match.
+
+**And the closure, which is the cleanest result of that night:** the shipped `3248` cells, which declare nothing, read
+`declared_any_key=0 credited_any_key=1 wrong_window=1` before the `answers`-credit guard and `0/0` after it, with both
+cells REFUSED R-AA either way. **Neither state is a green** - one was an invented credit, the other an honest refusal -
+so a reader who sees `0/0` and thinks "fixed" has the wrong reading, and the cell still needs a shape that can own the
+window it means to measure.
+
+**The rule the table states:** choose the act kind by which code path can reach the window, then choose the key that
+path reads. `dlg_ans` and `ui_ans` are read by exactly one op (`attack`) and only behind `dcurph == 3`; `list_ans` is
+read for every op through the common `list_open` block; `answers` and `list_picks` are read by the pre-scan and the
+pump. A step declaring a key its op does not read is the same defect as an unknown key: nothing consumes it, and the
+only trace is the refusal.
+
+## Four undiagnosed reds, and the rule they taught (2026-12-12)
+
+The known-reds list above says "a red NOT on this list is undiagnosed". These four were not on it and had been red on
+every tree measured: `hero11_3248_anki_direct` CLAIM and CONTROL, and `hero11_3797_no_battle_damage` CLAIM and CONTROL.
+Same fixture pair, same pack, 115s cap, ~30s wall each: **63aedbf4** (harness `e668bc48` / 19,129 lines),
+**0776bf5f** (`d11245ae` / 19,142) and **b271d929** (`fef91f2f` / 19,181) all read **4 RED, four
+`ANSWERS CREDIT WITH NO WINDOW`, `judged_passed=0 judged_rejected=2`**. So the red is older than patch 6, older than the
+pre-flight work and older than any credit change; it is that pair's steady state, not a regression from any of them.
+The warning names the cause: all four declare `bp_ans` on an `attack` step whose board never opens a battle-phase window
+(`windows=0`), so the declaration is vacuous and the claim rests on a battle the cell never drove. 3248's repair was to
+drop the `bp_ans` declaration; 3797 needs its own.
+
+**The rule this pair teaches, and it is the sharpest thing in the diagnosis: A CONTROL THAT SHARES ITS CLAIM'S FAILURE
+IS NOT CONTROLLING ANYTHING.** 3797's control prints the same warning as its claim, on the same window count, so the
+pair cannot separate the card's behaviour from the fixture's own defect - a control is only a control when it can fail
+in a way the claim does not. The same shape appeared on `sp2_b12`, where the `answers=[0]` and `answers=[1]` variants
+both read GREEN through `WINDOW ANSWERED AT CELL END` on a tree with no answer-tail code at all: the greens were the
+pump's, not the tail's, and only a baseline on the earlier tree showed it.

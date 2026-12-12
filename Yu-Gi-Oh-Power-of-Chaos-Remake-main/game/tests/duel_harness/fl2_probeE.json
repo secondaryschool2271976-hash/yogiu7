@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "control: deck reader sees 2826 with a non-summoning flip (2842)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2842,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.deck.has:2826": true,
+    "p0.lp": 7500
+   },
+   "deck_top": [
+    [],
+    [
+     2826
+    ]
+   ]
+  }
+ ]
+}

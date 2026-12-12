@@ -2974,3 +2974,416 @@ chain-loop fix and the printed-stat formatter instead of dropping them. The reas
 holds as a habit - check what main actually carries before calling it the trunk - but the gap itself is closed.
 
 The push trigger is still off on main and on the build lane, so nothing builds from either without a dispatch.
+
+## 11.128 01:30 pass. Four game-facing items in, and one mechanism the report did not name.
+
+Appended from the hourly pass at 01:28. Each item says what was measured, by whom, and what it waits on. Where I
+checked a claim against the tree I say so; where the measurement is another lane's I say that instead of
+inheriting it as mine. Line numbers in the reports had drifted, so each is given at the tip I read (63aedbf4 on
+the build lane, the same `game/` content as main 19ceba3c) with the function named.
+
+### 1. 2567 Tempest: the protection is never consulted on the battle path (MEASURED, NOT SHIPPED)
+Read at the tip and it holds: `tempest_protects` is defined at custom_duel_ops.gd:3390 and has exactly one
+caller, custom_duel_ops.gd:3781, inside `destroy_zone` (the function opens at :3754). The battle route never
+reaches it - duel_port_m.gd:1327 `_m_battle_immune` asks `battle_indestructible`, whose body consults
+`indest_battle_holds`, `dreadmaster_protects`, `yubel_battle_protected` and the 2513/2881 list, and never
+Tempest. (The report's ":3690" is the old line; the claim is right, the number moved.)
+Measured by the lane: RED on yugi and on kaiba, GREEN on both after the fix, and the attack's damage landed in
+the before run, so the attack provably happened rather than being refused upstream.
+Patch `hero_tempest_battle_prot`, md5 fd4359bf0641814691ef5d39dfbded02.
+Blast radius answered: 2567 was the only card with this hole. The class was closed before; this was a straggler.
+Joey not measurable: the harness refuses ST_NATIVE there.
+WAITS ON: the next build.
+
+### 2. 3254 Ojama Country: the effect is offered when its own condition refuses (MEASURED, NOT SHIPPED)
+Read at the tip and the mechanism is the one named: `can_activate` opens at custom_effects_spells.gd:616 and
+carries a multi-pattern `match` arm at :800 listing ~40 ids including 3254, whose body special-cases a handful
+and then falls through to true. 3254's own arm at :1067 - `return loc == LOC_FIELD_ST and
+CustomOjama.country_can_activate(duel, p, z)` - is therefore unreachable, and that is the whole defect: the gate
+exists, it is just behind an arm that already answered.
+Measured by the lane: the legal board reads GREEN both before and after (the control that says the fix did not
+break the working case), and the empty-Graveyard control reads RED before and GREEN after.
+Patch `country_3254_gate`, md5 d546cfd92825ebde0a28e154701bc0aa. Joey cannot host the cell - field entry is
+lost at setup.
+WAITS ON: the next build.
+CENSUS, OPEN, and it is a read rather than a fix: every other id in that :800 arm also returns true
+unconditionally, so any whose own arm could refuse is unguarded in exactly the same way. Nobody has walked the
+list. Until someone does, "3254 is fixed" does not mean "the shape is gone".
+
+### 3. The online state dot: it existed on the desktop launcher and not on the phone (MEASURED, NOT SHIPPED)
+He is on a phone, so the surface that had the indicator was the surface he does not use. Both surfaces are now
+measured with frames on the android code path, red for no and green for yes. Patches 53 and 54, plus the bundle
+`online-state-dot-android-panel`. His 20:43 four-part online spec is now fully met by that reading.
+Worth its own line: the phone has no availability chip at all, so outside the profile panel the dot IS the whole
+indicator - which is why its absence read as "nothing there" rather than as a missing dot.
+This one is the lane's measurement; I have not re-run it here.
+WAITS ON: the build after this one.
+
+### 4. 3901 Ride of the Valkyries: a stale comment, and a cell that named itself wrong (CORRECTED, DOCS ONLY)
+Both clauses measured GREEN on yugi with controls by the lane. The Joey arm is unmeasurable for a harness reason
+- no `set_step` on the native adapter - and it is named rather than guessed.
+Verified here: the comment at custom_effects_spells.gd:322 still said the End Phase shuffle "is not implemented
+(on_end_phase has no 3901 arm)" while `on_end_phase` at :2889 has that arm and shuffles the zones at :2898-2903.
+A reader trusting the comment would have rewritten a working arm. One harness cell was also named RED-BEFORE
+while asserting behaviour that already worked. Both corrected in patch 0011.
+WAITS ON: nothing. It is a docs and naming fix and it belongs in no build.
+
+### The rule for everything else marked as unshipped
+Nothing that predates 7773a99f gets struck without the walk. The word «لسه» appears 109 times in this file and
+most of them are prose, so the walk is over the structured open-items list, not a grep. It is not done.
+
+## 11.129 02:30 pass. Five items measured tonight, three instrument rules, and one chain that is nearly complete.
+
+Appended from the 02:29 report. All five are PENDING: they land at 10:30 and should be struck then, with the build
+that carries them. Every measurement below is the lane's, taken at 63aedbf4 (the same `game/` content as main
+b355c828); I have not re-run any of them here. The patch md5s are recorded so this file is sufficient on its own.
+
+### 1. 1521 Tornado Bird, flip negation (MEASURED, NOT SHIPPED)
+The hand copy `FLIP_EFFECT_IDS` replaced by `CardDB.is_flip_monster`: 22 ids in the list against 62 flip cards in
+the DB, so 40 were never negated by 2757. RED-before and GREEN-after in yugi, kaiba AND joey - the only one of the
+five with a Joey arm.
+Patch `flip-allowlist-carddb-2026-12-12-v2-3126bc11.patch`, md5 88e1ad178c6dfdf330628861152a5a6f. WAITS ON: 10:30.
+
+### 2. 2567 Tempest, battle protection (MEASURED, NOT SHIPPED)
+`tempest_protects` was consulted only inside `destroy_zone`, never on the battle path.
+Patch `hero_tempest_battle_prot.patch`, md5 fd4359bf0641814691ef5d39dfbded02. WAITS ON: 10:30.
+
+### 3. 3254 Ojama Country, offered when its own condition refused (MEASURED, NOT SHIPPED)
+It sits in a ~40-id arm ending `return true`, so its own gate was dead code.
+Patch `country_3254_gate.patch`, md5 d546cfd92825ebde0a28e154701bc0aa. WAITS ON: 10:30.
+
+### 4. 3137 Return of the Dragon Lords, the battle clause had no reader (MEASURED, NOT SHIPPED)
+`dd-F` covers the effect and the native-effect routes only. Now one `dragon_lords_ask` called from both,
+eligibility read from the card INDEX because the zone is empty by then, the accepted swap deferred on
+`pending_gy_banish`; the prompt's YES and NO arms are both green under a display.
+Patch `fix1-3137-battle-ask.patch`, md5 1edfce4b4b295690322c4cf805e5d198. WAITS ON: 10:30.
+
+### 5. 2514 Phantom of Fury, in the wrong list (MEASURED, NOT SHIPPED)
+In `destroy_zone`'s `by_battle` list but correctly absent from `battle_indestructible`, so it survived Last Turn
+(2718) and Continuous Destruction Punch (2956).
+Patch `fix2-2514-out-of-by-battle.patch`, md5 a7781a726bd5376a9389a8e5d351e5c4. WAITS ON: 10:30.
+
+### The dd chain, and the one piece not on main
+`dd-F-after-destroy-asks-tip-f7cce61c.patch` is the only piece of that chain missing from main. dd-A is 6ad9b8fd,
+dd-B d88156b1 and dd-C 3e240f98, and all three are landed - applying them again fails.
+
+### Three rules, and they are worth more than the five items
+**A. The destroy half of a route is not the whole route.** A census called 3295 Neos Fusion unasked on the port_m
+battle route because `replace_destruction` is called from `duel_port_f`. But `f539ac0` IS port_m's damage-calc pass
+(duel_port_m.gd:1536, :1602, :1656, :1830) and it clears the destroy bit for `replace_destruction`; the cell
+measured GREEN. Before calling a route blind, find which function actually runs on it.
+**B. A probe that returns 0 is evidence only once the same call returns non-zero somewhere it should.** Three
+claims were withdrawn tonight for want of that control: a menu mask of 0 from the wrong slot convention, a zero
+read as "the card left the field" when the assertion was on the wrong player, and a mask 0 that was a legal board.
+**C. A fixture's pre-act idle can make a card legal.** Wave-Motion Cannon accrued counters during 4,000 idle frames
+before the click, so its "false condition" board was not false.
+
+## 11.130 05:30 pass. The counterexample was not one. PF-STATIC-WITNESS changes no verdict, and ad313b32's message is corrected here rather than rewritten.
+
+Written 05:30, after the instrument lane measured the question properly. Nothing in the code changes in this commit;
+this is a correction to the record, and it is the opposite of what was reported at 05:24.
+
+### What was claimed at 05:24, and why it was wrong
+`ad313b32` (the anki cell fix) carries a sentence calling `hero11_3248_anki_direct` the counterexample to
+PF-STATIC-WITNESS's "CHANGES NO VERDICT". **That sentence is wrong and it stays in the pushed history**, because
+rewriting a pushed commit is worse than a wrong sentence with a correction on top of it. The claim itself was right.
+
+The lane's three-tree table, same cells, same run shape:
+
+| tree | the four cells | warnings | judged_passed |
+|---|---|---|---|
+| `63aedbf4` (before patch 6, before the pre-flight, before any credit change) | RED | the same four ANSWERS CREDIT WITH NO WINDOW | 0 |
+| `0776bf5f` | RED | the same four | 0 |
+| `b271d929` (after `39cce9a7`) | RED | the same four | 0 |
+
+Green-before-red-after between `0776bf5f` and `b271d929` is **ZERO**. The red predates the credit change and predates
+the pre-flight. A cell that was already red on every tree back to `63aedbf4` cannot be evidence against a commit
+landed at `39cce9a7`.
+
+### The reading that agrees, checked here rather than taken on trust
+`39cce9a7` adds 39 lines and nothing else, all inside `_pf_file` (`duel_harness.gd:1829`). `_pf_file` is called from
+exactly two places, both in `_preflight_fixtures` (`:2393`, `:2401`), and `_preflight_fixtures` is called only when
+`--preflight=<dir>` is passed (`:2742`). A `--scenarios` run never enters that function, so it cannot print
+PF-STATIC-WITNESS and cannot move a verdict. That is the same conclusion the diff gives, reached independently of the
+lane's table, and the two agree.
+
+### What stands from `ad313b32`
+The cell fix is right and it stays. `hero11_3248_anki_direct` was **vacuous** rather than wrongly charged: the two
+`bp_ans: 0` beside `dlg_ans: 1` were credits that landed against `windows=0`, and removing them left the cell green
+with `decl_unused=0`. What was wrong was only the cause assigned to it - the cell's red was not caused by the credit
+change and not by PF-STATIC-WITNESS.
+
+### The rule this adds
+**A counterexample needs a before.** Before a landed commit is named as the cause of a red, the same cells have to be
+run on the tree that predates it, and on the tree before that commit's own preconditions. A red that is already there
+at the oldest tree measured is a pre-existing red, whatever it looks like beside the new warning. Tonight the red was
+real, the cause was assumed from proximity, and the proximity was an artefact of which trees happened to be at hand.
+
+## 11.131 05:35 pass. A wrong hash in a pushed message, the unlock limit retired, and which direction a patch check can run in.
+
+Three corrections to the record. No code, no harness, no cell, no fixture. All three are the same family: a value that
+looked authoritative because it was short and precise, and was wrong.
+
+### 1. The md5 in `29dc149e`'s message is wrong, and here is which of the two numbers to distrust
+The message on the 3797 cell commit reads `hero11_3797_no_battle_damage.json ea96715a -> 9224491d`. The base
+`ea96715a` is right. The second number is **not an md5**: `9224491d` is the prefix on the patch's own
+`index 8ac46e00..9224491d` line, which is a git blob SHA. The file's actual md5 after the patch is
+**`2881cf80e444d4cc3d76148c302a0be5`**. The value was read off the wrong line - the `index` line was treated as if it
+carried the md5 the patch was quoted with - so the error is a transcription, not a measurement: the patch applied
+cleanly, the base md5 matched before it went on, and the file that landed is the file that was measured. Anyone
+reconstructing the hash from this note should take `2881cf80…` and treat `9224491d` as a blob id.
+`29dc149e` is pushed and is not rewritten; this note is the correction.
+
+### 2. The unlock-revert limit in `25bd5fdb`'s message is retired
+That message says the ceiling arming "is proven by the relay test on main (0d572cc7), not by this run", and records
+that the client run pushed an empty collection so `collectionCeiling` came out `{}`. True when written, and now
+understated. The player-path lane later ran the non-empty case on one local relay: an ordinary sync seeded
+`{1001:1,1002:2,1003:1}`, then the revert push carrying collection `{1001:1}` with `replace`, `reverted`, the flag and
+the stamp - 200, and the store afterwards read `allCardsUnlocked False`, `unlockRevertedAt 1797046333058` (**the
+server's own ms stamp**, not the body's value), `collectionCeiling {"1002":0,"1003":0}` and collection `{"1001":1}`.
+Then pushing 1002 back up - **409 `collection_ceiling_exceeded`**. Then raising a NON-reverted id on the same account -
+**200**, which is the control that makes the 409 mean something.
+So the whole path - client body, flag clearing, ceiling written from the ids the revert took away, ceiling refusing a
+re-raise - is proven end to end on a local relay.
+**And the ordering fact, which is the one that saves a wasted run:** the ceiling is computed from what the revert TOOK
+AWAY, not from what the reverted body contains. That is why the first run, which pushed an empty collection against an
+empty account, got `{}` and no refusal - there was nothing taken away, so there was nothing to refuse. A run that
+seeds a collection first is the only one that can see the ceiling at all.
+
+### 3. A patch check has a direction
+"Reverse-apply check clean" was passed along as a clean bill for the 3797 patch. On the tree the patch was cut FROM,
+the check that holds is the **forward** one; reverse applies only to the tree that already carries the patch. Both
+were true of the same patch, and the wording hid which one had been run. Quote the direction with the result.
+
+## 11.132 05:35 pass. Two player-visible landings and one live defect, all three unshipped.
+
+Appended from the 05:31 report. Everything here is after 7773a99f, so none of it is in 97024628 and none of it is
+in the user's hands. Where I read the code myself I say so; where the numbers are the lane's I say that.
+
+### 1. 3188 Rampart Blaster: it can attack from face-up Defence Position (LANDED 37b85df4, NOT IN A BUILD)
+Read the hunks. `duel_port_e.gd` `f571810`'s position gate now also asks
+`CustomCardEffects.can_attack_defense(self, p, z, id)`, and 3188's halving is added in
+`custom_duel_ops.gd` `battle_damage_final` beside 3248's, keyed on the direct route so the card's own ATK on the
+field is never touched.
+ONE CORRECTION TO THE COMMIT'S OWN WORDS, because the next reader will look for it: the message says the gate
+"stops naming a card", but 0x31c (796) is still named in the gate, deliberately - it is the no-regression
+control. What changed is that a card can now declare the permission; the hardcoded id did not leave.
+The lane's cells: gate 4 of 4 green (3188 offered, 3146 control still refused, 3188 with an opponent monster
+refused, 796 still offered), battle green with p1.lp 7000, stat green with 6 assertions and ATK 2000 after the
+battle. No refusals in the gate file.
+THE COMPILE QUESTION IS ANSWERED, and not by a boot. The commit says the landing sandbox had no Godot and nothing
+ran in the real client, and a boot cannot settle it because `duel_port_e` loads when a duel starts. So I started a
+real duel headless on main's tip (306fd8bf) and read the engine's own gate, three cells, rc=0, zero parse errors:
+  3188 face-up Defence Position, empty opponent field -> f571810 = 1, the offer is made
+  3146 face-up Defence Position, no such clause      -> f571810 = 0, the gate refuses
+  3188 face-up Defence Position with an opponent monster -> f571810 = 0, the condition withholds the permission
+The middle one is the control that matters: a gate that answered yes to everything would pass the first and fail
+that one. The file compiles and the rule is wired at the tip.
+THE INSTRUMENT TRAP, worth the lines it costs: `can_attack_probe` reads `CustomCardEffects.can_attack` unless the act
+carries `"engine": true`, and that hook never reads position, so it answers true for every card in Defence Position.
+My first run without the flag showed 3146 "true" and read exactly like a hole in the new gate. The committed cell
+`probe_clause_3188_red.json` has no `engine` key, so anyone who runs it on this tip gets that same false red - the
+cell is stale, not the gate. Instrument note for the next reader:
+`--check-only --script <file>` is NOT a substitute here, it reports `Identifier not found: Assets` and `Paths`
+because autoloads are not loaded in that mode, and that reads like a real break if you believe it.
+
+### 2. Seven passive face-up cards stop being offered an Activate that does nothing (LANDED f3cb8b3e, NOT IN A BUILD)
+2597, 2604, 2788, 2838, 2845, 2948, 3292. Read the hunk, and the fix is not where the defect is: those ids are
+still inside the ~40-id arm of `CustomEffectsSpells.can_activate` that ends `return true`
+(custom_effects_spells.gd:800, fallthrough :828), untouched. The change adds them to `PASSIVE_FACEUP_IDS` in
+`custom_card_effects.gd`, which is consulted before the arm is reached, and names the hook that does the work for
+each one in a comment - a continuous rule for 2597 and 3292, the attack-target rule for 2604, `on_end_phase`
+maintenance for 2788, `on_standby_tick` for 2838, 2845 and 2948.
+That is the census 11.128 item 2 opened, now half-answered: 30 ids reach that `return true` with no arm of their
+own, 20 were already on the list and these seven are new, so the remainder is still to be read card by card.
+The lane's measurement: 17 passed, 0 rejected, and the offer mask reads 0x0 on all ten offer cells.
+
+### 3. A reverted unlock keeps a player out of competitive play forever (FIXED ON MAIN 25bd5fdb, NOT IN A BUILD)
+The defect is live and the user is being told about it in the morning. A player whose all-cards unlock was
+reverted stays flagged unlocked on the server, and the server refuses anyone flagged `allCardsUnlocked` from a
+competitive pool - relay-server/server.js:2282 for an invite target, :2345 for a host, :2462 for a guest.
+Read and confirmed: the revert marker itself is stored (db.js `setCollectionCeiling` writes `unlock_reverted_at`,
+`syncPlayerData` keeps it monotonic at :236), and nothing on the server clears `allCardsUnlocked` from it - that
+flag is written straight from the client's body. So the client has to send false after a revert, and that client half landed on main as 25bd5fdb at 05:31, after
+this section's source report was written.
+Cross-reference, so nobody reads the two notes as contradicting: 11.131 item 2 above proves that whole path end to
+end on a local relay - the revert push, the flag clearing, the ceiling written from the ids taken away, and the 409
+when a reverted id is raised again. So the mechanism is not in doubt and the clearing does work. What main did not carry when
+this was first written was the client that does it; main carries it now, as 25bd5fdb. The build the user holds does
+not, so on that build a reverted player is still flagged and is refused.
+Population: only players who redeemed an unlock-all gift code. The server side is in and tested on main (relay
+test `unlock_revert_marker`, suite 47 of 47).
+
+### Not appended, and the rule is the file's own
+31530be2 (a harness step-key guard), b271d929 and 749b1679 (README and NOTES), ad313b32 (a test fixture) and
+0d572cc7 (a relay test) are harness, docs or tests. They change nothing the APK is built from and will never be
+in one. A docs commit is not an unshipped fix, and listing them here would make the game look behind when it is
+not.
+
+## 11.133 05:38 pass. Two numbers that had drifted, and the shape of the pre-flight patch now on main.
+
+Three small records. No code, no cell, no fixture; the two README landings they refer to are their own commits.
+
+### 1. The harness line count on main was 19,273, not 19,245
+The 05:33 order said main's harness was 19,245 (after `31530be2`'s per-op step-key guard, +64 from 19,181) and that the
+pre-flight patch's base was three figures stale. It was one patch staler than that: `37b85df4`, the defpos gate, added
+28 more lines, so main sat at **19,273 / md5 `b80072d9`** when the patch arrived. After it, 19,335 / md5
+`e16392d71f66b64d15324fe11fdf8ccd`. Neither the patch's stated post-image `8f99d403` nor a 19,243 result was ever
+going to appear, and neither was reported as a match.
+
+### 2. `704eac5d` is a pure insertion, so a conflict on it would be a conflict on context
+The pre-flight patch adds 62 lines and removes none. The two hunks place three helpers and a `const` immediately before
+`func _pf_file`, at class scope, and the pre-flight block directly after `_pf_files_seen += 1` inside `_pf_file`. It
+touches no existing line. So when a rebase or a three-way reports a conflict on this patch, the conflict is on the
+CONTEXT around the insertion and not on the insertion: **take main's context and keep the insertion.** On this landing
+it never came to that - `git apply` matched the context and shifted the offset, so it applied plain, which is worth
+knowing before reaching for `-3` on the next one.
+Checked after applying, because a blind offset can put a class-level `const` inside a function body: the `const` and the
+two helpers sit between functions, and the pre-flight block sits inside `_pf_file` under the counter. The only two
+`.def.` strings in the added lines are inside the comment that says not to count them.
+
+### 3. An unmeasured row is worse than no row
+The `msg=229/type=3` window row now carries what was measured - a step key on an attack step does NOT reach it - and
+marks `ai_battle`/`prot` as a hypothesis other lanes are testing. The row it replaced read as a measurement and was not
+one, and the next lane plans around a row like that. Same rule as 11.130: a claim needs a before, and a row needs a run.
+
+## 11.134 05:40 pass. Two of the 10:30 list land, four are LOST, and one note is held for a better recommendation.
+
+### LOST AND TO BE RE-AUTHORED - not pending, and do not go looking for the files
+Four patches from the 03:55 list existed only in expired lanes' private filesystems. Every lane that could have held
+them has answered, and two hold nothing. They are struck here as lost rather than listed as waiting, because a ledger
+that lists them as pending sends the next reader hunting for files that do not exist.
+- `fix1-3137-battle-ask.patch`, md5 `1edfce4b4b295690322c4cf805e5d198`. Tree evidence at `2c550ce9`: no
+  `dragon_lords_ask` anywhere in `game/`; main carries only the destroy-side `dragon_lords_pick`
+  (custom_duel_ops.gd:3706) and `dragon_lords_replace` (:3716), and the spell-side `_dragon_lords_target`
+  (custom_effects_spells.gd:184, read at :769).
+- `fix2-2514-out-of-by-battle.patch`, md5 `a7781a726bd5376a9389a8e5d351e5c4`. Tree evidence: custom_duel_ops.gd:3780
+  still reads `if by_battle and raw_id(duel, idx) in [2513, 2514]: return false` - 2514 is still in the by-battle arm
+  and correctly absent from `battle_indestructible`.
+- `hero_tempest_battle_prot.patch`, md5 `fd4359bf0641814691ef5d39dfbded02`. Tree evidence: `tempest_protects` is
+  defined at custom_duel_ops.gd:3390 and called only at :3781, inside `destroy_zone` (which starts :3754); nothing on
+  the battle path.
+- `country_3254_gate.patch`, md5 `d546cfd92825ebde0a28e154701bc0aa`. Tree evidence: 3254 is still inside the ~40-id
+  arm at custom_effects_spells.gd:800 whose tail is `return true`; the per-id conditions inside that arm cover 2610,
+  2679, 2680, 2804, 2810, 2929, 2934 and 3009, and nothing for 3254.
+Each was measured in the lane that cut it, with a fixture that went with that lane. Re-authoring them from this prose
+at the end of a night is how a reconstruction drifts from the thing it replaces, so they are rebuilt in daylight
+against these line references and MEASURED before landing - not applied from a description.
+
+### Landed from that list
+`dd-F-after-destroy-asks-tip-f7cce61c.patch`, md5 `6d038a5269c17854a8557dbca845db48`, cut at `9cc2cce8`, applied
+clean on main at an offset - commit `1b29af44`. `process_pending_gy_banish` now runs at the top of
+`sweep_empty_zone_state` as well as inside `destroy_zone`: the engine lands a destroyed card in the GY after the port
+returns, so the sweep is the only reliable drain on the effect route. custom_duel_ops.gd md5 `5074c08b` -> `08111c8f`,
+duel_port_e.gd `1b198ca3` -> `8fefec45`.
+`flip-allowlist-carddb-2026-12-12-v2-3126bc11.patch`, md5 `88e1ad178c6dfdf330628861152a5a6f`, landed with `git am` as
+its own two commits - `47c1e39c` (the code change) and `2c550ce9` (the Joey fixture correction) - because they are two
+commits by authorship and squashing them would hide which half was a test fix. `custom_card_effects.gd:799` now reads
+`CardDB.is_flip_monster(CardDB.by_id(cid))` instead of membership in the hand list. **The hand list itself is left
+behind: `CustomDuelOps.FLIP_EFFECT_IDS` at custom_duel_ops.gd:225 is now referenced only by a comment. Dead, not
+harmful, and worth deleting in daylight with the same commit that touches that file next.**
+
+### Held: `readme-per-op-guard-reach.patch`, md5 `8af46e51b8b5e4a518461797918400a4`
+Not landed. Its three reach facts and its reachability proof are right and wanted; its closing RECOMMENDATION is
+superseded, and the recommendation is the part a reader acts on. It says extend `STEP_OP_KEYS` AND make the silence
+loud. The corpus lane has since measured the scale: 473 fixtures carry steps, 59 distinct op names, and 32 of those
+ops - 6,764 step declarations across 611 files, `set`, `next_turn`, `expect_fd`, `p_attack`, `st_menu` and
+`direct_attack` among them - are outside the table. Extending the table alone changes no verdict, because the 36
+declarations measured sit in `st_native` cells and `st_native` never reaches the call site; and letting an unknown op
+refuse today would refuse 611 files at once, most of them ordinary steps. The replacement order is: move the check to
+the step dispatch every act kind passes through with the unknown-op line print-only, then populate the table for the 32
+missing ops from what their handlers actually read, then and only then let an unknown op refuse.
+
+## 11.135 2026-12-12 05:45: the per-op step-key guard checks almost nothing, and extending its table is not the fix
+
+Measured on `749b1679` (harness `b80072d9`, 19,273 lines) and against `31530be2`.
+
+**1. The reach, with the scale attached.** `_check_step_op_keys` is called from exactly one place,
+`duel_harness.gd:9680`, inside the `p16_steps` branch of the act dispatcher, so a step in any other act kind never
+sees it whatever it declares. And the table it checks against, `STEP_OP_KEYS`, is frozen at `fba7ac15`'s 33 ops
+while the corpus uses 59: of the 473 fixtures that carry steps, 32 op names are outside the table, which is **6,764
+step declarations across 611 files** (`next_turn` 1,398, `set` 1,061, `expect_fd` 907, `p_attack` 93, `st_menu` 60,
+`direct_attack` 12, and 25 more). The guard therefore checks almost nothing today, and a silent guard means the
+step was never looked at, not that the key is read.
+
+**2. Extending the table alone buys nothing.** The 40 `bp_ans` declarations that started this (10 fixtures: 33 on
+`p_attack`, 3 on `direct_attack`, 4 on `attack`) sit in `st_native` cells, and `st_native` never reaches the call
+site, so rows added for `p_attack` and `direct_attack` would print nothing and change no verdict for them. The one
+row that does exist, `attack`, lists `bp_ans` while the run says the op never consumes it (`windows=0`, the credit
+landing on `msg=229/type=3`). The table answers "does this op name the key", never "was the key read".
+
+**3. Refusing on an unknown op today is not the answer either.** 611 of the corpus's files carry a step whose op is
+not in the table, and most of those steps are ordinary ones (`set` 1,061, `next_turn` 1,398, `expect_fd` 907).
+Turning "op not in the table" into a refusal at the current reach would refuse those 611 files in one run, and it
+would refuse them for a table gap rather than for anything a fixture did.
+
+**4. The order, not options.** (1) Move `_check_step_op_keys` to the step dispatch that every act kind passes
+through, leaving the unknown-op line print-only. (2) Populate the table for the 32 missing ops from what their
+handlers actually read, which is measurement and not a guess. (3) Only then let an unknown op refuse.
+Step (1) is the only one of the three that changes anything today: it is one pre-flight away from naming the true
+unchecked population, and it costs one line of movement. Steps (2) and (3) are worthless before it, and (3) is
+unsafe after it without (2).
+
+## 11.136 05:40 pass. The seventh phantom, written as a rule.
+
+RULE: a position-related harness cell must carry `"engine": true`.
+`can_attack_probe` answers from `CustomCardEffects.can_attack` unless the act carries `"engine": true`, and that
+hook never reads position - so without the key EVERY monster in face-up Defence Position reads can_attack = true.
+
+Measured on 31530be2 with this harness, using the cell exactly as it stood:
+  scenario 1, 3188, expects true  -> ok       A FALSE GREEN: the gate did not allow that attack at all.
+  scenario 2, 3146, expects false -> FAILED   A FALSE RED: the gate was right.
+One missing key made the cell certify the bug and blame the gate in the same run. That is the shape of every
+phantom in this file: a value that moves for a reason that is not the claim being made.
+
+The cell is fixed in a1219e78 (def_pos and engine on all three scenarios, plus the opponent-monster case the
+card's own condition needs). Red-before on 31530be2 + this harness: 3188 -> f571810 = 0. Green-after on 306fd8bf:
+3188 -> 1. Both controls refuse on both trees, which is what makes the pair mean something.
+
+Two more instruments that lie for the same reason, recorded together so nobody spends a run on them again:
+- `--check-only --script <file>` reports `Identifier not found: Assets` and `Paths` because autoloads are not
+  loaded. That is the mode, not the file.
+- A headless boot does not load `duel_port_*`; those load when a duel starts. A clean boot is not a compile check,
+  and the duel rig that does prove it is the one in this pass.
+
+## 11.137 05:47 pass. A branch deleted and restored, the route that recovered it, and two numbers that looked wrong and were not.
+
+### 1. dd-F's call is above the key collection, not merely "at the top"
+`1b29af44`'s body says the call is "at the top of `sweep_empty_zone_state`". Precisely: `process_pending_gy_banish(duel)`
+is the FIRST statement in that function, above the key-collection loop and therefore above every `clear_zone_state` it
+reaches. That is the whole point of the patch - the drain has to run before the zone's state is cleared, not after -
+and the body described the position loosely. This corrects it.
+
+### 2. Two branches were deleted against his rule, and both are back
+At 05:45 the ship lane deleted `cell/3188-gate-probe` (tip `476c4142`) and `cell/3188-gate-probe-v2` (tip `69458ca9`),
+reading an instruction to tidy a superseded cut as licence to remove it. The user's rule for this job, in his words, is
+nothing gets lost, nothing gets deleted, no branch gets removed. Deletion is also the one action here that a later
+reader cannot see was taken: a missing branch looks exactly like a branch that never existed.
+Restored at 05:46. My own object store did NOT have either commit - those refs had never been fetched here, which is
+why the patch route was used for v2 instead of `am` on the branch - so both of the obvious recovery routes were
+unavailable. **GitHub still serves a commit by SHA after its ref is deleted**, so `git fetch <url> <sha>` brought both
+objects back; the refs were recreated at exactly those SHAs and pushed, and origin was read back twice:
+`cell/3188-gate-probe` = `476c4142afb264f0b1fe8a5797c3e83ce3cbd9d2`,
+`cell/3188-gate-probe-v2` = `69458ca934aff080cb5e48e3f0fabf200fc0d8dc`, unchanged, with main untouched at `3e7efbac`.
+Content checked so this is a restoration and not a rebuild: `476c4142` is the 11.135 NOTES commit, and `69458ca9`'s
+parent is `f6d56ae8` "cell: the 3188 gate probe measures the GATE, not the hook".
+**The route is the lesson: a deleted ref is not a deleted commit.** Try the local object store first and expect nothing
+if the ref was never fetched, then fetch by SHA. Never rebuild a branch from a patch - a rebuilt branch is not the
+branch, and a fake restoration is worse than an honest absence.
+**The rule the episode produced, in the ship lane's own words:** his words beat anything said in passing, and when what
+is said in passing would REMOVE something, that is when to stop and ask rather than tidy. A superseded branch costs
+nothing; a deleted one cannot be shown to have existed.
+And the divergence, so nobody chases it: `cell/3188-gate-probe-v2`'s tip `69458ca9` is NOT an ancestor of main even
+though the tree matches, because the patch route plus an unpushed amend was used (`a1219e78`, `d776184e`). An "is this
+branch merged" check will say no, and that is a fact about the record rather than a problem to fix.
+
+### 3. Eight markers, and a trailer that says weak=2
+The corpus lane re-ran the four weak_claim files on `3e7efbac`: **PRE-FLIGHT WEAK CLAIMS 8 cell(s)**, all four files
+carrying the marker on both scenarios and none inside an `act` dict. That confirms the placement fix from the other
+side: the harness reads the marker from the SCENARIO (`sc.has("weak_claim")` at duel_harness.gd:1421 for the pre-flight
+count and :2914 for the run-time bucket) and never from `act`, so the two `ss_2505_steps2` markers as the patch cut
+them would have been inert - eight cells labelled on paper, six the harness could see.
+`weak=2` in the trailer is not a defect and does not touch the patch: `weak=` counts cells BUCKETED weak, so only
+greens land there. The two `nohandler_dispatch` cells are green and bucket WEAK; the four net cells produce no CELL
+line at all; the two `ss_2505_steps2` cells are not judgeable in a Core sweep. Eight markers, two bucketed, and the gap
+is the counting rule rather than a marker that failed to apply.

@@ -245,7 +245,11 @@ static func _heroic_zone(duel, p: int) -> int:
 	return -1
 
 
-## Rainbow Bridge Bifrost (3902, printed password 99000003, anime text): the face-up "Valkyrie" monsters this player may point at.
+## Rainbow Bridge Bifrost (3902): the face-up "Valkyrie" monsters this player may point at. This row is the DM ANIME
+## card and it has NO printed password: 99000003 is this tree's placeholder for anime-only cards, beside 99000001
+## Nibelung's Ring (3913) and 99000002 Wotan's Judgment (3914). The 5D's card of the same name is passcode 32236916
+## and is a DIFFERENT card (banish 3 Level 10+ Extra Deck monsters, add 1 Field Spell), so do not "correct" this id
+## to that code: a passcode lookup would then return a card whose printed effect is not what this row implements.
 ## Valkyrie's Embrace (3909): the position change comes first and the banish only follows it ("and if you do"), so
 ## a change the engine refuses must not banish anything.
 static func _valkyrie_embrace_resolve(duel, p: int) -> void:

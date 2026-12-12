@@ -1414,12 +1414,19 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 	var opp_pl = JoeyMem.pl(opp)
 	match raw_id:
 		2501:
+			# Joey arm: the same printed rule as the Core arm above - the combined original ATK/DEF of the monsters
+			# Tributed for THIS Summon, not max(3000, top three in the GY).
+			# THIS ARM WAS MISSED when the Core rule landed on 2026-12-11: the Core arm was moved off the invented
+			# 3000 floor and this one was not, so the same Ra read 3000/3000 in a Joey duel against a tribute set
+			# whose original stats sum to 1300/1800. MEASURED 2026-12-12 on main 1963e0fa, zz_ra_stat_joey.json,
+			# before this change: p1.atk.2 3000 and p1.def.2 3000 RED; after it, 1300/1800 GREEN.
 			if _ra_ancient_chant(duel, p, z):
 				m.set_u32(out + 4, _ra_tributed_stat(duel, p, false))
 				m.set_u32(out + 8, _ra_tributed_stat(duel, p, true))
 			else:
-				m.set_u32(out + 4, maxi(3000, _joey_top_gy_stat_sum(duel, p, 3, false)))
-				m.set_u32(out + 8, maxi(3000, _joey_top_gy_stat_sum(duel, p, 3, true)))
+				var ra_trib_j: Array = _ra_tribute_sum(duel, p)
+				m.set_u32(out + 4, int(ra_trib_j[0]))
+				m.set_u32(out + 8, int(ra_trib_j[1]))
 		2505:
 			# See the Core arm: printed 5000/5000, no LP clause on this card. Fixed, not LP-scaled.
 			m.set_u32(out + 4, 5000)

@@ -817,6 +817,18 @@ func push_collection_replace_now() -> Dictionary:
 	var payload: Dictionary = _build_collection_payload()
 	payload["replace"] = true
 	payload["decks"] = _decks_snapshot(true)
+	# The revert is the one sync that lowers a collection, and the relay only lets a lower list through when the
+	# body says so: `reverted: true` arms the ceiling (collectionCeilingFromRevert) that every later write is checked
+	# against. Without it the replace goes through the ordinary path and the ceiling is never written.
+	payload["reverted"] = true
+	# The account's unlock marker goes down with the reverted list: the relay keeps all_cards_unlocked and
+	# unlock_reverted_at as monotonic or absent-safe writes, so a device that pulled the unlocked list reads the
+	# account and follows it instead of pushing the list back. Only this path sends them; an ordinary sync never does.
+	payload["allCardsUnlocked"] = false
+	# MILLISECONDS, not seconds. The relay writes this field with max(stored, body) (relay-server/db.js:236-237)
+	# and server.js stamps its own Date.now() on the reverted path, so a seconds value is a floor far in the
+	# past that changes nothing. Time.get_unix_time_from_system() returns float SECONDS; the * 1000.0 is load-bearing.
+	payload["unlockRevertedAt"] = int(Time.get_unix_time_from_system() * 1000.0)
 	var sent_hash: String = JSON.stringify([payload.get("collection", {}), _decks_snapshot(false)], "", true)
 	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/me/sync", payload, true)
 	_syncing = false

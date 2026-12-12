@@ -359,8 +359,29 @@ static func on_duel_reset(duel) -> void:
 
 ## Continuous / Field Spells with no effect to activate once they are face-up: their effect is a hook elsewhere (stat
 ## changes, protection, triggers). Offering "Activate" for them again replayed the activation animation and did nothing.
+## THE LAST SEVEN were added 2026-12-12, after a read of each one's printed text (the census of the 30 ids that reach
+## CustomEffectsSpells.can_activate's `return true` with no arm of their own). Each hook is named, so the next reader
+## checks the claim instead of re-deriving it:
+##  2597 Level Limit - Area B: "Change all face-up Level 4 or higher monsters to Defense Position." - a continuous rule
+##       applied by _apply_level_limit_b, nothing to activate.
+##  2604 Marshmallon Glasses: "While "Marshmallon" is in your Monster Zone, your opponent cannot target monsters other
+##       than "Marshmallon" for attacks." - continuous, read by the attack-target rule.
+##  2788 Spiritual Energy Settle Machine: "all Spirit monsters remain face-up on the field and do not return to their
+##       owners' hands during the End Phase", and its "Discard 1 card from your hand during each of your End Phases" is
+##       the maintenance in on_end_phase, not an activation.
+##  2838 Mirage of Nightmare: "Once per turn, during your opponent's Standby Phase: Draw until you have 4 cards in your
+##       hand." - a mandatory trigger in on_standby_tick.
+##  2845 Dark Snake Syndrome: "During each of your Standby Phases: Inflict damage to both players." - a mandatory
+##       trigger in on_standby_tick.
+##  2948 Senri Eye: "Once per turn, during each of your Standby Phases, you can pay 100 Life Points to look at 1 card on
+##       the top of your opponent's Deck and return it to its original position." - the window IS your Standby Phase and
+##       on_standby_tick already asks it there, so an Activate offered in any other phase is an activation the text does
+##       not allow.
+##  3292 Neo Space: the ATK gain and "do not have to activate their effects during the End Phase that shuffle them into
+##       the Extra Deck" are both continuous.
 const PASSIVE_FACEUP_IDS: Array[int] = [2619, 2645, 2697, 2698, 2726, 2753, 2784, 2807, 2846, 2880, 2930, 2949, 2956,
-		3004, 3051, 3076, 3078, 3091, 3119, 3120]
+		3004, 3051, 3076, 3078, 3091, 3119, 3120,
+		2597, 2604, 2788, 2838, 2845, 2948, 3292]
 # Monster cards whose effect really can be activated in response to a summon (none yet: no custom monster has one).
 const SUMMON_RESPONSE_MONSTER_IDS: Array = []
 
@@ -769,9 +790,13 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 		# Special Summon route goes through, and below the sof claim above, so one landing boosts exactly once even
 		# when a second call site dispatches the same summon.
 		CustomEffectsSpells.dark_city_boost(duel, p & 1, z, cid)
-	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up
-	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] and cid in CustomDuelOps.FLIP_EFFECT_IDS \
-			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))
+	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up.
+	# "Is a Flip Effect monster" is the card DB's own flag through CardDB.is_flip_monster, not a hand list:
+	# the hand list (CustomDuelOps.FLIP_EFFECT_IDS) could not cover a flip card that is not in extra_cards.json,
+	# and 1521 Tornado Bird is base-pack, so its flip effect resolved under 2757 until 2026-12-12.
+	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] \
+			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757)) \
+			and CardDB.is_flip_monster(CardDB.by_id(cid))
 	if fsd_neg:
 		duel.set_meta("negate_effects_now", true)
 	# Flip effects that only move cards (0xf0c2) run on the owner's machine; the other machine receives the moves.
@@ -1805,6 +1830,15 @@ static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 	if sm_n > 0 and sm_only:
 		return true
 	return CustomEffectsMonsters1.can_direct_attack(duel, p, z, id) or CustomEffectsMonsters2.can_direct_attack(duel, p, z, id)
+
+
+## Defence Position attack permission: the engine's gate (duel_port_e.gd f571810) used to allow it for one
+## hardcoded id (0x31c / 796). Same dispatch shape as can_direct_attack above, including the copied-effect
+## resolution, so a copied card's clause is the clause this site enforces.
+static func can_attack_defense(duel, p: int, z: int, cid := -1) -> bool:
+	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	id = CustomLegendary.copied_effect_cid(duel, p & 1, id, CustomDuelOps.LOC_FIELD_MONSTER, z)
+	return CustomEffectsMonsters1.can_attack_defense(duel, p, z, id) or CustomEffectsMonsters2.can_attack_defense(duel, p, z, id)
 
 
 static func has_pierce(duel, p: int, z: int, cid := -1) -> bool:

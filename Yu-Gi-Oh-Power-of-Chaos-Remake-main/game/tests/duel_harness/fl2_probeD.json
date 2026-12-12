@@ -1,0 +1,41 @@
+{
+ "scenarios": [
+  {
+   "name": "2820 decisive: Deck top 2826 - did 2826 leave the Deck?",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.deck.has:2826": false,
+    "p1.deck.count": 36,
+    "p1.field.any:2826": false
+   },
+   "deck_top": [
+    [],
+    [
+     2826
+    ]
+   ],
+   "probe_piles": true
+  }
+ ]
+}

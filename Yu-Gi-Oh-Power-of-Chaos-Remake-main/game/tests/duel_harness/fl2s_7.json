@@ -1,0 +1,65 @@
+{
+ "scenarios": [
+  {
+   "name": "3098 flip summon (ui route): Crimson Ninja: destroy 1 Trap on the field",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "3259 flip summon (ui route): Subterror Behemoth Phospheroglacier: optional, send 1 card from the Deck to the GY",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3259,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}

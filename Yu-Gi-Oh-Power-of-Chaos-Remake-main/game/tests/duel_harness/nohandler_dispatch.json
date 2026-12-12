@@ -2,6 +2,7 @@
  "scenarios": [
   {
    "name": "NOHANDLER 3908 Valkyrie Erda: no handler in the dispatch table",
+   "weak_claim": "declares no expect: the cell records that the hand menu opened, which is true of every card, so it cannot catch a missing handler (measured GREEN with nothing asserted about the card)",
    "hand": [
     [
      3908
@@ -18,6 +19,7 @@
   },
   {
    "name": "NOHANDLER 3910 Mischief of the Time Goddess: no handler in the dispatch table",
+   "weak_claim": "declares no expect: the cell records that the hand menu opened, which is true of every card, so it cannot catch a missing handler (measured GREEN with nothing asserted about the card)",
    "hand": [
     [
      3910

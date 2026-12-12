@@ -5649,6 +5649,12 @@ static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 	return true
 
 
+## Defence Position attack permission. No card in this table has the clause yet; the function exists so the
+## dispatcher in custom_card_effects.gd is symmetric and a card added here later needs no wiring.
+static func can_attack_defense(_duel, _p: int, _z: int, _cid: int) -> bool:
+	return false
+
+
 static func can_direct_attack(duel, p: int, z: int, cid: int) -> bool:
 	var t = CustomDuelOps.turn_number(duel)
 	if CustomLegendary.can_direct_attack(duel, p, z, cid):

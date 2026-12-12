@@ -359,17 +359,24 @@ lane that reports a verdict without saying which display mode it ran in has not 
 lanes comparing numbers from different modes are comparing different fixtures. Say the mode on the same line as the
 verdict, beside the sha and the md5 - `xvfb` or `--headless` - the same way the pack and the harness identity go there.
 
-## 24. A green that carries `pump_at_end+1` is measuring its aftermath at least partly
+## 24. A green that carries `pump_at_end+1` was answered by the pump, not by the act - attribution, not staleness
 
 READS: the `pump_at_end` count on the `== CELL` line (`duel_harness.gd:3497`) and the `auto_answer` key.
 CLAIMED: "this cell measured the card's effect."
 GAP: an optional ("you can") clause leaves its window open at scenario end and the cell reads RED with the window named;
 `auto_answer: -1` plus `answers: [1]` is the shape that answers it, and the pump then reports the answer as consumed at
-cell end rather than inside the act - which prints as `pump_at_end+1` on an otherwise green cell. So a green carrying
-`pump_at_end+1` answered at least one window after the act finished: the claim about what the card did inside its own
-resolution is partly a claim about the harness's end-of-cell pump. A lane quoting that green without the `+1` is quoting
-more than it measured. Measured by the card lane, 2026-12-11; this lane verified the two field names exist and where the
-counter is printed.
+cell end rather than inside the act - which prints as `pump_at_end+1` on an otherwise green cell. THE CORRECTED RULE (2026-12-12): the `+1` reports ATTRIBUTION, NOT STALENESS. `_check_expect` calls `_pump_choices`
+(:15558) BEFORE it reads the expects, and the pump idles the engine while answering, so the board a cell asserts after
+that line is settled - a claim about the RESULTING BOARD is sound and the `+1` does not weaken it. What it does tell you
+is that the ACT did not answer the window: the step loop's only in-loop answer is designate-only (`_answer` :11542,
+inside `if dwin and _designate_fed >= 2 ...`), so every non-designate window is answered by the post-loop pump by
+construction. A claim about what the card did inside its own resolution needs that distinction; a claim about the board
+does not.
+THE EARLIER READING - that such a green is "measuring its aftermath at least partly", and that quoting it without the
+`+1` quotes more than was measured - WAS WRONG, and it is recorded here so nobody re-derives it. It was corrected by
+measurement, engine primitives lane, unpatched tree at harness md5 `599b33e0919047b3454b3ed22c20ecb4`: its SANCT_ATTACK
+arm prints `P1 lp=8000` before the pump, carries `pump_at_end+1`, still asserts `p1.lp 7500`, and reads GREEN. The
+consequence is visible; the flag changed nothing about the verdict.
 
 ## 25. A card file that fails to compile runs as a file whose every effect silently does nothing
 
@@ -590,3 +597,130 @@ identifier that is declared in the project and fine - both cost the same night t
 
 ALL OF THE ABOVE WAS MEASURED AT TREE 7673eb1d, with Godot 4.7.2.stable.official.ed1daf0bf. Re-measure on a new engine
 version: the autoload behaviour of this mode is the engine's, not this project's.
+
+## A RECORD CELL IS NOT A CLAIM, AND A CARD WHOSE MOST VISIBLE CLAUSE IS RECORDED LOOKS COVERED
+
+READS: `record_only: true` and its `record_reason`, and the cell's own name.
+CLAIMED, by anyone reading the file: this card's clause is covered - there is a cell for it.
+GAP: the cell prints what happened and asserts nothing. It can never go red, so it is never evidence, and a reader
+scanning a file for a card's clause sees a name that states the outcome the player would expect and stops looking. An
+unmeasured clause is visible as a gap; a RECORD cell reads as coverage. That is why this class costs more than an
+unknown one.
+
+THE PRECEDENT, and the wording this entry takes its name from: `group_c_recorded.json` :: `RECORD 2760: the attack gate
+itself - staged attempt, blocked at the summon flow`, whose own reason says "Instrument gap, not a card finding". The
+gate is the card's most player-visible behaviour and the file records it.
+
+THE TEST, and it is the only useful one: does the cell's name or reason name a card clause a player would see, or a
+bookkeeping fact? By that test, out of 217 `record_only` cells in the corpus, these name a card clause:
+
+- `group_c_recorded.json` :: 2760 attack gate; 2576 Fallen Paradise (the opponent cannot target the Sacred Beasts);
+  2577 Fallen Paradise of the Sacred Beasts (send 3 same-type cards); 2680 Wedju Temple (a monster to the S/T zone as a
+  Continuous Spell, then its clause).
+- `dark_sanctuary.json` :: `ds_cannot_be_targeted_for_attacks` and `ds_does_not_stop_direct_attack` - the clause's two
+  most visible halves - plus `ds_normal_monster_can_be_targeted_control`, whose reason says a true from
+  `can_attack_target` cannot fail while the reader is the thing under test. All three are marked "superseded at gate
+  level" by gate cells in `ds_gate_*`, which is the right repair and is why they are still recorded rather than deleted.
+- `kitab_cells12.json` :: 2679 cells A, B, C and D - the name states the activation and damage outcome, and the reason
+  says the read cannot be asserted. Four cells, one clause.
+- `lane3_3254_3078_fields.json` :: 3078 Pandemonium (the trigger fires and the card asks whether to activate).
+- `zz_3916_dreadmaster.json` :: `DM1-R`, 3916 clause 1, whose own reason calls itself an INTERIM RECORD that expires -
+  the right shape, and the only one in this list that names its own expiry.
+- `hero8_2713_patrician_battle.json` :: 2713 Patrician, "engine gap, recorded not asserted".
+- `probe_1059_share_the_pain.json` :: 1059 Share the Pain, no implementation in the engine on this route.
+- `fd_optional_batch1.json` :: 2619 Mound, two cells, recorded as VOID for a player-facing claim.
+- `hero97_ai_prompt_control.json` :: 3638 Double Lance, the CPU's own optional prompt.
+
+THE RULE FOR A READER: a card is covered when a cell can go red on the clause. A RECORD cell is a note that the
+instrument cannot yet make that cell, and it should be read as a gap entry living in a fixture - which is why this entry
+names them rather than leaving them to be discovered one at a time. The nine files above are the list as of 7673eb1d;
+the corpus-wide count is 217 `record_only` cells, most of them honest diagnostics, so the test rather than the count is
+what separates this class.
+
+ALL LINE AND FILE FACTS ABOVE WERE READ AT TREE 7673eb1d. The count of 217 and the list of nine files come from a pass
+over every fixture's `scenarios` array in that tree; the classification is a reading of each cell's own name and reason,
+not a measurement of the card.
+
+## `loc: "field"` IS THE MONSTER FIELD, SO A FIELD SPELL'S GATE IS NEVER CONSULTED - and two reader rules that did not survive a check
+
+READS: the `loc` a cell passes into its act, and whatever the effect's own dispatch compares it against.
+CLAIMED: "this Field Spell's effect did not fire", from a cell that declared `loc: "field"`.
+GAP: the gate was never consulted. `loc: "field"` is the MONSTER field, and a Field Spell's custom dispatch tests the
+S/T constant, so the comparison is false before any card code runs - the cell measured the harness's constant, not the
+card.
+
+MEASURED AT 7673eb1d, four facts that together settle it:
+- `custom_effects_spells.gd:1068`, the 3254 arm: `return loc == CustomDuelOps.LOC_FIELD_ST and
+  CustomOjama.country_can_activate(duel, p, z)`.
+- `custom_duel_ops.gd:13-15`: `LOC_FIELD_MONSTER := 0`, `LOC_FIELD_ST := 5`, `LOC_FIELD_SPELL := 10`.
+- `duel_harness.gd:12`, the harness's own map: `{"fusion": 12, "hand": 11, "deck": 13, "grave": 14, "banish": 15,
+  "field": 0, "st": 5, "fspell": 10}`.
+- So `loc: "field"` passes 0, `0 == 5` is false, and the arm returns before `country_can_activate` is called. The rule is
+  `loc: "st"`, and the constants are in this entry because the next reader will ask why a Field Spell dispatches under
+  the S/T constant.
+THE SENTENCE THAT MAKES IT USEFUL: `loc: "field"` does not mean the effect did not happen - it means the gate was never
+consulted. A red from such a cell names a fixture constant, and a green from one proves nothing about the clause.
+
+TWO READER RULES THAT DID NOT SURVIVE A CHECK, recorded as open questions rather than as rules, because each was
+reported as general and each is at most local. This is the fourth, fifth and sixth time tonight that a rule true where it
+was measured turned out false as a general statement, so they go in with their sites named and their test written down.
+- **"The `can_activate:` probe does not read the custom gate."** NOT FOUND as stated. Every `CustomCardEffects.can_activate`
+  call site in the harness reads the gate (:13046, :6847, :7128, :8892, :9012, :9545, :9721, :10870), and there is no
+  `canact` reader in `_query` at all. THE PROBABLE MEANING, unconfirmed: the ENGINE-level keys - `pN.canatk.<z>`,
+  `pN.cannormal.<id>.<z>`, `pN.canactk.<z>` - answer the engine's own predicates and never consult `CustomCardEffects`, so
+  a cell asserting "the effect is not offered" through one of those asserts nothing about the custom gate. THE ONE-GREP
+  TEST: if the cell's assertion used `pN.canatk` or `pN.cannormal`, the rule is real and it is about those keys; if it
+  used `expect_can` or the `SC can_custom` line, the rule is wrong and the probe does read the gate.
+- **"A single-candidate pick opens no window."** FALSE on the path read. `custom_duel_ops.gd:7390` is the pile-choice
+  helper: `if w == 0: on_pick.call(-1); return true`, and then for ANY non-zero count - including one - it sets
+  `duel.list_open` and presents it. So a single candidate DOES open a window there; only zero candidates auto-picks. The
+  observation may hold on another path (the engine's own card-pick, or the `p16_steps` pick loop that arms on a frame),
+  but a general rule that is false on one path is worse than a rule scoped to the path where it was measured.
+
+ALL FILE AND LINE FACTS ABOVE WERE READ AT TREE 7673eb1d, harness md5 6eaacef5, 19,040 lines. The two open questions carry
+no measurement because the cells that produced them were not named to this lane; that is why they are questions.
+
+## A SUBJECT PLACED ON THE BOARD DURING SETUP CANNOT CARRY A CLAIM ABOUT ITSELF
+
+READS: the board at the first step of the act, as the baseline for `expect`.
+CLAIMED: "this Field Spell gives the Gravekeeper's monster +500 ATK", measured by putting the Field Spell on the
+board in the fixture and reading the ATK.
+GAP: the effect is already applied when the baseline is read, so the claim is a statement about the setup, not about
+the act - and every such cell lands in the no-delta bucket and needs a witness it cannot have. The construction is the
+defect; the fix is not a mutation but a different cell.
+
+MEASURED IN THE CORPUS ITSELF, which is why this entry can be short. `group_c_2846_necrovalley_stats.json` places
+Necrovalley 2846 in `field` zone 10 with `act: {kind: "hold", frames: 3}` - the ATK bonus is in place before the act
+begins, and all three of that file's cells are no-delta. `group_a_2697_stats.json` holds both constructions side by
+side: its first two cells ACTIVATE 2697 A Legendary Ocean from the hand (`act: {kind: "activate", card: 2697, loc:
+"hand"}`) and measure 1800/800 -> 2000/1000 as a DELTA; its third cell places 2697 in zone 10 and reads it with
+`hold`, and that is the static form. Same card, same file, one construction that measures and one that cannot.
+
+THE RULE: activate the card in the act. A card whose subject is already doing its job when the baseline is read cannot
+be measured by reading the result - there is nothing to compare it against, and no mutant can repair that because the
+claim is about the wrong moment. Reported by the field-spell lane over about 80 cells (Necrovalley, the Seal's OC3 and
+OC4, 2619's C1 flags), with `group_a_2697_stats` and `playerpath_2645` as the worked forms to copy.
+
+## The per-op key table is a frozen list of a moving set (2026-12-12, harness owner)
+
+`STEP_OP_KEYS` was read off the `p16_steps` chain at fba7ac15 - 33 op branches - and frozen there so the guard could
+be deterministic (a runtime parse of the file proved too easy to get wrong: 33 branches on one attempt, 12 on the next,
+against a true 34). That was the right trade for a print-only check and it is the wrong shape for a durable one.
+
+**The tree has since gained an op.** `bp_attack` exists at duel_harness.gd:11341
+(`elif sop == "attack" or sop == "p_attack" or sop == "bp_attack":`) and is documented at README 1011-1016. `STEP_OP_KEYS`
+does not know it, so every `bp_attack` step now prints `STEP OP NOT IN THE PER-OP KEY TABLE 'bp_attack'` - loud, honest
+and by design, but it is a guard announcing its own staleness on every cell. `p_attack` and `direct_attack` are missing
+too, and they were missing from the start.
+
+**A frozen table of a moving set is stale by construction.** That is the sentence to keep: it will fall further behind
+every time anyone adds an op, and the loud line is the only thing that will say so.
+
+**The order is fixed, and it is NOTES 11.135's, not mine:** (1) move `_check_step_op_keys` to the step dispatch every
+act kind passes through, with the unknown-op line print-only; (2) populate the table from what the handlers actually
+read; (3) only then let an unknown op refuse. Extending the table first prints nothing and changes no verdict, because
+the declarations that matter sit in `st_native` cells that never reach today's single call site inside the `p16_steps`
+handler - and it would make the table look maintained while the guard stays unreachable from most act kinds.
+
+One fact that makes step (2) cheap when it comes: a single source read of the three handlers produces `bp_attack`,
+`p_attack` and `direct_attack` together, so it is one read and not three.

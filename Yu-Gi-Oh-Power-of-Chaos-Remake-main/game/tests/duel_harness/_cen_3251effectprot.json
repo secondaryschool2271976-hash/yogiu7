@@ -1,0 +1,104 @@
+{
+ "scenarios": [
+  {
+   "name": "3251 PROTECTION MUTANT (object mem_ops): the same board with Clay Guardian's own zone word cleared, asserting Avian SURVIVES - must fail, because with no Clay Guardian on the field nothing protects it",
+   "note": "The mutation that must break the claim: mem_ops clears the 12-bit card index of p0 zone 0 (0xa1195c, the address the attack gate itself computes as 0xa1195c + z*0x94), so Clay Guardian is no longer on the field and the indest_effect flag it writes on Avian's zone is no longer refreshed. The assertion is the CLAIM itself, so a mutation that really removes the protection makes it fail.",
+   "field": [
+    [
+     {
+      "card": 3251,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 1,
+    "card": 2555,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.any:2555": true,
+    "p0.grave.has:2555": false,
+    "p0.field.any:3251": true
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      4,
+      "clear",
+      4095
+     ]
+    ]
+   }
+  },
+  {
+   "name": "3251 Clay Guardian protection (CARD EFFECT): another Elemental HERO on my side, Avian 2555, is NOT destroyed by a card effect while Clay Guardian is face up",
+   "note": "Printed: 'Other \"Elemental HERO\" monsters you control cannot be destroyed by battle or card effects.' THIS CELL MEASURES THE SECOND HALF - card effects - through the harness's native_destroy act, which is an EFFECT destruction: destroy_zone reads the indest_effect zone flag when by_battle is false (custom_duel_ops.gd:3794), and the port writes indest_effect on the OTHER Elemental HERO zones while a face-up 3251 is on that side (custom_effects_monsters_2.gd:5034-5042). The claim is a survival, so it is a STATIC expectation: it is witnessed by the mutant cell named here, whose object mutation clears Clay Guardian's own zone word and makes the same assertion FAIL. NO attack window is involved, which is why this half is measurable while the battle half waits on the instrument. Claims: Avian still on the field, Avian not in the GY, Clay Guardian still face up.",
+   "field": [
+    [
+     {
+      "card": 3251,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 1,
+    "card": 2555,
+    "loc": "field"
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3251 PROTECTION MUTANT (object mem_ops): the same board with Clay Guardian's own zone word cleared, asserting Avian SURVIVES - must fail, because with no Clay Guardian on the field nothing protects it",
+   "expect": {
+    "p0.field.any:2555": true,
+    "p0.grave.has:2555": false,
+    "p0.field.any:3251": true
+   }
+  },
+  {
+   "name": "CONTROL 3251 protection (CARD EFFECT): the same effect-destruction with NO Clay Guardian destroys Avian, so the survival in the claim cell is the protection",
+   "note": "Same board and the same native_destroy act with Clay Guardian absent: Avian leaves the field for the GY. A CHANGE control, not a static one - the destruction is what moves - so it needs no mutation of its own.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 1,
+    "card": 2555,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.any:2555": false,
+    "p0.grave.has:2555": true
+   }
+  }
+ ]
+}

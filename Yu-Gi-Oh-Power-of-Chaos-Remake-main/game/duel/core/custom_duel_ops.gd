@@ -1101,6 +1101,9 @@ static func move_zone_state(duel, fp: int, fz: int, tp: int, tz: int) -> void:
 ## on_destroyed y on_continuous_enforce; los caminos que vacian la zona antes del aviso quedan
 ## cubiertos por el barrido, y el que avisa antes de vaciar (f54de00) limpia a mano tras f54ca50.
 static func sweep_empty_zone_state(duel) -> void:
+	# Drains the deferred after-destroy placements (Crystal Beast) once the destroyed card has reached the Graveyard.
+	# The engine lands it after the port returns, so a per-tick drain is the only reliable moment on the effect route.
+	process_pending_gy_banish(duel)
 	var st = state(duel)
 	var keys := {}
 	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters", "crystal_spells"]:
@@ -3882,6 +3885,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# Remember which monster zone is being destroyed: its equip cards leave with it ("destroyed" hooks of the equips must tell that
 	# apart from the equip card itself being destroyed, e.g. 3054).
 	state(duel)["destroying_monster_zone"] = [p, z] if z < 5 else []
+	var dl_elig: bool = z < 5 and dragon_lords_pick(duel, p, z) >= 0
 	if is_joey(duel):
 		var info: int = duel.m.local(0x14)
 		duel.m.set_u16(info, idx)
@@ -3897,7 +3901,13 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		else:
 			state(duel)["destroy_by_battle"] = prev_dbb
 	else:
+		# The after-destroy asks (3137, Crystal Beast placement, Wedju, Erda, Horus) run once per destruction. This
+		# route runs them below; f54de00 runs them for the NATIVE effect route, which never reaches destroy_zone. The
+		# flag travels for the length of this call so f54de00 does not run them twice - the same shape
+		# "destroy_by_battle" already uses a few lines above.
+		state(duel)["after_destroy_asks_deferred"] = true
 		duel.f54de00(p, z, 1, 1, by_battle)
+		state(duel).erase("after_destroy_asks_deferred")
 	state(duel)["destroying_monster_zone"] = []
 	clear_zone_state(duel, p, z)
 	state(duel)["destroyed_this_turn"][p].append(cid)
@@ -3907,6 +3917,20 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		note_battle_destroyed(duel, p, cid)
 	else:
 		clear_battle_destroyed(duel, p, cid)
+	after_destroy_asks(duel, p, z, cid, dl_elig)
+	return true
+
+
+## The asks a destruction leaves behind: "you can" replacements and placements that run AFTER the card has left the
+## field. ONE implementation with TWO callers, because there are two routes and only one of them used to have this
+## code: destroy_zone (the custom route) and f54de00 (the native effect route, f54e250 -> here). Measured 2026-12-11:
+## a Raigeki destruction never enters destroy_zone at all, so while this block lived only there, 3137 Return of the
+## Dragon Lords stopped answering - it had played itself before, when its rule sat in destruction_replacement_picks,
+## and the fix that made it ask moved it to a site the effect route never reaches.
+static func after_destroy_asks(duel, p: int, z: int, cid: int, dragon_lords_eligible: bool) -> void:
+	# Read here and not passed in: the gate is a property of the destroyed card and the board, so every caller gets
+	# the same answer without having to remember to compute it (the effect route has no such local).
+	var wedju_place: bool = z < 5 and cid in MILLENNIUM_IDS and _has_wedju_temple(duel, p) and free_st_zone(duel, p) >= 0
 	if wedju_place:
 		# "you CAN place it" (c63017368): optional.
 		var wedju_run := func() -> void:
@@ -3926,7 +3950,10 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# destruction has already happened by the time this runs, so the Dragon is taken back out of the Graveyard and 3137
 	# is banished from it. (The old code applied it without asking and its comment claimed a destruction could not wait
 	# for a prompt; that claim was false, and this is the same shape that disproved it.)
-	if z < 5 and dragon_lords_pick(duel, p, z) >= 0:
+	# Eligibility is passed in, not re-read: the zone is empty by the time this runs, so dragon_lords_pick (which reads
+	# the monster's race off the zone) answers -1 here even for a Dragon. The caller asks it while the card is still on
+	# the field, which is the only moment the question has an answer.
+	if dragon_lords_eligible:
 		var dl_cid: int = cid
 		var dl_run := func() -> void:
 			# The eligibility was decided BEFORE the destruction (the gate above reads the zone, which is empty by the
@@ -3941,12 +3968,21 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 				special_summon_from_pile(duel, p, LOC_GRAVE, dl_ci2, p, true, false)
 		optional_text(duel, p, lang_text("استبعاد \"عودة أسياد التنين\" من المقبرة بدل تدمير التنين؟", "¿Desterrar \"Retorno de los Señores Dragón\" del Cementerio en vez de destruir al Dragón?", "Banish \"Return of the Dragon Lords\" from your GY instead of destroying the Dragon?"), dl_run)
 	if z < 5 and cid in CRYSTAL_BEAST_IDS and free_st_zone(duel, p) >= 0:
+		# The card has NOT landed in the Graveyard yet when this runs on the effect route (measured 2026-12-11:
+		# find_pile_index_by_id is -1 here and the card is in the GY one tick later), so the placement is queued and
+		# drained by process_pending_gy_banish once it lands - the same deferral the banish rider already uses.
+		var cb_src_z: int = z
 		var cb_run := func() -> void:
 			var ci: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
 			if ci >= 0 and free_st_zone(duel, p) >= 0:
 				var cz: int = set_st_from_pile(duel, p, LOC_GRAVE, ci, p, true)
 				if cz >= 5:
-					mark_continuous_spell(duel, p, cz, z)
+					mark_continuous_spell(duel, p, cz, cb_src_z)
+			elif free_st_zone(duel, p) >= 0:
+				# The card has not landed yet (measured 2026-12-11: -1 here, in the GY one tick later). Queue the
+				# placement ONLY because the player accepted: the append lives inside cb_run, so a declined
+				# placement is never carried out later by the drain. src_z rides along for the mark.
+				state(duel).get_or_add("pending_gy_banish", []).append([p & 1, cid, turn_number(duel), "crystal", cb_src_z])
 		optional_text(duel, p, lang_text("وضع حيوان البلور في منطقة السحر والفخ كسحر مستمر؟", "¿Colocar a la Bestia de Cristal boca arriba en tu Zona de Magia/Trampa como una Magia Continua?", "Place the Crystal Beast face-up in your Spell/Trap Zone as a Continuous Spell?"), cb_run)
 	# Valkyrie Erda (3908): "Any card destroyed by battle or card effect that would be sent to your opponent's GY is
 	# banished instead." A DESTINATION redirect, not a prevention: every protection above already decided the destroy,
@@ -3959,7 +3995,6 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	process_pending_gy_banish(duel)
 	# Horus (3401..3404): a card you controlled left the field by an opponent's card effect.
 	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
-	return true
 
 
 static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
@@ -4210,6 +4245,12 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 		# attack from this card. An ordinary attack arrives with def_z 0..4, so it keeps its full damage
 		# (zz_anki_3248_direct's control measures that).
 		if atk_cid in [3248, 3927] and (def_z < 0 or def_z >= 5) and to_def > 0:
+			to_def = (to_def + 1) / 2
+		# 3188 Rampart Blaster: "can attack while in face-up Defense Position ... and if it does, this card's ATK is
+		# halved during damage calculation only." Its own gate withholds the permission unless the opponent controls
+		# no monsters, so this attack is always direct - keyed exactly like 3248 above, and only on the direct route,
+		# so the halving is the damage calculation's and never the card's stat (the stat arm measures that).
+		if atk_cid == 3188 and (def_z < 0 or def_z >= 5) and to_def > 0:
 			to_def = (to_def + 1) / 2
 	if drain:
 		return Vector2i(to_atk, to_def)
@@ -8191,13 +8232,29 @@ static func return_destroyed_to_hand_from_gy(duel, p: int, cid: int) -> void:
 
 
 static func process_pending_gy_banish(duel) -> void:
+	# Guarded BEFORE the default: `get(key, [])` builds an Array literal on every call, and this function runs on every
+	# phase tick (sweep_empty_zone_state drains the queue there), so the empty case must not allocate at all. One dict
+	# has() and a return is the whole cost of a tick with nothing pending.
+	if not state(duel).has("pending_gy_banish"):
+		return
 	var pend: Array = state(duel).get("pending_gy_banish", [])
 	if pend.is_empty():
 		return
 	var keep: Array = []
 	for e in pend:
 		var gi: int = find_pile_index_by_id(duel, int(e[0]), LOC_GRAVE, int(e[1]))
-		if gi >= 0 and e.size() > 3 and str(e[3]) == "hand":
+		if gi >= 0 and e.size() > 3 and str(e[3]) == "crystal":
+			# Crystal Beast placement, drained once the card has landed: face-up in the Spell/Trap Zone as a
+			# Continuous Spell, the text of 3924-3930.
+			var cz: int = set_st_from_pile(duel, int(e[0]), LOC_GRAVE, gi, int(e[0]), true)
+			if cz < 5:
+				keep.append(e)
+			else:
+				# set_st_from_pile is generic and must not mark every Spell it places; the ONE writer for a Crystal
+				# Beast placed as a Continuous Spell is mark_continuous_spell, and without it the card SITS in the
+				# S/T zone with cspell_mask 0 - which is what the committed cell caught.
+				mark_continuous_spell(duel, int(e[0]), cz, int(e[4]) if e.size() > 4 else -1)
+		elif gi >= 0 and e.size() > 3 and str(e[3]) == "hand":
 			move_pile_card(duel, int(e[0]), LOC_GRAVE, gi, int(e[0]), LOC_HAND)
 		elif gi >= 0:
 			banish_from_pile(duel, int(e[0]), LOC_GRAVE, gi)

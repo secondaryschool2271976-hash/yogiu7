@@ -3412,6 +3412,24 @@ static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 	return true
 
 
+## DEFENCE POSITION ATTACK (the gate's second permission). duel_port_e.gd f571810 allowed an attack only in
+## attack position, plus ONE hardcoded id (0x31c / 796). A card whose printed text lets it attack while in face-up
+## Defence Position declares it here, the same shape as can_direct_attack below, so the gate stops naming a card.
+static func can_attack_defense(duel, p: int, _z: int, cid: int) -> bool:
+	# 3188 Rampart Blaster: "This card can attack while in face-up Defense Position, but only if your opponent
+	# controls no monsters, and if it does, this card's ATK is halved during damage calculation only." The condition
+	# is part of the PERMISSION, not of the damage, so an opponent with a monster means no Defence Position attack at
+	# all. The halving is the direct-attack halving in battle_damage_final (custom_duel_ops.gd), because the
+	# condition above means this attack is necessarily direct.
+	if cid == 3188:
+		var opp: int = 1 - (p & 1)
+		for zz in 5:
+			if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
+				return false
+		return true
+	return false
+
+
 static func can_direct_attack(duel, p: int, _z: int, cid: int) -> bool:
 	if cid == 2768 or cid == 2795: # Inaba White Rabbit / Servant of Catabolism
 		return true

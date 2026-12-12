@@ -3,7 +3,7 @@
   {
    "name": "3797 Clock Tower Prison with 4 Clock Counters: its controller takes no battle damage",
    "lang": "e",
-   "note": "READ UNDER TEST: spells.gd:2747 places the counter on a standby tick; duel_ops.gd:3552 clock_tower_no_battle_damage is read inside battle_damage_final (duel_ops:3610/3612), the battle machine's own path, which consults no IDS array. Counters seeded to 4 by act.counters, the state clause 2 prints. CLAIM: 1800 ATK into 1000 ATK destroys the defender and costs its controller NOTHING. Falsifier: an arm can be present and still unreachable for a SECOND reason - a hopt already spent, a zone check that never holds, a prompt that never appears. This cell is what can see that. INSTRUMENT: the attack op passes through the engine's 'to Battle Phase?' window (msg 0xe5). The harness answers it from bp_ans at duel_harness.gd:10167-10169 and credits NO declared key on that branch, so this cell declares allow_open_prompt rather than claim an ownership the rig cannot record. The window is not what this cell measures; the damage is.",
+   "note": "READ UNDER TEST: spells.gd:2747 places the counter on a standby tick; duel_ops.gd:3552 clock_tower_no_battle_damage is read inside battle_damage_final (duel_ops:3610/3612), the battle machine's own path, which consults no IDS array. Counters seeded to 4 by act.counters, the state clause 2 prints. CLAIM: 1800 ATK into 1000 ATK destroys the defender and costs its controller NOTHING. Falsifier: an arm can be present and still unreachable for a SECOND reason - a hopt already spent, a zone check that never holds, a prompt that never appears. This cell is what can see that. INSTRUMENT: the attack op passes through the engine's 'to Battle Phase?' window (msg 0xe5). The harness answers it from bp_ans at duel_harness.gd:10167-10169 and credits NO declared key on that branch, so this cell declares allow_open_prompt rather than claim an ownership the rig cannot record. The window is not what this cell measures; the damage is. REMOVED 2026-12-12: the step declared bp_ans=0 on an op that opens no bp window (run: windows=0, landed=[\"bp_ans->dlg:msg=229/type=3\"], guards ANSWERS CREDIT WITH NO WINDOW + ANSWERS UNACCOUNTED). The key was never read, so removing it drops no measurement. Witness that the attack needs no bp answer: this file's CONTROL cell, same attack step without bp_ans, still measures the full 800 (p0.lp 7200).",
    "field": [
     [
      {
@@ -47,8 +47,7 @@
       "z": 0,
       "dz": 0,
       "dlg_ans": 1,
-      "frames": 300,
-      "bp_ans": 0
+      "frames": 300
      }
     ]
    },
@@ -62,7 +61,7 @@
    "name": "3797 CONTROL: the same battle with Clock Tower Prison off the board - 800 damage lands",
    "lang": "e",
    "role": "control",
-   "note": "PAIR to the witness: same monsters, same attack, Field Spell removed. p0.lp reads 7200, so the witness's 8000 claim fails here. A red is the designed outcome. INSTRUMENT: the attack op passes through the engine's 'to Battle Phase?' window (msg 0xe5). The harness answers it from bp_ans at duel_harness.gd:10167-10169 and credits NO declared key on that branch, so this cell declares allow_open_prompt rather than claim an ownership the rig cannot record. The window is not what this cell measures; the damage is.",
+   "note": "PAIR to the witness: same monsters, same attack, Field Spell removed. p0.lp reads 7200, so the witness's 8000 claim fails here. A red is the designed outcome. INSTRUMENT: the attack op passes through the engine's 'to Battle Phase?' window (msg 0xe5). The harness answers it from bp_ans at duel_harness.gd:10167-10169 and credits NO declared key on that branch, so this cell declares allow_open_prompt rather than claim an ownership the rig cannot record. The window is not what this cell measures; the damage is. REMOVED 2026-12-12: the step declared bp_ans=0 on an op that opens no bp window (run: windows=0, landed=[\"bp_ans->dlg:msg=229/type=3\"], guards ANSWERS CREDIT WITH NO WINDOW + ANSWERS UNACCOUNTED). The key was never read, so removing it drops no measurement. Witness that the attack needs no bp answer: this file's CONTROL cell, same attack step without bp_ans, still measures the full 800 (p0.lp 7200).",
    "field": [
     [
      {
@@ -93,8 +92,7 @@
       "z": 0,
       "dz": 0,
       "dlg_ans": 1,
-      "frames": 300,
-      "bp_ans": 0
+      "frames": 300
      }
     ]
    },

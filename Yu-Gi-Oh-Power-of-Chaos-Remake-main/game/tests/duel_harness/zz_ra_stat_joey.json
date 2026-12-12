@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "J2501-1 Joey arm: Ra's original ATK/DEF are the combined ORIGINAL stats of the monsters Tributed for its Summon (400/700 + 400/800 + 500/300 = 1300/1800)",
+   "note": "THIS CELL EXISTS BECAUSE A CORE FIX DID NOT CROSS TO JOEY. The Core stat arm was moved off max(3000, top-3-GY) onto the printed tribute-sum rule on 2026-12-11 (extra_card_effects.gd:955-971, zz_ra_stat.json) and the Joey arm at :1416-1422 was left on the old rule, so the same Ra reads 3000/3000 in a Joey duel against a 1300/1800 tribute set. Same board as zz_ra_stat.json on purpose: three Tributes whose original stats sum below the 3000 floor, so the two rules cannot agree. The Joey side is at LP 100 so the (3) payment contributes 0 and the cell reads the BASE rule alone; the summon places Ra in zone 2 on this board (measured), which is why the zone is pinned to 2.",
+   "hand": [
+    [],
+    [
+     2501
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 3209,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2903,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 2819,
+     "zone": 2
+    }
+   ],
+   "lp": [
+    8000,
+    100
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": [
+     {
+      "pump": 40
+     }
+    ],
+    "zflags": true,
+    "set": 0,
+    "face": 1
+   },
+   "expect": {
+    "p1.field.2": 2501,
+    "p1.atk.2": 1300,
+    "p1.def.2": 1800,
+    "p1.lp": 100
+   }
+  }
+ ]
+}

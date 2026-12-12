@@ -710,6 +710,69 @@ func _key_registry() -> Dictionary:
 	print("  ACT/STEP KEYS: %d handled keys, derived from this file's own dictionary reads" % _known_keys.size())
 	return _known_keys
 
+## PER-OP KEY MAP (2026-12-12). The file-wide registry below answers "does ANY code read this key"; it cannot
+## answer "does the OP this step names read it", and that is the question 19 refused cells were asking: a
+## hand_activate step declaring dlg_ans passes the file-wide check because the attack branch reads dlg_ans, and then
+## nothing consumes it. DERIVED FROM SOURCE, THEN FROZEN: this table was read off the p16_steps chain at fba7ac15
+## (harness d11245ae / 19,142 lines, branches 9578-10131) by taking each branch's line range and listing every
+## `step.get("K")` / `step["K"]` inside it. It is a CONST because a runtime parse of this file proved too easy to
+## get wrong (two attempts, 33 and 12 branches against a true 34). REGENERATE IT when the chain changes; an op the
+## table does not know prints STEP OP NOT IN THE PER-OP KEY TABLE rather than passing silently.
+## PRINT ONLY. It charges nothing: 19 corpus cells would start refusing the day it did, and that is a separate
+## ruling. See README 2026-12-12, "Which window a cell can own".
+const STEP_OP_KEYS := {
+	"activate": ["can", "card", "ctx", "loc", "resolve"],
+	"resolve_window": ["card", "expect", "expect_counters_after", "expect_negated", "flags", "index", "owner", "responder_card", "responder_zone", "zone"],
+	"chainlink": ["card", "count", "flags", "index", "zone"],
+	"window": ["card", "count", "expect", "flags", "index", "owner", "p", "zone"],
+	"spell_counters": ["n", "p", "zone"],
+	"arm_st": ["clear", "p", "zone"],
+	"phase": ["phase"],
+	"draw": ["n"],
+	"spell": [],
+	"enforce": [],
+	"damage": ["direct", "n"],
+	"pump": ["answers", "list_picks"],
+	"sent": ["card", "from", "from_loc", "opp", "opp_effect"],
+	"summon": ["card", "how", "tribute_atks", "tributes"],
+	"turn": ["n", "tp"],
+	"enter_phase": ["calls", "frames", "n"],
+	"end_battle_phase": ["expect_phase", "expect_ret", "frames", "p"],
+	"trim": ["n", "trigger"],
+	"ondestroyed": ["battle", "by_battle", "card", "opp_effect", "tributed_for", "was_tributed_for_p"],
+	"destroy": ["battle", "by_battle"],
+	"send_zone": [],
+	"engine_draw": ["n", "p"],
+	"change_control": ["forced_z", "temp", "to"],
+	"ss": ["card", "loc"],
+	"source": ["kind", "src_p", "targeted"],
+	"damagecalc": ["dz"],
+	"battleend": ["atk_destroyed", "atk_idx", "def_destroyed", "def_idx", "dp", "dz"],
+	"position": ["face_up", "mode"],
+	"effon": [],
+	"dbgstat": [],
+	"probe": [],
+	"counter": ["kind", "n"],
+	"attack": ["bp_ans", "dlg_ans", "dz", "frames", "mask_has", "p", "settle", "ui_ans", "z"],
+}
+
+## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
+## (expect), or after it (list_ans). op/p/z are read by the loop itself.
+const STEP_UNIVERSAL_KEYS := ["op", "p", "z", "expect", "answers", "list_picks", "list_ans", "frames", "note"]
+
+func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> void:
+	if not STEP_OP_KEYS.has(op):
+		print("  !! STEP OP NOT IN THE PER-OP KEY TABLE '%s' in '%s': the table is frozen at fba7ac15 and this op is not in it, so nothing is checked for this step (regenerate the table)" % [op, cell])
+		return
+	var allowed: Array = STEP_OP_KEYS[op]
+	var bad: Array = []
+	for k in step.keys():
+		var ks := str(k)
+		if allowed.has(ks) or STEP_UNIVERSAL_KEYS.has(ks):
+			continue
+		bad.append(ks)
+	if not bad.is_empty():
+		print("  !! STEP KEY NOT READ BY OP '%s' in '%s': %s - this op never reads %s, so nothing consumes the declaration (a key another op reads still passes the file-wide check; see README 2026-12-12)" % [op, cell, ",".join(bad), "it" if bad.size() == 1 else "them"])
 ## Refuses a key nothing in this file reads. Called for the act dict and for every step dict, because both are
 ## dictionaries a fixture writes gates into and the driver reads keys out of.
 func _check_dict_keys(d: Dictionary, where: String, sc_name: String) -> void:
@@ -1734,7 +1797,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 					print("   fixture warning %s :: %s :: card %d in hand AND in %s :: the loader appends summon_post/gy_post ids to the declared hand, so this is TWO real copies in the deck [W01]" % [fname, sname, _pf_id(x), kp])
 	for ek3 in exp.keys():
 		if str(ek3).ends_with(".hand.count"):
-			print("   fixture warning %s :: %s :: expect %s :: the hand is 5 fillers off the front of the 40-card filler deck (2521/2522) plus the declared cards, so this number is 5 + declared + the act's delta and is not a fixed count; assert the pile the card ends in (grave/banish) instead [W04]" % [fname, sname, str(ek3)])
+			print("   fixture warning %s :: %s :: expect %s :: the hand is PADDED TO SIX: the declared cards sit at the front and fillers (2521/2522) fill the rest, so 4 declared arrives as 4 + 2 fillers, 5 as 5 + 1 and 6 as 6 + 0 - measured 2026-12-11 with a hold act, and nothing is spent by setup. The count before the act is therefore always 6, and after it 6 minus whatever the act spent, so this number is not a fixed count; assert the pile the card ends in (grave/banish) instead [W04]" % [fname, sname, str(ek3)])
 		if str(ek3).ends_with(".deck.count"):
 			print("   fixture warning %s :: %s :: expect %s :: the deck is 40 fillers minus the 5 drawn plus the declared cards, so this number is 35 + declared + the act's delta and is not a fixed count; any edit to _filler() rewrites it [W04]" % [fname, sname, str(ek3)])
 	for ek4 in exp.keys():
@@ -1763,6 +1826,45 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		print("   fixture warning %s :: %s :: expect_guards=%s :: an allowance, not a check: the guards it covers still fired [W06]" % [fname, sname, str(sc["expect_guards"])])
 
 
+
+## A NAME THAT CLAIMS A DEFENCE POSITION. Word-boundary phrases only, so "defensive" in prose does not count as a
+## claim about where a monster stands.
+const PF_DEFENCE_NAME_WORDS := ["defence position", "defense position", "def position", "in defence", "in defense",
+	"defence-position", "defense-position", "face-up defence", "face-up defense"]
+
+func _pf_name_claims_defence(nm: String) -> bool:
+	var low := nm.to_lower()
+	for w in PF_DEFENCE_NAME_WORDS:
+		if low.contains(w):
+			return true
+	return false
+
+## Does this cell put a monster in a position at all? A field entry's `c` placement code is the common form (0 is the
+## default face-up attack, any other code is a position the fixture chose), plus the explicit keys and the position op.
+func _pf_cell_sets_position(c: Dictionary) -> bool:
+	if c.has("def_pos") or c.has("position"):
+		return true
+	var act: Variant = c.get("act", null)
+	if typeof(act) == TYPE_DICTIONARY:
+		var ad: Dictionary = act as Dictionary
+		if ad.has("def_pos") or ad.has("position"):
+			return true
+		for st in (ad.get("steps", []) if typeof(ad.get("steps", [])) == TYPE_ARRAY else []):
+			if typeof(st) == TYPE_DICTIONARY and str((st as Dictionary).get("op", "")) == "position":
+				return true
+		if _pf_field_sets_position(ad):
+			return true
+	return _pf_field_sets_position(c)
+
+func _pf_field_sets_position(d: Dictionary) -> bool:
+	var f: Variant = d.get("field", null)
+	if typeof(f) != TYPE_ARRAY:
+		return false
+	for e in (f as Array):
+		if typeof(e) == TYPE_DICTIONARY and (e as Dictionary).has("c") and int((e as Dictionary).get("c", 0)) != 0:
+			return true
+	return false
+
 func _pf_file(path: String, fname: String) -> void:
 	if _pf_files_done.has(path):
 		return
@@ -1790,6 +1892,68 @@ func _pf_file(path: String, fname: String) -> void:
 	# directory where every file was a cases list printed files=N cells=0 rejected=0 and passed - files= counted files
 	# OPENED and overlapped skipped_files. A file now counts when it is a fixture this census actually validated.
 	_pf_files_seen += 1
+	# PF-POSITION-NAME (2026-12-12): a cell whose NAME claims a defence position and which sets none. The name is the
+	# only place a reader sees the claim, and a cell that says "face-up in Defence Position" while its board is in
+	# attack measures attack-position behaviour under a defence-position name. Keys on POSITION WORDS IN THE NAME plus
+	# the ABSENCE of a position-setting key - never on any `.def.` reference: `pN.def.Z` is the DEF STAT
+	# (CustomDuelOps.eff_def), not a position, and an equip's DEF bonus has nothing to do with position. A first cut
+	# that counted `.def.` reads found 152 cells and was wrong for exactly that reason.
+	# PRINT ONLY, changes no verdict.
+	var _pf_pos: Array = []
+	for _i2 in range((scs as Array).size()):
+		var _c2: Variant = (scs as Array)[_i2]
+		if typeof(_c2) != TYPE_DICTIONARY:
+			continue
+		var _cd2: Dictionary = _c2 as Dictionary
+		var _nm2: String = str(_cd2.get("name", ""))
+		if not _pf_name_claims_defence(_nm2):
+			continue
+		if _pf_cell_sets_position(_cd2):
+			continue
+		_pf_pos.append("#%d '%s'" % [_i2, _nm2.substr(0, 80)])
+	if not _pf_pos.is_empty():
+		print("== PF-POSITION-NAME %s: %d cell(s) name a defence position and set none (c: 1, def_pos, op: position, act.position)" % [fname, _pf_pos.size()])
+		for _w2 in _pf_pos:
+			print("   %s" % str(_w2))
+	# PF-STATIC-WITNESS (2026-12-12): a cell declaring allow_static_expect names a twin that must EXIST, be EARLIER
+	# in this file, and declare expect_fail. Naming a twin that can never fire reads as compliance: a reader sees
+	# the key and assumes the claim is witnessed. The run-time guard (STATIC EXPECT UNWITNESSED) already refuses the
+	# credit in all three cases, so this changes NO verdict - it makes the population visible before a 1,313-file
+	# run instead of only in the cells that happen to execute. A cell naming ITSELF is the sharpest case and reads
+	# as a twin to every eyeball: the twin is in the file, it is RED, and it is this cell.
+	var _pf_sw: Array = []
+	for _i in range((scs as Array).size()):
+		var _c: Variant = (scs as Array)[_i]
+		if typeof(_c) != TYPE_DICTIONARY:
+			continue
+		var _cd: Dictionary = _c as Dictionary
+		if not bool(_cd.get("allow_static_expect", false)):
+			continue
+		var _tn: String = str(_cd.get("static_expect_mutant", ""))
+		var _why := ""
+		if _tn == "":
+			_why = "names no static_expect_mutant at all"
+		else:
+			var _ti: int = -1
+			for _j in range((scs as Array).size()):
+				var _o: Variant = (scs as Array)[_j]
+				if typeof(_o) == TYPE_DICTIONARY and str((_o as Dictionary).get("name", "")) == _tn:
+					_ti = _j
+					break
+			if _ti < 0:
+				_why = "names twin '%s', which is not in this file" % _tn.substr(0, 60)
+			elif _ti == _i:
+				_why = "names ITSELF as its own twin, so nothing witnesses it"
+			elif _ti > _i:
+				_why = "names twin '%s' at cell #%d, which sits AFTER this cell (#%d) and can never witness it" % [_tn.substr(0, 60), _ti, _i]
+			elif not bool(((scs as Array)[_ti] as Dictionary).get("expect_fail", false)):
+				_why = "names twin '%s', which does not declare expect_fail" % _tn.substr(0, 60)
+		if _why != "":
+			_pf_sw.append("#%d '%s': %s" % [_i, str(_cd.get("name", "")).substr(0, 70), _why])
+	if not _pf_sw.is_empty():
+		print("== PF-STATIC-WITNESS %s: %d cell(s) declare allow_static_expect and name a twin that cannot witness them (the run-time guard marks these UNMEASURED, so this is missing coverage, not a false green)" % [fname, _pf_sw.size()])
+		for _w in _pf_sw:
+			print("   %s" % str(_w))
 	for sc in (scs as Array):
 		if typeof(sc) != TYPE_DICTIONARY:
 			_pf_rej(fname, "?", str(sc).substr(0, 50), "a scenario entry must be an object", "PF02")
@@ -9575,6 +9739,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var sp: int = int(step.get("p", p))
 			var sz: int = int(step.get("z", 0))
 			var typ: String = str(step["op"])
+			_check_step_op_keys(step, typ, name)
 			if typ == "activate":
 				var sid: int = int(step["card"])
 				var sl: int = int(LOC.get(str(step.get("loc", "hand")), 11))
@@ -10590,9 +10755,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var ca_p: int = int(act.get("p", p))
 		var ca_z: int = int(act.get("z", 0))
 		var ca_cid: int = CustomDuelOps.zone_id(eng, ca_p, ca_z)
+		# def_pos: put the monster in face-up Defence Position before the query, so a cell can ask the gate the
+		# question the card's text asks. c in a field entry only carries the placement code, and change_position
+		# leaves bit 0 to the engine's own toggle command on Core, so a fixture that asked for Defence Position used
+		# to read attack position - measured 2026-12-12 (flags 0x1002 after change_position(def_pos=1), f571810
+		# offering the attack for every card).
+		if bool(act.get("def_pos", false)):
+			CustomDuelOps.change_position(eng, ca_p, ca_z, 1, 1)
+			var _dz_a: int = DuelMem.zone(ca_p, ca_z)
+			eng.m.set_u16(_dz_a + 6, eng.m.u16(_dz_a + 6) | 3)
+			print("  CAG POSITION p=%d z=%d -> flags=0x%x (def_pos: bit0=1 defence, bit1=1 face-up, both written here)" % [ca_p, ca_z, eng.m.u16(DuelMem.zone(ca_p, ca_z) + 6)])
 		var ca_ok: bool = CustomCardEffects.can_attack(eng, ca_p, ca_z, ca_cid)
 		print("  CAG p=%d z=%d cid=%d can_attack=%s atk=%d" % [ca_p, ca_z, ca_cid, str(ca_ok), CustomDuelOps.eff_atk(eng, ca_p, ca_z)])
-		_check_bool("can_attack", act.get("expect_can", null), ca_ok)
+		# engine: also read the ENGINE's own offer (f571810, the gate that carries the position rule). The custom hook
+		# above never reads position, so a cell whose claim is about the OFFER has to read this one: the hardcoded id
+		# it replaces lives in the gate, not in the hook.
+		var ca_engine: bool = bool(act.get("engine", false))
+		var ca_off: bool = ca_ok
+		if ca_engine:
+			var ca_gate: int = int(eng.f571810(ca_p, ca_z, int(act.get("a3", 1))))
+			ca_off = ca_gate != 0
+			print("  CAG ENGINE f571810(p=%d,z=%d,a3=%d)=%d offer=%s flags=0x%x" % [ca_p, ca_z, int(act.get("a3", 1)), ca_gate, str(ca_off), eng.m.u16(DuelMem.zone(ca_p, ca_z) + 6)])
+		_check_bool("can_attack", act.get("expect_can", null), ca_off if ca_engine else ca_ok)
 		_sc_ok = true
 		_check_expect(eng, sc)
 		_sc_ok = true
@@ -10647,6 +10831,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Cleared on entry and after the read, so a watch from one cell can never answer for another.
 		var _ss_caps: Array = []
 		CustomDuelOps.summon_source_watch = Callable()
+		# def_pos: put a monster in face-up Defence Position before the steps. change_position leaves bit 0 to the
+		# engine's own toggle command on Core (custom_duel_ops.gd), which only lands once the queue runs, so a cell
+		# that asked for Defence Position and then read the gate in the same frame read attack position - measured
+		# 2026-12-12 (flags 0x1002 after change_position(def_pos=1), f571810 offering the attack for every card).
+		if act.has("def_pos"):
+			var _dpd: Dictionary = act["def_pos"] if typeof(act["def_pos"]) == TYPE_DICTIONARY else {"p": p, "z": 0}
+			var _dpz: int = DuelMem.zone(int(_dpd.get("p", p)), int(_dpd.get("z", 0)))
+			eng.m.set_u16(_dpz + 6, eng.m.u16(_dpz + 6) | 3)
+			print("  DEF_POS p=%d z=%d flags=0x%x (bit0=1 defence, bit1=1 face-up, both written directly)" % [int(_dpd.get("p", p)), int(_dpd.get("z", 0)), eng.m.u16(_dpz + 6)])
 		for stp in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			var sop: String = str(stp["op"])
 			# A PICK ON AN OP THAT NEVER READS PICKS (2026-12-11). Checked at the step PROLOGUE, not after the frame loop,
@@ -11080,9 +11273,25 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var dmsg: int = int(duel.dialog_open.get("msg", -1))
 						if dcurph == 3 and dmsg == 0xdf:
 							_log_prompt(duel, "dlg")
-							_credit_declared("answers", _window_sig(duel, "dlg"))
+							# CREDIT ONLY WHEN THE STEP DECLARES IT (2026-12-12). Crediting `answers` here was
+							# unconditional, so a cell that declares nothing was credited with a key it never wrote and
+							# then charged wrong_window+1 for the mismatch - measured on zz_anki_3248_direct:
+							# declared_any_key=0, credited_any_key=1, wrong_window=1, both cells REFUSED. An
+							# instrument that invents a declaration and charges for it cannot measure the cell that
+							# left it implicit. The answer itself is unchanged: _answer(duel, 1) runs either way, so
+							# no cell's behaviour moves beyond the credit.
+							if stp.has("answers"):
+								_credit_declared("answers", _window_sig(duel, "dlg"))
 							droute_seen = true
-							print("  ST_NATIVE direct_attack answers msg 0xdf %s YES as this cell's declaration" % _dlg_say(duel, 0xdf))
+							# THE PRINT SAYS WHAT ACTUALLY HAPPENED (2026-12-12). It read "as this cell's declaration"
+							# unconditionally, so a cell that declared nothing still logged that phrase while the credit
+							# above (now gated on stp.has) correctly stayed silent - a log line that tells a reader
+							# something false about the cell, which is the same sin as crediting it, and a reader trusts
+							# the line more than the counter. _answer(duel, 1) is unchanged either way.
+							if stp.has("answers"):
+								print("  ST_NATIVE direct_attack answers msg 0xdf %s YES as this cell's declaration" % _dlg_say(duel, 0xdf))
+							else:
+								print("  ST_NATIVE direct_attack answers msg 0xdf %s YES on the op's own default: this cell declares no answers, so the answer is not the cell's" % _dlg_say(duel, 0xdf))
 							_answer(duel, 1)
 						elif dcurph != 3:
 							# "to Battle Phase?" -> 0 = Battle; credited when declared (see the p_attack branch).
@@ -11462,6 +11671,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var sa_declared: bool = stp.has("answers") or stp.has("list_picks") \
 				or stp.has("designate") or stp.has("discard_pick") or stp.has("declare_picks") \
 				or stp.has("pick_ids") or stp.has("pile_picks")
+			# THE ANSWER TAIL ARMS ON WHERE THE ANSWERS ACTUALLY LIVE (2026-12-11). `sa_declared` reads the STEP, and the
+			# consumption path at the tail reads `stp.get("answers", sc.get("answers", []))` - so a cell that declares
+			# its answers at SCENARIO level got no tail at all, the step ended at `frames`, and the end-of-cell pump
+			# answered the window. Measured: sp2_b12 declares `answers: [0]` on the scenario and its one step declares
+			# nothing; it printed WINDOW ANSWERED AT CELL END at 300 frames, and a ladder over `frames` cannot clear a
+			# flag set by a tail that was never armed. `sa_tail_decl` is deliberately SEPARATE from `sa_declared`: the
+			# latter also decides the implicit auto_answer (line below), and widening it would flip auto_answer from 0
+			# to -1 for every scenario-level cell in the corpus - a different change with a different blast radius.
+			var sa_tail_decl: bool = sa_declared or sc.has("answers") or sc.has("list_picks")
 			# AN IMPLICIT auto_answer 0 IS A FALSE-GREEN GENERATOR, so it says so. A step that declares only dlg_ans (not
 			# answers/list_picks) gets auto_answer 0, the port then answers its OWN windows, and the cell reads green on a
 			# choice the card made, not the player. Measured by the spells-1 lane 2026-12-09: with only dlg_ans,
@@ -11486,7 +11704,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# out keeps running, frame by frame, through the same feed and the same _pump_live, up to answer_tail_frames
 			# (default 120) - and says which consumer took the answer.
 			var sf2_frames: int = int(stp.get("frames", 200))
-			var sf2_tail_max: int = int(stp.get("answer_tail_frames", 120)) if sa_declared else 0
+			var sf2_tail_max: int = int(stp.get("answer_tail_frames", 120)) if sa_tail_decl else 0
 			var sf2_tail_used: int = 0
 			# A PICK WITH NO "f" NEVER FIRES (2026-12-11). The pick loop arms on `int(spick.get("f", -1)) == sf2`, so a
 			# pick that carries `at` (or nothing) is never armed, prints no ST_PICK line, and is decoration. Measured:
@@ -14818,11 +15036,15 @@ var _discard_pick := 0
 ## One pick per TYPE-8 window when the cell declares `discard_pick` as a list (the window opens once per hand).
 ## Popped in window order; empty means every window uses `_discard_pick`.
 var _discard_picks: Array = []
-## How many expect keys assert a HAND COUNT. The hand is 5 fillers off the front of the 40-card filler deck
-## (2521/2522) plus the declared cards, so `p0.hand.count` is 5 + declared + the act's delta: it counts filler as
-## well as the card, is not a fixed number, and can pass or fail for reasons that have nothing to do with the card
-## (two lanes lost an hour to this on 5 Dec). A warning and a trailer field, not a failure: the cell may still be
-## measuring something real next to it.
+## How many expect keys assert a HAND COUNT. The hand is PADDED TO SIX: the declared cards sit at the front and
+## fillers (2521/2522) fill the rest, so 4 declared arrives as 4 + 2 fillers, 5 as 5 + 1 and 6 as 6 + 0 (measured
+## 2026-12-11 with a hold act, so nothing was spent by setup). `p0.hand.count` is therefore 6 before the act and 6
+## minus what the act spent after it - it counts filler as well as the card, is not a fixed number, and can pass or
+## fail for reasons that have nothing to do with the card (two lanes lost an hour to this on 5 Dec). This comment and
+## the two warnings below said "5 fillers ... 5 + declared" until 2026-12-11; a lane checked that against a four-card
+## hand, counted six and concluded a card had vanished during setup. A warning that is wrong in a specific direction is
+## worse than a vague one. A warning and a trailer field, not a failure: the cell may still be measuring something real
+## next to it.
 var _handcount_warns := 0
 ## The same for `p0.deck.count`: the deck is 40 fillers minus the 5 drawn plus the declared cards, so the number is
 ## 35 + declared + the act's delta and any edit to _filler() rewrites every such cell. Warning and trailer field.
@@ -15622,7 +15844,7 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	for hck in ex.keys():
 		if str(hck).find(".hand.count") >= 0:
 			_handcount_warns += 1
-			print("  HARNESS WARNING hand.count assertion '%s': the hand is 5 fillers off the front of the 40-card filler deck (2521/2522) plus the declared cards, so this is 5 + declared + the act's delta and not a fixed number. Assert the pile the card ends in (p0.grave.has:<id>, p0.banish.has:<id>), or p0.hand.has:<id> for an id the cell itself declared - never 2521 or 2522, which the opening draw puts in every hand before the act runs. Counted as handcount_warn in the trailer; not a failure." % str(hck))
+			print("  HARNESS WARNING hand.count assertion '%s': the hand is PADDED TO SIX: the declared cards sit at the front and fillers (2521/2522) fill the rest (4 declared arrives as 4 + 2 fillers, 5 as 5 + 1, 6 as 6 + 0 - measured 2026-12-11 with a hold act), so the count before the act is always 6 and after it 6 minus what the act spent, not 5 + declared. Assert the pile the card ends in (p0.grave.has:<id>, p0.banish.has:<id>), or p0.hand.has:<id> for an id the cell itself declared - never 2521 or 2522, which the opening draw puts in every hand before the act runs. Counted as handcount_warn in the trailer; not a failure." % str(hck))
 		if str(hck).find(".events.") >= 0:
 			_events_warns += 1
 			print("  HARNESS WARNING events assertion '%s': this counts PRESENTATION events, not card behaviour - on a native flip the flipper's zone gets 1 change_position AND 1 flip, and the flip comes from the effect, not from the command, so the count can be TRUE and still not be the count the title is about. Pair it with a board read (pN.up.<zone>). Counted as events_warn in the trailer; not a failure." % str(hck))
