@@ -173,7 +173,7 @@
    }
   },
   {
-   "name": "3227 Honest Neos: discard it to give the HERO on my field +2500 ATK (Avian 2555 reads 1000 -> 3500)",
+   "name": "3227 Honest Neos: discard it, then the HERO the player picks gains 2500 ATK (Avian 2555 zone 0 reads 1000 -> 3500, Burstinatrix 2557 zone 1 stays 1200) and 3227 goes to the Graveyard",
    "hand": [
     [
      3227
@@ -186,6 +186,11 @@
       "card": 2555,
       "zone": 0,
       "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
      }
     ],
     []
@@ -196,12 +201,12 @@
     "loc": "hand",
     "kind": "activate"
    },
-   "answers": [
-    1
+   "list_picks": [
+    0
    ],
-   "allow_open_prompt": true,
    "expect": {
     "p0.atk.0": 3500,
+    "p0.atk.1": 1200,
     "p0.grave.has:3227": true
    }
   },
