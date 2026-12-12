@@ -57,3 +57,24 @@ the coverage the whole time. A true statement about one step, read as a statemen
   cost one log line each.
 - A red whose number matches the hypothesis exactly is the most dangerous kind: check the fixture before
   writing it up.
+
+## 4. An instrumented first line that does not fire can mean the fixture never got there
+
+The 2713 Patrician run reported "the attack-interception is unreachable on the Core: `f5736f0` is never
+dispatched, `attack_decision_ask` is never called". Instrumented at four places, all four silent, and the
+dispatch print showed the battle phase going to `0x576e40` instead. The conclusion looked strong.
+
+It was wrong, and the tell was in the same log: the battle byte sat at `f572340` **state 3**, the cursor-target
+state, and never moved at 120 or at 400 frames. The harness `attack` op names the defender's zone with `dz`, and
+that run did not set it - so the declaration never got past target selection, and every hook downstream of it
+was silent because the attack had not happened yet. With `dz` set the same cell printed
+`PAT_TRACE f5736f0 ... state=0` and `PAT_TRACE ask def_p=1 zones=[0, 1]`, and the real defect appeared in one
+line: the ask answered synchronously and the hold was armed anyway.
+
+The rule, and it is the same one as sections 1-3: **a silent instrument is evidence about the route, not about
+the code.** Before concluding that a routine is unreachable, prove the route reached the point just upstream of
+it - here, that the attack left target selection. Print the state byte, not just the hook.
+
+Corollary, for this codebase specifically: `invoke_original` dispatches by NAME (`f%06x` of the state-table
+address), so a static grep for callers proves nothing in either direction. The only usable evidence is an
+instrumented line firing, plus the printed dispatch target.

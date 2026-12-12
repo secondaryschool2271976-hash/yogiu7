@@ -826,10 +826,20 @@ static func attack_decision_ask(duel, def_p: int, atk_p: int, atk_z: int, def_z:
 		w["open"] = false
 		w["closed"] = true
 		w["target"] = -1
-	if not ask_pick(duel, def_p, text, labels, tokens, on_pick, 0, true):
+	var _pt_ok: bool = ask_pick(duel, def_p, text, labels, tokens, on_pick, 0, true)
+	if not _pt_ok:
 		w["asked"] = false
 		return false
-	w["open"] = true
+	# ARMED ONLY IF THE ANSWER IS STILL OUTSTANDING. A CPU seat answers a pick synchronously
+	# (_cpu_seat_answers_pick -> on_pick -> closed=true, target=zone), so by the time ask_pick returns TRUE the
+	# decision is already closed. Arming `open` here anyway made attack_decision_hold hold a decision that had
+	# already been answered, and the declaration froze for ATTACK_DECISION_MAX_TICKS (600 frames) before going
+	# ahead unchanged - measured on 2713 Patrician, a CPU-held Patrician stalling every attack declared into it:
+	# ask_pick returned true with open=false closed=true target=0, and the hold then counted ticks 1..10 with
+	# nothing outstanding. patrician_2713_cpu_attack.json is the cell (both monsters survive before this change,
+	# both are destroyed by the resolved battle after it).
+	if not bool(w.get("closed", false)):
+		w["open"] = true
 	return true
 
 
