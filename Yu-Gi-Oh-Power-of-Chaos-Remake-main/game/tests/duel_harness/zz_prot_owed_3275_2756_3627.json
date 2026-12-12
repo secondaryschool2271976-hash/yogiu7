@@ -1,0 +1,221 @@
+{
+ "scenarios": [
+  {
+   "name": "3275 Bubble Blaster POS: Bubbleman (2556, 800) equipped with 3275, attacked by 379 (4500) - the EQUIP dies instead, the host stays, and the battle damage to its controller is 0",
+   "note": "3275 is an equip SPELL, not a union, but its equip link carries union_equipped=true so it reaches union_substitute like a union (custom_duel_ops.gd UNION_BATTLE_SUBSTITUTE_IDS, with its printed text quoted beside the id). Its second clause - 'make the Battle Damage to the controller of the equipped monster 0' - is a SEPARATE reader (battle_damage_blocked) and the equip is already in the GY when damage is computed, which is why the state carries a bubble_blaster_zero mark instead of asking 'is it still equipped'. So this one cell asserts both halves at once: the host is kept, 3275 is in the GY, and the controller's LP is UNCHANGED. A real attack is used, not battle_destroy, because damage only exists on the attack route.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3275,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "preequip": [
+    {
+     "p": 1,
+     "eq": 5,
+     "tgt": 0,
+     "union": true
+    }
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2556,
+    "p1.grave.has:3275": true,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "3275 CONTROL: the same board and the same attack with no Bubble Blaster - Bubbleman dies AND the controller takes 3700 (8000 -> 4300), so both the survival and the zero damage above are the card's",
+   "note": "The must-fail partner. Without it a green on the cell above could be a board that never took damage at all. 4500 - 800 = 3700, and the LP number is asserted so a route that silently skips damage cannot pass as the zero-damage clause.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2556": true,
+    "p1.lp": 4300
+   }
+  },
+  {
+   "name": "3627 Destiny HERO - Departed POS: destroyed by battle, its own printed rider sends it to the banished pile instead of the Graveyard",
+   "note": "Moved here from the union row, which is the wrong home: this is a card that changes its OWN destination on leaving the field, not a substitution and not a protection. Printed text: 'If this card is destroyed by battle: Banish it instead of sending it to the Graveyard.' Nothing on the battle route expresses that today, so this cell is the red the class needs; it asserts the printed outcome and nothing weaker.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3627,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.banish.has:3627": true,
+    "p1.grave.has:3627": false
+   }
+  },
+  {
+   "name": "3627 CONTROL: a plain monster destroyed by the same attack lands in the Graveyard and is NOT banished, so the cell above is the card and not the route",
+   "note": "Must-fail partner: 2510 Armed Dragon LV3 has no such rider. If this one banished too, the route would be doing it and the cell above would prove nothing.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2510": true,
+    "p1.banish.has:2510": false
+   }
+  }
+ ]
+}
