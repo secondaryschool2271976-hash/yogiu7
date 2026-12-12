@@ -3720,6 +3720,23 @@ the corpus shows and NOT yet a mapping.
 | `msg=101/type=0` (equip designate) | the CELL-level `answers` list | `3076 Morale Boost` refused R-AA on both cells until it declared `answers: [1]`, then ran and passed; the same window refuses a declared `list_picks`, which has nothing to consume |
 | `msg=91/type=0`, `msg=92/type=0`, `msg=247/type=6` | not established | 13-14 cells each in the 97-cell dump, all arriving through `st_native` + `hand_activate`; no act kind is assigned yet, and `msg=247/type=6` is the one the 3215 log credits as `CREDIT dlg_ans landed on dlg:msg=247/type=6` |
 
+**The 229 row from the other side: declaring `answers` to get past the 0xdf prompt does not buy you 229.** Measured on
+`3248 ... CLAIM` with `answers: [1]` added to its `direct_attack` step, one key and nothing else changed: the declared
+answer is consumed by the direct-attack confirmation (msg 223/type=1), and the battle prompt that follows opens with no
+declared answer of its own and is charged
+`!! ANSWER SPENT ON ANOTHER WINDOW ... this window (dlg:msg=229/type=3) has no declared answer of its own, and a declared
+answer landed on dlg:msg=223/type=1 instead`. **The string to grep for is `ANSWER SPENT ON ANOTHER WINDOW` - it does not
+contain the words "wrong window"**, which is why the counter reads `wrong_window=1` in the census while the per-cell line
+says something else entirely; a reader who greps the counter's name finds nothing and concludes the line was never
+printed. The charge is correct and by name (`_accuse_pending` vs `_credit_log` signature matching): the credit names 223,
+the accusation names 229, and they do not match.
+
+**And the closure, which is the cleanest result of that night:** the shipped `3248` cells, which declare nothing, read
+`declared_any_key=0 credited_any_key=1 wrong_window=1` before the `answers`-credit guard and `0/0` after it, with both
+cells REFUSED R-AA either way. **Neither state is a green** - one was an invented credit, the other an honest refusal -
+so a reader who sees `0/0` and thinks "fixed" has the wrong reading, and the cell still needs a shape that can own the
+window it means to measure.
+
 **The rule the table states:** choose the act kind by which code path can reach the window, then choose the key that
 path reads. `dlg_ans` and `ui_ans` are read by exactly one op (`attack`) and only behind `dcurph == 3`; `list_ans` is
 read for every op through the common `list_open` block; `answers` and `list_picks` are read by the pre-scan and the
