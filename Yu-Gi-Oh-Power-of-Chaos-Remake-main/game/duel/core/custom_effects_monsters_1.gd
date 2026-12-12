@@ -2161,16 +2161,23 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			if kind == "special" and CustomDuelOps.can_hopt(duel, p, 2560):
 				# "You can add 1 card with 'Favorite' in its name from your Deck or GY to your hand": the player chooses.
 				var fav_pred := func(d, idx, _s): return CustomDuelOps.card_name(d, CustomDuelOps.raw_id(d, idx)).to_lower().contains("favorite")
-				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, fav_pred, true) >= 0:
-					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, fav_pred, true, func(fi: int) -> void:
-						if fi >= 0:
+				var fav_deck := CustomDuelOps.LOC_DECK
+				var fav_gy := CustomDuelOps.LOC_GRAVE
+				var fav_has_deck := CustomDuelOps.choose_pile_card(duel, p, fav_deck, fav_pred, true) >= 0
+				var fav_has_gy := CustomDuelOps.choose_pile_card(duel, p, fav_gy, fav_pred, true) >= 0
+				var fav_take := func(loc: int) -> void:
+					CustomDuelOps.choose_pile_then(duel, p, loc, fav_pred, true, func(fi: int) -> void:
+						if fi >= 0 and CustomDuelOps.can_hopt(duel, p, 2560):
 							CustomDuelOps.mark_hopt(duel, p, 2560)
-							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, fi))
-				elif CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, fav_pred, true) >= 0:
-					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, fav_pred, true, func(fi: int) -> void:
-						if fi >= 0:
-							CustomDuelOps.mark_hopt(duel, p, 2560)
-							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, fi))
+							CustomDuelOps.add_from_pile_to_hand(duel, p, loc, fi))
+				var fav_asked := false
+				if fav_has_deck and fav_has_gy:
+					var title := CustomDuelOps.lang_text("اختر مكان البطاقة", "Elige de dónde añadir la carta", "Choose where to add the card from")
+					var labels := [CustomDuelOps.lang_text("مجموعتك", "Tu Deck", "Your Deck"), CustomDuelOps.lang_text("مقبرتك", "Tu Cementerio", "Your Graveyard")]
+					fav_asked = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+						return CustomDuelOps.ask_pick(duel, p, title, labels, [fav_deck, fav_gy], fav_take))
+				if not fav_asked and (fav_has_deck or fav_has_gy):
+					fav_take.call(fav_deck if fav_has_deck else fav_gy)
 		2569: # Voltic Thunder: if opp has more cards, nuke field
 			if kind == "special" and CustomDuelOps.can_hopt(duel, p, 2569) and CustomDuelOps.total_field_cards(duel, opp) > CustomDuelOps.total_field_cards(duel, p):
 				# "You can destroy all other cards on the field" (optional in the text/Ignis).
