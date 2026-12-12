@@ -127,7 +127,7 @@
     ]
    },
    "expect": {
-    "p0.gy.has:40": false
+    "p0.grave.has:40": false
    },
    "declare_picks": [
     0

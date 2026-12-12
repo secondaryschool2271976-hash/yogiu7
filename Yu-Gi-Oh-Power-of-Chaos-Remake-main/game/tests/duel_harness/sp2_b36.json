@@ -10,7 +10,12 @@
      2521
     ]
    ],
-   "deck_top": 34,
+   "deck_top": [
+    [
+     34
+    ],
+    []
+   ],
    "act": {
     "kind": "st_native",
     "card": 1212,
@@ -50,7 +55,12 @@
      2521
     ]
    ],
-   "deck_top": 954,
+   "deck_top": [
+    [
+     954
+    ],
+    []
+   ],
    "act": {
     "kind": "st_native",
     "card": 2673,

@@ -92,16 +92,14 @@
      }
     ]
    },
-   "expect": {
-    "p0.field.0": 1922,
-    "p0.field.3": 1922
-   },
    "answers": [
     1
    ],
    "list_picks": [
     0
-   ]
+   ],
+   "record_only": true,
+   "record_reason": "NO TOKEN CAN BE ASSERTED HERE: 1902 Scapegoat has no effect implementation in this port. The only places the id appears are the copy-limit rule at duel/core/duel_port_f.gd:643 and the same-name tables (joey_port_a.gd:18, joey_port_ze.gd:345); no branch in custom_effects_* spawns a Sheep Token. The four-token expectation this cell carried (1921/1922 in p0.field.0 and p0.field.3) was a claim about behaviour the port does not have, and PF20 refused the fixture for exactly that. Kept as the record of the gap rather than deleted: when Scapegoat is implemented this is the cell to turn back into a measurement."
   }
  ]
 }
