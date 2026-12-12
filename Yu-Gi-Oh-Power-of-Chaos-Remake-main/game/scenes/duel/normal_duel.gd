@@ -1088,16 +1088,14 @@ func _show_declare_picker() -> void:
 		return
 	var holder: Array = _duel.dialog_open["declare_holder"]
 	var picker: CanvasLayer = preload("res://scenes/duel/card_name_picker.gd").new()
-	var is_list: bool = str(_duel.dialog_open.get("declare_mode", "name")) == "list"
 	var done := func(value: int) -> void:
 		_declare_picker = null
-		if is_list and value == -1:
-			# Auto-select: the first candidate, as a Yes with row 0 (a list never declines on this button).
-			holder[0] = 0
-			_answer_dialog(1)
-			return
+		# A row (>= 0) is the only answer that picks anything. Every negative value is the window's own
+		# "closed without choosing": Cancel, and the -2 the older two-button screen sent. -1 used to be answered
+		# here as Yes with row 0, so the bottom button of a list picked the first card for the player (his report,
+		# Telegram 109959167). An optional pick treats that No as the decline; a mandatory one re-opens the
+		# question (CustomDuelOps.ask_pick's closed_without_pick) instead of choosing for him.
 		holder[0] = value
-		# -2 is Cancel (list, optional effects only): the No answer, whose callback declines the effect.
 		_answer_dialog(1 if value >= 0 else 0)
 	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done, Array(_duel.dialog_open.get("declare_options", [])), bool(_duel.dialog_open.get("declare_cancel", false)))
 	_declare_picker = picker

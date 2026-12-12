@@ -16,7 +16,6 @@ var _list: VBoxContainer
 var _search: LineEdit
 var _done := false
 var _options: Array = []
-var _cancelable := false   # list mode only: also offer Cancel (-2), which declines an optional effect
 
 
 static func lang_text(ar: String, es: String, en: String) -> String:
@@ -47,9 +46,11 @@ static func norm(text: String) -> String:
 	return out
 
 
-func setup(mode: String, title: String, on_done: Callable, options: Array = [], cancelable := false) -> void:
+## `_cancelable` is kept for the callers that pass the dialog's declare_cancel flag; the window no longer
+## needs it, because closing without a row is the same answer for an optional pick (decline) and for a
+## mandatory one (the question is re-asked), and that is now the only thing the bottom button does.
+func setup(mode: String, title: String, on_done: Callable, options: Array = [], _cancelable := false) -> void:
 	_mode = mode
-	_cancelable = cancelable and mode == "list"
 	_options = options
 	_title = title
 	_on_done = on_done
@@ -123,21 +124,16 @@ func _build_ui() -> void:
 	_list.add_theme_constant_override("separation", 6)
 	scroll.add_child(_list)
 
+	# Cancel closes the window WITHOUT choosing. It used to be an "Auto-select" button that handed back -1,
+	# which normal_duel answered as Yes with row 0: the player backed out of a list and the first card was
+	# taken for him (his report, Telegram 109959167). -1 is the value this screen documents as "closed without
+	# choosing" (see the header), and normal_duel answers every negative value with No.
 	var cancel := Button.new()
-	# This button picks the first candidate for the player. It is not a Cancel: nothing is declined.
-	cancel.text = lang_text("اختيار تلقائي", "Elección automática", "Auto-select")
+	cancel.text = lang_text("إلغاء", "Cancelar", "Cancel")
 	cancel.custom_minimum_size = Vector2(0, 52)
 	cancel.add_theme_font_size_override("font_size", 18)
 	cancel.pressed.connect(func() -> void: _finish(-1))
 	page.add_child(cancel)
-	if _cancelable:
-		# Only offered where the printed text makes the effect itself optional: declines it, nothing is picked.
-		var decline := Button.new()
-		decline.text = lang_text("إلغاء", "Cancelar", "Cancel")
-		decline.custom_minimum_size = Vector2(0, 52)
-		decline.add_theme_font_size_override("font_size", 18)
-		decline.pressed.connect(func() -> void: _finish(-2))
-		page.add_child(decline)
 	_refresh("")
 
 
