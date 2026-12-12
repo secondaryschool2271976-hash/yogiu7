@@ -1597,7 +1597,10 @@ func f57a7c0(reason: int) -> int:
 					dialog_format(0xfa, [{"card": f401ad0(id)}])
 					f540d60(1, 0)
 				else:
-					m.set_u16(0xa16178, 0)
+					# CPU seat: the slot is one bit and the card is fixed by this state, so the only
+					# question is whether the trade is worth it. DuelCpuPolicy declines on anything
+					# it cannot score, which is exactly what this line did before the term existed.
+					m.set_u16(0xa16178, DuelCpuPolicy.summon_negate_yes(self, p, f401ad0(id), desc, m.u16(0xa15be4)))
 		_n_next_summon()
 		return 0
 	if state == 6:
