@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "CPU-TRAP-BEST: the CPU holds Draining Shield 2553 (zone 5) and Mirror Force 1056 (zone 6), both face down. p0 attacks 3136 with 81 (2400). The trap that removes the attacker has to answer, not the one that only buys life points.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2553,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1056,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 900,
+      "dbg": false,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "expect": {
+       "p0.grave.has:81": true,
+       "p1.lp": 8000
+      }
+     }
+    ]
+   },
+   "expect_guards": 0,
+   "expect": {},
+   "allow_open_prompt": true
+  },
+  {
+   "name": "CPU-TRAP-BEST CONTROL: same board with Mirror Force taken out of the CPU's zones. The only face-down trap is Draining Shield 2553 and it must still fire (LP 10400, attacker alive), so the cell above is measuring the choice and not a refusal to activate 2553.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2553,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 900,
+      "dbg": false,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "expect": {
+       "p1.lp": 10400,
+       "p0.grave.has:81": false
+      }
+     }
+    ]
+   },
+   "expect_guards": 0,
+   "expect": {},
+   "allow_open_prompt": true
+  }
+ ]
+}

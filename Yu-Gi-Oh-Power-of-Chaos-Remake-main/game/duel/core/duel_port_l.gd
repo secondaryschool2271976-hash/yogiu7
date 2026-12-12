@@ -1136,6 +1136,12 @@ func f569c30() -> int:
 			m.set_u8(0xa16091, 0xf0)
 			return 0
 		var p := (m.u8(0xa16092) >> 4) & 1
+		# Every legal trap is scored and the best one answers the window. The original took the FIRST legal
+		# trap in zone order, so a Draining Shield in zone 5 was spent while a Mirror Force sat in zone 6 and
+		# the attacker lived. Equal scores keep zone order (strict > below), so a board whose cards
+		# DuelCpuPolicy does not recognise answers exactly as it did before.
+		var best_z := -1
+		var best_score := -1
 		for z in range(5, 10):
 			var index := m.u16(DuelMem.zone(p, z)) & 0xfff
 			if index != 0:
@@ -1158,9 +1164,15 @@ func f569c30() -> int:
 							and not ((m.u8(0xa133ec) & 0x40) != 0 and ctype(index) == 0x15):
 						_ai = 1
 				if speed > 1 and valid != 0 and _ai != 0:
-					m.set_u16(0xa16092, (m.u16(0xa16092) & ~0xf) | (z & 0xf))
-					m.set_u8(0xa16091, 201)
-					return 0
+					var score: int = DuelCpuPolicy.trap_score(self, p, z, index)
+					if score > best_score:
+						best_score = score
+						best_z = z
+		if best_z >= 0:
+			print("  CPU_TRAP_PICK p=%d zone=%d score=%d" % [p, best_z, best_score])
+			m.set_u16(0xa16092, (m.u16(0xa16092) & ~0xf) | (best_z & 0xf))
+			m.set_u8(0xa16091, 201)
+			return 0
 		m.set_u8(0xa16091, 0xf0)
 		return 0
 	if state == 201:
