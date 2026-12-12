@@ -947,3 +947,41 @@ credits `direct_ans->dlg:msg=223/type=1`; the control that declares neither prin
 (`direct_ans` on the step, or `answers: [1]` in window order). **BOTH CELLS ARE STILL REFUSED R-AA on this tree,
 before and after the patch**, because that board opens three windows (msg 223, msg 229, and the phase menu) and only
 one of them is declared - a pre-existing state of the direct-attack fixture, not something this key changes.
+
+**13. A PROMPT-GATED CLAUSE'S DELETION ARM REFUSES RATHER THAN REDDENS, SO "DELETED THE CLAUSE AND THE CELL WENT
+RED" IS NOT AVAILABLE FOR ANY "YOU CAN" EFFECT.** A clause that only runs after the player answers its own prompt
+can be driven one way: declare the answer. Delete the clause and the prompt never opens, so the declaration is never
+consumed, and the harness refuses a cell whose declaration no window read. The refusal is right - it says nothing was
+measured - but it means the deletion arm of such a clause cannot produce the RED that the mutant/static-expect
+discipline asks for, and a commit message that says it did is a claim the instrument never made.
+**MEASURED 2026-12-12 on 63fdbf17, two independent cells, one per arm of the R-DU/R-UA split:**
+- `ZW-A` (`zweite_cells.json`), gate `cid == 3907` in `on_summon_or_flip` deleted: the assertion behind the cell
+  flips - `!! expected p1.field.0 == 0.0, got 3903` - and the verdict is `REFUSED (R-DU: 1 of 3 declared answers were
+  never used)`, `failed_scenarios=1`, rc=1. The other two windows (Monster Reborn's list and position) opened, which
+  is why this is R-DU and not R-UA.
+- `ERSTE-1` (`erste_cells.json`, the 3905 clause landed with this entry), the 3905 block deleted: both assertions flip
+  by name - `!! expected p0.hand.has:3910 == true, got false` and `!! expected p0.grave.has:3910 == false, got true` -
+  and the verdict is `REFUSED (R-UA: the cell declares 1 answer(s) ... and opened NO window at all (windows=0))`. The
+  clause's own prompt was the only window, so nothing opened at all.
+**FIVE ROUTES TRIED AND CLOSED, so the next person does not spend the same hour:**
+1. scenario `auto_answer: 1` - the engine answers 0, so the cell goes red on the CLEAN tree for the wrong reason (the
+   effect never paid); it is not an answer channel for an optional prompt.
+2. `dlg_ans` on the `activate` act - that act kind does not read it. `dlg_ans` answers dialogs for `ai_battle`, which
+   is how BH-C drives its clause; it does nothing here, same wrong red.
+3. driving the summon as the NON-local player (`act.p = 1`) so `optional_effect` resolves unprompted - it still
+   prompts and the default is 0.
+4. `allow_unconsumed` at SCENARIO level - it covers the windows>0 case only (the print at the unconsumed-declaration
+   block); the `windows == 0` guard is a separate check and still refuses. R-DU became R-UA, the cell is still no
+   verdict.
+5. `allow_unconsumed` inside the ACT - same result, R-DU became R-UA.
+`needs_prompt` is not a route either: it only keeps a prompt-shaped cell out of headless runs.
+**WHAT TO DO INSTEAD:** (a) an answer-NO control on the same board is the witness that the assertion is sensitive to
+the choice, and it is the arm to quote - `ZW-A-CONTROL`, `ERSTE-1-CONTROL-PILE`, `ERSTE-1-CONTROL-CAUSE` are that
+shape; (b) state the deletion arm as what it is - the assertions flip by name, the verdict is a refusal - and never
+write "a red arm from deleting only that clause" in a commit message, which is what `73278267` did and what this entry
+exists to stop repeating; (c) a clause that can be driven without a prompt - a mandatory effect, a static rule, a
+value read off the board - is the only kind that can carry the mutant discipline, which is why `BH-A` can and `ZW-A`
+cannot.
+**THE COST, stated because it is the reason this is an entry:** one lane spent five attempts and one commit message
+claimed a red arm this instrument never produced, and both were discovered by re-running the deletion on a clean tree
+rather than by reading the code.
