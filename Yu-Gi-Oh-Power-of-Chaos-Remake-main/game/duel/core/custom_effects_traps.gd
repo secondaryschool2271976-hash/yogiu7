@@ -15,7 +15,7 @@ const IDS: Array[int] = [
 	2979, 2980, 2982, 2985, 3006, 3007, 3012, 3014, 3015, 3024,
 	3037, 3040, 3041, 3042, 3044, 3067, 3068, 3073, 3075, 3077,
 	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173, 3513,
-	3283, 3286, 3288, 3289, 3291, 3297, 3313, 3684, 3914,
+	3283, 3286, 3288, 3289, 3291, 3297, 3313, 3684, 3914, 3940,
 ]
 
 
@@ -172,6 +172,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			# called it. See the resolve arm for the order the two primitives have to run in.
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and int(ctx.get("def_p", -1)) == p \
 					and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0 and _wj_spell_in_hand(duel, p)
+		3940: # Eternal Favorite: a face-up continuous trap printed "Once per turn: You can activate 1 of these
+			# effects (but you can only use each effect ... once per turn)", so the two slots are independent and the
+			# card is offered while EITHER is legal. Which one runs is the player's choice in resolve.
+			return _ef_eff1_ok(duel, p) or _ef_eff2_ok(duel, p)
 		3513: # Tyrant Wing: equip to 1 face-up Dragon monster on the field
 			return not _tw_dragon_zones(duel).is_empty()
 		3172: # Hero Counterattack
@@ -828,6 +832,46 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					var atk = CustomDuelOps.eff_atk(duel, p, ra_z)
 					CustomDuelOps.tribute_zone(duel, p, ra_z)
 					CustomDuelOps.heal(duel, p, atk)
+			return true
+		3940: # Eternal Favorite
+			var ef_ok1: bool = _ef_eff1_ok(duel, p)
+			var ef_ok2: bool = _ef_eff2_ok(duel, p)
+			var ef_do1 := func() -> void:
+				CustomDuelOps.mark_opt(duel, p, 3940, 0)
+				var ef_src: Array = _ef_yubel_pile(duel, p)
+				if ef_src.is_empty():
+					return
+				CustomDuelOps.special_summon_from_pile(duel, p, int(ef_src[0]), int(ef_src[1]), p)
+				# PRINTED AND NOT IMPLEMENTED: "Neither player can activate cards or effects when that monster is
+				# Special Summoned." This tree has no activation lock keyed on a summon event (the same class as
+				# Wotan's "end the Battle Phase" half), so the clause does nothing and the card record says so.
+			var ef_do2 := func() -> void:
+				CustomDuelOps.discard_cost(duel, p, func() -> void:
+					if _ef_my_yubel_zone(duel, p) < 0 or _ef_fusion_targets(duel, p).is_empty():
+						return
+					CustomDuelOps.mark_opt(duel, p, 3940, 1)
+					CustomDuelOps.send_zone_to_gy(duel, p, z)
+					# The player chooses WHICH Fusion Monster: one candidate is taken without a window, two or more open
+					# the Extra Deck picker, and the filter is the card's own material test on either field.
+					# The two callbacks are bound to locals first: GDScript cannot parse a lambda that sits in the middle
+					# of an argument list (Parse Error: Expected closing ")" after call arguments).
+					var ef_pred := func(_d, ef_idx, _i) -> bool:
+						return not _ef_fusion_materials(duel, p, CustomDuelOps.raw_id(duel, ef_idx)).is_empty()
+					var ef_on_pick := func(ef_fi: int) -> void:
+						if ef_fi >= 0:
+							_ef_do_fusion(duel, p, ef_fi)
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, ef_pred, true, ef_on_pick))
+			var ef_texts: Array = []
+			var ef_bodies: Array = []
+			if ef_ok1:
+				ef_texts.append(CustomDuelOps.lang_text("استدعِ وحش يوبيل من المقبرة أو المستبعد؟", "Invocar un Yubel del Cementerio o desterrado?", "Special Summon a Yubel from your GY or banished?"))
+				ef_bodies.append(ef_do1)
+			if ef_ok2:
+				ef_texts.append(CustomDuelOps.lang_text("استدعِ بالدمج باستخدام وحوش من أي ملعب؟", "Invocar por Fusion usando monstruos de cualquier campo?", "Fusion Summon using monsters from either field?"))
+				ef_bodies.append(ef_do2)
+			if ef_texts.is_empty():
+				return true
+			CustomDuelOps.optional_one_of(duel, p, ef_texts, ef_bodies, 0)
 			return true
 		2658: # The Revived Sky God
 			if loc == CustomDuelOps.LOC_GRAVE:
@@ -2170,3 +2214,152 @@ static func _magistery_summon_target(duel, p: int, attrs: Array) -> void:
 	var title: String = CustomDuelOps.lang_text("ساحر الماجستري: اختر بطلاً لاستدعائه", "Alquimista Magistery: elige el HERO a Invocar", "Magistery Alchemist: choose the HERO to Special Summon")
 	if not CustomDuelOps.ask_pick(duel, p, title, labels, tokens, take, 0, false):
 		take.call(cands[0])
+
+
+## Eternal Favorite (3940). The card prints two once-per-turn effects, each usable once per turn, and a lock on
+## activation when the summoned monster arrives; the lock has no facility in this tree (see the note in resolve).
+##
+## THE TWO CLAUSES DO NOT USE THE SAME "Yubel" SET, and the printed text is what separates them (verified against the
+## card database text, password 87532344, and the OCG ruling page Card_Rulings:Eternal_Favorite):
+##   bullet 1: "Special Summon 1 of your "Yubel" MONSTERS" - a quoted name followed by "monster(s)" is a
+##             NAME-CONTAINS reference, so any monster with "Yubel" in its name qualifies;
+##   bullet 2: "If you control "Yubel"" - the bare quoted name, no "monster" after it, so it is the card named
+##             exactly "Yubel" (3230) and nothing else.
+## The tree's SPEC_YUBEL slot list is the narrow [3230, 3231, 3234] (extra_card_effects.gd:229), which is neither
+## of the above: reported to the fusion lane, not edited there.
+const EF_YUBEL_EXACT_ID := 3230
+## A monster whose own text is "Must be Special Summoned by ..." cannot arrive by bullet 1 at all, so the name set
+## above is narrowed by these: 3231 Terror Incarnate ("Must be Special Summoned by "Yubel""), 3234 The Ultimate
+## Nightmare ("... by "Yubel - Terror Incarnate"") and 3935 Phantom of Yubel ("Must be Special Summoned (from your
+## Extra Deck) by shuffling ..."). 3230, 3232 Spirit of Yubel and 3233 carry no such restriction.
+const EF_NO_SS_IDS: Array[int] = [3231, 3234, 3935]
+
+
+static func _ef_is_yubel_monster(duel, cid: int) -> bool:
+	return CustomDuelOps.card_name(duel, cid).findn("Yubel") >= 0
+
+
+static func _ef_yubel_pile(duel, p: int) -> Array:
+	for loc in [CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_BANISH]:
+		for i in CustomDuelOps.pile_count(duel, p, loc):
+			var cid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, loc, i))
+			if cid in EF_NO_SS_IDS or not _ef_is_yubel_monster(duel, cid):
+				continue
+			return [loc, i]
+	return []
+
+
+static func _ef_eff1_ok(duel, p: int) -> bool:
+	return CustomDuelOps.can_opt(duel, p, 3940, 0) and not _ef_yubel_pile(duel, p).is_empty() \
+			and CustomDuelOps.free_monster_zone(duel, p) >= 0
+
+
+## "If you control "Yubel"" is the exact card, so this is the one place the narrow reading is the correct one.
+static func _ef_my_yubel_zone(duel, p: int) -> int:
+	for z in 5:
+		if CustomDuelOps.zone_id(duel, p, z) == EF_YUBEL_EXACT_ID and CustomDuelOps.is_face_up(duel, p, z):
+			return z
+	return -1
+
+
+## THE MATERIAL POOL THE PRINTED CLAUSE ADDS: monsters on EITHER field, face up. The recipe table and the
+## per-slot matcher are the tree's own (ExtraCardEffects.fusion_materials, and its spec_match slot rule), so this
+## card owns only the pool - which is the one thing the shared primitive cannot express: custom_fusion_extra.gd's
+## sources()/targets() scan the CONTROLLER's field and piles only, and this clause is "using monsters from either
+## field as material". Reported as a shared-API need rather than edited in the fusion lane.
+## THE SLOT MATCHER, copied rule-for-rule from custom_fusion_extra.gd:36-43 and NOT preloaded from it: that module
+## preloads custom_duel_ops.gd, which reads CustomEffectsTraps, so preloading it here is a cycle and the whole port
+## fails to parse ("Could not resolve class CustomEffectsTraps"). The underlying test is ExtraCardEffects.spec_match,
+## which is a class_name; -1 from it means "spec is a plain card id" and the id is compared directly.
+static func _ef_spec_hit(duel, ix: int, spec: int, first_ix: int) -> bool:
+	var sm: int = ExtraCardEffects.spec_match(duel.cards, ix, spec, true, first_ix)
+	if sm >= 0:
+		return sm == 1
+	return CustomDuelOps.raw_id(duel, ix) == spec
+
+
+static func _ef_fusion_pool(duel, p: int) -> Array:
+	var pool: Array = []
+	for pl in [p, 1 - p]:
+		for z in 5:
+			var idx: int = CustomDuelOps.zone_idx(duel, pl, z)
+			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, z):
+				pool.append([pl, z, idx])
+	return pool
+
+
+## One card per recipe slot, or [] when the recipe cannot be paid from either field - or when no material in the
+## assignment is a "Yubel" monster, which the printed clause requires.
+static func _ef_fusion_materials(duel, p: int, fid: int) -> Array:
+	var rec: Array = ExtraCardEffects.fusion_materials(fid)
+	if rec.is_empty():
+		return []
+	var pool: Array = _ef_fusion_pool(duel, p)
+	var used: Array = []
+	var out: Array = []
+	var first_idx: int = 0
+	for spec in rec:
+		var hit: Array = []
+		for m in pool:
+			var key: String = "%d:%d" % [int(m[0]), int(m[1])]
+			if key in used:
+				continue
+			if _ef_spec_hit(duel, int(m[2]), int(spec), first_idx):
+				hit = m
+				used.append(key)
+				break
+		if hit.is_empty():
+			return []
+		if first_idx == 0:
+			first_idx = int(hit[2])
+		out.append(hit)
+	var ef_yubel: bool = false
+	for m in out:
+		if _ef_is_yubel_monster(duel, CustomDuelOps.raw_id(duel, int(m[2]))):
+			ef_yubel = true
+	if not ef_yubel:
+		return []
+	return out
+
+
+## Every Fusion Monster in this Extra Deck the clause could summon right now, in pile order. Not one hardcoded id:
+## 3233 and 2563 Neos Kluger both answer to a Yubel material, and the player picks which to summon.
+static func _ef_fusion_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		if not _ef_fusion_materials(duel, p, fid).is_empty():
+			out.append(fid)
+	return out
+
+
+## The summon itself, with the tree's own real-Fusion-Summon bookkeeping (custom_fusion_extra.gd:152-158): the
+## record is written and mf_keep is held across the summon, so the card is Fusion Summoned and not merely moved.
+static func _ef_do_fusion(duel, p: int, fi: int) -> int:
+	var fidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi)
+	if fidx == 0:
+		return -1
+	var fid: int = CustomDuelOps.raw_id(duel, fidx)
+	var mats: Array = _ef_fusion_materials(duel, p, fid)
+	if mats.is_empty():
+		return -1
+	var mat_idxs: Array = []
+	for m in mats:
+		mat_idxs.append(int(m[2]))
+	for m in mats:
+		CustomDuelOps.send_zone_to_gy(duel, int(m[0]), int(m[1]))
+	CustomDuelOps.record_fusion_check(duel, p, fid, mat_idxs)
+	CustomDuelOps.state(duel)["mf_keep"] = true
+	var ef_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p)
+	CustomDuelOps.state(duel)["mf_keep"] = false
+	return ef_z
+
+
+static func _ef_eff2_ok(duel, p: int) -> bool:
+	if not CustomDuelOps.can_opt(duel, p, 3940, 1):
+		return false
+	if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) <= 0:
+		return false
+	if _ef_my_yubel_zone(duel, p) < 0:
+		return false
+	return not _ef_fusion_targets(duel, p).is_empty()

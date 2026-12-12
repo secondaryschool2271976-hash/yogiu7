@@ -1,0 +1,169 @@
+{
+ "note": "3940 effect 2: the player chooses between two eligible Fusion Monsters",
+ "scenarios": [
+  {
+   "name": "EF3940 effect 2 target CHOICE: two Yubel Fusion Monsters are eligible and the player names Neos Kluger",
+   "note": "The clause summons 1 Fusion Monster from the Extra Deck and the player picks which. 3233 (Yubel + 1+ Effect Monsters) and 2563 Neos Kluger (Neos + Yubel) are both payable from this board, so the card must offer a choice and honour the named target: 3230 and 2561 leave for the GY, 2563 lands, 3233 stays in the Extra Deck, and the opponent's monster is untouched because Kluger's recipe does not need it. p1.lp stays 8000: no on-Fusion-Summon damage fires for this card.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1114,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3233,
+     2563
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 400
+     }
+    ]
+   },
+   "pick_ids": [
+    2555,
+    2563
+   ],
+   "pick_ids_route": "list,pile",
+   "expect": {
+    "p0.field.any:2563": true,
+    "p0.fusion.has:2563": false,
+    "p0.field.any:3233": false,
+    "p0.fusion.has:3233": true,
+    "p0.grave.has:3230": true,
+    "p0.grave.has:2561": true,
+    "p1.field.any:1114": true,
+    "p0.grave.has:3940": true,
+    "p0.grave.has:2555": true,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "EF3940 effect 2 target CHOICE, the other arm: the same board and the player names Yubel - The Loving Defender Forever",
+   "note": "Same board, the other eligible target. One key per cell: here 3233 lands and takes Yubel with the opponent's effect monster as its second material, so Kluger stays in the Extra Deck and Neos stays on the field. This arm is what makes the cell above about WHICH target, not about one board happening to work. p1.lp 7000 = 8000 - 500 x 2 materials, which is 3233's own on-Fusion-Summon clause firing: the summon really was a Fusion Summon and not a plain move.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1114,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3233,
+     2563
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 400
+     }
+    ]
+   },
+   "pick_ids": [
+    2555,
+    3233
+   ],
+   "pick_ids_route": "list,pile",
+   "expect": {
+    "p0.field.any:3233": true,
+    "p0.fusion.has:3233": false,
+    "p0.field.any:2563": false,
+    "p0.fusion.has:2563": true,
+    "p0.grave.has:3230": true,
+    "p0.field.any:2561": true,
+    "p1.grave.has:1114": true,
+    "p0.grave.has:3940": true,
+    "p0.grave.has:2555": true,
+    "p1.lp": 7000
+   }
+  }
+ ]
+}

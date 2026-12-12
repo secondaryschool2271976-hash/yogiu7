@@ -1,0 +1,279 @@
+{
+ "note": "3940 Eternal Favorite: both bullet-1 halves, the control, and the two branch restrictions as must-fail controls",
+ "scenarios": [
+  {
+   "name": "EF3940 effect 1a: a Yubel in the GY is Special Summoned by the face-up trap",
+   "note": "First bullet, GY half. 3230 Yubel is in the GY and none is controlled, so the second bullet is not legal and the only offered branch is this one.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3230
+    ],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3230": true,
+    "p0.grave.has:3230": false
+   }
+  },
+  {
+   "name": "EF3940 effect 1b: a BANISHED Yubel is Special Summoned by the face-up trap",
+   "note": "First bullet, banished half: the printed text is 'that is banished or in your GY'.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [
+     3230
+    ],
+    []
+   ],
+   "fusion": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3230": true,
+    "p0.banish.has:3230": false
+   }
+  },
+  {
+   "name": "EF3940 effect 1b CONTROL: the same banished board with the activation deleted must read the opposite",
+   "note": "Must-fail control for 1b: identical board and key, the activate step deleted.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [
+     3230
+    ],
+    []
+   ],
+   "fusion": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3230": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "EF3940 branch restriction A CONTROL: nothing to revive and nothing to fuse, the trap must stay face-up on the field",
+   "note": "Both printed branches are closed on this board, so can_activate must answer false. The witness is the trap itself: a card that activated leaves the field for the GY, so the claimed outcome (3940 in the GY) is the one an illegal activation would produce, and expect_fail makes the cell GREEN only when it does NOT happen. The step also carries can:false.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1114,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3233
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "can": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3940": true,
+    "p0.field.any:3233": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "EF3940 branch restriction B CONTROL: a Yubel controlled but no eligible Fusion Monster, the trap must stay face-up",
+   "note": "Bullet 2 needs an eligible Fusion Monster in the Extra Deck and bullet 1 needs a Yubel in a pile; with the Extra Deck empty both are closed. Same witness as arm A.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1114,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "can": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3940": true,
+    "p0.field.any:3233": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

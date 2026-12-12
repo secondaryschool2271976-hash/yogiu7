@@ -1,0 +1,138 @@
+{
+ "note": "3940: each effect once per turn, and the two effects independent of each other",
+ "scenarios": [
+  {
+   "name": "EF3940 once per turn PER EFFECT: bullet 1 used twice in one turn revives only the first Yubel",
+   "note": "Printed: 'you can only use each effect of \"Eternal Favorite\" once per turn'. Two revivable Yubel monsters (3230 and 3232 Spirit of Yubel) sit in the GY. The first activation revives 3230; the second must revive nothing, so 3232 stays in the GY. If the per-effect once-per-turn were missing, both would be on the field. The second step declares can:false and no answer, because a window there would be the defect.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3230,
+     3232
+    ],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 260,
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 260,
+      "can": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3230": true,
+    "p0.field.any:3232": false,
+    "p0.grave.has:3232": true
+   }
+  },
+  {
+   "name": "EF3940 the two effects are independent: bullet 1 then bullet 2 in the same turn, ending in a Fusion Summon",
+   "note": "Each effect carries its own once-per-turn, so using bullet 1 must not lock bullet 2. 3230 is in the GY and an opponent effect monster is on the field; bullet 1 revives 3230, which is the 'If you control \"Yubel\"' the second bullet needs, so the second activation discards 2555, sends the trap to the GY and Fusion Summons 3233 using the revived Yubel plus the opponent's monster. If the two slots were shared, the second activation would be refused and 3233 would stay in the Extra Deck. No answers are declared: with a pick_ids route installed the prompt hook answers the yes/no gate itself, so an answers entry here would be an unused declaration.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1114,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3230
+    ],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3233
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 260
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 320
+     }
+    ]
+   },
+   "pick_ids": [
+    2555
+   ],
+   "pick_ids_route": "list",
+   "expect": {
+    "p0.field.any:3233": true,
+    "p0.grave.has:3230": true,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:3940": true,
+    "p0.fusion.has:3233": false
+   }
+  }
+ ]
+}

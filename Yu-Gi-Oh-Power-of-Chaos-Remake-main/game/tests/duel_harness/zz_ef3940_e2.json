@@ -1,0 +1,75 @@
+{
+ "note": "3940 effect 2 alone",
+ "scenarios": [
+  {
+   "name": "EF3940 effect 2: Fusion Summon 3233 from either field, exact discard",
+   "note": "Second bullet. 3230 Yubel is mine, 1114 Giant Germ is the opponent's effect monster, 3233 is in the Fusion Deck. The discard is NAMED by card (2555, added to the hand) and asserted in the GY, so the cost is owned rather than assumed. The pick is the corpus form: scenario-level pick_ids + pick_ids_route list.",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1114,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3233
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3940,
+    "kind": "st_native",
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3233": true,
+    "p0.grave.has:3230": true,
+    "p1.grave.has:1114": true,
+    "p0.grave.has:3940": true,
+    "p0.grave.has:2555": true
+   },
+   "pick_ids": [
+    2555
+   ],
+   "pick_ids_route": "list"
+  }
+ ]
+}
