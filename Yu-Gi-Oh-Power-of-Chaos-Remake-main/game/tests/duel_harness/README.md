@@ -3672,3 +3672,38 @@ Two rules and the measurement behind them, from a night when a lane reported tha
 **The measurement behind rule 2.** Three bases named tonight - `de650c31`, `e0ec56040`, `1388bb12` - all fail `git fetch origin <sha>` with "couldn't find remote ref". They are on no ref and cannot be fetched; those commits exist only in the lanes' own trees. A patch cut against one of them is unverifiable no matter how cleanly it applies.
 
 **Keep the two causes apart.** Stale tracking refs hide pushed work. Unpushed bases make a patch unverifiable. Neither of them is "the remote is different", and the same two commands tell you which one you have.
+
+## Four instrument facts measured on 2026-12-12, and the family they belong to
+
+**1. `p16_steps` `damage` notifies the hooks; it does not change LP.** The step reads `p` (source player, default
+the cell's `p`), `z` (SOURCE zone, default 0), `n` (default 100) and `direct` (default true), prints
+`STEP damage p=%d z=%d n=%d direct=%s`, and calls `CustomCardEffects.on_battle_damage(eng, sp, sz, 1-sp, n, direct)`.
+The victim is hardcoded to `1-sp`: **no key chooses it.** And `on_battle_damage` contains no LP write at all - it
+records `union_battle_dmg` and calls the on-damage hooks - so a cell that uses this op to move a life total fails
+while the log line reads as if damage happened. Measured on `bf_3708_gy.json` at `fba7ac15`: `STEP damage p=1 z=0
+n=1200 direct=true` followed by `STEP damage P0 lp=8000` - the victim is player 0 and its LP did not move. `z` must
+hold a monster, or the hooks get an empty source zone and nothing reacts. Two independent ways for this step to do
+nothing while looking like it did something: an empty `z`, and an expect on LP.
+
+**2. A declaration the runner cannot consume is a refusal, not a silent skip.** Three instances on this line, one
+rule: an answer for a window nothing reads, a display the run cannot show, and a step key no code reads. The SUPPLIED
+line near the top of every cell now prints what the run actually RECEIVED (`answers`, `list_picks`, `declare_picks`,
+`dlg_ans`, `list_ans`), so a declaration that never reached the harness is visible without reading the fixture.
+Measured: `2569` declares `list_ans: 0, dlg_ans: 1, ui_ans: 0` on its `hand_activate` step and the run prints
+`== SUPPLIED answers=[1.0] list_picks=[] declare_picks=[] dlg_ans=- list_ans=-`. Either the loader drops those keys
+at step level or the op never reads them; either way the fixture and the harness disagree and the cell was refused
+`R-DU` for a pick that was not there. **A pick that was never supplied is not the same as a pick with no window** -
+the first is a fixture or loader bug, the second is a capability gap.
+
+**3. A mutation twin that names ITSELF survives every check except the index comparison.** Two cells in the corpus
+declare `allow_static_expect` with `static_expect_mutant` set to their own name: `bifrost_cells` #2 and
+`zz_hero_poison_rose_3272` #0. The twin is in the file, it is RED, it carries `expect_fail`, and it is the cell
+itself - so the only test that catches it is "is the twin EARLIER than this cell". The pre-flight now prints
+`== PF-STATIC-WITNESS` for a cell whose twin is missing, is itself, sits later, or does not declare `expect_fail`.
+It changes no verdict: the run-time guard already marks such a cell UNMEASURED, which is why this is missing
+coverage rather than a false green.
+
+**4. `--preflight=<one file>` validates zero cells.** The single-file form reaches the census as a file with
+`files=0 (validated) cells=0` and refuses ("A clean verdict over zero cells proves nothing about the corpus"),
+while `--preflight=<dir>/` validates the same fixture. Hit twice on 2026-12-12 before switching to a directory.
+A pre-flight that silently validates nothing is the same family as the rest of this section.
