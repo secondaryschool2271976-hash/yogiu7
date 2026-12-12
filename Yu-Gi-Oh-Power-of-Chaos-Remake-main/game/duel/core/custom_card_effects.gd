@@ -1754,8 +1754,8 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	# cannot attack the monster(s) with the lowest ATK. Printed text says ATTACK, not target (the official English
 	# says "cannot target ... for attacks"); built to the printed Arabic, and the difference is recorded in the
 	# lane notes for this card.
-	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, CustomDuelOps.ORICHALCOS_ID) \
-			and not CustomDuelOps.is_skill_drain_active(duel):
+	# The Seal is a Field Spell; Skill Drain still gates the monster clauses below, not this one.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, CustomDuelOps.ORICHALCOS_ID):
 		var seal_n: int = 0
 		var seal_low: int = -1
 		for seal_z in 5:

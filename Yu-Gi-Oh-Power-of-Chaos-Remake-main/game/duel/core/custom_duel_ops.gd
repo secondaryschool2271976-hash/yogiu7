@@ -3533,9 +3533,13 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		src_cid = native_chain_card(duel, 0) # only a single-link resolution can name its card unambiguously
 	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
 		return true
-	# Skill Drain negates the effects of face-up MONSTERS, and King's Sarcophagus is a Spell, so its protection is
-	# asked ABOVE this gate. Everything below is a monster's own grant and stays below it, which is why the gate was
-	# MOVED here rather than deleted: deleting it would let a monster's own indest_effect stand under drain.
+	# Non-Spellcasting Area (3004): a face-up Normal Monster is unaffected by other Spell effects.
+	if src_type == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
+			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
+		return true
+	# Skill Drain negates face-up monsters, not Non-Spellcasting Area or King's Sarcophagus.
+	# Their protections are asked above this gate. Keep it for the monster grants below,
+	# so a monster's own indest_effect does not stand under Drain.
 	# MEASURED 2026-12-10, drain_spell_effects_probe arm 3.
 	if is_skill_drain_active(duel):
 		return false
@@ -3556,10 +3560,6 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		return true
 	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects", read off the id in the zone.
 	if zone_id(duel, p, z) == 3512 and not is_skill_drain_active(duel):
-		return true
-	# Non-Spellcasting Area (3004): a face-up Normal Monster is unaffected by other Spell effects.
-	if src_type == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
-			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
 		return true
 	return false
 
@@ -4262,6 +4262,16 @@ static func clock_tower_no_battle_damage(duel, p: int) -> bool:
 	return n >= 4
 
 
+## A Field Spell still protects its controller from positive battle damage under Skill Drain.
+## Apply after monster effects (or after their bypass), so redirected damage goes to the right reader.
+static func _clock_tower_battle_damage(duel, atk_p: int, def_p: int, to_atk: int, to_def: int) -> Vector2i:
+	if to_atk > 0 and clock_tower_no_battle_damage(duel, atk_p):
+		to_atk = 0
+	if to_def > 0 and clock_tower_no_battle_damage(duel, def_p):
+		to_def = 0
+	return Vector2i(to_atk, to_def)
+
+
 ## Final battle damage for one battle: x = damage to the attacker's player `atk_p`, y = damage to `def_p`.
 ## Susa Soldier (2733) halves what it inflicts, Amazoness Swords Woman (2981) sends the damage its controller would
 ## take to the opponent, Amazoness Fighter (2945) stops the damage its controller would take.
@@ -4300,13 +4310,13 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 		# position condition, so for them the direct route alone is the clause.
 		if atk_cid == 3188 and (def_z < 0 or def_z >= 5) and to_def > 0 and not is_atk_pos(duel, atk_p, atk_z):
 			to_def = (to_def + 1) / 2
-	if drain:
-		return Vector2i(to_atk, to_def)
-	# Rod of the Mind's Eye (3079): battle damage the equipped monster inflicts becomes 1000.
+	# Rod of the Mind's Eye (3079): battle damage the equipped monster inflicts becomes 1000. This Equip Spell still applies under Skill Drain.
 	if equipped_with(duel, atk_p, atk_z, 3079) and to_def > 0:
 		to_def = 1000
 	if def_z >= 0 and def_z < 5 and equipped_with(duel, def_p, def_z, 3079) and to_atk > 0:
 		to_atk = 1000
+	if drain:
+		return _clock_tower_battle_damage(duel, atk_p, def_p, to_atk, to_def)
 	# Neos Knight (2564, c72926163 EFFECT_NO_BATTLE_DAMAGE): neither player takes damage from battles involving it.
 	if atk_cid == 2564 or def_cid == 2564:
 		return Vector2i(0, 0)
@@ -4322,15 +4332,7 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 		res_a = 0
 	if def_cid == 2945:
 		res_d = 0
-	# Clock Tower Prison (3797) clause 2: the card protects its CONTROLLER, whichever side of the battle he is on,
-	# so both halves are zeroed for the protected player. This is the function the battle path actually reaches -
-	# duel_port_m.gd:1377 and joey_port_t.gd:383 are the only callers, and the older battle_damage helper has none.
-	# Not gated by Skill Drain: a Field Spell's continuous effect is not a monster effect on the field.
-	if res_a > 0 and clock_tower_no_battle_damage(duel, atk_p):
-		res_a = 0
-	if res_d > 0 and clock_tower_no_battle_damage(duel, def_p):
-		res_d = 0
-	return Vector2i(res_a, res_d)
+	return _clock_tower_battle_damage(duel, atk_p, def_p, res_a, res_d)
 
 
 static var _core_ss_deferred := false
@@ -7790,7 +7792,8 @@ static func battle_side_flags(duel, p: int, z: int) -> Dictionary:
 
 
 static func _battle_negates(duel, owner_p: int, key: String) -> bool:
-	if is_skill_drain_active(duel):
+	# Baou is an Equip Spell. Ultimate Obedient Fiend is a monster and still loses its effect under Drain.
+	if key != "baou" and is_skill_drain_active(duel):
 		return false
 	var bn: Dictionary = state(duel).get("battle_now", {})
 	if bn.is_empty():

@@ -33,6 +33,7 @@
 **الفرضية الشغالة:** `replay_viewer.gd:1034-1051` مابيعديش `_duel.frame()` طول ما الـpresentation مشغولة، والفريم كان بياخد نص ثانية بسبب البند 2 — يعني المحرك مش بيتقدم كفاية عشان الكارت ينزل من الشاشة. **مش تسريب، تجويع.** الاختبار: نفس البروبات على 1.5.3.
 
 **الخروج:** مش quit مبرمج — `get_tree().quit()` في اللعبة كلها موجود بس في تأكيدات الخروج. يعني crash أو قتل من أندرويد. في سابقة موثقة في الهارنس: `corrupted size vs. prev_size in fastbins`, rc=134. **UNMEASURED.**
+**من 1.5.4:** الماركر شغال، فأول بلاغ خروج هيبقى معاه آخر سطر بداية من غير خروج ولوج جنبه — يعني البند ده بقى يتشخص من الجهاز نفسه بدل التخمين.
 
 ### 4. عائلة الـFLIP
 
@@ -45,7 +46,14 @@
 ### 5. البيلدات
 
 `1.5.2` اتشحن 15:09، المصدر `eabdb7a6` (ماين `37b7d29e` مدموج على خط البيلد)، الختم مقروء من جوه الـAPK، sha256 `7ca83e19…`.
-`1.5.3` جاي بكاش الرسايل. **أي بلاغ منه على 1.5.3 يبقى عيب حي مش أثر بيلد قديم.**
+`1.5.3` اتشحن 15:16، المصدر `cb4de514` (ماين `1d47b384` مدموج على خط البيلد، العداد 19)، الختم مقروء من جوه الـAPK `1.5.3-ʂĦαdow-android`، version_code `97081323`، 115,911,266 بايت، sha256 `a3dee202…`.
+
+`1.5.4` اتشحن 15:57، المصدر `2024a93f` (ماين `f46aef44` مدموج، كوميت الإصدار `f02a6813`، العداد 20)، الختم مقروء من جوه الـAPK `1.5.4-ʂĦαdow-android`، version_code `97083741`، 116,235,485 بايت، sha256 `d2412764…`. اللي فيه:
+- **أول سحب للكروت مابقاش يدفع تمن الصور.** كروت اللعبتين وديدان الدمج الاتنين بيتفكّوا وقت الإنترو، فالسحب الأول مابيستناش فك كارت بارد في الفريم اللي قدامه.
+- **العربي بقى من اللعبة مش من الموبايل.** الخط مدفون جواها (Noto Naskh Arabic، عادي وعريض، مع نص الرخصة جنبه) وبيتحط بعد الخط الياباني في سلسلة الاحتياط، فأي حاجة كانت بتترسم مابقاش شكلها اتغير.
+- **الخروج بقى بيسيب أثر.** ماركر جلسة في فولدر التخزين (سطر بداية، سطر خروج نظيف، والوقفة والرجوع)، وتسجيل ملفات أندرويد شغال ومحدود، فالجلسة اللي بتموت بتبان: آخر سطر بداية ومفيش خروج، واللوج جنبه.
+
+**أي بلاغ منه على 1.5.4 يبقى عيب حي مش أثر بيلد قديم.**
 
 ### 6. البوابة اللي مش بتشتغل
 
@@ -3686,6 +3694,8 @@ THE RULE IT PRODUCES: main is where work lives. A side branch is a place to work
 
 WHAT THAT DOES NOT MEAN, written down because it is the part that loses work: "may delete a branch that has no need" is not permission to delete one whose commits main cannot reach. A branch goes only when `git branch --merged main` or an equivalent check proves it, or when the commit that superseded it is named. The inventory behind this pass is measured against main b4045d0c and names, for every branch, its tip, how far ahead and behind it is, and which commit superseded it where one does.
 
+The pre-consolidation branch tips are preserved under `refs/archive/2026-12-12/*`; do not delete or prune these refs.
+
 ## 11.146 10:10. 3914 AND 3910 LAND, AND THE PART 3910 DOES NOT DO IS WRITTEN DOWN BESIDE IT.
 
 Two cards he sent personally, one defect each, both from the Valkyrie lane's patches.
@@ -3721,3 +3731,7 @@ BOTH INSTRUMENTS, ON THE LANDED TREE (81f97983): the Python gate runs 11 tests, 
 THE PACK, END TO END, because the 65MB branch is a dead end every lane will hit: mediafire page for YU_GI_OH_DATA.pck, pull the download*.mediafire.com URL out of the HTML, curl it (307,552,788 bytes, first four bytes GDPC, md5 25c970ccefa30bb49e661e3e05916ecd), then a throwaway project whose SceneTree script calls ProjectSettings.load_resource_pack and walks res://data copying every file out - 8,336 files, 306MB, common/db/cards.json present. The harness names 1521 on that folder and does not on data/harness-data-pack.
 
 FLIP_EFFECT_IDS still exists with no readers. Deleting it is a separate change, not part of this one.
+
+## 11.149 Skill Drain and Spell-owned effects
+
+When a Skill Drain check sits before a Spell's own effect, keep that effect outside the monster-only gate, as with Non-Spellcasting Area (3004), Rod of the Mind's Eye (3079), Baou (3052), Clock Tower Prison (3797), and the Seal of Orichalcos (3915).

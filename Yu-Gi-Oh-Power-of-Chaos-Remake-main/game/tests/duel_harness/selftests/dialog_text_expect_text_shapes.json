@@ -1,0 +1,24 @@
+{
+  "scenarios": [
+    {
+      "name": "array expect_text control",
+      "lang": "a",
+      "act": {
+        "kind": "dialog_text",
+        "msg": 1
+      },
+      "expect_text": [
+        "استدعاء هذا الوحش يتطلب تضحية واحدة"
+      ]
+    },
+    {
+      "name": "scalar expect_text witness",
+      "lang": "a",
+      "act": {
+        "kind": "dialog_text",
+        "msg": 1
+      },
+      "expect_text": "استدعاء هذا الوحش يتطلب تضحية واحدة"
+    }
+  ]
+}

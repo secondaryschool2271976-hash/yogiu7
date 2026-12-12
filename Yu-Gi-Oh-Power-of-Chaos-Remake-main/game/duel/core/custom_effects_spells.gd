@@ -3810,7 +3810,12 @@ static func _pay_ritual_plan(duel, p: int, plan: Dictionary) -> void:
 		if k >= pick_ids.size():
 			var ri2: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [r_id])
 			if ri2 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ri2, p)
+				var rz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ri2, p)
+				# Only this paid Ritual plan can mark a Ritual Summon. For Core the native 0x92
+				# writer and the Graveyard reader use bit 14; ordinary hand summons must not set it.
+				if rz >= 0 and not CustomDuelOps.is_joey(duel) and CustomDuelOps.zone_id(duel, p, rz) == r_id:
+					var entry: int = DuelMem.zone(p, rz)
+					duel.m.set_u32(entry, duel.m.u32(entry) | 0x4000)
 			return
 		var di: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [int(pick_ids[k])])
 		if di >= 0:

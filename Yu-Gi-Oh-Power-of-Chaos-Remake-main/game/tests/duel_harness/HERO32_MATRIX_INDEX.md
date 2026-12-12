@@ -6,8 +6,8 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 
 | item | value |
 |---|---|
-| tree | 4e09d54f, 7a197161, 54da0fa1, 4eed724c and 78138798 for the rows re-run on later tips |
-| harness | 8db49fa9 (15,250 lines) / cb68656c (15,306) / a8caddc1 (15,546) / add46f6a (15,569) |
+| tree | 4e09d54f, 7a197161, 54da0fa1, 4eed724c and 78138798 for the rows re-run on later tips and f7bf1a3a for the rows re-proved on the 2026-12-12 pin move |
+| harness | 8db49fa9 (15,250 lines) / cb68656c (15,306) / a8caddc1 (15,546) / add46f6a (15,569) / de9285f5 (19,435 lines) |
 | rig | xvfb, no --headless |
 | pack | extra_cards.json rows=883 sha256=58e8669ab7f64ea7 |
 | source rows | /downloads/hero32_measure_cells.tsv (pin column kept per row) |
@@ -53,6 +53,18 @@ pinned per row. What changed here and why:
   expect), rc=4. The 3215 Grandmerge Polymerization row keeps its b4045d0c pin: that cell was not re-run at this tip, and a
   pin may only name a tip the verdict was re-proved at.
 
+- PIN MOVE 2026-12-12 (second), after main moved to f7bf1a3a: the 3203, 3215 pile pair, 3227, 3215 clause-2 and both 3251
+  rows are re-pinned f7bf1a3a / de9285f5. The pins they carried (abbba395 / 8a1e42b5 and 448baa4d / 8a1e42b5) were checkable,
+  not unreachable: abbba395 and 448baa4d are both real commits and both ancestors of origin/main, and the second element of
+  every pair is the harness md5, which at abbba395 is 8a1e42b5fa01ec1dd7e9fb69da5cb3b8 @19358. They were only stale, and the
+  engine moved under them since: f7bf1a3a carries a deck-art prewarm in normal_duel.gd, a per-frame await loop inside the
+  scene these cells run in, so a verdict proved before it is not a verdict at it. Re-proved here, xvfb X11, --game=yugi
+  --strict, harness de9285f5 @19435, pack rows=901 sha256=752c3b063a2d8b1d: hero19_b.json 9 cells, 8 judged_passed, 1
+  UNMEASURED (the pre-existing 3236 CONTROL static expect), rc=4, its two !! lines being the sanctioned expect_fail control
+  ("expected can_special_summon == true" and "expected (CONTROL, must fail) p0.field.any:3210 == true, got false", cell
+  control-ok); hero3215_clause2.json 1 cell GREEN asserted+5; hero3251_battle.json 2 cells GREEN asserted+4 each, no !!
+  lines. refused_by_rule all zero in all three runs.
+
 ## Card rows
 
 | card | cell | verdict | pin / harness | reason when not judged |
@@ -61,7 +73,7 @@ pinned per row. What changed here and why:
 | 3200 | 3200 Escuridao: +100 ATK for each Elemental HERO in my Graveyard, two in the GY reads 2500 -> 2700 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3201 | Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO monster | RED | 4e09d54f / 8db49fa9 |  |
 | 3203 | 3203 Terra Firma GREEN-AFTER: it Tributes the face-up Elemental HERO Avian 2555 beside it and gains that monster's 1000 ATK until the End Phase, reading 3500 rather than its printed 2500. | GREEN | 4e09d54f / 8db49fa9 |  |
-| 3203 | 3203 Terra Firma: Tribute the face-up Elemental HERO the player picks (Avian 2555, 1000) and gain its ATK until the End Phase, 2500 -> 3500, with Avian leaving the field and Burstinatrix 2557 staying at 1200. The pick is declared as list_picks; the answers shape this row used to record is answered by the ENGINE and credited to no window, so it reads RED on main | GREEN | abbba395 / 8a1e42b5 |  |
+| 3203 | 3203 Terra Firma: Tribute the face-up Elemental HERO the player picks (Avian 2555, 1000) and gain its ATK until the End Phase, 2500 -> 3500, with Avian leaving the field and Burstinatrix 2557 staying at 1200. The pick is declared as list_picks; the answers shape this row used to record is answered by the ENGINE and credited to no window, so it reads RED on main | GREEN | f7bf1a3a / de9285f5 |  |
 | 3204 | 3204 The Shining RED-BEFORE (expect_fail): the same two HEROs banished on the OPPONENT's side, so the boost must not apply and 3200 must fail at 2600 | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3204 | 3204 The Shining: two of my Elemental HERO monsters banished -> 2600 + 600 = 3200 (static ATK clause, route: field read) | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.atk.0, p0.field.any:3204) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3205 | 3205 ALREADY-WORKING: no Spell/Trap on the field, activation not offered | GREEN | 78138798 / add46f6a |  |
@@ -85,10 +97,10 @@ pinned per row. What changed here and why:
 | 3213 | 3213 Nova Master (2600) attacks 2556 Bubbleman (800) DECLARED BY INPUT on 3213: Bubbleman destroyed, 1800 to P1, and the draw | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3214 | 3214 Prisma: reveal a Fusion Monster and send its named material Avian 2555 from the Deck to the Graveyard | GREEN | 7a197161 / cb68656c |  |
 | 3215 | 3215 Grandmerge (Level 6) cannot attack Bubbleman (Level 4): the declared attack is refused, the board does not change | GREEN | 4eed724c / add46f6a |  |
-| 3215 | 3215 Grandmerge: with Avian 2555 + Clayman 2558 on the field and no Fusion Gate, the pile offers NOTHING (0). The card prints "Must be Fusion Summoned" and has no own-procedure summon, so the 0x400 this row used to ask for was a rules error in the cell, not a card defect | GREEN | abbba395 / 8a1e42b5 |  |
-| 3215 | 3215 positive control for the row above: the same board with Fusion Gate 1547 face up makes the pile offer the Gate's Fusion Summon (0x200 = 512), so the 0 is a refusal and not a dead reader | GREEN | abbba395 / 8a1e42b5 |  |
+| 3215 | 3215 Grandmerge: with Avian 2555 + Clayman 2558 on the field and no Fusion Gate, the pile offers NOTHING (0). The card prints "Must be Fusion Summoned" and has no own-procedure summon, so the 0x400 this row used to ask for was a rules error in the cell, not a card defect | GREEN | f7bf1a3a / de9285f5 |  |
+| 3215 | 3215 positive control for the row above: the same board with Fusion Gate 1547 face up makes the pile offer the Gate's Fusion Summon (0x200 = 512), so the 0 is a refusal and not a dead reader | GREEN | f7bf1a3a / de9285f5 |  |
 | 3215 | 3215 Grandmerge is Fusion Summoned by Polymerization 1003 from Avian 2555 + Burstinatrix 2557 and the printed clause sets ATK/DEF to the combined original Levels of the materials x 300, 6 x 300 = 1800 (cell hero3215_grandmerge.json, green on main and recorded here for the first time) | GREEN | b4045d0c / 2d11ac2b |  |
-| 3215 | 3215 CLAUSE 2: after the Polymerization summon above, a DECLARED attack (p_attack) on the Level 8 Armed Dragon LV7 2512 in DEFENCE destroys it and the card Tributes itself to Special Summon Shining Phoenix Enforcer 3216 from the Extra Deck, which reads 3400 - 300 for each of the three Elemental HERO cards in the Graveyard (hero3215_clause2.json). The DECLINE branch is not measured: the engine takes the optional without opening a dialog | GREEN | 448baa4d / 8a1e42b5 |  |
+| 3215 | 3215 CLAUSE 2: after the Polymerization summon above, a DECLARED attack (p_attack) on the Level 8 Armed Dragon LV7 2512 in DEFENCE destroys it and the card Tributes itself to Special Summon Shining Phoenix Enforcer 3216 from the Extra Deck, which reads 3400 - 300 for each of the three Elemental HERO cards in the Graveyard (hero3215_clause2.json). The DECLINE branch is not measured: the engine takes the optional without opening a dialog | GREEN | f7bf1a3a / de9285f5 |  |
 | 3216 | 3216 CONTROL: the same board with an empty Graveyard reads the printed 2500 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3216 | 3216 Shining Phoenix Enforcer: +300 ATK for each Elemental HERO card in my Graveyard, two in the GY reads 2500 -> 3100 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3220 | AIRNEOS-3220 CONTROL: Shining Neos Wingman prints no End Phase return, so the same route leaves it on the field. The empty zone above is the clause. | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.field.any:3220) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
@@ -100,7 +112,7 @@ pinned per row. What changed here and why:
 | 3224 | 3224 Grand Neos: return the opponent's only monster to the hand | GREEN | 78138798 / add46f6a |  |
 | 3225 | 3225 Chaos Neos: contact fusion from the field (Neos + Dark Panther + Glow Moss) summons it from the Extra Deck | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3226 | 3226 Elemental HERO Flare Neos: with 1 Spell/Trap (2521, zone 5) on the field its ATK should be 2900 (2500 plus 400 for each) | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.atk.0, p0.field.any:3226) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
-| 3227 | 3227 Honest Neos: discard it, then the HERO the player picks gains 2500 ATK (Avian 2555 1000 -> 3500, Burstinatrix 2557 stays 1200) and 3227 goes to the Graveyard. The pick is declared as list_picks; the answers shape this row used to record is answered by the ENGINE and credited to no window, so it reads RED on main | GREEN | abbba395 / 8a1e42b5 |  |
+| 3227 | 3227 Honest Neos: discard it, then the HERO the player picks gains 2500 ATK (Avian 2555 1000 -> 3500, Burstinatrix 2557 stays 1200) and 3227 goes to the Graveyard. The pick is declared as list_picks; the answers shape this row used to record is answered by the ENGINE and credited to no window, so it reads RED on main | GREEN | f7bf1a3a / de9285f5 |  |
 | 3228 | 3228 Marine Neos: contact fusion from the field (Neos 2561 + Marine Dolphin 3246) summons it from the Extra Deck | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3228 | 3228 Marine Neos: destroy 1 random card in the opponent's hand (one card leaves the hand for the GY, which one is random) | GREEN | 78138798 / add46f6a |  |
 | 3229 | 3229 Heroic Challenger - Assault Halberd: Special Summon from the hand while the opponent controls a monster and I control none (route: can_special_summon + special_summon, hand SS), pinned by card id | GREEN | 4e09d54f / 8db49fa9 |  |
@@ -122,8 +134,8 @@ pinned per row. What changed here and why:
 | 3236 | 3236 Skydive Scorcher: with Nova Master 3213 (2600) on my field it destroys the 4500 ATK Blue-Eyes 2620 and burns for 4500 (no answers: the single Fusion target is picked by the engine) | GREEN | 7a197161 / cb68656c |  |
 | 3236 | 3236 CONTROL: the opponent monster is Avian 2555 (ATK 1000, below my 2600), so it is not destroyed and no burn | UNMEASURED | 7a197161 / cb68656c | every asserted key already held its expected value before the act (2 of 2: p1.field.any:2555, p1.lp) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3237 | HA 3237 Hero Mask: sends 1 Elemental HERO from Deck to GY | GREEN | 7a197161 / cb68656c |  |
-| 3251 | 3251 BATTLE PROTECTION: the opponent's face-up Clay Guardian protects their OTHER Elemental HERO - my 4500 attacker connects on Avian 2555 by input, the 3500 damage lands (P1 8000 -> 4500) and Avian is NOT destroyed (hero3251_battle.json). The protection is continuous (indest_battle written on the other zones at custom_effects_monsters_2.gd:5376), not a prompt at attack declaration: the port never asks | GREEN | 448baa4d / 8a1e42b5 |  |
-| 3251 | 3251 BATTLE PROTECTION CONTROL: the same attack on the same board with Clay Guardian removed - Avian IS destroyed and the damage is the identical 3500, so the survival above is a property of 3251 and not of the attack route | GREEN | 448baa4d / 8a1e42b5 |  |
+| 3251 | 3251 BATTLE PROTECTION: the opponent's face-up Clay Guardian protects their OTHER Elemental HERO - my 4500 attacker connects on Avian 2555 by input, the 3500 damage lands (P1 8000 -> 4500) and Avian is NOT destroyed (hero3251_battle.json). The protection is continuous (indest_battle written on the other zones at custom_effects_monsters_2.gd:5376), not a prompt at attack declaration: the port never asks | GREEN | f7bf1a3a / de9285f5 |  |
+| 3251 | 3251 BATTLE PROTECTION CONTROL: the same attack on the same board with Clay Guardian removed - Avian IS destroyed and the damage is the identical 3500, so the survival above is a property of 3251 and not of the attack route | GREEN | f7bf1a3a / de9285f5 |  |
 | 3261 | AIRNEOS-3261 green-after: Air Neos sits on the field through the End Phase and its printed return sends it back to the Extra Deck, so the zone is empty. | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3264 | AIRNEOS-3264: Cosmo Neos prints the End Phase return too, so it leaves the field. Its destroy rider is NOT implemented and is not claimed here. | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3265 | 3265 Divine Neos: banish a HERO from the GY, +500 ATK | RED | 78138798 / add46f6a |  |

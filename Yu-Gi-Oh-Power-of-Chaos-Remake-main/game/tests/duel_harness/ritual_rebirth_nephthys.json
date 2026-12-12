@@ -1,5 +1,5 @@
 {
- "_note": "Rebirth of Nephthys (3611) is the only Ritual Spell for 2526 Cerulean Sacred Phoenix of Nephthys, which shipped with no way to Ritual Summon it. Cell 1 hands the Spell together with 2526 and two Level 4 tributes (8 Levels, the exact Level of 2526) and requires 2526 on the field and the Spell in the GY. Cell 2 is the control: 363 Black Luster Soldier instead of 2526, so nothing may be summoned and 363 must stay in hand. Cell 3 is the level gate: only one Level 4 tribute, so the Spell cannot be activated at all and must stay in hand.",
+ "_note": "Rebirth of Nephthys (3611) is the only Ritual Spell for 2526 Cerulean Sacred Phoenix of Nephthys, which shipped with no way to Ritual Summon it. Cell 1 hands the Spell together with 2526 and two Level 4 tributes (8 Levels, the exact Level of 2526) and requires 2526 on the field, the proper-summon flag needed for subsequent revival, and the Spell in the GY. Cell 2 is the control: 363 Black Luster Soldier instead of 2526, so nothing may be summoned and 363 must stay in hand. Cell 3 is the level gate: only one Level 4 tribute, so the Spell cannot be activated at all and must stay in hand.",
  "scenarios": [
   {
    "name": "3611 Rebirth of Nephthys with 2526 in hand and 8 Levels of tribute: 2526 is Ritual Summoned and the Spell goes to the GY",
@@ -8,6 +8,7 @@
    "act": {"p": 0, "card": 3611, "loc": "hand", "z": -1},
    "expect": {
     "p0.field.0": 2526,
+    "p0.field.0.properly_summoned": true,
     "p0.grave.has:3611": true,
     "p0.hand.has:2526": false
    }

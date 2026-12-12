@@ -118,7 +118,7 @@
    }
   },
   {
-   "name": "fgate_mask Gate face up: the Gate itself offers no Activate, the pile offers Fusion",
+   "name": "fgate_mask Gate face up: the Gate offers Activate 0x8 and the pile offers Fusion 0x200",
    "hand": [
     [
      2555,
@@ -147,7 +147,7 @@
     "phase": 2
    },
    "expect": {
-    "p0.nsummon": 0,
+    "p0.nsummon": 8,
     "p0.validated": 512
    }
   },
