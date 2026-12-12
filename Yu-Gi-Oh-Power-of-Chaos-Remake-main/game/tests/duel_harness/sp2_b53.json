@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "name": "1539 Spiritualism, designate a FACE-UP S/T 300 on p1's side: it returns to p1's hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1539,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 300,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1539,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.hand.count": 6
+   }
+  },
+  {
+   "name": "1181 Riryoku, designate p1's 81 first then p0's 40: 81 halved to 1200, 40 up to 2600",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1181,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1181,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "z": 0
+       },
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 1200,
+    "p0.atk.0": 2600
+   }
+  }
+ ]
+}

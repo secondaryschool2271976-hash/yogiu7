@@ -1,0 +1,156 @@
+{
+ "scenarios": [
+  {
+   "name": "1421 Return of the Doomed: discard 40, then 40 (a monster sent to the GY this turn) returns to the hand",
+   "hand": [
+    [
+     1421,
+     40
+    ],
+    [
+     2521
+    ]
+   ],
+   "grave": [
+    [
+     7
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1421,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "discard_pick": 40,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1421,
+      "frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:40": true
+   }
+  },
+  {
+   "name": "1157 Nobleman of Crossout: p1's only face-down monster 7 is destroyed and removed from play (opponent-side pick + answers [0])",
+   "hand": [
+    [
+     1157
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1157,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1157
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.banish.has:7": true
+   },
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "1211 Thousand Knives: Dark Magician 34 out, p1's only monster 81 is destroyed (opponent-side pick + answers [0])",
+   "hand": [
+    [
+     1211
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1211,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1211
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:81": true
+   },
+   "answers": [
+    0
+   ]
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "1421 Return of the Doomed: discard 40 (act-level discard_pick), answer the return window, 40 comes back to the hand",
+   "hand": [
+    [
+     1421,
+     40
+    ],
+    [
+     2521
+    ]
+   ],
+   "grave": [
+    [
+     7
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1421,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "discard_pick": 40,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ],
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1421,
+      "frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:40": true
+   }
+  }
+ ]
+}

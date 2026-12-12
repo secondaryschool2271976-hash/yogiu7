@@ -1,0 +1,107 @@
+{
+ "scenarios": [
+  {
+   "name": "1549 Miracle Dig on the set+activate shape with THREE declared picks: 3 return from the banished pile",
+   "hand": [
+    [
+     1549
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1549,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1549
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.count": 4,
+    "p0.banish.count": 2
+   },
+   "banish": [
+    [
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    []
+   ],
+   "answers": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "list_picks": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "1902 Scapegoat on the set+activate shape: four Sheep Tokens 1922",
+   "hand": [
+    [
+     1902
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1902,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1902
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 1922,
+    "p0.field.3": 1922
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

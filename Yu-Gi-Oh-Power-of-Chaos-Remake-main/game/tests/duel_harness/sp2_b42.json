@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "1550 already SET in z5 (field c:11) then activate z5 with a designate click: 40 -> 1900",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1550,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1550,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900
+   }
+  },
+  {
+   "name": "1213 already SET in z5 then activate z5 with two designate picks: p1's 81 destroyed",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1213,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1213,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       },
+       {
+        "p": 1,
+        "z": 0
+       }
+      ],
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:81": true
+   }
+  }
+ ]
+}
