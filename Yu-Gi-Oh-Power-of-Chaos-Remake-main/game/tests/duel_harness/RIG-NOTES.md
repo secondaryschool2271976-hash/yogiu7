@@ -362,3 +362,47 @@ directions - worth remembering the next time a cell is called a card defect on t
   measuring a board the card cannot use. With them placed and the Trap set in z5 the activation is legal. GREEN, 2 assertions.
 
 22-dh now walks clean: files=1 cells=4 rejects=0, with the rope cell still RECORD.
+
+## 13. A patch can be measured against a base this repo never carried (2026-12-12)
+
+Three lanes produced good work against a base main has never had, and each one cost a full measurement cycle before anyone noticed.
+This section is the check that would have caught all three, and the reason a clean apply does not replace it.
+
+**The owner name is `secondaryschool2271976-hash`. The 2276 form does not exist.** Asked directly:
+
+    git ls-remote https://github.com/secondaryschool2276-hash/yogiu7.git refs/heads/main
+    -> remote: Repository not found.  fatal: repository '.../secondaryschool2276-hash/yogiu7.git/' not found
+
+    git ls-remote https://github.com/secondaryschool2271976-hash/yogiu7.git refs/heads/main
+    -> a7ca73f9aaaaec23830fb11a026f332ecf067ba4	refs/heads/main
+
+`docs/anticheat/anticheat-design-en.md:7` already records that the brief carried the wrong form ("the owner name is
+...2271976-hash; the brief had ...2276"). The trap is documented and it still bit three lanes in one day, so documentation is not
+the control. The command is.
+
+**Before any cut, and in the patch header, run these four and quote the sha:**
+
+    git remote -v
+    git fetch origin
+    git ls-remote origin main
+    git rev-parse HEAD
+
+A base sha that `git rev-parse` rejects means the tree was never main, and nothing measured on it counts as a measurement of main.
+Put the fetched sha in the patch header next to the base file md5, so the landing lane can check the base without asking anyone.
+
+**The signature of a stale clone: it reports an old `origin/main`, and it "cannot find" a commit that is genuinely on the remote.**
+An ancestor sha looks exactly like a missing one from a clone that has not fetched. On 2026-12-12 a lane reported origin/main =
+`ad313b328` and said `475b4c91` "is not on this remote"; `ad313b328` was 96 commits behind, and `475b4c91` was an ancestor of the
+current main, so the remote served it the whole time. So "not on this remote" is a claim that needs `git ls-remote`, never `git log`
+and never a local `git cat-file -e`. The fix on their side is one command: `git fetch origin`.
+
+**The second half, from the other end: a patch can apply CLEANLY to the wrong base.** A clean apply proves the context lines matched,
+nothing about which tree the verdict came from. On 2026-12-12 the 2713 Patrician patch applied at offset +610 lines against main and
+was completely inert there: both its claim cell and its own control came back RED, with the unpatched signature unchanged
+(`lp0=8000 lp1=8000 a114c0=0x32`). The lane had measured on a tree where the Patrician choice still went through the register write;
+on main the choice goes through `attack_decision_ask` / `attack_decision_default` (`custom_effects_monsters_1.gd:2352-2366`) and the
+register write is only the fallback for boards where nobody can be asked. Two separate faults on one patch, and the offset was the
+only visible symptom of the first.
+
+So the order is: check the base sha, then apply, then run the cell AND its control at the landed tip. A patch that arrives with a
+base this repo has never carried is a re-cut, not a rebase, and a re-cut is cheaper than a wrong verdict in a row.
