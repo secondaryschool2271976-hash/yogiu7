@@ -3450,3 +3450,50 @@ not get to resolve it.
 The lesson is 11.128's lesson again: a build closes what the artifact carries, and the only way to know that is to open
 the artifact's tree and look. Four of the five items this build was announced to close are still open, and striking
 them on the announcement would have told the next lane the work was done.
+
+## 11.139 08:47 pass, re-cut 08:52. Two rules that each cost a lane a red, and the two items that landed after the build.
+
+Both rules are about the gap between what a tool looks like it does and what it does. They belong where the next lane
+reads before it is told to "add a mutant" or to apply a patch. (This is the re-cut against 61191ed0, where 11.138 now
+sits at EOF; the content is unchanged except where marked.)
+
+### RULE 1: "add a mutant" is two different things in this harness, and only one of them can be declared
+The `mutant` key writes emulated MEMORY - addr, width, value. It cannot remove a line of GDScript, so a fixture asked
+to "mutate the fix away" cannot do it with that key, and a lane sent to do it will hunt for a key that cannot express
+what it was asked for.
+- A MEMORY mutant is DECLARED in the fixture.
+- A CODE mutant can only be WITNESSED, by an `expect_fail` sibling that asserts the outcome the fix removes.
+`dragon_lords_3137_battle.json` carries that witness as its third scenario (landed as a4ed43a2): same board, same
+attack, expects `p1.field.0 == 0` and `p1.grave.has:3137`, `expect_fail` true. With the fix it reads green as a
+control; with the queue push removed it goes CONTROL BROKEN on its own. That is what a code mutant looks like here, and
+it is the only shape that can prove a code fix is load-bearing.
+
+### RULE 2: a patch's header path is not always the same shape, and it bites at apply time, not at review time
+Two patches against the same repository needed two different strips on the same night:
+- `rtdl3137_battle` is game-dir relative and needs `-p1` from `game/`.
+- `dd-G-tempest-live-reader` carries a worktree directory name (`a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/...`) and
+  needs `-p1` from the repository root.
+A green apply is not proof the right file was touched - it is proof that SOME file was. So the strip and the directory
+go in the commit message beside the md5s, and a reviewer reading the message can see which file was meant.
+
+### Two landings AFTER build 97056034, and they change nothing about what he was told this morning
+- `7f4023a5`: 3137 Return of the Dragon Lords answers on the battle route through `CustomDuelOps.after_destroy_asks`,
+  and it RETIRES `rtdl3137_replace.json`, the cell that had been asserting the old behaviour. THE DEFERRED GUARD IT
+  ADDS IS INERT TODAY and that matters: it exists so that IF a battle ever reaches destroy_zone the ask does not run
+  twice, and no route does that today - the tree's own note at custom_duel_ops.gd:3640-3643 says f54cf50 issues 0x7a
+  and f4054b0 moves the card, so the battle route never arrives there. Proving the guard would take a unit-shaped
+  harness change, not a duel.
+- `188a4e1e`: 2567 Tempest's protection is read on the battle route, from the flag its own effect stamps.
+  `tempest_protects` now has a caller at custom_duel_ops.gd:3669 beside the destroy_zone one at :3802.
+Neither is in 97056034, so 11.138's STATUS blocks stay true of the artifact - which is the point of checking against a
+tree rather than against the day's list. These two are the next build's material, and this line exists so the log says
+"next build" instead of leaving a reader to infer they shipped.
+
+### AND A THIRD ITEM THAT WAS ALREADY COVERED, so check the list against main before re-authoring from it
+`hero_bdf_record`, the harness patch the HERO lane was about to re-author, has been on main since d726cbef
+(2026-12-11 16:33). Verified at the tip rather than taken on report: `CustomDuelOps.register_core_battle_destruction`
+is called at duel_harness.gd:9482 immediately above `eng.f54cf50` at :9484, the record is fetched at :9491 and handed
+to `CustomCardEffects.on_destroyed` at :9493 BEFORE the drain, which is the engine's own order. So the harness hole was
+closed before tonight, and the lane was re-authoring something it had already landed.
+That is the third item on the re-author list to turn out covered, after 3137 and 2567. The rule: read main first, and
+if the work is there, the report is "already landed at <sha>" rather than a new patch.
