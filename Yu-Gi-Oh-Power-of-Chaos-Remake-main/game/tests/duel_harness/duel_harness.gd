@@ -2121,16 +2121,21 @@ func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 			if typeof(w) == TYPE_ARRAY and (w as Array).size() >= 3:
 				ops.append([int(w[0]), int(w[1]), "set", int(w[2])])
 			else:
-				failures += 1
-				print("  !! MUTANT WRITE MALFORMED in '%s': expected [addr, width, value]" % sname)
+				# A MALFORMED DECLARATION IS A BROKEN INSTRUMENT, NOT A FAILED CLAIM (2026-12-12). `failures += 1` is
+				# ABSORBABLE by an expect_fail control, so a witness cell with a malformed write counted a failure, the
+				# control absorbed it, and the cell read control-ok with no claim key having failed - the same shape as
+				# the nine static results another lane withdrew. Same ruling as the non-object and no-writes shapes
+				# above: a GUARD, which cannot be absorbed, so the cell cannot be recorded as a witness.
+				_guard_raise("mutant-write-malformed")
+				print("  !! MUTANT WRITE MALFORMED in '%s': expected [addr, width, value] - GUARD, so an expect_fail control cannot absorb it and the cell cannot be a witness" % sname)
 	var mops: Variant = (mu as Dictionary).get("mem_ops", [])
 	if typeof(mops) == TYPE_ARRAY:
 		for w in (mops as Array):
 			if typeof(w) == TYPE_ARRAY and (w as Array).size() >= 4:
 				ops.append([int(w[0]), int(w[1]), str(w[2]), int(w[3])])
 			else:
-				failures += 1
-				print("  !! MUTANT OP MALFORMED in '%s': expected [addr, width, op, value]" % sname)
+				_guard_raise("mutant-op-malformed")
+				print("  !! MUTANT OP MALFORMED in '%s': expected [addr, width, op, value] - GUARD, so an expect_fail control cannot absorb it and the cell cannot be a witness" % sname)
 	if ops.is_empty():
 		_guard_raise("mutant-with-no-writes")
 		print("  !! MUTANT WITH NO WRITES in '%s': a mutation that mutates nothing cannot make a cell red - GUARD, so it cannot be absorbed and the cell cannot be a witness" % sname)
@@ -2141,8 +2146,8 @@ func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 		var op: String = str(w[2])
 		var val: int = int(w[3])
 		if width != 1 and width != 2 and width != 4:
-			failures += 1
-			print("  !! MUTANT WIDTH %d unsupported in '%s': 1, 2 or 4" % [width, sname])
+			_guard_raise("mutant-width-unsupported")
+			print("  !! MUTANT WIDTH %d unsupported in '%s': 1, 2 or 4 - GUARD, so an expect_fail control cannot absorb it" % [width, sname])
 			continue
 		var old: int = 0
 		match width:
