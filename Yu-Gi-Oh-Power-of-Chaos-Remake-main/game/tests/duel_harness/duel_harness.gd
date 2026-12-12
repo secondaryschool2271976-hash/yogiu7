@@ -3612,7 +3612,7 @@ func _run() -> void:
 		if (_ans_declared + _uc_picks) > 0 and (_decl_consumed_dlg + _decl_consumed_list) == 0:
 			_unconsumed_decl_cells.append(_sc_name)
 			_c_unconsumed_decl += 1
-			print("  == UNCONSUMED DECLARATION (COUNT ONLY, nothing charged): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
+			print("  == UNCONSUMED DECLARATION (COUNTED, NOT CHARGED - this line does not change the cell's verdict): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
 			# ANSWER DECLARED, NO WINDOW OPENED (parent ruling 2026-12-11). The count above already knows the cell
 			# consumed nothing; what makes this REFUSABLE is `windows == 0` - no window opened, so nothing in the run
 			# could have read the declaration, and the declaration is decoration inside a cell that counts as coverage.
