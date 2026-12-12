@@ -717,7 +717,20 @@ func _face_overlay(internal_id: int, tex: Texture2D, mini: bool) -> Texture2D:
 
 
 func card_texture(internal_id: int, mini := false, allow_defer := false) -> Texture2D:
+	_drop_face_holds_when_idle()
 	return _face_overlay(internal_id, _card_texture_raw(internal_id, mini, allow_defer), mini)
+
+
+## Las retenciones de _last_good_face solo existen para tapar una carga diferida pendiente:
+## se leen bajo `Assets.card_defer_pending()`. En cuanto no queda nada pendiente no hay ventana
+## que tapar, y seguir guardandolas es memoria que nadie suelta - medido 2026-12-12: 200 ids x
+## dos tamanos dejan 400 texturas y 47.0 MB de VRAM que sobreviven a
+## invalidate_card_face_cache(), y el techo del fondo es el mazo entero (2015 cartas).
+## No se limita el numero de claves: el tamano ya lo limita el fondo, y un tope desalojaria
+## justo la cara que una carga pendiente necesita.
+func _drop_face_holds_when_idle() -> void:
+	if not _last_good_face.is_empty() and not Assets.card_defer_pending():
+		_last_good_face.clear()
 
 
 ## Ultima cara real ya cargada, por id y tamano ("<id>:<mini>"). Una carga diferida
