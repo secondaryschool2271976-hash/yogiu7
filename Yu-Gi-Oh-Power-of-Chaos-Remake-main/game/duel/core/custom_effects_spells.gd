@@ -6,6 +6,7 @@ const FusionExtra := preload("res://duel/core/custom_fusion_extra.gd")
 ## Faithful implementations for all 146 custom Spell cards (2507..3120) across Core and Joey.
 
 const IDS: Array[int] = [
+	3941, # Nightmare Throne: on activation, take a Fiend with 0 ATK/DEF from the Deck (hand branch).
 	3691,
 	2507, 2517, 2520, 2522, 2530, 2547, 2548, 2549, 2571, 2576,
 	2577, 2579, 2597, 2598, 2599, 2604, 2607, 2608, 2610, 2615,
@@ -695,6 +696,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	if int(pf.get("locked_st_until_ep", -1)) == t:
 		return false
+	if cid == 3941: # Nightmare Throne. can_activate ENDS in `return false`, so a card with a resolve branch and no
+		# branch here is never offered: the router asks, gets false, and the clause is unreachable. This is the line
+		# that made the first attempt read STEP can 3941 = false with the handler already written.
+		return true
 	if cid == CustomDuelOps.ORICHALCOS_ID: # The Seal of Orichalcos: "You can only activate this card once per Duel."
 		return CustomDuelOps.can_opd(duel, p, CustomDuelOps.ORICHALCOS_ID)
 	if cid == 3274: # Rose Bud: needs a face-up Elemental HERO Knospe (3157) and a Poison Rose (3272) in hand or Deck
@@ -1223,6 +1228,21 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3941: # Nightmare Throne (Field Spell): "When this card is activated: You can take 1 Fiend monster
+		# with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it." The clause is a CHOICE of two
+		# destinations and this handler takes the hand; the destroy branch is a NAMED GAP, because a seat that cannot
+		# be asked would otherwise have to guess which one the player wanted. The filter reads the PRINTED 0/0
+		# (base_atk/base_def), not the board values, because the card it is looking at is still in the Deck.
+		CustomDuelOps.mark_hopt(duel, p, 3941)
+		var nt_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 3 \
+				and CustomDuelOps.base_atk(d, idx) == 0 and CustomDuelOps.base_def(d, idx) == 0
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, nt_flt, true) >= 0:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, nt_flt, true, func(nt_i: int) -> void:
+				if nt_i < 0:
+					return
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, nt_i)
+				CustomDuelOps.shuffle_deck(duel, p))
+		return true
 	if cid == 3909: # Valkyrie's Embrace: change 1 Attack Position "Valkyrie" you control to Defense Position, then banish 1 face-up monster the opponent controls
 		CustomDuelOps.mark_hopt(duel, p, 3909)
 		_valkyrie_embrace_resolve(duel, p)

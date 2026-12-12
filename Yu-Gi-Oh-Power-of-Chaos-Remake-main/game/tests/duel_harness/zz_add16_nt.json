@@ -1,0 +1,100 @@
+{
+ "scenarios": [
+  {
+   "name": "3941 Nightmare Throne CLAIM: face-up in the Field Zone, its activation takes a 0/0 Fiend from the Deck into the hand",
+   "note": "Route from the scenario lane's FIELD-SPELL-PATH note: the card is preplaced FACE UP in zone 10 and driven by p16_steps with loc fspell, which calls can_activate and resolve directly. can:true is the gate - it means the router reached this id's custom clause, so a green here is the handler working and not the fixture. Printed text (YGOPRODeck 93729896): 'When this card is activated: You can take 1 Fiend monster with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it.' 3936 Gruesome Grave Squirmer (Fiend, 0/0) is the only card in the Deck, so it is the only legal take.",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3936
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3941,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3941,
+      "loc": "fspell",
+      "z": 10,
+      "can": true,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3936": true,
+    "p0.deck.has:3936": false
+   }
+  },
+  {
+   "name": "3941 Nightmare Throne RED TWIN: the same activation claiming the non-Fiend WAS taken must go RED",
+   "note": "Red twin for the claim above, same board and same act with 81 Battle Ox (Beast-Warrior, 1700 ATK) in the Deck: it claims the non-Fiend reached the hand, which is the take the filter must refuse. It has to go RED for the cell above to be a reading of the clause rather than of the act. An unchanged-board control was tried first and the harness called it UNMEASURED, correctly: a claim that nothing happened needs a delta or a mutant, and a RED twin is the stronger form of the same statement.",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3941,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3941,
+      "loc": "fspell",
+      "z": 10,
+      "can": true,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:81": true
+   },
+   "expect_fail": true
+  }
+ ]
+}
