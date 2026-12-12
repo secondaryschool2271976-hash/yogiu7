@@ -3722,7 +3722,12 @@ func _run() -> void:
 			# GATED ON THE MUTATION HAVING APPLIED, not on the key being present. `sc.has("mutant")` is true for
 			# `"mutant": true`, and that cell was recorded as a witness that went red with an empty key list, so the
 			# arm citing it went UNMEASURED with the wrong reason. A record is written only for a mutation that wrote.
-			if sc.has("mutant") and _mut_applied:
+			# A CONTROL THAT FAILED AS DESIGNED IS A WITNESS TOO (parent ruling 2026-12-12). The record used to be
+			# written only for a cell declaring `mutant`, which meant an expect_fail control that inverted the claim
+			# and failed on the very key the claim rests on could never satisfy static_expect_mutant - the guard
+			# asked for evidence it already had and rejected it over a label. Its own checks failing IS the mutation
+			# witness: it shows the key moves when the claim is inverted.
+			if (sc.has("mutant") and _mut_applied) or (not sc.has("mutant") and got_check > 0):
 				_cell_mutant_red[_sc_name] = got_check > 0
 				_cell_mutant_keys[_sc_name] = _sc_fail_keys.duplicate()
 			elif sc.has("mutant"):
