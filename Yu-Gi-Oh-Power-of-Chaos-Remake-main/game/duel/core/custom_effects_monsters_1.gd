@@ -1780,23 +1780,17 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
-	# Evil HERO Infernal Rider (3219) clause 1: "If this card is Normal or Special Summoned: You can add 1
-	# \"Dark Fusion\" from your Deck or GY to your hand." The Deck is searched first and the GY after it, the same
-	# order 3208 clause 2 uses for its two named cards, and the once-per-turn slot is the effect's own (slot 0).
+	# Infernal Rider's activation is optional. Once accepted, the source choice is mandatory when both piles qualify.
 	if cid == 3219 and (kind == "normal" or kind == "special" or kind == "tribute"):
 		if not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.can_hopt(duel, p, 3219):
-			var ir_from: int = -1
-			var ir_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3700)
-			if ir_i >= 0:
-				ir_from = CustomDuelOps.LOC_DECK
-			else:
-				ir_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3700)
-				if ir_i >= 0:
-					ir_from = CustomDuelOps.LOC_GRAVE
-			if ir_from >= 0:
-				var ir_add: Callable = func() -> void:
+			var ir_deck := CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3700) >= 0
+			var ir_gy := not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3700) >= 0
+			if ir_deck or ir_gy:
+				var ir_add := func() -> void:
 					CustomDuelOps.mark_hopt(duel, p, 3219)
-					CustomDuelOps.add_from_pile_to_hand(duel, p, ir_from, ir_i)
+					var title := CustomDuelOps.lang_text("اختر مكان إضافة الدمج المظلم", "Elige de dónde añadir Fusión Oscura", "Choose where to add Dark Fusion from")
+					CustomDuelOps.choose_named_deck_or_gy(duel, p, 3700, title, func(src: int, i: int) -> void:
+						CustomDuelOps.add_from_pile_to_hand(duel, p, src, i))
 				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3219), ir_add):
 					ir_add.call()
 	if cid == 2574 and (kind == "normal" or kind == "tribute"):
