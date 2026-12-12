@@ -5081,21 +5081,37 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 				CustomDuelOps.optional_effect(duel, turn_p, cid, woodsman_body)
 		if cid == 3158 and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_opt(duel, turn_p, 3158, z): # Elemental HERO Ocean: return 1 HERO from the field or GY to the hand
 			var oc_z: int = z
-			var oc_gy_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
+			var oc_gy_pred := func(d, idx, _s): return CustomDuelOps.is_hero_name(d, idx)
+			var oc_field_pred := func(d, pl, zz, idx): return pl == turn_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_hero_name(d, idx)
 			var oc_has_gy: bool = CustomDuelOps.choose_pile_card(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_gy_pred, true) >= 0
+			var oc_has_field: bool = not CustomDuelOps.choose_zone(duel, turn_p, oc_field_pred, false, false).is_empty()
+			var oc_pick_gy := func() -> void:
+				CustomDuelOps.choose_pile_then(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_gy_pred, true, func(oc_i: int) -> void:
+					if oc_i >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_i))
+			var oc_pick_field := func() -> void:
+				CustomDuelOps.choose_zone_then(duel, turn_p, oc_field_pred, false, false, func(pick) -> void:
+					CustomDuelOps.bounce_zone(duel, turn_p, int(pick["z"])))
 			var oc_body := func() -> void:
+				if not CustomDuelOps.can_opt(duel, turn_p, 3158, oc_z):
+					return
 				CustomDuelOps.mark_opt(duel, turn_p, 3158, oc_z)
-				# "return 1 HERO from your field or GY to your hand" is the player's choice of WHICH one: this arm used to
-				# score the Graveyard and take the winner (choose_pile_card) with no list window, so the pick was the code's.
-				# Measured 2026-12-09 (lane_pick_3158.json): two cells declaring opposite rows both got the same card and
-				# the log printed "no list window opened for them".
+				# Do not let candidates in one location hide candidates in the other. Keep the existing target pickers.
+				if oc_has_gy and oc_has_field:
+					var title := CustomDuelOps.lang_text("اختر مكان الوحش المستهدف", "Elige dónde está el monstruo objetivo", "Choose the target monster's location")
+					var labels := [CustomDuelOps.lang_text("مقبرتك", "Tu Cementerio", "Your Graveyard"), CustomDuelOps.lang_text("ملعبك", "Tu Campo", "Your field")]
+					var choose_loc := func(gy) -> void:
+						if gy:
+							oc_pick_gy.call()
+						else:
+							oc_pick_field.call()
+					if CustomDuelOps.ask_or_queue(duel, turn_p, func() -> bool:
+						return CustomDuelOps.ask_pick(duel, turn_p, title, labels, [true, false], choose_loc)):
+						return
 				if oc_has_gy:
-					CustomDuelOps.choose_pile_then(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_gy_pred, true, func(oc_i: int) -> void:
-						if oc_i >= 0:
-							CustomDuelOps.add_from_pile_to_hand(duel, turn_p, CustomDuelOps.LOC_GRAVE, oc_i))
-				else:
-					CustomDuelOps.choose_zone_then(duel, turn_p, func(d, pl, zz, idx): return pl == turn_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, false, false, func(pick) -> void: CustomDuelOps.bounce_zone(duel, turn_p, int(pick["z"])))
-			var oc_has_field: bool = not CustomDuelOps.choose_zone(duel, turn_p, func(d, pl, zz, idx): return pl == turn_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, false, false).is_empty()
+					oc_pick_gy.call()
+				elif oc_has_field:
+					oc_pick_field.call()
 			if oc_has_gy or oc_has_field:
 				CustomDuelOps.optional_effect(duel, turn_p, cid, oc_body)
 		if ARCHFIEND_UPKEEP.has(cid):

@@ -1,0 +1,230 @@
+{
+ "scenarios": [
+  {
+   "name": "Ocean 3158: choose Graveyard, return Destiny HERO Denier without touching the field",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3207
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "expect": {
+    "p0.hand.has:3207": true,
+    "p0.grave.has:3207": false,
+    "p0.field.1": 2555
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "Ocean 3158: choose field then Avian, leaving Denier in Graveyard",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3207
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     1,
+     0
+    ],
+    "list_picks": [
+     1,
+     1
+    ]
+   },
+   "answers": [
+    1,
+    0
+   ],
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.grave.has:3207": true,
+    "p0.field.0": 3158
+   },
+   "list_picks": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Ocean 3158 once per turn: accepting a second queued offer cannot return another HERO",
+   "lang": "e",
+   "needs_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3207
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     1,
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "answers": [
+    1,
+    1
+   ],
+   "expect": {
+    "p0.hand.has:3207": true,
+    "p0.grave.has:3207": false,
+    "p0.field.1": 2555,
+    "p0.field.2": 2558,
+    "p0.field.0": 3158
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "Ocean 3158 Main Phase: no manual activation even with targets in both locations",
+   "lang": "e",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3207
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3158,
+    "loc": "field",
+    "z": 0,
+    "phase": 2
+   },
+   "skip_resolve": true,
+   "expect_can": false,
+   "note": "Decline the already queued setup Standby offer. The measured act is the manual activation check at Main Phase; no new Ocean dialog should consume another answer.",
+   "answers": [
+    0
+   ]
+  }
+ ]
+}
