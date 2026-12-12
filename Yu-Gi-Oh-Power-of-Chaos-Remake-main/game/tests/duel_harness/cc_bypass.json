@@ -22,7 +22,8 @@
    "expect": {
     "p0.field.0": 2000,
     "p1.field.0": 0
-   }
+   },
+   "note": "WRONG-PLAYER IS EXPECTED: the act is a control change (cc, from_p 1 to p 0), so the card genuinely changes sides and p0.field.0 is the move itself, not a misread of the board"
   },
   {
    "name": "cc bypass ALREADY-WORKING: the same board with no cc, so no bypass line and the monster stays with p1",
@@ -44,7 +45,8 @@
    "expect": {
     "p0.field.0": 0,
     "p1.field.0": 2000
-   }
+   },
+   "note": "WRONG-PLAYER IS EXPECTED: the act is a control change (cc, from_p 1 to p 0), so the card genuinely changes sides and p0.field.0 is the move itself, not a misread of the board"
   }
  ]
 }

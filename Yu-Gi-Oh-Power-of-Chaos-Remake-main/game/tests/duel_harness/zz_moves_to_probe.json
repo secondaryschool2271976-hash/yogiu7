@@ -59,7 +59,8 @@
    },
    "expect": {
     "p1.field.1": 2508
-   }
+   },
+   "note": "WRONG-PLAYER IS EXPECTED: this cell exists to measure a card changing sides - 2508 is declared on p0's field and asserted on p1's after the flip"
   }
  ]
 }

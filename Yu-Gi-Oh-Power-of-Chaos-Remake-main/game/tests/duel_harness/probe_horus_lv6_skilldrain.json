@@ -3,7 +3,7 @@
  "scenarios": [
   {
    "name": "HORUS-LV6-SD-A: with Skill Drain 2644 resolved, Change of Heart 1027 DOES take Horus LV6 2592 - the immunity the pass had granted is withdrawn",
-   "note": "This is the claim the 15:53 commit 9e4eb1f6 changed: it clears CONT_PASS_OWNED at the top of every monster zone and re-grants only what still holds, so a spell_immune granted while no Skill Drain was up cannot survive Skill Drain resolving. Sequence, both steps native: Skill Drain activated from p0's hand, then Change of Heart. RED before the fix: the flag the pass wrote before Drain was up was never withdrawn, native_spell_immune read it (custom_duel_ops.gd:6519) and refused the link.",
+   "note": "WRONG-PLAYER IS EXPECTED: Change of Heart 1027 takes Horus 2592 from p1 to p0, so the card is declared for p1 and asserted on p0's field. | This is the claim the 15:53 commit 9e4eb1f6 changed: it clears CONT_PASS_OWNED at the top of every monster zone and re-grants only what still holds, so a spell_immune granted while no Skill Drain was up cannot survive Skill Drain resolving. Sequence, both steps native: Skill Drain activated from p0's hand, then Change of Heart. RED before the fix: the flag the pass wrote before Drain was up was never withdrawn, native_spell_immune read it (custom_duel_ops.gd:6519) and refused the link.",
    "hand": [
     [
      2644,
@@ -50,7 +50,7 @@
   },
   {
    "name": "HORUS-LV6-SD-A CONTROL: the same two steps with Royal Decree 1033 instead of Skill Drain leave 2592 where it is",
-   "note": "Control for the cell above: Royal Decree is a Continuous Trap that negates TRAP effects, not monster effects, so 2592 keeps its Spell immunity and the same Spell is refused. Identical hand shape, identical second step; only the first card changes. If this ever reads red the control switch is not being caused by Skill Drain.",
+   "note": "WRONG-PLAYER IS EXPECTED: Change of Heart 1027 takes Horus 2592 from p1 to p0, so the card is declared for p1 and asserted on p0's field. | Control for the cell above: Royal Decree is a Continuous Trap that negates TRAP effects, not monster effects, so 2592 keeps its Spell immunity and the same Spell is refused. Identical hand shape, identical second step; only the first card changes. If this ever reads red the control switch is not being caused by Skill Drain.",
    "hand": [
     [
      1033,
@@ -98,7 +98,7 @@
   },
   {
    "name": "HORUS-LV6-SD-B: a spell_immune left on the zone while Skill Drain 2644 is face-up is withdrawn by the enforce pass, so the Spell lands",
-   "note": "The withdrawal read on its own, for a board where the flag is already there (the exact state the bug produced). act.zflag seeds spell_immune on 2592 as the pre-fix pass left it; the end_phase step runs on_phase_tick, which ends with on_continuous_enforce (custom_card_effects.gd:892). Post-fix the pass erases the flag with Drain up and the Change of Heart takes 2592. Pre-fix the seeded flag survived and the link was refused. The seed is a reproduction of the bug state, not a grant the game would make.",
+   "note": "WRONG-PLAYER IS EXPECTED: Change of Heart 1027 takes Horus 2592 from p1 to p0, so the card is declared for p1 and asserted on p0's field. | The withdrawal read on its own, for a board where the flag is already there (the exact state the bug produced). act.zflag seeds spell_immune on 2592 as the pre-fix pass left it; the end_phase step runs on_phase_tick, which ends with on_continuous_enforce (custom_card_effects.gd:892). Post-fix the pass erases the flag with Drain up and the Change of Heart takes 2592. Pre-fix the seeded flag survived and the link was refused. The seed is a reproduction of the bug state, not a grant the game would make.",
    "hand": [
     [
      1027
@@ -155,7 +155,7 @@
   },
   {
    "name": "HORUS-LV6-C: LV6 2592 destroys a monster by battle, then in the End Phase it sends itself to the GY and Special Summons Horus LV8 2593 from the Deck",
-   "note": "Printed text of 2592. Same harness hooks as the LV4 cell: a real by_battle destroy, on_battle_end with def_destroyed to arm evolve_ready_turn (custom_effects_monsters_1.gd:2438), then the End Phase tick (2828-2836), with the LV8 on top of p0's Deck so the arrival can only come from there.",
+   "note": "WRONG-PLAYER IS EXPECTED: 2592 sits on p0's field and destroys p1's 2555 by battle, so the destroyed card is asserted in p1's GY while the summon is asserted on p0's field - no Change of Heart is involved in this cell. | Printed text of 2592. Same harness hooks as the LV4 cell: a real by_battle destroy, on_battle_end with def_destroyed to arm evolve_ready_turn (custom_effects_monsters_1.gd:2438), then the End Phase tick (2828-2836), with the LV8 on top of p0's Deck so the arrival can only come from there.",
    "hand": [
     [],
     []
