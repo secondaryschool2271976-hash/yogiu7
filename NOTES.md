@@ -3520,3 +3520,24 @@ lesson - verify a ref with `git ls-remote --heads origin <branch>`, never with w
 AND THE PRACTICAL CONSEQUENCE, the real reason nothing on origin may be deleted: fetching a commit by SHA works only
 while a ref still reaches it. The branch ref IS the provenance. Delete the branch and the APK's source becomes
 unrecoverable, even though the object existed a minute earlier.
+
+## 11.142 08:57. The tip compiles at 9a83c2a9, both cells are green, and 2514 joins the next build's list.
+
+Ran on the tip rather than on the commit that was named, because main moved one commit while the run was being set up.
+
+- COMPILE: real headless duel on 9a83c2a9, rc=0, ZERO parse errors, duel_port_e loaded, the attack gate reached
+  (3188 offered, 3188 with an opponent monster refused, 3146 refused, 3 of 3). Two game-code commits in a row -
+  08855e87 and 9a83c2a9 - have now been through Godot, and neither had been before.
+- THE 3225 CELL: _cen_3225set_b.json, rc=0, GREEN, five expectations across three arms (3225 in the Extra Deck and not
+  on the field; both sides' monsters face down; the face-up Field Spell in zone 10 untouched). Nothing unmeasured, no
+  board the harness could not set up.
+
+2514 IS OUT OF THE BATTLE-PROTECTION LIST, and that list was NOT dead: custom_duel_ops.gd:3811 now reads
+`if by_battle and raw_id(duel, idx) == 2513`, and the note above it names the callers that make the branch reachable -
+on_battle_end for 2956 Continuous Destruction Punch and last_turn_battle for 2718 Last Turn, both on a real post-battle
+pass. So 2514 was genuinely indestructible in battle on those two paths and is not any more. Any cell that battles with
+2514 or 2956 should read differently now, and that difference is the fix.
+
+NEXT BUILD'S MATERIAL, now TEN commits since main@7c8405ee: 121c85a2, 7f4023a5, 188a4e1e, a4ed43a2, ccd68292,
+08855e87 (3225), 9a83c2a9 (2514), plus three notes passes. NONE of it is in 97056034 - that build is what he holds and
+it is fixed; these are what the next one picks up.
