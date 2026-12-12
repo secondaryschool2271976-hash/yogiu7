@@ -11462,6 +11462,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var sa_declared: bool = stp.has("answers") or stp.has("list_picks") \
 				or stp.has("designate") or stp.has("discard_pick") or stp.has("declare_picks") \
 				or stp.has("pick_ids") or stp.has("pile_picks")
+			# THE ANSWER TAIL ARMS ON WHERE THE ANSWERS ACTUALLY LIVE (2026-12-11). `sa_declared` reads the STEP, and the
+			# consumption path at the tail reads `stp.get("answers", sc.get("answers", []))` - so a cell that declares
+			# its answers at SCENARIO level got no tail at all, the step ended at `frames`, and the end-of-cell pump
+			# answered the window. Measured: sp2_b12 declares `answers: [0]` on the scenario and its one step declares
+			# nothing; it printed WINDOW ANSWERED AT CELL END at 300 frames, and a ladder over `frames` cannot clear a
+			# flag set by a tail that was never armed. `sa_tail_decl` is deliberately SEPARATE from `sa_declared`: the
+			# latter also decides the implicit auto_answer (line below), and widening it would flip auto_answer from 0
+			# to -1 for every scenario-level cell in the corpus - a different change with a different blast radius.
+			var sa_tail_decl: bool = sa_declared or sc.has("answers") or sc.has("list_picks")
 			# AN IMPLICIT auto_answer 0 IS A FALSE-GREEN GENERATOR, so it says so. A step that declares only dlg_ans (not
 			# answers/list_picks) gets auto_answer 0, the port then answers its OWN windows, and the cell reads green on a
 			# choice the card made, not the player. Measured by the spells-1 lane 2026-12-09: with only dlg_ans,
@@ -11486,7 +11495,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# out keeps running, frame by frame, through the same feed and the same _pump_live, up to answer_tail_frames
 			# (default 120) - and says which consumer took the answer.
 			var sf2_frames: int = int(stp.get("frames", 200))
-			var sf2_tail_max: int = int(stp.get("answer_tail_frames", 120)) if sa_declared else 0
+			var sf2_tail_max: int = int(stp.get("answer_tail_frames", 120)) if sa_tail_decl else 0
 			var sf2_tail_used: int = 0
 			# A PICK WITH NO "f" NEVER FIRES (2026-12-11). The pick loop arms on `int(spick.get("f", -1)) == sf2`, so a
 			# pick that carries `at` (or nothing) is never armed, prints no ST_PICK line, and is decoration. Measured:
