@@ -1,0 +1,209 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE ritual MISSING-NAMED 2904: the named monster is NOT in hand, a different legal ritual monster 3084 is. The spell must not summon anything; if it summons 3084 that is the reported 'any ritual monster' defect.",
+   "hand": [
+    [
+     2904,
+     3084,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2904,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2904": false,
+    "p0.hand.has:2904": true
+   }
+  },
+  {
+   "name": "PROBE ritual MISSING-NAMED 3018: the named monster is NOT in hand, a different legal ritual monster 2966 is. The spell must not summon anything; if it summons 2966 that is the reported 'any ritual monster' defect.",
+   "hand": [
+    [
+     3018,
+     2966,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3018,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3018,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3018": false,
+    "p0.hand.has:3018": true
+   }
+  },
+  {
+   "name": "PROBE ritual MISSING-NAMED 3047: the named monster is NOT in hand, a different legal ritual monster 3046 is. The spell must not summon anything; if it summons 3046 that is the reported 'any ritual monster' defect.",
+   "hand": [
+    [
+     3047,
+     3046,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3047,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3047,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3047": false,
+    "p0.hand.has:3047": true
+   }
+  },
+  {
+   "name": "PROBE ritual MISSING-NAMED 3083: the named monster is NOT in hand, a different legal ritual monster 3071 is. The spell must not summon anything; if it summons 3071 that is the reported 'any ritual monster' defect.",
+   "hand": [
+    [
+     3083,
+     3071,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3083,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3083,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3083": false,
+    "p0.hand.has:3083": true
+   }
+  },
+  {
+   "name": "PROBE ritual MISSING-NAMED 669: the named monster is NOT in hand, a different legal ritual monster 364 is. The spell must not summon anything; if it summons 364 that is the reported 'any ritual monster' defect.",
+   "hand": [
+    [
+     669,
+     364,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 669,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 669,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:669": false,
+    "p0.hand.has:669": true
+   }
+  }
+ ]
+}
