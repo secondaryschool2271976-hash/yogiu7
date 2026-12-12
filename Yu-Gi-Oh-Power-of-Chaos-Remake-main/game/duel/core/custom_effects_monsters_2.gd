@@ -4668,6 +4668,17 @@ static func _wu_fusion_summoned(duel, p: int) -> bool:
 	return false
 
 
+## The Dark Magicians (3934): one of its two named cards as (location, index), hand first, then GY, then Deck.
+## Returns (-1, -1) when the card is in none of the three.
+static func _dm_find(duel, p: int, want: int) -> Vector2i:
+	var pred := func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) == want
+	for loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_DECK]:
+		var i: int = CustomDuelOps.choose_pile_card(duel, p, int(loc), pred, false)
+		if i >= 0:
+			return Vector2i(int(loc), i)
+	return Vector2i(-1, -1)
+
+
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int, destruction: Dictionary = {}) -> void:
 	# Evil HERO Vicious Claws (3618) clause 2: "If a monster(s) you control is destroyed by battle or card effect,
 	# while this card is in your GY: You can Special Summon this card, then if you have a monster that mentions
@@ -4675,6 +4686,20 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 	# Vicious Claws' once per Duel." Once per DUEL, so a pflag and not the once-per-turn table. The trigger is this
 	# player's monster being destroyed, which is the event this hook already carries - the same hook 3263 uses to
 	# summon from the GY.
+	# The Dark Magicians (3934): "If this card is destroyed: You can Special Summon both 1 'Dark Magician' and 1
+	# 'Dark Magician Girl' from your hand, Deck, and/or GY." Offered only when BOTH are findable, because the card says
+	# "both": a board with one of the two is not the printed effect and offering it would let the player summon half a
+	# clause. Sources are tried hand, then GY, then Deck, the shape _meteor_cost above already uses for a two-pile find.
+	if cid == 3934 and not CustomDuelOps.net_remote_owner(duel, p) and not CustomDuelOps.is_skill_drain_active(duel) \
+			and CustomDuelOps.free_monster_zone(duel, p) >= 0 \
+			and _dm_find(duel, p, 34).x >= 0 and _dm_find(duel, p, 759).x >= 0:
+		CustomDuelOps.optional_effect(duel, p, 3934, func() -> void:
+			var dk_a: Vector2i = _dm_find(duel, p, 34)
+			if dk_a.x >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, dk_a.x, dk_a.y, p, true, false)
+			var dk_b: Vector2i = _dm_find(duel, p, 759)
+			if dk_b.x >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, dk_b.x, dk_b.y, p, true, false))
 	if not CustomDuelOps.net_remote_owner(duel, p) and not CustomDuelOps.is_skill_drain_active(duel) \
 			and int(CustomDuelOps.pflags(duel, p).get("vclaws_duel_used", 0)) == 0 \
 			and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3618) >= 0 \

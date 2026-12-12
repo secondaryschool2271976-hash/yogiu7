@@ -1,0 +1,34 @@
+{
+ "scenarios": [
+  {
+   "name": "FX3934-ONDESTROY: The Dark Magicians is destroyed and its printed clause resolves - 'You can Special Summon both 1 Dark Magician and 1 Dark Magician Girl from your hand, Deck, and/or GY.' The two cards are deliberately in DIFFERENT sources, 34 Dark Magician in the GY and 759 Dark Magician Girl in the Deck, so one cell covers two of the three piles the card names. The optional is accepted with answers [1]",
+   "field": [[{"card": 3934, "zone": 0, "c": 0}, {"card": 9, "zone": 1, "c": 0}], []],
+   "hand": [[], []],
+   "grave": [[34], []],
+   "deck_top": [[759], []],
+   "phase": 2,
+   "act": {"kind": "p16_steps", "p": 0, "steps": [{"op": "destroy", "p": 0, "z": 0}]},
+   "answers": [1],
+   "expect": {
+    "p0.field.any:34": true,
+    "p0.field.any:759": true,
+    "p0.field.any:3934": false,
+    "p0.grave.has:34": false,
+    "p0.deck.has:759": false
+   }
+  },
+  {
+   "name": "FX3934-ONDESTROY-ONE (control): the SAME destruction with 34 in the GY and NO Dark Magician Girl anywhere in hand, Deck or GY. The card says 'both', so the effect must not be offered at all: 34 stays in the GY and nothing is summoned. If the arm offered the effect on one card this cell reads a Dark Magician on the field and goes RED",
+   "field": [[{"card": 3934, "zone": 0, "c": 0}, {"card": 9, "zone": 1, "c": 0}], []],
+   "hand": [[], []],
+   "grave": [[34], []],
+   "phase": 2,
+   "act": {"kind": "p16_steps", "p": 0, "steps": [{"op": "destroy", "p": 0, "z": 0}]},
+   "expect": {
+    "p0.grave.has:34": true,
+    "p0.field.any:34": false,
+    "p0.field.any:3934": false
+   }
+  }
+ ]
+}
