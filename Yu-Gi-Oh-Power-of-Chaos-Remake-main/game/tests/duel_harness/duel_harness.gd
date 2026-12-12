@@ -1826,6 +1826,45 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		print("   fixture warning %s :: %s :: expect_guards=%s :: an allowance, not a check: the guards it covers still fired [W06]" % [fname, sname, str(sc["expect_guards"])])
 
 
+
+## A NAME THAT CLAIMS A DEFENCE POSITION. Word-boundary phrases only, so "defensive" in prose does not count as a
+## claim about where a monster stands.
+const PF_DEFENCE_NAME_WORDS := ["defence position", "defense position", "def position", "in defence", "in defense",
+	"defence-position", "defense-position", "face-up defence", "face-up defense"]
+
+func _pf_name_claims_defence(nm: String) -> bool:
+	var low := nm.to_lower()
+	for w in PF_DEFENCE_NAME_WORDS:
+		if low.contains(w):
+			return true
+	return false
+
+## Does this cell put a monster in a position at all? A field entry's `c` placement code is the common form (0 is the
+## default face-up attack, any other code is a position the fixture chose), plus the explicit keys and the position op.
+func _pf_cell_sets_position(c: Dictionary) -> bool:
+	if c.has("def_pos") or c.has("position"):
+		return true
+	var act: Variant = c.get("act", null)
+	if typeof(act) == TYPE_DICTIONARY:
+		var ad: Dictionary = act as Dictionary
+		if ad.has("def_pos") or ad.has("position"):
+			return true
+		for st in (ad.get("steps", []) if typeof(ad.get("steps", [])) == TYPE_ARRAY else []):
+			if typeof(st) == TYPE_DICTIONARY and str((st as Dictionary).get("op", "")) == "position":
+				return true
+		if _pf_field_sets_position(ad):
+			return true
+	return _pf_field_sets_position(c)
+
+func _pf_field_sets_position(d: Dictionary) -> bool:
+	var f: Variant = d.get("field", null)
+	if typeof(f) != TYPE_ARRAY:
+		return false
+	for e in (f as Array):
+		if typeof(e) == TYPE_DICTIONARY and (e as Dictionary).has("c") and int((e as Dictionary).get("c", 0)) != 0:
+			return true
+	return false
+
 func _pf_file(path: String, fname: String) -> void:
 	if _pf_files_done.has(path):
 		return
@@ -1853,6 +1892,29 @@ func _pf_file(path: String, fname: String) -> void:
 	# directory where every file was a cases list printed files=N cells=0 rejected=0 and passed - files= counted files
 	# OPENED and overlapped skipped_files. A file now counts when it is a fixture this census actually validated.
 	_pf_files_seen += 1
+	# PF-POSITION-NAME (2026-12-12): a cell whose NAME claims a defence position and which sets none. The name is the
+	# only place a reader sees the claim, and a cell that says "face-up in Defence Position" while its board is in
+	# attack measures attack-position behaviour under a defence-position name. Keys on POSITION WORDS IN THE NAME plus
+	# the ABSENCE of a position-setting key - never on any `.def.` reference: `pN.def.Z` is the DEF STAT
+	# (CustomDuelOps.eff_def), not a position, and an equip's DEF bonus has nothing to do with position. A first cut
+	# that counted `.def.` reads found 152 cells and was wrong for exactly that reason.
+	# PRINT ONLY, changes no verdict.
+	var _pf_pos: Array = []
+	for _i2 in range((scs as Array).size()):
+		var _c2: Variant = (scs as Array)[_i2]
+		if typeof(_c2) != TYPE_DICTIONARY:
+			continue
+		var _cd2: Dictionary = _c2 as Dictionary
+		var _nm2: String = str(_cd2.get("name", ""))
+		if not _pf_name_claims_defence(_nm2):
+			continue
+		if _pf_cell_sets_position(_cd2):
+			continue
+		_pf_pos.append("#%d '%s'" % [_i2, _nm2.substr(0, 80)])
+	if not _pf_pos.is_empty():
+		print("== PF-POSITION-NAME %s: %d cell(s) name a defence position and set none (c: 1, def_pos, op: position, act.position)" % [fname, _pf_pos.size()])
+		for _w2 in _pf_pos:
+			print("   %s" % str(_w2))
 	# PF-STATIC-WITNESS (2026-12-12): a cell declaring allow_static_expect names a twin that must EXIST, be EARLIER
 	# in this file, and declare expect_fail. Naming a twin that can never fire reads as compliance: a reader sees
 	# the key and assumes the claim is witnessed. The run-time guard (STATIC EXPECT UNWITNESSED) already refuses the
