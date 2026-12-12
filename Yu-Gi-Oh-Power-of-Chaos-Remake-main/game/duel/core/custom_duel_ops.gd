@@ -4815,6 +4815,12 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	# of the effect from memory (the same path the deferred token uses) instead of leaving the zone empty until
 	# the queued table sync lands behind the animation.
 	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags, "special_by_id": true, "native_base_visible": true})
+	# MEASURED 2026-12-13: the by-id path presented "special" and NEVER dispatched the summon hook, while
+	# special_summon_from_pile (4558) presents move + special and then calls on_summon_or_flip (+123). A cell that
+	# Special Summoned Hero Kid 3614 through this primitive placed the card correctly and opened NO window at all
+	# (ss_probe2 SS-E: windows=0); the same card summoned from the pile opened one (SS-F: dialog_open). So every
+	# on-summon clause measured through by_id was measuring a summon nothing was told about.
+	CustomCardEffects.on_summon_or_flip(duel, p, z, cid, "special")
 	sync_visuals(duel)
 	# Same record as special_summon_from_pile: this is the by-id summon path (tokens and effect summons that never had
 	# a pile entry), and a monster placed here arrived by Special Summon as much as any other.
