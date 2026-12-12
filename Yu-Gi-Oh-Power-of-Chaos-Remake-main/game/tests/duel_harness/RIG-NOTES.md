@@ -148,6 +148,13 @@ a rig, read this first - the wall is nine minutes, and six seconds of it are dow
   on a run that looked like routine churn. A `git add -A` over the tree would have deleted the relay URL from the project
   file and nobody would have noticed until the online hub could not reach a server. `project.godot` is tracked, so
   `.gitignore` is not the tool for it, and a reverted file is not a clean tree - it is the tree you meant.
+- **A PATCH CAN CARRY MIXED PATH PREFIXES, and `git apply` will take one file and skip the other at exit 0 (measured
+  2026-12-12).** `cpu_spell_red_v2` had one header repo-relative (`a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/...`) and
+  another game-relative (`a/tests/...`). From either root the apply resolved one file and reported success; the second file
+  was never touched. The only way to see it is `git apply --verbose` and reading for `Skipped patch '<path>'`, or checking that
+  EVERY file the patch names is present in `git status` after the apply. It cost one commit split in two here, and it would
+  have cost a silently missing README row. Same class as the `.godot` importer above: an exit code that says fine while
+  something is missing.
 - **A cell runs in 26 s.** `xvfb-run -a godot --path <game dir> res://tests/duel_harness/duel_harness.tscn --
   --data=/tmp/data --scenarios=res://tests/duel_harness/<cell>.json`. **No `--headless`**: headless makes
   `_local_human_awaiting_pick` false, so every pick silently takes its automatic branch and a cell about a
