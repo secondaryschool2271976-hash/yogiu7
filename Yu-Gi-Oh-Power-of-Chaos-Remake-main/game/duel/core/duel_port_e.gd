@@ -239,11 +239,19 @@ func f54e250(p: int, z: int, a3: int) -> int:
 
 
 ## FUN_0054ef90: dano `amount` a los puntos de vida de p (comando 0x43) y aviso 0xf.
+## THE EFFECT-DAMAGE CHOKE POINT (2026-12-12): every rules-side effect-damage emission comes through here or
+## through CustomDuelOps.effect_damage_to, and both run the same two hooks. BATTLE damage must not: it uses
+## f54efe0 (duel_port_g.gd) or CustomDuelOps.battle_damage_emit, because "you take no effect damage" must not
+## stop a battle and the battle machine already fires the damage triggers.
 func f54ef90(p: int, amount: int) -> int:
 	if amount == 0:
 		return 0
+	amount = CustomDuelOps.effect_damage_pre(self, p, amount)
+	if amount <= 0:
+		return 0
 	issue((0x8000 if p != 0 else 0) | 0x43, amount, 0, 1)
 	f56a380(p, 0xf, ((p & 0xffff) << 16) | (amount & 0xffff))
+	CustomDuelOps.effect_damage_post(self, p, amount)
 	return 0
 
 

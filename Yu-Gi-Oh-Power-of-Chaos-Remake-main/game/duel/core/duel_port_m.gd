@@ -273,7 +273,7 @@ func f5770d0(p: int) -> int:
 			# Confirmado en C: compara el parametro jugador con 99, no los LP.
 			if p > 99 and m.u16(DuelMem.pl(owner)) != 0:
 				f54eed0(p, index, z)
-				issue((0x8000 if p != 0 else 0) | 0x43, 100, 1, 0)
+				CustomDuelOps.effect_damage_to(self, p, 100)
 		elif id == 0x51f:
 			f54eed0(p, index, z)
 			f54ef90(p, 500)
@@ -350,7 +350,7 @@ func f577670() -> int:
 			f53e760(other, 0xf, 0x489, f542da0(other, 0x489))
 		6:
 			if m.u8(0xa13428) != 0:
-				issue((other << 15) | 0x43, 500, 1, 0)
+				CustomDuelOps.effect_damage_to(self, other & 1, 500)
 				f53baa0(((f542da0(other, 0x489) & 0x1f | other << 15 | 0x480) << 16) | f401ad0(0x489), 0)
 				m.set_u8(0xa133fc, 5)
 				return 0
@@ -463,7 +463,7 @@ func f577670() -> int:
 		111:
 			var z := m.u8(0xa133fd)
 			if m.u16(0xa16178) == 0: f54e250(p, z, 1)
-			else: issue((p << 15) | 0x43, f577000(effect_card_id(m.u16(DuelMem.zone(p, z)) & 0xfff)), 1, 0)
+			else: CustomDuelOps.effect_damage_to(self, p & 1, f577000(effect_card_id(m.u16(DuelMem.zone(p, z)) & 0xfff)))
 			m.set_u8(0xa133fd, z + 1)
 			m.set_u8(0xa133fc, 101)
 			return 0
@@ -550,7 +550,7 @@ func f575ff0(p: int) -> int:
 		2:
 
 			if m.u16(0xa16178) != 0:
-				issue((0x8000 if p != 0 else 0) | 0x43, 500, 1, 0)
+				CustomDuelOps.effect_damage_to(self, p, 500)
 				f53baa0(f401ad0(0x228) | ((m.u8(0xa133ff) & 0x1f | p << 15 | 0x840) << 16), 0)
 			m.set_u8(0xa133ff, m.u8(0xa133ff) + 1)
 			if m.u8(0xa133ff) < 5:
@@ -573,7 +573,7 @@ func f572fc0(p: int) -> int:
 		count = f542f30(1, 0x42a) + f542f30(0, 0x42a)
 		if count > 0:
 			issue((0x8000 if p != 0 else 0) | 0x1e, 0x42a, 1, 0)
-			issue((0x8000 if p != 0 else 0) | 0x43, count * 500, 1, 0)
+			CustomDuelOps.effect_damage_to(self, p, count * 500)
 	return 1
 
 ## FUN_00573090: captura objetivos y abre la respuesta a la declaracion de ataque.
@@ -649,9 +649,9 @@ func f572b00(p: int) -> int:
 				m.set_u8(0xa133f4, 200)
 				return 0
 			elif id == 0x226:
-				issue((0x8000 if p != 0 else 0) | 0x43, 1000, 1, 0)
+				CustomDuelOps.effect_damage_to(self, p, 1000)
 			elif id in [0x2d6, 0x2d7, 0x2d8, 0x2fe]:
-				issue((0x8000 if p != 0 else 0) | 0x43, 500, 1, 0)
+				CustomDuelOps.effect_damage_to(self, p, 500)
 		100:
 			if f57a060(0xf0) != 0 and z != m.u32(0xa161ac) and f579890() != 0:
 				f54ea40(p, m.u32(0xa161ac))
@@ -670,7 +670,7 @@ func f572b00(p: int) -> int:
 			# 0xa16178: cara elegida en la ventana de la moneda.
 			var coin := rng.rand() & 1
 			issue((0x8000 if p != 0 else 0) | 0xe0, m.u16(0xa16178), coin, z)
-			if coin != m.u16(0xa16178): issue((0x8000 if p != 0 else 0) | 0x43, (m.u16(DuelMem.pl(p & 1)) * 5 + 4) / 10, 1, 0)
+			if coin != m.u16(0xa16178): CustomDuelOps.effect_damage_to(self, p, (m.u16(DuelMem.pl(p & 1)) * 5 + 4) / 10)
 	return 1
 
 ## FUN_00576e40: fase principal del humano. Las cartas se juegan con el cursor (0x571530); el
@@ -1394,7 +1394,7 @@ func f574420(p: int) -> int:
 			if own_damage != 0 and own_prevent == 0:
 				f54efe0(p, own_damage, (source << 8) | p, (target << 8) | defender)
 				if p != defender: _m_damage_trigger(p, defender, source, target, p, own_damage, true)
-				if effect_card_id(m.u16(0xa114c6 + p * 12)) == 0x2da and s16(f5451f0(p, source)) != -1 and other_prevent == 0: f54ef90(1 - p, own_damage)
+				if effect_card_id(m.u16(0xa114c6 + p * 12)) == 0x2da and s16(f5451f0(p, source)) != -1 and other_prevent == 0: CustomDuelOps.battle_damage_emit(self, 1 - p, own_damage)
 				CustomCardEffects.on_battle_damage(self, defender, target, p, own_damage)
 				CustomDuelOps._guardian_slime_after_damage(self, p) # Guardian Slime (2588): "If you take battle damage"
 				CustomDuelOps._seeker_after_damage(self, p, own_damage) # Millennium Seeker (2612): 1000+ battle damage
@@ -1409,7 +1409,7 @@ func f574420(p: int) -> int:
 			if other_damage != 0 and other_prevent == 0:
 				f54efe0(defender, other_damage, (source << 8) | p, (target << 8) | defender)
 				if p != defender: _m_damage_trigger(p, defender, source, target, defender, other_damage, false)
-				if effect_card_id(m.u16(0xa114d2 - p * 12)) == 0x2da and s16(f5451f0(defender, target)) != -1 and own_prevent == 0: f54ef90(1 - defender, other_damage)
+				if effect_card_id(m.u16(0xa114d2 - p * 12)) == 0x2da and s16(f5451f0(defender, target)) != -1 and own_prevent == 0: CustomDuelOps.battle_damage_emit(self, 1 - defender, other_damage)
 				CustomCardEffects.on_battle_damage(self, p, source, defender, other_damage, (flags & 4) != 0) # flags & 4 = direct attack
 				CustomDuelOps._guardian_slime_after_damage(self, defender) # Guardian Slime (2588): "If you take battle damage"
 				CustomDuelOps._seeker_after_damage(self, defender, other_damage) # Millennium Seeker (2612): 1000+ battle damage

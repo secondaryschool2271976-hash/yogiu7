@@ -1,0 +1,290 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE TRIBUTE 2904: named monster 2966 in hand plus 2556+2566 (lv4+lv4=8 levels) as tribute material. Correct = the summon happens AND both fillers leave the hand as tributes. If both are still in hand, the ritual paid nothing.",
+   "hand": [
+    [
+     2904,
+     2966,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2904,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2966,
+    "p0.hand.has:2556": false,
+    "p0.hand.has:2566": false
+   }
+  },
+  {
+   "name": "PROBE TRIBUTE 3018: named monster 3046 in hand plus 2556+2566 (lv4+lv4=8 levels) as tribute material. Correct = the summon happens AND both fillers leave the hand as tributes. If both are still in hand, the ritual paid nothing.",
+   "hand": [
+    [
+     3018,
+     3046,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3018,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3018,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3046,
+    "p0.hand.has:2556": false,
+    "p0.hand.has:2566": false
+   }
+  },
+  {
+   "name": "PROBE TRIBUTE 3047: named monster 3071 in hand plus 2556+2566 (lv4+lv4=8 levels) as tribute material. Correct = the summon happens AND both fillers leave the hand as tributes. If both are still in hand, the ritual paid nothing.",
+   "hand": [
+    [
+     3047,
+     3071,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3047,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3047,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3071,
+    "p0.hand.has:2556": false,
+    "p0.hand.has:2566": false
+   }
+  },
+  {
+   "name": "PROBE TRIBUTE 3083: named monster 3084 in hand plus 2556+2566 (lv4+lv4=8 levels) as tribute material. Correct = the summon happens AND both fillers leave the hand as tributes. If both are still in hand, the ritual paid nothing.",
+   "hand": [
+    [
+     3083,
+     3084,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3083,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3083,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p0.hand.has:2556": false,
+    "p0.hand.has:2566": false
+   }
+  },
+  {
+   "name": "PROBE TRIBUTE 669: named monster 363 in hand plus 2556+2566 (lv4+lv4=8 levels) as tribute material. Correct = the summon happens AND both fillers leave the hand as tributes. If both are still in hand, the ritual paid nothing.",
+   "hand": [
+    [
+     669,
+     363,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 669,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 669,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 363,
+    "p0.hand.has:2556": false,
+    "p0.hand.has:2566": false
+   }
+  },
+  {
+   "name": "PROBE 3053 DARK-only: hand has 2966 (LIGHT ritual) FIRST and 364 Fiend's Mirror (DARK ritual, base card) second; 3084 is NOT in hand. Text says any DARK Ritual Monster, so correct = 364 summoned and 2966 stays.",
+   "hand": [
+    [
+     3053,
+     2966,
+     364,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3053,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3053,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 364,
+    "p0.hand.has:2966": true
+   }
+  },
+  {
+   "name": "PROBE 3053 two-DARK: hand has 364 Fiend's Mirror (DARK) FIRST and 3084 Zorc (DARK) second. Both are legal; the summon must be one of the two DARK ones and never a LIGHT one. Records which id arrives.",
+   "hand": [
+    [
+     3053,
+     364,
+     3084,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3053,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3053,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3053": true
+   }
+  }
+ ]
+}

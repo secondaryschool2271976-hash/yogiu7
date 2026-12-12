@@ -1,0 +1,226 @@
+{
+ "scenarios": [
+  {
+   "name": "ND 2599 Magical Mallet (265 copies): the CPU's own turn, does the card leave its hand",
+   "note": "2599 Magical Mallet is a custom (normal) Spell and appears 265 times across the 96 new offline decks. p1 is the CPU seat and turn player, hand holds the card plus 2909 Luster Dragon (L4 1900, a body this same instrument shows the CPU Normal Summoning), p0 has one monster. auto_turn p=1, 600 frames, no input. Claim: the card leaves the hand. A RED here is the measurement, not a broken cell: the claim is that the card leaves the hand, and it does not.",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2599,
+     2909
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "expect": {
+    "p1.hand.has:2599": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ND 2719 A Wingbeat of Giant Dragon (96 copies): the CPU's own turn, does the card leave its hand",
+   "note": "2719 A Wingbeat of Giant Dragon is a custom (normal) Spell and appears 96 times across the 96 new offline decks. p1 is the CPU seat and turn player, hand holds the card plus 2909 Luster Dragon (L4 1900, a body this same instrument shows the CPU Normal Summoning), p0 has one monster. auto_turn p=1, 600 frames, no input. Claim: the card leaves the hand. A RED here is the measurement, not a broken cell: the claim is that the card leaves the hand, and it does not.",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2719,
+     2909
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "expect": {
+    "p1.hand.has:2719": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ND 2736 The Puppet Magic of Dark Ruler (96 copies): the CPU's own turn, does the card leave its hand",
+   "note": "2736 The Puppet Magic of Dark Ruler is a custom (normal) Spell and appears 96 times across the 96 new offline decks. p1 is the CPU seat and turn player, hand holds the card plus 2909 Luster Dragon (L4 1900, a body this same instrument shows the CPU Normal Summoning), p0 has one monster. auto_turn p=1, 600 frames, no input. Claim: the card leaves the hand. A RED here is the measurement, not a broken cell: the claim is that the card leaves the hand, and it does not.",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2736,
+     2909
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "expect": {
+    "p1.hand.has:2736": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ND 3054 Butterfly Dagger - Elma (90 copies): the CPU's own turn, does the card leave its hand",
+   "note": "3054 Butterfly Dagger - Elma is a custom (equip) Spell and appears 90 times across the 96 new offline decks. p1 is the CPU seat and turn player, hand holds the card plus 2909 Luster Dragon (L4 1900, a body this same instrument shows the CPU Normal Summoning), p0 has one monster. auto_turn p=1, 600 frames, no input. Claim: the card leaves the hand. A RED here is the measurement, not a broken cell: the claim is that the card leaves the hand, and it does not.",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     3054,
+     2909
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "expect": {
+    "p1.hand.has:3054": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ND 3132 Red-Eyes Insight (50 copies): the CPU's own turn, does the card leave its hand",
+   "note": "3132 Red-Eyes Insight is a custom (normal) Spell and appears 50 times across the 96 new offline decks. p1 is the CPU seat and turn player, hand holds the card plus 2909 Luster Dragon (L4 1900, a body this same instrument shows the CPU Normal Summoning), p0 has one monster. auto_turn p=1, 600 frames, no input. Claim: the card leaves the hand. A RED here is the measurement, not a broken cell: the claim is that the card leaves the hand, and it does not.",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     3132,
+     2909
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "expect": {
+    "p1.hand.has:3132": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ND 2645 Skyscraper (24 copies): the CPU's own turn, does the card leave its hand",
+   "note": "2645 Skyscraper is a custom (field) Spell and appears 24 times across the 96 new offline decks. p1 is the CPU seat and turn player, hand holds the card plus 2909 Luster Dragon (L4 1900, a body this same instrument shows the CPU Normal Summoning), p0 has one monster. auto_turn p=1, 600 frames, no input. Claim: the card leaves the hand. A RED here is the measurement, not a broken cell: the claim is that the card leaves the hand, and it does not.",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2645,
+     2909
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "expect": {
+    "p1.hand.has:2645": false
+   },
+   "expect_fail": true
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "scenarios": [
+  {
+   "name": "1421 Return of the Doomed on the set+activate shape with a designate declared so the state check arms: discard 40, then 40 returns to the hand",
+   "hand": [
+    [
+     1421,
+     40
+    ],
+    []
+   ],
+   "grave": [
+    [
+     7
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1421,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "discard_pick": 40,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1421
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:40": true
+   }
+  },
+  {
+   "name": "1539 Spiritualism on the state-check harness, designate a FACE-UP S/T 300 on p1's side: it returns to p1's hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1539,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 300,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1539,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.hand.count": 6
+   }
+  }
+ ]
+}

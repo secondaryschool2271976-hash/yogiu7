@@ -872,7 +872,7 @@ func f56e0b0(p: int) -> int:
 	var count := f542f30(1 - p, 0x436) + f542f30(p, 0x436)
 	if count > 0:
 		issue((0x8000 if p != 0 else 0) | 0x1e, 0x436, 1, 0)
-		issue((0x8000 if p != 0 else 0) | 0x43, count * 500, 1, 0)
+		CustomDuelOps.effect_damage_to(self, p, count * 500)
 	return 0
 
 

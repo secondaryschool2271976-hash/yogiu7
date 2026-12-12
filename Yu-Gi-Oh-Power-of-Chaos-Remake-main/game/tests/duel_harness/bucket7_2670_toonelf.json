@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "TOONELF-2670 CLAIM: with Toon World face-up and no Toon monster on p1's field, Toon Gemini Elf attacks directly for 1900 and p1 discards 1 card",
+   "note": "Printed text (internal_id 2670): 'Cannot attack the turn it is Summoned. If \"Toon World\" on the field is destroyed, destroy this card. While you control \"Toon World\" and your opponent controls no Toon monsters, this card can attack your opponent directly. If this card inflicts battle damage to your opponent: Discard 1 random card from your opponent's hand.' This cell measures the direct-attack clause and the discard-on-battle-damage clause in one attack. Board: p0 zone 0 = 2670 Toon Gemini Elf (1900 ATK), p0 Spell/Trap zone 5 = 954 Toon World (Toon World is a Continuous Spell in this pool: declared at zone 10 the setup moved it to zone 5, which is the board the engine builds); p1's monster zones are empty. Two next_turn steps first because the harness refuses an attack on turn 0, and because the card cannot attack the turn it is Summoned. 1900 direct = p1.lp 6100, and the discard shows as p1.hand.count 5 -> 4. Control in this file: the same board with Toon World removed reads direct-attack false for the same monster.",
+   "field": [
+    [
+     {
+      "card": 2670,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 954,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6100,
+    "p1.hand.count": 4,
+    "p0.field.0": 2670
+   }
+  },
+  {
+   "name": "TOONELF-2670 CONTROL: the same monster with no Toon World on the field cannot attack directly",
+   "note": "One card removed from the claim cell: 954 Toon World. Everything else is identical. The direct-attack reader (custom_effects_monsters_2 can_direct_attack path, reached here through the harness 'direct' reader) must be false, so the 1900 in the claim cell is the Toon World condition and not a direct attack every Toon can always make. Static reading, hence allow_static_expect.",
+   "field": [
+    [
+     {
+      "card": 2670,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 2670,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.direct.0": false
+   },
+   "allow_static_expect": true
+  }
+ ]
+}

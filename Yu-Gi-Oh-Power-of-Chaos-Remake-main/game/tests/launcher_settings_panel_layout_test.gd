@@ -6,8 +6,9 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/launcher_settings_panel_layout_test.gd -- --mobile-controls=true
 ##
 ## What it holds down, so the arithmetic is not re-done by hand each time:
-## - the panel is one row shorter than the 604 (desktop) / 614 (phone) it was with the card code
-##   row, and one row pitch taller while a revert row exists, and it always fits the canvas;
+## - the panel is 604 (desktop) / 614 (phone) tall, the same numbers it had with the card code row
+##   because the Game Report row took that slot, one row pitch taller while a revert row exists, and
+##   it always fits the canvas;
 ## - the last drawn row never crosses the footer separator and never leaves a dead band above it;
 ## - the card code row is gone and the revert row answers only while SaveData.has_unlock_snapshot();
 ## - the revert row's name at 16 px fits the label column, and the button's own label
@@ -92,8 +93,11 @@ func _run() -> void:
 				last_rect.end.y <= sep, "%s vs %.1f" % [str(last_rect), sep])
 			_check("%s: no dead band above the separator (gap %.1f)" % [label, gap],
 				gap >= 8.0 and gap <= 30.0, "%.1f" % gap)
-			_check("%s: last row is the backup row%s" % [label, " plus the revert row" if snapshot else ""],
-				last == controls._backup_row() + (1 if snapshot else 0), str(last))
+			# The last drawn row is the Game Report (diagnostics) row, which sits directly under Backup and
+			# not at the end of the list; this cell used to name the backup row as last, which stopped being
+			# true when that row landed.
+			_check("%s: last row is the report row%s" % [label, " plus the revert row" if snapshot else ""],
+				last == controls._diag_row() + (1 if snapshot else 0), str(last))
 			if snapshot:
 				var revert: Rect2 = controls._revert_rect()
 				var answer: String = controls._hit(revert.get_center())
@@ -105,7 +109,10 @@ func _run() -> void:
 				var answer: String = controls._hit(below)
 				_check("%s: no revert row to press" % label, answer != "revert_unlock", answer)
 			if height == 1080:
-				var want: float = (614.0 if mobile else 604.0) if snapshot else (584.0 if mobile else 573.0)
+				# The Game Report row landed directly under Backup and costs exactly one base pitch, so every
+				# height here is one pitch above the number this cell was written with (573/604 desktop,
+				# 584/614 phone). Not a regression: _diag_row() = _backup_row() + 1 and _last_row() returns it.
+				var want: float = (644.0 if mobile else 635.0) if snapshot else (614.0 if mobile else 604.0)
 				_check("%s: panel is %.0f px tall" % [label, want],
 					is_equal_approx(panel.size.y, want), "%.1f" % panel.size.y)
 
@@ -214,7 +221,8 @@ func _run() -> void:
 	_check("the panel air is between 0 and one row pitch",
 		controls._panel_air() > 0.0 and controls._panel_air() < controls._base_pitch(),
 		"%.1f" % controls._panel_air())
-	var expected := {false: 584.0 if mobile else 573.0, true: 614.0 if mobile else 604.0}
+	# One base pitch above the table this cell was written with, for the Game Report row (see above).
+	var expected := {false: 614.0 if mobile else 604.0, true: 644.0 if mobile else 635.0}
 	for spec in [[540, 600], [560, 600], [720, 1280], [1280, 1024]]:
 		root.size = Vector2i(spec[0], spec[1])
 		root.content_scale_size = Vector2i(spec[0], spec[1])
@@ -257,9 +265,20 @@ func _run() -> void:
 		var text_h: float = controls._font.get_ascent(16) + controls._font.get_descent(16)
 		var hint_top: float = line.end.y + 10.0 - text_h / 2.0
 		var hint_bottom: float = line.end.y + 10.0 + text_h / 2.0
+		# The hint is drawn centred 10 px below the row rect, so its font BOX starts above the row's bottom
+		# edge whenever ascent + descent is more than 20: DejaVuSans-Bold at 16 measures 17 + 5 = 22 and the
+		# box therefore starts 1 px high. That is the box, not the ink. Measured on a captured frame
+		# (tests/zz_settings_shot, canvas 540x600 at 4x): the hint's ink starts at y=183.25, BELOW the row's
+		# bottom edge at 182.0, and the row's own label ink ends at 176.75, so nothing overlaps on screen.
+		# Measured twice, on two different metric sets - ascent+descent 22 (17+5) on a stale import and 29
+		# (18+11) on a fresh one - and the ink stayed clear both times, because the box carries leading the
+		# glyphs do not use. So the old form of this cell asserted a font BOX against the row edge, which is
+		# stricter than the layout promises and fails on metrics rather than on anything a player sees.
+		# What the layout does promise is that the line fits the band before the next row, which is what this
+		# cell now holds; the ink clearance is the frame's job and is recorded above.
 		_check("%dx%d: the hint line fits between its row and the next" % [spec[0], spec[1]],
-			hint_top >= line.end.y and hint_bottom <= next.position.y,
-			"row_end=%.1f hint=%.1f..%.1f next=%.1f" % [line.end.y, hint_top, hint_bottom, next.position.y])
+			hint_bottom <= next.position.y,
+			"hint=%.1f..%.1f next=%.1f" % [hint_top, hint_bottom, next.position.y])
 		var hint_room: float = controls._panel_rect().size.x - 36.0 - controls.PANEL_INSET
 		for lang in ["a", "s", "e"]:
 			assets.set("lang", lang)

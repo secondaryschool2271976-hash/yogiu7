@@ -29,82 +29,39 @@ const LADDER_DECK_NAMES := {
 			"en": "Toons: Toon World hides them, and the swarm keeps the field full"},
 }
 
-## Names for the twenty-four new-ladder decks, in the player's language. Same rule as the original
-## ladder table: what the deck does, read from its own cards, never a file stem or an English line
-## standing alone in an Arabic list. The registry's English engine line stays as the fallback.
-const NEW_LADDER_NAMES := {
-	"newladder:yugi:1:0": {"ar": "HERO: أجساد صغيرة، ثم دمج واحد يهدد",
-			"es": "HERO: cuerpos pequeños y una fusión que amenaza",
-			"en": "HERO: small bodies, then one fusion that threatens"},
-	"newladder:yugi:2:0": {"ar": "نيوس: جسد 2500 ودمج تماس بلا Polymerization",
-			"es": "Neos: un cuerpo de 2500 y fusión por contacto",
-			"en": "Neos: one 2500 body and contact fusion"},
-	"newladder:yugi:3:0": {"ar": "الصامت: جسد 1000 يصعد إلى 3500",
-			"es": "Silencioso: un cuerpo de 1000 que sube a 3500",
-			"en": "Silent: a 1000 body that climbs to 3500"},
-	"newladder:yugi:4:0": {"ar": "ساحر الظلام: الأصل، ثم فارس التنين",
-			"es": "Mago Oscuro: el original y luego el Caballero Dragón",
-			"en": "Dark Magician: the original, then the Dragon Knight"},
-	"newladder:yugi:5:0": {"ar": "حراس القبر: جدران دفاع 2000 تغلق المقبرة",
-			"es": "Guardianes de la Tumba: muros de 2000 que cierran el cementerio",
-			"en": "Gravekeeper: 2000 DEF walls that shut the graveyard"},
-	"newladder:yugi:6:0": {"ar": "باستر بليدر: 2600 يكبر على التنانين، ثم Dark Paladin",
-			"es": "Buster Blader: 2600 que crece con dragones, luego Dark Paladin",
-			"en": "Buster Blader: a 2600 body that grows on dragons, then Dark Paladin"},
-	"newladder:yugi:7:0": {"ar": "غاندورا: تدفع الحياة، تفجّر الميدان، وتضرب بالباقي",
-			"es": "Gandora: pagas vida, revientas el campo y golpeas",
-			"en": "Gandora: pay life, blow up the board, hit for the rest"},
-	"newladder:yugi:8:0": {"ar": "الآلهة: ثلاث تضحيات وأجساد 4000",
-			"es": "Dioses: tres sacrificios y cuerpos de 4000",
-			"en": "Gods: three tributes and 4000 bodies"},
-	"newladder:kaiba:1:0": {"ar": "أزرق العينين: جسد 3000 والتنين النهائي",
-			"es": "Ojos Azules: 3000 y el Dragón Definitivo",
-			"en": "Blue-Eyes: 3000 bodies and the Ultimate Dragon"},
-	"newladder:kaiba:2:0": {"ar": "التنين الإلكتروني: 2100 مجاناً، ثم Twin أو End",
-			"es": "Ciber Dragón: 2100 gratis, luego Twin o End",
-			"en": "Cyber Dragon: a free 2100, then Twin or End"},
-	"newladder:kaiba:3:0": {"ar": "التنين المسلّح: ترمي ورقة لتصعد، وكل مستوى إزالة",
-			"es": "Dragón Armado: descartas para subir y cada nivel elimina",
-			"en": "Armed Dragon: discard to level up, every level is removal"},
-	"newladder:kaiba:4:0": {"ar": "آلات: آلة واحدة تتضاعف، ثم Limiter Removal قاتل",
-			"es": "Máquinas: una máquina duplicada y un Limiter Removal letal",
-			"en": "Machines: one machine doubled, then a lethal Limiter Removal"},
-	"newladder:kaiba:5:0": {"ar": "XYZ: ثلاث آلات تتّحد",
-			"es": "XYZ: tres máquinas que se combinan",
-			"en": "XYZ: three machines that combine"},
-	"newladder:kaiba:6:0": {"ar": "حورس: سلسلة مستويات تُسكِت السحر",
-			"es": "Horus: una cadena de niveles que calla la magia",
-			"en": "Horus: a level chain that shuts spells out"},
-	"newladder:kaiba:7:0": {"ar": "جندي البريق الأسود: طقس، ثم المبعوثان",
-			"es": "Soldado del Brillo Negro: ritual y luego los dos Enviados",
-			"en": "Black Luster Soldier: ritual, then the two Envoys"},
-	"newladder:kaiba:8:0": {"ar": "الفوضى: نور وظلام في المقبرة يصيران جسد 3000 يزيل",
-			"es": "Caos: luz y oscuridad en el cementerio dan un 3000 que elimina",
-			"en": "Chaos: light and dark in the graveyard become a 3000 body that removes"},
-	"newladder:joey:1:0": {"ar": "أحمر العينين: التنين 2400 الأصلي، ثم دمج أحمر العينين",
-			"es": "Ojos Rojos: el dragón 2400 original y luego su fusión",
-			"en": "Red-Eyes: the original 2400 dragon, then Red-Eyes Fusion"},
-	"newladder:joey:2:0": {"ar": "محاربون: جسدان في الدور، ومحارب يضحّي بنفسه",
-			"es": "Guerreros: dos cuerpos por turno y uno que se sacrifica",
-			"en": "Warriors: two bodies a turn, and one that trades itself"},
-	"newladder:joey:3:0": {"ar": "وحوش: أجساد تستبدل نفسها ولا تُهزم في القتال",
-			"es": "Bestias: cuerpos que se reemplazan y no caen en batalla",
-			"en": "Beasts: bodies that replace themselves and cannot be answered in battle"},
-	"newladder:joey:4:0": {"ar": "الأمازونيات: قبيلة واحدة، والنمرة التي تحتاجها",
-			"es": "Amazoness: una tribu y la Tigresa que las necesita",
-			"en": "Amazoness: one tribe, and the Tiger that needs them"},
-	"newladder:joey:5:0": {"ar": "العقرب المظلم: أجساد صغيرة تضرب اليد",
-			"es": "Escorpión Oscuro: cuerpos pequeños que golpean la mano",
-			"en": "Dark Scorpion: small bodies that hit the hand"},
-	"newladder:joey:6:0": {"ar": "الوحوش المقدسة: ثلاثة أجساد 4000 والميدان يغذّيها",
-			"es": "Bestias Sagradas: tres cuerpos de 4000 y el campo que los alimenta",
-			"en": "Sacred Beasts: three 4000 bodies and the field that feeds them"},
-	"newladder:joey:7:0": {"ar": "محاربون وأسلحة: Gearfried والفأس",
-			"es": "Guerreros y equipo: Gearfried y el Hacha",
-			"en": "Warriors and equips: Gearfried and the Axe"},
-	"newladder:joey:8:0": {"ar": "ظلام أحمر العينين: تنين ينمو من المقبرة",
-			"es": "Oscuridad de Ojos Rojos: un dragón que crece del cementerio",
-			"en": "Red-Eyes Darkness: the dragon that grows out of the graveyard"},
+## The new ladder's archetypes, in the player's language, keyed by the archetype name the registry
+## itself carries ("Gravekeeper", "Elemental HERO", ...).
+##
+## Keyed by archetype and not by deck path on purpose. The registry is rebuilt by
+## game/tools/build_new_ladder_decks.py and its levels are re-sorted by strength on every rebuild, so
+## a path-keyed table quietly starts describing a different deck: the twenty-four path-keyed names
+## this replaces were wrong for all twenty-four paths, in the panel the player reads to see who he
+## fights next. An archetype keeps its name wherever the generator puts it, and the boss and the
+## removal count are read from the registry at runtime, so this cannot go stale again.
+##
+## Labels only: each one is the archetype's own name as the rest of the game already prints it
+## (ReadyDecks, RivalDeckChoice, SPECIAL_SETS). No line here describes a plan, because a plan is a
+## property of one deck list and this table outlives the lists.
+const NEW_LADDER_ARCHETYPES := {
+	"Amazoness": {"ar": "الأمازونيات", "es": "Amazoness", "en": "Amazoness"},
+	"Archfiend": {"ar": "الشياطين الأركفيند", "es": "Archfiends", "en": "Archfiend"},
+	"Armed Dragon": {"ar": "التنين المسلح", "es": "Dragón Armado", "en": "Armed Dragon"},
+	"Black Luster": {"ar": "الجندي الأسود اللامع", "es": "Soldado del Brillo Negro", "en": "Black Luster Soldier"},
+	"Blue-Eyes": {"ar": "التنين الأبيض أزرق العينين", "es": "Dragón Blanco de Ojos Azules", "en": "Blue-Eyes White Dragon"},
+	"Cyber": {"ar": "التنين السيبراني", "es": "Ciber Dragón", "en": "Cyber Dragon"},
+	"D.D.": {"ar": "البُعد الآخر", "es": "Otra Dimensión", "en": "D.D."},
+	"Dark Magician": {"ar": "ساحر الظلام", "es": "Mago Oscuro", "en": "Dark Magician"},
+	"Dark Scorpion": {"ar": "العقرب الأسود", "es": "Escorpión Oscuro", "en": "Dark Scorpion"},
+	"Elemental HERO": {"ar": "أبطال العناصر", "es": "Héroes Elementales", "en": "Elemental HERO"},
+	"God": {"ar": "الآلهة المصرية", "es": "Dioses Egipcios", "en": "Egyptian Gods"},
+	"Gravekeeper": {"ar": "حراس القبور", "es": "Guardianes de la Tumba", "en": "Gravekeeper"},
+	"Heroic": {"ar": "أبطال التحدي", "es": "Héroes del Desafío", "en": "Heroic Challenger"},
+	"Horus": {"ar": "حورس التنين الأسود اللهب", "es": "Horus, Dragón de Llama Negra", "en": "Horus Black Flame Dragon"},
+	"Legendary Knight": {"ar": "الفارس الأسطوري", "es": "Caballero Legendario", "en": "Legendary Knight"},
+	"Red-Eyes": {"ar": "التنين الأحمر أسود العينين", "es": "Ojos Rojos", "en": "Red-Eyes"},
+	"Silent": {"ar": "الصامت", "es": "Silencioso", "en": "Silent"},
+	"Toon": {"ar": "عالم الكرتون", "es": "Mundo Toon", "en": "Toon"},
+	"Vampire": {"ar": "مصاصو الدماء", "es": "Vampiros", "en": "Vampire"},
 }
 
 ## The two progressions, in the order the screen lists them. Both walk levels 1..8 and both rise by
@@ -859,10 +816,10 @@ func _apply_row_labels() -> void:
 	_rival_lbl.text = "2. %s" % _tr("مجموعة الخصم الجاهزة:", "Mazo predefinido del rival:", "Opponent Preset Deck:")
 	var note: Dictionary = PROGRESSION_NOTES.get(_progression_id(), {})
 	var text := str(note.get(_lang(), note.get("e", "")))
-	# The new progression hands the next stage out by itself, so this panel never lists the stages. Each
-	# stage still has a name in the player's language (NEW_LADDER_NAMES), and a name nobody shows is copy
-	# that rots - which is what the table above spent three languages on. The registry's own line stays
-	# as the fallback, the way the table's comment says it should.
+	# The new progression hands the next stage out by itself, so this panel never lists the stages. The
+	# stage it is about to hand out is named in the player's language: its archetype from
+	# NEW_LADDER_ARCHETYPES, its boss and removal count out of the registry line. The registry's line
+	# stays as the fallback for an archetype the table does not know.
 	if _progression_id() == NewLadder.PROGRESSION_NEW:
 		var stage := _next_stage_name()
 		if stage != "":
@@ -873,17 +830,36 @@ func _apply_row_labels() -> void:
 	_prog_note.text = text
 
 
-## The stage the new progression is about to hand out, in the player's language, with the registry's
-## own engine line as the fallback when the table has no entry for it.
+## The stage the new progression is about to hand out, in the player's language.
+##
+## The registry's engine line is "<archetype> · الزعيم <boss> · إزالة <n>". The archetype is
+## translated from NEW_LADDER_ARCHETYPES; the boss and the removal count are taken out of that same
+## line rather than retyped, so a rebuilt or re-sorted ladder changes the words without changing this
+## code. An archetype the table does not know falls back to the registry's line untouched.
 func _next_stage_name() -> String:
 	var group: Dictionary = NewLadder.next_group(_game)
 	if group.is_empty():
 		return ""
 	var preset_key := "ar" if _lang() == "a" else ("es" if _lang() == "s" else "en")
-	var named := str(NEW_LADDER_NAMES.get(str(group.get("path", "")), {}).get(preset_key, ""))
-	if named != "":
-		return named
-	return str(group.get("engine", ""))
+	var engine := str(group.get("engine", ""))
+	var parts := engine.split(" · ")
+	var label := str(NEW_LADDER_ARCHETYPES.get(str(parts[0]) if parts.size() > 0 else "", {}).get(preset_key, ""))
+	if label == "":
+		return engine
+	var boss := ""
+	var removal := ""
+	for i in range(1, parts.size()):
+		var seg := str(parts[i])
+		if seg.begins_with("الزعيم "):
+			boss = seg.trim_prefix("الزعيم ")
+		elif seg.begins_with("إزالة "):
+			removal = seg.trim_prefix("إزالة ")
+	var out := label
+	if boss != "":
+		out += " · " + boss
+	if removal != "":
+		out += " · %s %s" % [_tr("إزالة", "Eliminación", "Removal"), removal]
+	return out
 
 
 func _on_save() -> void:

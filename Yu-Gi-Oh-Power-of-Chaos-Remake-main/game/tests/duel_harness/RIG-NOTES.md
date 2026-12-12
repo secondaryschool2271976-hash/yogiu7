@@ -502,3 +502,75 @@ The cell is `tests/duel_harness/cpu_summon_negate_value.json`, four arms, CPU at
 Fixture error worth keeping: the first version of the big arm used card 3136 at "2400 ATK", a number taken from a damage figure in a Magic Cylinder cell instead of from the card. 3136 is a level-1 monster with 800 ATK, so that arm was the decline path tested twice. ATK now comes from `CustomDuelOps.base_atk`, and the arms sit either side of the charge with the numbers printed.
 
 Human arm: still a source read. `p == 0` builds the Si/No box from the same `eligible` one line above the branch this change touches, so the change cannot reach it - but the seat-swapped fixture does not run. With `first: 1` the harness fills the second seat's hand with setup filler and refuses with "the fixture declares 1 hand card(s) and the engine holds none of them (p0 hand=[2521, ...])". Tried twice, both times refused at setup; it is a fixture job for the next lane, not a code job.
+
+## 17. A fresh worktree needs one editor pass before any `--script` test, and `--import` is not a substitute (2026-12-12)
+
+Measured while landing `OnlineAbsence`. In a worktree cut from main, `godot --path game --headless --script res://tests/online_absence_test.gd` printed **zero lines** and then died in a cascade:
+
+```
+Parse Error: Could not resolve external class member "SHADER"   (scenes/duel/duel_presentation.gd:2606)
+Parse Error: Could not preload resource file "res://scenes/duel/cursor_wave.gdshader"   (scenes/duel/duel_cursor_visual.gd:152)
+Compile Error: Failed to compile depended scripts   (replay_viewer.gd -> normal_duel.gd -> deck_editor.gd)
+```
+
+**The shader line is an echo, not the cause.** `cursor_wave.gdshader` is tracked on main, the include it needs (`shaders/native_scale.gdshaderinc`) is tracked, `.godot/imported` holds no shader entries at all, and a bare `preload()` of that exact path in a fresh process succeeds. Chasing the shader costs an hour and finds nothing. The first real error is the unresolved `SHADER` member one line earlier.
+
+`--headless --import` does **not** fix it: it returns 0 and the same test still prints nothing. What fixes it is one editor pass in the tree:
+
+```
+xvfb-run -a godot --path game --editor --quit        # once per fresh worktree, before any --script test
+```
+
+**It needs a display.** Without `xvfb-run -a` the same command exits 1 in this sandbox and does not build the class cache - the tree then still fails with "Identifier BuildInfo not declared". With it, the command exits 0, the cache is built, and the test runs. Measured by the corpus lane on 2026-12-12, and it is the difference between the note working and the note costing ten minutes.
+
+After it, the identical command went from 0 lines to **13 ok / 0 FALLA**, and `online_turn_timer_test.gd` (which never loads the duel scene, so it never hits this) stayed at 40 ok either way.
+
+The harness is unaffected because it runs a scene (`duel_harness.tscn`) and compiles the same scripts in a different order. So: a `--script` test that transitively loads `normal_duel.gd` is unmeasurable until the editor pass has run, and a lane that reports "the test printed nothing" should be asked for the pass, not for a new cell.
+
+## 18. A validator asked without the event answers no for every seat, and the fix is always at the caller (2026-12-12)
+
+Measured on 2026-12-12 for card 1028 Solemn Judgment set on the CPU's side (p1) while p0 Normal Summons 77 from hand (`lane_t1_batch1.json`, cell "LANE1 1028"). The offer's legality check `f551a40(entry, 0, 0)` returns 0. The check that refuses is the CONDITION function `f5533d0`, at its fallback line (`duel_port_h.gd:329`) - not the target scan, not the face-down flag, not the 0x8e bit, not the 0xc0 lock, all of which pass. Inside it, measured: `reason=1 e6=0 e7=0 zw=0 other=0 hand=0 w2=451 w4=0 w6=0`.
+
+**A descriptor with no event in it cannot answer yes, for ANY seat, and that is not a card fault.** `f5533d0`'s "your opponent summons" row wants the context at bits 10-15 to be 31..33 AND a non-empty source zone at `e+6`/`e+7`. A descriptor that carries the notice kind in that field (1, then 5 in the failing run) and no source zone does not take the row, so it falls through to the chain-link branch, which needs `other` - the chain link - and the window pre-check passes `other = 0`. Nothing about the card is being judged there; the descriptor is.
+
+**The original asks p=1 with the event in hand, and the card answers yes.** `duel_port_n.gd:1580` (summon state 5, the 0x404/0x407 sister) builds its own descriptor from the event - card index, `+2 = (v & 1) | (((f543c60(p, id) & 0x3f) | (reason << 6)) << 4)`, `+6 = ((((desc >> 1) & 0xff) << 8) | (desc & 0xff)) & 0x1f01` - and calls `f5533d0` directly. Measured in the same run: `reason=31 e6=0 e7=0 zw=18 ... eligible=1 state=5`. So the question was not invented for the AI seat: it is asked of p=1 by the original's own route and the answer is yes.
+
+**The port added a SECOND ask, from the window pre-check, with a descriptor built out of the zone word alone.** `f5691b0` writes the index and `+2 = ((z & 0x3f) << 4) | (caller bits & 0xfc0e) | p`, nothing else, and calls `f551a40(entry, 0, 0)`. The human-side responders never ask the bare question: `f551dc0` and `f551e40` copy the event descriptor into `e` (`m.copy(e, other, 20)`) before setting the zone bits and pass `other`. The port's window pre-check is the only caller in the tree that asks this validator with neither.
+
+**Therefore the fix is always at the caller, never inside the validator.** For this row it landed that way: the armed offer is answered where the event descriptor already exists (`duel_port_n.gd` state 5, section 16), not by teaching `f551a40` to guess an event it was not given.
+
+**Do not generalise this to custom cards.** `f551a40`'s custom branch (`row < 0`) does not consult the event at all: it builds a context and answers from `CustomCardEffects.can_activate`. Measured on the two cells for 2599 and 3054 (`nd_cpu_decks_spells.json`): `f551a40` is entered for 2599 eleven times and 3054 ten times, always `row=-1 other=0 hand=1`, and answers `can=1` every time; there is no refusal for either id anywhere in those runs. `f580370` is called 432 times there and never once with 2599 or 3054, so on unpatched main the cast walk never enumerates a custom hand card at all - a coverage gap upstream of the issuer, not a validator refusal. Two rows, two gates; a bare-descriptor refusal and a card that is never offered look identical from the player's side and are fixed in different places.
+
+## 19. A Core cell can make the second seat a human chooser (2026-12-12)
+
+Set `"hot_seat": true` at cell level. This changes p1's local chooser, not p0's, and does not set
+engine `MODE_HOT_SEAT`. On tree `46afe93e6fd0df94cd860d224ca3e27cafa405cb`, harness md5
+`0361f8cf7208bda6a1163aa85a5b86b7` (19,835 lines), Yugi/X11, 100s outer cap: with p0
+Special Summoning Gilasaurus via `core_hand_action` action 11 and 81 in p1's Graveyard, the same
+`p1.grave.has:81 == true` check was RED with the CPU (it revived 81) and GREEN with hot seat and
+`answers: [0]` (No). The harness credited the answer to dialog 14/type 1 at **cell end**, not inside
+the act. A check that needs the answer mid-act must use an in-act consumer and verify the credit.
+`f53e180` is Gilasaurus's optional revive decision on this tree. The CPU tests for a legal revive
+candidate; it no longer returns an unconditional Yes.
+
+Hot seat alone does not fix the coin fixtures. With either flag value, `coin_call_2877_with_2726`
+was R-AA; the 2726 re-roll is a custom p0 prompt, not `f53e180`. On the same tree and harness
+(Yugi/X11, 60s outer cap), the `p_attack` step's scalar/array `dlg_ans` could deliver the re-roll
+answer without crediting it. Explicit `bp_ans: 0` credited only the phase dialog. To own these
+three windows on this route, put `"script_attack_windows": true` on `p_attack`, `"declare_picks": [1]`
+at cell level for Tails, and cell-level `"answers": [0, 1, 1]` for Battle Phase, confirm the call,
+and accept the re-roll. `[0, 1, 0]` declines the re-roll. Both arms credited all three answers
+inside the attack and went GREEN on the original field/Graveyard checks. Those checks do not
+separate Yes from No, so this proves answer delivery, not the re-roll result or the other coin routes.
+
+## 20. A green certifies the behaviour on the tree it ran on, and says nothing about the diff (2026-12-12)
+
+Two patches were handed over tonight with a real, honestly-run measurement behind them and were still wrong to land as written.
+
+1. A fixture set measured RED for the right reason - the card stayed in the CPU hand - while its own note claimed the CPU Normal Summoned a specific monster from that same hand. The run's opening state showed that monster on the field, not in the hand: the fixture declared it in both places and the harness resolved it to the field. Every assertion was true and the sentence a reader would trust was false.
+2. A port patch measured GREEN on both of its pairs while its insertion had matched twice in the file and left a duplicated no-op scan behind. The duplicate changed nothing, which is exactly why the pairs stayed green - the measurement could not see it, and only re-reading the file after patching did.
+
+The rule is not "measure more". It is that the two questions are different and both need asking before a patch leaves the hand:
+
+- **Re-read the diff as a document before handing it over.** Does the note say what the run actually did? Does the file contain the change once? A green is about the tree; a reader gets the diff.
+- **The receiver re-reads the file after patching, not the match count.** "Applied cleanly" means the hunks landed somewhere, not that they landed once. `grep -c` the inserted marker, or diff the patched file against a clean tree with the intended version applied - that second check is what settled tonight's duplicate in one command.

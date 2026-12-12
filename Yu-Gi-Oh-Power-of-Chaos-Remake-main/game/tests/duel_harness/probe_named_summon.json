@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE named-summon class: Rose Bud 3274 with Knospe on the field, Avian 2555 FIRST in hand and Poison Rose 3272 behind it. Text names Elemental HERO Poison Rose; a group search that takes the first match would summon Avian.",
+   "hand": [
+    [
+     2555,
+     3272,
+     3274
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3274,
+    "loc": "hand",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:3157": true
+   }
+  }
+ ]
+}

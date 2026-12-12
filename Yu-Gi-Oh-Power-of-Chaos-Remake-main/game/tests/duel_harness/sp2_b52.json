@@ -1,0 +1,155 @@
+{
+ "scenarios": [
+  {
+   "name": "1539 Spiritualism already set in z5, designate p1's face-down S/T 300: it returns to p1's hand",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1539,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 300,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1539,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.hand.count": 6
+   }
+  },
+  {
+   "name": "1158 Nobleman of Extermination already set in z5, designate p1's face-down S/T 300: destroyed and banished",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1158,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 300,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1158,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p1.banish.count": 1
+   }
+  },
+  {
+   "name": "1181 Riryoku already set in z5, designate p0's 40 then p1's 81: 81 halved to 1200, 40 up to 2600",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1181,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1181,
+    "loc": "st",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "designate": [
+       {
+        "p": 0,
+        "z": 0
+       },
+       {
+        "p": 1,
+        "z": 0
+       }
+      ],
+      "frames": 320
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2600,
+    "p1.atk.0": 1200
+   }
+  }
+ ]
+}

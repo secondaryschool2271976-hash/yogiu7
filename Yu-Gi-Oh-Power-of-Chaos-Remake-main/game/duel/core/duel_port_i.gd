@@ -41,7 +41,7 @@ func f556210(a: int, _b: int) -> int:
 				return 0x7f
 		0x7f:
 			if m.u16(0xa16178) != 0:
-				issue((flags << 15) | 0x43, 500, 1, 0)
+				CustomDuelOps.effect_damage_to(self, flags & 1, 500)
 				issue((m.u16(a + 2) << 15) | 0xd0, f401a70(m.u16(a)), 0, 0)
 			return 100
 	return 0
@@ -334,11 +334,11 @@ func f557480(a: int) -> int:
 			return 0x7f
 		if m.u8(0xa15fe0) == 0x7f:
 			if m.u16(0xa16178) != 0:
-				issue((flags << 15) | 0x43, 2000, 1, 0)
+				CustomDuelOps.effect_damage_to(self, flags & 1, 2000)
 				f54ef90(1 - p, 1000)
 			return 0x7e
 	elif m.u16(0xa11944) < 1000 and m.u16(0xa12698) > 2000:
-		issue((flags << 15) | 0x43, 2000, 1, 0)
+		CustomDuelOps.effect_damage_to(self, flags & 1, 2000)
 		f54ef90(1 - p, 1000)
 	return 0
 
@@ -524,7 +524,7 @@ func f558f10(a: int) -> int:
 		match effect_card_id(m.u16(a)):
 			0x3ab:
 				f54ef90(1 - (m.u8(a + 2) & 1), amount)
-				issue((m.u16(a + 2) << 15) | 0x43, amount, 1, 0)
+				CustomDuelOps.effect_damage_to(self, m.u16(a + 2) & 1, amount)
 			0x5ab: issue((m.u16(a + 2) << 15) | 0x44, 0, 0, 0)
 	return 0
 

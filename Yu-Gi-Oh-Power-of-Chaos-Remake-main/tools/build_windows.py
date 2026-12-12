@@ -21,7 +21,11 @@ GODOT_VERSION = "4.7.2"
 # generator scripts that live next to the game. They stay in the private repository and
 # never enter the snapshot, so the audit reports them as expected-private instead of
 # failing on them. Anything else outside the allowlist is still an error.
-PRIVATE_PREFIXES = ("game/tests/", "game/tools/", "tools/tests/")
+# docs/ is a working directory of lane notes, not published content: the few docs files that
+# ship are named one by one in prepare_public.TOP, and every new lane note used to turn this
+# audit red until someone classified it. Naming the whole directory stops that class of red
+# without changing what ships, because the publish policy still decides that.
+PRIVATE_PREFIXES = ("game/tests/", "game/tools/", "tools/tests/", "docs/")
 
 # Tracked but deliberately not published, classified one path at a time. This is a hygiene
 # guard over "tracked but unclassified", not a leak guard: prepare_public.allowed() decides
@@ -58,6 +62,9 @@ DEV_ONLY = (
     # tree names zz_hh - and the publish policy refuses every path under a scenarios directory,
     # so this entry cannot put anything into a build.
     "game/scenarios/zz_hh.json",
+    # A note beside the shipped translations: five Arabic cards are correct with no
+    # description. Nothing reads it; the game opens the translation JSONs, not this.
+    "game/translations/arabic-cards.notes.md",
 )
 
 
