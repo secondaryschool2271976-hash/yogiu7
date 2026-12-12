@@ -1,9 +1,6 @@
 name: Launcher Windows
 
 on:
-  push:
-    branches: [main, master]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -43,6 +40,7 @@ jobs:
           python -m unittest discover -s tools/tests -p test_updater.py -v
           python -m unittest discover -s tools/tests -p test_card_translations.py -v
           python -m unittest discover -s tools/tests -p test_reviewed_card_pack.py -v
+          python -m unittest discover -s tools/tests -p test_dlg_ara_guard.py -v
           python -m unittest discover -s tools/tests -p test_ygojson_and_extra_effects.py -v
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -190,9 +188,12 @@ jobs:
           Copy-Item "dist/windows/PowerOfChaos.exe" (Join-Path $stage "PowerOfChaos.exe")
           Copy-Item "dist/windows/PowerOfChaos.exe.sha256" (Join-Path $stage "PowerOfChaos.exe.sha256")
           Copy-Item "dist/windows/BUILD_MANIFEST.json" (Join-Path $stage "BUILD_MANIFEST.json")
-          Copy-Item "dist/windows/PowerOfChaos-Android.apk" (Join-Path $stage "PowerOfChaos-Android.apk")
-          Copy-Item "dist/windows/PowerOfChaos-Android.apk.sha256" (Join-Path $stage "PowerOfChaos-Android.apk.sha256")
-          Copy-Item "dist/windows/ANDROID_RELEASE.json" (Join-Path $stage "ANDROID_RELEASE.json")
+          # ONE OWNER PER ASSET. The Android workflow publishes PowerOfChaos-Android.apk, its .sha256 and
+          # ANDROID_RELEASE.json; this workflow publishes the exe, the pck and BUILD_MANIFEST.json. Both
+          # workflows run on the same branch and upload to the same release, so an asset staged here and
+          # also staged there is a race with a silent loser: whichever finishes last wins the name, and
+          # on 2026-12-11 the Windows run's APK was the one left on the release while the Android run's
+          # was deleted a minute earlier. Do not re-add the APK to this stage.
           if (Test-Path "dist/windows-split/PowerOfChaos.pck") {
             Copy-Item "dist/windows-split/PowerOfChaos.pck" (Join-Path $stage "PowerOfChaos.pck")
             Copy-Item "dist/windows-split/PowerOfChaos.pck.sha256" (Join-Path $stage "PowerOfChaos.pck.sha256")
@@ -201,9 +202,24 @@ jobs:
             Copy-Item "dist/windows-split/PowerOfChaos.exe" (Join-Path $stage "PowerOfChaos-Runner.exe")
             Copy-Item "dist/windows-split/PowerOfChaos.exe.sha256" (Join-Path $stage "PowerOfChaos-Runner.exe.sha256")
           }
+          # Godot loads the pck named after the executable it belongs to, so the split exe published
+          # as PowerOfChaos-Runner.exe can only start with PowerOfChaos-Runner.pck beside it. The two
+          # files a tester downloads together must share a basename, so publish that name as well.
+          if (Test-Path "dist/windows-split/PowerOfChaos.pck") {
+            Copy-Item "dist/windows-split/PowerOfChaos.pck" (Join-Path $stage "PowerOfChaos-Runner.pck")
+            $pckHash = (Get-FileHash "dist/windows-split/PowerOfChaos.pck" -Algorithm SHA256).Hash.ToLower()
+            Set-Content -Path (Join-Path $stage "PowerOfChaos-Runner.pck.sha256") -Value "$pckHash  PowerOfChaos-Runner.pck" -Encoding ASCII
+          }
 
           $files = @(Get-ChildItem -Path $stage -File | ForEach-Object { $_.FullName })
           if ($files.Count -eq 0) { throw "No release files staged in $stage" }
+
+          $pairingNotes = @(
+            ""
+            "PC split build: **PowerOfChaos-Runner.exe** pairs with **PowerOfChaos-Runner.pck** - same basename, same folder, both required."
+            "**PowerOfChaos.exe** is the single-file build and needs no .pck beside it."
+            "A .pck on its own does nothing without the matching exe, and a renamed exe makes Godot look for a .pck with that new name."
+          ) -join "`n"
 
           $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           if ($isTag) {
@@ -214,6 +230,8 @@ jobs:
           } else {
             Set-Content -Path $notesFile -Value "Latest automated PC & Android build from commit $($env:GITHUB_SHA) (run #$($env:GITHUB_RUN_NUMBER))." -Encoding UTF8
           }
+
+          Add-Content -Path $notesFile -Value $pairingNotes -Encoding UTF8
 
           $ErrorActionPreference = 'Continue'
           gh release view "$tag" *> $null
