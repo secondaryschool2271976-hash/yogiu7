@@ -107,8 +107,11 @@ func _cursor_action() -> int:
 		return int(_cursor_target["action"])
 	return -1
 
-func _redraw() -> void:
-	super._redraw()
+func _redraw(light := false) -> void:
+	# The parent is replay_viewer.gd:1151 _redraw(light := false). Overriding it with no
+	# parameter was a parse error, so this whole screen failed to load - the tutorial could
+	# not be opened at all. Same signature as the parent, and the flag is passed through.
+	super._redraw(light)
 	for p in 2:
 		if _duel.m.u8(DuelMem.pl(p) + 3) > 0:
 			_register_card(DuelGeometry.DECK[p], CARD_SIZE, p, 13, 0, 0, false)
