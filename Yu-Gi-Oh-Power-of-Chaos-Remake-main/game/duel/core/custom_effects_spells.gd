@@ -1309,8 +1309,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, nt_flt, true, func(nt_i: int) -> void:
 				if nt_i < 0:
 					return
-				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, nt_i)
-				CustomDuelOps.shuffle_deck(duel, p))
+				var nt_add := func() -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, nt_i)
+					CustomDuelOps.shuffle_deck(duel, p)
+				var nt_destroy := func() -> void:
+					# "destroy it": the chosen card is still in the Deck, so the destruction is a Deck -> GY move.
+					# NAMED GAP: this does not fire on_destroyed hooks, because nothing in the tree destroys a card
+					# out of a pile; a card that wants its destruction trigger from the Deck would not get one.
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, nt_i, p, CustomDuelOps.LOC_GRAVE)
+					CustomDuelOps.shuffle_deck(duel, p)
+				CustomDuelOps.optional_one_of(duel, p,
+					[CustomDuelOps.lang_text("أضفها إلى يدك", "Añádela a tu mano", "Add it to your hand"),
+					 CustomDuelOps.lang_text("دمّرها", "Destrúyela", "Destroy it")],
+					[nt_add, nt_destroy], 0))
 		return true
 	if cid == 3909: # Valkyrie's Embrace: change 1 Attack Position "Valkyrie" you control to Defense Position, then banish 1 face-up monster the opponent controls
 		CustomDuelOps.mark_hopt(duel, p, 3909)

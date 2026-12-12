@@ -1,0 +1,33 @@
+{
+ "scenarios": [
+  {
+   "name": "FX3941-DESTROY: Nightmare Throne's activation takes the 0/0 Fiend (3936) from the Deck and the player chooses DESTROY instead of adding it to the hand. The card must go to the GY, not the hand.",
+   "note": "Same route as the existing 3941 claim cell: preplaced face up in zone 10, p16_steps with loc fspell, can:true as the gate. Two sequential optional prompts, answered in order: 0 declines 'add it to your hand', 1 accepts 'destroy it'.",
+   "field": [
+    [
+     {"card": 3941, "zone": 10, "c": 0}
+    ],
+    []
+   ],
+   "hand": [[], []],
+   "deck_top": [[3936], []],
+   "grave": [[], []],
+   "phase": 2,
+   "answers": [0, 1],
+   "act": {
+    "p": 0,
+    "card": 3941,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {"op": "activate", "card": 3941, "loc": "fspell", "z": 10, "can": true, "frames": 150}
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3936": true,
+    "p0.hand.has:3936": false,
+    "p0.deck.has:3936": false
+   }
+  }
+ ]
+}
