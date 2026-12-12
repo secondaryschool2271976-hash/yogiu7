@@ -1542,7 +1542,14 @@ func f53bb70(entry: int) -> int:
 		return 0
 	var subtype := csub(index) if kind <= 0x16 else 0
 	if subtype < 2 or subtype > 4:
-		if effect_card_id(index) not in [0x4ce, 0x47, 0x15b, 0x28a, 0x291, 0x4ea, 0x609]:
+		# 3910 Mischief of the Time Goddess is a QUICK-PLAY Spell that sends ITSELF to the Graveyard at the end of the
+		# Battle Phase, which it can only do from the field, so it stays face-up after it resolves. The list below is the
+		# original game's own set of subtype-0/1 cards that stay; a custom card joins it by id, the same way
+		# duel_port_l.gd:958 extends its own allowlist with CustomCardEffects.handles() instead of rewriting the rule.
+		# CORE ONLY: the Joey port's equivalent table (joey_port_q.gd:309 and the subtype test in joey_port_e.gd) is not
+		# extended here, so on Joey this card still leaves its zone after resolution and its trigger cannot fire.
+		if effect_card_id(index) not in [0x4ce, 0x47, 0x15b, 0x28a, 0x291, 0x4ea, 0x609] \
+				and int(cards.id_of(index) & 0xffff) != 3910:
 			return 1
 	return (m.u8(entry + 4) & 8) >> 3
 

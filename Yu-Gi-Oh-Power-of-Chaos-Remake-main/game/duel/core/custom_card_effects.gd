@@ -915,6 +915,12 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 			st["battled_this_turn"] = []
 		if ph > CustomDuelOps.PHASE_BP:
 			CustomEffectsMonsters2.apply_bp_end_positions(duel)
+		# "At the end of your Battle Phase" (3910 Mischief of the Time Goddess): the transition OUT of the Battle Phase is
+		# the only tick that can witness it - an End Phase hook cannot see a Battle Phase that the turn left before the End
+		# Phase began, and this tree's engine never reaches the End Phase under the frame pump. prev_t == t keeps a phase
+		# left over from the previous turn's End Phase from reading as a Battle Phase that ended on this turn.
+		if prev_t == t and prev_ph == CustomDuelOps.PHASE_BP and ph > CustomDuelOps.PHASE_BP:
+			CustomEffectsSpells.on_battle_phase_end(duel, turn_p)
 		if ph == CustomDuelOps.PHASE_DP:
 			_prepare_draw_phase(duel, turn_p, t)
 		elif ph == CustomDuelOps.PHASE_SP:

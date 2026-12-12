@@ -1,0 +1,315 @@
+{
+ "_note": "3910 Mischief of the Time Goddess, first cells. The card had NO registration and NO clause of its own before 2026-12-12: the only two sites that named it were 3901 fetching it out of the Deck, so handles() answered false and a search was the only thing in the tree that could touch it. MG-A measures the activation, MG-B the rule that refuses a chain link 2 or higher, MG-C the end-of-Battle-Phase trigger. THE SKIP ('skip to the start of the Battle Phase of your next turn') IS NOT IMPLEMENTED and no cell here claims it: this tree has no facility that moves the duel to another turn's Battle Phase (see the note on CustomEffectsSpells.on_battle_phase_end). Measured on b4045d0c (before) and on the commit that added the clause (after): MG-A, MG-B-CONTROL, MG-C and MG-D all read RED/UNMEASURED before and GREEN after; MG-B reads GREEN on both and is only a measurement beside MG-B-CONTROL.",
+ "scenarios": [
+  {
+   "name": "MG-A (3910): the activation is legal at chain link 1 and the card leaves the hand.",
+   "note": "The activation half. The harness moves a resolved Quick-Play Spell out of the hand itself (its model of the engine's own rule), so the delta this cell reads is the card leaving the hand, not the zone it lands in. The zone is MG-C's business: a real activation places the card face-up in an S/T zone (duel_port_f.gd f53bb70, extended for 3910 in this commit) and the card stays there until its own trigger sends it to the GY.",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3910
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3910,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.hand.has:3910": false,
+    "p1.grave.has:3910": true
+   }
+  },
+  {
+   "name": "MG-B (3910): with one link already on the chain the activation is refused - 'Cannot be activated as Chain Link 2 or higher'.",
+   "note": "The chain counter (Core 0xa15fc0, the register CustomDuelOps.chain_depth reads) is written to 1 before the act, so this activation would be link 2 and can_activate must answer false. A MUTATION-SEEDED PRECONDITION, stated as such: the harness has no fixture key that puts a link on the chain for a plain activate act (chain_entry is an st_native step, and a mutant is applied before the steps run, so a cell cannot both build a chain and mutate it). The claim is the gate itself, asserted with expect_can and no board keys - a refused act leaves every board key already true, and the harness refuses to count that. READ IT BESIDE MG-B-CONTROL AND NOT ALONE: on the unpatched tree (b4045d0c) this cell reads GREEN as well, because an unhandled card is refused for the wrong reason - can_activate answers false because handles() never knew the card. MG-B-CONTROL is the half that separates the two: RED on b4045d0c (the card cannot activate at all) and GREEN here.",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3910
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10575808,
+      2,
+      "set",
+      1
+     ]
+    ]
+   },
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3910,
+    "loc": "hand"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "MG-B-CONTROL (3910): the same board and the same act with the chain counter left at 0, so the activation is legal - the refusal above is the chain depth and not a card that never activates.",
+   "note": "Control for MG-B: one register differs (the chain counter, not written here) and the same act is allowed. Its expect is the card leaving the hand, which is a real change; if MG-B's refusal were unconditional this cell would read RED.",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3910
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3910,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.hand.has:3910": false,
+    "p1.grave.has:3910": true
+   }
+  },
+  {
+   "name": "MG-C (3910): the Battle Phase ends with only Valkyrie monsters controlled - the card sends itself to the GY and the activation lock is written.",
+   "note": "The delayed half. THE TICK IS THE HARNESS'S, NOT A PHASE TRANSITION: this rig's phase plates take no press past the automatic DP->M1 advance (the act's own line reads 'EP ENTER from=3 want=5 reached=false phase_now=3'), so end_phase_tick calls CustomCardEffects.on_phase_tick(duel, 1, PHASE_EP) with the phase byte still in the Battle Phase. What that measures is the product handler on a tick that arrives past the Battle Phase with the last phase it saw being the Battle Phase - which is the same condition the game meets when the player leaves the Battle Phase - and it does not measure the engine's own phase transition. The card is placed face-up in p1 zone 5 by the fixture, which is the state a real activation leaves it in (duel_port_f.gd f53bb70, extended for 3910 in this commit). Both claims are deltas: the card was face-up in the zone and is now in the GY, and the lock flag did not exist before the act.",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3907,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3910,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "turn_seed": 2,
+    "ep_entries": 1,
+    "enter_frames": 600,
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:3910": true,
+    "p1.pflag.mischief_lock_turn": 4
+   }
+  },
+  {
+   "name": "MG-C MUTANT: the same board with both Valkyrie zones emptied in memory (DuelMem.zone(1,0) and zone(1,1), low 12 bits), so 'all monsters you control are Valkyrie' has no monster to be true of and the card must stay on the field.",
+   "note": "The witness MG-C is only allowed to exist because of. Same board, same act, one shape of write: the two monster zones cleared, so the condition fails on its (min. 1) half and the card cannot send itself to the GY. It must go RED for MG-C to count as a measurement; a green here means the write did not empty the zones.",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3907,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3910,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      2,
+      "clear",
+      4095
+     ],
+     [
+      10561348,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "end_phase_tick",
+    "turn_seed": 2,
+    "ep_entries": 1,
+    "enter_frames": 600,
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:3910": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MG-D MUTANT: the same board with the non-Valkyrie zone emptied in memory (DuelMem.zone(1,1) = 10561348, low 12 bits), so every monster left is a Valkyrie and the trigger must fire - MG-D's 'the card stayed' must go RED or it measured nothing.",
+   "note": "The witness MG-D names. One write: p1 zone 1 cleared, so the board MG-D says keeps the card on the field no longer has a non-Valkyrie in it. It must go RED for MG-D's static claim to count; a green here means the write did not empty the zone.",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3910,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561348,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "end_phase_tick",
+    "turn_seed": 2,
+    "ep_entries": 1,
+    "enter_frames": 600,
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.field.5": 3910,
+    "p1.grave.has:3910": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MG-D (3910): the same tick with a NON-Valkyrie monster beside the two Valkyries - the condition fails on its 'all' half, so the card stays face-up in its zone and nothing is written.",
+   "note": "The 'all monsters you control are Valkyrie' half, which the mutant above does not reach: it empties the field, so it tests '(min. 1)'. Here the field is not empty and one monster is not a Valkyrie (81, a plain 2400-ATK monster), so the trigger must not run. The claims are standing values, so the cell declares allow_static_expect and names MG-D MUTANT, whose write empties the non-Valkyrie zone and makes the same claims fail.",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3910,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "turn_seed": 2,
+    "ep_entries": 1,
+    "enter_frames": 600,
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.field.5": 3910,
+    "p1.grave.has:3910": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MG-D MUTANT: the same board with the non-Valkyrie zone emptied in memory (DuelMem.zone(1,1) = 10561348, low 12 bits), so every monster left is a Valkyrie and the trigger must fire - MG-D's 'the card stayed' must go RED or it measured nothing."
+  }
+ ]
+}
