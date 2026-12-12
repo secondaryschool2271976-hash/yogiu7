@@ -3520,3 +3520,32 @@ lesson - verify a ref with `git ls-remote --heads origin <branch>`, never with w
 AND THE PRACTICAL CONSEQUENCE, the real reason nothing on origin may be deleted: fetching a commit by SHA works only
 while a ref still reaches it. The branch ref IS the provenance. Delete the branch and the APK's source becomes
 unrecoverable, even though the object existed a minute earlier.
+
+## 11.141 08:56. 3225 Chaos Neos compiles, its cell is green, and the next build's list is now nine commits.
+
+THE COMPILE QUESTION, which is the only one that mattered: a real headless duel on 08855e87 - rc=0, ZERO parse errors,
+duel_port_e loaded and the attack gate reached (3188 offered, 3188 with an opponent monster refused, 3146 refused, 3 of
+3). So the seven-line GDScript branch parses and the tree main is on is buildable. The landing lane had said plainly
+that it could not compile it because it has no Godot; that gap is now closed by a run, not by a promise.
+
+THE CELL, _cen_3225set_b.json, run on that same tip: GREEN, rc=0, no parse errors, five expectations holding across
+three arms - 3225 leaves for the Extra Deck and is not on the field, BOTH sides' monsters go face down, and the face-up
+Field Spell in zone 10 is untouched. The last arm is the one that would catch a fix that Sets the whole row.
+
+THE FUNCTION, read top to bottom rather than diffed: _cf_end_phase_return (custom_effects_monsters_2.gd:330) returns
+early on the Neo Space waiver, then shuffles the card itself with spin_zone and returns if that fails, and only then
+runs the per-card riders - 3264 destroys the opponent's row, 3268 banishes every card on the field face down, 3211
+bounces, 3221 spins into the Deck, and 3225 is the new elif that Sets face-up monsters in zones 0-4 on both sides. The
+change is purely additive: numstat on that file is 7 insertions, 0 deletions, so nothing else in it moved.
+
+NOT IN BUILD 97056034. THE NEXT BUILD'S MATERIAL, nine commits since main@7c8405ee, the merge base of the artifact:
+  121c85a2  four unmeasured God-card verdicts become real, with mutation twins in the files that own them
+  7f4023a5  3137 answers on the battle route (its guard inert today), retires rtdl3137_replace.json
+  188a4e1e  2567 Tempest's protection read on the battle route
+  a4ed43a2  3137's pre-fix outcome becomes a witness in the file
+  ccd68292  the 3148 pin reads the clause's shape
+  08855e87  3225 Chaos Neos Sets the field when it shuffles itself back
+  plus three notes passes (61191ed0, d2d2bdca, 9274a265)
+  and 9a83c2a9, which landed AFTER this section was cut: it takes 2514 out of destroy_zone's by-battle protection list,
+  so the count is ten, not nine, at the moment this section reached main.
+None of it is in the APK he was given, and this line exists so a reader does not have to infer it.
