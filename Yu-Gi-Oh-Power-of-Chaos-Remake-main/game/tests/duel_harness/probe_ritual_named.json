@@ -1,0 +1,214 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE ritual 2904 White Dragon Ritual: hand has decoy ritual monster 3084 (Dark Master - Zorc) FIRST, then 2966 (Paladin of White Dragon) which the text names. Correct = 2966 on field, 3084 stays in hand.",
+   "hand": [
+    [
+     2904,
+     3084,
+     2966,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2904,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2966,
+    "p0.grave.has:2904": true,
+    "p0.hand.has:3084": true
+   }
+  },
+  {
+   "name": "PROBE ritual 3018 Incandescent Ordeal: decoy 2966 (Paladin of White Dragon) FIRST, named 3046 (Legendary Flame Lord) second. Correct = 3046.",
+   "hand": [
+    [
+     3018,
+     2966,
+     3046,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3018,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3018,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3046,
+    "p0.grave.has:3018": true,
+    "p0.hand.has:2966": true
+   }
+  },
+  {
+   "name": "PROBE ritual 3047 Shinato's Ark: decoy 3046 (Legendary Flame Lord) FIRST, named 3071 (Shinato) second. Correct = 3071.",
+   "hand": [
+    [
+     3047,
+     3046,
+     3071,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3047,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3047,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3071,
+    "p0.grave.has:3047": true,
+    "p0.hand.has:3046": true
+   }
+  },
+  {
+   "name": "PROBE ritual 3083 Contract with the Dark Master: decoy 3071 (Shinato) FIRST, named 3084 (Dark Master - Zorc) second. Correct = 3084.",
+   "hand": [
+    [
+     3083,
+     3071,
+     3084,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3083,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3083,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p0.grave.has:3083": true,
+    "p0.hand.has:3071": true
+   }
+  },
+  {
+   "name": "PROBE ritual 3053 Contract with the Abyss: text says any DARK Ritual Monster. Hand has LIGHT ritual monster 2966 FIRST and DARK ritual monster 3084 second. Correct = 3084 (a DARK one); 2966 must not be the summon.",
+   "hand": [
+    [
+     3053,
+     2966,
+     3084,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3053,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3053,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p0.grave.has:3053": true,
+    "p0.hand.has:2966": true
+   }
+  }
+ ]
+}
