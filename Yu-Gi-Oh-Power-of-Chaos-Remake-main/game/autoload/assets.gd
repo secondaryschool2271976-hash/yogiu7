@@ -329,13 +329,29 @@ func text_language() -> String:
 	return TEXT_LANGUAGES.get(lang, "spa")
 
 
+## The table is 4,315 strings and the Arabic pass rewrites every one of them. Measured on a fixed
+## board (tests/perf): 241,030 usec a call in Arabic against 2,094 in English, and callers reach this
+## from inside draw(): the YES/NO button reads the two words here once per button per frame, so an
+## Arabic activation prompt cost ~500,000 usec a frame against ~18,000 with the English one.
+## Kept per language and per data dir, so switching language or data pack reads the table again
+## instead of serving the wrong one. Callers only read the result; none of them writes to it.
+var _dialog_texts_cache := {}
+
+
 func dialog_texts() -> Variant:
+	var cache_key := "%s|%s" % [Paths.data_dir, lang]
+	if _dialog_texts_cache.has(cache_key):
+		return _dialog_texts_cache[cache_key]
 	var texts: Variant = read_json("common/db/dlg_%s.json" % text_language())
 	if texts != null:
-		return _EnglishBoss.localize_dialog_array(texts) if lang == "e" and texts is Array else texts
+		if lang == "e" and texts is Array:
+			texts = _EnglishBoss.localize_dialog_array(texts)
+		_dialog_texts_cache[cache_key] = texts
+		return texts
 	var fallback: Variant = read_json("common/db/dlg_eng.json")
 	if lang == "a" and fallback is Array:
-		return ArabicDialogs.localize_dialog_array(fallback)
+		fallback = ArabicDialogs.localize_dialog_array(fallback)
+	_dialog_texts_cache[cache_key] = fallback
 	return fallback
 
 
