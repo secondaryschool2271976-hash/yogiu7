@@ -3533,9 +3533,13 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		src_cid = native_chain_card(duel, 0) # only a single-link resolution can name its card unambiguously
 	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
 		return true
-	# Skill Drain negates the effects of face-up MONSTERS, and King's Sarcophagus is a Spell, so its protection is
-	# asked ABOVE this gate. Everything below is a monster's own grant and stays below it, which is why the gate was
-	# MOVED here rather than deleted: deleting it would let a monster's own indest_effect stand under drain.
+	# Non-Spellcasting Area (3004): a face-up Normal Monster is unaffected by other Spell effects.
+	if src_type == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
+			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
+		return true
+	# Skill Drain negates face-up monsters, not Non-Spellcasting Area or King's Sarcophagus.
+	# Their protections are asked above this gate. Keep it for the monster grants below,
+	# so a monster's own indest_effect does not stand under Drain.
 	# MEASURED 2026-12-10, drain_spell_effects_probe arm 3.
 	if is_skill_drain_active(duel):
 		return false
@@ -3556,10 +3560,6 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		return true
 	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects", read off the id in the zone.
 	if zone_id(duel, p, z) == 3512 and not is_skill_drain_active(duel):
-		return true
-	# Non-Spellcasting Area (3004): a face-up Normal Monster is unaffected by other Spell effects.
-	if src_type == 0x16 and is_normal_monster(duel, zone_idx(duel, p, z)) \
-			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
 		return true
 	return false
 
