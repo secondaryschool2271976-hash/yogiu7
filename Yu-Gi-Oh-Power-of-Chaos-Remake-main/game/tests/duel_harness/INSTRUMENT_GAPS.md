@@ -700,3 +700,27 @@ THE RULE: activate the card in the act. A card whose subject is already doing it
 be measured by reading the result - there is nothing to compare it against, and no mutant can repair that because the
 claim is about the wrong moment. Reported by the field-spell lane over about 80 cells (Necrovalley, the Seal's OC3 and
 OC4, 2619's C1 flags), with `group_a_2697_stats` and `playerpath_2645` as the worked forms to copy.
+
+## The per-op key table is a frozen list of a moving set (2026-12-12, harness owner)
+
+`STEP_OP_KEYS` was read off the `p16_steps` chain at fba7ac15 - 33 op branches - and frozen there so the guard could
+be deterministic (a runtime parse of the file proved too easy to get wrong: 33 branches on one attempt, 12 on the next,
+against a true 34). That was the right trade for a print-only check and it is the wrong shape for a durable one.
+
+**The tree has since gained an op.** `bp_attack` exists at duel_harness.gd:11341
+(`elif sop == "attack" or sop == "p_attack" or sop == "bp_attack":`) and is documented at README 1011-1016. `STEP_OP_KEYS`
+does not know it, so every `bp_attack` step now prints `STEP OP NOT IN THE PER-OP KEY TABLE 'bp_attack'` - loud, honest
+and by design, but it is a guard announcing its own staleness on every cell. `p_attack` and `direct_attack` are missing
+too, and they were missing from the start.
+
+**A frozen table of a moving set is stale by construction.** That is the sentence to keep: it will fall further behind
+every time anyone adds an op, and the loud line is the only thing that will say so.
+
+**The order is fixed, and it is NOTES 11.135's, not mine:** (1) move `_check_step_op_keys` to the step dispatch every
+act kind passes through, with the unknown-op line print-only; (2) populate the table from what the handlers actually
+read; (3) only then let an unknown op refuse. Extending the table first prints nothing and changes no verdict, because
+the declarations that matter sit in `st_native` cells that never reach today's single call site inside the `p16_steps`
+handler - and it would make the table look maintained while the guard stays unreachable from most act kinds.
+
+One fact that makes step (2) cheap when it comes: a single source read of the three handlers produces `bp_attack`,
+`p_attack` and `direct_attack` together, so it is one read and not three.
