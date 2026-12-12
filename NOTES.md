@@ -3731,3 +3731,7 @@ BOTH INSTRUMENTS, ON THE LANDED TREE (81f97983): the Python gate runs 11 tests, 
 THE PACK, END TO END, because the 65MB branch is a dead end every lane will hit: mediafire page for YU_GI_OH_DATA.pck, pull the download*.mediafire.com URL out of the HTML, curl it (307,552,788 bytes, first four bytes GDPC, md5 25c970ccefa30bb49e661e3e05916ecd), then a throwaway project whose SceneTree script calls ProjectSettings.load_resource_pack and walks res://data copying every file out - 8,336 files, 306MB, common/db/cards.json present. The harness names 1521 on that folder and does not on data/harness-data-pack.
 
 FLIP_EFFECT_IDS still exists with no readers. Deleting it is a separate change, not part of this one.
+
+## 11.149 Skill Drain and Spell-owned effects
+
+When a Skill Drain check sits before a Spell's own effect, keep that effect outside the monster-only gate, as with Non-Spellcasting Area (3004), Rod of the Mind's Eye (3079), Baou (3052), Clock Tower Prison (3797), and the Seal of Orichalcos (3915).
