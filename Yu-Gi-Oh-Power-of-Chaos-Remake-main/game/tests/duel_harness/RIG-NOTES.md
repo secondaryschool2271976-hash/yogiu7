@@ -396,6 +396,12 @@ An ancestor sha looks exactly like a missing one from a clone that has not fetch
 current main, so the remote served it the whole time. So "not on this remote" is a claim that needs `git ls-remote`, never `git log`
 and never a local `git cat-file -e`. The fix on their side is one command: `git fetch origin`.
 
+**A FAILED FETCH UPDATES NOTHING AND ONLY SAYS SO ONCE.** The stale clone above did run `git fetch origin`. The fetch aborted on a
+missing remote ref (`refs/heads/build-100`), printed one line, and every ref stayed at its old value. That is not "the fetch
+succeeded with old data"; it is "the fetch refused and nothing moved", and from the outside it looks exactly like a successful
+fetch of an unchanged remote. So after any fetch, check the exit status AND re-read the sha with `git ls-remote origin main`. The
+ref name in that error is worth knowing on its own: something is still asking for `build-100`, a ref that no longer exists.
+
 **The second half, from the other end: a patch can apply CLEANLY to the wrong base.** A clean apply proves the context lines matched,
 nothing about which tree the verdict came from. On 2026-12-12 the 2713 Patrician patch applied at offset +610 lines against main and
 was completely inert there: both its claim cell and its own control came back RED, with the unpatched signature unchanged
