@@ -8136,7 +8136,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_ran_keys["expect_text"] = true
 		print("  DIALOG_RAW :: %s" % str(preload("res://scenes/duel/duel_dialog_text.gd")._compose(dgt if dgt != null else [], dgd)))
 		print("  DIALOG_TEXT lang=%s msg=%d tribs=%s marks=%s :: %s" % [Assets.lang, int(act.get("msg", 2)), str(act.get("tribs", "-")), str(bool(act.get("keep_marks", false))), dgtxt])
-		for wt in (act.get("expect_text", sc.get("expect_text", [])) as Array):
+		var terms: Variant = act.get("expect_text", sc.get("expect_text", []))
+		for wt in (terms if typeof(terms) == TYPE_ARRAY else [terms]):
 			_asserted += 1
 			_asserted_claim += 1
 			_sc_checks += 1
