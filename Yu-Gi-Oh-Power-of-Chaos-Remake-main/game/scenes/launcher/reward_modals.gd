@@ -97,6 +97,93 @@ const SPECIAL_SETS := [
 	},
 ]
 
+## Ready-made decks for the card groups the player asked for by name (Telegram, 12 Dec 2026):
+## Horus, three Elemental HERO builds, Valkyrie, Armed Dragon and Ritual. Every list is the group's
+## own monsters together with the Spells and Traps that name it - nothing is here because it is
+## generically good - so the deck the panel builds out of it is the archetype and not a pile with
+## staples in it; the panel only fills the last slots. Ids are internal ids from
+## assets/cards/extra_cards.json, and every one of them is a card this build routes an effect for
+## and has a face for, except the normal monsters, which need neither.
+##
+## Kept out of SPECIAL_SETS on purpose: that table is also the sets wheel's prize list and its slice
+## count (SPECIAL_SETS.size()), so seven more entries there would change what the wheel hands out.
+const GROUP_SETS := [
+	{
+		"id": "horus",
+		"ar": "حورس التنين الأسود اللهب",
+		"es": "Horus, Dragón de Llama Negra",
+		"en": "Horus Black Flame Dragon",
+		"accent": Color(0.62, 0.24, 0.30),
+		"cover_id": 2593,
+		# LV4 to LV8 and the boss, with the dragons they climb over and the Dragon Spells and Traps
+		"cards": [2591, 2592, 2593, 2590, 2909, 2723, 2782, 2719, 2775, 2745, 2773, 3513, 3137],
+	},
+	{
+		"id": "hero_core",
+		"ar": "أبطال العناصر · الأساس",
+		"es": "Héroes Elementales · Base",
+		"en": "Elemental HERO · Core",
+		"accent": Color(0.30, 0.52, 0.86),
+		"cover_id": 2559,
+		# the four base HEROes and Bubbleman, Polymerization and the Fusion Monsters they make
+		"cards": [2555, 2557, 2558, 2566, 2556, 2645, 1003, 3164, 3163, 3165, 3108,
+				2559, 2568, 3146, 3148],
+	},
+	{
+		"id": "hero_blade",
+		"ar": "أبطال العناصر · النصل",
+		"es": "Héroes Elementales · Filo",
+		"en": "Elemental HERO · Blade",
+		"accent": Color(0.24, 0.62, 0.72),
+		"cover_id": 3149,
+		# the Warriors: Bladedge, Wildheart, Captain Gold, Heat, Woodsman, Ocean, Stratos, Blazeman
+		"cards": [3149, 2570, 3166, 3152, 3154, 3158, 3159, 3174, 2645, 3156, 3162, 3160, 3171,
+				3150, 3151, 3145],
+	},
+	{
+		"id": "hero_neos",
+		"ar": "أبطال العناصر · نيوس",
+		"es": "Héroes Elementales · Neos",
+		"en": "Elemental HERO · Neos",
+		"accent": Color(0.34, 0.66, 0.42),
+		"cover_id": 2561,
+		# Neos and the cards that name him: Neo Space, Neos Fusion, Miracle Contact, the Neos Fusions
+		"cards": [2561, 2562, 3175, 3174, 3159, 2556, 3292, 2615, 3295, 3290, 3287, 3236,
+				2564, 2563, 2565, 3222],
+	},
+	{
+		"id": "valkyrie",
+		"ar": "الفالكيري",
+		"es": "Valquirias",
+		"en": "Valkyrie",
+		"accent": Color(0.86, 0.74, 0.30),
+		"cover_id": 3904,
+		# all twelve Valkyrie cards plus one Fairy to put on the field for the Level 5 and higher ones
+		"cards": [3901, 3903, 3904, 3905, 3906, 3907, 3908, 3909, 3910, 3911, 3913, 3914, 2700],
+	},
+	{
+		"id": "armed_dragon",
+		"ar": "التنين المسلح",
+		"es": "Dragón Armado",
+		"en": "Armed Dragon",
+		"accent": Color(0.66, 0.34, 0.72),
+		"cover_id": 2508,
+		# LV3 to LV10 White with the dragons they climb over and the Dragon Spells and Traps
+		"cards": [2510, 2511, 2512, 2508, 2509, 2909, 2723, 2782, 2719, 2775, 2745, 3513, 3137],
+	},
+	{
+		"id": "ritual",
+		"ar": "الطقوس",
+		"es": "Ritual",
+		"en": "Ritual",
+		"accent": Color(0.72, 0.30, 0.44),
+		"cover_id": 3071,
+		# each Ritual Monster with the Ritual Spell that summons it, and the fiends that pay the tribute
+		"cards": [3084, 3083, 3071, 3047, 3046, 3018, 3053, 2526, 3611, 2966, 2904, 2969, 2992],
+	},
+]
+
+
 
 class WheelCanvas:
 	extends Control
@@ -3092,7 +3179,7 @@ func _build_ready_decks_panel() -> void:
 	_ready_decks_search.text_changed.connect(func(_t: String) -> void: _rebuild_ready_decks_list())
 	filter_row.add_child(_ready_decks_search)
 
-	for cat_id in ["all", "special", "yugi", "kaiba", "joey"]:
+	for cat_id in ["all", "groups", "special", "yugi", "kaiba", "joey"]:
 		var cbtn := Button.new()
 		cbtn.custom_minimum_size = Vector2(74, 34)
 		var captured_cat := str(cat_id)
@@ -3203,6 +3290,7 @@ func _refresh_ready_decks_texts() -> void:
 func _refresh_ready_decks_category_buttons() -> void:
 	var labels := {
 		"all": _tr("الكل", "Todos", "All"),
+		"groups": _tr("مجموعات جديدة", "Grupos nuevos", "New groups"),
 		"special": _tr("★ خاصة", "★ Especial", "★ Special"),
 		"yugi": _tr("يوغي", "Yugi", "Yugi"),
 		"kaiba": _tr("كايبا", "Kaiba", "Kaiba"),
@@ -3230,6 +3318,20 @@ func _populate_ready_decks_entries() -> void:
 			"cover_id": int(s.get("cover_id", 34)),
 			"accent": s.get("accent", DialogTheme.GOLD),
 			"deck": full_deck,
+		})
+	# The new groups' decks sit beside the special sets, under their own chip, so the panel the
+	# player opens for ready-made groups is where he finds the groups he asked for.
+	for s: Dictionary in GROUP_SETS:
+		var g_name = _tr(str(s["ar"]), str(s["es"]), str(s["en"]))
+		var group_deck := _build_special_set_full_deck(s)
+		_ready_decks_entries.append({
+			"category": "groups",
+			"tag": _tr("★ مجموعة جديدة", "★ Grupo nuevo", "★ New group"),
+			"name": g_name,
+			"export_name": "Ready_" + str(s.get("id", "group")),
+			"cover_id": int(s.get("cover_id", 34)),
+			"accent": s.get("accent", DialogTheme.CYAN),
+			"deck": group_deck,
 		})
 	var ed_tags := {
 		"yugi": _tr("يوغي", "Yugi", "Yugi"),
