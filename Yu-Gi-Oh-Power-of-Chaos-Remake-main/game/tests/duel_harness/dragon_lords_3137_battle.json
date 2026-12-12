@@ -109,6 +109,63 @@
     "p1.field.0": 0,
     "p1.grave.has:2510": true
    }
+  },
+  {
+   "name": "MUTANT WITNESS 3137 BY BATTLE: the PRE-FIX outcome (Dragon destroyed, 3137 left in the GY) must NOT hold while the battle ask is wired",
+   "note": "The declared A/B. With the ask wired, the Dragon is kept and 3137 is banished, so both expects fail and this arm passes as a control. Remove the queue push in CustomCardEffects.on_destroyed (the line that appends to pending_battle_asks) and the Dragon dies with 3137 still in the GY: both expects hold, expect_fail is violated and this arm goes RED. Measured both ways on 2026-12-12. A red that lived only in a report is not a proof; this arm is the proof the next reader can re-run.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     3137
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:3137": true
+   },
+   "expect_fail": true
   }
  ]
 }
