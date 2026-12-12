@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "R2501-1M Ra's LP payment on main: the God Slime tribute is 3000, the payment at LP 8000 is 7900, so ATK is 10900",
+   "note": "The inherited claim from the dead lane was that 10900 is 1000 SHORT of a table 4000. On main the base rule is the printed one - Ra's original ATK/DEF are the combined original stats of the monsters Tributed for its Summon (extra_card_effects.gd:955-971) - so with one 3000/3000 Egyptian God Slime standing in for three Tributes the base is 3000 and 3000 + 7900 = 10900 is the arithmetic the card prints. zz_ra_stat.json says the same thing in its own note ('with LP 8000 the same board read 10900/10900 = 3000 + 7900').",
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2554,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     }
+    ],
+    "ui_ans": 1,
+    "post_frames": 400
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.lp": 100,
+    "p0.atk.0": 10900
+   }
+  }
+ ]
+}
