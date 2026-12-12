@@ -3031,3 +3031,49 @@ WAITS ON: nothing. It is a docs and naming fix and it belongs in no build.
 ### The rule for everything else marked as unshipped
 Nothing that predates 7773a99f gets struck without the walk. The word «لسه» appears 109 times in this file and
 most of them are prose, so the walk is over the structured open-items list, not a grep. It is not done.
+
+## 11.129 02:30 pass. Five items measured tonight, three instrument rules, and one chain that is nearly complete.
+
+Appended from the 02:29 report. All five are PENDING: they land at 10:30 and should be struck then, with the build
+that carries them. Every measurement below is the lane's, taken at 63aedbf4 (the same `game/` content as main
+b355c828); I have not re-run any of them here. The patch md5s are recorded so this file is sufficient on its own.
+
+### 1. 1521 Tornado Bird, flip negation (MEASURED, NOT SHIPPED)
+The hand copy `FLIP_EFFECT_IDS` replaced by `CardDB.is_flip_monster`: 22 ids in the list against 62 flip cards in
+the DB, so 40 were never negated by 2757. RED-before and GREEN-after in yugi, kaiba AND joey - the only one of the
+five with a Joey arm.
+Patch `flip-allowlist-carddb-2026-12-12-v2-3126bc11.patch`, md5 88e1ad178c6dfdf330628861152a5a6f. WAITS ON: 10:30.
+
+### 2. 2567 Tempest, battle protection (MEASURED, NOT SHIPPED)
+`tempest_protects` was consulted only inside `destroy_zone`, never on the battle path.
+Patch `hero_tempest_battle_prot.patch`, md5 fd4359bf0641814691ef5d39dfbded02. WAITS ON: 10:30.
+
+### 3. 3254 Ojama Country, offered when its own condition refused (MEASURED, NOT SHIPPED)
+It sits in a ~40-id arm ending `return true`, so its own gate was dead code.
+Patch `country_3254_gate.patch`, md5 d546cfd92825ebde0a28e154701bc0aa. WAITS ON: 10:30.
+
+### 4. 3137 Return of the Dragon Lords, the battle clause had no reader (MEASURED, NOT SHIPPED)
+`dd-F` covers the effect and the native-effect routes only. Now one `dragon_lords_ask` called from both,
+eligibility read from the card INDEX because the zone is empty by then, the accepted swap deferred on
+`pending_gy_banish`; the prompt's YES and NO arms are both green under a display.
+Patch `fix1-3137-battle-ask.patch`, md5 1edfce4b4b295690322c4cf805e5d198. WAITS ON: 10:30.
+
+### 5. 2514 Phantom of Fury, in the wrong list (MEASURED, NOT SHIPPED)
+In `destroy_zone`'s `by_battle` list but correctly absent from `battle_indestructible`, so it survived Last Turn
+(2718) and Continuous Destruction Punch (2956).
+Patch `fix2-2514-out-of-by-battle.patch`, md5 a7781a726bd5376a9389a8e5d351e5c4. WAITS ON: 10:30.
+
+### The dd chain, and the one piece not on main
+`dd-F-after-destroy-asks-tip-f7cce61c.patch` is the only piece of that chain missing from main. dd-A is 6ad9b8fd,
+dd-B d88156b1 and dd-C 3e240f98, and all three are landed - applying them again fails.
+
+### Three rules, and they are worth more than the five items
+**A. The destroy half of a route is not the whole route.** A census called 3295 Neos Fusion unasked on the port_m
+battle route because `replace_destruction` is called from `duel_port_f`. But `f539ac0` IS port_m's damage-calc pass
+(duel_port_m.gd:1536, :1602, :1656, :1830) and it clears the destroy bit for `replace_destruction`; the cell
+measured GREEN. Before calling a route blind, find which function actually runs on it.
+**B. A probe that returns 0 is evidence only once the same call returns non-zero somewhere it should.** Three
+claims were withdrawn tonight for want of that control: a menu mask of 0 from the wrong slot convention, a zero
+read as "the card left the field" when the assertion was on the wrong player, and a mask 0 that was a legal board.
+**C. A fixture's pre-act idle can make a card legal.** Wave-Motion Cannon accrued counters during 4,000 idle frames
+before the click, so its "false condition" board was not false.
