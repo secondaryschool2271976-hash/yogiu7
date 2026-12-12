@@ -270,6 +270,11 @@ var _detail_height := 0
 var _leaving := false
 var _new_badge_tex: Texture2D = null
 var _search_query := ""
+## Query and filter/sort signature the current _view was built from. While the new query only
+## extends it and the filters are unchanged, the walk can start from _view instead of the trunk;
+## on a backspace, a clear or any filter change it starts from the trunk again.
+var _view_query := ""
+var _view_filter_key := ""
 var _filter_attr := "all"
 var _filter_type := "all"
 var _filter_sub := "all"
@@ -436,12 +441,19 @@ func _build_trunk() -> void:
 ## Aplica filtro y orden a la bolsa, conservando la carta seleccionada si sigue visible.
 func _apply_view() -> void:
 	var current := _trunk_card()
+	var filter_key := "%s|%s|%s|%s|%s|%s" % [_filter, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race"), _sort]
+	var source: Array = _trunk
+	var narrowed := filter_key == _view_filter_key and _view_query != "" and _search_query.begins_with(_view_query)
+	if narrowed:
+		source = _view.duplicate()
 	_view.clear()
-	for card in _trunk:
+	for card in source:
 		if (_filter == "all" or CardDB.group_of(card) == _filter_group(_filter)) and CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race")):
 			_view.append(card)
 	if _sort != "default":
 		_sort_records(_view, func(card): return _native_sort_key(card, _sort))
+	_view_query = _search_query
+	_view_filter_key = filter_key
 	_trunk_cursor = maxi(0, _view.find(current)) if not current.is_empty() else 0
 	_trunk_scroll = clampi(_trunk_cursor - TRUNK_ROWS / 2, 0, maxi(0, _view.size() - TRUNK_ROWS))
 	_update_search_button_label()
