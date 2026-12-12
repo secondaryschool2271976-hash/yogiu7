@@ -95,7 +95,7 @@
     "p0.deck.has:2826": false,
     "p0.up.1": true
    },
-   "note": "Corrected 2026-12-12: the first version declared no answer and asserted p0.up.1 false. The window opened, nothing answered it, and the flip stopped - 'PROMPT LEFT OPEN at scenario end' in the log - so the RED was the cell, not the card. The printed text has no face-down clause, so face-up is right."
+   "note": "GREEN ON THE AFTERMATH, the act itself unproven: the deck-search pick is consumed by the end-of-cell pump rather than inside the native_flip_summon act (see the file _note). The board it leaves is right - 2826 left the Deck and arrived face-up - but the harness has not shown the act consuming the player's choice. The control still goes RED as a control should."
   },
   {
    "name": "CONTROL 2820: vanilla face-down 37, same deck, no declared pick (nothing opens a window) - the same three expects must go RED",
@@ -177,5 +177,6 @@
     "p0.level.1": 3
    }
   }
- ]
+ ],
+ "_note": "HARNESS LIMIT, measured 2026-12-12: a pick declared at scenario level is consumed at the END of a cell, not inside a native_flip_summon act - the verdict line says 'WINDOW ANSWERED AT CELL END ... consumed by the end-of-cell pump, not by the act'. `answers` is not consumed by that act either (measured on 1307: declared answers=1, consumed dlg=0). So any flip cell that opens a window measures its AFTERMATH on this tip, and a green from such a cell is an aftermath green, not an act green. This is a harness finding, not a card finding."
 }
