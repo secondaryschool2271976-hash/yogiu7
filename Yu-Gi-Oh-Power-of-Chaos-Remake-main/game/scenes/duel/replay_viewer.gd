@@ -195,8 +195,9 @@ func _collect_visual_events() -> bool:
 		or (prev_active_mode != str(_visual.active.get("mode", ""))) \
 		or (prev_active_center != _visual.active.get("center", Vector2.ZERO))
 	if revision != _visual.table.revision or visual_changed:
+		var table_moved: bool = revision != _visual.table.revision
 		_table_revision = _visual.table.revision
-		_redraw()
+		_redraw(not table_moved)
 	return _visual.busy() or (_tutorial != null and _tutorial.busy())
 
 func _advance_visual(delta: float) -> bool:
@@ -228,7 +229,7 @@ func _advance_visual(delta: float) -> bool:
 		or (prev_active_center != _visual.active.get("center", Vector2.ZERO)) \
 		or (prev_overlay_count != _visual.overlays.size())
 	if hands_changed or table_changed or visibility_changed or visual_state_changed or (native_advanced and (was_busy or had_overlays)):
-		_redraw()
+		_redraw(not table_changed and not visibility_changed)
 	_show_hands(_hand_clock)
 	if _field_visual != null: _field_visual.show_between(_visual.between())
 	# El despacho precede a la cola incluso con otro efecto dibujándose.
@@ -1144,7 +1145,10 @@ func _show_page() -> void:
 	_log.text = _text
 
 
-func _redraw() -> void:
+## light = true refreshes what moves without the table changing (cursor, field effects, blocked
+## zones, hand layout) and leaves the zone sprites alone: they are a projection of the table, so they
+## only need rebuilding when the table or the hand's visibility changed.
+func _redraw(light := false) -> void:
 	var perf_t0 := Time.get_ticks_usec()
 	_sync_hand_layout()
 	_refresh_cursor()
@@ -1152,6 +1156,8 @@ func _redraw() -> void:
 		_field_visual.refresh(_duel, game, _visual.visual_tick if _visual != null else 0)
 	if _blocked_zones != null and _duel != null:
 		_blocked_zones.refresh(_duel, _visual.visual_tick if _visual != null else 0)
+	if light:
+		return
 	_hit_cards.clear()
 	for c in _board.get_children():
 		# Son nodos de dibujo sin callbacks. Liberarlos aquí evita acumular un tablero

@@ -1181,10 +1181,10 @@ func _draw_peer_build(value: String) -> void:
 	_peer_pill.color = Color(0.19, 0.105, 0.025, 0.96) if different else Color(0.07, 0.08, 0.10, 0.86)
 
 
-func _redraw() -> void:
+func _redraw(light := false) -> void:
 	if _duel == null:
 		return
-	super._redraw()
+	super._redraw(light)
 	if _lan and Lan.is_online():
 		# The relay client exposes an empty string when the ready message had no peer stamp.
 		var peer: Variant = Lan.get("peer_build")
