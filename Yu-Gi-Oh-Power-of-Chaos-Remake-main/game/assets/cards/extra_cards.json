@@ -374,7 +374,26 @@
   "3943": {"pack": 7, "image": "ad_15381252.webp"},
   "3944": {"pack": 7, "image": "ad_6150044.webp"},
   "3945": {"pack": 7, "image": "ad_65878864.webp"},
-  "3946": {"pack": 7, "image": "ad_84636823.webp"}},
+  "3946": {"pack": 7, "image": "ad_84636823.webp"},
+  "3950": {"pack": 7, "image": "ad_41721210.webp"},
+  "3951": {"pack": 7, "image": "ad_73452089.webp"},
+  "3952": {"pack": 7, "image": "ad_37818794.webp"},
+  "3934": {"pack": 7, "image": "ad_50237654.webp"},
+  "3935": {"pack": 7, "image": "ad_80453041.webp"},
+  "3936": {"pack": 7, "image": "ad_24215921.webp"},
+  "3937": {"pack": 7, "image": "ad_65261141.webp"},
+  "3938": {"pack": 7, "image": "ad_80312545.webp"},
+  "3939": {"pack": 7, "image": "ad_62318994.webp"},
+  "3940": {"pack": 7, "image": "ad_87532344.webp"},
+  "3941": {"pack": 7, "image": "ad_93729896.webp"},
+  "3942": {"pack": 7, "image": "ad_39191307.webp"},
+  "3943": {"pack": 7, "image": "ad_15381252.webp"},
+  "3944": {"pack": 7, "image": "ad_6150044.webp"},
+  "3945": {"pack": 7, "image": "ad_65878864.webp"},
+  "3946": {"pack": 7, "image": "ad_84636823.webp"},
+  "3947": {"pack": 7, "image": "ad_25652259.webp"},
+  "3948": {"pack": 7, "image": "ad_90876561.webp"},
+  "3949": {"pack": 7, "image": "ad_64788463.webp"}},
  "original_art": {
   "1745": "ad_25290459.webp",
   "0": "ad_89631139.webp",
@@ -44739,6 +44758,131 @@
     "frame_type": "effect",
     "card_shape": "effect",
     "custom_effect": true
+  },
+{
+    "index": 2076,
+    "internal_id": 3947,
+    "password": "25652259",
+    "names": {
+      "eng": "Queen's Knight",
+      "ara": "ملكة الفرسان"
+    },
+    "descriptions": {
+      "eng": "This knight catches her opponents off guard, dominating them with swift yet graceful attacks.",
+      "ara": "هذه الفارسة تباغت خصومها، وتتغلب عليهم بهجمات سريعة وأنيقة."
+    },
+    "atk": 1500,
+    "defense": 1600,
+    "level": 4,
+    "attribute": "light",
+    "type_id": 15,
+    "kind_bits": 0,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_25652259.webp",
+    "prop": 686894240,
+    "monster_kind": "normal",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [],
+    "monster_card_types": [],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "normal",
+    "card_shape": "normal",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/25652259"
+  },
+{
+    "index": 2077,
+    "internal_id": 3948,
+    "password": "90876561",
+    "names": {
+      "eng": "Jack's Knight",
+      "ara": "قائد الفرسان"
+    },
+    "descriptions": {
+      "eng": "A strong master swordsman. His loyalty is to justice, his duty to protect the weak.",
+      "ara": "سياف قوي ومخضرم. ولاؤه للعدالة، وواجبه حماية الضعفاء."
+    },
+    "atk": 1900,
+    "defense": 1000,
+    "level": 5,
+    "attribute": "light",
+    "type_id": 15,
+    "kind_bits": 0,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_90876561.webp",
+    "prop": 720469092,
+    "monster_kind": "normal",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [],
+    "monster_card_types": [],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "normal",
+    "card_shape": "normal",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/90876561"
+  },
+{
+    "index": 2078,
+    "internal_id": 3949,
+    "password": "64788463",
+    "names": {
+      "eng": "King's Knight",
+      "ara": "ملك الفرسان"
+    },
+    "descriptions": {
+      "eng": "When this card is Normal Summoned while you control \"Queen's Knight\": You can Special Summon 1 \"Jack's Knight\" from your Deck.",
+      "ara": "عند استدعاء هذه البطاقة بشكل عادي بينما تتحكم بـ\"ملكة الفرسان\": يمكنك استدعاء 1 \"قائد الفرسان\" بشكل خاص من مجموعتك."
+    },
+    "atk": 1600,
+    "defense": 1400,
+    "level": 4,
+    "attribute": "light",
+    "type_id": 15,
+    "kind_bits": 1,
+    "category": "monster",
+    "pack": 7,
+    "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+    ],
+    "image": "ad_64788463.webp",
+    "prop": 687161484,
+    "monster_kind": "effect",
+    "effect_alias": 0,
+    "ygojson_id": "",
+    "abilities": [],
+    "classifications": [
+      "effect"
+    ],
+    "monster_card_types": [],
+    "subcategory": "normal",
+    "divine": false,
+    "series": [],
+    "frame_type": "effect",
+    "card_shape": "effect",
+    "custom_effect": true,
+    "ara_source": "arab-duelists.com/cards/64788463"
   }],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

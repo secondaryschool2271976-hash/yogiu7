@@ -116,6 +116,17 @@ const EXTRA_FUSION_RECIPES := {
 	# Warriors, where every row here is a fixed-length list and EXTRA_FUSION_N is fixed at 4 or 5). So no row can express
 	# it and the card stays unsummonable on purpose. If a second card ever needs the same shape, the mechanism to build is
 	# a per-card recipe function; it is not built for one card.
+	# THE SIXTEEN-PICTURED-CARDS BATCH (lane/add16-fusion): the four Fusion Monsters in that batch whose printed materials
+	# this table can express. 3931/3932 use SPEC_DARK_MAGICIAN and not a raw 34 because "Dark Magician" is a NAME carried
+	# by three rows in the pool (34 yugi, 2034 kaiba, 1210 no campaign), and a raw id would refuse the two printings a
+	# non-yugi mode deals. 2545 Dark Paladin above keeps its raw 34: that row predates the token and is not this batch's.
+	# 3935 Phantom of Yubel and 3944 Arcana Knight Joker are deliberately NOT here. 3935 prints a contact-style summon
+	# (shuffle the materials into the Deck) that this table does not model; 3944's three materials are absent from both
+	# card tables, verified by official passcode, Arabic name and English name.
+	3931: [SPEC_DARK_MAGICIAN, SPEC_DRAGON], # Dark Magician the Dragon Knight: "Dark Magician" + 1 Dragon monster
+	3932: [SPEC_DARK_MAGICIAN, SPEC_WARRIOR], # Dark Cavalry: "Dark Magician" + 1 Warrior monster
+	3933: [SPEC_DARK_MAGICIAN, SPEC_REDEYES_OR_DRAGON_EFFECT], # Red-Eyes Dark Dragoon: "Dark Magician" + "Red-Eyes Black Dragon" or 1 Dragon Effect Monster
+	3934: [SPEC_DARK_MAGICIAN_OR_GIRL, SPEC_SPELLCASTER], # The Dark Magicians: "Dark Magician" or "Dark Magician Girl" + 1 Spellcaster monster
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
@@ -190,6 +201,27 @@ const SPEC_DARK := 9057
 ## == 0, the same read CustomDuelOps.is_normal_monster makes, which cannot be called here because it takes a field
 ## index and this predicate sees a raw id and its prop).
 const SPEC_HERO_NORMAL := 9056
+
+## THE SIXTEEN-PICTURED-CARDS BATCH (lane/add16-fusion). Four tokens, each a predicate over one card's name or race, the
+## same shape as every token above. Numbered 9058-9061: 9057 is the highest in use and 9052/9053 are reserved above for
+## the Destiny HERO Fusion and Fiend Fusion tokens another lane owns, so they are not mine to take.
+## 9058 = "Dark Magician" by NAME. Three rows print that name - 34 (yugi), 2034 (kaiba), 1210 (no campaign) - so this is
+## id-list membership and not a raw id: a raw 34 refuses the other two printings in a mode that deals them.
+const SPEC_DARK_MAGICIAN := 9058
+const DARK_MAGICIAN_IDS := [34, 2034, 1210]
+## 9059 = "Dark Magician" or "Dark Magician Girl" (759): the first material 3934 The Dark Magicians prints, which is an
+## OR inside one slot. The table's own style for that is a token whose predicate is the OR (SPEC_DARK_EFFECT is the same
+## shape for attribute AND effect flag).
+const SPEC_DARK_MAGICIAN_OR_GIRL := 9059
+## 9060 = any Spellcaster monster: race 18 in prop bits 20-24, the read SPEC_WARRIOR makes at 15. The god-card stand-ins
+## that carry race 18 (2523, 2578, 2601) are excluded on the same reasoning SPEC_WARRIOR excludes the Dragon and Warrior
+## stand-ins: a stand-in race is not a recipe race.
+const SPEC_SPELLCASTER := 9060
+## 9061 = 81 Red-Eyes B. Dragon OR 1 Dragon Effect Monster, the second material 3933 prints. The OR is load-bearing in
+## both directions: 81 is a NORMAL Dragon, so a bare race-1-plus-effect token would refuse the card the recipe names
+## first, and SPEC_DRAGON alone would accept any Normal Dragon, which the card does not admit.
+const SPEC_REDEYES_OR_DRAGON_EFFECT := 9061
+const REDEYES_B_DRAGON_ID := 81
 
 ## GOD-CARD STAND-INS (2026-12-11). Ten pool rows carry a stand-in race because this engine has no spec token for the
 ## base table's Divine type at 24: 2500 Obelisk and 2505 Holactie are stored as Warrior (bits 15), 2501/2502 Ra and
@@ -291,6 +323,18 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in HERO_IDS and ((prop >> 18) & 3) == 0 else 0
 	if spec == SPEC_WARRIOR:
 		return 1 if ((prop >> 20) & 0x1f) == 15 and not (raw_id in GOD_STANDIN_IDS) else 0
+	if spec == SPEC_DARK_MAGICIAN:
+		return 1 if raw_id in DARK_MAGICIAN_IDS else 0
+	if spec == SPEC_DARK_MAGICIAN_OR_GIRL:
+		return 1 if raw_id in DARK_MAGICIAN_IDS or raw_id == 759 else 0
+	if spec == SPEC_SPELLCASTER:
+		return 1 if ((prop >> 20) & 0x1f) == 18 and not (raw_id in GOD_STANDIN_IDS) else 0
+	if spec == SPEC_REDEYES_OR_DRAGON_EFFECT:
+		if raw_id == REDEYES_B_DRAGON_ID:
+			return 1
+		if raw_id in GOD_STANDIN_IDS:
+			return 0
+		return 1 if ((prop >> 20) & 0x1f) == 1 and ((prop >> 18) & 3) == 1 else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:
 		# "HERO" is every subtype, so this asks the one predicate. SPEC_HERO_NORMAL above stays narrow on purpose:
 		# a normal HERO is a different question and it has no cell yet.

@@ -1,0 +1,110 @@
+{
+ "scenarios": [
+  {
+   "name": "ADD16 K3 MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RED",
+   "note": "Mutation control for the three Knight rows: same board, one memory write clearing zone 0, so p0.atk.0 cannot still read 1500. It must go RED for the cell below to count.",
+   "field": [
+    [
+     {
+      "card": 3947,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3948,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3949,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 1500
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ADD16 K3: Queen's Knight 3947, Jack's Knight 3948 and King's Knight 3949 carry their printed numbers",
+   "note": "Placement-only cell over the three rows added at indices 2076-2078 (ids 3947-3949) so Arcana Knight Joker 3944 has its printed materials. Readers are the engine's own: atk, def, level, race (15 is Warrior). allow_static_expect is backed by the MUTANT cell above, which clears zone 0 and goes RED on p0.atk.0.",
+   "field": [
+    [
+     {
+      "card": 3947,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3948,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3949,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "ADD16 K3 MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RED",
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 1600,
+    "p0.level.0": 4,
+    "p0.race.0": 15,
+    "p0.atk.1": 1900,
+    "p0.def.1": 1000,
+    "p0.level.1": 5,
+    "p0.race.1": 15,
+    "p0.atk.2": 1600,
+    "p0.def.2": 1400,
+    "p0.level.2": 4,
+    "p0.race.2": 15
+   }
+  }
+ ]
+}

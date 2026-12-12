@@ -1,0 +1,440 @@
+{
+ "scenarios": [
+  {
+   "name": "FUS3931-A: Polymerization 1003 fuses 34 Dark Magician + 9 Blackland Fire Dragon into 3931 Dark Magician the Dragon Knight, and the field map reads the id",
+   "hand": [
+    [
+     1003,
+     34,
+     9
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3931
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3931
+   }
+  },
+  {
+   "name": "FUS3932-A: the same act fuses 34 Dark Magician + 171 Armaill (Warrior) into 3932 Dark Cavalry, not 3931: the Dragon token and the Warrior token are different questions on the same first material",
+   "hand": [
+    [
+     1003,
+     34,
+     171
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3932
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3932
+   }
+  },
+  {
+   "name": "FUS3933-A: 34 Dark Magician + 81 Red-Eyes B. Dragon fuses into 3933 Red-Eyes Dark Dragoon: the OR admits the named Normal Dragon, which a race-plus-effect token alone would refuse",
+   "hand": [
+    [
+     1003,
+     34,
+     81
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3933
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3933
+   }
+  },
+  {
+   "name": "FUS3933-B: 34 Dark Magician + 3942 Masked Dragon (a Dragon EFFECT monster that is not Red-Eyes) also fuses into 3933: the other arm of the same OR",
+   "hand": [
+    [
+     1003,
+     34,
+     3942
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3933
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3933
+   }
+  },
+  {
+   "name": "FUS3934-A: 34 Dark Magician + 212 Aqua Madoor (Spellcaster) fuses into 3934 The Dark Magicians: the first material's Dark Magician arm plus the Spellcaster token",
+   "hand": [
+    [
+     1003,
+     34,
+     212
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3934
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3934
+   }
+  },
+  {
+   "name": "FUS3934-B: 759 Dark Magician Girl + 212 Aqua Madoor (Spellcaster) fuses into 3934: the OTHER arm of the first material's OR, so the row is not secretly a Dark Magician-only row. Differs from FUS3934-A in exactly one card, the first material",
+   "hand": [
+    [
+     1003,
+     759,
+     212
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3934
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3934
+   }
+  },
+  {
+   "name": "FUS-CTRL-DM-INSECT (control): the same act on 34 Dark Magician + 3945 Nobleman-Eater Bug, an EFFECT monster that is not a Dragon, a Warrior or a Spellcaster. 3931, 3932 and 3933 are all in the Extra Deck and none may be summoned, so zone 0 must stay empty and Polymerization resolves to the GY (measured) and zone 0 must stay empty. One card differs from each of the three positives above; if any of those tokens were 'any monster' this cell summons and reads an id",
+   "hand": [
+    [
+     1003,
+     34,
+     3945
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3931,
+     3932,
+     3933
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:1003": true
+   }
+  },
+  {
+   "name": "FUS-CTRL-DMG-INSECT (control): the same act on 759 Dark Magician Girl + 3945 Nobleman-Eater Bug, with 3934 in the Extra Deck. The first material is legal by name and the second is not a Spellcaster, so nothing may be summoned and the field map must read an empty zone 0: one card differs from FUS3934-B",
+   "hand": [
+    [
+     1003,
+     759,
+     3945
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3934
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:1003": true
+   }
+  }
+ ]
+}
