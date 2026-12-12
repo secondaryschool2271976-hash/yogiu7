@@ -342,3 +342,23 @@ never has. That file is not evidence about those cards either way — do not quo
 
 The count, so nobody re-derives it: **zero** corpus cells use `core_hand_action` with an Equip Spell. The two
 that do were written on 2026-12-12 to establish this limit and are the source of the numbers above.
+
+### 22-dh: three cells that were fixture faults, two in opposite directions (2026-12-12)
+
+revquiz, bubblecrash and hugerev sat in the 22-dh refuse list for two days. All three were the FIXTURE, and they failed in opposite
+directions - worth remembering the next time a cell is called a card defect on the strength of a `can_activate=false`.
+
+- revquiz (Reversal Quiz 2806): never a board problem. The card activates legally from z5; the only thing missing was the pick.
+  list_picks [0] = Monster, the deck top is a Monster so the call is right, LP 3000/8000 so the swap is visible. GREEN, 3 assertions.
+  Still open and NOT asserted: the card's text sends "all cards in your hand and on your side of the field", and 2806 is face-down in
+  zone 5 after it resolves.
+- bubblecrash (Bubble Crash 2751): the old cell activated a TRAP FROM THE HAND, which is why can_activate answered false. Set in z5 it
+  activates, the picker is the player's, one hand card goes to the GY. GREEN, 2 assertions. Text versus code: the printed text reads
+  "until the amount remaining on the field and in their hand is 5", and the handler does NOT count itself
+  (custom_effects_traps.gd:907-910 subtracts 1 for the resolving card and excludes its own zone), so the send stops at hand 5. The
+  cell follows the code and records the reading; the next person will read the same sentence and reach the same wrong answer.
+- hugerev (Huge Revolution 2954): the old board did not satisfy the printed condition at all. It needs People Running About 2913,
+  Oppressed People 2946 and United Resistance 2976 face-up; the cell had none, so can_activate=false was CORRECT and the cell was
+  measuring a board the card cannot use. With them placed and the Trap set in z5 the activation is legal. GREEN, 2 assertions.
+
+22-dh now walks clean: files=1 cells=4 rejects=0, with the rope cell still RECORD.
