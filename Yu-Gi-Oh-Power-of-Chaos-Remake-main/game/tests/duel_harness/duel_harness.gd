@@ -11273,7 +11273,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var dmsg: int = int(duel.dialog_open.get("msg", -1))
 						if dcurph == 3 and dmsg == 0xdf:
 							_log_prompt(duel, "dlg")
-							_credit_declared("answers", _window_sig(duel, "dlg"))
+							# CREDIT ONLY WHEN THE STEP DECLARES IT (2026-12-12). Crediting `answers` here was
+							# unconditional, so a cell that declares nothing was credited with a key it never wrote and
+							# then charged wrong_window+1 for the mismatch - measured on zz_anki_3248_direct:
+							# declared_any_key=0, credited_any_key=1, wrong_window=1, both cells REFUSED. An
+							# instrument that invents a declaration and charges for it cannot measure the cell that
+							# left it implicit. The answer itself is unchanged: _answer(duel, 1) runs either way, so
+							# no cell's behaviour moves beyond the credit.
+							if stp.has("answers"):
+								_credit_declared("answers", _window_sig(duel, "dlg"))
 							droute_seen = true
 							print("  ST_NATIVE direct_attack answers msg 0xdf %s YES as this cell's declaration" % _dlg_say(duel, 0xdf))
 							_answer(duel, 1)
