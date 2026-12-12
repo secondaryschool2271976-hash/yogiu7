@@ -574,3 +574,39 @@ The rule is not "measure more". It is that the two questions are different and b
 
 - **Re-read the diff as a document before handing it over.** Does the note say what the run actually did? Does the file contain the change once? A green is about the tree; a reader gets the diff.
 - **The receiver re-reads the file after patching, not the match count.** "Applied cleanly" means the hunks landed somewhere, not that they landed once. `grep -c` the inserted marker, or diff the patched file against a clean tree with the intended version applied - that second check is what settled tonight's duplicate in one command.
+
+## 21. A cell may not encode a known defect in its declared board (2026-12-13)
+
+`hero_3206_neobubbleman.json` cell 6 declares card 2644 face-down (`c: 1`) in p1's S/T zone 5, and its own note says why: this build places that zone FACE UP, measured. The cell's claim is "Skill Drain face-up", and it reaches a face-up Skill Drain by declaring face-down, so the cell is GREEN ONLY WHILE THE PLACEMENT BUG IS PRESENT.
+
+- When the placement is fixed that cell must break, and its break is the proof the fix landed.
+- So it is left alone until the defect is fixed, and it is named in the defect's row rather than quietly repaired.
+- The rule: a cell may not encode a known defect in its declared board. Where one already does, keep it, and let its break be the witness.
+
+## 22. A branch read against main produces false gaps (2026-12-13)
+
+A branch-consolidation verdict said the fixture-identity print needed cutting because the branch's own commit (`f3cb564`) predates it. The print exists on main at `duel_harness.gd:3122`, from `4256552f`, and was never missing.
+
+- The walk was right; the tree it was compared against was wrong.
+- Rule: every "missing from main" claim names the commit it was checked against and the date. Same shape as the diff-baseline trap, one level up.
+
+## 23. A delta says whether it counts new files or touched files (2026-12-13)
+
+A land check asked for "files and cells up by exactly five files and eight cells". The measured delta was zero and zero, because the patch EDITS five existing fixtures and adds none. Both readings were defensible from the report.
+
+- A preflight delta states whether it counts new files or touched files.
+- A land check compares the count it was given against the count it measured before doing anything, and reports the disagreement instead of picking the reading that lets it proceed.
+
+## 24. A patch with bare filenames needs `-p0` from inside the directory (2026-12-13)
+
+Two instances in one night: a patch whose paths are bare filenames (`duel_harness.gd`, `flip_piper.json`) reports "No such file or directory" for every file when applied from the repo root with `git apply`, and the patch is fine.
+
+- The handover states the apply directory, or the patch carries full paths from the repo root.
+- A patch header that starts with `--- /tmp/scan/...` is a raw `diff -u` from a scratch directory: read the `+++` line, not the `---` line, to find the target.
+
+## 25. A declared key with no reader and a declared key that is inert on one act are different (2026-12-13)
+
+`expect_no_dialog` is NOT a key with no reader: it is read at `duel_harness.gd:5971` and enforced at `:13520` ("DECLARED NO DIALOG BUT ONE OPENED"). What is true is narrower - for an act kind that never charges a dialog answer it can never be consulted, and the guard `unread-declaration-expect-no-dialog-is` (`:3762`) now says so at the verdict instead of letting the declaration stand as coverage.
+
+- The class is real and it is the `auto_answer` class: a declaration that reads as coverage on some act kinds and proves nothing.
+- The fix direction is the guard that names it per act kind, not a sweep that deletes the key.
