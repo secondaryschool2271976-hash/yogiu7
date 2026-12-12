@@ -3659,6 +3659,15 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 	var rid: int = raw_id(duel, zone_idx(duel, p, z))
 	if rid == 2513 or rid == 2881:
 		return true
+	# Elemental HERO Tempest (2567): "target 1 monster you control; while this card is face-up on the field, that
+	# monster cannot be destroyed by battle." An ID would be the wrong shape here - Tempest does not protect ITSELF
+	# by being Tempest, it protects whatever its own effect stamped, and the stamp lives in the per-zone
+	# tempest_prot_by flag. So the reader calls the predicate the flag already has. It was reachable only from
+	# destroy_zone's by_battle branch, which the battle ports never enter (f54cf50 issues 0x7a and f4054b0 moves the
+	# card itself), so the clause was implemented and unread: measured 2026-12-12, the flagged monster died to 379
+	# before this line and survives after it, with the unflagged control dying on both sides.
+	if tempest_protects(duel, p, zone_idx(duel, p, z)):
+		return true
 	if phoenix_enforcer_protected(duel, p, z):
 		return true
 	# Union monsters whose printed text substitutes them for the equipped monster, read here and not at the destroy
