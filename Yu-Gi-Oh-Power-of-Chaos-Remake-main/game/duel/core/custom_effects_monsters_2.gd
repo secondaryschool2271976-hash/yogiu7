@@ -90,6 +90,9 @@ const IDS: Array[int] = [
 	3945, # Nobleman-Eater Bug: FLIP, destroy 2 monsters on the field. Two picks, opponent's first.
 	3936, # Gruesome Grave Squirmer: hand Quick Effect Special Summon while you control a Fiend, then an
 	      # optional destroy of 1 "Yubel" or 1 monster that mentions it in your Monster Zone.
+	3939, # Samsara D Lotus: Tribute itself to Special Summon a "Yubel" monster from the Deck, and the End Phase
+	      # return from the GY. The replacement clause (opponent's turn, a monster effect becomes "Destroy 1 Yubel") is
+	      # NOT claimed: it needs a shared effect-replacement hook that does not exist yet.
 	3942, # Masked Dragon: destroyed by battle -> Special Summon a Dragon of 1500 or less ATK from the Deck.
 	3949, # King's Knight: Normal Summoned while you control Queen's Knight -> Special Summon Jack's Knight from the Deck.
 	3703, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
@@ -1462,6 +1465,13 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# all - an offer here would cost the player the card in the GY for nothing. The 0/0 read is the PRINTED stat
 		# (orig_stat), not eff_atk/eff_def, because the clause names what the card prints.
 		return CustomDuelOps.can_opt(duel, p, 3936, 1) and not _squirmer_fiend_target(duel, p).is_empty()
+	if cid == 3939 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5: # Samsara D Lotus clause 1
+		# "You can Tribute this card; Special Summon 1 'Yubel' monster from your Deck." The Tribute is the cost, so the
+		# Deck must hold a "Yubel" monster before the card is offered at all - otherwise the offer would cost the
+		# player their Lotus for nothing. The once-per-turn is the card's own and shared by its effects (printed last
+		# line), so clause 1 uses slot 0 and clause 3 uses slot 1.
+		return CustomDuelOps.can_opt(duel, p, 3939, 0) and CustomDuelOps.is_face_up(duel, p, z) \
+				and _lotus_deck_yubel(duel, p) >= 0
 	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
 		# Heroic Challenger - Thousand Blades clause 1: "Once per turn, if this card is in Attack Position: You can
 		# discard 1 'Heroic' card; you cannot Special Summon monsters for the rest of this turn, except 'Heroic'
@@ -1626,6 +1636,18 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				return
 			sq_ti = int(sq_again[1])
 		CustomDuelOps.special_summon_from_pile(duel, p, sq_loc, sq_ti, p, true, false)
+		return
+	if cid == 3939 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5: # Samsara D Lotus clause 1
+		var lo_i: int = _lotus_deck_yubel(duel, p)
+		if lo_i < 0:
+			return
+		# The Tribute is the cost and comes first: if it fails nothing is summoned and the once-per-turn is unspent.
+		# The Deck index is read before the Tribute because a Tribute does not touch the Deck. forced_z is the zone
+		# the Lotus left: without it the summon lands in the first free zone, which on a full board is a different one.
+		if not CustomDuelOps.tribute_zone(duel, p, z):
+			return
+		CustomDuelOps.mark_opt(duel, p, 3939, 0)
+		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, lo_i, p, true, false, z)
 		return
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield
 		# "You can send this card from your hand to the GY while you control a "Heroic" monster; for the rest of this
@@ -2546,8 +2568,23 @@ static func _3281_shuffle_gy(duel, p: int, left: int, done: Callable) -> void:
 ## sixteen-card set. A card that mentions the name is a text property of the card row, and the pool is the place
 ## this tree can read it from - not the display name, which would miss Phantom of Yubel.
 const YUBEL_MENTION_MONSTERS := [3230, 3231, 3232, 3233, 3234, 3935, 3936, 3939]
-## first clause searches the Deck for. 3936 and 3939 are in the list above because their TEXT mentions Yubel; neither
-## carries it in the name, so neither is a "Yubel" monster for this search.
+## Samsara D Lotus (3939) clause 1: the Deck index of the first "Yubel" monster, or -1 when the Deck has none. The set
+## is the module's existing YUBEL_NAME_IDS (the name test), not YUBEL_MENTION_MONSTERS: the printed text says a "Yubel"
+## MONSTER, while 3936 and 3939 sit in the mention list only because their TEXT names Yubel.
+static func _lotus_deck_yubel(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_DECK):
+		var idx = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_DECK, i)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) in YUBEL_NAME_IDS:
+			return i
+	return -1
+
+
+## Samsara D Lotus (3939) clause 3 condition. The OFFICIAL text reads if you control the card named exactly Yubel (3230),
+## not the archetype, while clause 1 says a Yubel monster. Two different reads, and the difference is load-bearing:
+## 3232 Spirit of Yubel satisfies clause 1 and does NOT satisfy clause 3. Verified against the printed English text on
+## yugipedia 2026-12-12.
+static func _lotus_controls_yubel(duel, p: int) -> bool:
+	return CustomDuelOps.find_zone_of_id(duel, p & 1, 3230, true) >= 0
 ## Gruesome Grave Squirmer (3936) clause 2: the first legal target for "1 Fiend monster with 0 ATK/DEF from your hand
 ## or GY, except 'Gruesome Grave Squirmer'", as [loc, pile_index], or [] when there is none. Hand is searched before GY
 ## because the printed text lists hand first; the pick between several legal targets is a NAMED GAP (the first match is
@@ -5461,6 +5498,32 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 
 static func on_end_phase(duel, turn_p: int) -> void:
 	turn_p &= 1
+	# Samsara D Lotus (3939) clause 3: "During your End Phase, if you control 'Yubel' and this card is in your GY:
+	# You can add this card to your hand, or Special Summon it."
+	# OPTIONAL, and asked as ONE choice: the printed "or" is a single decision with a decline, so it is a two-row list
+	# with cancel_none (Cancel = the effect is not used), the shape 3232 already uses for "to the hand, or Set it".
+	# The condition is read here, when the effect is activated; it is NOT re-read inside the answer callback, because a
+	# queued answer arrives after this hook returns and Yubel itself leaves the field in this same window when its
+	# controller has nothing to Tribute - re-reading there refused a legal effect. What IS re-read is the card's own GY
+	# position, since other end-phase work can move piles before the answer lands.
+	if CustomDuelOps.can_opt(duel, turn_p, 3939, 1) and not CustomDuelOps.is_skill_drain_active(duel) \
+			and _lotus_controls_yubel(duel, turn_p) \
+			and CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3939) >= 0:
+		var lotus_take := func(mode: int) -> void:
+			var li: int = CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3939)
+			if li < 0:
+				return
+			if mode == 1 and CustomDuelOps.free_monster_zone(duel, turn_p) >= 0:
+				CustomDuelOps.mark_opt(duel, turn_p, 3939, 1)
+				CustomDuelOps.special_summon_from_pile(duel, turn_p, CustomDuelOps.LOC_GRAVE, li, turn_p, true, false)
+			else:
+				CustomDuelOps.mark_opt(duel, turn_p, 3939, 1)
+				CustomDuelOps.add_from_pile_to_hand(duel, turn_p, CustomDuelOps.LOC_GRAVE, li)
+		CustomDuelOps.ask_pick(duel, turn_p,
+				CustomDuelOps.lang_text("لوتس سمسارا المتجدد: إلى اليد أم استدعاء خاص؟", "Lotus Samsara: ¿a la mano o Invocación Especial?", "Samsara D Lotus: add it to your hand, or Special Summon it?"),
+				[CustomDuelOps.lang_text("أضفها إلى يدك", "Añadir a la mano", "Add it to your hand"),
+				 CustomDuelOps.lang_text("استدعها استدعاء خاصا", "Invocación Especial", "Special Summon it")],
+				[0, 1], func(tok) -> void: lotus_take.call(int(tok)), 0, true)
 	# Copy bindings with the "end_phase" expiry stop here (3243 Dark Panther: "until the End Phase"). Both routes reach
 	# this hook - CustomCardEffects.on_phase_tick's PHASE_EP branch and the harness's st_native end_phase step - so the
 	# cell and production clear at the same place. The SWEEP ends the copy; no cell may rely on a turn comparison.

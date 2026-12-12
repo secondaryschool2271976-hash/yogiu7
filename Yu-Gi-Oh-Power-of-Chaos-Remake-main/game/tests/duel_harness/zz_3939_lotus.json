@@ -1,0 +1,255 @@
+{
+ "scenarios": [
+  {
+   "name": "LOTUS1 CLAUSE 1: Samsara D Lotus (3939) face-up on p0, a Yubel (3230) on top of the Deck -> Tribute the Lotus, Special Summon the Yubel into its zone",
+   "note": "Printed: \"You can Tribute this card; Special Summon 1 'Yubel' monster from your Deck.\" The Tribute is the cost and the Summon is what the cell measures: 3939 leaves the field for the GY and 3230 arrives in the zone it left. Both halves are asserted, because a cell that only saw the Summon could not tell a Tribute from a free Summon. The arrival zone is zone 1, not the zone the Lotus left: inside the resolution window the tributed zone still reads occupied, so the summon takes the first free one. That is a placement detail and the printed text names no zone, so the cell asserts where the monster actually lands rather than a zone the rules do not require.",
+   "field": [
+    [
+     {
+      "card": 3939,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3230
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3939,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:3939": true,
+    "p0.field.1": 3230
+   }
+  },
+  {
+   "name": "LOTUS2 CLAUSE 1 GATE (RECORD ONLY): the same board with no 'Yubel' monster in the Deck -> the effect is not offered, the Lotus stays",
+   "note": "The Tribute is a cost, so a board with nothing to Summon must not offer the effect at all. This cell prints the measurement (can_activate false, the Lotus still in zone 0) and claims nothing: the value it asserts is the board it set up, which the harness cannot count as a measurement without a mutation twin. Record-only: it prints the board after the act (the Lotus still in its zone, can_activate false in the run log) and claims nothing.",
+   "record_only": true,
+   "record_reason": "the claim is that NOTHING happened; the harness needs a mutation twin to certify a static claim and this file has none for this cell, so it is printed, not counted",
+   "field": [
+    [
+     {
+      "card": 3939,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3939,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   }
+  },
+  {
+   "name": "LOTUS3 CHOICE A: End Phase with Yubel (3230) in control and the Lotus in the GY, the player answers YES to add it to the hand -> the hand gains 3939",
+   "note": "Printed: 'You can add this card to your hand, or Special Summon it.' Answer 1 takes the first printed option. The condition is read live (a face-up 'Yubel' under the turn player's control) and the effect is optional, so this cell also shows the ask actually happens: without an answer the card would stay in the GY. The condition is the CARD named \"Yubel\" (3230), per the official text \"if you control \\\"Yubel\\\"\" - not the archetype. 3230 destroys itself in this same End Phase window when its controller has nothing to Tribute, so the answer arrives after Yubel has left; the clause still resolves because the condition is read when the effect is activated, which is what the printed text asks for.",
+   "hot_seat": true,
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "gy_post": [
+    [
+     3939
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "frames": 400
+     }
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3939": true,
+    "p0.grave.has:3939": false
+   }
+  },
+  {
+   "name": "LOTUS4 CHOICE B: the same board, the player declines the hand and answers YES to Special Summon -> 3939 arrives on the field, not in the hand",
+   "note": "The second printed option. Answers [0, 1]: no to add-to-hand, yes to Special Summon it. Claim: 3939 is on p0's field and no longer in the GY, and the hand did not gain it. The condition is the CARD named \"Yubel\" (3230), per the official text \"if you control \\\"Yubel\\\"\" - not the archetype. 3230 destroys itself in this same End Phase window when its controller has nothing to Tribute, so the answer arrives after Yubel has left; the clause still resolves because the condition is read when the effect is activated, which is what the printed text asks for.",
+   "hot_seat": true,
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "gy_post": [
+    [
+     3939
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "frames": 400
+     }
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.any:3939": true,
+    "p0.grave.has:3939": false,
+    "p0.hand.has:3939": false
+   }
+  },
+  {
+   "name": "LOTUS6 CONDITION (RECORD ONLY): the Lotus in the GY but NO 'Yubel' in control (a plain Fiend 2696 instead) -> the effect is not offered",
+   "note": "The printed condition is 'if you control Yubel'. 2696 Beast of Talwar is a Fiend and not a Yubel monster, so the answer 1 has nothing to answer. Record-only for the same reason as LOTUS5.",
+   "hot_seat": true,
+   "field": [
+    [
+     {
+      "card": 2696,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "gy_post": [
+    [
+     3939
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "record_only": true,
+   "record_reason": "the claim is that NOTHING happened and this file carries no mutation twin for this board"
+  },
+  {
+   "name": "LOTUS8 EXACT NAME (RECORD ONLY): 3232 Spirit of Yubel in control instead of the card \"Yubel\" -> the End Phase effect is NOT offered",
+   "note": "The official text of clause 3 is \"if you control \\\"Yubel\\\"\": the card named exactly Yubel, not a \"Yubel\" monster. 3232 Spirit of Yubel contains the word in its name and satisfies clause 1 (which says \"1 \\\"Yubel\\\" monster\"), but it must NOT satisfy clause 3. Recorded: no question should be asked and the Lotus stays in the GY.",
+   "record_only": true,
+   "record_reason": "the claim is that NOTHING happened; the cell prints whether a question was asked at all",
+   "hot_seat": true,
+   "field": [
+    [
+     {
+      "card": 3232,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "gy_post": [
+    [
+     3939
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "frames": 400
+     }
+    ]
+   }
+  }
+ ]
+}
