@@ -8025,6 +8025,34 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var snap_c: Array = eng.events.duplicate(true)
 			_idle(duel, 1000)
 			for _f in 5: duel.frame()
+			# ANSWER INSIDE THE ACT (2026-12-13). The summon primitive dispatches the card's on-summon hook, the hook
+			# opens its window (dialog_open, msg=-1), and this act returned with it still open - so the harness answered
+			# it at CELL END (pump_at_end=1) and R-AA then refused the cell as "answered by the ENGINE" even though the
+			# declared answer WAS consumed (dlg=1). Measured on Hero Kid 3614 by both routes. Same pump the st_native
+			# and flip acts use, so the answer lands inside the boundary the cell is measuring.
+			for _sf in 8:
+				if duel.dialog_open.is_empty() and duel.list_open.is_empty():
+					break
+				if _answer_open_picker(duel, eng, sc, act, "SSPRIM"):
+					_idle(duel, 1000)
+					continue
+				var ssdecl: Array = sc.get("answers", act.get("answers", []))
+				var ssval: int = int(act.get("answer", 1))
+				if typeof(ssdecl) == TYPE_ARRAY and not ssdecl.is_empty():
+					# INDEX BY WHAT WAS APPLIED, NOT BY WINDOWS SEEN. `_ans_used` counts windows the pump has looked
+					# at; `_ans_consumed` counts declared answers actually applied. Indexing by `_ans_used` (my first
+					# version) skipped the credit whenever an earlier window in the same cell had already raised it,
+					# which is why the effect ran and the cell still read "consumed dlg=0, unconsumed_decl=1".
+					if _ans_consumed < ssdecl.size():
+						ssval = int(ssdecl[_ans_consumed])
+						_ans_consumed += 1
+						# CREDIT THE DECLARATION (2026-12-13). R-AA decides "was this window answered by the cell or by
+						# the engine?" from the credit log, not from the answer counter: consumed went to 1 while
+						# credited_dlg stayed 0 and the cell was still refused. Same call the dlg_ans path makes.
+						_credit_declared("answers", _window_sig(duel, "dlg"))
+					_ans_used += 1
+				_answer(duel, ssval)
+				_idle(duel, 1000)
 			print("  SSPRIM %s %s ret=%d" % [kind_c, str(cs.get("card", cs.get("type", ""))), ret_c])
 			_ss_report(eng, duel, before_c, snap_c)
 		_sc_ok = true
