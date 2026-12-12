@@ -222,7 +222,10 @@ func hint() -> String:
 
 
 func refresh() -> void:
-	_version.text = BuildInfo.display()
+	# El rotulo dice el APK base y NADA del parche: 2.1.6 con cualquier parche encima sigue
+	# leyendose 2.1.6, asi que ninguna captura decia que codigo corria. El nivel de parche se lee
+	# del mismo state.json que escribio el montaje (PatchBoot.mounted_patch_version).
+	_version.text = "%s · %s" % [BuildInfo.display(), PatchBoot.patch_level_text()]
 	_version.show()
 	_version.tooltip_text = _version.text
 	_github.text = _tr("📢 قناة التليجرام · t.me/games2creator ↖", "📢 Canal de Telegram · t.me/games2creator ↗", "📢 Telegram Channel · t.me/games2creator ↗")

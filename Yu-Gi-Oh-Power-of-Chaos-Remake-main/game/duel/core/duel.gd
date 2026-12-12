@@ -109,6 +109,7 @@ func start_normal(decks: Array[Dictionary], opts: int, rand_seed: int, mode := G
 	if deck_refusal != "":
 		# El unico comportamiento nuevo: con un mazo que no se puede cargar el duelo no
 		# empieza (f5418a0 no se llama). Un mazo legal recorre las mismas lineas de antes.
+		_record_deck_refusal(deck_refusal)
 		return
 	f5418a0(options, seed)
 
@@ -291,19 +292,44 @@ func _load_deck(p: int, deck: Dictionary) -> String:
 	return ""
 
 
+## Marca en disco cada vez que un duelo NO arranca por el mazo. No se le ensena al jugador: es
+## para que la proxima vez haya un numero en vez de una historia. Hasta hoy no se guardaba nada
+## del shape del duelo (solo wins/losses/draws por juego), asi que un duelo con los mazos a cero
+## era indistinguible de una derrota normal y no se podia contar hacia atras.
+## user://deck_refusal.log, una linea por rechazo: fecha, modo y el texto que se le dijo.
+func _record_deck_refusal(text: String) -> void:
+	var path := "user://deck_refusal.log"
+	var f := FileAccess.open(path, FileAccess.READ_WRITE) if FileAccess.file_exists(path) else FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_line("%s\tmode=%d\t%s" % [Time.get_datetime_string_from_system(true), game_mode, text])
+	f.close()
+
+
 ## Texto que el jugador lee cuando el mazo no se puede cargar. Nombra la carta por su nombre
 ## del paquete y, si el paquete no la conoce (es justo el caso que rechaza), por su id: "el
 ## mazo no se pudo cargar" sin decir cual manda al jugador a mandar la misma queja manana.
 func _deck_refusal_text(unresolved: Array, empty: bool) -> String:
+	var lang := str(Assets.lang)
 	if empty:
-		return "الديک فاضي — مفيش بطاقات تتحمل، فالمباراة مش هتبدأ. راجع الديک في محرر الأديک."
+		if lang == "a":
+			return "الديک فاضي — مفيش بطاقات تتحمل، فالمباراة مش هتبدأ. راجع الديک في محرر الأديک."
+		elif lang == "s":
+			return "El mazo esta vacio: no hay cartas que cargar, asi que el duelo no puede empezar. Revisa el mazo en el editor."
+		return "The deck is empty: there are no cards to load, so the duel can't start. Check the deck in the deck editor."
 	var names := PackedStringArray()
 	for cid: Variant in unresolved:
 		# CardDB.name_of devuelve "?" cuando no conoce el id, y el caso que se rechaza es
 		# justo ese: sin nombre se dice el id, nunca "?".
-		var nm := str(CardDB.name_of(int(cid), "a"))
+		var nm := str(CardDB.name_of(int(cid), lang))
 		names.append(nm if nm != "" and nm != "?" else str(int(cid)))
-	return "الديک فيه بطاقة مش موجودة في النسخة دي: %s. المباراة مش هتبدأ لحد ما تشيلها." % ", ".join(names)
+	var joined := ", ".join(names)
+	if lang == "a":
+		return "الديک فيه بطاقة مش موجودة في النسخة دي: %s. المباراة مش هتبدأ لحد ما تشيلها." % joined
+	elif lang == "s":
+		return "Tu mazo tiene una carta que esta version no trae: %s. El duelo no puede empezar hasta que la quites." % joined
+	return "Your deck has a card this version doesn't have: %s. The duel can't start until you remove it." % joined
 
 
 ## FUN_005418a0: empieza el duelo.

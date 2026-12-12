@@ -410,6 +410,25 @@ func _write_failed_boots(n: int) -> void:
 	_write_json(patch_dir.path_join("boots.json"), {"consecutive_failures": n})
 
 
+## LO QUE ESTE ARRANQUE MONTO, para que una pantalla lo pueda ensenar. Lee el MISMO state.json
+## que escribe _mount(): no es una copia del dato, es el registro del cliente. Un parche montado
+## es el unico que cambia el codigo que corre, asi que esto es lo que hay que leer para decir
+## que codigo esta en la mano del jugador (el rotulo de BuildInfo solo dice el APK base).
+func mounted_patch_version() -> int:
+	if not mounted:
+		return 0
+	var state := _read_json(patch_dir.path_join("state.json"))
+	if not bool(state.get("mounted", false)):
+		return 0
+	return int(state.get("patch_version", 0))
+
+
+## Linea corta para el pie: "patch 11" cuando hay parche montado, "no patch" cuando no.
+func patch_level_text() -> String:
+	var v := mounted_patch_version()
+	return ("patch %d" % v) if v > 0 else "no patch"
+
+
 func _write_state(state: Dictionary) -> void:
 	state["grace_seconds"] = grace_seconds
 	_write_json(patch_dir.path_join("state.json"), state)
