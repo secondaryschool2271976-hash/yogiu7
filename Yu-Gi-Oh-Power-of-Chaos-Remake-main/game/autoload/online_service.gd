@@ -1616,13 +1616,29 @@ func show_top_notice(text: String, seconds := 7.0) -> void:
 	_top_notice_label.text = text
 	_top_notice_label.custom_minimum_size = Vector2(w - 24.0, 0.0)
 	_top_notice.show()
+	# The label has no width on the first pass, so an autowrapped one-line notice measures as a tall
+	# column: measured 560x471 for a one-line notice whose label is 536x22, and that panel covered the
+	# post-duel banner it was supposed to leave alone (duel_result.gd:591). Give the panel its width
+	# first, then re-measure once the label has been laid out.
+	_top_notice.size.x = w
 	_top_notice.reset_size()
 	_top_notice.position = Vector2(maxf(12.0, vp.get_center().x - _top_notice.size.x * 0.5), 14.0).floor()
+	_fit_top_notice.call_deferred()
 	_top_notice_token += 1
 	var token := _top_notice_token
 	get_tree().create_timer(seconds).timeout.connect(func() -> void:
 		if token == _top_notice_token and is_instance_valid(_top_notice):
 			_top_notice.hide())
+
+
+## Segunda medida del aviso, ya con el ancho del rotulo asignado: sin ella el panel se queda con la
+## altura de un texto sin ancho (560x471 medido) y tapa media pantalla durante su ventana.
+func _fit_top_notice() -> void:
+	if _top_notice == null or not is_instance_valid(_top_notice) or not _top_notice.visible:
+		return
+	_top_notice.reset_size()
+	var vp: Rect2 = get_viewport().get_visible_rect()
+	_top_notice.position = Vector2(maxf(12.0, vp.get_center().x - _top_notice.size.x * 0.5), 14.0).floor()
 
 
 ## El cartel de fin de partida se coloca DEBAJO de este aviso: el aviso de puntos vive en una
