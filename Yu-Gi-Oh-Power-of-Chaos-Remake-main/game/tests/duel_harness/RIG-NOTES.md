@@ -610,3 +610,64 @@ Two instances in one night: a patch whose paths are bare filenames (`duel_harnes
 
 - The class is real and it is the `auto_answer` class: a declaration that reads as coverage on some act kinds and proves nothing.
 - The fix direction is the guard that names it per act kind, not a sweep that deletes the key.
+
+## 26. Five blocks in one evening, and none of them was the card (2026-12-13)
+
+Every block reported across this night came from the fixture or the base, never from the card. The list is the argument, because the next person who sees a red will be tempted to believe it, and the list is what makes them check the fixture first.
+
+1. R-UA act kind - a cell named an act kind the engine does not have, so it was refused before the card was ever reached.
+2. The passcode ids - a fixture named a passcode where the engine wanted an internal id, in three places rather than one.
+3. A missing first commit - a helper reported absent that was present all along (see entry 28: this block came from the routing, not the fixture).
+4. The setup LP guard - a guard the setup state tripped, refusing the cell before its act.
+5. `st_native` on Joey - a Core-only act kind used on the Joey engine, which has `joey_native_cast` / `joey_st_menu` / `jst` instead.
+
+None of the five was a card finding, and each one would have read as a red if it had been taken at face value.
+
+## 27. A red is a question about the instrument before it is a question about the card (2026-12-13)
+
+The five blocks in entry 26 share one shape: the harness could not express what the cell asked for, and said so in the vocabulary of a card verdict.
+
+- The order to check is fixture, then base, then act kind, then card. Every block tonight was found in the first three.
+- The corollary is that "0 failing" is not the same claim as "0 defects": a cell that cannot run certifies nothing, and counting it as a green is the same error as reading a red as a card bug.
+
+## 28. The missing-first-commit block was the routing, not the fixture (2026-12-13)
+
+This one goes in under Main's name, because Main said so: three mboxes were forwarded out of order, Main demanded a helper it believed was missing, and the helper was in the first commit all along. The diagnosis was made from the symptom of the ordering.
+
+- A block whose cause is the handover belongs in this file too. A ledger that only records fixture errors teaches the next person to suspect the fixture and never the post.
+- The check that settles it: read the first commit of the series before concluding a helper is absent.
+
+## 29. The setup LP guard refuses before the act, so the card is never reached (2026-12-13)
+
+A cell whose setup leaves the player below a cost the act requires is refused at setup by design. The refusal is correct and it is not evidence about the card.
+
+- If a cell must measure a payment, its setup has to leave the payer above the cost, and the expectation has to state the entry LP, not the arithmetic.
+- A refusal at setup and a red at the act are different verdicts and must not be reported in the same sentence.
+
+## 30. A Core-only act kind on the Joey engine is now a refusal, not fifteen guards (2026-12-13)
+
+`st_native` exists on Core only. On Joey the equivalent act kinds are `joey_native_cast`, `joey_st_menu` and `jst`, and a Joey cell's scenario `p0` is the engine's `p1`.
+
+- Rule R-EK refuses an act kind that cannot exist on the selected engine, in the census and at run time in the same words, and hands back the charges it would otherwise have taken (measured on `_cen_3225set_b.json` with `--game=joey`).
+- Before R-EK that cell charged 15 guards and printed "NOT MEASURABLE ON THIS ENGINE"; the guards read as card evidence to anyone who did not read the line above them.
+
+## 31. The census is not reproducible, and that is the finding (2026-12-13)
+
+"67 of 76 measured" does not hold on the tip it was quoted for. At `42113bd`, 41 hero-fixture cells declare `allow_static_expect` with no `static_expect_mutant`, and on this instrument each reads UNMEASURED rather than GREEN; 13 of those 41 are claims rather than controls. Two were run cold to confirm it: 3152 Heat's claim and control both read UNMEASURED, exit 4.
+
+- The honest census is not "0 failing". It is "0 failing, and 13 claim cells previously counted as greens that now certify nothing until each gets a witness cell".
+- The mutant rule is right and stays: "no mutant, no green" is what caught tonight's other instrument errors. The 13 are fixed by adding witnesses, not by loosening the rule.
+- Do not quote a count from this file without its population. A recount on a later tip across every fixture file, scenario-level keys only, reads 173 scenario-level `allow_static_expect` declarations without a scenario-level mutant - a different population from the 41, and not comparable to it. Population first, number second.
+
+## 32. A fresh box gets the data pack from the launcher's own address (2026-12-13)
+
+The pack is fetchable from the address the launcher itself uses (`scenes/launcher/content_setup.gd:53-55`), md5 `25c970cc`, 307,552,788 bytes, in the PCK v4 directory layout so it unpacks without the engine. A fresh box needs the pack plus Godot 4.7.2, and one editor pass before any `--script` test (entry 17).
+
+- This is the durable answer to "how does a fresh lane get Godot and the data tree", and it is why the pack is never hosted publicly.
+
+## 33. A post-landing regression in the safe direction is recorded, not reverted (2026-12-13)
+
+The answer model landed and 2702's CONTROL cell went RED -> REFUSED: a row that was read and credited is being reported as never used. That is a false refusal - the instrument saying it did not measure something it did - which weakens a control pair but cannot produce a green over a hole.
+
+- It was left in place. A revert would have taken the two coin-call flips back out with it, and those are real (`coin_call_2774_count` was refused on both cells at baseline and both are green now, on a file the lane did not write).
+- Open item, by cell name, so a REFUSED there is not read as a card defect: 2702's control cell, false refusal, diagnostic in progress.
