@@ -16,6 +16,22 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 
 74 cells in 19 files: **54 GREEN, 6 RED, 14 UNMEASURED**, xvfb no --headless, harness 8db49fa9 (15,250 lines) at tree 4e09d54f for the first sweep, with rows marked 7a197161 / cb68656c, 54da0fa1 / a8caddc1 4eed724c / add46f6a and 78138798 / add46f6a re-run or newly measured on later tips. Counts are per-run: this table is the state at the newest run of each cell, and the pin column says which.
 
+## Amendments
+
+2026-12-12, main b4045d0c, harness 2d11ac2b (19,351 lines), xvfb no --headless, --game=yugi. The counts line above is the
+first-sweep count (harness 8db49fa9 at tree 4e09d54f) and is deliberately NOT restated: the rows added since then are
+pinned per row. What changed here and why:
+
+- The 3215 pile row was RED because its cell (hero19_b.json) asked the pile for 0x400, the action code this instrument
+  reserves for a card's OWN procedure summon (the contact fusions 3210/3211/3221-3224 use it; ctl_contact_fusion_route.json
+  pins that reading). Grandmerge 3215 prints 2 'HERO' Normal Monsters / Must be Fusion Summoned / ... and its only
+  route to the field is a Fusion Summon, so the pile must offer nothing without a fusion card and 0x400 would be the bug.
+  Measured on main: the same board with Fusion Gate 1547 face up does make the pile offer the Gate's 0x200, so the 0 is a
+  refusal and not a dead pile, and 3211 in the same run still returns 0x400 on the same harness. The cell was recut to the
+  printed rule and paired with that positive control; both are GREEN at b4045d0c / 2d11ac2b.
+- hero3215_grandmerge.json had no recorded row here. It is green on main (asserted+2: field 3215 and ATK 1800) and its row
+  is added above.
+
 ## Card rows
 
 | card | cell | verdict | pin / harness | reason when not judged |
@@ -48,7 +64,9 @@ Every row below is a cell that RAN. Nothing is carried forward from the previous
 | 3213 | 3213 Nova Master (2600) attacks 2556 Bubbleman (800) DECLARED BY INPUT on 3213: Bubbleman destroyed, 1800 to P1, and the draw | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3214 | 3214 Prisma: reveal a Fusion Monster and send its named material Avian 2555 from the Deck to the Graveyard | GREEN | 7a197161 / cb68656c |  |
 | 3215 | 3215 Grandmerge (Level 6) cannot attack Bubbleman (Level 4): the declared attack is refused, the board does not change | GREEN | 4eed724c / add46f6a |  |
-| 3215 | 3215 Grandmerge: the fusion pile offers its own Fusion Summon (0x400) with Avian 2555 + Clayman 2558 on the field | RED | 7a197161 / cb68656c |  |
+| 3215 | 3215 Grandmerge: with Avian 2555 + Clayman 2558 on the field and no Fusion Gate, the pile offers NOTHING (0). The card prints "Must be Fusion Summoned" and has no own-procedure summon, so the 0x400 this row used to ask for was a rules error in the cell, not a card defect | GREEN | b4045d0c / 2d11ac2b |  |
+| 3215 | 3215 positive control for the row above: the same board with Fusion Gate 1547 face up makes the pile offer the Gate's Fusion Summon (0x200 = 512), so the 0 is a refusal and not a dead reader | GREEN | b4045d0c / 2d11ac2b |  |
+| 3215 | 3215 Grandmerge is Fusion Summoned by Polymerization 1003 from Avian 2555 + Burstinatrix 2557 and the printed clause sets ATK/DEF to the combined original Levels of the materials x 300, 6 x 300 = 1800 (cell hero3215_grandmerge.json, green on main and recorded here for the first time) | GREEN | b4045d0c / 2d11ac2b |  |
 | 3216 | 3216 CONTROL: the same board with an empty Graveyard reads the printed 2500 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3216 | 3216 Shining Phoenix Enforcer: +300 ATK for each Elemental HERO card in my Graveyard, two in the GY reads 2500 -> 3100 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3220 | AIRNEOS-3220 CONTROL: Shining Neos Wingman prints no End Phase return, so the same route leaves it on the field. The empty zone above is the clause. | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.field.any:3220) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |

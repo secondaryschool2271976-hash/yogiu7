@@ -105,7 +105,7 @@
    ]
   },
   {
-   "name": "3215 Grandmerge: the fusion pile offers its own Fusion Summon (0x400) with Avian 2555 + Clayman 2558 on the field",
+   "name": "3215 Grandmerge: the pile must NOT offer a summon with Avian 2555 + Clayman 2558 on the field and no Fusion Gate, because the card prints \"Must be Fusion Summoned\" and has no own-procedure summon",
    "field": [
     [
      {
@@ -133,7 +133,43 @@
     "phase": 2
    },
    "expect": {
-    "p0.validated": 1024
+    "p0.validated": 0
+   }
+  },
+  {
+   "name": "3215 the same board with Fusion Gate 1547 face up: the pile DOES offer the Gate's Fusion Summon (0x200), so the 0 above is a refusal and not a dead reader",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3215
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.validated": 512
    }
   },
   {
