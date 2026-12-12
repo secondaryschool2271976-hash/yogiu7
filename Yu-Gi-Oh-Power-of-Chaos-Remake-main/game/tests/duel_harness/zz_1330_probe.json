@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "1330 Bite Shoes, native route, opponent's monster in ATTACK: must change to DEFENCE",
+   "field": [[{"card": 37, "zone": 0, "c": 0}], [{"card": 1330, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip_summon", "frames": 200},
+   "expect": {"p0.atkpos.0": false}
+  },
+  {
+   "name": "1330 Bite Shoes, native route, opponent's monster in DEFENCE: must change to ATTACK",
+   "field": [[{"card": 37, "zone": 0, "c": 1}], [{"card": 1330, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip_summon", "frames": 200},
+   "expect": {"p0.atkpos.0": true}
+  },
+  {
+   "name": "1330 direct_flip_body, opponent's monster in ATTACK: must change to DEFENCE",
+   "field": [[{"card": 37, "zone": 0, "c": 0}], [{"card": 1330, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "direct_flip_body", "id": 1330, "how": "flipped"},
+   "expect": {"p0.atkpos.0": false}
+  },
+  {
+   "name": "1330 direct_flip_body, opponent's monster in DEFENCE: must change to ATTACK",
+   "field": [[{"card": 37, "zone": 0, "c": 1}], [{"card": 1330, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "direct_flip_body", "id": 1330, "how": "flipped"},
+   "expect": {"p0.atkpos.0": true}
+  },
+  {
+   "name": "CONTROL 1330 native, ATTACK target, vanilla face-down 37 flipped instead - must go RED",
+   "field": [[{"card": 37, "zone": 0, "c": 0}], [{"card": 37, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip_summon", "frames": 200},
+   "expect_fail": true,
+   "expect": {"p0.atkpos.0": false}
+  },
+  {
+   "name": "CONTROL 1330 native, DEFENCE target, vanilla face-down 37 flipped instead - must go RED",
+   "field": [[{"card": 37, "zone": 0, "c": 1}], [{"card": 37, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip_summon", "frames": 200},
+   "expect_fail": true,
+   "expect": {"p0.atkpos.0": true}
+  }
+ ]
+}
