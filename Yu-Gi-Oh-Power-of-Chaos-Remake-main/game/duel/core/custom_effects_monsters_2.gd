@@ -88,6 +88,8 @@ const IDS: Array[int] = [
 	3613, 3618, 3625, 3695, 3696,
 	3238, # Heroic Challenger - Clasp Sword: its summon trigger is gated on WHO summoned it, read from summon_source.
 	3945, # Nobleman-Eater Bug: FLIP, destroy 2 monsters on the field. Two picks, opponent's first.
+	3936, # Gruesome Grave Squirmer: hand Quick Effect Special Summon while you control a Fiend, then an
+	      # optional destroy of 1 "Yubel" or 1 monster that mentions it in your Monster Zone.
 	3942, # Masked Dragon: destroyed by battle -> Special Summon a Dragon of 1500 or less ATK from the Deck.
 	3949, # King's Knight: Normal Summoned while you control Queen's Knight -> Special Summon Jack's Knight from the Deck.
 	3703, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
@@ -1448,6 +1450,18 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# to the GY by card effect, or to activate a card effect: You can Set 1 'Mask Change' from your Deck or GY" - is
 		# a NAMED GAP: Mask Change is in no table in this tree, so that search could only ever find nothing.
 		return CustomDuelOps.can_opt(duel, p, cid, 0) and _fountain_hero_hand(duel, p) >= 0
+	if cid == 3936 and loc == CustomDuelOps.LOC_HAND: # Gruesome Grave Squirmer: "If you control a Fiend monster
+		# (Quick Effect): You can Special Summon this card from your hand, then you can destroy 1 \"Yubel\", or 1
+		# monster that mentions it, in your Monster Zone." The destroy is optional and is offered after the summon
+		# lands; the once-per-turn is the card's own, tracked by can_opt/mark_opt like every other hand ignition.
+		return CustomDuelOps.can_opt(duel, p, cid, 0) and _squirmer_fiend_ctl(duel, p) \
+				and CustomDuelOps.free_monster_zone(duel, p) >= 0
+	if cid == 3936 and loc == CustomDuelOps.LOC_GRAVE: # Gruesome Grave Squirmer clause 2
+		# "You can banish this card from your GY; Special Summon 1 Fiend monster with 0 ATK/DEF from your hand or GY,
+		# except 'Gruesome Grave Squirmer'." The banish is the COST, so a board with no legal Fiend is not offered at
+		# all - an offer here would cost the player the card in the GY for nothing. The 0/0 read is the PRINTED stat
+		# (orig_stat), not eff_atk/eff_def, because the clause names what the card prints.
+		return CustomDuelOps.can_opt(duel, p, 3936, 1) and not _squirmer_fiend_target(duel, p).is_empty()
 	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
 		# Heroic Challenger - Thousand Blades clause 1: "Once per turn, if this card is in Attack Position: You can
 		# discard 1 'Heroic' card; you cannot Special Summon monsters for the rest of this turn, except 'Heroic'
@@ -1573,6 +1587,45 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		var fh_i: int = _fountain_hero_hand(duel, p)
 		if fh_i >= 0:
 			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, fh_i, p, true, true)
+	if cid == 3936 and loc == CustomDuelOps.LOC_HAND: # Gruesome Grave Squirmer clause 1
+		# The summon lands first and the destroy is offered only if it did: the printed text is "Special Summon this
+		# card from your hand, THEN you can destroy ...". A refused summon therefore leaves the once-per-turn unspent.
+		var sq_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3936)
+		if sq_i < 0:
+			return
+		var sq_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, sq_i, p, true, false)
+		if sq_z < 0:
+			return
+		CustomDuelOps.mark_opt(duel, p, 3936, 0)
+		var sq_pred := func(_d, pl: int, zz: int, idx: int) -> bool:
+			return pl == (p & 1) and zz < 5 and idx != 0 and CustomDuelOps.raw_id(_d, idx) in YUBEL_MENTION_MONSTERS
+		if CustomDuelOps.collect_matching_zones(duel, sq_pred).is_empty():
+			return
+		# OPTIONAL: the printed text is "then you CAN destroy". cancelable=true is what makes that true - with the
+		# default the pick could not be declined and the destroy would be mandatory, which is not what the card says.
+		CustomDuelOps.choose_zone_then(duel, p, sq_pred, false, false, func(sq_pk: Dictionary) -> void:
+			CustomDuelOps.destroy_zone(duel, int(sq_pk["p"]), int(sq_pk["z"])), "", true)
+		return
+	if cid == 3936 and loc == CustomDuelOps.LOC_GRAVE: # Gruesome Grave Squirmer clause 2
+		var sq_tgt: Array = _squirmer_fiend_target(duel, p)
+		var sq_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3936)
+		if sq_tgt.is_empty() or sq_gy < 0:
+			return
+		var sq_loc: int = int(sq_tgt[0])
+		var sq_ti: int = int(sq_tgt[1])
+		# The banish is the cost and happens first; only then is the once-per-turn spent, so a banish the engine
+		# refuses (Necrovalley) leaves the effect usable.
+		if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, sq_gy) < 0:
+			return
+		CustomDuelOps.mark_opt(duel, p, 3936, 1)
+		if sq_loc == CustomDuelOps.LOC_GRAVE:
+			# The banish shifted the GY pile: the index read before it is stale when the target sat behind the
+			# Squirmer. Re-read it now, by the same predicate, rather than trusting the old index.
+			var sq_again: Array = _squirmer_fiend_target(duel, p)
+			if sq_again.is_empty() or int(sq_again[0]) != CustomDuelOps.LOC_GRAVE:
+				return
+			sq_ti = int(sq_again[1])
+		CustomDuelOps.special_summon_from_pile(duel, p, sq_loc, sq_ti, p, true, false)
 		return
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield
 		# "You can send this card from your hand to the GY while you control a "Heroic" monster; for the rest of this
@@ -2488,6 +2541,43 @@ static func _3281_shuffle_gy(duel, p: int, left: int, done: Callable) -> void:
 			return
 		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, CustomDuelOps.LOC_DECK)
 		_3281_shuffle_gy(duel, p, left - 1, done))
+## Gruesome Grave Squirmer (3936) and Samsara D Lotus (3939) name "Yubel" in their text, so they are the cards
+## that "mentions it" means here: the five Yubel monsters in the pool plus the two Yubel-support monsters in the
+## sixteen-card set. A card that mentions the name is a text property of the card row, and the pool is the place
+## this tree can read it from - not the display name, which would miss Phantom of Yubel.
+const YUBEL_MENTION_MONSTERS := [3230, 3231, 3232, 3233, 3234, 3935, 3936, 3939]
+## first clause searches the Deck for. 3936 and 3939 are in the list above because their TEXT mentions Yubel; neither
+## carries it in the name, so neither is a "Yubel" monster for this search.
+## Gruesome Grave Squirmer (3936) clause 2: the first legal target for "1 Fiend monster with 0 ATK/DEF from your hand
+## or GY, except 'Gruesome Grave Squirmer'", as [loc, pile_index], or [] when there is none. Hand is searched before GY
+## because the printed text lists hand first; the pick between several legal targets is a NAMED GAP (the first match is
+## taken, like every other first-match search in this module).
+static func _squirmer_fiend_target(duel, p: int) -> Array:
+	for loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+		for i in CustomDuelOps.pile_count(duel, p & 1, loc):
+			var idx = CustomDuelOps.pile_idx(duel, p & 1, loc, i)
+			if idx == 0 or CustomDuelOps.raw_id(duel, idx) == 3936:
+				continue
+			if not CustomDuelOps.is_monster(duel, idx) or CustomDuelOps.monster_race(duel, idx) != 3:
+				continue
+			if CustomDuelOps.orig_stat(duel, idx, false) != 0 or CustomDuelOps.orig_stat(duel, idx, true) != 0:
+				continue
+			return [loc, i]
+	return []
+
+
+## Gruesome Grave Squirmer (3936): "If you control a Fiend monster (Quick Effect): You can Special Summon this
+## card from your hand". The Squirmer itself is in the hand, not on the field, so it cannot satisfy its own gate.
+static func _squirmer_fiend_ctl(duel, p: int) -> bool:
+	for z in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p, z)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.is_face_up(duel, p, z):
+			if CustomDuelOps.monster_race(duel, idx) == 3:  # 3 = Fiend (race_label)
+				return true
+	return false
+
+
+>>>>>>> 19482053 (3936 Gruesome Grave Squirmer: hand summon, optional destroy, GY revival)
 ## Nobleman-Eater Bug (3945): "FLIP: Destroy 2 monsters on the field." The candidates are offered opponent's
 ## monsters first, then the controller's other monsters, then this card itself last. The printed text does not
 ## exclude itself, but the first candidate is what a headless or CPU seat takes, and a flip that auto-destroys

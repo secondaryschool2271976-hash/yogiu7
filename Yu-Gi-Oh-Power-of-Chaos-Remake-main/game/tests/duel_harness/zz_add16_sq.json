@@ -1,0 +1,268 @@
+{
+ "scenarios": [
+  {
+   "name": "SQ2: 3936 with Yubel (3230) in control -> the summon lands and the declared pick destroys YUBEL, not the Squirmer",
+   "note": "Same clause with a real 'Yubel' on the board. The picker prints its options in the log (LIVE_CHOICE declare picker: row 0 -> \"Gruesome Grave Squirmer (yours) ATK 0\", row 1 -> \"Yubel (yours)\"): the row order is NOT the zone order, the monster the summon just placed is row 0. Declaring row 1 must take 3230 to the GY and leave the Squirmer standing. The 'plain Fiend' board (a Fiend that is not a Yubel card) is not a separate cell: this cell's 3230 is itself a Fiend, so the 'you control a Fiend' condition is exercised here, and SQ4 covers the no-Fiend case.",
+   "hot_seat": true,
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3936
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3936,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 240,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3230": true,
+    "p0.field.any:3936": true
+   }
+  },
+  {
+   "name": "SQ3 RED TWIN of SQ2: the same board, the OTHER row declared -> Yubel survives and the Squirmer is the one destroyed",
+   "note": "The twin proves SQ2 measured the player's row and not a fixed order: row 0 is the Squirmer, so the destroy takes it and Yubel survives. It must go RED against SQ2's claim (Yubel in the GY). DECLARED expect_fail:true by integration 2026-12-12 - the twin must go RED, and an undeclared twin counts as a failed judged claim instead of a control.",
+   "hot_seat": true,
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3936
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3936,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 240,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3230": true,
+    "p0.field.any:3936": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "SQ4 GATE (RECORD ONLY): 3936 in hand with NO Fiend in control (3946 Spell Canceller, a Spellcaster) -> the effect is not offered",
+   "note": "The printed condition is 'if you control a Fiend monster'. 3946 is a Spellcaster, so the summon must be refused and the Squirmer must stay in the hand. Record-only: the claim is that nothing happened, and this file carries no mutation twin for it, so the run prints the board and the can_activate line and counts nothing.",
+   "record_only": true,
+   "record_reason": "the claim is that NOTHING happened and no mutation twin exists for this board in this file",
+   "field": [
+    [
+     {
+      "card": 3946,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3936
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3936,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 120
+   }
+  },
+  {
+   "name": "SQ5 CLAUSE 2: 3936 in the GY with Yubel (3230, a 0 ATK/DEF Fiend) also in the GY -> banish the Squirmer as the cost, Special Summon the Yubel",
+   "note": "Printed: \"You can banish this card from your GY; Special Summon 1 Fiend monster with 0 ATK/DEF from your hand or GY, except 'Gruesome Grave Squirmer'.\" The banish is the cost and both halves are asserted: 3936 leaves the GY for the banish pile and 3230 leaves the GY for the field. The target is a 0/0 Fiend, which is the whole filter in the text.",
+   "hot_seat": true,
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "gy_post": [
+    [
+     3936,
+     3230
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3936,
+    "loc": "grave",
+    "kind": "activate",
+    "frames": 240
+   },
+   "expect": {
+    "p0.banish.has:3936": true,
+    "p0.field.any:3230": true,
+    "p0.grave.has:3936": false
+   }
+  },
+  {
+   "name": "SQ6 CLAUSE 2 FROM THE HAND: 3936 in the GY and Yubel (3230) in the HAND -> the Yubel is Special Summoned from the hand",
+   "note": "The printed clause names \"your hand or GY\", so the hand is a legal source. Claim: 3936 is banished and 3230 arrives on the field from the hand.",
+   "hot_seat": true,
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3230
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3936
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3936,
+    "loc": "grave",
+    "kind": "activate",
+    "frames": 240
+   },
+   "expect": {
+    "p0.banish.has:3936": true,
+    "p0.field.any:3230": true
+   }
+  },
+  {
+   "name": "SQ7 CLAUSE 2 GATE (RECORD ONLY): 3936 in the GY with no 0 ATK/DEF Fiend anywhere -> the effect is not offered",
+   "note": "The banish is a cost, so with nothing to summon the card must not be offered. The board holds 2696 Beast of Talwar (a Fiend with 2400 ATK) in the hand, which is a Fiend but not 0/0. Record-only: the claim is that nothing happened.",
+   "record_only": true,
+   "record_reason": "the claim is that NOTHING happened and this file carries no mutation twin for this board",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2696
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3936
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3936,
+    "loc": "grave",
+    "kind": "activate",
+    "frames": 120
+   }
+  },
+  {
+   "name": "SQ8 OPTIONAL DESTROY DECLINED: 3936 summoned with Yubel (3230) in control, the destroy is CANCELLED -> Yubel survives and the Squirmer stands",
+   "note": "The printed text is \"then you CAN destroy\". The pick is cancellable, so declining must leave both monsters on the field. Claim: 3230 still in zone 0 and 3936 still somewhere on p0's field, and no card reached the GY.",
+   "hot_seat": true,
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3936
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3936,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 240,
+    "list_picks": [
+     2
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3230,
+    "p0.field.any:3936": true,
+    "p0.grave.count": 0
+   }
+  }
+ ]
+}
