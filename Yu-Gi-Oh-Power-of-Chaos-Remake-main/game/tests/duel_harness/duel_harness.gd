@@ -1790,6 +1790,45 @@ func _pf_file(path: String, fname: String) -> void:
 	# directory where every file was a cases list printed files=N cells=0 rejected=0 and passed - files= counted files
 	# OPENED and overlapped skipped_files. A file now counts when it is a fixture this census actually validated.
 	_pf_files_seen += 1
+	# PF-STATIC-WITNESS (2026-12-12): a cell declaring allow_static_expect names a twin that must EXIST, be EARLIER
+	# in this file, and declare expect_fail. Naming a twin that can never fire reads as compliance: a reader sees
+	# the key and assumes the claim is witnessed. The run-time guard (STATIC EXPECT UNWITNESSED) already refuses the
+	# credit in all three cases, so this changes NO verdict - it makes the population visible before a 1,313-file
+	# run instead of only in the cells that happen to execute. A cell naming ITSELF is the sharpest case and reads
+	# as a twin to every eyeball: the twin is in the file, it is RED, and it is this cell.
+	var _pf_sw: Array = []
+	for _i in range((scs as Array).size()):
+		var _c: Variant = (scs as Array)[_i]
+		if typeof(_c) != TYPE_DICTIONARY:
+			continue
+		var _cd: Dictionary = _c as Dictionary
+		if not bool(_cd.get("allow_static_expect", false)):
+			continue
+		var _tn: String = str(_cd.get("static_expect_mutant", ""))
+		var _why := ""
+		if _tn == "":
+			_why = "names no static_expect_mutant at all"
+		else:
+			var _ti: int = -1
+			for _j in range((scs as Array).size()):
+				var _o: Variant = (scs as Array)[_j]
+				if typeof(_o) == TYPE_DICTIONARY and str((_o as Dictionary).get("name", "")) == _tn:
+					_ti = _j
+					break
+			if _ti < 0:
+				_why = "names twin '%s', which is not in this file" % _tn.substr(0, 60)
+			elif _ti == _i:
+				_why = "names ITSELF as its own twin, so nothing witnesses it"
+			elif _ti > _i:
+				_why = "names twin '%s' at cell #%d, which sits AFTER this cell (#%d) and can never witness it" % [_tn.substr(0, 60), _ti, _i]
+			elif not bool(((scs as Array)[_ti] as Dictionary).get("expect_fail", false)):
+				_why = "names twin '%s', which does not declare expect_fail" % _tn.substr(0, 60)
+		if _why != "":
+			_pf_sw.append("#%d '%s': %s" % [_i, str(_cd.get("name", "")).substr(0, 70), _why])
+	if not _pf_sw.is_empty():
+		print("== PF-STATIC-WITNESS %s: %d cell(s) declare allow_static_expect and name a twin that cannot witness them (the run-time guard marks these UNMEASURED, so this is missing coverage, not a false green)" % [fname, _pf_sw.size()])
+		for _w in _pf_sw:
+			print("   %s" % str(_w))
 	for sc in (scs as Array):
 		if typeof(sc) != TYPE_DICTIONARY:
 			_pf_rej(fname, "?", str(sc).substr(0, 50), "a scenario entry must be an object", "PF02")
