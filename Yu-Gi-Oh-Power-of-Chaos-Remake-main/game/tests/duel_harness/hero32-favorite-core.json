@@ -1,0 +1,42 @@
+{
+  "scenarios": [
+    {
+      "name": "3217 Favorite Hero: equipped to a Level 5+ HERO with a card in my Field Zone, it gains ATK equal to its original DEF (Neos 2500 + 2000)",
+      "hand": [
+        [
+          3217
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2561,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 3078,
+            "zone": 10
+          }
+        ],
+        []
+      ],
+      "phase": 2,
+      "act": {
+        "p": 0,
+        "card": 3217,
+        "loc": "hand",
+        "kind": "activate"
+      },
+      "expect": {
+        "p0.atk.0": 4500,
+        "p0.field.5": 3217,
+        "p0.field.10": 3078,
+        "p0.equip_link.5": 3217,
+        "p0.equip_link_tgt.5": 0
+      },
+      "note": "Checks separately that the Equip is on board, Field Spell is in zone 10 and the equip link goes to p0z0. Then checks the actual +2000 ATK."
+    }
+  ]
+}

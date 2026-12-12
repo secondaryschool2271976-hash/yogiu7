@@ -1,0 +1,42 @@
+{
+  "scenarios": [
+    {
+      "name": "3217 Favorite Hero: equipped to a Level 5+ HERO with a card in my Field Zone, it gains ATK equal to its original DEF (Neos 2500 + 2000)",
+      "hand": [
+        [
+          3217,
+          3078
+        ],
+        []
+      ],
+      "phase": 2,
+      "act": {
+        "p": 0,
+        "card": 3217,
+        "loc": "hand",
+        "kind": "activate"
+      },
+      "expect": {
+        "p0.atk.0": 4500,
+        "p0.field.5": 3217,
+        "p0.field.10": 3078,
+        "p0.equip_link.5": 3217,
+        "p0.equip_link_tgt.5": 10
+      },
+      "note": "equip_link_tgt returns the raw native player*10+zone: 10 here is Joey native p1z0, fixture p0z0 (Neos). The setup and link must pass while the measured ATK clause is red.",
+      "jplace": [
+        {
+          "p": 0,
+          "card": 2561,
+          "zone": 0
+        }
+      ],
+      "jst_up": [
+        {
+          "p": 0,
+          "card": 3078
+        }
+      ]
+    }
+  ]
+}

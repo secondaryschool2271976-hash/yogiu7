@@ -1608,6 +1608,13 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 				3275: # Bubble Blaster (+800 ATK to Elemental HERO Bubbleman only)
 					if CustomDuelOps.name_matches(duel, lix, "elemental hero bubbleman"):
 						atk_delta += 800
+				3217: # Favorite Hero: the equipped monster gains ATK equal to its ORIGINAL DEF, and only
+					# while its controller has a card in the Field Zone. The same clause as the Core arm
+					# above; the side read here is the LINK REFERENCE's owner (ref & 1), which is the
+					# field Core calls link & 1. Absent until now: the clause was Core-only, so a Joey
+					# Favorite Hero gave the equipped monster nothing (3217, HERO 32 lane).
+					if m_lv >= 5 and "HERO" in CustomDuelOps.display_name(duel, raw_id) and CustomDuelOps.zone_idx(duel, ref & 1, 10) != 0:
+						atk_delta += CustomDuelOps.base_def(duel, idx)
 	if atk_delta != 0:
 		m.set_u32(out + 4, maxi(0, int(m.u32(out + 4)) + atk_delta))
 	if def_delta != 0:
