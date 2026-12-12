@@ -3573,3 +3573,23 @@ cut. This section names only what it is about: 3225 and 2514.
 A SNAPSHOT, labelled as one and not as a claim about now: as of 9a83c2a9 the list was 121c85a2, 7f4023a5, 188a4e1e,
 a4ed43a2, ccd68292, 08855e87 (3225), 9a83c2a9 (2514), plus the notes passes. None of it is in 97056034 - that build is
 what he holds and it is fixed.
+
+## 11.143 09:35. `weak=` is a LOWER BOUND, not a count.
+
+Measured on ss_2505_steps2 under `--game=joey`: both cells print WEAK on their CELL lines and the trailer reads
+`weak=0`. Both statements are true at once, and the reason is an ordering difference between two chains in the harness:
+
+- the BUCKET chain (duel_harness.gd ~:3697) tests `_cell_weak_reason` AFTER absence, unmeasured and rejected, so a cell
+  that trips one of those first is bucketed there;
+- the VERDICT chain (~:3731) tests WEAK AFTER the control branches but BEFORE absence and unmeasured, so the same cell
+  prints WEAK on its line.
+
+So a cell can print WEAK and be counted in another bucket. Anyone quoting the number must state `weak=` as a FLOOR and
+treat the CELL lines as the authority - they are what the run actually said about each cell.
+
+THE EARLIER NOTE NEEDS ITS SCOPE: "weak= counts cells bucketed weak, so only greens land there" is true of the Core runs
+it was written from and false as a general rule, because a joey-dialect cell can print WEAK with `weak=0`.
+
+And the pair it rhymes with, kept together because they are one habit: a counter that agrees with the PATCH instead of
+the run is the tell, and so is a counter that disagrees with the run's own cell lines. Both mean the number was read
+from somewhere other than the run.
