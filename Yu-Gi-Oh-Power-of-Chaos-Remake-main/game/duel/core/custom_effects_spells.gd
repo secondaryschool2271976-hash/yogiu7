@@ -47,6 +47,10 @@ const IDS: Array[int] = [
 	# nothing. Clauses 1 and 2 are reachable from this line; clause 3 is a separate gap and the card is not complete.
 	3798,
 	3797, # Clock Tower Prison: ordinary placement and the existing destruction trigger.
+	# Yubel batch, 2026-12-12. Both rows were absent from the pool entirely (no row in extra_cards.json, no entry in
+	# translations/arabic-cards.json, no name or passcode anywhere in the tree), so neither could be routed at all.
+	3931, # Fusion Recovery: a "Polymerization" and a used Fusion Material from the GY, both added to the hand.
+	3932, # Future Fusion Nova: a LIGHT Machine Fusion Summon using materials from the DECK, then the attack restriction.
 ]
 
 
@@ -452,6 +456,39 @@ static func _mischief_zone(duel, p: int) -> int:
 				and CustomDuelOps.is_face_up(duel, p, ms_z):
 			return ms_z
 	return -1
+
+
+## The two prints of "Polymerization" this tree already treats as a pair: 1003 is the native card
+## (CustomDuelOps.NATIVE_POLYMERIZATION) and 1034 the second print, and monsters_2.gd:1620 records that Blazeman and
+## Vyon already search for both. Fusion Recovery (3931) targets either one.
+const POLY_IDS: Array[int] = [1003, 1034]
+
+
+## Fusion Recovery (3931): the GY slot holding a "Polymerization", or -1.
+static func _fr_poly_index(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)) in POLY_IDS:
+			return i
+	return -1
+
+
+## Fusion Recovery (3931): is the GY slot `i` a monster that was used as material for a Fusion Summon?
+## The tree keeps no per-card marker for that question, so CustomEffectsMonsters1._note_fusion_materials records the ids
+## it paid on every fusion route (state["fusion_mat_ids"]) and this reads that set. NAMED GAP: the set is keyed by card
+## ID, not by the physical card, so a SECOND copy of a monster that was used as material is eligible from the GY even
+## though that copy was never used itself. The printed card tells the two apart; this tree cannot.
+static func _fr_is_used_material(duel, p: int, i: int) -> bool:
+	var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+	if idx == 0 or not CustomDuelOps.is_monster(duel, idx):
+		return false
+	return bool(CustomDuelOps.state(duel).get("fusion_mat_ids", {}).get(CustomDuelOps.raw_id(duel, idx), false))
+
+
+## Future Fusion Nova (3932): the printed target is "1 LIGHT Machine Fusion Monster ... including 'Cyber Dragon'".
+## LIGHT is attribute 1 and Machine is race 7 in this tree's tables, and the recipe must name Cyber Dragon (2531).
+static func _ffn_target(d, idx: int, fid: int) -> bool:
+	return CustomDuelOps.monster_attr(d, idx) == 1 and CustomDuelOps.monster_race(d, idx) == 7 \
+		and ExtraCardEffects.fusion_materials(fid).has(2531)
 
 
 static func handles(cid: int) -> bool:
@@ -1135,6 +1172,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			# the only card in your hand", and Netrep states it as "You MUST have another card in your hand besides
 			# 'D. D. Designator' in order to activate this card." One other card is the requirement, so "> 1".
 			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 1 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true) >= 0
+	if cid == 3931: # Fusion Recovery: BOTH printed targets must exist when the card is activated - a "Polymerization" in
+		# the GY and a monster in the GY that was used as Fusion Material (see _fr_is_used_material for the named gap).
+		return _fr_poly_index(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i): return _fr_is_used_material(d, p, i)) >= 0
+	if cid == 3932: # Future Fusion Nova: "You can only activate 1 ... per turn" (an OPD), and the Deck must hold every
+		# material of a LIGHT Machine Fusion that lists "Cyber Dragon".
+		return CustomDuelOps.can_opd(duel, p, 3932) and FusionExtra.can(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_DECK], _ffn_target)
 	return false
 
 
@@ -1418,6 +1461,32 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		CustomDuelOps.discard_cost(duel, p, func() -> void:
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(mr_i: int) -> void:
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, mr_i)), 1, false, 3900)
+		return true
+	if cid == 3931: # Fusion Recovery: "Target 1 'Polymerization' in your GY, and 1 monster in your GY that was used as
+		# material for a Fusion Summon; add them to your hand." Two player picks, in the order the text names them. The
+		# second window opens AFTER the first card has left the GY, so its filter reads the pile as it stands then.
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in POLY_IDS, true, func(fr_pi: int) -> void:
+			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, fr_pi)
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i): return _fr_is_used_material(d, p, i), true, func(fr_mi: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, fr_mi)))
+		return true
+	if cid == 3932: # Future Fusion Nova: Fusion Summon 1 LIGHT Machine Fusion Monster using materials from the DECK.
+		# The summon is the shared FusionExtra primitive, which writes the fusion record and holds mf_keep, so this is
+		# a real Fusion Summon and the summoned card's own on-Fusion-Summon clause fires. Deck is the only pile source.
+		# MEASURED CLAUSE: the summon and the attack restriction below. TWO NAMED GAPS on this card: (1) "for the rest
+		# of this turn ... you cannot Special Summon, except Machine monsters" has no primitive in this tree - there is
+		# no "cannot Special Summon except <race>" flag, and inventing one here would be a gate nothing reads; (2) the
+		# linked pair "When this card leaves the field, destroy that monster. When that monster is destroyed, destroy
+		# this card" is not implemented, because a Continuous Spell holding a link to a monster zone has no store in
+		# this tree either. Neither half is claimed as working.
+		CustomDuelOps.mark_opd(duel, p, 3932)
+		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_DECK], CustomDuelOps.LOC_GRAVE, _ffn_target, func(ffn_z: int) -> void:
+			if ffn_z < 0:
+				return
+			# "you cannot declare attacks, except with the Summoned monster": only_attacker_zone_turn is the flag the
+			# tree already reads for that clause (custom_card_effects.gd:1643), and it carries the turn number, so it
+			# expires by itself.
+			CustomDuelOps.set_pflag_net(duel, p, "only_attacker_zone_turn", [CustomDuelOps.turn_number(duel), ffn_z]))
 		return true
 	if cid == 3290: # Miracle Contact: shuffle the materials from hand, field or GY into the Deck, then Special Summon
 		CustomDuelOps.mark_hopt(duel, p, 3290, 1)

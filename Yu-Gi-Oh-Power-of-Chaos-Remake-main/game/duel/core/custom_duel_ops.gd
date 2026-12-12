@@ -3367,6 +3367,16 @@ static func union_equipped_to(duel, p: int, z: int, union_id: int) -> bool:
 static func record_fusion_check(duel, p: int, fid: int, mat_idxs: Array) -> void:
 	state(duel).get_or_add("fusion_check", {})["%d:%d" % [p & 1, fid]] = mat_idxs
 	state(duel)["fusion_gate"] = false
+	# Fusion Recovery (3931): "1 monster in your GY that was used as material for a Fusion Summon". This tree keeps no
+	# per-card marker for that question, so the ids are recorded HERE, at the one function every fusion route calls to
+	# write its record (FusionExtra.fuse, the engine's own Polymerization route through custom_card_effects.gd, and the
+	# contact-fusion tables). It was first put in _note_fusion_materials, which runs on only some of those routes:
+	# measured 2026-12-12, a real 3295 Neos Fusion left the materials in the GY and 3931 still answered can:false,
+	# because that route never reaches the hook. Keyed by card ID and not by the physical card, so a SECOND copy of a
+	# used material is eligible from the GY even though it was never used - the named gap on that card.
+	for fr_i in mat_idxs:
+		if int(fr_i) != 0:
+			state(duel).get_or_add("fusion_mat_ids", {})[raw_id(duel, int(fr_i))] = true
 
 
 ## 1 if the monster now in p/z was FUSION summoned. Two marks, because the two paths leave different ones:

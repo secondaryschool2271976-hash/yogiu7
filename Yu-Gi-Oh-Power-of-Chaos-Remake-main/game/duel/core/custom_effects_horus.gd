@@ -12,12 +12,37 @@ const HAPI := 3402
 const DUAMUTEF := 3403
 const QEB := 3404
 const MONSTERS: Array[int] = [3401, 3402, 3403, 3404]
-const IDS: Array[int] = [3400, 3401, 3402, 3403, 3404, 3405, 3406, 3407, 3408]
+const IDS: Array[int] = [3400, 3401, 3402, 3403, 3404, 3405, 3406, 3407, 3408,
+	3933] # Horus' Servant: the continuous targeting protection for the BLACK FLAME DRAGON line, added 2026-12-12. It is
+	# not one of the four beasts above and not King's Sarcophagus: its text names "Horus the Black Flame Dragon", which
+	# is 2591/2592/2593 (2590 is "Horus the Black Flame Boss" and is NOT covered). It has no activation, so its effect
+	# lives in the continuous-enforce pass (monsters_1.gd) through servant_untargetable below; the IDS entry is what makes
+	# the card routed at all, so it is not another row that sits in the pool with nothing behind it.
+const SERVANT := 3933
+## The three cards whose printed name is exactly "Horus the Black Flame Dragon" (LV4, LV6, LV8).
+const BLACK_FLAME_DRAGONS: Array[int] = [2591, 2592, 2593]
 const KS_USES_PER_TURN := 4
 
 
 static func handles(cid: int) -> bool:
 	return cid in IDS
+
+
+## Horus' Servant (3933): "Your opponent cannot target face-up 'Horus the Black Flame Dragon' monsters with Spells,
+## Traps, or card effects." True when `cid` at pl/z is one of the three Black Flame Dragons and its controller has a
+## face-up Servant. The flag the caller sets is read only for the other side (CustomDuelOps.zone_untargetable_for), so
+## the direction is the card's own, and Skill Drain turns the grant off because the grant is a monster's effect.
+static func servant_untargetable(duel, pl: int, z: int, cid: int) -> bool:
+	if not (cid in BLACK_FLAME_DRAGONS):
+		return false
+	if not CustomDuelOps.is_face_up(duel, pl, z) or CustomDuelOps.is_skill_drain_active(duel):
+		return false
+	for sz in 5:
+		if sz == z:
+			continue
+		if CustomDuelOps.is_face_up(duel, pl, sz) and CustomDuelOps.zone_id(duel, pl, sz) == SERVANT:
+			return true
+	return false
 
 
 static func is_monster_id(cid: int) -> bool:

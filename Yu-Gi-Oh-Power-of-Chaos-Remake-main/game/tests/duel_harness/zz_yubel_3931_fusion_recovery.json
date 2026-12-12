@@ -1,0 +1,55 @@
+{
+ "_note": "PF12 LIMIT, met here rather than in a message: every run of this file prints 'PF12 id-existence UNVERIFIED' because the box that ran it has no common/db/cards.json (the base card table lives only in the shipped data pack). The ids these cells deal are COUNTED against the 901-row pack, not certified against the engine's two card tables. That does not weaken the board changes the cells assert - a card the pack cannot name is still dealt and still moves - but it is the limit on what the greens mean, and a pack with the base table is the re-check.",
+ "scenarios": [
+  {
+   "name": "3931 NEGATIVE: a Polymerization in the GY but no monster that was used as Fusion Material, so the card is not offered",
+   "hand": [
+    [
+     3931
+    ],
+    []
+   ],
+   "grave": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3931,
+    "loc": "hand"
+   },
+   "expect_can": false,
+   "note": "2555 Avian sits in the GY and was never used as a material in this duel, so the second printed target does not exist and can_activate must refuse. This is the clause the fixture above cannot state negatively, because there a real fusion ran."
+  },
+  {
+   "name": "3931 NEGATIVE 2: a used material recorded but no Polymerization in the GY, so the card is not offered",
+   "hand": [
+    [
+     3931
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3931,
+    "loc": "hand"
+   },
+   "expect_can": false
+  }
+ ]
+}

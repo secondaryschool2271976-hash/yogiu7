@@ -135,6 +135,20 @@ Three gates, and no one of them implies the others:
 - A CONTROL IS PROVEN BY A MUTANT THAT WENT RED, because a compile that has never failed is not evidence that it can.
 Paste the command and its result on the same line as the number.
 
+## p16_steps DOES chain a second activation, and that is how a two-card cell is written (2026-12-12)
+
+Measured while building the Fusion Recovery (3931) fixture: `p16_steps` runs its steps in order and a second step whose
+op is `activate` runs the second card, so "activate a Fusion card, then activate the card under test on the GY the fusion
+left behind" is one cell and one act. `STEP can <id> = true/false` is printed per step, so a card whose predicate refuses
+is visible by name. `st_native` is NOT the route for that shape: its own step set drives the engine's native S/T menu
+(action 3 on an S/T zone) and has no op that activates a CUSTOM card from the hand, so a cell that needs one native
+activation and one custom activation cannot be written as one st_native act.
+
+WHAT THIS DOES NOT BUY: the second activation's own pile windows are answered from the scenario's `pile_picks` list, and
+a window the engine answers because only one candidate existed consumes no declared pick. A cell that declares one pick
+per window it EXPECTS therefore refuses R-DU when a one-candidate window answers itself - measured on the 3931 cell, which
+declared 2 and consumed 1. Declare only the windows that really open, and read `decl_unused` before believing the board.
+
 ## A DECLARE PICKER IS ANSWERED WITH `list_picks`, AND `allow_open_prompt` MAKES ANY ANSWER UNCREDITABLE (2026-12-11)
 
 Two halves of one rule, because a lane that fixes only the first spends a second round on the second. That is what

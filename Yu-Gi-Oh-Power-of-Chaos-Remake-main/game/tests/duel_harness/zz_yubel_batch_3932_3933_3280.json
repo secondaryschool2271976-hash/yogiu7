@@ -1,0 +1,217 @@
+{
+ "_note": "PF12 LIMIT, met here rather than in a message: every run of this file prints 'PF12 id-existence UNVERIFIED' because the box that ran it has no common/db/cards.json (the base card table lives only in the shipped data pack). The ids these cells deal are COUNTED against the 901-row pack, not certified against the engine's two card tables. That does not weaken the board changes the cells assert - a card the pack cannot name is still dealt and still moves - but it is the limit on what the greens mean, and a pack with the base table is the re-check.",
+ "scenarios": [
+  {
+   "name": "3932 Future Fusion Nova: activation Fusion Summons Cyber End Dragon from the Extra Deck using three Cyber Dragons from the DECK",
+   "hand": [
+    [
+     3932
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "deck_top": [
+    [
+     2531,
+     2531,
+     2531
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2538
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3932,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 2538,
+    "p0.grave.has:2531": true
+   }
+  },
+  {
+   "name": "CONTROL 3932: the same board and Deck with Future Fusion Nova NOT in the hand, so nothing can be Fusion Summoned - must go RED",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "deck_top": [
+    [
+     2531,
+     2531,
+     2531
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2538
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2555,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 2538
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3933 Horus' Servant: Brain Control cannot take the face-up Horus the Black Flame Dragon LV4 while Servant is face-up",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [],
+    [
+     {
+      "card": 3933,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2591,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2522,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 3933,
+    "p1.field.1": 2591
+   }
+  },
+  {
+   "name": "CONTROL 3933: with Servant up, claim Brain Control DID take the Dragon - must go RED",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [],
+    [
+     {
+      "card": 3933,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2591,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2522,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 2591
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3280 Favorite HERO Flame Wingman: an attack declared against a 2300-ATK monster makes it gain 1000 ATK (2100 -> 3100)",
+   "field": [
+    [
+     {
+      "card": 3280,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.atk.0": 3100
+   }
+  },
+  {
+   "name": "CONTROL 3280: the same attack against a 1000-ATK monster, below the printed 2200 threshold, so the 1000 must not come - must go RED",
+   "field": [
+    [
+     {
+      "card": 3280,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 3100
+   },
+   "expect_fail": true
+  }
+ ]
+}

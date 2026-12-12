@@ -3116,6 +3116,13 @@ static func on_continuous_enforce(duel) -> void:
 				zf["indest_effect"] = true
 			if cid == 2500 or cid == 2503: # Obelisk / Sphere Mode: el rival no puede elegirlos como objetivo
 				zf["untargetable"] = true
+			# Horus' Servant (3933): "Your opponent cannot target face-up 'Horus the Black Flame Dragon' monsters with
+			# Spells, Traps, or card effects." The cards that carry that exact printed name are 2591, 2592 and 2593; 2590
+			# is "Horus the Black Flame Boss" and the 3400-3404 batch is the other Horus line, so neither is covered.
+			# untargetable is read only for the OTHER side (zone_untargetable_for), which is the direction the card
+			# prints. Gated on Skill Drain because the grant belongs to a face-up monster.
+			if CustomEffectsHorus.servant_untargetable(duel, pl, z, cid):
+				zf["untargetable"] = true
 			if cid == 2660 and not CustomDuelOps.is_skill_drain_active(duel): # Unstoppable Exodia Incarnate
 				# This key is read above the Skill Drain gate on the native path, because Fallen Paradise (2576) grants the
 				# same key from a Field Spell and a Spell's grant must survive drain. Gating the write is what keeps that
