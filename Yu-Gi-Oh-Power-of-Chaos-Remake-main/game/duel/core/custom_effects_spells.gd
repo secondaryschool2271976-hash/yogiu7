@@ -3373,10 +3373,14 @@ static func _miracle_sources(duel, p: int, fid: int) -> Array:
 
 static func _miracle_candidates(duel, p: int) -> Array:
 	var pool: Array = []
-	for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
-		var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
-		if gx != 0:
-			pool.append([false, gi, gx])
+	# Necrovalley (2846) negates any effect that would move a card in the GY somewhere else, so a Graveyard card is not a
+	# usable material while it is up: it is left out of the pool instead of being offered and refused at banish time.
+	# Read from the same predicate the banish primitive uses (move_pile_card), so the offer and the move agree.
+	if not CustomDuelOps.is_necrovalley_active(duel):
+		for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+			var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+			if gx != 0:
+				pool.append([false, gi, gx])
 	for zz in 5:
 		var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
 		if zx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
@@ -3429,9 +3433,57 @@ static func _resolve_miracle_fusion(duel, p: int) -> void:
 
 static func _miracle_fuse(duel, p: int, fi: int) -> void:
 	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
-	var srcs: Array = _miracle_sources(duel, p, fid)
-	if srcs.is_empty():
+	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
+	if recipe.is_empty() or not (fid in CustomDuelOps.ELEMENTAL_HERO_IDS):
 		return
+	_miracle_pick_materials(duel, p, fid, recipe, [])
+
+
+static func _miracle_pick_materials(duel, p: int, fid: int, recipe: Array, chosen: Array) -> void:
+	var pool := _miracle_candidates(duel, p)
+	for src: Array in chosen:
+		if not (src in pool):
+			return # A queued answer must not spend a replacement card.
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid) < 0:
+		return
+	if chosen.size() == recipe.size():
+		_miracle_finish(duel, p, fid, chosen)
+		return
+	var first_ix := 0 if chosen.is_empty() else int(chosen[0][2])
+	var labels: Array = []
+	var options: Array = []
+	for src: Array in pool:
+		if src in chosen or not _miracle_match(duel, int(src[2]), int(recipe[chosen.size()]), bool(src[0]), first_ix):
+			continue
+		var next: Array = chosen + [src]
+		if _miracle_complete(duel, recipe, pool, next).is_empty():
+			continue
+		options.append(next)
+		var cid: int = CustomDuelOps.raw_id(duel, int(src[2]))
+		var where: String = CustomDuelOps.lang_text("الملعب %d", "Campo %d", "Field %d") if src[0] else CustomDuelOps.lang_text("المقبرة %d", "Cementerio %d", "Graveyard %d")
+		labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, cid), where % (int(src[1]) + 1)])
+	if options.is_empty():
+		return
+	if options.size() > 1:
+		var title := CustomDuelOps.lang_text("اختر مادة الدمج %d من %d", "Elige el material de Fusión %d de %d", "Choose Fusion Material %d of %d") % [chosen.size() + 1, recipe.size()]
+		if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+			return CustomDuelOps.ask_pick(duel, p, title, labels, options, func(selection: Array) -> void:
+				_miracle_pick_materials(duel, p, fid, recipe, selection))):
+			return
+	_miracle_pick_materials(duel, p, fid, recipe, options[0])
+
+
+static func _miracle_finish(duel, p: int, fid: int, srcs: Array) -> void:
+	if CustomDuelOps.free_monster_zone(duel, p) < 0 or CustomDuelOps.extra_deck_locked(duel, p) or CustomDuelOps.ss_lock_refuses(duel, p, fid) \
+			or CustomDuelOps.colosseum_blocks(duel, p) or CustomDuelOps.ss_intrinsic_refuses(fid, CustomDuelOps.LOC_FUSION) or not CustomDuelOps.ss_route_ok(duel, fid):
+		return
+	# Check every material before banishing any. No individual choice mutates the board.
+	for src: Array in srcs:
+		if src[0]:
+			if CustomDuelOps.spell_immune_at(duel, p, int(src[1])):
+				return
+		elif CustomDuelOps.is_necrovalley_active(duel):
+			return
 	# Campo primero (las zonas no se mueven), luego Cementerio de mayor a menor indice (no cambia los demas).
 	for src: Array in srcs:
 		if src[0]:
