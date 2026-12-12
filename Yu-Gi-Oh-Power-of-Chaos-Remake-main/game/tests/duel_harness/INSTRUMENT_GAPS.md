@@ -359,17 +359,24 @@ lane that reports a verdict without saying which display mode it ran in has not 
 lanes comparing numbers from different modes are comparing different fixtures. Say the mode on the same line as the
 verdict, beside the sha and the md5 - `xvfb` or `--headless` - the same way the pack and the harness identity go there.
 
-## 24. A green that carries `pump_at_end+1` is measuring its aftermath at least partly
+## 24. A green that carries `pump_at_end+1` was answered by the pump, not by the act - attribution, not staleness
 
 READS: the `pump_at_end` count on the `== CELL` line (`duel_harness.gd:3497`) and the `auto_answer` key.
 CLAIMED: "this cell measured the card's effect."
 GAP: an optional ("you can") clause leaves its window open at scenario end and the cell reads RED with the window named;
 `auto_answer: -1` plus `answers: [1]` is the shape that answers it, and the pump then reports the answer as consumed at
-cell end rather than inside the act - which prints as `pump_at_end+1` on an otherwise green cell. So a green carrying
-`pump_at_end+1` answered at least one window after the act finished: the claim about what the card did inside its own
-resolution is partly a claim about the harness's end-of-cell pump. A lane quoting that green without the `+1` is quoting
-more than it measured. Measured by the card lane, 2026-12-11; this lane verified the two field names exist and where the
-counter is printed.
+cell end rather than inside the act - which prints as `pump_at_end+1` on an otherwise green cell. THE CORRECTED RULE (2026-12-12): the `+1` reports ATTRIBUTION, NOT STALENESS. `_check_expect` calls `_pump_choices`
+(:15558) BEFORE it reads the expects, and the pump idles the engine while answering, so the board a cell asserts after
+that line is settled - a claim about the RESULTING BOARD is sound and the `+1` does not weaken it. What it does tell you
+is that the ACT did not answer the window: the step loop's only in-loop answer is designate-only (`_answer` :11542,
+inside `if dwin and _designate_fed >= 2 ...`), so every non-designate window is answered by the post-loop pump by
+construction. A claim about what the card did inside its own resolution needs that distinction; a claim about the board
+does not.
+THE EARLIER READING - that such a green is "measuring its aftermath at least partly", and that quoting it without the
+`+1` quotes more than was measured - WAS WRONG, and it is recorded here so nobody re-derives it. It was corrected by
+measurement, engine primitives lane, unpatched tree at harness md5 `599b33e0919047b3454b3ed22c20ecb4`: its SANCT_ATTACK
+arm prints `P1 lp=8000` before the pump, carries `pump_at_end+1`, still asserts `p1.lp 7500`, and reads GREEN. The
+consequence is visible; the flag changed nothing about the verdict.
 
 ## 25. A card file that fails to compile runs as a file whose every effect silently does nothing
 
