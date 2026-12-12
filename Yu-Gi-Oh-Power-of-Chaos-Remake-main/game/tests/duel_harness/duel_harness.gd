@@ -710,6 +710,69 @@ func _key_registry() -> Dictionary:
 	print("  ACT/STEP KEYS: %d handled keys, derived from this file's own dictionary reads" % _known_keys.size())
 	return _known_keys
 
+## PER-OP KEY MAP (2026-12-12). The file-wide registry below answers "does ANY code read this key"; it cannot
+## answer "does the OP this step names read it", and that is the question 19 refused cells were asking: a
+## hand_activate step declaring dlg_ans passes the file-wide check because the attack branch reads dlg_ans, and then
+## nothing consumes it. DERIVED FROM SOURCE, THEN FROZEN: this table was read off the p16_steps chain at fba7ac15
+## (harness d11245ae / 19,142 lines, branches 9578-10131) by taking each branch's line range and listing every
+## `step.get("K")` / `step["K"]` inside it. It is a CONST because a runtime parse of this file proved too easy to
+## get wrong (two attempts, 33 and 12 branches against a true 34). REGENERATE IT when the chain changes; an op the
+## table does not know prints STEP OP NOT IN THE PER-OP KEY TABLE rather than passing silently.
+## PRINT ONLY. It charges nothing: 19 corpus cells would start refusing the day it did, and that is a separate
+## ruling. See README 2026-12-12, "Which window a cell can own".
+const STEP_OP_KEYS := {
+	"activate": ["can", "card", "ctx", "loc", "resolve"],
+	"resolve_window": ["card", "expect", "expect_counters_after", "expect_negated", "flags", "index", "owner", "responder_card", "responder_zone", "zone"],
+	"chainlink": ["card", "count", "flags", "index", "zone"],
+	"window": ["card", "count", "expect", "flags", "index", "owner", "p", "zone"],
+	"spell_counters": ["n", "p", "zone"],
+	"arm_st": ["clear", "p", "zone"],
+	"phase": ["phase"],
+	"draw": ["n"],
+	"spell": [],
+	"enforce": [],
+	"damage": ["direct", "n"],
+	"pump": ["answers", "list_picks"],
+	"sent": ["card", "from", "from_loc", "opp", "opp_effect"],
+	"summon": ["card", "how", "tribute_atks", "tributes"],
+	"turn": ["n", "tp"],
+	"enter_phase": ["calls", "frames", "n"],
+	"end_battle_phase": ["expect_phase", "expect_ret", "frames", "p"],
+	"trim": ["n", "trigger"],
+	"ondestroyed": ["battle", "by_battle", "card", "opp_effect", "tributed_for", "was_tributed_for_p"],
+	"destroy": ["battle", "by_battle"],
+	"send_zone": [],
+	"engine_draw": ["n", "p"],
+	"change_control": ["forced_z", "temp", "to"],
+	"ss": ["card", "loc"],
+	"source": ["kind", "src_p", "targeted"],
+	"damagecalc": ["dz"],
+	"battleend": ["atk_destroyed", "atk_idx", "def_destroyed", "def_idx", "dp", "dz"],
+	"position": ["face_up", "mode"],
+	"effon": [],
+	"dbgstat": [],
+	"probe": [],
+	"counter": ["kind", "n"],
+	"attack": ["bp_ans", "dlg_ans", "dz", "frames", "mask_has", "p", "settle", "ui_ans", "z"],
+}
+
+## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
+## (expect), or after it (list_ans). op/p/z are read by the loop itself.
+const STEP_UNIVERSAL_KEYS := ["op", "p", "z", "expect", "answers", "list_picks", "list_ans", "frames", "note"]
+
+func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> void:
+	if not STEP_OP_KEYS.has(op):
+		print("  !! STEP OP NOT IN THE PER-OP KEY TABLE '%s' in '%s': the table is frozen at fba7ac15 and this op is not in it, so nothing is checked for this step (regenerate the table)" % [op, cell])
+		return
+	var allowed: Array = STEP_OP_KEYS[op]
+	var bad: Array = []
+	for k in step.keys():
+		var ks := str(k)
+		if allowed.has(ks) or STEP_UNIVERSAL_KEYS.has(ks):
+			continue
+		bad.append(ks)
+	if not bad.is_empty():
+		print("  !! STEP KEY NOT READ BY OP '%s' in '%s': %s - this op never reads %s, so nothing consumes the declaration (a key another op reads still passes the file-wide check; see README 2026-12-12)" % [op, cell, ",".join(bad), "it" if bad.size() == 1 else "them"])
 ## Refuses a key nothing in this file reads. Called for the act dict and for every step dict, because both are
 ## dictionaries a fixture writes gates into and the driver reads keys out of.
 func _check_dict_keys(d: Dictionary, where: String, sc_name: String) -> void:
@@ -9614,6 +9677,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var sp: int = int(step.get("p", p))
 			var sz: int = int(step.get("z", 0))
 			var typ: String = str(step["op"])
+			_check_step_op_keys(step, typ, name)
 			if typ == "activate":
 				var sid: int = int(step["card"])
 				var sl: int = int(LOC.get(str(step.get("loc", "hand")), 11))
