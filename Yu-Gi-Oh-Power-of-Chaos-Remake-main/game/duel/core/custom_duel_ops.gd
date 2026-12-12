@@ -4282,9 +4282,15 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 			to_def = (to_def + 1) / 2
 		# 3188 Rampart Blaster: "can attack while in face-up Defense Position ... and if it does, this card's ATK is
 		# halved during damage calculation only." Its own gate withholds the permission unless the opponent controls
-		# no monsters, so this attack is always direct - keyed exactly like 3248 above, and only on the direct route,
-		# so the halving is the damage calculation's and never the card's stat (the stat arm measures that).
-		if atk_cid == 3188 and (def_z < 0 or def_z >= 5) and to_def > 0:
+		# no monsters, so this attack is always direct - keyed like 3248 above, so the halving is the damage
+		# calculation's and never the card's stat (the stat arm measures that).
+		# POSITION, and it is the whole clause: the halving applies "if it does" - i.e. only when the attack was
+		# declared from face-up Defence Position. Without this test the card halved EVERY direct attack it made,
+		# including from Attack Position: measured at 02357ebc, an Attack Position 3188 attacking into an empty
+		# field dealt 1000 instead of 2000 (hero_3188_defpos_damage.json, arm 3). 3248 and 3927 above do NOT get
+		# this test, and that is deliberate rather than an oversight: both print a direct-attack halving with no
+		# position condition, so for them the direct route alone is the clause.
+		if atk_cid == 3188 and (def_z < 0 or def_z >= 5) and to_def > 0 and not is_atk_pos(duel, atk_p, atk_z):
 			to_def = (to_def + 1) / 2
 	if drain:
 		return Vector2i(to_atk, to_def)

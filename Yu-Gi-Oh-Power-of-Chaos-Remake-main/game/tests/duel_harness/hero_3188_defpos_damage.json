@@ -1,0 +1,149 @@
+{
+ "scenarios": [
+  {
+   "name": "796 Total Defense Shogun face-up DEFENCE position, opponent field empty: the engine still offers the attack after the hook replaced the hardcode",
+   "field": [
+    [
+     {
+      "card": 796,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe",
+    "def_pos": true,
+    "engine": true,
+    "a3": 1,
+    "expect_can": true
+   },
+   "allow_open_prompt": true,
+   "note": "Question 2 of the row check, measured at origin/main 02357ebc: the hardcode in f571810 was replaced by the card hook CustomCardEffects.can_attack_defense, so the one card the hardcode existed for must still be offered the attack from face-up Defence Position. GREEN means 796 is not a regression."
+  },
+  {
+   "name": "3188 face-up DEFENCE position, direct attack: position bit reads DEFENCE and damage is halved to 1000",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3188,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "def_pos": {
+     "p": 0,
+     "z": 0
+    },
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 220,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atkpos.0": false,
+    "p1.lp": 7000
+   },
+   "note": "3188 face-up DEFENCE position, direct attack into an empty opponent field, position asserted (p0.atkpos.0 false): the engine declares the attack and the opponent's LP goes 8000 -> 7000, i.e. 2000 / 2 = 1000. The board after the damage still reads 3188@2000, so the halving is the damage calculation's and not a stat change."
+  },
+  {
+   "name": "3188 ATTACK position, same direct attack: the position bit reads ATTACK - the halving must NOT apply (damage 2000, lp 6000)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3188,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 220,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atkpos.0": true,
+    "p1.lp": 6000
+   },
+   "note": "THE DISCRIMINATOR, and it is RED at 02357ebc: the same card in ATTACK position (c 0, p0.atkpos.0 true) attacks directly and STILL deals 1000 instead of 2000. custom_duel_ops.gd:4287 halves for atk_cid == 3188 on the direct route with no position test, so the clause fires whether or not the card attacked from Defence Position. The card's text halves only 'if it does' - while in face-up Defence Position."
+  },
+  {
+   "name": "NO REGRESSION for the shared site: 3248 Masked HERO Anki in ATTACK position attacks directly and still halves (2800 -> 1400)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3248,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 220,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atkpos.0": true,
+    "p1.lp": 6600
+   },
+   "note": "The fix adds a position test to the 3188 line only. 3248 prints a DIRECT-attack halving with no position condition ('can attack directly, but when it does so using this effect, the battle damage inflicted to your opponent is halved', extra_cards.json internal_id 3248), so its halving must keep firing from ATTACK position - which is the only position it can attack from. If this arm ever goes red, the position test has been applied to the whole list instead of to 3188."
+  }
+ ]
+}
