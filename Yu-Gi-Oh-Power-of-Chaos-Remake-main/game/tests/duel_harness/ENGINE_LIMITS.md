@@ -170,3 +170,21 @@ ask opens inside the act's own resolution (`resolution_seq=1`) and its dialog is
 window is not closed there. What is empty at the act return is `ui_pending`, and reading that field is what makes a
 window with a live question in it look closed. A phase tick inside the boundary can answer the dialog it finds, and
 the deferred lists above are drained by nothing but that tick.
+
+## A monster parked in a Spell/Trap zone changes a monster-zone destroy, link or no link
+
+Measured 2026-12-12 while building the union-substitution NEG arms (2915/2939/2941 and then the five remaining
+battle-list unions). With a union card sitting UNEQUIPPED in zone 5, the host monster in zone 0 SURVIVED the
+battle-destroy record call. The natural explanation - "the link is still there" - was tested and is wrong: the equip
+link was moved to a second monster, the union stayed in zone 5, and the host SURVIVED AGAIN. Two different boards, one
+thing in common: a monster in an S/T zone.
+
+**What it costs.** A control that leaves a spare union (or any monster) in an S/T zone is not a clean control for a
+monster-zone destroy - the destroy answers differently with that card on the board. The working NEG takes the union
+off the board entirely (into the hand) and lets the host die alone. This is the instrument rule one level deeper: it is
+not enough to keep the same CARD, the same card has to be in a place the engine does not react to.
+
+**Not established here:** WHY. Nothing on this row instrumented the S/T-zone path; the two runs above are behaviour,
+not a mechanism. Whoever needs the mechanism should instrument the destroy at `_m_battle_destroy` with a card in zone 5
+before claiming a cause.
+

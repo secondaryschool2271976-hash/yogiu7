@@ -724,3 +724,17 @@ handler - and it would make the table look maintained while the guard stays unre
 
 One fact that makes step (2) cheap when it comes: a single source read of the three handlers produces `bp_attack`,
 `p_attack` and `direct_attack` together, so it is one read and not three.
+
+## `battle_destroy` records and does not move: two acts, two different questions
+
+`battle_destroy` (duel_harness.gd:9441) calls the engine's battle-destroy handler, which only writes the doomed monster
+into the pending-destruction word - nothing leaves the zone. `battle_destroy_flow` records AND consumes, so the card
+lands in the GY. Measured 2026-12-12: a NEG that asserted `p0.field.0 == 0` under `battle_destroy` could never see it,
+and the host "surviving" looked like a card finding for three attempts running.
+
+**The shape to keep.** A cell that asks "did the engine RECORD this destruction" wants `battle_destroy` (with the
+substitution in place the monster is never recorded and the union dies instead). A cell that asks "what does the board
+end up as" wants `battle_destroy_flow`. Using one act for the other question produces a verdict about the act, not
+about the card - the same failure mode as reading `ui_pending` as "the window is closed" (see the Liquid Soldier
+correction above).
+

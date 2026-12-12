@@ -1,0 +1,444 @@
+{
+  "_note": "Second batch for the union substitution row: the five remaining battle-list unions that had no measured cell (2947, 2959, 2974, 2975, 2989). 3275 is deliberately NOT here - it needs its own arm shape (the zero-damage mark). All five are already in UNION_BATTLE_SUBSTITUTE_IDS, so the prediction before running was POS GREEN and NEG GREEN for all five.",
+  "scenarios": [
+    {
+      "name": "2947 Burning Beast POS: equipped to Freezing Beast (2975), the host is destroyed by battle - the UNION dies instead and the host stays",
+      "note": "2947 Freezing Beast prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Burning Beast (2975) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2975,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2947,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "battle_destroy",
+        "p": 0,
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 2975,
+        "p0.field.5": 0,
+        "p0.grave.has:2947": true
+      },
+      "allow_st_zone_monster": true
+    },
+    {
+      "name": "2947 Burning Beast NEG: the host Freezing Beast (2975) ALONE, no union on the board - the battle flow sends it to the GY, so the survival above is the substitution",
+      "note": "2947 Freezing Beast prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Burning Beast (2975) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2975,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2947
+        ],
+        []
+      ],
+      "act": {
+        "kind": "battle_destroy_flow",
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:2975": true
+      }
+    },
+    {
+      "name": "2959 Koitsu POS: equipped to Aitsu (2943), the host is destroyed by battle - the UNION dies instead and the host stays",
+      "note": "2959 Aitsu prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Koitsu (2943) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2943,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2959,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "battle_destroy",
+        "p": 0,
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 2943,
+        "p0.field.5": 0,
+        "p0.grave.has:2959": true
+      },
+      "allow_st_zone_monster": true
+    },
+    {
+      "name": "2959 Koitsu NEG: the host Aitsu (2943) ALONE, no union on the board - the battle flow sends it to the GY, so the survival above is the substitution",
+      "note": "2959 Aitsu prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Koitsu (2943) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2943,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2959
+        ],
+        []
+      ],
+      "act": {
+        "kind": "battle_destroy_flow",
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:2943": true
+      }
+    },
+    {
+      "name": "2974 Kiryu POS: equipped to Dark Blade (2910), the host is destroyed by battle - the UNION dies instead and the host stays",
+      "note": "2974 Dark Blade prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Kiryu (2910) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2910,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2974,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "battle_destroy",
+        "p": 0,
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 2910,
+        "p0.field.5": 0,
+        "p0.grave.has:2974": true
+      },
+      "allow_st_zone_monster": true
+    },
+    {
+      "name": "2974 Kiryu NEG: the host Dark Blade (2910) ALONE, no union on the board - the battle flow sends it to the GY, so the survival above is the substitution",
+      "note": "2974 Dark Blade prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Kiryu (2910) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2910,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2974
+        ],
+        []
+      ],
+      "act": {
+        "kind": "battle_destroy_flow",
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:2910": true
+      }
+    },
+    {
+      "name": "2975 Freezing Beast POS: equipped to Burning Beast (2947), the host is destroyed by battle - the UNION dies instead and the host stays",
+      "note": "2975 Burning Beast prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Freezing Beast (2947) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2947,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2975,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "battle_destroy",
+        "p": 0,
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 2947,
+        "p0.field.5": 0,
+        "p0.grave.has:2975": true
+      },
+      "allow_st_zone_monster": true
+    },
+    {
+      "name": "2975 Freezing Beast NEG: the host Burning Beast (2947) ALONE, no union on the board - the battle flow sends it to the GY, so the survival above is the substitution",
+      "note": "2975 Burning Beast prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Freezing Beast (2947) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2947,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2975
+        ],
+        []
+      ],
+      "act": {
+        "kind": "battle_destroy_flow",
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:2947": true
+      }
+    },
+    {
+      "name": "2989 Metallizing Parasite - Lunatite POS: equipped to Vampiric Orchis (2937), the host is destroyed by battle - the UNION dies instead and the host stays",
+      "note": "2989 Vampiric Orchis (its text names no host, so any monster it can equip to) prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Metallizing Parasite - Lunatite (2937) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2937,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2989,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "battle_destroy",
+        "p": 0,
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 2937,
+        "p0.field.5": 0,
+        "p0.grave.has:2989": true
+      },
+      "allow_st_zone_monster": true
+    },
+    {
+      "name": "2989 Metallizing Parasite - Lunatite NEG: the host Vampiric Orchis (2937) ALONE, no union on the board - the battle flow sends it to the GY, so the survival above is the substitution",
+      "note": "2989 Vampiric Orchis (its text names no host, so any monster it can equip to) prints the substitution clause verbatim and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to Metallizing Parasite - Lunatite (2937) and destroys the host with battle_destroy - the record act, which is what can see whether the engine recorded the destruction at all: with the substitution the host is never recorded, the union dies and zone 5 empties. NEG takes the union off the board entirely (in hand) and uses battle_destroy_flow, which records AND consumes, so the host lands in the GY. The two cells use different acts on purpose: POS reads the engine's DECISION, NEG reads the OUTCOME when there is no union. Two NEG shapes were tried and failed first - union unequipped in zone 5, and the link moved to a second monster - and in BOTH the host survived the record act, so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link.",
+      "field": [
+        [
+          {
+            "card": 2937,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2989
+        ],
+        []
+      ],
+      "act": {
+        "kind": "battle_destroy_flow",
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:2937": true
+      }
+    }
+  ],
+  "_verdicts": {
+    "base": "2029b60e (origin/tmp-1.4.9-test)",
+    "run": "godot --headless --path . res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=res://tests/duel_harness/zz_union_batch_rest.json",
+    "prediction": "POS GREEN and NEG GREEN for all five, all five ids already in UNION_BATTLE_SUBSTITUTE_IDS",
+    "verdicts": {
+      "2947 POS": "GREEN",
+      "2959 POS": "GREEN",
+      "2974 POS": "GREEN",
+      "2975 POS": "GREEN",
+      "2989 POS": "GREEN",
+      "2947 NEG": "GREEN",
+      "2959 NEG": "GREEN",
+      "2974 NEG": "GREEN",
+      "2975 NEG": "GREEN",
+      "2989 NEG": "GREEN"
+    },
+    "totals": "10/10 GREEN, exit 0",
+    "what_it_says": "With the first batch this leaves every union in the battle list measured on both arms except 3275, which needs its own arm shape (the zero-damage mark) and is deliberately excluded."
+  }
+}

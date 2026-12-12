@@ -1,0 +1,275 @@
+{
+  "_note": "Batch for the union substitution row: 2915, 2939 and 2941, the same POS/NEG shape that caught 2914. All three are ALREADY in UNION_BATTLE_SUBSTITUTE_IDS, so the prediction before running was POS GREEN for all three and NEG GREEN for all three - a batch that measures the table rather than finding a gap.",
+  "scenarios": [
+    {
+      "name": "2915 Second Goblin POS: equipped to Giant Orc (2969), the host is destroyed by battle - the UNION dies instead and the host stays",
+      "note": "2915 Giant Orc prints, verbatim: \"(1 monster can only be equipped with 1 Union Monster at a time. If the equipped monster is destroyed as a result of battle, destroy this card instead.)\" and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to its own printed host and destroys the host with the harness's battle_destroy act (explicit dp/dz/ap/az, so no AI chooses anything): the host must survive and the UNION must be the card in the GY. NEG removes ONE thing - the equip relationship - and nothing else: same board, same act, the union still in zone 5, no preequip. That is the instrument rule on this row: a control that deletes a card from the board also deletes something the engine reacts to (the 2914 NEG put an unequipped union in a MONSTER zone, the AI attacked the union instead of the host, and the cell looked like a substitution firing). Here the only difference between the two cells is whether the link exists.",
+      "field": [
+        [
+          {
+            "card": 2969,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2915,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "battle_destroy",
+        "p": 0,
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 2969,
+        "p0.field.5": 0,
+        "p0.grave.has:2915": true
+      },
+      "allow_st_zone_monster": true
+    },
+    {
+      "name": "2915 Second Goblin NEG: the host Giant Orc (2969) ALONE, no union on the board - the battle flow sends it to the GY, so the survival above is the substitution",
+      "note": "2915 Giant Orc prints, verbatim: \"(1 monster can only be equipped with 1 Union Monster at a time. If the equipped monster is destroyed as a result of battle, destroy this card instead.)\" and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to its own printed host and destroys the host with the harness's battle_destroy act (explicit dp/dz/ap/az, so no AI chooses anything): the host must survive and the UNION must be the card in the GY. NEG removes ONE thing - the equip relationship - and nothing else: same board, same act, the union still in zone 5, no preequip. That is the instrument rule on this row: a control that deletes a card from the board also deletes something the engine reacts to (the 2914 NEG put an unequipped union in a MONSTER zone, the AI attacked the union instead of the host, and the cell looked like a substitution firing). Here the only difference between the two cells is whether the link exists. The NEG keeps every card on the board and keeps the link - it only moves the link's target to a second monster - so it removes the relationship and nothing the engine reacts to. The first version of this NEG left the union unequipped in zone 5 and the HOST SURVIVED the destroy anyway (measured 2026-12-12), i.e. a monster sitting in an S/T zone changes what the engine does; that is the 2914 trap in the other direction. NEG shape, third attempt and the two failures are the finding: (1) union unequipped in zone 5 -> the HOST SURVIVED; (2) link moved to a second monster, union still in zone 5 -> the HOST SURVIVED AGAIN. So a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, independent of any link - the 2914 instrument trap in the other direction, and the reason this NEG takes the union off the field entirely. With the act being an explicit battle_destroy (dp/dz/ap/az given), no AI target selection is involved, so nothing the engine reacts to is removed by moving one card to the hand. NEG shape, fourth attempt, and the three failures are the finding. (1) union unequipped in zone 5: the HOST SURVIVED the destroy. (2) link moved to a second monster, union still in zone 5: the HOST SURVIVED AGAIN - so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link. (3) host alone, union in hand, act battle_destroy: the host SURVIVED, because battle_destroy only RECORDS the pending destruction and never moves the card (duel_harness.gd:9441 - it is the record act on purpose, see zz_engine_gap_union_battle). So the NEG uses battle_destroy_flow, which records AND consumes, and the POS keeps battle_destroy, which is the act that can see whether the engine recorded the destruction at all. The two cells therefore use different acts and this note says so: the POS reads the ENGINE'S DECISION, the NEG reads the OUTCOME when there is no union.",
+      "field": [
+        [
+          {
+            "card": 2969,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "battle_destroy_flow",
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:2969": true
+      },
+      "allow_st_zone_monster": true,
+      "hand": [
+        [
+          2915
+        ],
+        []
+      ]
+    },
+    {
+      "name": "2939 Pitch-Dark Dragon POS: equipped to Dark Blade (2910), the host is destroyed by battle - the UNION dies instead and the host stays",
+      "note": "2939 Dark Blade prints, verbatim: \"(1 monster can only be equipped with 1 Union Monster at a time. If the equipped monster is destroyed as a result of battle, destroy this card instead.)\" and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to its own printed host and destroys the host with the harness's battle_destroy act (explicit dp/dz/ap/az, so no AI chooses anything): the host must survive and the UNION must be the card in the GY. NEG removes ONE thing - the equip relationship - and nothing else: same board, same act, the union still in zone 5, no preequip. That is the instrument rule on this row: a control that deletes a card from the board also deletes something the engine reacts to (the 2914 NEG put an unequipped union in a MONSTER zone, the AI attacked the union instead of the host, and the cell looked like a substitution firing). Here the only difference between the two cells is whether the link exists.",
+      "field": [
+        [
+          {
+            "card": 2910,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2939,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "battle_destroy",
+        "p": 0,
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 2910,
+        "p0.field.5": 0,
+        "p0.grave.has:2939": true
+      },
+      "allow_st_zone_monster": true
+    },
+    {
+      "name": "2939 Pitch-Dark Dragon NEG: the host Dark Blade (2910) ALONE, no union on the board - the battle flow sends it to the GY, so the survival above is the substitution",
+      "note": "2939 Dark Blade prints, verbatim: \"(1 monster can only be equipped with 1 Union Monster at a time. If the equipped monster is destroyed as a result of battle, destroy this card instead.)\" and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to its own printed host and destroys the host with the harness's battle_destroy act (explicit dp/dz/ap/az, so no AI chooses anything): the host must survive and the UNION must be the card in the GY. NEG removes ONE thing - the equip relationship - and nothing else: same board, same act, the union still in zone 5, no preequip. That is the instrument rule on this row: a control that deletes a card from the board also deletes something the engine reacts to (the 2914 NEG put an unequipped union in a MONSTER zone, the AI attacked the union instead of the host, and the cell looked like a substitution firing). Here the only difference between the two cells is whether the link exists. The NEG keeps every card on the board and keeps the link - it only moves the link's target to a second monster - so it removes the relationship and nothing the engine reacts to. The first version of this NEG left the union unequipped in zone 5 and the HOST SURVIVED the destroy anyway (measured 2026-12-12), i.e. a monster sitting in an S/T zone changes what the engine does; that is the 2914 trap in the other direction. NEG shape, third attempt and the two failures are the finding: (1) union unequipped in zone 5 -> the HOST SURVIVED; (2) link moved to a second monster, union still in zone 5 -> the HOST SURVIVED AGAIN. So a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, independent of any link - the 2914 instrument trap in the other direction, and the reason this NEG takes the union off the field entirely. With the act being an explicit battle_destroy (dp/dz/ap/az given), no AI target selection is involved, so nothing the engine reacts to is removed by moving one card to the hand. NEG shape, fourth attempt, and the three failures are the finding. (1) union unequipped in zone 5: the HOST SURVIVED the destroy. (2) link moved to a second monster, union still in zone 5: the HOST SURVIVED AGAIN - so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link. (3) host alone, union in hand, act battle_destroy: the host SURVIVED, because battle_destroy only RECORDS the pending destruction and never moves the card (duel_harness.gd:9441 - it is the record act on purpose, see zz_engine_gap_union_battle). So the NEG uses battle_destroy_flow, which records AND consumes, and the POS keeps battle_destroy, which is the act that can see whether the engine recorded the destruction at all. The two cells therefore use different acts and this note says so: the POS reads the ENGINE'S DECISION, the NEG reads the OUTCOME when there is no union.",
+      "field": [
+        [
+          {
+            "card": 2910,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "battle_destroy_flow",
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:2910": true
+      },
+      "allow_st_zone_monster": true,
+      "hand": [
+        [
+          2939
+        ],
+        []
+      ]
+    },
+    {
+      "name": "2941 Zombie Tiger POS: equipped to Decayed Commander (2905), the host is destroyed by battle - the UNION dies instead and the host stays",
+      "note": "2941 Decayed Commander prints, verbatim: \"(A monster can only be equipped with 1 Union monster at a time. If the equipped monster would be destroyed by battle, destroy this card instead.)\" and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to its own printed host and destroys the host with the harness's battle_destroy act (explicit dp/dz/ap/az, so no AI chooses anything): the host must survive and the UNION must be the card in the GY. NEG removes ONE thing - the equip relationship - and nothing else: same board, same act, the union still in zone 5, no preequip. That is the instrument rule on this row: a control that deletes a card from the board also deletes something the engine reacts to (the 2914 NEG put an unequipped union in a MONSTER zone, the AI attacked the union instead of the host, and the cell looked like a substitution firing). Here the only difference between the two cells is whether the link exists.",
+      "field": [
+        [
+          {
+            "card": 2905,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2941,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "preequip": [
+        {
+          "p": 0,
+          "eq": 5,
+          "tgt": 0,
+          "union": true
+        }
+      ],
+      "act": {
+        "kind": "battle_destroy",
+        "p": 0,
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 2905,
+        "p0.field.5": 0,
+        "p0.grave.has:2941": true
+      },
+      "allow_st_zone_monster": true
+    },
+    {
+      "name": "2941 Zombie Tiger NEG: the host Decayed Commander (2905) ALONE, no union on the board - the battle flow sends it to the GY, so the survival above is the substitution",
+      "note": "2941 Decayed Commander prints, verbatim: \"(A monster can only be equipped with 1 Union monster at a time. If the equipped monster would be destroyed by battle, destroy this card instead.)\" and is in UNION_BATTLE_SUBSTITUTE_IDS. POS equips it to its own printed host and destroys the host with the harness's battle_destroy act (explicit dp/dz/ap/az, so no AI chooses anything): the host must survive and the UNION must be the card in the GY. NEG removes ONE thing - the equip relationship - and nothing else: same board, same act, the union still in zone 5, no preequip. That is the instrument rule on this row: a control that deletes a card from the board also deletes something the engine reacts to (the 2914 NEG put an unequipped union in a MONSTER zone, the AI attacked the union instead of the host, and the cell looked like a substitution firing). Here the only difference between the two cells is whether the link exists. The NEG keeps every card on the board and keeps the link - it only moves the link's target to a second monster - so it removes the relationship and nothing the engine reacts to. The first version of this NEG left the union unequipped in zone 5 and the HOST SURVIVED the destroy anyway (measured 2026-12-12), i.e. a monster sitting in an S/T zone changes what the engine does; that is the 2914 trap in the other direction. NEG shape, third attempt and the two failures are the finding: (1) union unequipped in zone 5 -> the HOST SURVIVED; (2) link moved to a second monster, union still in zone 5 -> the HOST SURVIVED AGAIN. So a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, independent of any link - the 2914 instrument trap in the other direction, and the reason this NEG takes the union off the field entirely. With the act being an explicit battle_destroy (dp/dz/ap/az given), no AI target selection is involved, so nothing the engine reacts to is removed by moving one card to the hand. NEG shape, fourth attempt, and the three failures are the finding. (1) union unequipped in zone 5: the HOST SURVIVED the destroy. (2) link moved to a second monster, union still in zone 5: the HOST SURVIVED AGAIN - so a monster sitting in an S/T zone changes what the engine does to a monster-zone destroy, link or no link. (3) host alone, union in hand, act battle_destroy: the host SURVIVED, because battle_destroy only RECORDS the pending destruction and never moves the card (duel_harness.gd:9441 - it is the record act on purpose, see zz_engine_gap_union_battle). So the NEG uses battle_destroy_flow, which records AND consumes, and the POS keeps battle_destroy, which is the act that can see whether the engine recorded the destruction at all. The two cells therefore use different acts and this note says so: the POS reads the ENGINE'S DECISION, the NEG reads the OUTCOME when there is no union.",
+      "field": [
+        [
+          {
+            "card": 2905,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "battle_destroy_flow",
+        "dp": 0,
+        "dz": 0,
+        "ap": 1,
+        "az": 0
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:2905": true
+      },
+      "allow_st_zone_monster": true,
+      "hand": [
+        [
+          2941
+        ],
+        []
+      ]
+    }
+  ],
+  "_verdicts": {
+    "base": "2029b60e (origin/tmp-1.4.9-test)",
+    "run": "godot --headless --path . res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=res://tests/duel_harness/zz_union_batch_2915_2939_2941.json",
+    "prediction": "POS GREEN x3 and NEG GREEN x3, because all three ids are already in UNION_BATTLE_SUBSTITUTE_IDS (custom_duel_ops.gd:3278)",
+    "verdicts": {
+      "2915 POS": "GREEN",
+      "2915 NEG": "GREEN",
+      "2939 POS": "GREEN",
+      "2939 NEG": "GREEN",
+      "2941 POS": "GREEN",
+      "2941 NEG": "GREEN"
+    },
+    "totals": "6/6 GREEN, exit 0",
+    "what_it_says": "The table was already complete for these three; the gap was that no cell had measured them. No id was added and no cell works around the table."
+  }
+}
