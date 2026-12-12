@@ -199,6 +199,40 @@ THIS IS THE ONE PLACE THE CELL FORMAT IS NOT UNIFORM: every other answer in a st
 raises the window (see the `p16_steps` entry above), and a lane reading the failure cannot tell from it that the answer
 it needs is one level up.
 
+**AND THE SAME SPLIT SILENTLY DISARMS THE ANSWER TAIL (measured 2026-12-11).** `sa_declared` (duel_harness.gd:11424) is
+computed from the STEP only - `stp.has("answers")` and friends - and `sf2_tail_max` (:11451) is `answer_tail_frames`
+when that is true and 0 otherwise, while the tail's own consumption path reads `stp.get("answers", sc.get("answers", []))`
+(:11629). So a cell that declares its answers at SCENARIO level, which is what this section tells you to do, gets NO
+tail: the step ends at `frames` and the end-of-cell pump answers the window. Measured on `sp2_b12.json` (scenario-level
+`answers: [0]`, one step, `frames: 300`): before the fix the log carries `WINDOW ANSWERED AT CELL END` and not one
+`ANSWER TAIL` line; with `harness-tail-arms-on-scenario-answers` applied it prints `ANSWER TAIL: at frame 300 the step
+still holds 1 answer(s) ... extending the act`, then `120 extra frame(s) ... the end-of-cell pump will take them`, and
+the flag still fires. TWO CONSEQUENCES, and the first one cost a lane six runs: raising `frames` cannot clear that flag,
+because the mechanism that would use the extra frames was never armed - a ladder over `frames` tests the wrong budget.
+And once armed, the extension is capped by `answer_tail_frames` (default 120) - a SECOND budget, and measured the same
+day it is NOT the lever either: one cell of `sp2_b12.json` at `answer_tail_frames` 120 and at 300 both print `300 extra
+frame(s) ... the end-of-cell pump will take them` and both still raise `WINDOW ANSWERED AT CELL END`, rc=0 each.
+THE CAUSE, read at the one line that decides it: the step loop's only in-loop answer is `_answer(duel, dacc)`
+(duel_harness.gd:11542), and it sits inside `if dwin and _designate_fed >= 2 and int(stp.get("designate_accept", ...))
+>= 0` - THE IN-LOOP ANSWER IS DESIGNATE-ONLY. A plain `type 0, msg 101, buttons 0` dialog is not a designate window, so
+the loop never answers it at any frame count, and the post-loop pump answers it instead. Measured on that cell with two
+temporary prints: at step end `optional_prompts=0 dialog_open={ "type": 0, "msg": 101, "buttons": 0 } list_open={}`
+and `ans_used=0` - the queue is empty, the window is open and unanswered, and the declared answer is still unused while
+it sits there. So:
+- THE FLAG FIRES FOR EVERY NON-DESIGNATE WINDOW IN A STEP LOOP, BY CONSTRUCTION. It is a statement about WHO answered,
+  not about whether the answer was wrong.
+- NO FRAME BUDGET CAN CHANGE IT. `frames` and `answer_tail_frames` are both budgets on a loop that was never going to
+  answer this window; a ladder over either one is testing a lever that is not connected.
+- IT REPORTS ATTRIBUTION, NOT STALENESS. `_check_expect` calls `_pump_choices` (:15558) BEFORE it reads the expects, and
+  the pump idles the engine while it answers, so the board is settled by the time the assertion runs - the flag does not
+  mean the cell asserted a stale board. Measured by the engine primitives lane on the unpatched tree at harness md5
+  `599b33e0919047b3454b3ed22c20ecb4`: its SANCT_ATTACK arm prints `P1 lp=8000` before the pump, the flag fires, and the
+  cell still asserts `p1.lp 7500` and reads GREEN. The consequence is visible and the flag changed nothing about it.
+  SO THE DISTINCTION IS FOR ATTRIBUTION, not for confidence: a claim about what the ACT did needs it (the act did not do
+  it - the pump did), and a claim about the resulting board does not.
+GIVING THE STEP LOOP THE PUMP'S GENERAL ANSWER PATH would remove the flag for these cells. That is a design change to the
+instrument every other measurement stands on, not a clause, and it has not been made.
+
 ## A KIND THAT PRINTS A PREDICATE WITHOUT COMPARING IT IS NOT A CHECK (2026-12-11)
 
 285 dicts on tip 9d309c20 declare `expect_can: false` across 148 files, bucketed by declared act kind: activate 251, special_summon 31, can_attack_probe 2, st_native 1. By the branch that CHARGES the key the same set is 283 charged and 2 decoration - `can_attack_probe` prints the predicate and never compares it, and its two cells are marked record-only with the key removed by the same patch. `st_native`'s `hand_activate` is a third hole, named separately. The two buckets are different measurements of one set, not two answers: a cell that declares `activate` can charge on ctx or core_link.
