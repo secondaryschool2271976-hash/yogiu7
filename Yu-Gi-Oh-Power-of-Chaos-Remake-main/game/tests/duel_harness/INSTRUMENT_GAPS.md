@@ -590,3 +590,46 @@ identifier that is declared in the project and fine - both cost the same night t
 
 ALL OF THE ABOVE WAS MEASURED AT TREE 7673eb1d, with Godot 4.7.2.stable.official.ed1daf0bf. Re-measure on a new engine
 version: the autoload behaviour of this mode is the engine's, not this project's.
+
+## A RECORD CELL IS NOT A CLAIM, AND A CARD WHOSE MOST VISIBLE CLAUSE IS RECORDED LOOKS COVERED
+
+READS: `record_only: true` and its `record_reason`, and the cell's own name.
+CLAIMED, by anyone reading the file: this card's clause is covered - there is a cell for it.
+GAP: the cell prints what happened and asserts nothing. It can never go red, so it is never evidence, and a reader
+scanning a file for a card's clause sees a name that states the outcome the player would expect and stops looking. An
+unmeasured clause is visible as a gap; a RECORD cell reads as coverage. That is why this class costs more than an
+unknown one.
+
+THE PRECEDENT, and the wording this entry takes its name from: `group_c_recorded.json` :: `RECORD 2760: the attack gate
+itself - staged attempt, blocked at the summon flow`, whose own reason says "Instrument gap, not a card finding". The
+gate is the card's most player-visible behaviour and the file records it.
+
+THE TEST, and it is the only useful one: does the cell's name or reason name a card clause a player would see, or a
+bookkeeping fact? By that test, out of 217 `record_only` cells in the corpus, these name a card clause:
+
+- `group_c_recorded.json` :: 2760 attack gate; 2576 Fallen Paradise (the opponent cannot target the Sacred Beasts);
+  2577 Fallen Paradise of the Sacred Beasts (send 3 same-type cards); 2680 Wedju Temple (a monster to the S/T zone as a
+  Continuous Spell, then its clause).
+- `dark_sanctuary.json` :: `ds_cannot_be_targeted_for_attacks` and `ds_does_not_stop_direct_attack` - the clause's two
+  most visible halves - plus `ds_normal_monster_can_be_targeted_control`, whose reason says a true from
+  `can_attack_target` cannot fail while the reader is the thing under test. All three are marked "superseded at gate
+  level" by gate cells in `ds_gate_*`, which is the right repair and is why they are still recorded rather than deleted.
+- `kitab_cells12.json` :: 2679 cells A, B, C and D - the name states the activation and damage outcome, and the reason
+  says the read cannot be asserted. Four cells, one clause.
+- `lane3_3254_3078_fields.json` :: 3078 Pandemonium (the trigger fires and the card asks whether to activate).
+- `zz_3916_dreadmaster.json` :: `DM1-R`, 3916 clause 1, whose own reason calls itself an INTERIM RECORD that expires -
+  the right shape, and the only one in this list that names its own expiry.
+- `hero8_2713_patrician_battle.json` :: 2713 Patrician, "engine gap, recorded not asserted".
+- `probe_1059_share_the_pain.json` :: 1059 Share the Pain, no implementation in the engine on this route.
+- `fd_optional_batch1.json` :: 2619 Mound, two cells, recorded as VOID for a player-facing claim.
+- `hero97_ai_prompt_control.json` :: 3638 Double Lance, the CPU's own optional prompt.
+
+THE RULE FOR A READER: a card is covered when a cell can go red on the clause. A RECORD cell is a note that the
+instrument cannot yet make that cell, and it should be read as a gap entry living in a fixture - which is why this entry
+names them rather than leaving them to be discovered one at a time. The nine files above are the list as of 7673eb1d;
+the corpus-wide count is 217 `record_only` cells, most of them honest diagnostics, so the test rather than the count is
+what separates this class.
+
+ALL LINE AND FILE FACTS ABOVE WERE READ AT TREE 7673eb1d. The count of 217 and the list of nine files come from a pass
+over every fixture's `scenarios` array in that tree; the classification is a reading of each cell's own name and reason,
+not a measurement of the card.
