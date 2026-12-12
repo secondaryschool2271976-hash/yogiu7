@@ -37,6 +37,9 @@ const JOEY_OPTION_LINE_GAP := 8
 const BTN := Vector2i(111, 33)
 
 var scene: Node
+## La ventana se dibuja a su tamano final desde el primer tick, con el contenido dentro, y el cierre
+## arranca a dos ticks del final: el tramo nativo pintaba el marco vacio ocho ticks a cada lado.
+var _content_alpha := 1.0
 var duel: Duel
 var game := "yugi"
 var type := 0
@@ -79,7 +82,9 @@ var _blend := NativeBlend.new()
 func begin_close() -> void:
 	if _t < 0:
 		return
-	_t = -1
+	# El cierre nativo corre de -1 a -255 (ocho ticks). Arrancarlo a dos ticks del final deja el
+	# mismo dibujo de salida sin el tramo vacio: 0x20 por tick.
+	_t = -192
 	_dragging = false
 	_glide = {}
 	PointerGlide.cancel()
@@ -569,6 +574,8 @@ func _draw() -> void:
 		return
 	modulate.a = 1.0
 	var geometry: Vector2 = _blend.at("frame", _frame_geometry())
+	if _t >= 0:
+		geometry = Vector2(1.0, float(_height))
 	var height := int(geometry.y)
 	var zoom := Vector2(geometry.x, 1)
 	draw_set_transform(Vector2(CENTER) * (Vector2.ONE - zoom), 0, zoom)
@@ -600,7 +607,7 @@ func _draw() -> void:
 	if down != null:
 		draw_texture(down, Vector2(cx - WIDTH / 2, top + height))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	if _t != 0 or geometry != _frame_geometry(): return
+	_content_alpha = 1.0 if _t >= 0 else clampf(1.0 + float(_t) / 255.0, 0.0, 1.0)
 	var font := Assets.ui_font(700)
 	if _text != "":
 		_draw_text(font, _text, Vector2(cx - TEXT_WIDTH / 2.0, top + 13 + 3), TEXT_WIDTH)
@@ -689,9 +696,9 @@ static func _has_arabic(value: String) -> bool:
 func _draw_text(font: Font, text: String, at: Vector2, width: float) -> void:
 	var base := at + Vector2(0, font.get_ascent(FONT_SIZE))
 	var plain := DialogText.strip_marks(text)
-	draw_multiline_string(font, base + Vector2(1, 1), plain, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, -1, Color(0, 0, 0, 0.8))
+	draw_multiline_string(font, base + Vector2(1, 1), plain, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, -1, Color(0, 0, 0, 0.8 * _content_alpha))
 	if plain == text:
-		draw_multiline_string(font, base, text, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, -1, Color(1, 1, 1))
+		draw_multiline_string(font, base, text, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, -1, Color(1, 1, 1, _content_alpha))
 		return
 	var colors: Array[Color] = []
 	for run: Array in DialogText.runs(text, game):
@@ -706,6 +713,7 @@ func _draw_text(font: Font, text: String, at: Vector2, width: float) -> void:
 		var y := base.y + line * font.get_height(FONT_SIZE)
 		if _has_arabic(line_text):
 			var dominant := colors[span.x] if span.x < colors.size() else Color.WHITE
+			dominant.a *= _content_alpha
 			draw_string(font, Vector2(base.x, y), line_text, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, dominant)
 			continue
 		var x := base.x + (width - font.get_string_size(line_text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x) / 2.0
@@ -778,7 +786,12 @@ func _draw_arabic_button(it: Dictionary, r: Rect2, state: int, font: Font) -> vo
 	var art: Texture2D = it["tex"][state]
 	if art != null:
 		var plate := _arabic_button_tex(base, art)
-		draw_texture(plate if plate != null else art, r.position)
+		var shown: Texture2D = plate if plate != null else art
+		if shown != null:
+			if _content_alpha >= 1.0:
+				draw_texture(shown, r.position)
+			else:
+				draw_texture_rect(shown, Rect2(r.position, shown.get_size()), false, Color(1, 1, 1, _content_alpha))
 	var texts: Variant = Assets.dialog_texts()
 	var id: int = 2002 if base == "yes" else 2003
 	var word := "نعم" if id == 2002 else "لا"
@@ -791,8 +804,8 @@ func _draw_arabic_button(it: Dictionary, r: Rect2, state: int, font: Font) -> vo
 	var cx := r.position.x + r.size.x * 0.5
 	var cy := r.position.y + r.size.y * 0.485
 	var base_pos := Vector2(cx - w / 2.0, cy + (font.get_ascent(size) - font.get_descent(size)) / 2.0)
-	draw_string(font, base_pos + Vector2(1, 1), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.03, 0.10, 0.16, 0.55))
-	draw_string(font, base_pos, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.93, 0.98, 1.0))
+	draw_string(font, base_pos + Vector2(1, 1), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.03, 0.10, 0.16, 0.55 * _content_alpha))
+	draw_string(font, base_pos, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.93, 0.98, 1.0, _content_alpha))
 
 
 func _draw_item(i: int, font: Font) -> void:
@@ -815,7 +828,10 @@ func _draw_item(i: int, font: Font) -> void:
 			else:
 				var tex: Texture2D = it["tex"][state]
 				if tex != null:
-					draw_texture(tex, r.position)
+					if _content_alpha >= 1.0:
+						draw_texture(tex, r.position)
+					else:
+						draw_texture_rect(tex, Rect2(r.position, tex.get_size()), false, Color(1, 1, 1, _content_alpha))
 			if game == "joey" and _feedback > 0 and _feedback_item == i:
 				var frame := clampi(DuelVisualMath.trunc_div(224 - _feedback, 32), 0, 3) + 1
 				var circle := _tex("y_n_cir%d" % frame)
