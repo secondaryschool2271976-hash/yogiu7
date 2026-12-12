@@ -3293,3 +3293,25 @@ declarations measured sit in `st_native` cells and `st_native` never reaches the
 refuse today would refuse 611 files at once, most of them ordinary steps. The replacement order is: move the check to
 the step dispatch every act kind passes through with the unknown-op line print-only, then populate the table for the 32
 missing ops from what their handlers actually read, then and only then let an unknown op refuse.
+
+## 11.135 05:40 pass. The seventh phantom, written as a rule.
+
+RULE: a position-related harness cell must carry `"engine": true`.
+`can_attack_probe` answers from `CustomCardEffects.can_attack` unless the act carries `"engine": true`, and that
+hook never reads position - so without the key EVERY monster in face-up Defence Position reads can_attack = true.
+
+Measured on 31530be2 with this harness, using the cell exactly as it stood:
+  scenario 1, 3188, expects true  -> ok       A FALSE GREEN: the gate did not allow that attack at all.
+  scenario 2, 3146, expects false -> FAILED   A FALSE RED: the gate was right.
+One missing key made the cell certify the bug and blame the gate in the same run. That is the shape of every
+phantom in this file: a value that moves for a reason that is not the claim being made.
+
+The cell is fixed in 43383a0a (def_pos and engine on all three scenarios, plus the opponent-monster case the
+card's own condition needs). Red-before on 31530be2 + this harness: 3188 -> f571810 = 0. Green-after on 306fd8bf:
+3188 -> 1. Both controls refuse on both trees, which is what makes the pair mean something.
+
+Two more instruments that lie for the same reason, recorded together so nobody spends a run on them again:
+- `--check-only --script <file>` reports `Identifier not found: Assets` and `Paths` because autoloads are not
+  loaded. That is the mode, not the file.
+- A headless boot does not load `duel_port_*`; those load when a duel starts. A clean boot is not a compile check,
+  and the duel rig that does prove it is the one in this pass.
