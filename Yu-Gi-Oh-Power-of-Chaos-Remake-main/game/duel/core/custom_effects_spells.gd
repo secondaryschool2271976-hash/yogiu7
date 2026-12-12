@@ -867,7 +867,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2547: # Dimension Fusion
 			return CustomDuelOps.can_pay_lp(duel, p, 2000) and ((CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0) or (CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_BANISH) > 0 and CustomDuelOps.free_monster_zone(duel, opp) >= 0))
 		2548: # Dimension Fusion Destruction
-			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and _can_summon_armityle_from_extra(duel, p)
+			return _can_summon_armityle_from_extra(duel, p)
 		2549: # Divine Evolution
 			for zz in 5:
 				var idx = CustomDuelOps.zone_idx(duel, p, zz)
@@ -1724,14 +1724,18 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.special_summon_from_pile(duel, pl, CustomDuelOps.LOC_BANISH, bi, pl)
 			return true
 		2548: # Dimension Fusion Destruction
-			var arm_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2513)
-			if arm_i < 0:
-				arm_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2514)
-			if arm_i >= 0 and _consume_materials_anywhere(duel, p, [2677, 2589, 2624], true):
-				var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, arm_i, p)
-				if mz >= 0:
-					CustomDuelOps.set_zflag_net(duel, p, mz, "no_battle_dmg_to_controller", true)
-					CustomDuelOps.net_send_flag(duel, p, mz, "no_battle_dmg_to_controller", 1)
+			var fids := _dimension_fusion_targets(duel, p)
+			if fids.size() > 1:
+				var labels: Array = []
+				for fid: int in fids:
+					labels.append(CustomDuelOps.display_name(duel, fid))
+				var title := CustomDuelOps.lang_text("اختر وحش الدمج", "Elige un monstruo de Fusión", "Choose a Fusion Monster")
+				if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+					return CustomDuelOps.ask_pick(duel, p, title, labels, fids, func(fid: int) -> void:
+						_dimension_fusion_pick(duel, p, fid, []))):
+					return true
+			if not fids.is_empty():
+				_dimension_fusion_pick(duel, p, int(fids[0]), [])
 			return true
 		2549: # Divine Evolution
 			for zz in 5:
@@ -3330,37 +3334,99 @@ static func _count_tokens_on_field(duel) -> int:
 	return n
 
 
+const DIMENSION_FUSION_MATERIALS := [2677, 2589, 2624]
+
+
 static func _can_summon_armityle_from_extra(duel, p: int) -> bool:
-	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2513) < 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2514) < 0:
-		return false
-	for mid in [2677, 2589, 2624]:
-		if CustomDuelOps.find_zone_of_id(duel, p, mid, false) < 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, mid) < 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, mid) < 0:
-			return false
-	return true
+	return not _dimension_fusion_targets(duel, p).is_empty()
 
 
-static func _consume_materials_anywhere(duel, p: int, ids: Array, banish_them: bool) -> bool:
-	for mid in ids:
-		var zz = CustomDuelOps.find_zone_of_id(duel, p, mid, false)
-		if zz >= 0:
-			if banish_them:
-				CustomDuelOps.banish_zone(duel, p, zz)
-			else:
-				CustomDuelOps.send_zone_to_gy(duel, p, zz)
+static func _dimension_fusion_targets(duel, p: int) -> Array:
+	if CustomDuelOps.free_monster_zone(duel, p) < 0 or CustomDuelOps.extra_deck_locked(duel, p) or CustomDuelOps.colosseum_blocks(duel, p):
+		return []
+	for cid: int in DIMENSION_FUSION_MATERIALS:
+		if _dimension_materials(duel, p, cid).is_empty():
+			return []
+	var fids: Array = []
+	for fid: int in [2513, 2514]:
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid) >= 0 \
+				and not CustomDuelOps.ss_lock_refuses(duel, p, fid) and CustomDuelOps.ss_route_ok(duel, fid):
+			fids.append(fid)
+	return fids
+
+
+## The banishing Spell belongs to p even when queried at activation, before the source context is set.
+static func _spell_banish_material_unaffected(duel, p: int, z: int) -> bool:
+	return CustomDuelOps.is_face_up(duel, p, z) and (CustomDuelOps.spell_immune_at(duel, p, z) \
+			or CustomDuelOps.spell_stat_blocked(duel, p, z, p) or CustomDuelOps.spell_immune_from_card(duel, p, z))
+
+
+## Distinct named materials have disjoint candidate sets. A legal copy of one Beast cannot take a slot from another.
+## Keep source, slot and entry until all choices are in; a delayed answer cannot spend a different card in that slot.
+static func _dimension_materials(duel, p: int, cid: int) -> Array:
+	var out: Array = []
+	for z in 5:
+		if CustomDuelOps.zone_id(duel, p, z) == cid and not _spell_banish_material_unaffected(duel, p, z):
+			out.append([CustomDuelOps.LOC_FIELD_MONSTER, z, CustomDuelOps.zone_entry(duel, p, z)])
+	for loc: int in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+		if loc == CustomDuelOps.LOC_GRAVE and CustomDuelOps.is_necrovalley_active(duel):
 			continue
-		var hi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, mid)
-		if hi >= 0:
-			if banish_them:
-				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi)
-			else:
-				CustomDuelOps.discard_hand_slot(duel, p, hi)
-			continue
-		var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, mid)
-		if gi >= 0 and banish_them:
-			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
-			continue
-		return false
-	return true
+		for i in CustomDuelOps.pile_count(duel, p, loc):
+			if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, loc, i)) == cid:
+				out.append([loc, i, CustomDuelOps.pile_entry(duel, p, loc, i)])
+	return out
+
+
+static func _dimension_fusion_pick(duel, p: int, fid: int, chosen: Array) -> void:
+	if not (fid in _dimension_fusion_targets(duel, p)):
+		return
+	for i in chosen.size():
+		if not (chosen[i] in _dimension_materials(duel, p, DIMENSION_FUSION_MATERIALS[i])):
+			return
+	if chosen.size() == DIMENSION_FUSION_MATERIALS.size():
+		_dimension_fusion_commit(duel, p, fid, chosen)
+		return
+	var cid: int = DIMENSION_FUSION_MATERIALS[chosen.size()]
+	var options := _dimension_materials(duel, p, cid)
+	if options.size() > 1:
+		var labels: Array = []
+		var name := CustomDuelOps.display_name(duel, cid)
+		for src: Array in options:
+			var where := ""
+			match int(src[0]):
+				CustomDuelOps.LOC_FIELD_MONSTER: where = CustomDuelOps.lang_text("الملعب %d", "Campo %d", "Field %d")
+				CustomDuelOps.LOC_HAND: where = CustomDuelOps.lang_text("اليد %d", "Mano %d", "Hand %d")
+				CustomDuelOps.LOC_GRAVE: where = CustomDuelOps.lang_text("المقبرة %d", "Cementerio %d", "Graveyard %d")
+			labels.append("%s (%s)" % [name, where % (int(src[1]) + 1)])
+		var title := CustomDuelOps.lang_text("اختر مادة الدمج %d من %d", "Elige el material de Fusión %d de %d", "Choose Fusion Material %d of %d") % [chosen.size() + 1, DIMENSION_FUSION_MATERIALS.size()]
+		if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+			return CustomDuelOps.ask_pick(duel, p, title, labels, options, func(src: Array) -> void:
+				_dimension_fusion_pick(duel, p, fid, chosen + [src]))):
+			return
+	if not options.is_empty():
+		_dimension_fusion_pick(duel, p, fid, chosen + [options[0]])
+
+
+static func _dimension_fusion_commit(duel, p: int, fid: int, chosen: Array) -> void:
+	# All choices and the summon are valid. Descending indices within each pile preserve the remaining slots.
+	for loc: int in [CustomDuelOps.LOC_FIELD_MONSTER, CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+		var slots: Array = []
+		for src: Array in chosen:
+			if int(src[0]) == loc:
+				slots.append(int(src[1]))
+		slots.sort()
+		slots.reverse()
+		for i: int in slots:
+			if loc == CustomDuelOps.LOC_FIELD_MONSTER:
+				if not CustomDuelOps.banish_zone(duel, p, i):
+					return
+			elif CustomDuelOps.banish_from_pile(duel, p, loc, i) <= 0:
+				return
+	var fi := CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+	var mz := CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p, true, false, -1, true)
+	if mz >= 0:
+		CustomDuelOps.set_zflag_net(duel, p, mz, "no_battle_dmg_to_controller", true)
+		CustomDuelOps.net_send_flag(duel, p, mz, "no_battle_dmg_to_controller", 1)
 
 
 ## Both activation and the Fusion picker use the same complete material assignment.

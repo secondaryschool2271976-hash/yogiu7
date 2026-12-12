@@ -742,6 +742,7 @@ const STEP_OP_KEYS := {
 	"enforce": [],
 	"damage": ["direct", "n"],
 	"pump": ["answers", "list_picks"],
+	"pick_one": ["list_picks"],
 	"sent": ["card", "from", "from_loc", "opp", "opp_effect"],
 	"summon": ["card", "how", "tribute_atks", "tributes"],
 	"turn": ["n", "tp"],
@@ -10403,6 +10404,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var dmg_direct: bool = bool(step.get("direct", true))
 				print("  STEP damage p=%d z=%d n=%d direct=%s" % [sp, sz, dmg_n, str(dmg_direct)])
 				CustomCardEffects.on_battle_damage(eng, sp, sz, 1-sp, dmg_n, dmg_direct)
+			elif typ == "pick_one":
+				# Scope the declaration to one op: the normal pump would also answer the next material question.
+				var one: Array = step.get("list_picks", [])
+				var pick_dlg: bool = str(duel.dialog_open.get("declare_mode", "")) == "list"
+				var pick_list: bool = not duel.list_open.is_empty() and not bool(duel.list_open.get("closing", false))
+				if one.size() != 1 or not (pick_dlg or pick_list):
+					failures += 1
+					print("  !! STEP pick_one: expected one declared row and one open picker")
+				else:
+					var consumed_before := _list_row_used
+					_list_row_used = 0
+					_answer_open_picker(duel, eng, step, {}, "STEP pick_one")
+					_list_row_used += consumed_before
 			elif typ == "pump":
 				# Answer whatever prompt is open RIGHT NOW, between steps. A lane that drives its own settle loop sits
 				# between act boundaries, where nothing pumps, so a prompt the engine opens mid-loop was unanswerable and
@@ -10729,7 +10743,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				failures += 1
 			_idle(duel, 4000)
 			print("STEP ", typ, " ", _state(eng))
-			_check_expect(eng, step)
+			# pick_one has already consumed its row; do not let the assertion's pump see it again.
+			_check_expect(eng, {"expect": step.get("expect", {})} if typ == "pick_one" else step)
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -14910,6 +14925,13 @@ func _query(duel, q: String) -> Variant:
 		"listkind":
 			var lo_kind: int = _list_live(duel, p, "kind")
 			return lo_kind if lo_kind != -2 else -1
+		"listlabel":
+			# Text is the row identity for ask_pick declarations, unlike native lists' indexed card ids.
+			if _list_live(duel, p, "kind") != 2:
+				return ""
+			var labels: Array = duel.dialog_open.get("declare_options", [])
+			var li := int(parts[2]) if parts.size() > 2 else -1
+			return str(labels[li]) if li >= 0 and li < labels.size() else ""
 		"listrow":
 			var lo_ri: int = int(parts[2]) if parts.size() > 2 else 0
 			var lo_row: int = _list_live(duel, p, "row", lo_ri)
