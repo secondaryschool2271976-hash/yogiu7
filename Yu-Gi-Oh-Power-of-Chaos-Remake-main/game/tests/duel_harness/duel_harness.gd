@@ -495,7 +495,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -903,7 +903,7 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var bad: Array = []
 	var dict_keys := ["expect", "expect_declare", "expect_pump", "expect_refused", "expect_a", "expect_b", "expect_row_cards"]
 	var can_keys := ["expect_can"]  # the corpus writes this as a bool (284 sites, 60 files); an object is also accepted
-	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
+	var arr_keys := ["expect_prompt_options", "expect_ids_dead", "expect_declare_groups"]
 	var num_keys := ["expect_baseline_atk", "expect_guards", "expect_list_closed", "expect_list_pick_closed"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
 	var str_keys := ["expect_noclaim_class"]
@@ -3623,7 +3623,7 @@ func _run() -> void:
 		# numbers appear in the log with nothing asserting them reads green. The act kind is named so the fixture is
 		# obvious, and the scenario is a failure, not a note.
 		var _act_kind_g: String = str((sc.get("act", {}) as Dictionary).get("kind", "activate")) if typeof(sc.get("act")) == TYPE_DICTIONARY else "?"
-		var _declares_expect: bool = sc.has("expect") or sc.has("expect_can") or sc.has("expect_prompt_options") or sc.has("expect_cancel_offered")
+		var _declares_expect: bool = sc.has("expect") or sc.has("expect_can") or sc.has("expect_prompt_options") or sc.has("expect_cancel_offered") or sc.has("expect_declare_groups")
 		if _declares_expect and _asserted == _a_before and not _all_blocked_cell:
 			# A scenario that already stopped at setup (UNKNOWN CARD, card not in that pile, BOARD NOT LOADED) has been
 			# counted once, by the guard that stopped it. Counting it again here named the wrong cause - it read as an
@@ -4601,7 +4601,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# headless (the refusal below, and the "no screen" branches in custom_duel_ops.gd), so the effect takes its
 	# automatic option and the cell's claim describes a board no player chose. sc_needs_prompt above only covers the
 	# keys written INSIDE act; these are the top-level ones that also make a cell prompt-shaped.
-	var sc_prompt_shaped: bool = sc_needs_prompt or sc.has("answers") or sc.has("list_picks") or sc.has("prompt_pick") or sc.has("prompt_picks") or sc.has("prompt_pick_any") or sc.has("confirm_answers") or sc.has("dlg_ans") or sc.has("expect_prompt_options") or sc.has("expect_cancel_offered") or sc.has("forbid_prompt_options")
+	var sc_prompt_shaped: bool = sc_needs_prompt or sc.has("answers") or sc.has("list_picks") or sc.has("prompt_pick") or sc.has("prompt_picks") or sc.has("prompt_pick_any") or sc.has("confirm_answers") or sc.has("dlg_ans") or sc.has("expect_prompt_options") or sc.has("expect_cancel_offered") or sc.has("expect_declare_groups") or sc.has("forbid_prompt_options")
 	if sc_prompt_shaped and DisplayServer.get_name() == "headless" and not _headless_prompt_cells.has(name):
 		_headless_prompt_cells.append(name)
 	if sc_needs_prompt and DisplayServer.get_name() == "headless":
@@ -4678,7 +4678,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			_guard_raise("harness-scenario-s-has-unread-key")
 			failures += 1
@@ -5537,6 +5537,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					else:
 						print("  !! PROMPT OPTIONS missing: ", str(cp_miss), " offered=", str(cp_opts))
 						# A failed assertion, not a guard: this check ran and its claim is false.
+						failures += 1
+				if sc.has("expect_declare_groups"):
+					# THE LOCATION SECTIONS THE PICKER IS HANDED (2026-12-12): one entry per option, in the order the
+					# list was built, so this asserts what reached the window - the picker draws them in board order
+					# itself. A cell that names locations here is measuring the grouping, not the card's effect.
+					_count_prompt_option_assert("expect_declare_groups")
+					var gp_got: Array = []
+					for gg in extra.get("declare_groups", []):
+						if not gp_got.has(str(gg)):
+							gp_got.append(str(gg))
+					var gp_want: Array = []
+					for gg in sc["expect_declare_groups"]:
+						gp_want.append(str(gg))
+					if str(gp_got) == str(gp_want):
+						print("  DECLARE GROUPS OK: ", str(gp_got))
+					else:
+						print("  !! DECLARE GROUPS %s expected %s (declare_options=%s)" % [str(gp_got), str(gp_want), str(cp_opts).substr(0, 160)])
 						failures += 1
 				if sc.has("expect_cancel_offered"):
 					# The Cancel (declining) button is offered only where the printed text makes the effect optional.
@@ -14172,7 +14189,10 @@ func _count_declared(sc: Dictionary) -> void:
 	# (_asserted_claim) and charges a failure. Not counting it here made every expect_fail cell report a COVERAGE
 	# NEGATIVE - declared N, evaluated N+1 - measured on armed10_list_cancel.json, 4 of 4 cells. forbid_prompt_options
 	# is the same shape: the pump reads it as a claim on the window.
-	for k in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_list_pick_closed"]:
+	# expect_declare_groups is a claim on the window the same way expect_prompt_options is (2026-12-12): the list it
+	# asserts is the one that reached the picker, and a cell that names locations but never opens a list must not read
+	# as covered.
+	for k in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered", "expect_declare_groups", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_list_pick_closed"]:
 		if sc.has(k):
 			if typeof(sc[k]) == TYPE_DICTIONARY:
 				for kk in (sc[k] as Dictionary).keys():

@@ -7279,7 +7279,7 @@ static func _cpu_seat_answers_pick(duel, p: int) -> bool:
 	return net_role(duel, p) == ""
 
 
-static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false) -> bool:
+static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false, groups: Array = []) -> bool:
 	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	if labels.size() != tokens.size() or labels.is_empty():
 		return false
@@ -7315,7 +7315,7 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 	var closed_without_pick := func() -> void:
 		if cancel_none:
 			return # optional pick: closing picks nothing and the effect does not happen
-		ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_pick, _k, cancel_none))
+		ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_pick, _k, cancel_none, groups))
 	var yes := func() -> void:
 		var hv: int = int(holder[0])
 		if hv < 0 or hv >= tokens.size():
@@ -7323,7 +7323,38 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 			return
 		on_pick.call(tokens[hv])
 	var no := closed_without_pick
-	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels, "declare_cancel": cancel_none})
+	return ask_optional(duel, p, title, yes, no, _list_extra(holder, labels, cancel_none, groups))
+
+
+## One location repeated once per option: the shape ask_pick takes for a list that comes from a single pile.
+static func _same_group(n: int, key: String) -> Array:
+	var out: Array = []
+	if key != "":
+		for _i in n:
+			out.append(key)
+	return out
+
+
+## The dialog payload for a tappable list. `groups` is one location per option (see pile_group_key); it is
+## passed on only when it lines up with the labels, because a picker that draws a card under the wrong location
+## is worse than one that draws no locations at all. Empty groups keep the flat list older callers expect.
+static func _list_extra(holder: Array, labels: Array, cancel_none: bool, groups: Array) -> Dictionary:
+	var extra := {"declare_mode": "list", "declare_holder": holder, "declare_options": labels, "declare_cancel": cancel_none}
+	if not groups.is_empty() and groups.size() == labels.size():
+		extra["declare_groups"] = groups
+	return extra
+
+
+## The location word the picker groups by, for a pile constant.
+static func pile_group_key(loc: int) -> String:
+	match loc:
+		LOC_HAND: return "hand"
+		LOC_GRAVE: return "grave"
+		LOC_DECK: return "deck"
+		LOC_BANISH: return "banish"
+		LOC_FUSION: return "fusion"
+		LOC_FIELD_MONSTER, LOC_FIELD_ST, LOC_FIELD_SPELL: return "field"
+	return ""
 
 
 ## Igual que ask_pick sobre las cartas de la mano que cumplen el filtro.
@@ -7335,7 +7366,7 @@ static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick
 	for i in idxs:
 		labels.append(display_name(duel, raw_id(duel, pile_idx(duel, p, LOC_HAND, i))))
 		tokens.append(i)
-	return ask_pick(duel, p, title, labels, tokens, on_pick, 0, cancelable)
+	return ask_pick(duel, p, title, labels, tokens, on_pick, 0, cancelable, _same_group(labels.size(), pile_group_key(LOC_HAND)))
 
 
 ## Coste "descarta 1 carta": el jugador local elige cual de su mano (Si = esta, No = la siguiente) y
@@ -7578,7 +7609,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		for i in jidx:
 			jlabels.append(display_name(duel, raw_id(duel, pile_idx(duel, p, loc, i))))
 			jtokens.append(i)
-		return ask_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), jlabels, jtokens, on_pick, 0, cancelable)
+		return ask_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), jlabels, jtokens, on_pick, 0, cancelable, _same_group(jlabels.size(), pile_group_key(loc)))
 	if not (duel is Duel):
 		return false
 	if role == "":
@@ -7723,7 +7754,7 @@ static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Ca
 			labels.append(display_name(duel, raw_id(duel, pile_idx(duel, pile_p, loc, i))))
 			tokens.append(i)
 		var ttl: String = title if title != "" else lang_text("اختر البطاقة", "Elige la carta", "Choose the card")
-		if ask_or_queue(duel, owner_p, func() -> bool: return ask_pick(duel, owner_p, ttl, labels, tokens, on_pick, 0, cancelable)):
+		if ask_or_queue(duel, owner_p, func() -> bool: return ask_pick(duel, owner_p, ttl, labels, tokens, on_pick, 0, cancelable, _same_group(labels.size(), pile_group_key(loc)))):
 			return
 	on_pick.call(auto_i)
 

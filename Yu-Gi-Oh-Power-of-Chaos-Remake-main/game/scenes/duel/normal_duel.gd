@@ -1097,7 +1097,7 @@ func _show_declare_picker() -> void:
 		# question (CustomDuelOps.ask_pick's closed_without_pick) instead of choosing for him.
 		holder[0] = value
 		_answer_dialog(1 if value >= 0 else 0)
-	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done, Array(_duel.dialog_open.get("declare_options", [])), bool(_duel.dialog_open.get("declare_cancel", false)))
+	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done, Array(_duel.dialog_open.get("declare_options", [])), bool(_duel.dialog_open.get("declare_cancel", false)), Array(_duel.dialog_open.get("declare_groups", [])))
 	_declare_picker = picker
 	add_child(picker)
 

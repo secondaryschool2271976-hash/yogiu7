@@ -3518,6 +3518,9 @@ static func _miracle_pick_materials(duel, p: int, fid: int, recipe: Array, chose
 	var first_ix := 0 if chosen.is_empty() else int(chosen[0][2])
 	var labels: Array = []
 	var options: Array = []
+	# One location per option, so the picker can draw the field materials under "Field" and the Graveyard ones
+	# under "Graveyard" instead of one flat list where the place only survives inside the label.
+	var groups: Array = []
 	for src: Array in pool:
 		if src in chosen or not _miracle_match(duel, int(src[2]), int(recipe[chosen.size()]), bool(src[0]), first_ix):
 			continue
@@ -3525,6 +3528,7 @@ static func _miracle_pick_materials(duel, p: int, fid: int, recipe: Array, chose
 		if _miracle_complete(duel, recipe, pool, next).is_empty():
 			continue
 		options.append(next)
+		groups.append("field" if bool(src[0]) else "grave")
 		var cid: int = CustomDuelOps.raw_id(duel, int(src[2]))
 		var where: String = CustomDuelOps.lang_text("الملعب %d", "Campo %d", "Field %d") if src[0] else CustomDuelOps.lang_text("المقبرة %d", "Cementerio %d", "Graveyard %d")
 		labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, cid), where % (int(src[1]) + 1)])
@@ -3534,7 +3538,7 @@ static func _miracle_pick_materials(duel, p: int, fid: int, recipe: Array, chose
 		var title := CustomDuelOps.lang_text("اختر مادة الدمج %d من %d", "Elige el material de Fusión %d de %d", "Choose Fusion Material %d of %d") % [chosen.size() + 1, recipe.size()]
 		if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
 			return CustomDuelOps.ask_pick(duel, p, title, labels, options, func(selection: Array) -> void:
-				_miracle_pick_materials(duel, p, fid, recipe, selection))):
+				_miracle_pick_materials(duel, p, fid, recipe, selection), 0, false, groups)):
 			return
 	_miracle_pick_materials(duel, p, fid, recipe, options[0])
 

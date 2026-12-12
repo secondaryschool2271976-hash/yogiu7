@@ -16,6 +16,12 @@ var _list: VBoxContainer
 var _search: LineEdit
 var _done := false
 var _options: Array = []
+## Location of each option, one entry per option ("hand", "field", "grave", "deck", "banish", "fusion").
+## An empty array keeps the flat list this picker has always drawn, so every caller that does not pass
+## groups behaves exactly as before. With groups the list is drawn per location (see _refresh_grouped).
+var _groups: Array = []
+## Location headers the player has opened. Everything starts closed: a section opens when it is tapped.
+var _open_groups: Dictionary = {}
 
 
 static func lang_text(ar: String, es: String, en: String) -> String:
@@ -49,9 +55,13 @@ static func norm(text: String) -> String:
 ## `_cancelable` is kept for the callers that pass the dialog's declare_cancel flag; the window no longer
 ## needs it, because closing without a row is the same answer for an optional pick (decline) and for a
 ## mandatory one (the question is re-asked), and that is now the only thing the bottom button does.
-func setup(mode: String, title: String, on_done: Callable, options: Array = [], _cancelable := false) -> void:
+func setup(mode: String, title: String, on_done: Callable, options: Array = [], _cancelable := false, groups: Array = []) -> void:
 	_mode = mode
 	_options = options
+	# Only a full parallel array is usable: a short or long one would label the wrong rows, and a list drawn
+	# with the wrong location on a card is worse than a flat list.
+	_groups = groups if groups.size() == options.size() else []
+	_open_groups = {}
 	_title = title
 	_on_done = on_done
 	layer = 120
@@ -137,6 +147,66 @@ func _build_ui() -> void:
 	_refresh("")
 
 
+## The list split by location: one header per location that actually holds something, in board order, and a
+## section's cards are drawn only once its header is tapped. A list that comes from a single location has
+## nothing to choose between, so it opens itself instead of costing the player a tap to see what is in it.
+func _refresh_grouped() -> void:
+	var order: Array = []
+	for oi in _options.size():
+		var k := _group_of(oi)
+		if not order.has(k):
+			order.append(k)
+	order.sort_custom(func(a, b) -> bool: return _group_rank(str(a)) < _group_rank(str(b)))
+	var single: bool = order.size() == 1
+	for k in order:
+		var idxs: Array[int] = []
+		for oi in _options.size():
+			if _group_of(oi) == str(k):
+				idxs.append(oi)
+		var open: bool = single or bool(_open_groups.get(str(k), false))
+		var head := Button.new()
+		head.text = "%s %s (%d)" % ["-" if open else "+", _group_label(str(k)), idxs.size()]
+		head.clip_text = true
+		head.custom_minimum_size = Vector2(0, 48)
+		head.add_theme_font_size_override("font_size", 20)
+		head.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+		head.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+		head.pressed.connect(func() -> void: _toggle_group(str(k)))
+		_list.add_child(head)
+		if not open:
+			continue
+		for oi in idxs:
+			_row(str(_options[oi]), oi)
+
+
+func _group_of(i: int) -> String:
+	return str(_groups[i]) if i >= 0 and i < _groups.size() else ""
+
+
+## Board order, not alphabetical: the player reads his own board hand-first.
+func _group_rank(key: String) -> int:
+	var order: Array = ["hand", "field", "grave", "deck", "banish", "fusion"]
+	var at := order.find(key)
+	return at if at >= 0 else order.size()
+
+
+## The same words the duel screen already uses for these places (arabic_dialogs.gd: اليد / المقبرة / المجموعة).
+func _group_label(key: String) -> String:
+	match key:
+		"hand": return lang_text("اليد", "Mano", "Hand")
+		"field": return lang_text("الملعب", "Campo", "Field")
+		"grave": return lang_text("المقبرة", "Cementerio", "Graveyard")
+		"deck": return lang_text("المجموعة", "Mazo", "Deck")
+		"banish": return lang_text("المنفي", "Desterradas", "Banished")
+		"fusion": return lang_text("ديك الدمج", "Fusión", "Extra Deck")
+	return lang_text("بطاقات", "Cartas", "Cards")
+
+
+func _toggle_group(key: String) -> void:
+	_open_groups[key] = not bool(_open_groups.get(key, false))
+	_refresh("")
+
+
 func _row(text: String, value: int) -> void:
 	var b := Button.new()
 	b.text = text
@@ -149,9 +219,15 @@ func _row(text: String, value: int) -> void:
 
 
 func _refresh(query: String) -> void:
+	# remove_child before queue_free: queue_free only takes the node out at the end of the frame, and a header
+	# whose rows were just rebuilt would leave the old buttons tappable under the new ones for that frame.
 	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
 	if _mode == "list":
+		if _groups.size() == _options.size():
+			_refresh_grouped()
+			return
 		for oi in _options.size():
 			_row(str(_options[oi]), oi)
 		return
