@@ -44,6 +44,29 @@
     "p1.field.0": 0,
     "p1.grave.count": 1
    }
+  } ,
+  {
+   "name": "oc1520T the same question while p1 cannot Special Summon at all: the CPU declines even though 81 is legal",
+   "note": "THE GUARD'S OWN CELL, and the answer to 'is the guard testable': it is. Same act and board as oc1520R, p1 GY [81] only - a body the summon route accepts - and p1 is locked out of Special Summoning for this turn: set_pflags p1 cannot_summon_until_turn = the current turn, which is exactly what CustomCardEffects.special_locked reads, the same predicate 0x71's route and can_special_summon consult. The revive is legal in itself and impossible in fact, so a CPU that only asks 'is this card legal' still accepts and wastes the question; the guard asks the landing question and declines. RED ARM, measured 2026-12-12 on 12acd820 + this delta: delete the two lines `if CustomCardEffects.special_locked(self, p & 1): return -1` from _cpu_optional_revive_pick and this cell reads RED on p1.field.0 (81, not 0) and p1.grave.count (0, not 1), while oc1520R and oc1520S stay GREEN - the guard is the only thing this cell separates.",
+   "hot_seat": false,
+   "hand": [[1520], []],
+   "field": [[], []],
+   "grave": [[], [81]],
+   "set_pflags": [{}, {"cannot_summon_until_turn": 1}],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 1520,
+    "loc": "hand",
+    "action": 11,
+    "frames": 200,
+    "dump_events": true
+   },
+   "expect": {
+    "p0.field.0": 1520,
+    "p1.field.0": 0,
+    "p1.grave.count": 1
+   }
   }
  ]
 }
