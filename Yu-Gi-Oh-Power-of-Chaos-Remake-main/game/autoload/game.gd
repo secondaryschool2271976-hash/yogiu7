@@ -193,6 +193,34 @@ func _ready() -> void:
 	_add_key_action("pc_filter", KEY_F)     # editor de mazos: siguiente filtro de la bolsa
 	_add_key_action("pc_sort", KEY_O)       # editor de mazos: ventana de orden
 	_add_key_action("pc_window", KEY_W)     # editor de mazos: plegar/desplegar la bolsa
+	_warm_screen_scripts.call_deferred()
+
+
+## El script del editor de mazos es el unico de pantalla que se analiza al pulsar (open_deck_editor
+## hace load()), y en esta maquina eso son 594 ms dentro del toque: el congelamiento que se reporta
+## al abrir la pantalla. Se pide al arrancar, en un hilo, y se guarda para que la cache no lo suelte.
+const DECK_SCRIPT_PATH := "res://scenes/deck_editor/deck_editor.gd"
+static var _deck_script: Resource = null
+var _deck_script_state := 0 # 0 sin pedir, 1 en vuelo, 2 terminado
+
+
+func _warm_screen_scripts() -> void:
+	if _deck_script_state != 0:
+		return
+	_deck_script_state = 1
+	ResourceLoader.load_threaded_request(DECK_SCRIPT_PATH)
+	_poll_deck_script()
+
+
+func _poll_deck_script() -> void:
+	while _deck_script_state == 1:
+		var status := ResourceLoader.load_threaded_get_status(DECK_SCRIPT_PATH)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+			continue
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			_deck_script = ResourceLoader.load_threaded_get(DECK_SCRIPT_PATH)
+		_deck_script_state = 2
 
 
 func _notification(what: int) -> void:
