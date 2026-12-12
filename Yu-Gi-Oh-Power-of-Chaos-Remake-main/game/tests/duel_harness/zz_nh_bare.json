@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "NOHANDLER 2000 vanilla: no handler in the dispatch table",
+   "name": "NOHANDLER 2000 vanilla: no handler in the dispatch table. The table does not claim the card, and a vanilla monster has no effect to handle, so the absence is by construction.",
    "hand": [
     [
      2000

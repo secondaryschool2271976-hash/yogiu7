@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "NOHANDLER 3908 Valkyrie Erda: no handler in the dispatch table",
+   "name": "NOHANDLER 3908 Valkyrie Erda: no handler in the dispatch table. The table does not claim the card; its continuous clauses ARE implemented elsewhere, at custom_effects_monsters_2.gd:5431-5445 (the opponent's face-up monsters lose 1000 ATK, and the banish-instead-of-GY rider), so this absence is about the activation dispatch and not about the card.",
    "weak_claim": "declares no expect: the cell records that the hand menu opened, which is true of every card, so it cannot catch a missing handler (measured GREEN with nothing asserted about the card)",
    "hand": [
     [
@@ -18,7 +18,7 @@
    }
   },
   {
-   "name": "NOHANDLER 3910 Mischief of the Time Goddess: no handler in the dispatch table",
+   "name": "NOHANDLER 3910 Mischief of the Time Goddess: no handler in the dispatch table. The table does not claim the card, and the card IS implemented: it is registered in the custom Spell IDS array (custom_effects_spells.gd:26-30) with its clause at :435-455 and its two activation rules at :819-827, and the GY effect that adds it from the Deck sits at :1075 and :1226. So the absence here is the activation dispatch's, not the card's - the opposite case to 3908 only in where the code lives, and the same reading rule: the table's silence is not the card's.",
    "weak_claim": "declares no expect: the cell records that the hand menu opened, which is true of every card, so it cannot catch a missing handler (measured GREEN with nothing asserted about the card)",
    "hand": [
     [
