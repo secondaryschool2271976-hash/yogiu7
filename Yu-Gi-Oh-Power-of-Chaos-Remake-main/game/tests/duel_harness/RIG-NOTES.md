@@ -142,6 +142,12 @@ a rig, read this first - the wall is nine minutes, and six seconds of it are dow
   `joey_image.bin` all present. That is everything the harness asks for.
 - **Import once per worktree, 21 s.** `godot --headless --path <game dir> --import`. Every fresh worktree,
   every time. Then:
+- **The importer edits `game/project.godot` and you must revert it (measured 2026-12-12).** After an `--import` in a fresh
+  worktree, `git checkout -- game/project.godot` before anything else. The importer does not merely reorder that file, it
+  DROPS sections it does not recognise: `[online_duel] relay_url` and `boot_splash/show_image` were both gone from the diff
+  on a run that looked like routine churn. A `git add -A` over the tree would have deleted the relay URL from the project
+  file and nobody would have noticed until the online hub could not reach a server. `project.godot` is tracked, so
+  `.gitignore` is not the tool for it, and a reverted file is not a clean tree - it is the tree you meant.
 - **A cell runs in 26 s.** `xvfb-run -a godot --path <game dir> res://tests/duel_harness/duel_harness.tscn --
   --data=/tmp/data --scenarios=res://tests/duel_harness/<cell>.json`. **No `--headless`**: headless makes
   `_local_human_awaiting_pick` false, so every pick silently takes its automatic branch and a cell about a
