@@ -2693,8 +2693,9 @@ func _process(delta: float) -> void:
 	_refresh_add_card_button()
 	_update_detail_scroll()
 	_cursor.update(_mouse, _cursor_over, CURSOR_OVER, PlatformInput.mouse_pressed(MOUSE_BUTTON_LEFT))
-	if _draws_live() or _draw_signature() != _last_draw_signature or Assets.card_defer_pending():
+	if _draws_live() or _draw_signature() != _last_draw_signature or Assets.card_face_generation() != _last_face_generation:
 		_last_draw_signature = _draw_signature()
+		_last_face_generation = Assets.card_face_generation()
 		queue_redraw()
 		_deck_layer.queue_redraw()
 
@@ -2706,6 +2707,13 @@ func _process(delta: float) -> void:
 ## dibuja una vez por tick y aqui se dibujaba una vez por fotograma, siempre.
 ## Se dibuja cuando algo vivo se esta moviendo, o cuando cambia la firma de lo que _draw lee.
 var _last_draw_signature := ""
+
+
+## Una cara que el presupuesto por fotograma rechazo no esta en el fotograma ya dibujado: el
+## dibujado siguiente la trae, pero solo si alguien lo pide. Sin esta linea la pantalla se
+## quedaba con los marcos vacios hasta que el jugador movia el raton o hacia scroll (medido:
+## 3-6 de 104 caras dibujadas con arte, y las mismas despues de 240 fotogramas quietos).
+var _last_face_generation := -1
 
 
 ## Algo en movimiento: mientras dure, el fotograma siguiente no es identico y se dibuja.

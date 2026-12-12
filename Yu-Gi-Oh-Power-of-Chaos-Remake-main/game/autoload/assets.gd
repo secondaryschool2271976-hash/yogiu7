@@ -950,6 +950,7 @@ func _load_card_pack_texture(info: Dictionary) -> Texture2D:
 		image.resize(target.x, target.y, Image.INTERPOLATE_BILINEAR)
 	var tex := ImageTexture.create_from_image(image)
 	_textures[cache_key] = tex
+	_card_faces_loaded += 1
 	return tex
 
 
@@ -1034,6 +1035,7 @@ func _embedded_card_art_texture(rel_path: String) -> Texture2D:
 		image.resize(target.x, target.y, Image.INTERPOLATE_BILINEAR)
 	var tex := ImageTexture.create_from_image(image)
 	_textures[key] = tex
+	_card_faces_loaded += 1
 	return tex
 
 
@@ -1106,6 +1108,17 @@ var _card_defer_pending := false
 
 func card_defer_pending() -> bool:
 	return _card_defer_pending
+
+
+## Cuantas caras han entrado de verdad en la cache desde que arranco la partida. Sube cuando
+## llega arte nuevo, asi que una pantalla que dibuja caras puede pedir "repinta si cambio".
+## Sin esto, una cara que el presupuesto rechazo no esta en el fotograma ya dibujado y nada
+## vuelve a pedir el dibujado: la pantalla se queda con los marcos vacios para siempre.
+var _card_faces_loaded := 0
+
+
+func card_face_generation() -> int:
+	return _card_faces_loaded
 
 
 func texture_card_deferred(rel_path: String, fallback_rel_path: String, max_per_frame := 8, budget_usec := 7000) -> Texture2D:
@@ -1188,6 +1201,7 @@ func texture(rel_path: String) -> Texture2D:
 		if not skip_alpha_fix and image.detect_alpha() != Image.ALPHA_NONE:
 			image.fix_alpha_edges()
 		_textures[path] = ImageTexture.create_from_image(image)
+		_card_faces_loaded += 1
 	return _textures[path]
 
 
