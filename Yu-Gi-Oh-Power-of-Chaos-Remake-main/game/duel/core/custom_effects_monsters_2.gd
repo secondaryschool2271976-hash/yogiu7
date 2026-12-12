@@ -2180,17 +2180,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				elif mt_has_d:
 					mt_deck.call()
 			else:
-				var mt_g: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3139)
-				# Necrovalley (2846): the banish is the cost, so a refused banish must not add from the Deck or GY.
-				if mt_g >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, mt_g) <= 0:
+				var mt_g := CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3139)
+				# The search cannot resolve unless this copy actually paid its banish cost.
+				if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, mt_g) <= 0:
 					return
-				# The once-per-turn is spent only now that the cost is paid (or there was nothing to banish).
 				CustomDuelOps.mark_hopt(duel, p, 13139)
-				for mt_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
-					var mt_f: int = CustomDuelOps.find_pile_index_by_id(duel, p, mt_loc, 3176)
-					if mt_f >= 0:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, mt_loc, mt_f)
-						break
+				var mt_title := CustomDuelOps.lang_text("اختر مكان إضافة دمج العين الحمراء", "Elige de dónde añadir Fusión de Ojos Rojos", "Choose where to add Red-Eyes Fusion from")
+				CustomDuelOps.choose_named_deck_or_gy(duel, p, 3176, mt_title, func(src: int, i: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, src, i))
 		2823: # Gravekeeper's Watcher
 			var hi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2823)
 			if hi >= 0:
