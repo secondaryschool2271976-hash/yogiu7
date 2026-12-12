@@ -27,7 +27,7 @@ const IDS: Array[int] = [
 	3907, # Valkyrie Zweite: summon trigger (destroy 1 face-up opponent monster) + GY Continuous Spell recovery
 	3903, # Valkyrie Sechste: Special-Summon trigger (Special Summon 1 Valkyrie from the Deck) + Main Phase mill of 2
 	3904, # Valkyrie Sigrun: Special-Summon trigger (Level 8 or lower Valkyrie from hand or GY). Clause 1, the hand ignition, is a NAMED GAP.
-	3905, # Valkyrie Erste: field ignition (banish 1 monster from the opponent's GY, ATK becomes its original ATK). Clause 1, the Spell-summon search, is a NAMED GAP.
+	3905, # Valkyrie Erste: summon trigger (Special Summoned from the hand by a Spell effect -> add 3910 from the GY) + field ignition (banish 1 monster from the opponent's GY, ATK becomes its original ATK).
 	# 2026-12-10 (Neo-Spacian lane): the seven 3240-3246 rows appear in this tree only as fusion MATERIALS - in
 	# CONTACT_FUSION_RECIPES below and in NEOSPACIAN_IDS (extra_card_effects.gd:198, a class test for material
 	# matching). Neither is an effect, so handles() was false for all seven, the router never asked them anything,
@@ -1192,7 +1192,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	if cid == 3905 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
 		# Valkyrie Erste clause 2: "If you control a "Valkyrie" monster other than "Valkyrie Erste": You can banish 1
 		# monster from your opponent's GY, then this card's ATK becomes equal to the banished monster's original ATK,
-		# until the end of this turn." Slot 1; slot 0 is clause 1, the Spell-summon search, a NAMED GAP. The gate is
+		# until the end of this turn." Slot 1; slot 0 is clause 1, the Spell-summon search, which is a summon trigger
+		# and lives in on_summon_or_flip. The gate is
 		# the printed condition (another face-up Valkyrie under this player's control) plus "there is a monster in the
 		# opponent's GY to banish" - without the second the effect would open with nothing to resolve.
 		if not CustomDuelOps.can_hopt(duel, p, 3905, 1):
@@ -2524,6 +2525,30 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, cs_pick)
 				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3238), cs_add):
 					cs_add.call()
+	# Valkyrie Erste (3905) clause 1: "If this card is Special Summoned from your hand by a Spell effect: You can
+	# target 1 "Mischief of the Time Goddess" in your GY; add it to your hand. You can only use each effect of
+	# "Valkyrie Erste" once per turn." TWO conditions, and the second is the half no reader could answer before
+	# summon_source existed: the PILE is ss_src_loc == LOC_HAND, written by the summon that performed it, and the
+	# CAUSE is summon_source answering state == "id" for a card whose own pool row is a Spell. A pile-only gate would
+	# offer the search for a hand Special Summon by a MONSTER effect, which is the arm ERSTE-1-CONTROL-CAUSE measures.
+	# An "unknown" source - a native summoner this tree cannot name - refuses rather than guesses, the direction
+	# summon_source documents for its callers and the same refusal 3238 above makes. Slot 0: the card's two printed
+	# effects are once-per-turn each and clause 2 (the ATK copy) already owns slot 1.
+	if cid == 3905 and kind == "special" and CustomDuelOps.can_hopt(duel, p, 3905, 0) \
+			and int(CustomDuelOps.state(duel).get("ss_src_loc", -1)) == CustomDuelOps.LOC_HAND:
+		var er_by_spell := false
+		var er_src: Dictionary = CustomDuelOps.summon_source(duel, p, z)
+		if str(er_src.get("state", "")) == "id":
+			var er_by_idx: int = CustomDuelOps.card_idx(duel, int(er_src.get("cid", 0)))
+			er_by_spell = er_by_idx != 0 and CustomDuelOps.is_spell(duel, er_by_idx)
+		# "target 1": one card in the pool carries that name (3910), so the target is named rather than picked. With
+		# none in the GY the effect is not offered and the once-per-turn is not spent.
+		if er_by_spell and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3910) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3905, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3905, 0)
+				var mt_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3910)
+				if mt_gi >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, mt_gi))
 	if cid == 3916 and kind == "special":
 		# Destiny HERO - Dreadmaster clause 2: "After this card is Special Summoned, for the rest of this turn,
 		# 'Destiny HERO' monsters you control cannot be destroyed, also you take no battle damage from battles
