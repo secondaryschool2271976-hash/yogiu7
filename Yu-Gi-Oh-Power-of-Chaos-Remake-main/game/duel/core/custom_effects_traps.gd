@@ -277,7 +277,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			return CustomDuelOps.can_pay_lp(duel, p, 1000)
 		2650: # Soul Energy MAX!!!
 			if loc == CustomDuelOps.LOC_GRAVE:
-				return CustomDuelOps.can_hopt(duel, p, 2650) and (CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_BP, CustomDuelOps.PHASE_M2]) and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2500) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2500) >= 0)
+				return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.can_hopt(duel, p, 2650) and (CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_BP, CustomDuelOps.PHASE_M2]) and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2500) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2500) >= 0)
 			return CustomDuelOps.can_hopt(duel, p, 2650) and CustomDuelOps.has_faceup_id(duel, p, 2500) and CustomDuelOps.count_monsters(duel, p, true) >= 3
 		2652: # Sun God Unification
 			return true
@@ -793,17 +793,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.pay_lp(duel, p, 1000)
 			return true
 		2650: # Soul Energy MAX!!!
-			CustomDuelOps.mark_hopt(duel, p, 2650)
 			if loc == CustomDuelOps.LOC_GRAVE:
-				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(ctx.get("pile_i", 0)))
-				var idx_o = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2500)
-				if idx_o >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, idx_o)
-				else:
-					idx_o = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2500)
-					if idx_o >= 0:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, idx_o)
+				if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(ctx.get("pile_i", -1))) <= 0:
+					return true
+				CustomDuelOps.mark_hopt(duel, p, 2650)
+				var se_title := CustomDuelOps.lang_text("اختر مكان إضافة أوبليسك", "Elige de dónde añadir a Obelisk", "Choose where to add Obelisk from")
+				CustomDuelOps.choose_named_deck_or_gy(duel, p, 2500, se_title, func(src: int, i: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, src, i))
 				return true
+			CustomDuelOps.mark_hopt(duel, p, 2650)
 			# Cost: Tribute 2 other face-up monsters. The player picks them (it used to take the first two zones).
 			var se_pred := func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) != 2500
 			var se_finish := func(zs: Array) -> void:

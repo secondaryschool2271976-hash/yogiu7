@@ -8364,6 +8364,27 @@ static func find_pile_index_by_id(duel, p: int, loc: int, cid: int) -> int:
 	return -1
 
 
+## Select the source of a named card when the effect permits both Deck and Graveyard.
+## A single legal source needs no menu. On a delayed answer, resolve the index again
+## instead of using the index the card happened to occupy when the choice was shown.
+static func choose_named_deck_or_gy(duel, p: int, cid: int, title: String, take: Callable) -> void:
+	var deck := find_pile_index_by_id(duel, p, LOC_DECK, cid) >= 0
+	var grave := not is_necrovalley_active(duel) and find_pile_index_by_id(duel, p, LOC_GRAVE, cid) >= 0
+	var take_at := func(src: int) -> void:
+		if src == LOC_GRAVE and is_necrovalley_active(duel):
+			return
+		var i := find_pile_index_by_id(duel, p, src, cid)
+		if i >= 0:
+			take.call(src, i)
+	if deck and grave:
+		var labels := [lang_text("مجموعتك", "Tu Deck", "Your Deck"), lang_text("مقبرتك", "Tu Cementerio", "Your Graveyard")]
+		if ask_or_queue(duel, p, func() -> bool:
+			return ask_pick(duel, p, title, labels, [LOC_DECK, LOC_GRAVE], take_at)):
+			return
+	if deck or grave:
+		take_at.call(LOC_DECK if deck else LOC_GRAVE)
+
+
 ## Banishes the monster `cid` of player `p` from the Graveyard. The Core engine sends a battle-destroyed monster to
 ## the GY after the battle hooks run, so when it is not there yet the banish is kept and retried (same turn only).
 static func banish_destroyed_from_gy(duel, p: int, cid: int) -> void:
