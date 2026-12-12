@@ -1955,13 +1955,23 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.mark_opt(duel, p, 2610, 0)
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, mr_pred, true, func(dpick: int) -> void:
 						CustomDuelOps.discard_hand_slot(duel, p, dpick)
-						var ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_MONSTER_REBORN)
-						if ri >= 0:
-							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ri)
-						else:
-							ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_MONSTER_REBORN)
+						var mr_deck := CustomDuelOps.LOC_DECK
+						var mr_gy := CustomDuelOps.LOC_GRAVE
+						var mr_reborn := CustomDuelOps.NATIVE_MONSTER_REBORN
+						var mr_has_deck := CustomDuelOps.find_pile_index_by_id(duel, p, mr_deck, mr_reborn) >= 0
+						var mr_has_gy := CustomDuelOps.find_pile_index_by_id(duel, p, mr_gy, mr_reborn) >= 0
+						var mr_take := func(src_loc: int) -> void:
+							var ri := CustomDuelOps.find_pile_index_by_id(duel, p, src_loc, mr_reborn)
 							if ri >= 0:
-								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ri), true)
+								CustomDuelOps.add_from_pile_to_hand(duel, p, src_loc, ri)
+						if mr_has_deck and mr_has_gy:
+							var title := CustomDuelOps.lang_text("اختر مكان إضافة إحياء الوحش", "Elige de dónde añadir Monster Reborn", "Choose where to add Monster Reborn from")
+							var labels := [CustomDuelOps.lang_text("مجموعتك", "Tu Deck", "Your Deck"), CustomDuelOps.lang_text("مقبرتك", "Tu Cementerio", "Your Graveyard")]
+							if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+								return CustomDuelOps.ask_pick(duel, p, title, labels, [mr_deck, mr_gy], mr_take)):
+								return
+						if mr_has_deck or mr_has_gy:
+							mr_take.call(mr_deck if mr_has_deck else mr_gy), true)
 				var mr_e2: Callable = func() -> void:
 					if CustomDuelOps.can_opt(duel, p, 2610, 1):
 						CustomDuelOps.mark_opt(duel, p, 2610, 1)
