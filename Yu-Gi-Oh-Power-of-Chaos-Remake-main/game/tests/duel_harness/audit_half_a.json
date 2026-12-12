@@ -1,4 +1,5 @@
 {
+ "_note": "NOT EVIDENCE ABOUT THESE CARDS, EITHER WAY - DO NOT QUOTE THIS FILE. Every cell here pre-places the equip in the fixture and then reads the stat through an equip link, and a fixture-placed card never has one: the link is written by f54e730 (command 0x84) and nothing in this file issues it, so every cell fails for a reason that is not the card. The route that does measure an equip is st_650_pair.json's - set from hand, next_turn, then activate on zone 5 with a cursor pick. The mechanism and the two measured numbers are in RIG-NOTES, 'The hand-action route cannot equip, and it never could'.",
  "scenarios": [
   {
    "name": "Numinous Healer 0 copies in GY -> +1000",
