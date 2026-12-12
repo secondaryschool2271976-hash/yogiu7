@@ -3154,3 +3154,58 @@ seeds a collection first is the only one that can see the ceiling at all.
 "Reverse-apply check clean" was passed along as a clean bill for the 3797 patch. On the tree the patch was cut FROM,
 the check that holds is the **forward** one; reverse applies only to the tree that already carries the patch. Both
 were true of the same patch, and the wording hid which one had been run. Quote the direction with the result.
+
+## 11.132 05:35 pass. Two player-visible landings and one live defect, all three unshipped.
+
+Appended from the 05:31 report. Everything here is after 7773a99f, so none of it is in 97024628 and none of it is
+in the user's hands. Where I read the code myself I say so; where the numbers are the lane's I say that.
+
+### 1. 3188 Rampart Blaster: it can attack from face-up Defence Position (LANDED 37b85df4, NOT IN A BUILD)
+Read the hunks. `duel_port_e.gd` `f571810`'s position gate now also asks
+`CustomCardEffects.can_attack_defense(self, p, z, id)`, and 3188's halving is added in
+`custom_duel_ops.gd` `battle_damage_final` beside 3248's, keyed on the direct route so the card's own ATK on the
+field is never touched.
+ONE CORRECTION TO THE COMMIT'S OWN WORDS, because the next reader will look for it: the message says the gate
+"stops naming a card", but 0x31c (796) is still named in the gate, deliberately - it is the no-regression
+control. What changed is that a card can now declare the permission; the hardcoded id did not leave.
+The lane's cells: gate 4 of 4 green (3188 offered, 3146 control still refused, 3188 with an opponent monster
+refused, 796 still offered), battle green with p1.lp 7000, stat green with 6 assertions and ATK 2000 after the
+battle. No refusals in the gate file.
+WHAT IS NOT PROVEN, and the commit says it itself: the landing sandbox had no Godot and nothing was run in the
+real client. I booted main headless after an import and it is clean, but a boot does not load `duel_port_e` - it
+loads when a duel starts - so this code's first compile is the 10:30 build. Instrument note for the next reader:
+`--check-only --script <file>` is NOT a substitute here, it reports `Identifier not found: Assets` and `Paths`
+because autoloads are not loaded in that mode, and that reads like a real break if you believe it.
+
+### 2. Seven passive face-up cards stop being offered an Activate that does nothing (LANDED f3cb8b3e, NOT IN A BUILD)
+2597, 2604, 2788, 2838, 2845, 2948, 3292. Read the hunk, and the fix is not where the defect is: those ids are
+still inside the ~40-id arm of `CustomEffectsSpells.can_activate` that ends `return true`
+(custom_effects_spells.gd:800, fallthrough :828), untouched. The change adds them to `PASSIVE_FACEUP_IDS` in
+`custom_card_effects.gd`, which is consulted before the arm is reached, and names the hook that does the work for
+each one in a comment - a continuous rule for 2597 and 3292, the attack-target rule for 2604, `on_end_phase`
+maintenance for 2788, `on_standby_tick` for 2838, 2845 and 2948.
+That is the census 11.128 item 2 opened, now half-answered: 30 ids reach that `return true` with no arm of their
+own, 20 were already on the list and these seven are new, so the remainder is still to be read card by card.
+The lane's measurement: 17 passed, 0 rejected, and the offer mask reads 0x0 on all ten offer cells.
+
+### 3. A reverted unlock keeps a player out of competitive play forever (FIXED ON MAIN 25bd5fdb, NOT IN A BUILD)
+The defect is live and the user is being told about it in the morning. A player whose all-cards unlock was
+reverted stays flagged unlocked on the server, and the server refuses anyone flagged `allCardsUnlocked` from a
+competitive pool - relay-server/server.js:2282 for an invite target, :2345 for a host, :2462 for a guest.
+Read and confirmed: the revert marker itself is stored (db.js `setCollectionCeiling` writes `unlock_reverted_at`,
+`syncPlayerData` keeps it monotonic at :236), and nothing on the server clears `allCardsUnlocked` from it - that
+flag is written straight from the client's body. So the client has to send false after a revert, and that client half landed on main as 25bd5fdb at 05:31, after
+this section's source report was written.
+Cross-reference, so nobody reads the two notes as contradicting: 11.131 item 2 above proves that whole path end to
+end on a local relay - the revert push, the flag clearing, the ceiling written from the ids taken away, and the 409
+when a reverted id is raised again. So the mechanism is not in doubt and the clearing does work. What main did not carry when
+this was first written was the client that does it; main carries it now, as 25bd5fdb. The build the user holds does
+not, so on that build a reverted player is still flagged and is refused.
+Population: only players who redeemed an unlock-all gift code. The server side is in and tested on main (relay
+test `unlock_revert_marker`, suite 47 of 47).
+
+### Not appended, and the rule is the file's own
+31530be2 (a harness step-key guard), b271d929 and 749b1679 (README and NOTES), ad313b32 (a test fixture) and
+0d572cc7 (a relay test) are harness, docs or tests. They change nothing the APK is built from and will never be
+in one. A docs commit is not an unshipped fix, and listing them here would make the game look behind when it is
+not.
