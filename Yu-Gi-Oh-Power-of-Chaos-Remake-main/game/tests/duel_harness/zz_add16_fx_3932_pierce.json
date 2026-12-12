@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "FX3932-PIERCE: Dark Cavalry (ATK 2800, no Spell/Trap on the field or in either GY so the bonus is 0) attacks Avian 2555 in Defense Position (DEF 1000). Piercing battle damage is 1800, so p1 goes 8000 -> 6200 and Avian is destroyed by battle. Without the pierce entry the same battle deals no damage and Avian stays: that is the twin this cell is paired with.",
+   "field": [
+    [
+     {"card": 3932, "zone": 0, "c": 0}
+    ],
+    [
+     {"card": 2555, "zone": 0, "c": 1}
+    ]
+   ],
+   "hand": [[], []],
+   "deck_top": [[], []],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3932,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 1,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {"p": 0, "loc": 0, "idx": 0, "z": 0, "click_at": 4, "natural": true, "len": 4, "hz": 0},
+    "pick2": {"p": 1, "loc": 0, "idx": 0, "hz": 0, "start": 16, "len": 10},
+    "list_ans": 0
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.lp": 6200,
+    "p1.field.any:2555": false,
+    "p1.grave.has:2555": true
+   }
+  }
+ ]
+}
