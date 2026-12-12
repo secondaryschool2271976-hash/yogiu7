@@ -145,8 +145,20 @@ func _one_rule_3148() -> void:
 	_expect("3148: the rule is written once in the core",
 		core.contains("return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)"), true)
 	_expect("3148: the core does not state it a second time", core.count("== 3148") == 1, true)
+	# A TEXT PIN, NOT A PROOF - and it is a compromise, written 2026-12-12 after this case sat RED for a long time.
+	# It used to require the literal `return phoenix_enforcer_protected(duel, p, z)`. The clause was rewritten as
+	# `if phoenix_enforcer_protected(duel, p, z): return true`, a change that altered no behaviour, and the case went
+	# red and stayed red - so every run in that window was known-red and everything the other 28 cases would have
+	# caught went through under it. A pin on a whole statement cannot tell "the behaviour was removed" from "the
+	# sentence was rewritten".
+	# A bare substring pin was the first attempt and it was WORSE: with the call disabled as `if false and
+	# phoenix_enforcer_protected(...)` the substring is still there and the gate stays green, so it proved nothing.
+	# This checks the two shapes the clause has actually been written in - a bare `return <predicate>` line, or an
+	# `if <predicate>` whose next line returns true - so a rewrite between those two shapes stays green and a call
+	# that is negated, guarded off or deleted goes red. It still cannot prove the clause runs in a duel; that needs
+	# the engine and a rig cell (see the header).
 	_expect("3148: battle_indestructible's clause calls the predicate",
-		_body(core, "static func battle_indestructible(").contains("return phoenix_enforcer_protected(duel, p, z)"), true)
+		_clause_calls_predicate(_body(core, "static func battle_indestructible("), "phoenix_enforcer_protected(duel, p, z)"), true)
 	var enf := _body(m2, "static func on_continuous_enforce(")
 	_expect("3148: the enforce pass stamps from the same predicate",
 		enf.contains("[\"indest_battle\"] = CustomDuelOps.phoenix_enforcer_protected(duel, pl, z)"), true)
@@ -165,6 +177,24 @@ func _read(path: String) -> String:
 	var t := f.get_as_text()
 	f.close()
 	return t
+
+
+## True when `pred` is the whole of a return statement, or the condition of an `if` whose body is a bare `return
+## true`. Whitespace and comments between the two lines are ignored; anything else (a negation, a guard, a different
+## body) answers false. This is a structural text read, not a behavioural one - see the 3148 case for why it exists.
+func _clause_calls_predicate(body: String, pred: String) -> bool:
+	var lines := body.split("\n")
+	for i in lines.size():
+		var ln := lines[i].strip_edges()
+		if ln == "return %s" % pred:
+			return true
+		if ln == "if %s:" % pred:
+			for j in range(i + 1, lines.size()):
+				var nx := lines[j].strip_edges()
+				if nx == "" or nx.begins_with("#"):
+					continue
+				return nx == "return true"
+	return false
 
 
 func _body(src: String, header: String) -> String:
