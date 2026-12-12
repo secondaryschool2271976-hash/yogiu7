@@ -1673,14 +1673,22 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(ctx.get("pile_i", 0)))
 				CustomDuelOps.set_pflag_net(duel, p, "ancient_chant_ra_buff_turn", t)
 				return true
-			var ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2501)
-			if ri >= 0:
-				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ri)
-			else:
-				ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2501)
-				if ri >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ri)
-			CustomDuelOps.set_pflag_net(duel, p, "extra_tribute_summon_turn", t)
+			var chant_deck := CustomDuelOps.LOC_DECK
+			var chant_gy := CustomDuelOps.LOC_GRAVE
+			var chant_has_deck := CustomDuelOps.find_pile_index_by_id(duel, p, chant_deck, 2501) >= 0
+			var chant_has_gy := not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.find_pile_index_by_id(duel, p, chant_gy, 2501) >= 0
+			var chant_take := func(src_loc: int) -> void:
+				var ri := CustomDuelOps.find_pile_index_by_id(duel, p, src_loc, 2501)
+				if ri >= 0 and CustomDuelOps.add_from_pile_to_hand(duel, p, src_loc, ri) > 0:
+					CustomDuelOps.set_pflag_net(duel, p, "extra_tribute_summon_turn", t)
+			if chant_has_deck and chant_has_gy:
+				var title := CustomDuelOps.lang_text("اختر مكان إضافة رع", "Elige de dónde añadir a Ra", "Choose where to add Ra from")
+				var labels := [CustomDuelOps.lang_text("مجموعتك", "Tu Deck", "Your Deck"), CustomDuelOps.lang_text("مقبرتك", "Tu Cementerio", "Your Graveyard")]
+				if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+					return CustomDuelOps.ask_pick(duel, p, title, labels, [chant_deck, chant_gy], chant_take)):
+					return true
+			if chant_has_deck or chant_has_gy:
+				chant_take.call(chant_deck if chant_has_deck else chant_gy)
 			return true
 		2517: # Blaze Cannon
 			var rz = CustomDuelOps.find_zone_of_id(duel, p, 2501, true)

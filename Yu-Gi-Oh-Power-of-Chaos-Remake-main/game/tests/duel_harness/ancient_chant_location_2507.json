@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "Ancient Chant 2507: location picker offers Deck and Graveyard; choose Graveyard Ra",
+   "hand": [
+    [
+     2507
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2507,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.has:2501": true,
+    "p0.grave.has:2501": false,
+    "p0.deck.has:2501": true
+   },
+   "lang": "e",
+   "grave": [
+    [
+     2501
+    ],
+    []
+   ],
+   "prompt_pick": "Your Graveyard",
+   "expect_prompt_options": [
+    "Your Deck",
+    "Your Graveyard"
+   ]
+  }
+ ]
+}
