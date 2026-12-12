@@ -3559,7 +3559,14 @@ func _run() -> void:
 					# port answered nothing). The keys here are the step's declaration, not the array's.
 					# `picks` is deliberately NOT here: a tap plan is not an answer, and counting it would quiet a cell
 					# that taps while the port answers its dialogs - quiet is the direction that cannot be seen.
-					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("list_ans"):
+					# `bp_ans` IS here (2026-12-12). It answers the "to Battle Phase?" window (0xe5, msg 229/type=3) and
+					# the three sites that answer it already CREDIT it through _credit_declared (:10253, :11298, :11480),
+					# so the run records the cell's own answer - but this list did not name it, so every correct battle
+					# cell printed "AUTO_ANSWER 0 IMPLICIT ... the port answered 1 dialog(s) itself (msg 229)" over a
+					# window its own bp_ans had just answered. Measured on the three-cell attack-route proof at 448baa4d:
+					# with bp_ans added, the line disappears and the verdicts, the asserted counts and every other counter
+					# are unchanged. A false alarm in an audit is how the next real one becomes invisible.
+					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("list_ans") or _ai_sd.has("bp_ans"):
 						_ai_declared = true
 		if not _ai_declared and _dlg_seen > 0:
 			# The audit line: this cell declared no answers/list_picks, so auto_answer was 0 and the port answered every
@@ -3569,7 +3576,7 @@ func _run() -> void:
 			for _ai_e in _prompt_log:
 				if str(_ai_e.get("k", "")) == "dlg":
 					_ai_msgs.append(str(_ai_e.get("msg", -1)))
-			print("  !! AUTO_ANSWER 0 IMPLICIT in '%s': no answers/list_picks declared, so the port answered %d dialog(s) itself (msg %s). A green here may be the port's choice and not the card's: declare answers/list_picks to own the window. COUNT ONLY, nothing charged." % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs)])
+			print("  !! AUTO_ANSWER 0 IMPLICIT in '%s': no answers/list_picks/bp_ans declared, so the port answered %d dialog(s) itself (msg %s). A green here may be the port's choice and not the card's: declare answers/list_picks to own the window. COUNT ONLY, nothing charged." % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs)])
 		# ---- COUNT ONLY, NOTHING CHARGED: a cell that declares an answer or a pick and whose run consumed none of
 		# it. Only the 394 cells that declare anything can trip this, so the count is cheap to collect. It counts
 		# the declaration and prints the act kind and whether the fixture carries a written reason, and it changes
