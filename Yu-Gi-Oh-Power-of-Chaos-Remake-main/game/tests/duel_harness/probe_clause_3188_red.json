@@ -1,43 +1,21 @@
 {
  "scenarios": [
   {
-   "name": "3188 Rampart Blaster RED-BEFORE probe: face-up Defense Position, opponent controls no monsters. The printed clause says it can attack this way; the gate must answer true.",
-   "field": [
-    [
-     {
-      "card": 3188,
-      "zone": 0,
-      "c": 1
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "z": 0,
-    "kind": "can_attack_probe",
-    "expect_can": true
-   },
+   "name": "3188 Rampart Blaster: face-up Defense Position, opponent controls no monsters. The printed clause says it can attack this way, so the GATE must answer true.",
+   "field": [[{"card": 3188, "zone": 0, "c": 1}], []],
+   "act": {"p": 0, "z": 0, "kind": "can_attack_probe", "def_pos": true, "engine": true, "a3": 1, "expect_can": true},
    "allow_open_prompt": true
   },
   {
-   "name": "3188 CONTROL probe: Mudballman 3146, a Fusion Monster with no such clause, face-up Defense Position with an empty opponent field. The gate must answer false.",
-   "field": [
-    [
-     {
-      "card": 3146,
-      "zone": 0,
-      "c": 1
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "z": 0,
-    "kind": "can_attack_probe",
-    "expect_can": false
-   },
+   "name": "3188 CONTROL - same board, one monster on the opponent's field. The condition is part of the permission, so the GATE must answer false.",
+   "field": [[{"card": 3188, "zone": 0, "c": 1}], [{"card": 3146, "zone": 0, "c": 1}]],
+   "act": {"p": 0, "z": 0, "kind": "can_attack_probe", "def_pos": true, "engine": true, "a3": 1, "expect_can": false},
+   "allow_open_prompt": true
+  },
+  {
+   "name": "3146 Mudballman CONTROL - face-up Defense Position, no such clause, empty opponent field. The GATE must answer false; a gate that answers true to everything passes the first cell and fails this one.",
+   "field": [[{"card": 3146, "zone": 0, "c": 1}], []],
+   "act": {"p": 0, "z": 0, "kind": "can_attack_probe", "def_pos": true, "engine": true, "a3": 1, "expect_can": false},
    "allow_open_prompt": true
   }
  ]
