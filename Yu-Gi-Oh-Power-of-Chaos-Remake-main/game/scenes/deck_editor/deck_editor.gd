@@ -2693,7 +2693,7 @@ func _process(delta: float) -> void:
 	_refresh_add_card_button()
 	_update_detail_scroll()
 	_cursor.update(_mouse, _cursor_over, CURSOR_OVER, PlatformInput.mouse_pressed(MOUSE_BUTTON_LEFT))
-	if _draws_live() or _draw_signature() != _last_draw_signature:
+	if _draws_live() or _draw_signature() != _last_draw_signature or Assets.card_defer_pending():
 		_last_draw_signature = _draw_signature()
 		queue_redraw()
 		_deck_layer.queue_redraw()
