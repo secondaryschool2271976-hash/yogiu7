@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "3945 Nobleman-Eater Bug CLAIM: flip summoned, it destroys 2 monsters on the field",
+   "note": "Printed text (YGOPRODeck 65878864, the row's own eng description): 'FLIP: Destroy 2 monsters on the field.' Board: 3945 set face down at p0 z0, and two monsters on p1's side. The flip summon is the engine's own (native_flip_summon), so the trigger path is the real one. Candidates are offered opponent's first, so a seat that cannot be asked takes p1 z0 and then p1 z1. Both p1 monsters must leave the field and 3945 must still be on p0's field - the card does not destroy itself by default. The act declares no auto_dlg: the engine opens its own 'Activate the effect?' window and answers it inside the native flip path, so a declared answer was never consumed (measured: 'the auto_dlg driver never met a dialog'), and that guard was the only red this cell raised.",
+   "hot_seat": true,
+   "field": [
+    [
+     {
+      "card": 3945,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 500,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.field.any:3945": true,
+    "p1.grave.count": 2
+   }
+  },
+  {
+   "name": "3945 Nobleman-Eater Bug RED TWIN: the same flip asserted to leave p1 z1 standing must go RED",
+   "note": "Red twin for the cell above: identical board and act, one expectation flipped - it claims p1's zone 1 still holds 500, which is the state before the effect ran. It must go RED for the claim above to be a measurement of the effect and not of the fixture. expect_fail makes the RED the verdict this cell is for.",
+   "hot_seat": true,
+   "field": [
+    [
+     {
+      "card": 3945,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 500,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.1": 500
+   },
+   "expect_fail": true
+  }
+ ]
+}

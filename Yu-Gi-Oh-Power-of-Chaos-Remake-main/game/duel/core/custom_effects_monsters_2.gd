@@ -87,6 +87,7 @@ const IDS: Array[int] = [
 	# same trap the notes above record for 3249, 3212 and 3685.
 	3613, 3618, 3625, 3695, 3696,
 	3238, # Heroic Challenger - Clasp Sword: its summon trigger is gated on WHO summoned it, read from summon_source.
+	3945, # Nobleman-Eater Bug: FLIP, destroy 2 monsters on the field. Two picks, opponent's first.
 	3703, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
 	# 2026-12-08 (summon-primitive lane). Each of these is reached through can_activate, can_special_summon or a
 	# summon/standby trigger, so handles() has to accept it or the router skips the card before its clause is asked -
@@ -2485,10 +2486,46 @@ static func _3281_shuffle_gy(duel, p: int, left: int, done: Callable) -> void:
 			return
 		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, CustomDuelOps.LOC_DECK)
 		_3281_shuffle_gy(duel, p, left - 1, done))
+## Nobleman-Eater Bug (3945): "FLIP: Destroy 2 monsters on the field." The candidates are offered opponent's
+## monsters first, then the controller's other monsters, then this card itself last. The printed text does not
+## exclude itself, but the first candidate is what a headless or CPU seat takes, and a flip that auto-destroys
+## its own monster is not the effect anybody asked for. A second call after the first destruction re-reads the
+## board, so a zone that is now empty is never offered twice.
+static func _neb_cands(duel, p: int, self_z: int) -> Array:
+	var out: Array = []
+	for z in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, 1 - p, z)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx):
+			out.append({"p": 1 - p, "z": z, "idx": idx})
+	for z in 5:
+		if z == self_z:
+			continue
+		var idx: int = CustomDuelOps.zone_idx(duel, p, z)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx):
+			out.append({"p": p, "z": z, "idx": idx})
+	var sidx: int = CustomDuelOps.zone_idx(duel, p, self_z)
+	if sidx != 0 and CustomDuelOps.is_monster(duel, sidx):
+		out.append({"p": p, "z": self_z, "idx": sidx})
+	return out
+
+
+static func _neb_step(duel, p: int, self_z: int, left: int) -> void:
+	var cands: Array = _neb_cands(duel, p, self_z)
+	# BOTH TARGETS ARE TAKEN FROM ONE READ OF THE BOARD. Destroying one and then re-reading looked right and was
+	# measured wrong (2026-12-12): destroy_zone settles after the call returns, so the second step still saw the
+	# first monster in its zone and spent its destroy on it again - p1 kept one monster and the GY held one card.
+	var take: int = min(left, cands.size())
+	for k in take:
+		CustomDuelOps.destroy_zone(duel, int(cands[k]["p"]), int(cands[k]["z"]))
+>>>>>>> 5275b3f4 (3945 Nobleman-Eater Bug: the flip destroys 2 monsters, and the cell that says so)
 
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
 	p &= 1
+	# Nobleman-Eater Bug (3945): "FLIP: Destroy 2 monsters on the field." See _neb_cands for the order the
+	# two picks are offered in and why the card itself is last.
+	if cid == 3945 and kind == "flip_summon":
+		_neb_step(duel, p, z, 2)
 	# Crystal Beast Sapphire Pegasus (3925): "When this card is Summoned: You can place 1 'Crystal Beast' monster from
 	# your hand, Deck, or GY, face-up in your Spell & Trap Zone as a Continuous Spell." The text says "you can", so it is
 	# a CHOICE (optional_effect, which applies it without asking only where nobody can be asked). The three piles are
