@@ -1,0 +1,240 @@
+{
+ "scenarios": [
+  {
+   "name": "Ocean 3158: a HERO in the Graveyard AND on the field -> the picker offers both locations, and the Graveyard choice returns the Destiny HERO",
+   "note": "The defect the user reported live (Telegram, 21:14): the picker offered one location at a time. Board: Ocean 3158 z0 and Avian z1 face-up (both legal field targets), Destiny HERO - Denier 3207 in the Graveyard (a HERO by printed name, NOT an Elemental HERO: it is in HERO_NAME_EXTRA_IDS and not in ELEMENTAL_HERO_IDS, so it is also the filter witness for the second defect). The act is one Standby pass. Declarations: confirm_answers [true] accepts the offer, prompt_picks names the location row, pile_picks names the Graveyard row, and answers [0] declines the queued copy of the offer that the harness's standby act reopens at cell end (it opens even when the effect is declined - measured on Woodsman 3154 the same way, so it is the instrument's standby act and not this card).",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3207
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     0
+    ]
+   },
+   "confirm_answers": [
+    true
+   ],
+   "prompt_pick": "",
+   "prompt_picks": [
+    "Your Graveyard"
+   ],
+   "pile_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:3207": true,
+    "p0.grave.has:3207": false,
+    "p0.field.1": 2555,
+    "p0.field.0": 3158
+   },
+   "expect_prompt_options": [
+    "Your Graveyard",
+    "Your field"
+   ]
+  },
+  {
+   "name": "Ocean 3158: the same board, the field choice returns the HERO on the field and leaves the Graveyard alone",
+   "note": "The other half of the same window: with both locations offered, choosing the field must reach the field picker and return the chosen HERO. Avian 2555 leaves the field, Denier 3207 stays in the Graveyard.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3207
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     0
+    ]
+   },
+   "confirm_answers": [
+    true
+   ],
+   "prompt_pick": "",
+   "prompt_picks": [
+    "Your field",
+    "Avian"
+   ],
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.grave.has:3207": true,
+    "p0.field.1.present": false
+   }
+  },
+  {
+   "name": "Ocean 3158: no HERO in the Graveyard -> no location window at all, the field picker is the first thing asked and it offers the non-Elemental HERO on the field",
+   "note": "The user's own board: nothing eligible in the Graveyard. The location list must not appear (expect_prompt_options names only the field card, so a location window would fail the assert), the field picker must open by itself, and it must offer Destiny HERO - Doom Overlord 3208 - a HERO by printed name that is NOT an Elemental HERO, so a filter narrowed to ELEMENTAL_HERO_IDS would leave this board with no legal target at all.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3208,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2500
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     0
+    ]
+   },
+   "confirm_answers": [
+    true
+   ],
+   "prompt_pick": "",
+   "prompt_picks": [
+    "Doom Overlord"
+   ],
+   "expect": {
+    "p0.hand.has:3208": true,
+    "p0.grave.has:2500": true,
+    "p0.field.1.present": false
+   },
+   "expect_prompt_options": [
+    "Doom Overlord"
+   ]
+  },
+  {
+   "name": "Ocean 3158 CONTROL (must fail): both locations, the field chosen, and the Graveyard card asserted as returned",
+   "note": "The must-fail control for the first cell: same board, same window, the field row chosen, and the claim says the Graveyard card came back. If this ever passes, the pick was not the player's and the first cell means nothing.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3207
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     0
+    ]
+   },
+   "confirm_answers": [
+    true
+   ],
+   "prompt_pick": "",
+   "prompt_picks": [
+    "Your field",
+    "Avian"
+   ],
+   "expect_fail": true,
+   "expect": {
+    "p0.hand.has:3207": true
+   }
+  },
+  {
+   "name": "Ocean 3158 CONTROL (must fail): field-only board, the field HERO picked, and Ocean itself asserted as returned",
+   "note": "The must-fail control for the third cell: the field picker really opened (it answered Doom Overlord) and the claim says the card that came back was Ocean. A control that passes here would mean the pick landed nowhere.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3208,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2500
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "p": 0,
+    "answers": [
+     0
+    ]
+   },
+   "confirm_answers": [
+    true
+   ],
+   "prompt_pick": "",
+   "prompt_picks": [
+    "Doom Overlord"
+   ],
+   "expect_fail": true,
+   "expect": {
+    "p0.hand.has:3158": true
+   }
+  }
+ ]
+}

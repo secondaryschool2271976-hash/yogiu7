@@ -1,0 +1,131 @@
+{
+  "scenarios": [
+    {
+      "lang": "e",
+      "act": {
+        "kind": "activate",
+        "p": 0,
+        "card": 2615,
+        "loc": "hand",
+        "phase": 2
+      },
+      "hand": [
+        [
+          2615
+        ],
+        []
+      ],
+      "name": "3215 Grandmerge: use two HERO Normal materials from different locations; recorded levels set 1800 ATK and DEF",
+      "grave": [
+        [
+          2557
+        ],
+        []
+      ],
+      "fusion": [
+        [
+          3215
+        ],
+        []
+      ],
+      "prompt_pick": "Avian",
+      "expect_prompt_options": [
+        "Avian",
+        "Burstinatrix"
+      ],
+      "expect": {
+        "p0.field.any:3215": true,
+        "p0.atk.0": 1800,
+        "p0.def.0": 1800,
+        "p0.banish.has:2555": true,
+        "p0.banish.has:2557": true
+      },
+      "jplace": [
+        {
+          "p": 0,
+          "card": 2555,
+          "zone": 1
+        }
+      ]
+    },
+    {
+      "lang": "e",
+      "act": {
+        "kind": "activate",
+        "p": 0,
+        "card": 2615,
+        "loc": "hand",
+        "phase": 2
+      },
+      "hand": [
+        [
+          2615
+        ],
+        []
+      ],
+      "name": "3235 Necroid Shaman: use Miracle Fusion, destroy the opponent\u2019s lone monster and revive their Avian",
+      "grave": [
+        [
+          3175
+        ],
+        [
+          2555
+        ]
+      ],
+      "fusion": [
+        [
+          3235
+        ],
+        []
+      ],
+      "expect": {
+        "p0.field.any:3235": true,
+        "p1.field.any:81": false,
+        "p1.grave.has:81": true,
+        "p1.field.any:2555": true,
+        "p1.grave.has:2555": false
+      },
+      "note": "Alternative legitimate Fusion route, not native Poly/Fusion Gate. Avian is at the top of the opponent\u2019s GY before the destruction; assertion on the result, not picker UI.",
+      "jplace": [
+        {
+          "p": 0,
+          "card": 2570,
+          "zone": 1
+        },
+        {
+          "p": 1,
+          "card": 81,
+          "zone": 0
+        }
+      ]
+    },
+    {
+      "name": "3233 Loving Defender: supplied Damage Step end burns for 800 and banishes the monster it battled",
+      "act": {
+        "kind": "battle_end",
+        "p": 0,
+        "z": 0,
+        "dz": 0
+      },
+      "expect": {
+        "p0.field.any:3233": true,
+        "p1.lp": 7200,
+        "p1.field.any:2556": false,
+        "p1.banish.has:2556": true
+      },
+      "note": "Both subjects seeded. This proves the hook when supplied a battle pair, not native Fusion, protection or attack input.",
+      "jplace": [
+        {
+          "p": 0,
+          "zone": 0,
+          "card": 3233
+        },
+        {
+          "p": 1,
+          "zone": 0,
+          "card": 2556
+        }
+      ]
+    }
+  ]
+}
