@@ -11982,6 +11982,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  DRIVE dlg answer defaulting to 1 (declare jdlg to choose)")
 				_drive_auto(duel, int(sc["drive"]), _drv_dlg, 0, null, false, sc.has("jdlg"))
 			print("special_summon -> zone ", zone, " joey=", CustomDuelOps.is_joey(eng), " script=", duel.get_script().resource_path)
+			# A SUMMON THAT LANDED NOWHERE MUST SAY SO (2026-12-12). special_summon returns -1 when the engine does not
+			# place the card, and the only trace used to be that number on the line above: a cell asserting "the board
+			# is unchanged" then read GREEN with the summon never happening - measured on core_regression
+			# 'AD10W SS banish LV3+LV7', zone -1, GREEN, asserted+3, no refusal line anywhere. This is a PRINT: no
+			# guard, no verdict, no change to the return value, so every cell's result is exactly what it was.
+			if zone < 0:
+				print("  !! SPECIAL SUMMON DID NOT HAPPEN: special_summon returned zone %d for card %d from %s, so the board is unchanged and a claim that it is unchanged is satisfied without the summon" % [zone, cid, str(loc)])
 			for _k in int(sc.get("settle", 0)):
 				duel.frame()
 			print("  z0 flags=", CustomDuelOps.zone_entry(eng, p, 0) != 0 and eng.m.u8(CustomDuelOps.zone_addr(eng, p, 0) + 6), " atk_pos=", CustomDuelOps.is_atk_pos(eng, p, 0), " face_up=", CustomDuelOps.is_face_up(eng, p, 0))
