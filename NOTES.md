@@ -3293,3 +3293,33 @@ declarations measured sit in `st_native` cells and `st_native` never reaches the
 refuse today would refuse 611 files at once, most of them ordinary steps. The replacement order is: move the check to
 the step dispatch every act kind passes through with the unknown-op line print-only, then populate the table for the 32
 missing ops from what their handlers actually read, then and only then let an unknown op refuse.
+
+## 11.135 2026-12-12 05:45: the per-op step-key guard checks almost nothing, and extending its table is not the fix
+
+Measured on `749b1679` (harness `b80072d9`, 19,273 lines) and against `31530be2`.
+
+**1. The reach, with the scale attached.** `_check_step_op_keys` is called from exactly one place,
+`duel_harness.gd:9680`, inside the `p16_steps` branch of the act dispatcher, so a step in any other act kind never
+sees it whatever it declares. And the table it checks against, `STEP_OP_KEYS`, is frozen at `fba7ac15`'s 33 ops
+while the corpus uses 59: of the 473 fixtures that carry steps, 32 op names are outside the table, which is **6,764
+step declarations across 611 files** (`next_turn` 1,398, `set` 1,061, `expect_fd` 907, `p_attack` 93, `st_menu` 60,
+`direct_attack` 12, and 25 more). The guard therefore checks almost nothing today, and a silent guard means the
+step was never looked at, not that the key is read.
+
+**2. Extending the table alone buys nothing.** The 40 `bp_ans` declarations that started this (10 fixtures: 33 on
+`p_attack`, 3 on `direct_attack`, 4 on `attack`) sit in `st_native` cells, and `st_native` never reaches the call
+site, so rows added for `p_attack` and `direct_attack` would print nothing and change no verdict for them. The one
+row that does exist, `attack`, lists `bp_ans` while the run says the op never consumes it (`windows=0`, the credit
+landing on `msg=229/type=3`). The table answers "does this op name the key", never "was the key read".
+
+**3. Refusing on an unknown op today is not the answer either.** 611 of the corpus's files carry a step whose op is
+not in the table, and most of those steps are ordinary ones (`set` 1,061, `next_turn` 1,398, `expect_fd` 907).
+Turning "op not in the table" into a refusal at the current reach would refuse those 611 files in one run, and it
+would refuse them for a table gap rather than for anything a fixture did.
+
+**4. The order, not options.** (1) Move `_check_step_op_keys` to the step dispatch that every act kind passes
+through, leaving the unknown-op line print-only. (2) Populate the table for the 32 missing ops from what their
+handlers actually read, which is measurement and not a guess. (3) Only then let an unknown op refuse.
+Step (1) is the only one of the three that changes anything today: it is one pre-flight away from naming the true
+unchecked population, and it costs one line of movement. Steps (2) and (3) are worthless before it, and (3) is
+unsafe after it without (2).
