@@ -579,10 +579,23 @@ static func on_chain_link_added(duel) -> void:
 			CustomDuelOps.special_summon_from_pile(duel, rp, CustomDuelOps.LOC_HAND, hi, rp))
 
 
+## The four Toon monsters whose printed text is "This card cannot be summoned unless Toon World is on the field"
+## (726 Manga Ryu-Ran, 727 Toon Mermaid, 728 Toon Summoned Skull, 766 Blue-Eyes Toon Dragon). This is a CONDITIONAL
+## restriction, not an exclusive-Summon one: the answer depends on the board at the moment of the summon, which is why
+## it is asked here, per summon, and not recorded on the card.
+const TOON_WORLD_SUMMON_IDS: Array[int] = [726, 727, 728, 766]
+
+
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	# Custom Ritual monsters (and custom Fusion monsters) can only be Special Summoned: the Joey native hand menu
 	# offered Normal Summon / Set for them because only the Core engine rejects non-effect kinds natively.
 	if cid in ExtraCardEffects.EXTRA_RITUAL_MONSTERS or ExtraCardEffects.EXTRA_FUSION_RECIPES.has(cid):
+		return false
+	# Toon World condition (measured 2026-12-12: 727 Toon Mermaid Normal Summoned with no Toon World on the field and
+	# landed). "On the field" is has_toon_world(duel, p): a FACE-UP Toon World (954) on the summoning player's own
+	# side. Face-down does not count - has_faceup_id is the same predicate the existing Toon Special Summon arm reads
+	# (custom_effects_monsters_1.gd:289), so both arms answer the condition the same way.
+	if cid in TOON_WORLD_SUMMON_IDS and not CustomDuelOps.has_toon_world(duel, p):
 		return false
 	if CustomEffectsMonsters1.handles(cid):
 		return CustomEffectsMonsters1.can_normal_summon(duel, p, cid, is_set)

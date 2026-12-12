@@ -4532,6 +4532,15 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	# card never arrived; short-circuiting this one line and changing nothing else made the summon land again.
 	if ss_intrinsic_refuses(cid, loc) and not ignore_conditions:
 		return -1  # the card's own text: "Cannot be Special Summoned" (or "from the GY"), whatever the route
+	# Toon World condition (726/727/728/766): "This card cannot be summoned unless Toon World is on the field". A
+	# conditional restriction, so it is asked here, on the pile route, at the moment of the summon, against the
+	# receiving player's own face-up Toon World - the same predicate and the same side as the Toon Special Summon
+	# arm and the Normal Summon/Set gate in duel_port_f.gd. Measured 2026-12-12: without this, an effect calling this
+	# primitive with LOC_HAND put 727 on the field with no Toon World on the board. ignore_conditions skips it for
+	# the callers that deliberately override the card's own legality (2504 summoning 2503), the same way it skips
+	# ss_intrinsic_refuses one line up.
+	if cid in CustomCardEffects.TOON_WORLD_SUMMON_IDS and not ignore_conditions and not has_toon_world(duel, target_p):
+		return -1
 	if not ss_route_ok(duel, cid):
 		return -1
 	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers

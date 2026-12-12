@@ -116,6 +116,14 @@ func f53a400() -> int:
 			var raw_ns := cards.id_of(index) & 0xffff
 			# Exodia 2574 (state 0x70 of f56e6e0): the 5 Tributes are already paid, so the >= 5 monsters check no longer holds.
 			var exo_paying: bool = raw_ns == 2574 and m.u8(0xa1340d) == 0x70
+			# Toon World condition (726/727/728/766). It is asked HERE and not only inside can_normal_summon because the
+			# call below is short-circuited by CustomCardEffects.handles(raw_ns): these four are native cards, handles()
+			# is false for them, and a gate that lives only behind it refuses nothing - measured 2026-12-12, 727 still
+			# Normal Summoned with the can_normal_summon gate in place. Board read at the moment of the summon, face-up
+			# Toon World on the summoning player's side (has_toon_world), never a cached answer.
+			if loc == 11 and ctype(index) <= 0x14 and raw_ns in CustomCardEffects.TOON_WORLD_SUMMON_IDS and not CustomDuelOps.has_toon_world(self, p):
+				_f_card_action_finish()
+				return 0
 			if not exo_paying and loc == 11 and ctype(index) <= 0x14 and CustomCardEffects.handles(raw_ns) and not CustomCardEffects.can_normal_summon(self, p, raw_ns, false):
 				_f_card_action_finish()
 				return 0
@@ -217,6 +225,12 @@ func f53a400() -> int:
 		4:
 			if loc == 11:
 				var raw_set := cards.id_of(index) & 0xffff
+				# The Set branch is the same hole as action 0 and the same printed condition: measured 2026-12-12, a
+				# face-down Set of 727 with no Toon World lands, because the call below is short-circuited by
+				# CustomCardEffects.handles(raw_set) and these four Toons are native cards. Asked here, per Set.
+				if ctype(index) <= 0x14 and raw_set in CustomCardEffects.TOON_WORLD_SUMMON_IDS and not CustomDuelOps.has_toon_world(self, p):
+					_f_card_action_finish()
+					return 0
 				if ctype(index) <= 0x14 and CustomCardEffects.handles(raw_set) and not CustomCardEffects.can_normal_summon(self, p, raw_set, true):
 					_f_card_action_finish()
 					return 0

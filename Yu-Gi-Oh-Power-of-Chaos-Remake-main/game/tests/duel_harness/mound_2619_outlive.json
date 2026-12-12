@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "2619 Mound of the Bound Creator, PROTECTION WHILE IT IS UP: the Level 12 monster survives a card-effect destruction and the Level 7 beside it does not",
+   "note": "The companion that makes the clause cell mean something: the same board, the same destroy op, and the difference inside one cell is the Level. 379 Blue-Eyes Ultimate Dragon (Level 12) stays at 4500 and keeps untargetable; 81 Red-Eyes (Level 7) goes to the GY, so the destruction route works and the survival above is the protection and not a dead op.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:379": true,
+    "p0.grave.has:379": false,
+    "p0.grave.has:81": true,
+    "p0.zflag.0.untargetable": true
+   }
+  },
+  {
+   "name": "2619 Mound of the Bound Creator, THE PROTECTION STOPS WHEN IT LEAVES: the same board with the Mound sent to the GY first, then the same destruction - the Level 12 monster now dies, so the grant does not outlive its source",
+   "note": "THE CLAUSE (9e4eb1f6). Same board as the cell above, one extra step: send_gy the Mound from the Field Zone, then destroy the Level 12 monster. Measured: field 379 gone, GY [2619, 379], p0.zflag.0.untargetable false. The must-fail control is a mutation, not a second board: with untargetable and indest_effect removed from CONT_PASS_OWNED (custom_effects_monsters_1.gd:3058) so a grant written once is never cleared, this cell goes RED on all three keys - field.any:379 true, grave.has:379 false, untargetable true - while the cell above stays GREEN. That is the latch the clause asks about, and the tree does not have it.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 10
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2619": true,
+    "p0.field.any:379": false,
+    "p0.grave.has:379": true,
+    "p0.zflag.0.untargetable": false
+   }
+  }
+ ]
+}

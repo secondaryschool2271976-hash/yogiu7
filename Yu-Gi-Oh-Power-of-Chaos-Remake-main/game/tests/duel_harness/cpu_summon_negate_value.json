@@ -1,0 +1,155 @@
+{
+ "scenarios": [
+  {
+   "name": "ARM-OVER card 5 (1300 ATK) vs 1028, CPU at 2000 LP so the charge is 1000: the CPU pays and the summon is negated",
+   "hand": [
+    [
+     5
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 1028,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    2000
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "expect_mask_has": [
+     1
+    ],
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 240
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:5": true,
+    "p1.lp": 1000
+   }
+  },
+  {
+   "name": "ARM-AT-BAR card 4 (1000 ATK) exactly at the charge: the CPU pays, so the rule is >= and not >",
+   "hand": [
+    [
+     4
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 1028,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    2000
+   ],
+   "act": {
+    "p": 0,
+    "card": 4,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "expect_mask_has": [
+     1
+    ],
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 240
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:4": true,
+    "p1.lp": 1000
+   }
+  },
+  {
+   "name": "ARM-UNDER card 3136 (800 ATK) under the charge: the CPU declines, the summon stands, LP untouched",
+   "hand": [
+    [
+     3136
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 1028,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    2000
+   ],
+   "act": {
+    "p": 0,
+    "card": 3136,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "expect_mask_has": [
+     1
+    ],
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 240
+   },
+   "expect": {
+    "p0.field.0": 3136,
+    "p1.lp": 2000
+   }
+  },
+  {
+   "name": "ARM-CONTROL card 5 (1300 ATK) with no trap set: the summon stands",
+   "hand": [
+    [
+     5
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "lp": [
+    8000,
+    2000
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "expect_mask_has": [
+     1
+    ],
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 240
+   },
+   "expect": {
+    "p0.field.0": 5
+   }
+  }
+ ]
+}

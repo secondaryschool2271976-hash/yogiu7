@@ -78,3 +78,52 @@ static func trap_score(duel, p: int, z: int, index: int) -> int:
 	if cost > 0:
 		value -= cost / 2
 	return maxi(0, value)
+
+
+## --- Negating a summon -------------------------------------------------------
+##
+## The summon machine arms a one-bit offer for the non-local seat (duel_port_n.gd f57a7c0 state 5):
+## the card is already fixed by the state (0x404 Solemn Judgment / 0x407 Horn of Heaven) and the zone
+## is recomputed by the machine in state 6, so the answer carries no choice at all - only yes or no.
+## That makes it a value question: pay the card's charge now, or let the monster land.
+##
+## The rule below is a judgement, stated so it can be argued with rather than tuned:
+##   counter when the monster is worth at least what the card charges, `atk >= cost`.
+## A first draft used `atk * 2 > cost` and it was too generous by a wide margin: at 8000 LP that
+## spends 4000 life - half the CPU's life - to stop a 2001-ATK body, which is not a trade a player
+## makes. Requiring the monster to be worth at least the charge keeps the same shape (a charge is
+## paid once, the body would swing every turn) without burning the life points on medium monsters.
+## Declining is exactly the old behaviour
+## (the slot stays 0 and the summon stands), so this can only ever ADD a counter.
+##
+## No entry in EFFECT_CLASS above: those classes describe answers to an ATTACK, and putting these
+## ids there would let the attack window treat them as attack answers. This is a separate question.
+
+const SUMMON_NEGATE_IDS := [0x404, 0x407]  # 1028 Solemn Judgment, 1031 Horn of Heaven
+
+## 1 when the CPU seat should pay for the negation, 0 when it should decline. 0 on anything this
+## file cannot score: an unknown card, a summon that is not on the board yet, or a monster with no
+## ATK. That default is deliberate - it keeps today's answer for every board this cannot read.
+static func summon_negate_yes(duel, p: int, index: int, desc: int, incoming_index: int) -> int:
+	var cid: int = int(duel.cards.id_of(index)) & 0xffff
+	if not (cid in SUMMON_NEGATE_IDS):
+		return 0
+	var src: int = desc & 1
+	var z: int = (desc >> 1) & 31
+	if z >= 5:
+		return 0
+	# The summon offer is made BEFORE the monster lands, so the board is not the place to read it:
+	# the zone can be empty here. Read the incoming card's own ATK, and only fall back to the field
+	# when the descriptor does not name it.
+	var atk: int = 0
+	if incoming_index != 0:
+		atk = int(CustomDuelOps.base_atk(duel, incoming_index))
+	elif int(CustomDuelOps.zone_idx(duel, src, z)) != 0:
+		atk = int(CustomDuelOps.eff_atk(duel, src, z))
+	if atk <= 0:
+		return 0
+	var cost: int = card_cost(duel, p, index)
+	var answer := 1 if atk >= cost else 0
+	if OS.get_environment("FPROBE") != "":
+		print("NEGATE id=%d atk=%d cost=%d answer=%d desc=%x" % [cid, atk, cost, answer, desc])
+	return answer

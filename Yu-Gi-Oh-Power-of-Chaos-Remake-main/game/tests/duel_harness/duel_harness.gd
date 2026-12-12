@@ -1053,6 +1053,11 @@ var _pf_token_hi := -1    # the clamp ceiling from that expression; -1 means it 
 var _pf_token_spawners: Dictionary = {}
 var _pf_token_spawn_any: Dictionary = {}
 var _pf_files_seen := 0   # fixture files the census actually walked (a file it never opened is not a file it cleared)
+var _pf_phase: String = ""   # NON-EMPTY WHILE A PER-FILE CHECK IS RUNNING. GDScript has no exceptions, so a runtime error
+                             # aborts the check and returns to the caller silently: the phase stays set, which is the only
+                             # evidence the caller can have that the file was not checked to the end.
+var _pf_aborted_files := 0
+var _pf_aborts: Array = []
 var _pf_cells_seen := 0   # scenarios it walked
 var _pf_noclaim_cells := 0  # scenarios declaring no claim at all, by the SAME rule the runtime bucket uses (_count_declared)
 # Act kinds that reach the generic prelude's pile/zone lookup ("var cid: int = _id(act[\"card\"])"). A kind
@@ -2212,15 +2217,18 @@ func _pf_field_sets_position(d: Dictionary) -> bool:
 
 func _pf_file(path: String, fname: String) -> void:
 	if _pf_files_done.has(path):
+		_pf_phase = ""
 		return
 	_pf_files_done[path] = true
 	var txt := FileAccess.get_file_as_string(path)
 	if txt == "":
 		_pf_rej(fname, "-", path, "cannot be read (empty or missing), so nothing in it can be validated", "PF01")
+		_pf_phase = ""
 		return
 	var parsed: Variant = JSON.parse_string(txt)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		_pf_rej(fname, "-", "top level is %s" % type_string(typeof(parsed)), "the runner reads parsed.get(\"scenarios\", []) from an object; anything else executes zero cells and the only signal is NOTHING RAN", "PF01")
+		_pf_phase = ""
 		return
 	var scs: Variant = (parsed as Dictionary).get("scenarios", null)
 	if (typeof(scs) != TYPE_ARRAY or (scs as Array).is_empty()) and typeof((parsed as Dictionary).get("cases", null)) == TYPE_ARRAY:
@@ -2229,9 +2237,11 @@ func _pf_file(path: String, fname: String) -> void:
 		# refuse; silently dropping it would be the same defect wearing a different hat. Skipped, by name, counted.
 		print("== PRE-FLIGHT SKIP %s :: a `cases` list, not a harness fixture (no `scenarios` array, so this instrument runs nothing from it) :: consumer: %s" % [fname, str(_pf_skip_consumers.get(fname, "not named in _pf_skip_consumers"))])
 		_pf_skips.append(fname)
+		_pf_phase = ""
 		return
 	if typeof(scs) != TYPE_ARRAY or (scs as Array).is_empty():
 		_pf_rej(fname, "-", "scenarios=%s" % str(scs).substr(0, 50), "no scenarios array: the file runs nothing", "PF01")
+		_pf_phase = ""
 		return
 	# COUNTED HERE, NOT ON OPEN: files= used to be incremented before the `cases` skip and the scenarios check, so a
 	# directory where every file was a cases list printed files=N cells=0 rejected=0 and passed - files= counted files
@@ -2266,13 +2276,21 @@ func _pf_file(path: String, fname: String) -> void:
 	# credit in all three cases, so this changes NO verdict - it makes the population visible before a 1,313-file
 	# run instead of only in the cells that happen to execute. A cell naming ITSELF is the sharpest case and reads
 	# as a twin to every eyeball: the twin is in the file, it is RED, and it is this cell.
+	_pf_phase = "PF-STATIC-WITNESS"
 	var _pf_sw: Array = []
 	for _i in range((scs as Array).size()):
 		var _c: Variant = (scs as Array)[_i]
 		if typeof(_c) != TYPE_DICTIONARY:
 			continue
 		var _cd: Dictionary = _c as Dictionary
-		if not bool(_cd.get("allow_static_expect", false)):
+		# THE ARRAY FORM IS LEGITIMATE (2026-12-12). `allow_static_expect` is a bool OR a list of the expect keys it covers
+		# (the run-time reader handles both at :3735-3742). `bool()` on the list form throws "Invalid call. Nonexistent
+		# 'bool' constructor", which aborted this whole check for the file and left it counted as validated - measured on
+		# dark_sanctuary.json, whose cell declares ["p0.field.0","p0.grave.has:1541"]. A declaration written correctly must
+		# not be punished for it.
+		var _ase: Variant = _cd.get("allow_static_expect", false)
+		var _ase_on: bool = (_ase is bool and bool(_ase)) or (_ase is Array and not (_ase as Array).is_empty())
+		if not _ase_on:
 			continue
 		var _tn: String = str(_cd.get("static_expect_mutant", ""))
 		var _why := ""
@@ -2299,6 +2317,7 @@ func _pf_file(path: String, fname: String) -> void:
 		print("== PF-STATIC-WITNESS %s: %d cell(s) declare allow_static_expect and name a twin that cannot witness them (the run-time guard marks these UNMEASURED, so this is missing coverage, not a false green)" % [fname, _pf_sw.size()])
 		for _w in _pf_sw:
 			print("   %s" % str(_w))
+	_pf_phase = ""
 	for sc in (scs as Array):
 		if typeof(sc) != TYPE_DICTIONARY:
 			_pf_rej(fname, "?", str(sc).substr(0, 50), "a scenario entry must be an object", "PF02")
@@ -2313,6 +2332,7 @@ func _pf_file(path: String, fname: String) -> void:
 ##
 ## ONE namespace exists in this instrument and it is the scenario's: the expect reader maps it once (_rp, 1 - p on
 ## Joey) and every fixture writer does the same flip inline, so a cell cannot be authored in the engine namespace and
+	_pf_phase = ""   # reached only when the file was checked to its end
 ## be read as one - it can only name the wrong player. Two shapes follow, and only the first is decidable enough to
 ## refuse:
 ##
@@ -2781,6 +2801,24 @@ func _pf_wrong_player_zone(fname: String, sname: String, sc: Dictionary) -> void
 		print("  !! WRONG PLAYER (zone/pile, warning, not a refusal): '%s' asserts %s = %s but this cell declares card %d only for player(s) %s and p%d %s holds nothing this cell declared - a card that arrives by effect can make this correct, so read the act before repairing it. NOTE: a card the cell declared on the FIELD and the effect sent to the grave or the banish pile does NOT warn here (see _pf25_pile_reachable); a card the effect brought in from a deck or a hand the cell never declared still will" % [sname, ks, str((exp as Dictionary)[k]), subj, str(owners), p, ("zone" if fam == "stat" else "pile")])
 
 
+## AN ABORTED CHECK DISQUALIFIES THE FILE (parent ruling 2026-12-12). `_pf_files_seen` is incremented when a file starts
+## being walked, which was right while every check was a straight line: it now reads "validated" on a file whose checks
+## stopped half way, and the census printed a number that included it. Measured tonight on dark_sanctuary.json - the
+## walk threw inside PF-STATIC-WITNESS, the file was absent from that check's own output, and it was still counted
+## among the validated files. GDScript has no exceptions, so the only signal is the phase left behind: the caller asks
+## whether the phase was cleared, and a file that did not clear it is taken back out of the count, named with the check
+## that died, and turned into a reject - which refuses the census rather than letting a number be printed over it.
+func _pf_check_abort(fname: String) -> void:
+	if _pf_phase == "":
+		return
+	_pf_files_seen -= 1
+	_pf_aborted_files += 1
+	_pf_aborts.append("%s :: aborted during %s" % [fname, _pf_phase])
+	printerr("!! PRE-FLIGHT ABORTED %s during %s: a check raised a runtime error, so the rest of this file was never checked - it is NOT counted as validated and this census is REFUSED. A check that did not run cannot be a file that passed" % [fname, _pf_phase])
+	_pf_rej(fname, "-", "-", "the walk aborted during %s (a runtime error inside the check), so this file was NOT validated" % _pf_phase, "PF-ABORT")
+	_pf_phase = ""
+
+
 ## Validates every fixture in `dir_path` (the census) and/or the single file the run named, and reports.
 ## Returns the number of rejects; the caller decides whether that refuses the run or skips the cells.
 func _preflight_fixtures(dir_path: String, also_file: String) -> int:
@@ -2821,7 +2859,9 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 			return _pf_rejects.size()
 		print("== PRE-FLIGHT %s: %d file(s)" % [dir_path, files.size()])
 		for fn2 in files:
+			_pf_phase = "entered"
 			_pf_file(dir_path.path_join(str(fn2)), str(fn2))
+			_pf_check_abort(str(fn2))
 	if also_file != "":
 		# ROUND 3, FIX 5: the documented SPEED form --scenarios=a.json,b.json was passed through raw, so the preflight
 		# tried to open the literal string "a.json,b.json", failed PF01 and rejected the whole batch (rc=1 whatever the
@@ -2829,7 +2869,9 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 		for _af in also_file.split(","):
 			var _afp: String = str(_af).strip_edges()
 			if _afp != "":
+				_pf_phase = "entered"
 				_pf_file(_afp, _afp.get_file())
+				_pf_check_abort(_afp.get_file())
 	# A COUNTER THAT PRINTS ONLY WHEN NONZERO IS INDISTINGUISHABLE FROM A CHECK THAT DID NOT RUN (parent ruling
 	# 2026-12-06). Every pre-flight counter below prints its zero, so "ran, found none" and "never ran" are different
 	# lines in the log rather than the same silence.
@@ -3186,6 +3228,9 @@ func _run() -> void:
 	# Counted, not trusted: a monster in an S/T zone is refused unless the CELL declares it, and every declaration is
 	# named in the log as it is honoured. This line is printed after the walk, so it counts what was actually allowed.
 	print("== PF08 S/T-ZONE DECLARED %d cell(s) allowed a monster in an S/T zone by allow_st_zone_monster (the rule still refuses every undeclared one)" % _pf_st_declared)
+	print("== PRE-FLIGHT ABORTED FILES %d (a check raised a runtime error: the file is NOT validated and this census is refused)" % _pf_aborted_files)
+	for _ab in _pf_aborts:
+		print("   %s" % str(_ab))
 	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d record=%d pf21_pairs=%d pf21_names=%d pf21_unattributable_pairs=%d pf21_unattributable_names=%d | pack_ids=%d pack_unnamed_cells=%d pack_all_unnamed_cells=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf_record_cells, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), (_pf_pack_ids.size() if _pf_pack_ids_known else -1), _pf_pack_unnamed_cells, _pf_pack_all_unnamed_cells, _self_md5, _self_lines])
 	# THE PACK NUMBER ON ITS OWN LINE, so it is quotable without the rest of the verdict line.
 	if _pf_pack_ids_known:
