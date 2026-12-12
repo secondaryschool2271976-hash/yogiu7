@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "3513 Tyrant Wing: activated through the engine's own append, resolved - the Trap stays FACE UP in its S/T zone and the Dragon reads +400",
+   "lang": "e",
+   "hand": [
+    [
+     3513,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3513,
+    "kind": "set_activate_probe",
+    "phase": 2,
+    "resolve": 90,
+    "rz": 5
+   },
+   "allow_open_prompt": true,
+   "note": "Two faults on this card and they are separate: (1) the card left the field on the activation frame, so the equip it establishes had no source - measured RED before (zone 5 id=0, atk 3000) and GREEN after (zone 5 = 3513 face up, atk 3400); (2) it wrote its +400/+400 with until_ep=false, a per-ZONE accumulator with no source record, so the buff outlived the card. The cell covers (1); (2) is fixed in the same patch and its own arm is the buff-gone-when-the-card-leaves case, which needs a destroy step and is not written yet.",
+   "expect": {
+    "p0.atk.0": 3400,
+    "p0.field.5": 3513
+   }
+  }
+ ]
+}
