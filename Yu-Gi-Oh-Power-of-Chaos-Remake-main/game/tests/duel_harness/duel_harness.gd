@@ -3080,6 +3080,9 @@ func _run() -> void:
 	# start is paid once for the batch instead of once per file. Cell names are merged as they are; a
 	# duplicate name across files collides in the report, so keep names unique per batch.
 	var _paths: PackedStringArray = path.split(",", false)
+	# FIXTURE IDENTITY: log the absolute path and md5 of each input before parsing, so results are tied to the exact fixture.
+	for _fp in _paths:
+		print("== FIXTURE path=%s md5=%s" % [ProjectSettings.globalize_path(_fp) if _fp.begins_with("res://") else _fp, _file_md5(_fp)])
 	# PER-FILE ACCOUNTING IN A MERGED RUN (2026-12-10). A merged run used to print ONE "FILE START path=a,b,c" and one
 	# FILE END, so a file's numbers could not be attributed and a slow file erased its neighbours' results: three good
 	# files and one cut file were indistinguishable from four cut files. The file each scenario came from is recorded

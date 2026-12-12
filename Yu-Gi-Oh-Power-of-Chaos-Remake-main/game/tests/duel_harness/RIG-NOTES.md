@@ -518,8 +518,10 @@ Compile Error: Failed to compile depended scripts   (replay_viewer.gd -> normal_
 `--headless --import` does **not** fix it: it returns 0 and the same test still prints nothing. What fixes it is one editor pass in the tree:
 
 ```
-godot --path game --editor --quit        # once per fresh worktree, before any --script test
+xvfb-run -a godot --path game --editor --quit        # once per fresh worktree, before any --script test
 ```
+
+**It needs a display.** Without `xvfb-run -a` the same command exits 1 in this sandbox and does not build the class cache - the tree then still fails with "Identifier BuildInfo not declared". With it, the command exits 0, the cache is built, and the test runs. Measured by the corpus lane on 2026-12-12, and it is the difference between the note working and the note costing ten minutes.
 
 After it, the identical command went from 0 lines to **13 ok / 0 FALLA**, and `online_turn_timer_test.gd` (which never loads the duel scene, so it never hits this) stayed at 40 ok either way.
 
