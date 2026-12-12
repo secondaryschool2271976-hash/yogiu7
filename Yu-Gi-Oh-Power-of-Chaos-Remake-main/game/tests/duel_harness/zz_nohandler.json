@@ -39,7 +39,7 @@
    }
   },
   {
-   "name": "NOHANDLER 2000 vanilla: no handler expected",
+   "name": "NOHANDLER 2000 vanilla: no handler expected. Same card as zz_nh_bare: no handler in the dispatch table, and none is possible for a vanilla.",
    "hand": [
     [
      2000
