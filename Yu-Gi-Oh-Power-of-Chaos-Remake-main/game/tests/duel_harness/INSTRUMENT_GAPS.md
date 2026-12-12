@@ -892,3 +892,58 @@ The Fusion Gate case is the same mistake: `p0.nsummon` returns `_nsummon` at `du
 mask captured by `f5710d0` on the Gate's Field Spell slot in this fixture, not a summon count. That static read uses
 harness md5 `7cac888765a715b456332b735649a5ee` (19,790 lines) on the same tree. **A name is a hint; the consumer
 is the definition.**
+
+**10. FOUR CONSUMERS, ONE DECLARATION, NO SHARED CURSOR - AND THE LEFTOVER COUNT SUBTRACTED ONE FROM THE OTHER.**
+A cell's declarations are arrays in its JSON. Until 2026-12-12 four consumers each kept their own idea of what had
+been spent: `_pump_live` MUTATED them (`picks.pop_front()`, `ans.pop_front()`) and counted in a per-call dict the
+callers created fresh (`_pump_live(duel, act, sc, {})`), `_script_attack_window` and `_pump_choices_once` read them by
+index (`_ans_used`/`_pick_used`), and `_answer_open_picker` used a third cursor (`_list_row_used`) that never mutated
+anything. The leftover arithmetic at the cell end then subtracted one cursor from an array another consumer had been
+shrinking: `picks.size() - li - _list_row_used`. Two faces, both measured:
+- **the remainder printed as the total.** A cell that declares five picks and spends three reports `2 of 2 declared
+  list_picks were never used`. The count of leftovers was right and the denominator was the remainder.
+- **a declaration the cell wrote and the harness never read.** A declare picker asks two things - the ROW (written
+  into `declare_holder`) and the Yes that accepts it. `_pump_live`'s declare branch read the row from `list_picks` and
+  HARDCODED the Yes to 1, so a cell that declared both halves had its `answers` entry silently ignored and was refused
+  R-DU for it. `NOTES.md:420` recorded the contradiction by hand: `ANSWERS ... consumed=1` beside `UNUSED DECLARATION
+  ... 1 of 1 declared answers were never used`.
+**THE FIX: one queue per declaration ARRAY** (`_dq_reg`/`_dq_take`/`_dq_spend`/`_dq_left`, harness `duel_harness.gd`),
+registered at cell setup with the level it was written at (cell / act / step), one non-destructive cursor, every
+consumer spending through it and every report reading it. An entry is taken once, in the order the cell wrote it, by
+whichever consumer meets its window; the denominator is always what the cell declared; the level is named, because a
+cell that writes the same key at both levels has two arrays and one of them is shadowed.
+**MEASURED** on `zz_declare_yes_declaration.json` (new file, three cells), tree b50f041d + this patch, harness 20,1xx
+lines, X11 800x600, pack md5 25c970ccefa30bb49e661e3e05916ecd: cell 1 (declare window, row in `list_picks` and Yes in
+`answers`) was `REFUSED (R-DU: 1 of 1 declared answers were never used)` and exits 1 before; `GREEN` after. Both
+controls (row only, answer only) are GREEN before and after. `zz_3132_pick.json` (3 cells, two windows, two picks)
+reads GREEN/GREEN/UNMEASURED with the same asserted counts before and after - the queue does not move a cell that was
+already consistent.
+**WHAT THE FIX DOES NOT COVER:** a cell that declares the same channel at both levels still has one array shadowed,
+and the shadowed one is reported only when the pump reaches its leftover pass. `pile_picks` keeps its own cursor
+(`_pile_i`) - the pile hook is a different route and was not converted in the same cut.
+
+**11. A KIND THAT CANNOT EXIST ON THE SELECTED ENGINE RAN, AND BLAMED THE CARD.** `st_native` writes the
+yugi/kaiba memory map through `DuelMem`; the `joey_*` kinds drive the Joey adapter. A cell using one on the other
+engine used to RUN: measured tonight on `_cen_3225set_b.json` with `--game=joey`, the run printed
+`NOT MEASURABLE ON THIS ENGINE: ST_NATIVE has no native S/T entry on Joey` as a GUARD, charged the guards as failures,
+and exited 1 - the instrument knew and still handed back a red. That cost a lane a round trip and a wrong instruction
+to a runner.
+**THE FIX:** `_kind_engine_problem(kind, game)` refuses the cell by name (rule R-EK) before the act, and the
+preflight prints the same sentence as a `PF-EK` line per cell plus a header with the count, so the corpus carries it
+too. The tables (`KINDS_JOEY_ONLY`, `KINDS_CORE_ONLY`) name only the families provable from the dispatch, and the line
+that prints them says a kind in neither table is NOT checked - 18 joey-only + 1 core-only at this cut.
+**MEASURED** the same file and engine: before, `== CELL ... ` red with guards charged; after,
+`REFUSED (R-EK: act kind 'st_native' writes the yugi/kaiba memory map ...)`, `refused_dropped+15`,
+`refused_by_rule=...R-EK:1`, and `== PF-EK cells whose act kind cannot exist on --game=joey: 1 across 1 file::cell
+pair(s)`. The run-time sentence and the preflight sentence are the same string, which is the point.
+
+**12. THE DIRECT-ATTACK QUESTION COULD NOT BE DECLARED WITHOUT AN `answers` ARRAY.** `direct_attack` answered msg
+0xdf with a hardcoded 1 and credited it only when the step carried `answers` - a key every other window in the cell
+also reads. So a cell that wanted to own THIS question had to hand the engine an answer for whatever asked first, and
+the recut went back to the plain attack op. **THE FIX:** `direct_ans` on the step declares this question and nothing
+else (the value delivered, credited, printed as the cell's declaration). **MEASURED** on
+`zz_direct_ans_declared.json`: the run prints `answers msg 0xdf ... YES as this cell's declaration (direct_ans)` and
+credits `direct_ans->dlg:msg=223/type=1`; the control that declares neither prints the shape the cell needed
+(`direct_ans` on the step, or `answers: [1]` in window order). **BOTH CELLS ARE STILL REFUSED R-AA on this tree,
+before and after the patch**, because that board opens three windows (msg 223, msg 229, and the phase menu) and only
+one of them is declared - a pre-existing state of the direct-attack fixture, not something this key changes.

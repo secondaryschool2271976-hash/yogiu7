@@ -1061,6 +1061,33 @@ silence. Run prompt scenarios as:
 
     xvfb-run -a <godot> --path game res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=...
 
+## PROVISIONING A FRESH BOX: THE DATA PACK IS OBTAINABLE, FROM THE GAME'S OWN LAUNCHER
+
+A fresh worktree has no pack: `git ls-files | grep -i pck` is empty and it must be, because
+`data/common/duel/yugi_image.bin` is Konami's. It is a five-minute fetch, not a blocker, and the address is written
+in the product: `scenes/launcher/content_setup.gd:53-55` (and `android_content_setup.gd:19`) names
+`https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file`, and its comment says why it is a page and
+not a URL (the `download*.mediafire.com` link behind it is signed and expires).
+
+Measured 2026-12-12 on a box that had no repo, no Godot and no pack, start to first green cell in about ten minutes:
+
+    curl -sL -A 'Mozilla/5.0' 'https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file' -o mf.html
+    URL=$(grep -o 'https://download[^"]*YU_GI_OH_DATA.pck' mf.html | head -1)
+    curl -sL -A 'Mozilla/5.0' -e 'https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file' -o /tmp/YU_GI_OH_DATA.pck "$URL"
+    md5sum /tmp/YU_GI_OH_DATA.pck    # 25c970ccefa30bb49e661e3e05916ecd, 307,552,788 bytes - the md5 and size content_setup.gd:53 states
+
+The pack is Godot's PCK v4 and needs no engine to unpack: 32-byte header (`GDPC`, version 4, 4.7.2, `pack_flags=2`,
+`file_base=128`), then a u64 directory offset at byte 32 (NOT relative to `file_base`), then at that offset
+`u32 count` and, per file, `u32 path_len` + name + `u64 offset` (relative to `file_base`) + `u64 size` + 16 md5 bytes
++ `u32 flags`. 8,336 files; the harness wants them under a directory holding `common/`, `yugi/`, `kaiba/`, `joey/`.
+The pack that works is the one whose `card_id.bin` md5 is `00129527721aa4f71e1d8e5e519029f9` - a run prints
+`== PACK card_id.bin md5=... path=...` on its first lines, so a wrong pack is visible before any cell runs.
+
+Godot 4.7.2 is `github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip`
+(sha256 `cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4`), and the class cache is built once per
+worktree with `xvfb-run -a <godot> --path game --editor --quit` followed by `git checkout -- game/project.godot`
+(`--headless --import` alone does not build it - RIG-NOTES 17).
+
 **!! ROUTE TRAP: a prompt raised inside `net_destroyed` is queued and drained without the harness answering it.**
 `net_destroyed` poses as the LOCAL machine of an online duel and answers through `CustomDuelOps.net_test_hook`,
 which only sees a window that reaches the hook with its options; a window raised inside that route can be drained by
