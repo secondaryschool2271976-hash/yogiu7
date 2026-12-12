@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+  {
+   "name": "3949 King's Knight CLAIM: Normal Summoned while you control Queen's Knight, it Special Summons Jack's Knight from the Deck",
+   "note": "Printed text (YGOPRODeck 64788463): 'When this card is Normal Summoned while you control Queen's Knight: You can Special Summon 1 Jack's Knight from your Deck.' Board: 3947 Queen's Knight face up at p0 z0, 3949 in hand, 3948 Jack's Knight alone in the Deck. The summon is driven through the engine's hand action, so the normal-summon path is the real one. Expect 3949 on the field, 3948 out of the Deck and onto the field. The act declares dlg/dlg_ans because the engine opens its own 'Activate the effect of King's Knight?' window on the summon and the cell must answer it rather than leave it open (the first run stopped there with the prompt open).",
+   "field": [
+    [
+     {
+      "card": 3947,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3949
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3948
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3949,
+    "settle": true
+   },
+   "expect": {
+    "p0.field.any:3949": true,
+    "p0.field.any:3948": true,
+    "p0.deck.has:3948": false
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3949 King's Knight CONTROL: Normal Summoned with NO Queen's Knight, nothing is summoned",
+   "note": "Same board and act with Queen's Knight removed, and the same three keys - this is the negative half of the printed condition, and it must go RED on the Jack's Knight keys. No answers are declared here on purpose: with no Queen's Knight the effect never opens a window, so a declared answer would be an unused declaration and the cell would be refused (measured: R-DU).",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3949
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3948
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3949,
+    "settle": true
+   },
+   "expect": {
+    "p0.field.any:3949": true,
+    "p0.field.any:3948": true,
+    "p0.deck.has:3948": false
+   },
+   "expect_fail": true
+  }
+ ]
+}

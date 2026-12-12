@@ -1,0 +1,109 @@
+{
+ "scenarios": [
+  {
+   "name": "FUS3-SHAPE-A: a THREE-material Polymerization fusion works on this tree - 1003 fuses three 2531 Cyber Dragon into 2538 Cyber End Dragon, which is the exact act shape 3944 Arcana Knight Joker needs once its three Knight rows exist. Three picks at f40/f60/f80",
+   "hand": [
+    [
+     1003,
+     2531,
+     2531,
+     2531
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2538
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 400,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 80,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2538
+   }
+  },
+  {
+   "name": "FUS3-SHAPE-B (control): the SAME activation and THREE materials on the board, but the third is 9 Blackland Fire Dragon, not a Cyber Dragon, and NO picks are declared because no material window can open when no fusion is legal. 2538 is in the Extra Deck and needs three Cyber Dragons, so nothing may be summoned: zone 0 stays empty and Polymerization resolves to the GY. MEASURED on this tree: a control that declares picks here is unsound - with no window open the clicks land as hand actions and Normal Summon a material, which is what the first version of this cell did",
+   "hand": [
+    [
+     1003,
+     2531,
+     2531,
+     9
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2538
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 400,
+      "picks": []
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:1003": true
+   }
+  }
+ ]
+}

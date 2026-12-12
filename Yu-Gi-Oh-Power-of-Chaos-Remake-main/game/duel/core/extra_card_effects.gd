@@ -120,13 +120,16 @@ const EXTRA_FUSION_RECIPES := {
 	# this table can express. 3931/3932 use SPEC_DARK_MAGICIAN and not a raw 34 because "Dark Magician" is a NAME carried
 	# by three rows in the pool (34 yugi, 2034 kaiba, 1210 no campaign), and a raw id would refuse the two printings a
 	# non-yugi mode deals. 2545 Dark Paladin above keeps its raw 34: that row predates the token and is not this batch's.
-	# 3935 Phantom of Yubel and 3944 Arcana Knight Joker are deliberately NOT here. 3935 prints a contact-style summon
-	# (shuffle the materials into the Deck) that this table does not model; 3944's three materials are absent from both
-	# card tables, verified by official passcode, Arabic name and English name.
+	# 3935 Phantom of Yubel is deliberately NOT here: it prints a contact-style summon (shuffle the materials into the Deck)
+	# that this table does not model. 3944 Arcana Knight Joker WAS excluded on the finding that its three materials were
+	# absent from both card tables. The user approved adding them and integration supplied the rows on 6ecccb9a as 3947
+	# Queen's Knight, 3948 Jack's Knight and 3949 King's Knight, so the card has its printed row again. Three materials is
+	# the native flow's own limit (it handles at most 3 slots), so no EXTRA_FUSION_N entry is needed.
 	3931: [SPEC_DARK_MAGICIAN, SPEC_DRAGON], # Dark Magician the Dragon Knight: "Dark Magician" + 1 Dragon monster
 	3932: [SPEC_DARK_MAGICIAN, SPEC_WARRIOR], # Dark Cavalry: "Dark Magician" + 1 Warrior monster
 	3933: [SPEC_DARK_MAGICIAN, SPEC_REDEYES_OR_DRAGON_EFFECT], # Red-Eyes Dark Dragoon: "Dark Magician" + "Red-Eyes Black Dragon" or 1 Dragon Effect Monster
 	3934: [SPEC_DARK_MAGICIAN_OR_GIRL, SPEC_SPELLCASTER], # The Dark Magicians: "Dark Magician" or "Dark Magician Girl" + 1 Spellcaster monster
+	3944: [3947, 3948, 3949], # Arcana Knight Joker: "Queen's Knight" + "Jack's Knight" + "King's Knight", the three named materials and nothing else
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the

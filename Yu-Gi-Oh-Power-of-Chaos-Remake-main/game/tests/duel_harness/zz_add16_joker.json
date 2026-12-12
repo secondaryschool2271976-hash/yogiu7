@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "name": "JOKER-A: the real Fusion Summon. Polymerization 1003 fuses 3947 Queen's Knight + 3948 Jack's Knight + 3949 King's Knight into 3944 Arcana Knight Joker, and the field map reads the id. Three materials, three picks at f40/f60/f80",
+   "hand": [[1003, 3947, 3948, 3949], []],
+   "fusion": [[3944], []],
+   "field": [[], []],
+   "act": {
+    "kind": "st_native", "card": 1003, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+    "steps": [{"op": "hand_activate", "card": 1003, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 400,
+      "picks": [{"f": 40, "loc": 11, "i": 0}, {"f": 60, "loc": 11, "i": 1}, {"f": 80, "loc": 11, "i": 2}]}]
+   },
+   "expect": {"p0.field.0": 3944}
+  },
+  {
+   "name": "JOKER-B WRONG MATERIAL (control): the same activation with 9 Blackland Fire Dragon in place of King's Knight, three materials on the board and 3944 in the Extra Deck. The card prints that a Fusion Summon of it can only be done with the above materials, so nothing may be summoned. No picks are declared: measured on this tree, picks declared where no material window can open land as hand actions and Normal Summon a material, which is an unsound control",
+   "hand": [[1003, 3947, 3948, 9], []],
+   "fusion": [[3944], []],
+   "field": [[], []],
+   "act": {
+    "kind": "st_native", "card": 1003, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+    "steps": [{"op": "hand_activate", "card": 1003, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 400, "picks": []}]
+   },
+   "expect": {"p0.field.0": 0, "p0.grave.has:1003": true}
+  },
+  {
+   "name": "JOKER-C MISSING MATERIAL (control): only two of the three named materials, 3947 Queen's Knight and 3948 Jack's Knight, with 3944 in the Extra Deck. Two of three is not the printed set, so nothing may be summoned. Same act, no picks, for the same measured reason as JOKER-B",
+   "hand": [[1003, 3947, 3948], []],
+   "fusion": [[3944], []],
+   "field": [[], []],
+   "act": {
+    "kind": "st_native", "card": 1003, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+    "steps": [{"op": "hand_activate", "card": 1003, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 400, "picks": []}]
+   },
+   "expect": {"p0.field.0": 0, "p0.grave.has:1003": true}
+  }
+ ]
+}

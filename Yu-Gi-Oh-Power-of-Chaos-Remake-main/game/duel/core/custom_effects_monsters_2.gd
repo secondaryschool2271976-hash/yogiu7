@@ -89,6 +89,7 @@ const IDS: Array[int] = [
 	3238, # Heroic Challenger - Clasp Sword: its summon trigger is gated on WHO summoned it, read from summon_source.
 	3945, # Nobleman-Eater Bug: FLIP, destroy 2 monsters on the field. Two picks, opponent's first.
 	3942, # Masked Dragon: destroyed by battle -> Special Summon a Dragon of 1500 or less ATK from the Deck.
+	3949, # King's Knight: Normal Summoned while you control Queen's Knight -> Special Summon Jack's Knight from the Deck.
 	3703, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
 	# 2026-12-08 (summon-primitive lane). Each of these is reached through can_activate, can_special_summon or a
 	# summon/standby trigger, so handles() has to accept it or the router skips the card before its clause is asked -
@@ -2523,6 +2524,18 @@ static func _neb_step(duel, p: int, self_z: int, left: int) -> void:
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
 	p &= 1
+	# King's Knight (3949): "When this card is Normal Summoned while you control 'Queen's Knight': You can
+	# Special Summon 1 'Jack's Knight' from your Deck." The condition reads the FIELD BY ID (3947 is Queen's
+	# Knight), not by name: the text names a card and the row is that card. Optional, Deck only, and the
+	# summon needs a free monster zone - a summon that comes back -1 would otherwise be a silent no-op.
+	if cid == 3949 and kind == "normal":
+		if CustomDuelOps.has_faceup_id(duel, p, 3947) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			var kk_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3948)
+			if kk_i >= 0:
+				var kk_go: Callable = func() -> void:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, kk_i, p, true, false)
+					CustomDuelOps.shuffle_deck(duel, p)
+				CustomDuelOps.optional_effect(duel, p, 3949, kk_go)
 	# Nobleman-Eater Bug (3945): "FLIP: Destroy 2 monsters on the field." See _neb_cands for the order the
 	# two picks are offered in and why the card itself is last.
 	if cid == 3945 and kind == "flip_summon":
