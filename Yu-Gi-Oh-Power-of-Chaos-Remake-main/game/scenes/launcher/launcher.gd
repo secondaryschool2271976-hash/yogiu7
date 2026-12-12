@@ -426,7 +426,7 @@ func _setup_profile_avatar() -> void:
 	_online_state_dot.position = Vector2(-2, -2)
 	_online_state_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var dot_style := StyleBoxFlat.new()
-	dot_style.bg_color = Color(0.45, 1.0, 0.60)
+	dot_style.bg_color = Color(0.45, 1.0, 0.60) if (is_instance_valid(Online) and Online.play_online_this_session) else Color(1.0, 0.34, 0.34)
 	dot_style.border_color = Color(0.03, 0.04, 0.09)
 	dot_style.set_border_width_all(2)
 	dot_style.set_corner_radius_all(7)
