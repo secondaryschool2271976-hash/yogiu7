@@ -3345,3 +3345,45 @@ Two more instruments that lie for the same reason, recorded together so nobody s
   loaded. That is the mode, not the file.
 - A headless boot does not load `duel_port_*`; those load when a duel starts. A clean boot is not a compile check,
   and the duel rig that does prove it is the one in this pass.
+
+## 11.137 05:47 pass. A branch deleted and restored, the route that recovered it, and two numbers that looked wrong and were not.
+
+### 1. dd-F's call is above the key collection, not merely "at the top"
+`1b29af44`'s body says the call is "at the top of `sweep_empty_zone_state`". Precisely: `process_pending_gy_banish(duel)`
+is the FIRST statement in that function, above the key-collection loop and therefore above every `clear_zone_state` it
+reaches. That is the whole point of the patch - the drain has to run before the zone's state is cleared, not after -
+and the body described the position loosely. This corrects it.
+
+### 2. Two branches were deleted against his rule, and both are back
+At 05:45 the ship lane deleted `cell/3188-gate-probe` (tip `476c4142`) and `cell/3188-gate-probe-v2` (tip `69458ca9`),
+reading an instruction to tidy a superseded cut as licence to remove it. The user's rule for this job, in his words, is
+nothing gets lost, nothing gets deleted, no branch gets removed. Deletion is also the one action here that a later
+reader cannot see was taken: a missing branch looks exactly like a branch that never existed.
+Restored at 05:46. My own object store did NOT have either commit - those refs had never been fetched here, which is
+why the patch route was used for v2 instead of `am` on the branch - so both of the obvious recovery routes were
+unavailable. **GitHub still serves a commit by SHA after its ref is deleted**, so `git fetch <url> <sha>` brought both
+objects back; the refs were recreated at exactly those SHAs and pushed, and origin was read back twice:
+`cell/3188-gate-probe` = `476c4142afb264f0b1fe8a5797c3e83ce3cbd9d2`,
+`cell/3188-gate-probe-v2` = `69458ca934aff080cb5e48e3f0fabf200fc0d8dc`, unchanged, with main untouched at `3e7efbac`.
+Content checked so this is a restoration and not a rebuild: `476c4142` is the 11.135 NOTES commit, and `69458ca9`'s
+parent is `f6d56ae8` "cell: the 3188 gate probe measures the GATE, not the hook".
+**The route is the lesson: a deleted ref is not a deleted commit.** Try the local object store first and expect nothing
+if the ref was never fetched, then fetch by SHA. Never rebuild a branch from a patch - a rebuilt branch is not the
+branch, and a fake restoration is worse than an honest absence.
+**The rule the episode produced, in the ship lane's own words:** his words beat anything said in passing, and when what
+is said in passing would REMOVE something, that is when to stop and ask rather than tidy. A superseded branch costs
+nothing; a deleted one cannot be shown to have existed.
+And the divergence, so nobody chases it: `cell/3188-gate-probe-v2`'s tip `69458ca9` is NOT an ancestor of main even
+though the tree matches, because the patch route plus an unpushed amend was used (`a1219e78`, `d776184e`). An "is this
+branch merged" check will say no, and that is a fact about the record rather than a problem to fix.
+
+### 3. Eight markers, and a trailer that says weak=2
+The corpus lane re-ran the four weak_claim files on `3e7efbac`: **PRE-FLIGHT WEAK CLAIMS 8 cell(s)**, all four files
+carrying the marker on both scenarios and none inside an `act` dict. That confirms the placement fix from the other
+side: the harness reads the marker from the SCENARIO (`sc.has("weak_claim")` at duel_harness.gd:1421 for the pre-flight
+count and :2914 for the run-time bucket) and never from `act`, so the two `ss_2505_steps2` markers as the patch cut
+them would have been inert - eight cells labelled on paper, six the harness could see.
+`weak=2` in the trailer is not a defect and does not touch the patch: `weak=` counts cells BUCKETED weak, so only
+greens land there. The two `nohandler_dispatch` cells are green and bucket WEAK; the four net cells produce no CELL
+line at all; the two `ss_2505_steps2` cells are not judgeable in a Core sweep. Eight markers, two bucketed, and the gap
+is the counting rule rather than a marker that failed to apply.
