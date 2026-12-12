@@ -1,0 +1,32 @@
+{
+ "scenarios": [
+  {
+   "name": "762 Parasite Paracide FLIP clause 1 (player route, flip summon): the card leaves p0's field and goes FACE-UP into the OPPONENT's Deck - p1 deck 35 -> 36 and p1 deck holds 762",
+   "field": [
+    [{"card": 762, "zone": 0, "c": 11}],
+    []
+   ],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon"},
+   "expect": {"p0.field.0": 0, "p1.deck.count": 36, "p1.deck.has:762": true}
+  },
+  {
+   "name": "CONTROL 762: same board with a vanilla face-down 37 in z0 - the SAME three expects must go RED, so the cell can fail",
+   "field": [
+    [{"card": 37, "zone": 0, "c": 11}],
+    []
+   ],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon"},
+   "expect_fail": true,
+   "expect": {"p0.field.0": 0, "p1.deck.count": 36, "p1.deck.has:762": true}
+  },
+  {
+   "name": "762 Parasite Paracide FLIP clause 1 (engine primitive route, native_flip): same claim on the other route, so the two routes can be told apart",
+   "field": [
+    [{"card": 762, "zone": 0, "c": 11}],
+    []
+   ],
+   "act": {"p": 0, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p0.field.0": 0, "p1.deck.count": 36, "p1.deck.has:762": true}
+  }
+ ]
+}

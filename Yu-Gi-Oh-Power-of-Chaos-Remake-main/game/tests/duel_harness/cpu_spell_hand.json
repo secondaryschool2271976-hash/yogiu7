@@ -1,0 +1,91 @@
+{
+ "scenarios": [
+  {
+   "name": "CPU (p1) KNOWN-RED: a custom Equip Spell in the CPU's hand is never played - control of the opponent's monster never moves",
+   "lang": "e",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     3017
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 300,
+    "watch_p": 1,
+    "watch_z": 0
+   },
+   "expect": {
+    "p1.field.any:2000": true
+   },
+   "expect_fail": true,
+   "note": "MEASURED RED 2026-12-12 on origin/main 488ae459. p1 is the CPU seat and the turn player; 3017 Falling Down (a custom Equip Spell) is in its hand; it controls the Archfiend the card needs (2990) and the opponent controls a monster (2000). The engine's own turn loop runs 300 frames with no input. Measured board at the end: p1 hand still holds 3017, field { 0: 2990@900, 5: 2521(fd), 6: 2521(fd) }, and p1.field.any:2000 is false - the Spell was never played and control never moved. Cause: the CPU's main-phase choice is f580940 -> f580370(id), and f580370's equip branch tests a HARDCODED equip_ids list; a custom id is in none of those tables. Separate fault from the Trap red next to it, same decision path."
+  },
+  {
+   "name": "CPU (p1) CONTROL: the same Spell activated through the engine handler for p1 does take the monster, so the red above is the CPU's choice",
+   "lang": "e",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     3017
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3017,
+      "p": 1,
+      "frames": 120,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2000": true
+   },
+   "note": "CONTROL for the known-red above: the same board and the same card, activated through the engine's own hand-activation handler for player 1 instead of the AI. If control moves here, the card and the resolve route work and only the CPU's choice is missing."
+  }
+ ]
+}

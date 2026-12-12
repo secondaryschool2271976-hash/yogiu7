@@ -31,7 +31,8 @@
     "p0.field.0": 2911,
     "p1.field.0": 0,
     "p0.field.5": 2690
-   }
+   },
+   "note": "WRONG-PLAYER IS EXPECTED: Union Rider steals the opponent's Union 2690 into P0's zone 5, so the card is declared for p1 and asserted on p0's field"
   },
   {
    "name": "U2 [xvfb] same again -> must match U1",
@@ -64,7 +65,8 @@
     "p0.field.0": 2911,
     "p1.field.0": 0,
     "p0.field.5": 2690
-   }
+   },
+   "note": "WRONG-PLAYER IS EXPECTED: Union Rider steals the opponent's Union 2690 into P0's zone 5, so the card is declared for p1 and asserted on p0's field"
   },
   {
    "name": "U3 [xvfb] CONTROL one fact flipped (opp monster is not a Union, 37): cannot activate, must go red",

@@ -24,15 +24,14 @@
     "kind": "native_flip",
     "position": 1,
     "flip": 1,
-    "auto_dlg": true,
     "frames": 200,
-    "ui_ans": 0,
-    "jdlg": 1
+    "ui_ans": 0
    },
    "expect": {
     "p1.lp": 6000,
     "p0.lp": 7000
-   }
+   },
+   "note": "2026-12-12: auto_dlg/jdlg/dlg_ans dropped from this act. They declared a dialog answer the card never asks for, so every cell took a 'no-auto-dialog-the-act-declared' guard and read RED while the effect was working. Cell defect, not a card finding: with the declaration gone the same four scenarios are GREEN and the control still fails."
   },
   {
    "name": "flip 489 Needle Ball: 2000 cost, 1000 damage dlg_ans=0",
@@ -58,15 +57,14 @@
     "kind": "native_flip",
     "position": 1,
     "flip": 1,
-    "auto_dlg": true,
     "frames": 200,
-    "ui_ans": 0,
-    "jdlg": 0
+    "ui_ans": 0
    },
    "expect": {
     "p1.lp": 6000,
     "p0.lp": 7000
-   }
+   },
+   "note": "2026-12-12: auto_dlg/jdlg/dlg_ans dropped from this act. They declared a dialog answer the card never asks for, so every cell took a 'no-auto-dialog-the-act-declared' guard and read RED while the effect was working. Cell defect, not a card finding: with the declaration gone the same four scenarios are GREEN and the control still fails."
   },
   {
    "name": "flip 489 Needle Ball: 2000 cost, 1000 damage dlg_ans=2",
@@ -92,15 +90,14 @@
     "kind": "native_flip",
     "position": 1,
     "flip": 1,
-    "auto_dlg": true,
     "frames": 200,
-    "ui_ans": 0,
-    "jdlg": 2
+    "ui_ans": 0
    },
    "expect": {
     "p1.lp": 6000,
     "p0.lp": 7000
-   }
+   },
+   "note": "2026-12-12: auto_dlg/jdlg/dlg_ans dropped from this act. They declared a dialog answer the card never asks for, so every cell took a 'no-auto-dialog-the-act-declared' guard and read RED while the effect was working. Cell defect, not a card finding: with the declaration gone the same four scenarios are GREEN and the control still fails."
   },
   {
    "name": "CONTROL 489: expects the cost NOT paid and no damage (must fail)",
@@ -126,16 +123,15 @@
     "kind": "native_flip",
     "position": 1,
     "flip": 1,
-    "auto_dlg": true,
     "frames": 200,
-    "ui_ans": 0,
-    "jdlg": 1
+    "ui_ans": 0
    },
    "expect": {
     "p1.lp": 8000,
     "p0.lp": 8000
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "note": "2026-12-12: auto_dlg/jdlg/dlg_ans dropped from this act. They declared a dialog answer the card never asks for, so every cell took a 'no-auto-dialog-the-act-declared' guard and read RED while the effect was working. Cell defect, not a card finding: with the declaration gone the same four scenarios are GREEN and the control still fails."
   }
  ],
  "_note": "489 Needle Ball had no handler (native card, unported). Ported into the custom flip hook; added to NATIVE_OVERRIDES."

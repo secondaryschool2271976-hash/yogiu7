@@ -1,9 +1,6 @@
 name: Build Android APK
 
 on:
-  push:
-    branches: [main, master]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -37,7 +34,8 @@ jobs:
         run: |
           python -m unittest discover -s tools/tests -p test_android_builder.py -v
           python -m unittest discover -s tools/tests -p test_android_toolchain.py -v
-          python -m unittest tests.test_ygojson_and_extra_effects -v
+          python -m unittest discover -s tools/tests -p test_dlg_ara_guard.py -v
+          python -m unittest discover -s tools/tests -p test_ygojson_and_extra_effects.py -v
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/poc-godot-4.7.2
@@ -69,7 +67,10 @@ jobs:
           $presetText = [IO.File]::ReadAllText($presetPath).Replace("`r`n", "`n")
           $verCode = [Math]::Max(1000 + [int]$env:GITHUB_RUN_NUMBER, [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1700000000))
           $presetText = [regex]::Replace($presetText, '(?m)^version/code=\d+$', "version/code=$verCode")
-          $presetText = [regex]::Replace($presetText, '(?m)^version/name="[^"]*"$', "version/name=`"0.48.$($env:GITHUB_RUN_NUMBER)-custom-android`"")
+          $verName = ""
+          try { $verName = (& python game/tools/version_scheme.py --numeric --counter (Get-Content game/tools/build_counter.txt -Raw).Trim()).Trim() } catch { $verName = "" }
+          if ([string]::IsNullOrWhiteSpace($verName)) { $verName = "0.48.$($env:GITHUB_RUN_NUMBER)-custom-android" }
+          $presetText = [regex]::Replace($presetText, '(?m)^version/name="[^"]*"$', "version/name=`"$verName`"")
           [IO.File]::WriteAllText($presetPath, $presetText, [Text.UTF8Encoding]::new($false))
           Write-Host "Android package version/code=$verCode"
           $java = if ($env:JAVA_HOME_21_X64) { $env:JAVA_HOME_21_X64 } elseif ($env:JAVA_HOME_17_X64) { $env:JAVA_HOME_17_X64 } else { $env:JAVA_HOME }
@@ -175,8 +176,17 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $isTag = $env:GITHUB_REF -like 'refs/tags/v*'
           $tag = if ($isTag) { $env:GITHUB_REF_NAME } else { 'latest-build' }
+          # The version the player sees on the download page, from the same counter the build used. The fixed
+          # name stays published beside it: links to PowerOfChaos-Android.apk must not turn into a 404.
+          $apkName = ""
+          try { $apkName = (& python game/tools/version_scheme.py --apk-name).Trim() } catch { $apkName = "" }
+          if ([string]::IsNullOrWhiteSpace($apkName)) { throw "version_scheme.py --apk-name returned nothing; refusing to publish an unversioned asset" }
+          $apkVersioned = Join-Path $env:RUNNER_TEMP "android/$apkName"
+          Copy-Item -Path (Join-Path $env:RUNNER_TEMP "android/PowerOfChaos-Android.apk") -Destination $apkVersioned -Force
+          Write-Host "Android asset name: $apkName (fixed name PowerOfChaos-Android.apk kept as well)"
           $files = @(
             (Join-Path $env:RUNNER_TEMP "android/PowerOfChaos-Android.apk"),
+            $apkVersioned,
             (Join-Path $env:RUNNER_TEMP "android/PowerOfChaos-Android.apk.sha256"),
             (Join-Path $env:RUNNER_TEMP "android/ANDROID_RELEASE.json")
           )
@@ -242,3 +252,24 @@ jobs:
               Get-Content -Path $_.FullName -Tail 120 -ErrorAction SilentlyContinue
             }
           }
+
+      # CI only: leaves the same APK the publish step already produced as a downloadable run artifact,
+      # so a branch build can be inspected without touching the latest-build release. Adds nothing to
+      # the APK and changes no step above it.
+      - name: Name the Android artifact
+        id: apkartifact
+        shell: pwsh
+        run: |
+          $apk = ""
+          try { $apk = (& python game/tools/version_scheme.py --apk-name).Trim() } catch { $apk = "" }
+          if ([string]::IsNullOrWhiteSpace($apk)) { $apk = "unversioned" }
+          $short = $env:GITHUB_SHA.Substring(0, 8)
+          "name=$apk-$short" >> $env:GITHUB_OUTPUT
+          Write-Host "Android artifact name: $apk-$short"
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apkartifact.outputs.name }}
+          path: ${{ runner.temp }}/android/
+          retention-days: 14
+          if-no-files-found: error

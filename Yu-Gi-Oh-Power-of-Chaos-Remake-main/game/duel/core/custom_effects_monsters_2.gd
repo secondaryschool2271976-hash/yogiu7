@@ -173,7 +173,19 @@ const IDS: Array[int] = [
 	# todo-01M9FM3899DSZGTA08SBAFM65P. A registry repaired card by card drifts again, so the class fix is still owed.
 	3270,
 	3229,
-	3924, 3925, 3926, 3927, 3928, 3929, 3930]  # the seven Crystal Beasts (rows added 2026-12-11); each clause is below
+	3924, 3925, 3926, 3927, 3928, 3929, 3930, # the seven Crystal Beasts (rows added 2026-12-11); each clause is below
+	3280]  # Favorite HERO Flame Wingman (2026-12-12): its clause is in on_attack_declare, and the entry is what
+	# makes the router and modify_continuous accept the card at all.
+
+## Favorite HERO Flame Wingman, added 2026-12-12. It was in the pool with NO effect code at all: its only sites in
+## the tree were the fusion-recipe table (extra_card_effects.gd:95-96) and name lists, so it printed a clause and had no
+## line of it. It is separated from IDS above on purpose: IDS is the array the audit tool reads for "is this card
+## routed", and this card is reached through a hook (an attack declaration), which dispatches by event rather than
+## through handles(). The IDS entry is what makes the router accept it; this constant is the hook-side registration.
+## ITS SIBLING 3281 IS NOT HERE ON PURPOSE: Favorite HERO Shining Flare Wingman's shuffle-5/draw-2/+1000 arm was written
+## and never executed by any run, so it was withdrawn from this landing rather than shipped unmeasured. It is kept in
+## the working tree at /tmp/3281_work (see the note there) and lands with the cell that proves the arm reachable.
+const FAVORITE_HERO_FLAME_WINGMAN := 3280
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089, 3259]
 const UNION_PAIR_IDS := {
@@ -3635,6 +3647,42 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 				CustomDuelOps.end_battle_phase(duel, gm_p)
 			elif CustomDuelOps.is_trap(duel, gm_i):
 				CustomDuelOps.change_position(duel, gm_p, gm_zc, 1)
+
+	# Favorite HERO Flame Wingman (3280): "When an attack is declared involving this card and a monster with 2200 or
+	# more ATK: You can make this card gain 1000 ATK, then you can Special Summon 1 Level 4 or lower monster from your
+	# hand in Defense Position." Two printed "you can"s, so both are choices: the +1000 is asked first and the Summon
+	# second, inside the same optional body. The gain is PERMANENT (add_stat_mod until_ep=false) because the text
+	# prints no duration, and the once-per-turn is the card's own ("You can only use each effect ... once per turn"),
+	# spent inside the body so a "no" costs nothing. The 2200 is read as effective ATK at declaration, which is what
+	# the declaration sees.
+	# CLAUSE 1 ONLY. The card's second printed clause - "If a monster(s) was destroyed by battle this turn (Quick
+	# Effect): You can Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your hand or field" -
+	# is NOT IMPLEMENTED. It needs a Quick Effect window in the opponent's turn and a Fusion Summon driven from a
+	# battle-destruction record; neither is written here, so the clause does nothing at all rather than something
+	# wrong. The card is not complete until that clause has code and a cell of its own.
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		for fw_i in 2:
+			var fw_p: int = atk_p if fw_i == 0 else def_p
+			var fw_z: int = atk_z if fw_i == 0 else def_z
+			var fw_op: int = def_p if fw_i == 0 else atk_p
+			var fw_oz: int = def_z if fw_i == 0 else atk_z
+			if fw_z < 0 or fw_z >= 5 or CustomDuelOps.zone_id(duel, fw_p, fw_z) != FAVORITE_HERO_FLAME_WINGMAN:
+				continue
+			if not CustomDuelOps.is_face_up(duel, fw_p, fw_z):
+				continue
+			if fw_oz < 0 or fw_oz >= 5 or CustomDuelOps.zone_idx(duel, fw_op, fw_oz) == 0:
+				continue
+			if CustomDuelOps.eff_atk(duel, fw_op, fw_oz) < 2200:
+				continue
+			if not CustomDuelOps.can_hopt(duel, fw_p, FAVORITE_HERO_FLAME_WINGMAN):
+				continue
+			var fw_self: int = fw_z
+			CustomDuelOps.optional_effect(duel, fw_p, FAVORITE_HERO_FLAME_WINGMAN, func() -> void:
+				CustomDuelOps.mark_hopt(duel, fw_p, FAVORITE_HERO_FLAME_WINGMAN)
+				CustomDuelOps.add_stat_mod(duel, fw_p, fw_self, 1000, 0, false)
+				var fw_hi: int = CustomDuelOps.choose_pile_card(duel, fw_p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) <= 4, true)
+				if fw_hi >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, fw_p, CustomDuelOps.LOC_HAND, fw_hi, fw_p, true, true))
 
 	return true
 

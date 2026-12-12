@@ -1,0 +1,100 @@
+{
+ "scenarios": [
+  {
+   "name": "2713 Patrician CPU-held: an attack declared into it must RESOLVE - before the fix the declaration froze for 600 frames and nothing happened",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2713,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   },
+   "note": "MEASURED RED before the fix, GREEN after. p0 zone0 38 (2000 ATK) declares on p1 zone0 2713 (2000 ATK) with 81 (2400) in zone 1, through the engine's own battle route (next_turn then attack with dz naming the defender's zone). BEFORE: a114c0=0x2, p0field0=38, p1field0=2713 - the attacker and the defender both alive, no LP change, no damage step, because CustomDuelOps.attack_decision_ask armed its hold on a decision the CPU seat had ALREADY answered synchronously (ask_pick true, open false, closed true, target 0) and the declaration then sat for ATTACK_DECISION_MAX_TICKS = 600 frames. AFTER: a114c0=0x32, p0field0=0, p1field0=0 - the CPU answered row 0 (the Patrician itself), the redirect landed on zone 0 and the battle resolved, 2000 against 2000 destroying both. The claim is the resolved battle, not the chain."
+  },
+  {
+   "name": "CONTROL plain defender: the same attacker on a board with no Patrician resolves - so the arm above is the card, not the route",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   },
+   "note": "CONTROL: identical route, no Patrician on the defending side. The attacker dies to the 3000 ATK defender (lp0 8000 -> 7000, p0field0=0), which is what the arm above has to look like once the card's interception releases its hold. It also pins the fixture: `dz` names the defender's zone, and without it this route never leaves the target-selection state at all."
+  }
+ ]
+}

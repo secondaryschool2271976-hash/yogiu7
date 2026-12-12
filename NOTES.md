@@ -3616,3 +3616,47 @@ does not go to him.
 LEFT ALONE: version_code. He answered about the DISPLAY string, and the numeric code stays whatever the build computes,
 because comparison must never ride on display text. That rule is older than this conversation and this answer does not
 change it.
+
+## 11.145 09:50. ALL WORK LANDS ON MAIN FROM NOW ON.
+
+HIS INSTRUCTION, Telegram 103398103, 2026-12-12 09:50, relayed to me in English: go through every branch, bring everything in them back to main, and all work from now on is on main. On the branches themselves: gather them onto main, and a branch that has no need may be deleted.
+
+THE RULE IT PRODUCES: main is where work lives. A side branch is a place to work, never a place to keep work - nothing sits on a branch waiting to be collected later, and a branch that carries nothing main does not have is a branch that has no need.
+
+WHAT THAT DOES NOT MEAN, written down because it is the part that loses work: "may delete a branch that has no need" is not permission to delete one whose commits main cannot reach. A branch goes only when `git branch --merged main` or an equivalent check proves it, or when the commit that superseded it is named. The inventory behind this pass is measured against main b4045d0c and names, for every branch, its tip, how far ahead and behind it is, and which commit superseded it where one does.
+
+## 11.146 10:10. 3914 AND 3910 LAND, AND THE PART 3910 DOES NOT DO IS WRITTEN DOWN BESIDE IT.
+
+Two cards he sent personally, one defect each, both from the Valkyrie lane's patches.
+
+3914 WOTAN'S JUDGMENT: clause 2 written - the activation switches the top of the Deck with the Spell in the hand, shuffles, negates the attack and ends the Battle Phase - and the stale sentence claiming the tree had no facility to end a Battle Phase corrected in the same commit, because the facility existed and the sentence was why nobody used it.
+
+3910 MISCHIEF OF THE TIME GODDESS: registered in CustomEffectsSpells.IDS and its trigger written. THE SKIP IS NOT IMPLEMENTED AND CANNOT BE WITHOUT INVENTING A FACILITY: the only phase primitive writes the phase inside the current turn, the turn player and the turn counter belong to the engine's turn loop, the only skip the engine knows is the Standby skip, and the custom net layer carries no turn change (op 17 carries the counter only), so driving it would desync online. The trigger, the GY send and the activation lock are real; the skip is a named hole in the code comment, not a silent one. NOR IS "NEITHER PLAYER CAN RESPOND TO ITS ACTIVATION": the lane refused to write a custom-layer-only gate, because that would cover custom cards and leave every native card free to respond - half a clause reading as a working card. That refusal is right. AND THE f53bb70 LINE (3910 added to the subtype-0/1 stays-on-field list) HAS NO CELL THAT REACHES IT: one line, the tree's own extension pattern, unmeasured.
+
+MEASURED ON THIS BASE (598cbdf7 plus the two commits, pack /tmp/pack, --strict, exit 0): WJ-A GREEN, WJ-A-CONTROL GREEN, WJ-B GREEN asserted+3, WJ-B MUTANT GREEN control-ok; MG-A, MG-B, MG-B-CONTROL, MG-C, MG-C MUTANT, MG-D and MG-D MUTANT all GREEN, 7 of 7. MG-B is green both ways and is only a measurement beside MG-B-CONTROL, which is red unpatched - it is not evidence on its own.
+
+A RUN THAT EXECUTED NOTHING IS NOT A RED. Before the data pack was in place the harness ran WJ-B with no --data and printed `COVERAGE ... declared=3 evaluated=0 NEVER RAN 3 of 3`, `NO EXPECTATION REGISTERED` and `GUARD nothing-asserted-d-scenario-s-executed`, with the cell line reading RED. Reported as "WJ-B RED" that would have been a false alarm of exactly the kind this tree produces most; the harness shouting that it had not run is the only reason it was caught. Always pass --data.
+
+THE PICK-CELL SHAPE, from 3227 and 3203: with ONE legal candidate the engine AUTO-ANSWERS the picker, so a cell that declares a pick on a one-candidate board is a refusal, not a measurement - the harness says so itself ("the dlg window was answered by the ENGINE, so the choice this cell measures is not a player's"). The repair is a SECOND legal candidate on the board, plus a companion cell that picks the OTHER row, which is what proves the declared pick is honoured. For 3203 the companion also rules out the engine's own scoring pick and a self-tribute (a self-tribute would read 5000, and the card's text has no "except this card").
+
+## 11.147 10:13. THREE CARDS ADDED, 3280'S CLAUSE WRITTEN, AND TWO CELLS THAT ARE DELIBERATELY NOT THERE.
+
+Fusion Recovery 3931, Future Fusion Nova 3932 and Horus' Servant 3933 are in the pool with their Arabic entries and their handlers; 3280 Favorite HERO Flame Wingman's attack-declaration clause is written; record_fusion_check now records the materials a Fusion Summon used, which is what 3931 reads.
+
+MEASURED ON THIS BASE (f4bb0eda's parent 1fc1fbbe, pack /tmp/pack, xvfb, --strict, exit 0): six greens with their inner controls reading "expected (CONTROL, must fail) ... got ..." - 3932 activation, 3932 CONTROL, 3933, 3933 CONTROL, 3280, 3280 CONTROL - and two greens in the 3931 fixture, both negatives (no used material; no Polymerization). A cell that prints GREEN without its CONTROL line has not run its control, and none of these were accepted on a bare GREEN.
+
+3931'S POSITIVE CELL IS DELIBERATELY ABSENT: it is REFUSED R-DU, because one of its two windows answers itself when there is a single candidate, and under rule 5 a window the engine answered is not a player's measurement. Both of its refusals are green, which is what makes the absence a decision rather than a gap. 3281 IS ABSENT ENTIRELY - its work was withdrawn, not measured.
+
+THE PF12 LIMIT: these runs print "PF12 id-existence UNVERIFIED" because the box has no common/db/cards.json - the pack branch carries common/bin/card_id.bin but not the base card table - so ids are counted against the 901-row pack rather than certified against the engine's two card tables. It does not weaken the board changes the cells assert; a pack carrying the base table is the re-check. Same limit as the flip cell at 11.146, which is why the flip fix is still unlanded.
+
+## 11.148 10:20. THE FLIP FIX LANDS, AND THE REASON IT TOOK THREE TRIES IS WORTH MORE THAN THE CARD.
+
+1521 Tornado Bird and the other base-pack flip monsters no longer have their flip effects negated by a face-up 2757 Fiend Skull Dragon. The site in custom_card_effects.gd asks the card DB's own flag instead of CustomDuelOps.FLIP_EFFECT_IDS, a 22-id hand copy that matched the DB on all 22 and could never cover a flip card outside extra_cards.json.
+
+A CELL RUN AND A STATIC GATE ARE TWO DIFFERENT INSTRUMENTS, and this tree has now reverted the same change twice for a rule neither the cells nor the harness can see. The rule is tools/tests/test_ygojson_and_extra_effects.py:317-321: no direct CardDB autoload reference inside game/duel. 47c1e39c was reverted for it at 7c8405ee; the re-cut at 564f007e was landed with all three cells green and reverted twenty minutes later for the same line. The fix is a local helper that reaches the DB through the scene root - get_node_or_null("CardDB"), has_method guards, false rather than an error when it is absent - the same pattern custom_duel_ops.gd:1426-1429 already uses. The gate is satisfied by construction, not by argument.
+
+BOTH INSTRUMENTS, ON THE LANDED TREE (81f97983): the Python gate runs 11 tests, OK. Cells on the full pack, xvfb, --strict: yugi GREEN with CONTROL GREEN, kaiba GREEN with CONTROL GREEN, joey GREEN with its JOEY CONTROL GREEN, every run exit 0. Red-before on the same board and pack, only custom_card_effects.gd set back to pristine: RED with expected p0.field.5 == 2729.0 got 0 and expected p0.hand.has:2729 == false got true, control GREEN, exit 1.
+
+THE PACK, END TO END, because the 65MB branch is a dead end every lane will hit: mediafire page for YU_GI_OH_DATA.pck, pull the download*.mediafire.com URL out of the HTML, curl it (307,552,788 bytes, first four bytes GDPC, md5 25c970ccefa30bb49e661e3e05916ecd), then a throwaway project whose SceneTree script calls ProjectSettings.load_resource_pack and walks res://data copying every file out - 8,336 files, 306MB, common/db/cards.json present. The harness names 1521 on that folder and does not on data/harness-data-pack.
+
+FLIP_EFFECT_IDS still exists with no readers. Deleting it is a separate change, not part of this one.

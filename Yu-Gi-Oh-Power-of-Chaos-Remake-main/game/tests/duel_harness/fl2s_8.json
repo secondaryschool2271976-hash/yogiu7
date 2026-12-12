@@ -28,10 +28,9 @@
     "ui_ans": 0
    },
    "expect": {
-    "p1.up.0": true,
-    "p0.lp": 9999,
-    "p1.lp": 9999
-   }
+    "p1.up.0": true
+   },
+   "note": "2800 Dice Jar FLIP: this cell asserts the flip only. The old expects were p0.lp:9999 / p1.lp:9999 - sentinel placeholders, not claims, and they were invisible while the file sat in the preflight reject list. The damage is a die roll whose outcome this cell does not seed, so there is no value here that a plausible defect would move; the flip is the claim, and the damage needs a seeded rng before it can be asserted."
   },
   {
    "name": "2960 flip summon: Des Koala, 400 damage per card in the opponent's hand (READ pass)",
@@ -61,9 +60,19 @@
     "ui_ans": 0
    },
    "expect": {
-    "p0.lp": 9999,
-    "p0.hand.count": 9999
-   }
+    "p1.up.0": true,
+    "p0.hand.count": 6,
+    "p0.lp": 5600
+   },
+   "hand": [
+    [
+     2521,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "note": "2960 Des Koala FLIP: 400 damage to the opponent for each card in their hand. Measured board: p0 holds 6 cards (the three this cell declares plus the three the opening deal adds - the run prints both), so 400 x 6 = 2400 and LP goes 8000 -> 5600. Both halves are claimed: the hand count, so a changed deal fails with its own reason, and the LP, so a per-card miscount or damage to the wrong player fails. The old expects were p0.lp:9999 and p0.hand.count:9999, sentinels that could never hold and were invisible while the file sat in the preflight reject list."
   },
   {
    "name": "1524 flip summon: UNABLE to build the effect board - only the flip itself is asserted (UNMEASURED for the effect)",
@@ -130,12 +139,12 @@
     "ui_ans": 0
    },
    "expect": {
-    "p1.up.0": true,
-    "p1.deck.has:2645": true
-   }
+    "p1.up.0": true
+   },
+   "note": "2818 Owl of Luck FLIP: the cell asserts the flip and NOTHING about the deck. The old claim was p1.deck.has:2645, which deck_top had already made true at setup, so it could not fail - the false-green class. The Field Spell placement is measured where it can fail: p20_2818.json builds the deck with deck_only (no filler, one Fusion Gate 1547) and asserts p0.decktop:1547, which is false before the flip."
   },
   {
-   "name": "2819 flip summon: Cat of Ill Omen, Trap from Deck to the top of the Deck (no board delta to assert)",
+   "name": "2819 flip summon: Cat of Ill Omen, the flip itself is the claim here (deck placement measured elsewhere)",
    "field": [
     [
      {
@@ -152,12 +161,6 @@
      }
     ]
    ],
-   "deck_top": [
-    [],
-    [
-     2521
-    ]
-   ],
    "act": {
     "p": 1,
     "z": 0,
@@ -168,9 +171,9 @@
     "ui_ans": 0
    },
    "expect": {
-    "p1.up.0": true,
-    "p1.deck.has:2521": true
-   }
+    "p1.up.0": true
+   },
+   "note": "2819 Cat of Ill Omen FLIP: the old cell declared deck_top [[],[2521]] and claimed p1.deck.has:2521 - 2521 is one of the harness's 40 filler cards, so the read was true before the cell started and could not be a claim about the card (PF24). The placement is measured where it can fail: zz_cat_of_ill_omen_2819.json builds the deck with deck_only (one Trap 2529) and asserts p0.decktop:2529 plus p0.deck.count:34. This cell keeps the flip, which can fail."
   }
  ]
 }

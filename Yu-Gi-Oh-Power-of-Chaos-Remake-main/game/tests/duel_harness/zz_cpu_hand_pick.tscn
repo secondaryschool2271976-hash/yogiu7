@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/duel_harness/zz_cpu_hand_pick.gd" id="1"]
+
+[node name="Probe" type="Node2D"]
+script = ExtResource("1")

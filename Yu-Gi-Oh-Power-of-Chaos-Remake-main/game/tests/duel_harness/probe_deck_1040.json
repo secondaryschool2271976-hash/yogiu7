@@ -1,56 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "1040 Fusion Sage with deck_top as a FLAT row [1003]: the flat shape must be applied to the acting player and the search must commit",
-   "hand": [
-    [
-     1040
-    ],
-    [
-     2521
-    ]
-   ],
-   "field": [
-    [
-     {
-      "card": 40,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    [
-     {
-      "card": 5,
-      "zone": 0,
-      "c": 0
-     }
-    ]
-   ],
-   "deck_top": [
-    1003
-   ],
-   "first": 0,
-   "act": {
-    "kind": "st_native",
-    "p": 0,
-    "card": 1040,
-    "steps": [
-     {
-      "op": "hand_activate",
-      "card": 1040,
-      "frames": 120,
-      "answers": [
-       0
-      ]
-     }
-    ]
-   },
-   "expect": {
-    "p0.hand.has:1003": true
-   }
-  },
-  {
-   "name": "CONTROL 1040 Fusion Sage with deck_top as the per-player PAIR [[1003],[]]: the documented shape, unchanged",
+   "name": "1040 Fusion Sage with deck_top as the per-player PAIR [[1003],[]]: the search commits and 1003 lands in the hand",
    "hand": [
     [
      1040
@@ -90,16 +41,14 @@
      {
       "op": "hand_activate",
       "card": 1040,
-      "frames": 120,
-      "answers": [
-       0
-      ]
+      "frames": 120
      }
     ]
    },
    "expect": {
     "p0.hand.has:1003": true
-   }
+   },
+   "note": "This file used to carry a second arm that declared deck_top as a FLAT row [1003] and expected it to be applied to the acting player. The preflight refuses that shape on purpose - PF03, 'row 0 must be a list; the loader iterates it, so a card id here aborts the handler' - so the arm could never run and the fixture sat in the reject list as a standing red. The flat shape is not a supported input and this file is not the place to argue for it: the documented per-player pair is what a fixture writes, and what it measures is that the Fusion Sage search commits the Spell to the hand. The step declared answers [0] and the run refused the cell for it (R-DU: 1 of 1 declared answers never used), because the search commits without opening a pick window on this board - the declaration is gone, and what remains is the measurement: the asserted fact held while the cell was refused, so the refusal was bookkeeping, not a product finding."
   }
  ]
 }

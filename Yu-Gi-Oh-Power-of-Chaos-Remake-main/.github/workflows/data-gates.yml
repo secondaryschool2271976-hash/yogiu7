@@ -1,0 +1,42 @@
+name: Card pool gates
+
+# The pool checks that need no Godot and no game data: they read extra_cards.json, card_tables.gd and
+# the effect tables straight from the tree, and they take about a second.
+# tools/gateset.sh already runs both of them as its POOL and AUDIT steps, but that set is run by hand
+# on one box, so a push never saw them. That is how nine internal ids sat on two index slots for a day
+# (a21e5a48) with nothing saying which slot was the card, and how a text fix on the row CardDB drops
+# can land in the JSON, look applied, and stay invisible in the game.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pool-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pool:
+    name: Pool indices, internal ids, effect routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+      # Two rows on one index overwrite each other, so the card that was there disappears with no
+      # error. A repeated internal_id is the same trap one step quieter: CardDB keeps the first row,
+      # so the row a lane added is not the card the engine plays.
+      - name: Card pool indices and internal ids
+        run: python3 tests/check_pool_indices.py
+      # An effect id with no route resolves as a filler in play. Data only, no engine run.
+      - name: Effect id routing
+        run: python3 tools/audit_custom_effects_ids.py

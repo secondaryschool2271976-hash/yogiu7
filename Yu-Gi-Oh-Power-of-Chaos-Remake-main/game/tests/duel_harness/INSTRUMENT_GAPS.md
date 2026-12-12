@@ -738,3 +738,30 @@ end up as" wants `battle_destroy_flow`. Using one act for the other question pro
 about the card - the same failure mode as reading `ui_pending` as "the window is closed" (see the Liquid Soldier
 correction above).
 
+
+## A special summon that lands nowhere reads GREEN (2026-12-12, harness owner)
+
+`special_summon` returns the zone the card landed in, or **-1** when the engine does not place it. The act printed
+that number on its own line and said nothing else, so a cell asserting "the board is unchanged" passed **because
+nothing happened** and the instrument called it GREEN.
+
+Measured at 8024e8d5 (harness `8a1e42b5` / 19,358 lines), 110s cap, 19.8s wall: `core_regression.json`
+"AD10W SS banish LV3+LV7" - act `special_summon`, card 2509 from hand, expect `p0.field.0 = 0, p0.field.1 = 0` -
+logged `can_special_summon: true`, then `special_summon -> zone -1`, then
+`== CELL ... GREEN (failure_events+0 guards+0 asserted+3)`, `judged_passed=1`. The claim is true and worthless at the
+same time, and no line called it.
+
+**The population, and the number that must not be confused with it.** Of **118** `special_summon` cells, **89 assert a
+field/grave/gy key** (the lean count), and **11 of those 89 assert ONLY an unchanged board** - every field/grave value
+they assert is 0 or false, so a refused summon satisfies all of them. The 11: `AD10 SS with LV7`,
+`AD10W SS banish LV3+LV7`, `AD10W SS GY LV5+LV5` (all `core_regression`), `hero97_copycat` "ALREADY-WORKING 3701 ...",
+`hero_3206_neobubbleman` "3206 Neo Bubbleman ALREADY-WORKING ...", and six more in the same shape.
+
+**A lean count is not a claim that the cell is wrong** - the board may already hold the value, or another step in the
+cell may produce it. **11 is the number to read; 89 is the population it was drawn from, and quoting the second as the
+first would be wrong by a factor of eight.**
+
+Closed in part by a print, not a rule: the act now says `!! SPECIAL SUMMON DID NOT HAPPEN: special_summon returned
+zone N for card C from LOC ...` when the zone is negative. No guard, no verdict change, and nothing printed when the
+summon lands - proved both ways on the refused cell above and on `deadlane_1350_megacyber` (`zone 0`, no new line,
+both cells GREEN). The 11 still pass; what changed is that they now say why.

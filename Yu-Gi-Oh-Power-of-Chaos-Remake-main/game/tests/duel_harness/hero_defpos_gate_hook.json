@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "796 Total Defense Shogun in face-up DEFENCE position is offered the attack, and after this change the ONLY thing that can grant it is the card hook: the 0x31c literal is gone from the gate",
+   "field": [
+    [
+     {
+      "card": 796,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe",
+    "def_pos": true,
+    "engine": true,
+    "a3": 1,
+    "expect_can": true
+   },
+   "allow_open_prompt": true,
+   "note": "796 prints 'This card can attack without being shifted to Attack Position'. It is the one card the hardcoded 0x31c in duel_port_e.gd:857 existed for, so it is the witness for the hole: with the literal removed and the hook NOT yet taught 796, this arm goes RED, and it goes green again only when CustomEffectsMonsters1.can_attack_defense answers for 796. That is the cell the hole was missing - the 3188 file could not catch it, because 3188 never used the literal. WHY THERE IS NO THIRD CARD HERE, so nobody re-opens it looking for one: the clause exists exactly once in the shipped card database (PoC Data/content/card_db.cache carries 'without being shifted to Attack Position' on 796 only) and 3188 is the only other card in the pool with a Defence-Position attack clause, so a positive arm for a third card cannot be written. The two arms that are left do different jobs on purpose: the 796 arm is what can FAIL (it went RED when the literal was removed before the hook was taught 796), and the plain-monster refusal is the opposite direction - that the hook is not a blanket permission. A mutant twin would only re-prove the first."
+  },
+  {
+   "name": "CONTROL: a plain monster in face-up DEFENCE position is NOT offered the attack - the gate grants this by card clause, not by position",
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe",
+    "def_pos": true,
+    "engine": true,
+    "a3": 1,
+    "expect_can": false
+   },
+   "allow_open_prompt": true,
+   "note": "38 has no Defence Position attack clause. If this arm ever goes green, the hook has been widened into a general permission and every monster in Defence Position can attack - the other way this hole can go wrong."
+  },
+  {
+   "name": "CONTROL: 3188 Rampart Blaster in DEFENCE position with an opponent monster face-up is REFUSED - its clause needs an empty opponent field",
+   "field": [
+    [
+     {
+      "card": 3188,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe",
+    "def_pos": true,
+    "engine": true,
+    "a3": 1,
+    "expect_can": false
+   },
+   "allow_open_prompt": true,
+   "note": "The hook answers per card, and 3188's clause is conditional ('only if your opponent controls no monsters'). This arm proves the hook is reading the clause and not just the id: same card, same position, one opponent monster, refusal."
+  }
+ ]
+}

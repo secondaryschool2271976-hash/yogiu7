@@ -24,7 +24,7 @@ static func all_registered_ids() -> Array[int]:
 ## personalizado: los dos motores las tratan como cartas sin fila nativa (ver f59dbe0 / f56e540).
 ## Native cards (id < 2500) whose effect the port implements in GDScript: the engine's dispatch only reaches
 ## the custom hook for these ids. 1048 The Stern Mystic and 1521 Tornado Bird had no flip effect at all.
-const NATIVE_OVERRIDES: Array[int] = [1532, 489, 540, 1048, 1521]
+const NATIVE_OVERRIDES: Array[int] = [1532, 489, 540, 1048, 1330, 1521]
 
 
 static func overrides(cid: int) -> bool:
@@ -744,6 +744,22 @@ const NET_OWNER_ONLY_SUMMONS: Array[int] = [2702, 2855, 2675, 2693, 2699, 2732, 
 const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 2967, 3059, 3065, 3069, 2805, 2728, 2754, 2800, 2882, 3098, 2675, 2732, 2738, 3088, 3128]
 
 
+## Is this card a Flip Effect monster? Asked of the card DB through the scene root, with every guard the
+## other node-lookup call sites in game/duel use (custom_duel_ops.gd:1426-1429): no autoload name in this
+## directory, no crash when the DB is absent, and a false answer rather than an error.
+static func _card_is_flip_monster(cid: int) -> bool:
+	if Engine.get_main_loop() == null:
+		return false
+	var root = Engine.get_main_loop().get("root") as Node
+	var db = root.get_node_or_null("CardDB") if root != null else null
+	if db == null or not db.has_method("by_id") or not db.has_method("is_flip_monster"):
+		return false
+	var row: Dictionary = db.by_id(cid)
+	if row.is_empty():
+		return false
+	return bool(db.call("is_flip_monster", row))
+
+
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand_synced := false) -> void:
 	# BASE-PACK TRAP WINDOW (2026-12-09): the engine asks the custom layer for a trap only when the card has no
 	# engine effect row (duel_port_h.gd f551a40, `row < 0`), so a base-pack trap that responds to a summon never
@@ -788,9 +804,15 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 		# Special Summon route goes through, and below the sof claim above, so one landing boosts exactly once even
 		# when a second call site dispatches the same summon.
 		CustomEffectsSpells.dark_city_boost(duel, p & 1, z, cid)
-	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up
-	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] and cid in CustomDuelOps.FLIP_EFFECT_IDS \
-			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))
+	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up.
+	# "Is a Flip Effect monster" is the card DB's own flag, read through the scene root rather than a direct
+	# autoload reference: game/duel may not name CardDB (tools/tests/test_ygojson_and_extra_effects.py:317-321,
+	# the rule that reverted 47c1e39c at 7c8405ee), and custom_duel_ops.gd:1426-1429 reaches it the same way.
+	# The hand list this replaced (FLIP_EFFECT_IDS, 22 ids) could not cover a flip card that is not in
+	# extra_cards.json, and 1521 Tornado Bird is base-pack, so its flip effect resolved under 2757 until now.
+	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] \
+			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757)) \
+			and _card_is_flip_monster(cid)
 	if fsd_neg:
 		duel.set_meta("negate_effects_now", true)
 	# Flip effects that only move cards (0xf0c2) run on the owner's machine; the other machine receives the moves.
@@ -915,6 +937,12 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 			st["battled_this_turn"] = []
 		if ph > CustomDuelOps.PHASE_BP:
 			CustomEffectsMonsters2.apply_bp_end_positions(duel)
+		# "At the end of your Battle Phase" (3910 Mischief of the Time Goddess): the transition OUT of the Battle Phase is
+		# the only tick that can witness it - an End Phase hook cannot see a Battle Phase that the turn left before the End
+		# Phase began, and this tree's engine never reaches the End Phase under the frame pump. prev_t == t keeps a phase
+		# left over from the previous turn's End Phase from reading as a Battle Phase that ended on this turn.
+		if prev_t == t and prev_ph == CustomDuelOps.PHASE_BP and ph > CustomDuelOps.PHASE_BP:
+			CustomEffectsSpells.on_battle_phase_end(duel, turn_p)
 		if ph == CustomDuelOps.PHASE_DP:
 			_prepare_draw_phase(duel, turn_p, t)
 		elif ph == CustomDuelOps.PHASE_SP:

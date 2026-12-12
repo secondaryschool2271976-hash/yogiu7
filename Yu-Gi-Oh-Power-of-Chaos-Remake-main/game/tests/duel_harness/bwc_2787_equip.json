@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "2787 Blast with Chain: activated through the engine's own append, resolved - the card stays FACE UP in its S/T zone and the equipped monster reads +500",
+   "lang": "e",
+   "hand": [
+    [
+     2787,
+     1339
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2787,
+    "kind": "set_activate_probe",
+    "phase": 2,
+    "resolve": 90,
+    "rz": 5
+   },
+   "allow_open_prompt": true,
+   "note": "RED before the fix (measured 2026-12-12: zone 5 reads id=0 after 60 frames and Gradius stays at 1200 - the card equips and leaves inside the same activation), GREEN after (zone 5 reads 2787 face up, flags+6=0x2, atk 1200 -> 1700). Clause 3 of the card (destroy another face-up card when the equipped monster is destroyed by an effect) is NOT covered here and is its own item.",
+   "expect": {
+    "p0.atk.0": 1700,
+    "p0.field.5": 2787
+   }
+  }
+ ]
+}

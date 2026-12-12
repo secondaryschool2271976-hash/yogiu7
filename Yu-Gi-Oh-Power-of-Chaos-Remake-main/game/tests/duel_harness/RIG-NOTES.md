@@ -142,6 +142,19 @@ a rig, read this first - the wall is nine minutes, and six seconds of it are dow
   `joey_image.bin` all present. That is everything the harness asks for.
 - **Import once per worktree, 21 s.** `godot --headless --path <game dir> --import`. Every fresh worktree,
   every time. Then:
+- **The importer edits `game/project.godot` and you must revert it (measured 2026-12-12).** After an `--import` in a fresh
+  worktree, `git checkout -- game/project.godot` before anything else. The importer does not merely reorder that file, it
+  DROPS sections it does not recognise: `[online_duel] relay_url` and `boot_splash/show_image` were both gone from the diff
+  on a run that looked like routine churn. A `git add -A` over the tree would have deleted the relay URL from the project
+  file and nobody would have noticed until the online hub could not reach a server. `project.godot` is tracked, so
+  `.gitignore` is not the tool for it, and a reverted file is not a clean tree - it is the tree you meant.
+- **A PATCH CAN CARRY MIXED PATH PREFIXES, and `git apply` will take one file and skip the other at exit 0 (measured
+  2026-12-12).** `cpu_spell_red_v2` had one header repo-relative (`a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/...`) and
+  another game-relative (`a/tests/...`). From either root the apply resolved one file and reported success; the second file
+  was never touched. The only way to see it is `git apply --verbose` and reading for `Skipped patch '<path>'`, or checking that
+  EVERY file the patch names is present in `git status` after the apply. It cost one commit split in two here, and it would
+  have cost a silently missing README row. Same class as the `.godot` importer above: an exit code that says fine while
+  something is missing.
 - **A cell runs in 26 s.** `xvfb-run -a godot --path <game dir> res://tests/duel_harness/duel_harness.tscn --
   --data=/tmp/data --scenarios=res://tests/duel_harness/<cell>.json`. **No `--headless`**: headless makes
   `_local_human_awaiting_pick` false, so every pick silently takes its automatic branch and a cell about a
@@ -161,6 +174,22 @@ What a verdict looks like, from this rig on `sr3013.json`, same board, two trees
 `LIST ENTRIES [[1003,2984]] rows=2` with the GY pick returning 1003, `== 2 scenarios, 3 failed`, exit 1, and
 the reverse control reports `CONTROL BROKEN`. Lines to read: `CHECK`, `=>`, `!!`, `LIST ENTRIES`, `LIST PICK`,
 and the `== N scenarios, M failed` trailer.
+
+## 8b. The data pack, proven end to end from a sandbox (2026-12-12)
+
+Section 8 is right and this is the same route with the numbers from a lane that ran it today, plus the dead end to avoid.
+
+- The mediafire page does not serve the file: fetch `https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file`, pull the `https://download<NNNN>.mediafire.com/...YU_GI_OH_DATA.pck` URL out of the HTML, and curl THAT with a browser User-Agent. Without the UA the same URL returns a 33KB HTML page that looks like a failed download.
+- Measured: 307,552,788 bytes, first four bytes `GDPC`, md5 `25c970ccefa30bb49e661e3e05916ecd`.
+- Unpack: a throwaway project with `config_version=5`, and a `SceneTree` script that calls `ProjectSettings.load_resource_pack("<pck>", false)`, walks `res://data` with `DirAccess`, and writes each file with `FileAccess.get_file_as_bytes`. Measured: `FILES=8336 BYTES=306787695`, and `common/db/cards.json` is present.
+- THE CENSUS PRINTS ITS COVERAGE, and the line is above the refusal (measured 2026-12-12). `PRE-FLIGHT WALK complete
+  files=N cells=N rejects=N` is printed on one line, ABOVE the refusal line, and only when the walk reached its end. "No number
+  produced" refers to the cell RUN that would follow the walk and never to the census; a walk line that is ABSENT means the walk
+  stopped early, which is a different failure from a refusal. This cost a lane most of a day: the corpus was reporting its
+  coverage the whole time while the last line of the log said nothing had run, and three reports concluded the instrument was
+  silent. Same shape as a cell that reads GREEN because nothing was asked - a true statement about one step, read as a statement
+  about the whole.
+- THE DEAD END: `data/harness-data-pack` on origin is 65MB / 700 files and carries `common/bin/card_id.bin` but NOT `common/db/cards.json`. The harness runs on it and names only the custom pack, so a cell about a base-pack card silently cannot measure. Its two signatures are `PRE-FLIGHT CARD SOURCE ... (engine tables not reachable: base (...cards.json))` and `PF-PACK UNNAMED IDS n distinct`. If you see either, the run is not a verdict on the patch - get the real pack.
 
 ## 9. A .godot import cache copied between worktrees fakes a broken patch (2026-12-10)
 
@@ -286,3 +315,100 @@ different layers: only a run with the screenshots read in both proves the screen
 - WHAT A FIX WOULD NEED: synthesize an InputEventMouseButton at the monster's position through the window's own `_gui_input` (or feed its `_pointer` and call `_pick`), or call `_request_answer` with the item index; then the tap-through completes and every card in this class becomes measurable.
 - WHOSE WINDOW IT IS, MEASURED 2026-12-12 (this corrects a first reading of the same run, kept here because the wrong reading pointed at the wrong flag): msg 235 on the 3615 board belongs to SEAT 0, the human seat the probe was driving, and it is the END-OF-TURN HAND-LIMIT DISCARD. The board is `hands: [hand_p, hand_o]` (`autoload/game.gd:905`), so `--cpu-hand` puts the CPU in SEAT 1, while `owner=0` in the probe log is the ACTIVE seat - the probe's pass branch fires on the local human's turn, so those `CPU-PASS p0` lines were the probe passing the human's turn and the CPU never got one. The window's own registers print `p_req=0 flags_b4=0 act=0 h0=7 h1=6`: the engine asks seat 0, which holds 7 cards because the probe passed turn after turn without playing anything, and `f5720d0(0)` (`duel_port_m.gd:79-81`) returns the prompt exactly when `0xa114b4` bit `0x200` is clear, which it is at 0. So on that board msg 235 is CORRECT product behaviour meeting a harness that cannot answer it - not a defect, and not a seat mix-up.
 - TWO INSTRUMENT RULES THAT FALL OUT OF IT. First: a CPU-behaviour cell must keep the OTHER seat's hand under six, or that seat's own end-of-turn discard opens a window nobody answers and the board never reaches the CPU's activation. Second: even seats are always the local human to the engine before `hot_seat` is ever read - `chooser_for` (`duel_base.gd:43-45`) returns CHOOSER_LOCAL for any even seat and only then consults `hot_seat`, and `f578da0`'s prompt is gated on `p == 0` alone (`duel_port_n.gd:388`); `hot_seat` only ever changes an ODD seat (`duel_base.gd:46-47`, used at `duel_port_n.gd:557`). So a cell has to know WHICH SEAT the CPU is in, and setting `hot_seat` off proves nothing about an even seat.
+## The hand-action route cannot equip, and it never could (2026-12-12)
+
+`core_hand_action` with an Equip Spell does not attach it. The card leaves the hand, lands in the player's
+monster zone, no equip link is written, and the monster's ATK does not change — and this is true for a
+base-pack equip exactly as for a custom one. Measured on d9f0cc96 with the harness's own board print, which
+reads `CustomDuelOps.eff_atk` (the computed attack, not the base stat), so 1700 is the number that would have
+moved:
+
+    300 Legendary Sword (native, Warrior target 77 Axe Raider):  AFTER field={ 0: "77@1700", 1: "300@0" }
+    2950 Big Bang Shot (custom, same board):                     AFTER field={ 0: "77@1700", 1: "2950@0" }
+
+The mechanism is already written down in `docs/lane-spells-1-2026-12-09.md:120-127`: the link is written by
+`f54e730`, command `0x84`, and a run that never issues `0x84` never links. An instrumented
+`CustomDuelOps.link_equip` confirms it — zero calls in both runs.
+
+**Do not build a cell about an Equip Spell's bonus on `core_hand_action`.** It cannot produce the bonus, so a
+red is the route and a green would be something else applying the number. The route that works is the one
+`st_650_pair.json` uses: set the card from hand, `next_turn` (n:2), then `activate` on zone 5 with a cursor
+pick (`pick_loc: 0, pick_i: 0`, `LOC_FIELD_MONSTER`); that reaches `f54e730` and prints `ST_EQ eq0=1` with the
+bonus applied.
+
+Same reason, same day, for the record: `audit_half_a.json`'s nine equip cells are RED on this tree because
+they pre-place the equip and call `field_stats`, which reads the stat through a link a fixture-placed card
+never has. That file is not evidence about those cards either way — do not quote it.
+
+The count, so nobody re-derives it: **zero** corpus cells use `core_hand_action` with an Equip Spell. The two
+that do were written on 2026-12-12 to establish this limit and are the source of the numbers above.
+
+### 22-dh: three cells that were fixture faults, two in opposite directions (2026-12-12)
+
+revquiz, bubblecrash and hugerev sat in the 22-dh refuse list for two days. All three were the FIXTURE, and they failed in opposite
+directions - worth remembering the next time a cell is called a card defect on the strength of a `can_activate=false`.
+
+- revquiz (Reversal Quiz 2806): never a board problem. The card activates legally from z5; the only thing missing was the pick.
+  list_picks [0] = Monster, the deck top is a Monster so the call is right, LP 3000/8000 so the swap is visible. GREEN, 3 assertions.
+  Still open and NOT asserted: the card's text sends "all cards in your hand and on your side of the field", and 2806 is face-down in
+  zone 5 after it resolves.
+- bubblecrash (Bubble Crash 2751): the old cell activated a TRAP FROM THE HAND, which is why can_activate answered false. Set in z5 it
+  activates, the picker is the player's, one hand card goes to the GY. GREEN, 2 assertions. Text versus code: the printed text reads
+  "until the amount remaining on the field and in their hand is 5", and the handler does NOT count itself
+  (custom_effects_traps.gd:907-910 subtracts 1 for the resolving card and excludes its own zone), so the send stops at hand 5. The
+  cell follows the code and records the reading; the next person will read the same sentence and reach the same wrong answer.
+- hugerev (Huge Revolution 2954): the old board did not satisfy the printed condition at all. It needs People Running About 2913,
+  Oppressed People 2946 and United Resistance 2976 face-up; the cell had none, so can_activate=false was CORRECT and the cell was
+  measuring a board the card cannot use. With them placed and the Trap set in z5 the activation is legal. GREEN, 2 assertions.
+
+22-dh now walks clean: files=1 cells=4 rejects=0, with the rope cell still RECORD.
+
+## 13. A patch can be measured against a base this repo never carried (2026-12-12)
+
+Three lanes produced good work against a base main has never had, and each one cost a full measurement cycle before anyone noticed.
+This section is the check that would have caught all three, and the reason a clean apply does not replace it.
+
+**The owner name is `secondaryschool2271976-hash`. The 2276 form does not exist.** Asked directly:
+
+    git ls-remote https://github.com/secondaryschool2276-hash/yogiu7.git refs/heads/main
+    -> remote: Repository not found.  fatal: repository '.../secondaryschool2276-hash/yogiu7.git/' not found
+
+    git ls-remote https://github.com/secondaryschool2271976-hash/yogiu7.git refs/heads/main
+    -> a7ca73f9aaaaec23830fb11a026f332ecf067ba4	refs/heads/main
+
+`docs/anticheat/anticheat-design-en.md:7` already records that the brief carried the wrong form ("the owner name is
+...2271976-hash; the brief had ...2276"). The trap is documented and it still bit three lanes in one day, so documentation is not
+the control. The command is.
+
+**Before any cut, and in the patch header, run these four and quote the sha:**
+
+    git remote -v
+    git fetch origin
+    git ls-remote origin main
+    git rev-parse HEAD
+
+A base sha that `git rev-parse` rejects means the tree was never main, and nothing measured on it counts as a measurement of main.
+Put the fetched sha in the patch header next to the base file md5, so the landing lane can check the base without asking anyone.
+
+**The signature of a stale clone: it reports an old `origin/main`, and it "cannot find" a commit that is genuinely on the remote.**
+An ancestor sha looks exactly like a missing one from a clone that has not fetched. On 2026-12-12 a lane reported origin/main =
+`ad313b328` and said `475b4c91` "is not on this remote"; `ad313b328` was 96 commits behind, and `475b4c91` was an ancestor of the
+current main, so the remote served it the whole time. So "not on this remote" is a claim that needs `git ls-remote`, never `git log`
+and never a local `git cat-file -e`. The fix on their side is one command: `git fetch origin`.
+
+**A FAILED FETCH UPDATES NOTHING AND ONLY SAYS SO ONCE.** The stale clone above did run `git fetch origin`. The fetch aborted on a
+missing remote ref (`refs/heads/build-100`), printed one line, and every ref stayed at its old value. That is not "the fetch
+succeeded with old data"; it is "the fetch refused and nothing moved", and from the outside it looks exactly like a successful
+fetch of an unchanged remote. So after any fetch, check the exit status AND re-read the sha with `git ls-remote origin main`. The
+ref name in that error is worth knowing on its own: something is still asking for `build-100`, a ref that no longer exists.
+
+**The second half, from the other end: a patch can apply CLEANLY to the wrong base.** A clean apply proves the context lines matched,
+nothing about which tree the verdict came from. On 2026-12-12 the 2713 Patrician patch applied at offset +610 lines against main and
+was completely inert there: both its claim cell and its own control came back RED, with the unpatched signature unchanged
+(`lp0=8000 lp1=8000 a114c0=0x32`). The lane had measured on a tree where the Patrician choice still went through the register write;
+on main the choice goes through `attack_decision_ask` / `attack_decision_default` (`custom_effects_monsters_1.gd:2352-2366`) and the
+register write is only the fallback for boards where nobody can be asked. Two separate faults on one patch, and the offset was the
+only visible symptom of the first.
+
+So the order is: check the base sha, then apply, then run the cell AND its control at the landed tip. A patch that arrives with a
+base this repo has never carried is a re-cut, not a rebase, and a re-cut is cheaper than a wrong verdict in a row.

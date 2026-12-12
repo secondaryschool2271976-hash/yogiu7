@@ -1337,6 +1337,13 @@ func _m_battle_destroy(owner: int, z: int, id: int, index: int, opponent: int, o
 	# destroy_zone's equip block, can never fire on the battle path.
 	if z < 5 and CustomDuelOps.union_substitute(self, owner & 1, z):
 		return
+	# 3627 Destiny HERO - Departed: "If this card is destroyed by battle, banish it instead of sending it to the
+	# Graveyard." Armed HERE and nowhere else: this is the one point on the battle route that knows the destruction is
+	# a BATTLE destruction while the card is still on the field, and the arm is what the pile write asks
+	# (CustomDuelOps.banishes_on_leave_entry). Deliberately not armed on the field or in destroy_zone: the card's
+	# text banishes on battle only, so a broader arm would banish it on an effect destruction too.
+	if id == 0xe2b:
+		CustomDuelOps.arm_banish_on_leave(self, owner & 1, 3627)
 	if other_id == 0x2f9: m.set_u8(DuelMem.pl(opponent) + 8, m.u8(DuelMem.pl(opponent) + 8) | 8)
 	if (id == 0x2da or id == 0x536) and s16(f5451f0(owner, z)) != -1:
 		f54e9e0(owner, z)

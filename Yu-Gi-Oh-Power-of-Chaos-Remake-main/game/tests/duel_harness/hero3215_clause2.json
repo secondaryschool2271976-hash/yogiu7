@@ -1,0 +1,81 @@
+{
+ "scenarios": [
+  {
+   "name": "3215 CLAUSE 2: Polymerization summons 3215 Grandmerge (1800 from Avian 2555 + Burstinatrix 2557), it attacks the Level 8 Armed Dragon LV7 2512 in DEFENCE by input, destroys it, and its destruction clause Tributes itself to Special Summon Shining Phoenix Enforcer 3216 from the Extra Deck",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "fusion": [
+    [
+     3215,
+     3216
+    ],
+    []
+   ],
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1003,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2512": true,
+    "p0.grave.has:3215": true,
+    "p0.field.any:3216": true,
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "note": "Elemental HERO Grandmerge (3215), second clause. The cell drives the printed line end to end in ONE act: Polymerization 1003 from the hand summons 3215 at 1800 (Avian 2555 Level 3 + Burstinatrix 2557 Level 3, 6 x 300), the attack is DECLARED BY INPUT (p_attack: no write to 0xa13408/0f/10/04) on Armed Dragon LV7 2512 in DEFENCE (Level 8, so 3215's 'cannot attack an equal or lower Level' does not block it; DEF 1000 is under 3215's 1800, so the attack destroys it with no damage), and the destruction clause Tributes 3215 to Special Summon Shining Phoenix Enforcer 3216 from the Extra Deck. 3216 reads 3400, not 2500: 300 for each of the three Elemental HERO cards in the Graveyard (2555, 2557, 3215), which is 3216's own clause running on the card the tribute brought in. NOT MEASURED HERE: the DECLINE branch. The engine takes the optional 'You can Tribute this card' without opening a dialog (no dialog line in the run, auto_answered=0), so this cell measures the resolution, not a player's choice. A decline cell needs a prompt the instrument can own, and it does not have one on this route yet."
+  }
+ ]
+}

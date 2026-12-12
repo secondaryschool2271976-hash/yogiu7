@@ -303,6 +303,10 @@ func _on_online_launch_choice(will_play_online: bool) -> void:
 		LauncherSettings.save_preferences()
 	_refresh_online_button()
 	if _online_launch_prompt != null and is_instance_valid(_online_launch_prompt):
+		# HIDDEN BEFORE the free is queued and before the deferred login: queue_free marks the node for deletion at the
+		# END of the frame, so without this the question (CanvasLayer 110) can still draw over the sign-in screen inside
+		# the hub (CanvasLayer 92) for one frame on the tap. Read from the layer numbers, not seen in a frame.
+		_online_launch_prompt.hide()
 		_online_launch_prompt.queue_free()
 		_online_launch_prompt = null
 	# Online sign-in is the next step only after an explicit Yes; never stack it over this prompt.
@@ -426,7 +430,7 @@ func _setup_profile_avatar() -> void:
 	_online_state_dot.position = Vector2(-2, -2)
 	_online_state_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var dot_style := StyleBoxFlat.new()
-	dot_style.bg_color = Color(0.45, 1.0, 0.60)
+	dot_style.bg_color = Color(0.45, 1.0, 0.60) if (is_instance_valid(Online) and Online.play_online_this_session) else Color(1.0, 0.34, 0.34)
 	dot_style.border_color = Color(0.03, 0.04, 0.09)
 	dot_style.set_border_width_all(2)
 	dot_style.set_corner_radius_all(7)

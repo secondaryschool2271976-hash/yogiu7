@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "1521 retry: S/T at p0 zones 10 and 6",
+   "name": "1521 Tornado Bird: two set Spell/Trap cards in p0 zones 5 and 6 both return to p0's hand",
    "field": [
     [
      {
@@ -11,11 +11,11 @@
      },
      {
       "card": 2729,
-      "zone": 10,
+      "zone": 5,
       "c": 11
      },
      {
-      "card": 2645,
+      "card": 1451,
       "zone": 6,
       "c": 11
      }
@@ -35,12 +35,15 @@
     "frames": 200
    },
    "expect": {
-    "p0.field.10": 0,
-    "p0.field.6": 0
-   }
+    "p0.field.5": 0,
+    "p0.field.6": 0,
+    "p0.hand.has:2729": true,
+    "p0.hand.has:1451": true
+   },
+   "note": "1521 Tornado Bird: FLIP: return 2 Spell or Trap Cards on the field to their owners' hands. Two set cards in two real S/T zones (5 and 6). The file used to declare 2729 in zone 10 and 2645 in zone 6, and NEITHER placement landed: zone 10 is the Field Spell zone and the engine moved the Field Spell 2645 into it, while 2645 in an S/T zone is refused, so the board never matched the declaration and the cells were refused for it (field-entry-lost-at-setup). Both halves are claimed: the zones empty AND the cards in hand, so a return to the wrong pile fails."
   },
   {
-   "name": "1521 retry: both S/T at p0 zones 10 and 11",
+   "name": "1521 Tornado Bird: a face-up Field Spell in zone 10 and a set card in zone 5 - both return to p0's hand",
    "field": [
     [
      {
@@ -49,13 +52,13 @@
       "c": 0
      },
      {
-      "card": 2729,
+      "card": 2645,
       "zone": 10,
-      "c": 11
+      "c": 0
      },
      {
-      "card": 2645,
-      "zone": 11,
+      "card": 2729,
+      "zone": 5,
       "c": 11
      }
     ],
@@ -75,8 +78,11 @@
    },
    "expect": {
     "p0.field.10": 0,
-    "p0.field.11": 0
-   }
+    "p0.field.5": 0,
+    "p0.hand.has:2645": true,
+    "p0.hand.has:2729": true
+   },
+   "note": "The Field Spell zone case, and the reason this file is not just two S/T zones: the card says '2 Spell or Trap Cards on the field', so a face-up Field Spell in zone 10 is a card it must be able to return. The old arm declared zone 11, which does not exist; the placement that matters is a real Field Spell in the real Field Spell zone."
   }
  ]
 }

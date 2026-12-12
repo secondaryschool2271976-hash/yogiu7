@@ -247,6 +247,7 @@ var _ans_declared: int = 0
 ## [1,0] and _ans_declared read 1. So the field printed 0 for a cell that declared three choices, and it was never a
 ## count of declarations - it was a count of what the pump had not spent yet. Taken once, where _ans_declared is taken.
 var _declared_any_key_n: int = 0
+var _declared_mode_str: String = ""   # the key families this cell declared, with the level each was written at
 var _ans_consumed: int = 0
 # COUNT ONLY: cells that declared an answer or a pick and whose run consumed none of it.
 var _unconsumed_decl_cells: Array = []
@@ -2121,16 +2122,21 @@ func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 			if typeof(w) == TYPE_ARRAY and (w as Array).size() >= 3:
 				ops.append([int(w[0]), int(w[1]), "set", int(w[2])])
 			else:
-				failures += 1
-				print("  !! MUTANT WRITE MALFORMED in '%s': expected [addr, width, value]" % sname)
+				# A MALFORMED DECLARATION IS A BROKEN INSTRUMENT, NOT A FAILED CLAIM (2026-12-12). `failures += 1` is
+				# ABSORBABLE by an expect_fail control, so a witness cell with a malformed write counted a failure, the
+				# control absorbed it, and the cell read control-ok with no claim key having failed - the same shape as
+				# the nine static results another lane withdrew. Same ruling as the non-object and no-writes shapes
+				# above: a GUARD, which cannot be absorbed, so the cell cannot be recorded as a witness.
+				_guard_raise("mutant-write-malformed")
+				print("  !! MUTANT WRITE MALFORMED in '%s': expected [addr, width, value] - GUARD, so an expect_fail control cannot absorb it and the cell cannot be a witness" % sname)
 	var mops: Variant = (mu as Dictionary).get("mem_ops", [])
 	if typeof(mops) == TYPE_ARRAY:
 		for w in (mops as Array):
 			if typeof(w) == TYPE_ARRAY and (w as Array).size() >= 4:
 				ops.append([int(w[0]), int(w[1]), str(w[2]), int(w[3])])
 			else:
-				failures += 1
-				print("  !! MUTANT OP MALFORMED in '%s': expected [addr, width, op, value]" % sname)
+				_guard_raise("mutant-op-malformed")
+				print("  !! MUTANT OP MALFORMED in '%s': expected [addr, width, op, value] - GUARD, so an expect_fail control cannot absorb it and the cell cannot be a witness" % sname)
 	if ops.is_empty():
 		_guard_raise("mutant-with-no-writes")
 		print("  !! MUTANT WITH NO WRITES in '%s': a mutation that mutates nothing cannot make a cell red - GUARD, so it cannot be absorbed and the cell cannot be a witness" % sname)
@@ -2141,8 +2147,8 @@ func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 		var op: String = str(w[2])
 		var val: int = int(w[3])
 		if width != 1 and width != 2 and width != 4:
-			failures += 1
-			print("  !! MUTANT WIDTH %d unsupported in '%s': 1, 2 or 4" % [width, sname])
+			_guard_raise("mutant-width-unsupported")
+			print("  !! MUTANT WIDTH %d unsupported in '%s': 1, 2 or 4 - GUARD, so an expect_fail control cannot absorb it" % [width, sname])
 			continue
 		var old: int = 0
 		match width:
@@ -2347,6 +2353,17 @@ func _pf25_subject(sc: Dictionary, board: Dictionary) -> int:
 ## that arrives by effect can legitimately be asserted where the cell never placed it, so read the act before repairing.
 ## `field.count` is deliberately left out: `pN.field.N` already attributes the same key shape to a card id, and this
 ## guard does not get to disagree with PF21 about what a key means.
+## PF25: does this player's own declarations give the grave/banish a way to be non-empty that the pile map cannot
+## see? A field declaration is the shape that matters (destroyed or sent to the grave by the effect); a gy_post
+## declaration says the same thing outright.
+func _pf25_pile_reachable(board: Dictionary, p: int) -> bool:
+	for pk in ["%d:field" % p, "%d:gy_post" % p, "%d:summon_post" % p]:
+		var v: Variant = (board["piles"] as Dictionary).get(pk)
+		if typeof(v) == TYPE_ARRAY and (v as Array).size() > 0:
+			return true
+	return false
+
+
 func _pf_wrong_player_zone(fname: String, sname: String, sc: Dictionary) -> void:
 	var exp: Variant = sc.get("expect")
 	if typeof(exp) != TYPE_DICTIONARY or (exp as Dictionary).is_empty():
@@ -2399,6 +2416,14 @@ func _pf_wrong_player_zone(fname: String, sname: String, sc: Dictionary) -> void
 					break
 			if pile_filled:
 				continue
+			# A CARD DECLARED ON THE FIELD CAN REACH grave/gy/banish BY THE EFFECT UNDER TEST, and this guard cannot
+			# see that move: it compares the claim against DECLARED PILES only, so the two monsters a destruction
+			# clause sent to the grave are invisible and a CORRECT cell is accused. Measured on core_regression
+			# 'Obelisk effect 3 monsters': it asserts p1.grave.count == 2 and the board after the effect reads
+			# P1 gy=[34, 47] - exactly the two monsters the clause destroyed, both declared on the FIELD. A
+			# `gy_post` declaration is the same evidence stated directly, so it counts too.
+			if (pile == "grave" or pile == "gy" or pile == "banish") and _pf25_pile_reachable(board, p):
+				continue
 			fam = "count"
 		else:
 			continue
@@ -2409,7 +2434,7 @@ func _pf_wrong_player_zone(fname: String, sname: String, sc: Dictionary) -> void
 		var pair := "%s::%s" % [fname, sname]
 		if not _pf25_pairs.has(pair):
 			_pf25_pairs.append(pair)
-		print("  !! WRONG PLAYER (zone/pile, warning, not a refusal): '%s' asserts %s = %s but this cell declares card %d only for player(s) %s and p%d %s holds nothing this cell declared - a card that arrives by effect can make this correct, so read the act before repairing it" % [sname, ks, str((exp as Dictionary)[k]), subj, str(owners), p, ("zone" if fam == "stat" else "pile")])
+		print("  !! WRONG PLAYER (zone/pile, warning, not a refusal): '%s' asserts %s = %s but this cell declares card %d only for player(s) %s and p%d %s holds nothing this cell declared - a card that arrives by effect can make this correct, so read the act before repairing it. NOTE: a card the cell declared on the FIELD and the effect sent to the grave or the banish pile does NOT warn here (see _pf25_pile_reachable); a card the effect brought in from a deck or a hand the cell never declared still will" % [sname, ks, str((exp as Dictionary)[k]), subj, str(owners), p, ("zone" if fam == "stat" else "pile")])
 
 
 ## Validates every fixture in `dir_path` (the census) and/or the single file the run named, and reports.
@@ -3559,7 +3584,14 @@ func _run() -> void:
 					# port answered nothing). The keys here are the step's declaration, not the array's.
 					# `picks` is deliberately NOT here: a tap plan is not an answer, and counting it would quiet a cell
 					# that taps while the port answers its dialogs - quiet is the direction that cannot be seen.
-					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("list_ans"):
+					# `bp_ans` IS here (2026-12-12). It answers the "to Battle Phase?" window (0xe5, msg 229/type=3) and
+					# the three sites that answer it already CREDIT it through _credit_declared (:10253, :11298, :11480),
+					# so the run records the cell's own answer - but this list did not name it, so every correct battle
+					# cell printed "AUTO_ANSWER 0 IMPLICIT ... the port answered 1 dialog(s) itself (msg 229)" over a
+					# window its own bp_ans had just answered. Measured on the three-cell attack-route proof at 448baa4d:
+					# with bp_ans added, the line disappears and the verdicts, the asserted counts and every other counter
+					# are unchanged. A false alarm in an audit is how the next real one becomes invisible.
+					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("list_ans") or _ai_sd.has("bp_ans"):
 						_ai_declared = true
 		if not _ai_declared and _dlg_seen > 0:
 			# The audit line: this cell declared no answers/list_picks, so auto_answer was 0 and the port answered every
@@ -3569,7 +3601,7 @@ func _run() -> void:
 			for _ai_e in _prompt_log:
 				if str(_ai_e.get("k", "")) == "dlg":
 					_ai_msgs.append(str(_ai_e.get("msg", -1)))
-			print("  !! AUTO_ANSWER 0 IMPLICIT in '%s': no answers/list_picks declared, so the port answered %d dialog(s) itself (msg %s). A green here may be the port's choice and not the card's: declare answers/list_picks to own the window. COUNT ONLY, nothing charged." % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs)])
+			print("  !! AUTO_ANSWER 0 IMPLICIT in '%s': no answers/list_picks/bp_ans declared, so the port answered %d dialog(s) itself (msg %s). A green here may be the port's choice and not the card's: declare answers/list_picks to own the window. COUNT ONLY, nothing charged." % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs)])
 		# ---- COUNT ONLY, NOTHING CHARGED: a cell that declares an answer or a pick and whose run consumed none of
 		# it. Only the 394 cells that declare anything can trip this, so the count is cheap to collect. It counts
 		# the declaration and prints the act kind and whether the fixture carries a written reason, and it changes
@@ -3586,7 +3618,7 @@ func _run() -> void:
 		if (_ans_declared + _uc_picks) > 0 and (_decl_consumed_dlg + _decl_consumed_list) == 0:
 			_unconsumed_decl_cells.append(_sc_name)
 			_c_unconsumed_decl += 1
-			print("  == UNCONSUMED DECLARATION (COUNT ONLY, nothing charged): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
+			print("  == UNCONSUMED DECLARATION (COUNTED, NOT CHARGED - this line does not change the cell's verdict): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
 			# ANSWER DECLARED, NO WINDOW OPENED (parent ruling 2026-12-11). The count above already knows the cell
 			# consumed nothing; what makes this REFUSABLE is `windows == 0` - no window opened, so nothing in the run
 			# could have read the declaration, and the declaration is decoration inside a cell that counts as coverage.
@@ -4926,6 +4958,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _sup_a: Array = sc.get("answers", _sup_act.get("answers", []))
 	_ans_declared = _sup_a.size()
 	_declared_any_key_n = _declared_any_key(sc)   # before the pump drains the arrays it spends
+	_declared_mode_str = _declared_modes(sc)
 	var _sup_lp: Array = sc.get("list_picks", _sup_act.get("list_picks", []))
 	var _sup_dp: Array = sc.get("declare_picks", _sup_act.get("declare_picks", []))
 	var _sup_dlg: String = str(sc.get("dlg_ans", _sup_act.get("dlg_ans", "-")))
@@ -6232,7 +6265,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_rclick_pick = act.get("rclick_pick", false)
 		var jfr: int = eng.f575210(p, jfz, 1, 1, 0)
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind, sc), int(act.get("ui_ans", 0)), act.get("pick", null), true)
 		else:
 			_idle(duel, 4000)
 		print("JOEY_FLIP rc=%d before=%s" % [jfr, jfb])
@@ -6404,7 +6437,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("   ANSWER_NOW %s -> %d" % [str(duel.dialog_open).substr(0, 120), int(act["answer_now"])])
 			_answer(duel, int(act["answer_now"]))
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind, sc), int(act.get("ui_ans", 0)), act.get("pick", null), true)
 		else:
 			_idle(duel, 4000)
 		if act.has("bytes"):
@@ -6538,7 +6571,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.f53a400()
 			if act.get("auto_dlg", false):
 				# The same auto drive the descriptor route uses, so a cell written for auto answers keeps its meaning.
-				_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), null, true)
+				_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind, sc), int(act.get("ui_ans", 0)), null, true)
 			var _nfs_tgt := false
 			# The pump gets its own budget. Reusing the act's "frames" made every auto_dlg cell (frames 400) run 400
 			# pump passes of 400 frames each: p20_native_drive went from a 60s file to a timeout. `pump_frames` names
@@ -6596,7 +6629,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var sret: int = eng.f57b6e0()
 		print("NATIVE_FLIP_SUMMON queued=%d state=0x%x cmds=%s" % [eng.m.u16(DuelMem.QUEUE_COUNT), eng.m.u32(DuelMem.CMD_STATE), str(duel.recorded.slice(maxi(0, duel.recorded.size() - 6)))])
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), null, true)
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind, sc), int(act.get("ui_ans", 0)), null, true)
 		else:
 			_idle(duel, 4000)
 		print("NATIVE_FLIP_SUMMON ret=", sret, " +6=0x%x" % eng.m.u8(DuelMem.zone(sp2, sz2) + 6), " after=", _state(eng))
@@ -11951,6 +11984,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  DRIVE dlg answer defaulting to 1 (declare jdlg to choose)")
 				_drive_auto(duel, int(sc["drive"]), _drv_dlg, 0, null, false, sc.has("jdlg"))
 			print("special_summon -> zone ", zone, " joey=", CustomDuelOps.is_joey(eng), " script=", duel.get_script().resource_path)
+			# A SUMMON THAT LANDED NOWHERE MUST SAY SO (2026-12-12). special_summon returns -1 when the engine does not
+			# place the card, and the only trace used to be that number on the line above: a cell asserting "the board
+			# is unchanged" then read GREEN with the summon never happening - measured on core_regression
+			# 'AD10W SS banish LV3+LV7', zone -1, GREEN, asserted+3, no refusal line anywhere. This is a PRINT: no
+			# guard, no verdict, no change to the return value, so every cell's result is exactly what it was.
+			if zone < 0:
+				print("  !! SPECIAL SUMMON DID NOT HAPPEN: special_summon returned zone %d for card %d from %s, so the board is unchanged and a claim that it is unchanged is satisfied without the summon" % [zone, cid, str(loc)])
 			for _k in int(sc.get("settle", 0)):
 				duel.frame()
 			print("  z0 flags=", CustomDuelOps.zone_entry(eng, p, 0) != 0 and eng.m.u8(CustomDuelOps.zone_addr(eng, p, 0) + 6), " atk_pos=", CustomDuelOps.is_atk_pos(eng, p, 0), " face_up=", CustomDuelOps.is_face_up(eng, p, 0))
@@ -12383,12 +12423,20 @@ var _rclick_prev := false
 ## Dialog-answer key guard: _drive_auto answers with act["jdlg"], but cells for these kinds were
 ## written with "dlg_ans" / "dlg_answer" / "answers", which the flip kinds never read - the dialog
 ## then got the default (1) and the cell proved the default, not its declared answer. Hard failure.
-func _dlg_answer_for(act: Dictionary, kind: String) -> int:
+func _dlg_answer_for(act: Dictionary, kind: String, sc: Dictionary = {}) -> int:
+	# THE LEVEL IS PART OF THE ACCUSATION (2026-12-12). This loop used to read the ACT dict only, so a SCENARIO-level
+	# `answers` on an act kind whose dialog key is `jdlg` was never seen: measured on two probe cells identical except
+	# the level of the declaration - the act-level one printed the guard, the scenario-level one printed NOTHING, and
+	# both then printed declared_answers=1 consumed=0 credited=0 and refused. The one-line difference between the two
+	# runs was the guard. A declaration an act kind can never read is the same defect wherever it was written, so the
+	# sentence names the level, the key, the kind, and the key that kind actually reads.
 	for wrong in ["dlg_ans", "dlg_answer", "answers", "answer"]:
-		if act.has(wrong):
-			printerr("!! HARNESS: act kind '%s' does not read '%s' (its dialog key is 'jdlg'); the dialog would get the default" % [kind, wrong])
-			_guard_raise("harness-act-kind-s-does-not")
-			failures += 1
+		var _lvl := "act" if act.has(wrong) else ("scenario" if sc.has(wrong) else "")
+		if _lvl == "":
+			continue
+		printerr("!! HARNESS: %s-level '%s' in '%s', but act kind '%s' reads 'jdlg' for its dialog: a %s declaration can never reach that dialog, so it would get the default and the cell would be green for a choice nobody declared" % [_lvl, wrong, _sc_cur, kind, _lvl])
+		_guard_raise("harness-act-kind-s-does-not")
+		failures += 1
 	if _no_dialog and not act.has("jdlg"):
 		print("  DLG none owed: expect_no_dialog is set and no 'jdlg' is declared, so no default is charged")
 		return 1
@@ -12637,6 +12685,19 @@ func _answer(target, v: int, src: String = "") -> void:
 			who = int(target.m.u32(0xa161b0)) & 1
 		_answer_type8(target, who)
 		return
+	# A DECLARED SCALAR MUST BE A BUTTON THE WINDOW OFFERS (2026-12-12). Until now the int went straight to
+	# answer_dialog: an id the window did not have was delivered to the engine, nothing happened, and the cell surfaced
+	# as R-AA - a refusal that says "the engine answered it" about a window the CELL answered with a button nobody can
+	# press. `buttons` is the count the real window builds (duel_port_b.gd:342: 2 for type 1/2/6/7, 3 for type 3, 20/6
+	# for the type-4/5 option lists), so it is the engine's own answer to "what could a player press here". Only a window
+	# that OFFERS buttons is checked: type 0/8/9 carry 0 and their answer means something else (a level, a slot count),
+	# and type 8 already returned above.
+	var _btn_n: int = int(_dlg.get("buttons", 0))
+	if not _dlg.is_empty() and _btn_n > 0 and (v < 0 or v >= _btn_n):
+		printerr("!! HARNESS: declared answer %d in '%s' is outside the %d button(s) the window offers (msg=%d type=%d), so the cell answered with a button nobody can press; nothing was written by a player and the window's own answer would be the engine's" % [v, _sc_cur, _btn_n, int(_dlg.get("msg", -1)), int(_dlg.get("type", -1))])
+		_guard_raise("declared-answer-d-is-outside")
+		if _strict:
+			failures += 1
 	if src != "":
 		_credit_declared(src, _window_sig(target, "dlg"))
 	_log_prompt(target, "dlg")
@@ -12908,6 +12969,25 @@ func _note_prompt(kind: String) -> void:
 		_sig_live_seen[_sig] = int(_sig_live_seen.get(_sig, 0)) + 1
 
 
+## WHAT MODE THE CELL DECLARED, named with the level it was written at. Read from the scenario dict, not from the arrays
+## the pump drains, so it still answers at the end of the cell - which is where the R-AA refusal needs it.
+func _declared_modes(sc: Dictionary) -> String:
+	var a: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	var parts: Array = []
+	for k in ["answers", "dlg_ans", "dlg_answer", "answer", "list_picks", "list_ans", "declare_picks", "pick_ids"]:
+		var v: Variant = sc.get(k, a.get(k, null))
+		if v == null:
+			continue
+		var lvl := "scenario" if sc.has(k) else "act"
+		if typeof(v) == TYPE_ARRAY:
+			parts.append("%s:%s(%d)" % [lvl, k, (v as Array).size()])
+		else:
+			parts.append("%s:%s" % [lvl, k])
+	if parts.is_empty():
+		return "none"
+	return "+".join(parts)
+
+
 func _declared_any_key(sc: Dictionary) -> int:
 	# HOW MANY DECLARATIONS A CELL MADE, over every key family a declared answer can arrive in. `_ans_declared` (:4167)
 	# counts the `answers` array ONLY, while _credit_declared credits six families - so the old line compared a one-key
@@ -13004,7 +13084,11 @@ func _resolve_accusations(duel = null) -> void:
 		# that declared nothing reads 0/0/0 on every refusal and the line could not be told apart from a guard firing on
 		# nothing - two lanes read it that way tonight. `_accuse_pending` is only appended when a window actually opened
 		# (:12595), so the signature and the count belong in the sentence that charges the cell.
-		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: the %s window (%s) was answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=%d" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _k, _sig, _accuse_pending.size()]
+		# THE REFUSAL NAMES BOTH MODES (2026-12-12). A cell that declared `answers` and opened a picker, and a cell that
+		# declared nothing and let the engine answer, read identically here apart from the counts. The declared mode is the
+		# key families the cell actually wrote (with their level) and the window's mode is the sig shape that opened, so a
+		# mismatch says so in the refusal instead of leaving it to be inferred from consumed=0.
+		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: declared mode=%s, window mode=%s (%s) :: the %s window (%s) was answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=%d" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _declared_mode_str, _k, _sig, _k, _sig, _accuse_pending.size()]
 		print("== REFUSED [R-AA] %s :: %s" % [_sc_cur, _sc_refused_aa])
 	# A CREDIT WHOSE WINDOW IS STILL OPEN (parent ruling 2026-12-10). The 3641 clause-2 board was answered four times,
 	# credited four times, and the question was STILL open: each declared answer bought one more re-ask. A credit that

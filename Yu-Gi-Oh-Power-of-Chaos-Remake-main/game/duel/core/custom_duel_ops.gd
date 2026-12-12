@@ -222,9 +222,7 @@ const ARSENAL_SUMMONER_EXCLUDED := [40, 6, 551, 235, 1076]
 const OJAMA_IDS := [2999, 3015, 3095, 3177, 3178, 3179, 3180, 3181, 1924, 3252, 3253, 3254, 3255]
 const UNION_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989]
 const DISCARD_COST_IDS := [2535, 2598, 2605, 2613, 2721, 2758, 2780, 2802, 2837, 2847, 2869, 2925, 2961, 3010, 3014, 3151, 3166]
-const FLIP_EFFECT_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098, 3259]
 const SPIRIT_IDS := [2675, 2700, 2701, 2703, 2730, 2732, 2733, 2735, 2763, 2767, 2768, 2885]
-const FLIP_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098, 3259]
 const DARK_SCORPION_IDS := [2550, 2836, 2894, 3006, 3032, 3049, 3050, 3061]
 const NEPHTHYS_IDS := [2526, 2630]
 const SUN_GOD_IDS := [2652, 2664]
@@ -826,10 +824,20 @@ static func attack_decision_ask(duel, def_p: int, atk_p: int, atk_z: int, def_z:
 		w["open"] = false
 		w["closed"] = true
 		w["target"] = -1
-	if not ask_pick(duel, def_p, text, labels, tokens, on_pick, 0, true):
+	var _pt_ok: bool = ask_pick(duel, def_p, text, labels, tokens, on_pick, 0, true)
+	if not _pt_ok:
 		w["asked"] = false
 		return false
-	w["open"] = true
+	# ARMED ONLY IF THE ANSWER IS STILL OUTSTANDING. A CPU seat answers a pick synchronously
+	# (_cpu_seat_answers_pick -> on_pick -> closed=true, target=zone), so by the time ask_pick returns TRUE the
+	# decision is already closed. Arming `open` here anyway made attack_decision_hold hold a decision that had
+	# already been answered, and the declaration froze for ATTACK_DECISION_MAX_TICKS (600 frames) before going
+	# ahead unchanged - measured on 2713 Patrician, a CPU-held Patrician stalling every attack declared into it:
+	# ask_pick returned true with open=false closed=true target=0, and the hold then counted ticks 1..10 with
+	# nothing outstanding. patrician_2713_cpu_attack.json is the cell (both monsters survive before this change,
+	# both are destroyed by the resolved battle after it).
+	if not bool(w.get("closed", false)):
+		w["open"] = true
 	return true
 
 
@@ -3078,7 +3086,7 @@ static func negate_attack(duel, effect_p: int, atk_p: int, atk_z: int) -> bool:
 ## END THE BATTLE PHASE from an effect. The engine already had negate_attack (0x35 release the attacker,
 ## 0x37 close the battle) and nothing that leaves the phase: after negate_attack the opponent can declare a
 ## second attack in the same Battle Phase, which is not what 3914 Wotan's Judgment clause 2 prints ("negate the
-## attack and end the Battle Phase").
+## attack and end the Battle Phase"). 3914 calls it, after negate_attack, since 2026-12-12 (custom_effects_traps.gd).
 ## This is the engine's OWN phase change, not a byte write: Core command 0x50-0x55 -> DuelCmds.f402840
 ## (duel/core/duel_cmds.gd:479), Joey command 0x2d-0x32 -> JoeyPortY._c5b9470_31 (duel/joey/joey_port_y.gd:717)
 ## -> JoeyPortG.f404920 (duel/joey/joey_port_g.gd:141), which also drops the Battle-Phase object on the way out.
@@ -3367,6 +3375,16 @@ static func union_equipped_to(duel, p: int, z: int, union_id: int) -> bool:
 static func record_fusion_check(duel, p: int, fid: int, mat_idxs: Array) -> void:
 	state(duel).get_or_add("fusion_check", {})["%d:%d" % [p & 1, fid]] = mat_idxs
 	state(duel)["fusion_gate"] = false
+	# Fusion Recovery (3931): "1 monster in your GY that was used as material for a Fusion Summon". This tree keeps no
+	# per-card marker for that question, so the ids are recorded HERE, at the one function every fusion route calls to
+	# write its record (FusionExtra.fuse, the engine's own Polymerization route through custom_card_effects.gd, and the
+	# contact-fusion tables). It was first put in _note_fusion_materials, which runs on only some of those routes:
+	# measured 2026-12-12, a real 3295 Neos Fusion left the materials in the GY and 3931 still answered can:false,
+	# because that route never reaches the hook. Keyed by card ID and not by the physical card, so a SECOND copy of a
+	# used material is eligible from the GY even though it was never used - the named gap on that card.
+	for fr_i in mat_idxs:
+		if int(fr_i) != 0:
+			state(duel).get_or_add("fusion_mat_ids", {})[raw_id(duel, int(fr_i))] = true
 
 
 ## 1 if the monster now in p/z was FUSION summoned. Two marks, because the two paths leave different ones:
@@ -4272,9 +4290,15 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 			to_def = (to_def + 1) / 2
 		# 3188 Rampart Blaster: "can attack while in face-up Defense Position ... and if it does, this card's ATK is
 		# halved during damage calculation only." Its own gate withholds the permission unless the opponent controls
-		# no monsters, so this attack is always direct - keyed exactly like 3248 above, and only on the direct route,
-		# so the halving is the damage calculation's and never the card's stat (the stat arm measures that).
-		if atk_cid == 3188 and (def_z < 0 or def_z >= 5) and to_def > 0:
+		# no monsters, so this attack is always direct - keyed like 3248 above, so the halving is the damage
+		# calculation's and never the card's stat (the stat arm measures that).
+		# POSITION, and it is the whole clause: the halving applies "if it does" - i.e. only when the attack was
+		# declared from face-up Defence Position. Without this test the card halved EVERY direct attack it made,
+		# including from Attack Position: measured at 02357ebc, an Attack Position 3188 attacking into an empty
+		# field dealt 1000 instead of 2000 (hero_3188_defpos_damage.json, arm 3). 3248 and 3927 above do NOT get
+		# this test, and that is deliberate rather than an oversight: both print a direct-attack halving with no
+		# position condition, so for them the direct route alone is the clause.
+		if atk_cid == 3188 and (def_z < 0 or def_z >= 5) and to_def > 0 and not is_atk_pos(duel, atk_p, atk_z):
 			to_def = (to_def + 1) / 2
 	if drain:
 		return Vector2i(to_atk, to_def)
@@ -5340,6 +5364,24 @@ static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int, nativ
 			duel.m.set_u16(zo + JoeyMem.Z_LINKS_N, n + 1)
 		_present(duel, "cmd84", {"p": eq_p, "a": ((eq_z & 0xff) << 8) | eq_p, "b": ((tgt_z & 0xff) << 8) | tgt_p, "card": cid})
 		sync_visuals(duel)
+
+
+## An EQUIP TRAP (2787 Blast with Chain, 3513 Tyrant Wing) is activated from the Spell & Trap zone and must STAY
+## face up there as the equip it becomes. The engine resolves a Normal Trap by sending it to the Graveyard on the
+## ACTIVATION frame, so by the time the effect resolves the zone is empty and the equip link has no source: measured
+## 2026-12-12, at the end of the engine's own activation zone 5 reads id=0 and Gradius stays at 1200. This brings the
+## card back out of the Graveyard into a free S/T zone and ANSWERS that zone, so the caller links the equip to a zone
+## that actually holds the card. The harness's direct-activate path leaves the card in place already, in which case
+## this returns the zone it was given and nothing moves.
+static func restore_equip_trap(duel, p: int, z: int, cid: int) -> int:
+	p &= 1
+	if z >= 5 and z <= 9 and zone_idx(duel, p, z) != 0:
+		return z
+	var gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+	if gi < 0:
+		return z
+	var nz: int = set_st_from_pile(duel, p, LOC_GRAVE, gi, p, true)
+	return nz if nz >= 0 else z
 
 
 static func get_equip_target(duel, eq_p: int, eq_z: int) -> Dictionary:

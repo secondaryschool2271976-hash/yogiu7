@@ -23,6 +23,11 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3275, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659, 3913, 3311,
+	# 3910 Mischief of the Time Goddess. REGISTRATION AND FIRST CODE (2026-12-12). It was in NO IDS array and its own
+	# clause did not exist: the only two sites that named it were other cards fetching it out of the Deck (3901's GY
+	# effect at the resolve arm, and the can_activate arm of the same card), so handles() answered false and the card
+	# was inert in every duel it was played in. Its own clause is at can_activate / resolve / on_battle_phase_end below.
+	3910,
 	3615, 3697, 3698, 3900, 3901, 3915, 3902, 3909, 3911, 3912,
 	3236, 3282, 3284, 3285, 3290, 3299, 3295, 3185, 3699, 3700,
 	# TARGETED REGISTRATION (2026-12-10). 3798 Dark City at Midnight. Both of its printed clauses were already written
@@ -42,6 +47,10 @@ const IDS: Array[int] = [
 	# nothing. Clauses 1 and 2 are reachable from this line; clause 3 is a separate gap and the card is not complete.
 	3798,
 	3797, # Clock Tower Prison: ordinary placement and the existing destruction trigger.
+	# Yubel batch, 2026-12-12. Both rows were absent from the pool entirely (no row in extra_cards.json, no entry in
+	# translations/arabic-cards.json, no name or passcode anywhere in the tree), so neither could be routed at all.
+	3931, # Fusion Recovery: a "Polymerization" and a used Fusion Material from the GY, both added to the hand.
+	3932, # Future Fusion Nova: a LIGHT Machine Fusion Summon using materials from the DECK, then the attack restriction.
 ]
 
 
@@ -423,6 +432,65 @@ static func _bifrost_resolve(duel, p: int) -> void:
 		CustomDuelOps.add_stat_mod(duel, p, int(pick["z"]), bf_gain, 0, true))
 
 
+## 3910 Mischief of the Time Goddess: "if all monsters you control are 'Valkyrie' monsters (min. 1)". The printed
+## "(min. 1)" is the whole difference between this predicate and 3909's ve_all loop above: that one is satisfied by an
+## EMPTY field (it only asks that no non-Valkyrie is there), and an empty field is not "all monsters you control are
+## Valkyrie monsters, min. 1". Counted, not inferred.
+static func _mischief_all_valkyrie(duel, p: int) -> bool:
+	var mv_n: int = 0
+	for mv_z in 5:
+		var mv_i: int = CustomDuelOps.zone_idx(duel, p, mv_z)
+		if mv_i == 0:
+			continue
+		mv_n += 1
+		if not CustomDuelOps.name_matches(duel, mv_i, "valkyrie"):
+			return false
+	return mv_n > 0
+
+
+## The face-up 3910 in p's Spell & Trap zones, or -1. A zone scan and not a flag: the card's own text sends THIS CARD
+## to the GY at the end of the Battle Phase, so the card has to still be the card on the field when the trigger fires.
+static func _mischief_zone(duel, p: int) -> int:
+	for ms_z in range(5, 10):
+		if CustomDuelOps.zone_idx(duel, p, ms_z) != 0 and CustomDuelOps.zone_id(duel, p, ms_z) == 3910 \
+				and CustomDuelOps.is_face_up(duel, p, ms_z):
+			return ms_z
+	return -1
+
+
+## The two prints of "Polymerization" this tree already treats as a pair: 1003 is the native card
+## (CustomDuelOps.NATIVE_POLYMERIZATION) and 1034 the second print, and monsters_2.gd:1620 records that Blazeman and
+## Vyon already search for both. Fusion Recovery (3931) targets either one.
+const POLY_IDS: Array[int] = [1003, 1034]
+
+
+## Fusion Recovery (3931): the GY slot holding a "Polymerization", or -1.
+static func _fr_poly_index(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)) in POLY_IDS:
+			return i
+	return -1
+
+
+## Fusion Recovery (3931): is the GY slot `i` a monster that was used as material for a Fusion Summon?
+## The tree keeps no per-card marker for that question, so CustomEffectsMonsters1._note_fusion_materials records the ids
+## it paid on every fusion route (state["fusion_mat_ids"]) and this reads that set. NAMED GAP: the set is keyed by card
+## ID, not by the physical card, so a SECOND copy of a monster that was used as material is eligible from the GY even
+## though that copy was never used itself. The printed card tells the two apart; this tree cannot.
+static func _fr_is_used_material(duel, p: int, i: int) -> bool:
+	var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+	if idx == 0 or not CustomDuelOps.is_monster(duel, idx):
+		return false
+	return bool(CustomDuelOps.state(duel).get("fusion_mat_ids", {}).get(CustomDuelOps.raw_id(duel, idx), false))
+
+
+## Future Fusion Nova (3932): the printed target is "1 LIGHT Machine Fusion Monster ... including 'Cyber Dragon'".
+## LIGHT is attribute 1 and Machine is race 7 in this tree's tables, and the recipe must name Cyber Dragon (2531).
+static func _ffn_target(d, idx: int, fid: int) -> bool:
+	return CustomDuelOps.monster_attr(d, idx) == 1 and CustomDuelOps.monster_race(d, idx) == 7 \
+		and ExtraCardEffects.fusion_materials(fid).has(2531)
+
+
 static func handles(cid: int) -> bool:
 	return cid in IDS or cid == 1532
 
@@ -748,6 +816,15 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		if not CustomDuelOps.can_opt(duel, p, 3798, 0):
 			return false
 		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, _dc_midnight_pred(), true) >= 0
+	# 3910 Mischief of the Time Goddess, the two activation rules: "Cannot be activated as Chain Link 2 or higher", and
+	# the rider its own delayed clause writes ("If you do, you cannot activate 'Mischief of the Time Goddess' until the
+	# end of that turn"). chain_depth() is the number of links ALREADY on the chain, so this activation would be link
+	# chain_depth+1 and the refusal is chain_depth >= 1 - read from the engine's own counter (0xa15fc0 on Core, the
+	# Joey counter behind the same helper), not from a guess about what the caller is doing.
+	if cid == 3910:
+		if CustomDuelOps.chain_depth(duel) >= 1:
+			return false
+		return int(pf.get("mischief_lock_turn", -1)) < CustomDuelOps.turn_number(duel)
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -1095,6 +1172,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			# the only card in your hand", and Netrep states it as "You MUST have another card in your hand besides
 			# 'D. D. Designator' in order to activate this card." One other card is the requirement, so "> 1".
 			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 1 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true) >= 0
+	if cid == 3931: # Fusion Recovery: BOTH printed targets must exist when the card is activated - a "Polymerization" in
+		# the GY and a monster in the GY that was used as Fusion Material (see _fr_is_used_material for the named gap).
+		return _fr_poly_index(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i): return _fr_is_used_material(d, p, i)) >= 0
+	if cid == 3932: # Future Fusion Nova: "You can only activate 1 ... per turn" (an OPD), and the Deck must hold every
+		# material of a LIGHT Machine Fusion that lists "Cyber Dragon".
+		return CustomDuelOps.can_opd(duel, p, 3932) and FusionExtra.can(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_DECK], _ffn_target)
 	return false
 
 
@@ -1161,6 +1244,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		return true
 	if cid == 3902: # Rainbow Bridge Bifrost: target 1 face-up "Valkyrie" you control; it gains 500 ATK per banished monster until the End Phase
 		_bifrost_resolve(duel, p)
+		return true
+	if cid == 3910: # Mischief of the Time Goddess: the activation itself does nothing. The card stays on the field and
+		# its own end-of-Battle-Phase trigger (on_battle_phase_end below) is the half that acts, which is what the printed
+		# "Send this card to the GY" implies - a card that had already left the field could not send itself anywhere.
 		return true
 	if cid == CustomDuelOps.ORICHALCOS_ID: # The Seal of Orichalcos
 		CustomDuelOps.mark_opd(duel, p, CustomDuelOps.ORICHALCOS_ID)
@@ -1374,6 +1461,32 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		CustomDuelOps.discard_cost(duel, p, func() -> void:
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(mr_i: int) -> void:
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, mr_i)), 1, false, 3900)
+		return true
+	if cid == 3931: # Fusion Recovery: "Target 1 'Polymerization' in your GY, and 1 monster in your GY that was used as
+		# material for a Fusion Summon; add them to your hand." Two player picks, in the order the text names them. The
+		# second window opens AFTER the first card has left the GY, so its filter reads the pile as it stands then.
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in POLY_IDS, true, func(fr_pi: int) -> void:
+			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, fr_pi)
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i): return _fr_is_used_material(d, p, i), true, func(fr_mi: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, fr_mi)))
+		return true
+	if cid == 3932: # Future Fusion Nova: Fusion Summon 1 LIGHT Machine Fusion Monster using materials from the DECK.
+		# The summon is the shared FusionExtra primitive, which writes the fusion record and holds mf_keep, so this is
+		# a real Fusion Summon and the summoned card's own on-Fusion-Summon clause fires. Deck is the only pile source.
+		# MEASURED CLAUSE: the summon and the attack restriction below. TWO NAMED GAPS on this card: (1) "for the rest
+		# of this turn ... you cannot Special Summon, except Machine monsters" has no primitive in this tree - there is
+		# no "cannot Special Summon except <race>" flag, and inventing one here would be a gate nothing reads; (2) the
+		# linked pair "When this card leaves the field, destroy that monster. When that monster is destroyed, destroy
+		# this card" is not implemented, because a Continuous Spell holding a link to a monster zone has no store in
+		# this tree either. Neither half is claimed as working.
+		CustomDuelOps.mark_opd(duel, p, 3932)
+		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_DECK], CustomDuelOps.LOC_GRAVE, _ffn_target, func(ffn_z: int) -> void:
+			if ffn_z < 0:
+				return
+			# "you cannot declare attacks, except with the Summoned monster": only_attacker_zone_turn is the flag the
+			# tree already reads for that clause (custom_card_effects.gd:1643), and it carries the turn number, so it
+			# expires by itself.
+			CustomDuelOps.set_pflag_net(duel, p, "only_attacker_zone_turn", [CustomDuelOps.turn_number(duel), ffn_z]))
 		return true
 	if cid == 3290: # Miracle Contact: shuffle the materials from hand, field or GY into the Deck, then Special Summon
 		CustomDuelOps.mark_hopt(duel, p, 3290, 1)
@@ -2889,6 +3002,36 @@ static func on_standby_tick(duel, tp: int) -> void:
 						break
 			else:
 				CustomDuelOps.damage(duel, pl, 800)
+
+
+## 3910 Mischief of the Time Goddess, the delayed half: "At the end of your Battle Phase, if all monsters you control
+## are 'Valkyrie' monsters (min. 1): Send this card to the GY, also, immediately after this effect resolves, skip to the
+## start of the Battle Phase of your next turn. If you do, you cannot activate 'Mischief of the Time Goddess' until the
+## end of that turn."
+## WHAT THIS FUNCTION DOES: the condition, the send to the GY, and the activation lock the text pairs with the skip.
+## WHAT IT DOES NOT DO, stated here rather than left to a reader: THE SKIP IS NOT IMPLEMENTED. This tree has no facility
+## that moves the duel to the start of another turn's Battle Phase - the only phase primitive writes the phase inside the
+## CURRENT turn (CustomDuelOps.end_battle_phase -> the engine's 0x50-0x55 command, duel_cmds.gd f402840, which touches
+## bits 1-3 of 0xa133f2 and nothing else), while the turn player and the turn counter are advanced by the engine's own
+## turn loop (duel_port_n.gd f578a70 hands the turn over, f576c90/f577670 start it, counter 0xa133f0). The single skip the
+## engine knows is the Standby Phase skip (bit 2 of DuelMem.pl(p)+0xc, consumed by f577670), which skips a phase of the
+## SAME turn. Driving the turn byte and issuing a turn-start command from an effect would be inventing that facility, and
+## it has no replication path in the custom net layer (op 17 carries the counter only), so it would desync online.
+## Called from custom_card_effects.gd _on_phase_tick_inner on the tick that leaves the Battle Phase.
+static func on_battle_phase_end(duel, turn_p: int) -> void:
+	var mb_p: int = turn_p & 1
+	var mb_z: int = _mischief_zone(duel, mb_p)
+	if mb_z < 0:
+		return
+	if not _mischief_all_valkyrie(duel, mb_p):
+		return
+	CustomDuelOps.send_zone_to_gy(duel, mb_p, mb_z)
+	# "you cannot activate 'Mischief of the Time Goddess' until the end of that turn": "that turn" is the turn the skip
+	# would have landed on, which is this player's next one - two turns away, because the opponent's turn is the one the
+	# skip removes. Written as a turn NUMBER so it expires by itself. With the skip unimplemented this lock can only be
+	# read, never exercised in a real duel: the trigger fires at the end of this player's Battle Phase, and without the
+	# skip there is no second Battle Phase for it to refuse.
+	CustomDuelOps.set_pflag_net(duel, mb_p, "mischief_lock_turn", CustomDuelOps.turn_number(duel) + 2)
 
 
 static func on_end_phase(duel, tp: int) -> void:

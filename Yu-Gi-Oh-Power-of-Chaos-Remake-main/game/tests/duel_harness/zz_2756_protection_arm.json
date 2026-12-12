@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "2756 Heart of Clear Water POS, ACTIVATED FROM THE HAND: Bubbleman (2556, 800) equipped by a real activation, then attacked by 379 (4500) - the equipped monster is NOT destroyed by battle, and the LP still drops",
+   "note": "The preequip form of this cell is a CELL DEFECT and was discarded: duel_harness.gd:4848 says link_equip writes the link only and the flags come from the card's own activation resolution, so a preequipped 2756 models a protection nothing ever armed (measured red for exactly that reason). This arm activates 2756 from the hand on the real route, like eq3294_damage does for Neos Force, and only then attacks. Asserting p0.lp 4300 keeps 'not destroyed' separate from 'no damage': this card is protection, not a substitute and not a damage stopper.",
+   "hand": [
+    [
+     2756
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2756,
+      "frames": 160,
+      "dlg_ans": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2556,
+    "p0.grave.has:2756": false,
+    "p0.lp": 4300
+   }
+  },
+  {
+   "name": "2756 CONTROL: the same attack with no activation at all - Bubbleman dies, so the survival above is the equip",
+   "note": "Must-fail partner in the same file. Same attacker 379, same defender 2556, same attack step; the only difference is that no 2756 is activated. The turn scaffolding differs by one step (n:3 instead of n:1 after an activation) because without an activation the phase advance lands one phase earlier - measured, not assumed: n:1 and two n:1 both refuse with 'need main phase of player 1'. The declared answer on the attack window is scenario-level because a dlg_ans on an attack step alone does not count as a declaration and the engine answers the window itself.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 379,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 3
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2556": true,
+    "p0.lp": 4300
+   }
+  }
+ ]
+}

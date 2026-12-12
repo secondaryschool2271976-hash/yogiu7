@@ -1,0 +1,115 @@
+{
+ "scenarios": [
+  {
+   "name": "3251 BATTLE PROTECTION CLAIM: the opponent's face-up Clay Guardian 3251 protects their OTHER Elemental HERO, so my Neo Blue-Eyes Ultimate Dragon 2620 (4500) attacking Avian 2555 by input deals the battle damage (P1 8000 -> 4500) but Avian is NOT destroyed",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3251,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.field.any:2555": true,
+    "p1.grave.has:2555": false,
+    "p0.field.any:2620": true
+   },
+   "note": "Elemental HERO Clay Guardian (3251): 'Other \"Elemental HERO\" monsters you control cannot be destroyed by battle or card effects.' The protection is continuous, not a prompt: custom_effects_monsters_2.gd:5376 writes indest_battle and indest_effect on the other Elemental HERO zones while a face-up 3251 is on that side. So the shape this needed was a DECLARED ATTACK that connects, not an attack-declaration window - the port never asks. This cell and its control are the same attack on the same board with one card removed, and the damage is identical (3500: 4500 - 1000) in both, so the survival is the only thing that differs."
+  },
+  {
+   "name": "3251 BATTLE PROTECTION CONTROL: the same attack on the same board with NO Clay Guardian on the opponent's side - Avian 2555 IS destroyed (Graveyard) and the damage is the same 3500, which is what makes the survival above a property of 3251 and not of the attack route",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4500,
+    "p1.grave.has:2555": true,
+    "p1.field.any:2555": false,
+    "p0.field.any:2620": true
+   },
+   "note": "Same attacker, same defender, same damage, one card removed."
+  }
+ ]
+}

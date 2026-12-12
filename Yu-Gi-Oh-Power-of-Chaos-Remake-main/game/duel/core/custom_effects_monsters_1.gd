@@ -1947,10 +1947,15 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 						duel.m.set_u8(raddr + 6, duel.m.u8(raddr + 6) & ~2)
 				CustomDuelOps.sync_visuals(duel)
 		1521: # Tornado Bird FLIP: 2 Spell/Trap Cards on the field return to their owner's hand
+			# The range is 5..10, not 5..9: zone 10 is the Field Spell zone and a face-up Field Spell there IS a Spell Card
+			# on the field, so the card must be able to return it. Measured 2026-12-12 (fl2_1521b.json, second arm): with
+			# `zz < 10` the only returnable card was the set one in zone 5 and the Field Spell stayed, one card short of the
+			# two the text asks for. 585 Greenkappa, the sibling "choose 2 Spell/Trap cards on the field", already reads
+			# `zz >= 5 and zz < 11`, so this is the module agreeing with itself rather than a new rule.
 			if kind == "flip_summon" or kind == "flipped":
-				var tb_pred := func(_d, _pl, zz, idx): return zz >= 5 and zz < 10 and idx != 0
+				var tb_pred := func(_d, _pl, zz, idx): return zz >= 5 and zz < 11 and idx != 0
 				var tb_second := func(first_p: int, first_z: int) -> void:
-					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, idx): return zz >= 5 and zz < 10 and idx != 0 and not (pl == first_p and zz == first_z), true, true, func(second: Dictionary) -> void:
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, idx): return zz >= 5 and zz < 11 and idx != 0 and not (pl == first_p and zz == first_z), true, true, func(second: Dictionary) -> void:
 						CustomDuelOps.bounce_zone(duel, int(second["p"]), int(second["z"])))
 				CustomDuelOps.choose_zone_then(duel, p, tb_pred, true, true, func(first: Dictionary) -> void:
 					CustomDuelOps.bounce_zone(duel, int(first["p"]), int(first["z"]))
@@ -3116,6 +3121,13 @@ static func on_continuous_enforce(duel) -> void:
 				zf["indest_effect"] = true
 			if cid == 2500 or cid == 2503: # Obelisk / Sphere Mode: el rival no puede elegirlos como objetivo
 				zf["untargetable"] = true
+			# Horus' Servant (3933): "Your opponent cannot target face-up 'Horus the Black Flame Dragon' monsters with
+			# Spells, Traps, or card effects." The cards that carry that exact printed name are 2591, 2592 and 2593; 2590
+			# is "Horus the Black Flame Boss" and the 3400-3404 batch is the other Horus line, so neither is covered.
+			# untargetable is read only for the OTHER side (zone_untargetable_for), which is the direction the card
+			# prints. Gated on Skill Drain because the grant belongs to a face-up monster.
+			if CustomEffectsHorus.servant_untargetable(duel, pl, z, cid):
+				zf["untargetable"] = true
 			if cid == 2660 and not CustomDuelOps.is_skill_drain_active(duel): # Unstoppable Exodia Incarnate
 				# This key is read above the Skill Drain gate on the native path, because Fallen Paradise (2576) grants the
 				# same key from a Field Spell and a Spell's grant must survive drain. Gating the write is what keeps that
@@ -3416,6 +3428,11 @@ static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 ## attack position, plus ONE hardcoded id (0x31c / 796). A card whose printed text lets it attack while in face-up
 ## Defence Position declares it here, the same shape as can_direct_attack below, so the gate stops naming a card.
 static func can_attack_defense(duel, p: int, _z: int, cid: int) -> bool:
+	# 796 Total Defense Shogun: "This card can attack without being shifted to Attack Position." This is the card the
+	# engine's gate used to grant by hardcoded id (0x31c). The id is gone from the gate, so the clause lives here with
+	# every other card that prints one, and the gate has no card-specific knowledge left in it.
+	if cid == 796:
+		return true
 	# 3188 Rampart Blaster: "This card can attack while in face-up Defense Position, but only if your opponent
 	# controls no monsters, and if it does, this card's ATK is halved during damage calculation only." The condition
 	# is part of the PERMISSION, not of the damage, so an opponent with a monster means no Defence Position attack at

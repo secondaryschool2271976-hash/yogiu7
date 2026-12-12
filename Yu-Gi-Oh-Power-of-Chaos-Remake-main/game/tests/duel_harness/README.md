@@ -135,6 +135,20 @@ Three gates, and no one of them implies the others:
 - A CONTROL IS PROVEN BY A MUTANT THAT WENT RED, because a compile that has never failed is not evidence that it can.
 Paste the command and its result on the same line as the number.
 
+## p16_steps DOES chain a second activation, and that is how a two-card cell is written (2026-12-12)
+
+Measured while building the Fusion Recovery (3931) fixture: `p16_steps` runs its steps in order and a second step whose
+op is `activate` runs the second card, so "activate a Fusion card, then activate the card under test on the GY the fusion
+left behind" is one cell and one act. `STEP can <id> = true/false` is printed per step, so a card whose predicate refuses
+is visible by name. `st_native` is NOT the route for that shape: its own step set drives the engine's native S/T menu
+(action 3 on an S/T zone) and has no op that activates a CUSTOM card from the hand, so a cell that needs one native
+activation and one custom activation cannot be written as one st_native act.
+
+WHAT THIS DOES NOT BUY: the second activation's own pile windows are answered from the scenario's `pile_picks` list, and
+a window the engine answers because only one candidate existed consumes no declared pick. A cell that declares one pick
+per window it EXPECTS therefore refuses R-DU when a one-candidate window answers itself - measured on the 3931 cell, which
+declared 2 and consumed 1. Declare only the windows that really open, and read `decl_unused` before believing the board.
+
 ## A DECLARE PICKER IS ANSWERED WITH `list_picks`, AND `allow_open_prompt` MAKES ANY ANSWER UNCREDITABLE (2026-12-11)
 
 Two halves of one rule, because a lane that fixes only the first spends a second round on the second. That is what
@@ -3383,6 +3397,7 @@ from scratch. One line each: what it asserts, why it is red, what closes it. A r
   reverted to its pre-patch blob, so it is not from the footer-band or difficulty-label work. Has its own row; nothing here fixes it.
 
 
+- CLOSED 2026-12-12: measured again on origin/main 488ae459 with the CPU seat owning 2774 on its own turn (`turn_run`, no input): the card is set, activated, the chain closes, the coin IS tossed, and the wrong call mills two - p1 deck 35 -> 33 with p0's Graveyard untouched. `_cpu_seat_answers_pick` (custom_duel_ops.gd:7172, landed 8c96dec) answers row 0 for a CPU seat, so `ask_pick` no longer returns false and `coin_toss_call_then` reaches the toss. The mechanism below is closed; the text stays as the record of what it was.
 - Card 2774 Fiend Comedian, CPU seat (`custom_coin_present_probe` arm C, the no-declared-pick shape): on the shipped single-player
   shape a CPU-owned Fiend Comedian resolves to NOTHING - no call-the-face question, no coin, no mill, no banish. Measured on
   9aabb9bf: `last_coin=-1`, p1.deck 36 and p0.gy 5 untouched, where the same board for p0 tosses and either banishes (heads) or

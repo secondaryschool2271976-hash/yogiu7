@@ -1,0 +1,41 @@
+name: Static suite
+
+# The suite the ship lane runs before every push, and the one gate that had no trigger of its own: it lives as a step
+# inside build-android.yml, and that workflow has been dispatch-only since aea74cf5, so a push to main never ran it.
+# On 2026-12-12 main sat red on this suite for two and a half hours with nothing running it - a gate nobody runs is
+# not a gate.
+#
+# WHY THIS DOES NOT CONTRADICT THE DISPATCH-ONLY DECISION: aea74cf5 and db800ef5 removed the build push triggers for a
+# reason about ARTIFACTS - "main is the relay-only line and cannot produce a correct artifact: no version_scheme.py, no
+# build_counter.txt, an ancient client tree" - and about builds that had to be cancelled twice. That reason says
+# nothing about testing on a push. This job produces no artifact, writes nothing, holds contents: read, and has its own
+# concurrency group so it can never cancel or be cancelled by a build.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: static-suite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    name: Static suite (ygojson and extra effects)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Yu-Gi-Oh-Power-of-Chaos-Remake-main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+      # The same command the ship lane runs by hand before a push, so a green here and a green there mean one thing.
+      # PYTHONPATH=tools is load-bearing: the suite imports the tools package by name.
+      - name: ygojson and extra effects
+        run: PYTHONPATH=tools python3 -m unittest discover -s tools/tests -p test_ygojson_and_extra_effects.py -v

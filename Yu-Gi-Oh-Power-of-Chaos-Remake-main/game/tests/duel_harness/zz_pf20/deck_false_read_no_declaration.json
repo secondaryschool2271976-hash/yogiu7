@@ -1,0 +1,23 @@
+{
+ "scenarios": [
+  {
+   "name": "RED CONTROL: the same false expect with no declaration - PF20 rejects the fixture before it runs",
+   "act": {
+    "kind": "wait_for",
+    "p": 0,
+    "wait": [
+     {
+      "query": "p0.deck.has:2615",
+      "value": false
+     }
+    ],
+    "max_frames": 5,
+    "chunk": 1
+   },
+   "expect": {
+    "p0.deck.has:2615": false
+   },
+   "note": " MOVED OUT OF THE WALK: this cell exists to be REFUSED (PF20 and PF21 both fire on a negative claim about a card the fixture never declares), so it can never run inside the corpus and it sat there as two standing rejects that measured nothing. It lives in zz_pf20/ now, run on purpose with --preflight=res://tests/duel_harness/zz_pf20, the way zz_pf28/ holds the PF28 probe."
+  }
+ ]
+}

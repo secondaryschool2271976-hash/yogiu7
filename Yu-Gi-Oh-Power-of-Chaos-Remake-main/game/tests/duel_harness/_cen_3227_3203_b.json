@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "3227 Honest Neos: discard it, then the HERO the player picks gains 2500 ATK (Avian 2555 zone 0 reads 1000 -> 3500, Burstinatrix 2557 zone 1 stays 1200) and 3227 goes to the Graveyard",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.atk.1": 1200,
+    "p0.grave.has:3227": true
+   }
+  },
+  {
+   "name": "3203 Terra Firma: Tribute the face-up Elemental HERO the player picks (Avian 2555 zone 1, 1000) and this card gains its ATK until the End Phase, 2500 -> 3500, with Avian leaving the field and Burstinatrix 2557 zone 2 staying",
+   "field": [
+    [
+     {
+      "card": 3203,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3203,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.field.any:2555": false,
+    "p0.field.any:2557": true
+   }
+  }
+ ]
+}

@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "WJ-A (3914 clause 1): Wotan's Judgment switches the top card of the Deck with a Spell Card in the hand, then shuffles. The Spell 3053 leaves p1 hand and is in p1 Deck afterwards.",
-   "note": "Clause 1 only. Driven through the card own resolve with an attack-declare ctx, because the attack_declare act declares the attack without answering the trap window: a real answered window is a bigger instrument and this cell does not claim it. NOT claimed here: the negation of the attack and the end of the Battle Phase - clause 2 is not written at all, see the card record, because this tree can negate an attack but cannot end a Battle Phase.",
+   "note": "Clause 1 of the printed text. Driven through the card own resolve with an attack-declare ctx, because the attack_declare act declares the attack without answering the trap window: a real answered window is a bigger instrument and this cell does not claim it. Clause 2 is written as of 2026-12-12 and measured by WJ-B in this file; this note used to say clause 2 was not written at all because the tree could not end a Battle Phase, and that reason was stale (CustomDuelOps.end_battle_phase exists at custom_duel_ops.gd:3088 and 3233 Glow Moss already called it).",
    "field": [
     [
      {
@@ -95,6 +95,133 @@
     "z": 5
    },
    "expect_can": false
+  },
+  {
+   "name": "WJ-B (3914 clause 2): the activation switches the top of the Deck with the Spell in the hand, shuffles, then negates the attack and ends the Battle Phase - the engine's phase byte leaves BP (3) for M2 (4).",
+   "note": "Clause 2 of the printed text: 'then shuffle your Deck to negate the attack and end the Battle Phase'. Driven through the card's own resolve with an attack-declare ctx, the same instrument WJ-A uses, so this cell claims the two primitives fired and NOT that a real attack was retracted - a real answered attack window is the bigger instrument (3240's ai_battle cell) and this one does not replace it. The phase key is a DELTA and not a description of the drive: the fixture puts the game in the Battle Phase and nothing else in this act moves it, so a green phase 4 means end_battle_phase ran and the engine's own 0x50-0x55 command took effect. Clause 1 is asserted beside it so a card that only ended the phase could not read green.",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 3914,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3053
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3914,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 0,
+     "def_p": 1,
+     "atk_z": 0,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p1.hand.has:3053": false,
+    "p1.deck.has:3053": true,
+    "p0.phase": 4
+   }
+  },
+  {
+   "name": "WJ-B MUTANT: the same activation with the phase register forced to Main Phase 1 before the act, so end_battle_phase refuses on its guard and the phase cannot reach M2 - the phase claim in WJ-B must go RED or WJ-B measured nothing.",
+   "note": "The witness WJ-B is only allowed to exist because of. Same board, same act, one write: bits 1-3 of 0xa133f2 (the phase byte, the register CustomDuelOps.phase reads) forced to 2 = Main Phase 1, so the guard at custom_duel_ops.gd:3088 returns false and nothing moves the phase. Clause 1 still runs, so this cell separates 'the switch happened' from 'the Battle Phase ended'. If it reads GREEN the write did not land and WJ-B is unmeasured again.",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 3914,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3053
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10564594,
+      1,
+      "and",
+      241
+     ],
+     [
+      10564594,
+      1,
+      "or",
+      4
+     ]
+    ]
+   },
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3914,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 0,
+     "def_p": 1,
+     "atk_z": 0,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p1.hand.has:3053": false,
+    "p1.deck.has:3053": true,
+    "p0.phase": 4
+   },
+   "expect_fail": true
   }
  ]
 }

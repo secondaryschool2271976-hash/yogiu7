@@ -603,16 +603,7 @@ func _draw_banner() -> void:
 		return
 	var s: float = _blend.at("banner", float(0x100 - _banner) / 256.0)
 	var size := tex.get_size() * s
-	var center := Vector2(400, 300)
-	# The ranked points notice lives on a CanvasLayer above this scene (online_service.gd:1547, layer 115)
-	# and covered the end reason while it was up. Same rule as the forfeit banner, normal_duel.gd:1893-1915:
-	# drop to the free band at the bottom and take a dark backing. The guard is the notice's own rect, so
-	# when the notice is not up nothing moves and nothing is added.
-	if is_instance_valid(Online) and Online.top_notice_rect().size.y > 0.0:
-		center.y = 474.0
-		var backing := Rect2(Vector2(center.x - size.x / 2.0, center.y - size.y / 2.0 - 2.0), size)
-		draw_rect(backing, Color(0.0, 0.0, 0.0, 0.78), true)
-	draw_texture_rect(tex, Rect2(center - size / 2, size), false)
+	draw_texture_rect(tex, Rect2(Vector2(400, 300) - size / 2, size), false)
 
 
 func _masked(src: Texture2D, mask: Texture2D, size: Vector2, shift: float, repeat: bool, additive: bool) -> ShaderMaterial:

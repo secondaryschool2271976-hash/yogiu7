@@ -1,0 +1,19 @@
+{
+ "scenarios": [
+  {
+   "name": "1307 Bubonic Vermin FLIP, dlg window ANSWERED via answers [1]: a 1307 leaves the Deck (35 -> 34) and arrives FACE-DOWN in Defence",
+   "field": [[{"card": 1307, "zone": 0, "c": 11}], []],
+   "deck_top": [[1307], []],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon", "answers": [1]},
+   "expect": {"p0.deck.count": 34, "p0.field.1": 1307, "p0.up.1": false}
+  },
+  {
+   "name": "1307 same board with answers [0] - the decline arm: the same expects must go RED if the answer decides",
+   "field": [[{"card": 1307, "zone": 0, "c": 11}], []],
+   "deck_top": [[1307], []],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon", "answers": [0]},
+   "expect_fail": true,
+   "expect": {"p0.deck.count": 34, "p0.field.1": 1307, "p0.up.1": false}
+  }
+ ]
+}

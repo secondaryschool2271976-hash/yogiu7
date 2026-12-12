@@ -203,6 +203,12 @@ func f5629d0(e: int) -> int:
 	match m.u8(0xa15fe0):
 		0x7e:
 			var entry := m.u16(0xa13428) | (m.u16(0xa1342a) << 16)
+			if _optional_revive_entry >= 0:
+				# La CPU ya eligio su monstruo al aceptar la pregunta 19 (f53e180): se invoca ese y no
+				# el que dejo la eleccion automatica, que ordena por potencia y puede caer en una carta
+				# que la ruta de invocacion rechaza.
+				entry = _optional_revive_entry
+				_optional_revive_entry = -1
 			var remote := (m.u8(0xa16181) & 1) != 0 and (m.u8(0xa133f2) & 1) != 0
 			if remote:
 				entry ^= 0x1000
@@ -218,6 +224,7 @@ func f5629d0(e: int) -> int:
 				f53e760(p, 14, m.u16(e), 0)
 				return 0x7e
 		0x80:
+			_optional_revive_entry = -1
 			if f56ba50(p, 0x447, 0) != 0 and f543330(p) != 0 and f56e660(p) != 0:
 				f53e760(p, 0x13, 0, 0)
 				return 0x7f

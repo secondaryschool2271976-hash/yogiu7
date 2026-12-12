@@ -1,0 +1,34 @@
+{
+ "scenarios": [
+  {
+   "name": "2820 Gravekeeper's Spy FLIP, deck-search window ANSWERED (list_picks [0]): 2826 Guard leaves the Deck and arrives FACE-UP, which is what this pack prints",
+   "field": [[{"card": 2820, "zone": 0, "c": 11}], []],
+   "deck_top": [[2826], []],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon", "list_picks": [0]},
+   "expect": {"p0.field.any:2826": true, "p0.deck.has:2826": false, "p0.up.1": true}
+  },
+  {
+   "name": "CONTROL 2820: vanilla face-down 37, same deck, no declared pick (nothing opens a window) - the same three expects must go RED",
+   "field": [[{"card": 37, "zone": 0, "c": 11}], []],
+   "deck_top": [[2826], []],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon"},
+   "expect_fail": true,
+   "expect": {"p0.field.any:2826": true, "p0.deck.has:2826": false, "p0.up.1": true}
+  },
+  {
+   "name": "1307 Bubonic Vermin FLIP, deck window ANSWERED (list_picks [0]): a 1307 leaves the Deck (35 -> 34) and arrives FACE-DOWN in Defence, per its text",
+   "field": [[{"card": 1307, "zone": 0, "c": 11}], []],
+   "deck_top": [[1307], []],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon", "list_picks": [0]},
+   "expect": {"p0.deck.count": 34, "p0.field.1": 1307, "p0.up.1": false}
+  },
+  {
+   "name": "CONTROL 1307: vanilla face-down 37, same deck, no declared pick - the same three expects must go RED",
+   "field": [[{"card": 37, "zone": 0, "c": 11}], []],
+   "deck_top": [[1307], []],
+   "act": {"p": 0, "z": 0, "kind": "native_flip_summon"},
+   "expect_fail": true,
+   "expect": {"p0.deck.count": 34, "p0.field.1": 1307, "p0.up.1": false}
+  }
+ ]
+}
