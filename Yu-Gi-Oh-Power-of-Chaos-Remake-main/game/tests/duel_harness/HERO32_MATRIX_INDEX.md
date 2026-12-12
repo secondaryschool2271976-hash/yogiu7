@@ -31,6 +31,17 @@ pinned per row. What changed here and why:
   printed rule and paired with that positive control; both are GREEN at b4045d0c / 2d11ac2b.
 - hero3215_grandmerge.json had no recorded row here. It is green on main (asserted+2: field 3215 and ATK 1800) and its row
   is added above.
+- The 3227 Honest Neos and 3203 Terra Firma cells in hero19_b.json were RED on main for a reason that is worth writing down
+  once, because it will bite the next cell writer: both declared their pick as `answers` plus `allow_open_prompt`, and the
+  harness printed ANSWERS CREDIT WITH NO WINDOW / ANSWERS UNACCOUNTED with the answer landing on dlg:msg=-1/type=1 against
+  windows=0. The window is a DECLARE PICKER, so the key that answers it is `list_picks`, not `answers` - the same two-line
+  fix that landed for 3222. Recut with `list_picks` and both are GREEN at 08042ff7 / 2d11ac2b, asserted+3 each, no !! lines.
+- THE SECOND HALF OF THAT LESSON, measured: a picker with ONE legal option is auto-answered by the engine, so a cell that
+  declares a pick on a one-candidate board is a REFUSAL (R-AA, "the dlg window was answered by the ENGINE"), not a
+  measurement - the 3227 claim on a lone Avian read exactly that way. Both repaired cells therefore put a SECOND legal
+  candidate on the board and pick between them, which is also what proves the declared pick is honoured: the companion
+  cells that pick the other row read 3700 instead of 3500 (3227: Burstinatrix 1200 -> 3700; 3203: Burstinatrix 1200 ->
+  3700 with Avian left on the field), and those two companions are GREEN on the same run.
 
 ## Card rows
 
@@ -40,7 +51,7 @@ pinned per row. What changed here and why:
 | 3200 | 3200 Escuridao: +100 ATK for each Elemental HERO in my Graveyard, two in the GY reads 2500 -> 2700 | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (1 of 1: p0.atk.0) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3201 | Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO monster | RED | 4e09d54f / 8db49fa9 |  |
 | 3203 | 3203 Terra Firma GREEN-AFTER: it Tributes the face-up Elemental HERO Avian 2555 beside it and gains that monster's 1000 ATK until the End Phase, reading 3500 rather than its printed 2500. | GREEN | 4e09d54f / 8db49fa9 |  |
-| 3203 | POSITIVE ALREADY-WORKING 3203 Terra Firma: the activate+answers shape in this file produces a real green (Tributes Avian, reads 3500) | GREEN | 7a197161 / cb68656c |  |
+| 3203 | 3203 Terra Firma: Tribute the face-up Elemental HERO the player picks (Avian 2555, 1000) and gain its ATK until the End Phase, 2500 -> 3500, with Avian leaving the field and Burstinatrix 2557 staying at 1200. The pick is declared as list_picks; the answers shape this row used to record is answered by the ENGINE and credited to no window, so it reads RED on main | GREEN | 08042ff7 / 2d11ac2b |  |
 | 3204 | 3204 The Shining RED-BEFORE (expect_fail): the same two HEROs banished on the OPPONENT's side, so the boost must not apply and 3200 must fail at 2600 | GREEN | 4e09d54f / 8db49fa9 |  |
 | 3204 | 3204 The Shining: two of my Elemental HERO monsters banished -> 2600 + 600 = 3200 (static ATK clause, route: field read) | UNMEASURED | 4e09d54f / 8db49fa9 | every asserted key already held its expected value before the act (2 of 2: p0.atk.0, p0.field.any:3204) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim - not a pass, not a card finding) |
 | 3205 | 3205 ALREADY-WORKING: no Spell/Trap on the field, activation not offered | GREEN | 78138798 / add46f6a |  |

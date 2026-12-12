@@ -283,7 +283,7 @@
    }
   },
   {
-   "name": "POSITIVE ALREADY-WORKING 3203 Terra Firma: the activate+answers shape in this file produces a real green (Tributes Avian, reads 3500)",
+   "name": "3203 Terra Firma: Tribute the face-up Elemental HERO the player picks (Avian 2555 zone 1, 1000) and this card gains its ATK until the End Phase, 2500 -> 3500, with Avian leaving the field and Burstinatrix 2557 zone 2 staying",
    "field": [
     [
      {
@@ -294,6 +294,11 @@
      {
       "card": 2555,
       "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
       "c": 0
      }
     ],
@@ -306,13 +311,13 @@
     "z": 0,
     "kind": "activate"
    },
-   "answers": [
-    1
+   "list_picks": [
+    0
    ],
-   "allow_open_prompt": true,
    "expect": {
     "p0.atk.0": 3500,
-    "p0.field.any:2555": false
+    "p0.field.any:2555": false,
+    "p0.field.any:2557": true
    }
   }
  ]
