@@ -860,3 +860,35 @@ A filtered sample and both complete files are different measurements. The ship l
 the sample, not the complete files. State the scope with any count in a commit body. Record the actual before/after
 verdict delta separately from the patch's intended effect: the ship lane also reported untouched cells flipping green,
 which the intended effect alone does not explain.
+
+**8. THE HARNESS DOES NOT RUN THE DUEL PRESENTATION.** Static read on tree
+`642b1f6d5a8d634c1d2880375dd9e88b77be8604`, harness md5 `7cac888765a715b456332b735649a5ee`, 19,790 lines:
+`duel_harness.gd` has zero references to `DuelPresentation` or `duel_presentation`, and its scene is a bare Node
+with the harness script. It can call individual helpers (for example, `field_art_size` reads a texture's dimensions),
+but that does not tell it what was drawn, when it was drawn, or how often. A null or no output from a probe on this
+rig is not a negative result about the live screen.
+
+`replay_viewer.gd` constructs the presentation; `normal_duel.gd` extends that viewer and adds live-duel behavior.
+Shared code does not make their entry paths interchangeable. The perf lane used `replay_viewer` for visual numbers
+when the harness could not supply them. Those numbers describe the replay path. **Name the presentation a visual
+probe actually used. A claim about the normal player duel needs a run on `normal_duel`.**
+
+**9. A FIELD'S NAME IS NOT ITS MEANING.** Read the consumer before using a value to infer what happened.
+On tree `642b1f6d5a8d634c1d2880375dd9e88b77be8604`, presentation md5
+`6424c8c8b316b62bdd0ef364db2c04e5` (2,809 lines), `duel_presentation.gd:1574` increments the presentation's
+`frame`. The Yugi/Kaiba/Joey start-banner finish consumer at line 1668 is `return frame >= 40`;
+it does not read the entry's `frames`. The generic finish consumer at line 1690 compares `frame` to
+`active.get("frames", 0)`: elapsed ticks versus duration. `frames=41` is not "41 ticks elapsed" or evidence of a
+stall. The checked source sets 41 on `shuffle` and 64 on the start-banner entry; the logged value alone does not
+identify the entry. The effect dictionary and the presentation's own counter are different places to look.
+
+If a trace claims the same start banner is still active after its own counter passed the finish test, first check
+that it tracked the same entry and counted actual banner ticks. `replay_viewer.gd:213-231` advances the presentation
+and may redraw on a native visual tick in the same call, but redraw can also follow other changes, and visual ticks
+are not necessarily banner ticks (the opening shade can hold the counter). The contradiction is a reason to read
+the two consumers, not to diagnose a stall from a similarly named field.
+
+The Fusion Gate case is the same mistake: `p0.nsummon` returns `_nsummon` at `duel_harness.gd:14887`, an action
+mask captured by `f5710d0` on the Gate's Field Spell slot in this fixture, not a summon count. That static read uses
+harness md5 `7cac888765a715b456332b735649a5ee` (19,790 lines) on the same tree. **A name is a hint; the consumer
+is the definition.**
