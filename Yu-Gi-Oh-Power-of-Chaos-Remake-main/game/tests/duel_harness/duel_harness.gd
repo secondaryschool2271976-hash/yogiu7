@@ -11283,7 +11283,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							if stp.has("answers"):
 								_credit_declared("answers", _window_sig(duel, "dlg"))
 							droute_seen = true
-							print("  ST_NATIVE direct_attack answers msg 0xdf %s YES as this cell's declaration" % _dlg_say(duel, 0xdf))
+							# THE PRINT SAYS WHAT ACTUALLY HAPPENED (2026-12-12). It read "as this cell's declaration"
+							# unconditionally, so a cell that declared nothing still logged that phrase while the credit
+							# above (now gated on stp.has) correctly stayed silent - a log line that tells a reader
+							# something false about the cell, which is the same sin as crediting it, and a reader trusts
+							# the line more than the counter. _answer(duel, 1) is unchanged either way.
+							if stp.has("answers"):
+								print("  ST_NATIVE direct_attack answers msg 0xdf %s YES as this cell's declaration" % _dlg_say(duel, 0xdf))
+							else:
+								print("  ST_NATIVE direct_attack answers msg 0xdf %s YES on the op's own default: this cell declares no answers, so the answer is not the cell's" % _dlg_say(duel, 0xdf))
 							_answer(duel, 1)
 						elif dcurph != 3:
 							# "to Battle Phase?" -> 0 = Battle; credited when declared (see the p_attack branch).
