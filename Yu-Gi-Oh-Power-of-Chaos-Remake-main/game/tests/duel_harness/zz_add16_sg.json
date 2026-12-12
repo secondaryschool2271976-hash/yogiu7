@@ -1,0 +1,100 @@
+{
+ "scenarios": [
+  {
+   "name": "3938 Opening of the Spirit Gates CLAIM: its activation adds a Sacred Beast from the Deck to the hand",
+   "note": "Printed text (YGOPRODeck 80312545): 'When this card is activated: Add 1 Uria, Lord of Searing Flames, Hamon, Lord of Striking Thunder, or Raviel, Lord of Phantasms, OR 1 monster that specifically lists any of those cards in its text, from your Deck to your hand.' This cell covers the three named cards only; the lists-them half is a named gap. The card is preplaced face up in S/T zone 5 and driven by p16_steps with loc st, which calls can_activate and resolve directly - can:true is the gate that the router reached this clause. Deck holds 2677 Uria.",
+   "field": [
+    [
+     {
+      "card": 3938,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2677
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3938,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3938,
+      "loc": "st",
+      "z": 5,
+      "can": true,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2677": true,
+    "p0.deck.has:2677": false
+   }
+  },
+  {
+   "name": "3938 Opening of the Spirit Gates RED TWIN: the same activation claiming a non-Sacred-Beast was taken must go RED",
+   "note": "Red twin: same board and act, but the Deck holds 81 Battle Ox instead, and the claim is that it reached the hand. It must go RED, which is what makes the take above a reading of the search and not of the act.",
+   "field": [
+    [
+     {
+      "card": 3938,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3938,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3938,
+      "loc": "st",
+      "z": 5,
+      "can": true,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:81": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

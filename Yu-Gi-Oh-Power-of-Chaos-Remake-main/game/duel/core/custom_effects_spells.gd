@@ -6,6 +6,7 @@ const FusionExtra := preload("res://duel/core/custom_fusion_extra.gd")
 ## Faithful implementations for all 146 custom Spell cards (2507..3120) across Core and Joey.
 
 const IDS: Array[int] = [
+	3938, # Opening of the Spirit Gates: activation search for the three Sacred Beasts.
 	3941, # Nightmare Throne: on activation, take a Fiend with 0 ATK/DEF from the Deck (hand branch).
 	3691,
 	2507, 2517, 2520, 2522, 2530, 2547, 2548, 2549, 2571, 2576,
@@ -696,6 +697,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	if int(pf.get("locked_st_until_ep", -1)) == t:
 		return false
+	if cid == 3938: # Opening of the Spirit Gates. Same shape as 3941: can_activate ends in `return false`, so
+		# without this line the card is never offered and the activation clause is unreachable.
+		return true
 	if cid == 3941: # Nightmare Throne. can_activate ENDS in `return false`, so a card with a resolve branch and no
 		# branch here is never offered: the router asks, gets false, and the clause is unreachable. This is the line
 		# that made the first attempt read STEP can 3941 = false with the handler already written.
@@ -1228,6 +1232,20 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3938: # Opening of the Spirit Gates (Continuous Spell): "When this card is activated: Add 1 'Uria,
+		# Lord of Searing Flames', 'Hamon, Lord of Striking Thunder', or 'Raviel, Lord of Phantasms', OR 1 monster that
+		# specifically lists any of those cards in its text, from your Deck to your hand." This handler covers the
+		# three NAMED cards (2677, 2589, 2624); the "monster that lists them" half is a NAMED GAP, because a text search
+		# over the whole pool is a different reader and guessing which rows count would be inventing the clause.
+		# Clauses 2 and 3 (discard to revive a 0/0 Fiend, Level 10 to recover a Continuous Spell) are not implemented.
+		CustomDuelOps.mark_hopt(duel, p, 3938)
+		for sg_id in [2677, 2589, 2624]:
+			var sg_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(sg_id))
+			if sg_i >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, sg_i)
+				CustomDuelOps.shuffle_deck(duel, p)
+				break
+		return true
 	if cid == 3941: # Nightmare Throne (Field Spell): "When this card is activated: You can take 1 Fiend monster
 		# with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it." The clause is a CHOICE of two
 		# destinations and this handler takes the hand; the destroy branch is a NAMED GAP, because a seat that cannot
