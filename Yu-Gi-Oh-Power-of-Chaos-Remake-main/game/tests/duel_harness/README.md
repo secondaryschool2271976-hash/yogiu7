@@ -3725,3 +3725,22 @@ path reads. `dlg_ans` and `ui_ans` are read by exactly one op (`attack`) and onl
 read for every op through the common `list_open` block; `answers` and `list_picks` are read by the pre-scan and the
 pump. A step declaring a key its op does not read is the same defect as an unknown key: nothing consumes it, and the
 only trace is the refusal.
+
+## Four undiagnosed reds, and the rule they taught (2026-12-12)
+
+The known-reds list above says "a red NOT on this list is undiagnosed". These four were not on it and had been red on
+every tree measured: `hero11_3248_anki_direct` CLAIM and CONTROL, and `hero11_3797_no_battle_damage` CLAIM and CONTROL.
+Same fixture pair, same pack, 115s cap, ~30s wall each: **63aedbf4** (harness `e668bc48` / 19,129 lines),
+**0776bf5f** (`d11245ae` / 19,142) and **b271d929** (`fef91f2f` / 19,181) all read **4 RED, four
+`ANSWERS CREDIT WITH NO WINDOW`, `judged_passed=0 judged_rejected=2`**. So the red is older than patch 6, older than the
+pre-flight work and older than any credit change; it is that pair's steady state, not a regression from any of them.
+The warning names the cause: all four declare `bp_ans` on an `attack` step whose board never opens a battle-phase window
+(`windows=0`), so the declaration is vacuous and the claim rests on a battle the cell never drove. 3248's repair was to
+drop the `bp_ans` declaration; 3797 needs its own.
+
+**The rule this pair teaches, and it is the sharpest thing in the diagnosis: A CONTROL THAT SHARES ITS CLAIM'S FAILURE
+IS NOT CONTROLLING ANYTHING.** 3797's control prints the same warning as its claim, on the same window count, so the
+pair cannot separate the card's behaviour from the fixture's own defect - a control is only a control when it can fail
+in a way the claim does not. The same shape appeared on `sp2_b12`, where the `answers=[0]` and `answers=[1]` variants
+both read GREEN through `WINDOW ANSWERED AT CELL END` on a tree with no answer-tail code at all: the greens were the
+pump's, not the tail's, and only a baseline on the earlier tree showed it.
