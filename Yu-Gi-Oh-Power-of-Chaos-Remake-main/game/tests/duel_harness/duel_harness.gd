@@ -14694,6 +14694,12 @@ func _query(duel, q: String) -> Variant:
 			# pP.field.Z.present answers what pP.field.Z cannot: is the zone occupied at all (2026-12-11).
 			if parts.size() >= 4 and str(parts[3]) == "present":
 				return CustomDuelOps.zone_idx(duel, p, int(parts[2])) != 0
+			# Core's proper-summon flag is not a summon-type marker; f56b9e0 reads it for GY eligibility.
+			if parts.size() == 4 and str(parts[3]) == "properly_summoned":
+				var rz: int = int(parts[2])
+				if CustomDuelOps.is_joey(duel) or rz < 0 or rz > 4:
+					return null
+				return CustomDuelOps.zone_idx(duel, p, rz) != 0 and (duel.m.u16(DuelMem.zone(p, rz)) & 0x4000) != 0
 			return _amb(CustomDuelOps.zone_id(duel, p, int(parts[2])))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
