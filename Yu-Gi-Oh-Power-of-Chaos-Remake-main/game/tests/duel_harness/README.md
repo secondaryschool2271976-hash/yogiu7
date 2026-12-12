@@ -3707,3 +3707,21 @@ coverage rather than a false green.
 `files=0 (validated) cells=0` and refuses ("A clean verdict over zero cells proves nothing about the corpus"),
 while `--preflight=<dir>/` validates the same fixture. Hit twice on 2026-12-12 before switching to a directory.
 A pre-flight that silently validates nothing is the same family as the rest of this section.
+
+## Which window a cell can own, and the act kind that owns it (2026-12-12)
+
+A window is ownable when the code path that reaches it reads a declaration. The path decides, not the window: the
+same prompt can be unownable from one act kind and ownable from another. Measured rows only; the last row is what
+the corpus shows and NOT yet a mapping.
+
+| window | what owns it | evidence |
+| --- | --- | --- |
+| `msg=229/type=3` (battle prompt) | a pump-owned battle act kind (`ai_battle`, `prot`), not a step key on an `attack` step | two lanes, same night: the `bp_ans` credit in `elif dcurph != 3:` never runs for a board that arrives at phase 3, and `dlg_ans` in the `attack` branch sits behind `elif dcurph == 3`, so a step declaring either key on an attack step is not read when the phase is already 3 |
+| `msg=101/type=0` (equip designate) | the CELL-level `answers` list | `3076 Morale Boost` refused R-AA on both cells until it declared `answers: [1]`, then ran and passed; the same window refuses a declared `list_picks`, which has nothing to consume |
+| `msg=91/type=0`, `msg=92/type=0`, `msg=247/type=6` | not established | 13-14 cells each in the 97-cell dump, all arriving through `st_native` + `hand_activate`; no act kind is assigned yet, and `msg=247/type=6` is the one the 3215 log credits as `CREDIT dlg_ans landed on dlg:msg=247/type=6` |
+
+**The rule the table states:** choose the act kind by which code path can reach the window, then choose the key that
+path reads. `dlg_ans` and `ui_ans` are read by exactly one op (`attack`) and only behind `dcurph == 3`; `list_ans` is
+read for every op through the common `list_open` block; `answers` and `list_picks` are read by the pre-scan and the
+pump. A step declaring a key its op does not read is the same defect as an unknown key: nothing consumes it, and the
+only trace is the refusal.
