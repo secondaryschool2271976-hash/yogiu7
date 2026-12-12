@@ -1,0 +1,162 @@
+{
+ "scenarios": [
+  {
+   "name": "P1 1512 flip summon + list_picks[0]",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1512,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [],
+    [
+     2000
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:2000": true
+   }
+  },
+  {
+   "name": "P2 1512 flip summon + list_picks[0,0]",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1512,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [],
+    [
+     2000
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p1.field.any:2000": true
+   }
+  },
+  {
+   "name": "P3 1512 direct body",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1512,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [],
+    [
+     2000
+    ]
+   ],
+   "act": {
+    "kind": "direct_flip_body",
+    "p": 1,
+    "z": 0,
+    "id": 1512,
+    "how": "flipped"
+   },
+   "expect": {
+    "p1.field.any:2000": true
+   }
+  },
+  {
+   "name": "P4 1512 direct body with list_picks[0]",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1512,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [],
+    [
+     2000
+    ]
+   ],
+   "act": {
+    "kind": "direct_flip_body",
+    "p": 1,
+    "z": 0,
+    "id": 1512,
+    "how": "flipped"
+   },
+   "expect": {
+    "p1.field.any:2000": true
+   }
+  }
+ ]
+}

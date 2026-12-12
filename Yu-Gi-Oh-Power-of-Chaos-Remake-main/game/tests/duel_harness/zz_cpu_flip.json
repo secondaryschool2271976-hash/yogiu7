@@ -1,0 +1,96 @@
+{
+ "scenarios": [
+  {
+   "name": "CPU SEAT OWNS THE FLIP MONSTER: p1 (the computer) has 762 Parasite Paracide face-down, p0 attacks it - the flip effect must fire for the CPU's card: 762 leaves p1's field and lands in p0's Deck",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 762,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "kind": "ai_battle",
+    "p": 1,
+    "card": 762,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 80,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "natural": true,
+     "click_at": 3,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.deck.has:762": true
+   }
+  },
+  {
+   "name": "CONTROL: same board with a vanilla face-down 37 on the CPU's side - the same two expects must go RED",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "kind": "ai_battle",
+    "p": 1,
+    "card": 37,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 80,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "natural": true,
+     "click_at": 3,
+     "len": 8
+    }
+   },
+   "expect_fail": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p0.deck.has:762": true
+   }
+  }
+ ],
+ "_note": "NOT A MEASUREMENT YET, 2026-12-12. ai_battle on this board reaches ph=3 and declares no attack: the log prints 'AIB f0 ph=3' and 'AIB FINAL ph=3' with the board byte-identical and dlg={}, both without and with the pick block copied from p20_native_battle.json. attack_declare is not the route either - it calls on_attack_declare, the declaration hook, and never flips the defender. So the CPU seat's flip path is UNMEASURED on this tip: an instrument finding, not a card finding. Do not read the RED below as a card verdict."
+}
