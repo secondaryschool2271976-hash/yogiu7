@@ -1,0 +1,197 @@
+{
+  "scenarios": [
+    {
+      "name": "Clock Tower: card=True drain=True counters=4 measures battle damage",
+      "lang": "e",
+      "note": "The attacker must be destroyed and reach the Graveyard in every arm; only its controller\u2019s battle damage varies. The no-Field-Spell arm must disprove the same LP claim.",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 3797,
+            "zone": 10,
+            "c": 0
+          },
+          {
+            "card": 2555,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 81,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2644,
+            "zone": 5,
+            "c": 0
+          }
+        ]
+      ],
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "counters": [
+          {
+            "p": 0,
+            "z": 10,
+            "kind": "clock",
+            "n": 4
+          }
+        ],
+        "steps": [
+          {
+            "op": "next_turn"
+          },
+          {
+            "op": "next_turn"
+          },
+          {
+            "op": "attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 300,
+            "bp_ans": 0
+          }
+        ]
+      },
+      "expect": {
+        "p0.lp": 8000,
+        "p0.field.0.present": false,
+        "p0.grave.has:2555": true,
+        "p1.lp": 8000
+      }
+    },
+    {
+      "name": "Clock Tower: card=False drain=True counters=0 measures battle damage",
+      "lang": "e",
+      "note": "The attacker must be destroyed and reach the Graveyard in every arm; only its controller\u2019s battle damage varies. The no-Field-Spell arm must disprove the same LP claim.",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2555,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 81,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2644,
+            "zone": 5,
+            "c": 0
+          }
+        ]
+      ],
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn"
+          },
+          {
+            "op": "next_turn"
+          },
+          {
+            "op": "attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 300,
+            "bp_ans": 0
+          }
+        ]
+      },
+      "expect": {
+        "p0.lp": 8000,
+        "p0.field.0.present": false,
+        "p0.grave.has:2555": true,
+        "p1.lp": 8000
+      },
+      "expect_fail": true
+    },
+    {
+      "name": "Clock Tower: card=True drain=False counters=4 measures battle damage",
+      "lang": "e",
+      "note": "The attacker must be destroyed and reach the Graveyard in every arm; only its controller\u2019s battle damage varies. The no-Field-Spell arm must disprove the same LP claim.",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 3797,
+            "zone": 10,
+            "c": 0
+          },
+          {
+            "card": 2555,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 81,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "counters": [
+          {
+            "p": 0,
+            "z": 10,
+            "kind": "clock",
+            "n": 4
+          }
+        ],
+        "steps": [
+          {
+            "op": "next_turn"
+          },
+          {
+            "op": "next_turn"
+          },
+          {
+            "op": "attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 300,
+            "bp_ans": 0
+          }
+        ]
+      },
+      "expect": {
+        "p0.lp": 8000,
+        "p0.field.0.present": false,
+        "p0.grave.has:2555": true,
+        "p1.lp": 8000
+      }
+    }
+  ]
+}

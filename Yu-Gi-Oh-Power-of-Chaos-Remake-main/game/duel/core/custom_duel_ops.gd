@@ -4262,6 +4262,16 @@ static func clock_tower_no_battle_damage(duel, p: int) -> bool:
 	return n >= 4
 
 
+## A Field Spell still protects its controller from positive battle damage under Skill Drain.
+## Apply after monster effects (or after their bypass), so redirected damage goes to the right reader.
+static func _clock_tower_battle_damage(duel, atk_p: int, def_p: int, to_atk: int, to_def: int) -> Vector2i:
+	if to_atk > 0 and clock_tower_no_battle_damage(duel, atk_p):
+		to_atk = 0
+	if to_def > 0 and clock_tower_no_battle_damage(duel, def_p):
+		to_def = 0
+	return Vector2i(to_atk, to_def)
+
+
 ## Final battle damage for one battle: x = damage to the attacker's player `atk_p`, y = damage to `def_p`.
 ## Susa Soldier (2733) halves what it inflicts, Amazoness Swords Woman (2981) sends the damage its controller would
 ## take to the opponent, Amazoness Fighter (2945) stops the damage its controller would take.
@@ -4306,7 +4316,7 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 	if def_z >= 0 and def_z < 5 and equipped_with(duel, def_p, def_z, 3079) and to_atk > 0:
 		to_atk = 1000
 	if drain:
-		return Vector2i(to_atk, to_def)
+		return _clock_tower_battle_damage(duel, atk_p, def_p, to_atk, to_def)
 	# Neos Knight (2564, c72926163 EFFECT_NO_BATTLE_DAMAGE): neither player takes damage from battles involving it.
 	if atk_cid == 2564 or def_cid == 2564:
 		return Vector2i(0, 0)
@@ -4322,15 +4332,7 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 		res_a = 0
 	if def_cid == 2945:
 		res_d = 0
-	# Clock Tower Prison (3797) clause 2: the card protects its CONTROLLER, whichever side of the battle he is on,
-	# so both halves are zeroed for the protected player. This is the function the battle path actually reaches -
-	# duel_port_m.gd:1377 and joey_port_t.gd:383 are the only callers, and the older battle_damage helper has none.
-	# Not gated by Skill Drain: a Field Spell's continuous effect is not a monster effect on the field.
-	if res_a > 0 and clock_tower_no_battle_damage(duel, atk_p):
-		res_a = 0
-	if res_d > 0 and clock_tower_no_battle_damage(duel, def_p):
-		res_d = 0
-	return Vector2i(res_a, res_d)
+	return _clock_tower_battle_damage(duel, atk_p, def_p, res_a, res_d)
 
 
 static var _core_ss_deferred := false
