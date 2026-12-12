@@ -162,6 +162,15 @@ What a verdict looks like, from this rig on `sr3013.json`, same board, two trees
 the reverse control reports `CONTROL BROKEN`. Lines to read: `CHECK`, `=>`, `!!`, `LIST ENTRIES`, `LIST PICK`,
 and the `== N scenarios, M failed` trailer.
 
+## 8b. The data pack, proven end to end from a sandbox (2026-12-12)
+
+Section 8 is right and this is the same route with the numbers from a lane that ran it today, plus the dead end to avoid.
+
+- The mediafire page does not serve the file: fetch `https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file`, pull the `https://download<NNNN>.mediafire.com/...YU_GI_OH_DATA.pck` URL out of the HTML, and curl THAT with a browser User-Agent. Without the UA the same URL returns a 33KB HTML page that looks like a failed download.
+- Measured: 307,552,788 bytes, first four bytes `GDPC`, md5 `25c970ccefa30bb49e661e3e05916ecd`.
+- Unpack: a throwaway project with `config_version=5`, and a `SceneTree` script that calls `ProjectSettings.load_resource_pack("<pck>", false)`, walks `res://data` with `DirAccess`, and writes each file with `FileAccess.get_file_as_bytes`. Measured: `FILES=8336 BYTES=306787695`, and `common/db/cards.json` is present.
+- THE DEAD END: `data/harness-data-pack` on origin is 65MB / 700 files and carries `common/bin/card_id.bin` but NOT `common/db/cards.json`. The harness runs on it and names only the custom pack, so a cell about a base-pack card silently cannot measure. Its two signatures are `PRE-FLIGHT CARD SOURCE ... (engine tables not reachable: base (...cards.json))` and `PF-PACK UNNAMED IDS n distinct`. If you see either, the run is not a verdict on the patch - get the real pack.
+
 ## 9. A .godot import cache copied between worktrees fakes a broken patch (2026-12-10)
 
 `.godot/` is gitignored, so a worktree never gets one from a checkout. Copying it from another
