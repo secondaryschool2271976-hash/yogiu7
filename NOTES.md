@@ -3209,3 +3209,30 @@ test `unlock_revert_marker`, suite 47 of 47).
 0d572cc7 (a relay test) are harness, docs or tests. They change nothing the APK is built from and will never be
 in one. A docs commit is not an unshipped fix, and listing them here would make the game look behind when it is
 not.
+
+## 11.133 05:38 pass. Two numbers that had drifted, and the shape of the pre-flight patch now on main.
+
+Three small records. No code, no cell, no fixture; the two README landings they refer to are their own commits.
+
+### 1. The harness line count on main was 19,273, not 19,245
+The 05:33 order said main's harness was 19,245 (after `31530be2`'s per-op step-key guard, +64 from 19,181) and that the
+pre-flight patch's base was three figures stale. It was one patch staler than that: `37b85df4`, the defpos gate, added
+28 more lines, so main sat at **19,273 / md5 `b80072d9`** when the patch arrived. After it, 19,335 / md5
+`e16392d71f66b64d15324fe11fdf8ccd`. Neither the patch's stated post-image `8f99d403` nor a 19,243 result was ever
+going to appear, and neither was reported as a match.
+
+### 2. `704eac5d` is a pure insertion, so a conflict on it would be a conflict on context
+The pre-flight patch adds 62 lines and removes none. The two hunks place three helpers and a `const` immediately before
+`func _pf_file`, at class scope, and the pre-flight block directly after `_pf_files_seen += 1` inside `_pf_file`. It
+touches no existing line. So when a rebase or a three-way reports a conflict on this patch, the conflict is on the
+CONTEXT around the insertion and not on the insertion: **take main's context and keep the insertion.** On this landing
+it never came to that - `git apply` matched the context and shifted the offset, so it applied plain, which is worth
+knowing before reaching for `-3` on the next one.
+Checked after applying, because a blind offset can put a class-level `const` inside a function body: the `const` and the
+two helpers sit between functions, and the pre-flight block sits inside `_pf_file` under the counter. The only two
+`.def.` strings in the added lines are inside the comment that says not to count them.
+
+### 3. An unmeasured row is worse than no row
+The `msg=229/type=3` window row now carries what was measured - a step key on an attack step does NOT reach it - and
+marks `ai_battle`/`prot` as a hypothesis other lanes are testing. The row it replaced read as a measurement and was not
+one, and the next lane plans around a row like that. Same rule as 11.130: a claim needs a before, and a row needs a run.
