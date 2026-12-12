@@ -1,0 +1,262 @@
+{
+ "scenarios": [
+  {
+   "name": "TWIN (rule removed): hot_seat makes p1 a human seat, so f572340 state 2 never asks the AI - the same losing declaration resolves, 3136 dies and p1 takes 1600",
+   "note": "The mutation that must break the claim cell: hot_seat makes p1 a human seat, so f572340 state 2 does NOT consult the AI (the if p != 0 and not hot_seat branch), the declaration goes through and the battle is fought. Measured: p1 lp 6400, 3136 in the GY, p1field0=0, phase stays 3.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "expect_refused": false,
+      "bp_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.phase": 4,
+    "p0.lp": 8000,
+    "p1.lp": 8000,
+    "p1.field.0": 3136
+   },
+   "expect_fail": true,
+   "hot_seat": true
+  },
+  {
+   "name": "CPU DECLINES a losing attack: p1 Black Dragon Chick 3136 (800) declares on p0 Red-Eyes 81 (2400); f572340 state 2 asks f57eb90(0), the AI finds no favourable attack, the engine cancels the declaration (0x8035) - no damage, both monsters alive, the Battle Phase is left for M2",
+   "note": "The claim. Static board, dynamic signature: the cancel steps the phase out of the Battle Phase into M2 (p0.phase 4), which is the decline seen from outside - the entry phase is 2. Witnessed by the TWIN above: with the decision removed the same board fights, phase stays 3 and 3136 dies.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "expect_refused": false,
+      "bp_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.phase": 4,
+    "p0.lp": 8000,
+    "p1.lp": 8000,
+    "p1.field.0": 3136
+   }
+  },
+  {
+   "name": "CPU TAKES a winning attack: the same act one ATK apart - p1 Red-Eyes 81 (2400) on p0 Chick 3136 (800) destroys it and deals 1600",
+   "note": "A CHANGE cell, not a static one: the declaration itself works, so the claim above is about the AI judgement and not about a broken declaration route.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "expect_refused": false,
+      "bp_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6400,
+    "p0.field.0": 0,
+    "p1.field.0": 81
+   }
+  },
+  {
+   "name": "CPU FLIPS ITS DEFENCE-POSITION MONSTER TO ATTACK: p1 Red-Eyes 81 set in defence, p0 Chick 3136 in attack position; on the CPU own turn f583840 flips it to attack and the battle is fought",
+   "note": "Position choice, measured on the CPU own turn so f583840 (ajusta las posiciones de monstruos antes de la batalla) actually runs: a defence-position monster with a favourable attack is flipped face-up to attack position and attacks. The harness declaration path cannot measure this - it never enters the battle phase through the CPU phase handler.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dlg_ans": 1,
+      "end_ans": 1,
+      "expect_refused": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 6400,
+    "p1.atkpos.0": true
+   }
+  },
+  {
+   "name": "CPU SKIPS THE BATTLE PHASE with nothing favourable: p1 Chick 3136 (800) against p0 Red-Eyes 81 (2400); on the CPU own turn it never enters the Battle Phase and the turn ends with both LP at 8000",
+   "note": "The negative half of the position/battle decision on the CPU own turn: no favourable attack anywhere, so the CPU sets a Trap from its hand, never enters the Battle Phase (the step records expect_refused=true: the declaration never reached a Battle Phase) and ends the turn. The change asserted is the turn counter: entry turn 0 in p0 main phase 1, end turn 2 back on p0 - the CPU passed through its own turn without a Battle Phase. RECORD ONLY, not a claim: no mutant this lane could make turned it red, so it is printed for the record and asserts nothing.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dlg_ans": 1,
+      "end_ans": 1,
+      "expect_refused": true
+     }
+    ]
+   },
+   "expect": {},
+   "record_only": true,
+   "record_reason": "UNWITNESSED, recorded and not claimed: the same decision seen from the battle-phase gate. Removing the favourable-outcome test in f57e540 (filter + approval bit) makes the DECLINES cell red and leaves this one green; also removing the f57eb90 gate in f583c80 leaves it green, a114c0=0x0 and no Battle Phase on the CPU own turn in this fixture. So its green is not caused by either site this lane can mutate, and rule 1 says an unwitnessed green is not a green."
+  }
+ ]
+}
