@@ -1,0 +1,246 @@
+{
+ "_note": "The offer itself, read the way the game reads it: f5710d0 -> f570e50, the native Spell/Trap action mask for the card in the zone. Bit 8 is Activate. st_native is a record-only family in this harness (a parent ruling), so a cell here records the mask and is never a pass; the counted claim for the same seven cards is in zz_canactivate_passive7.json. The three OFFER CONTROLS are cards the dispatcher already refuses face-up and must read bit 8 clear, so a red on the seven cannot come from an instrument that never sees a refusal.",
+ "scenarios": [
+  {
+   "name": "OFFER CONTROL 2576 face-up in the Field Zone, no Sacred Beast: the offer is already refused (bit 8 clear)",
+   "field": [
+    [
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 10,
+      "mask_not": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "OFFER CONTROL 2697 A Legendary Ocean face-up: already in PASSIVE_FACEUP_IDS (bit 8 clear)",
+   "field": [
+    [
+     {
+      "card": 2697,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 10,
+      "mask_not": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "OFFER CONTROL 2645 Skyscraper face-up: already in PASSIVE_FACEUP_IDS (bit 8 clear)",
+   "field": [
+    [
+     {
+      "card": 2645,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 10,
+      "mask_not": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "OFFER 2597 Level Limit - Area B face-up in a Spell/Trap zone: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2597,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "OFFER 2604 Marshmallon Glasses face-up: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2604,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "OFFER 2788 Spiritual Energy Settle Machine face-up: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2788,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "OFFER 2838 Mirage of Nightmare face-up: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2838,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "OFFER 2845 Dark Snake Syndrome face-up: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2845,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "OFFER 2948 Senri Eye face-up: Activate must not be offered (its Standby-Phase prompt is allowed to open here)",
+   "field": [
+    [
+     {
+      "card": 2948,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     }
+    ]
+   },
+   "allow_open_prompt": true
+  },
+  {
+   "name": "OFFER 3292 Neo Space face-up in the Field Zone: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 3292,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_menu",
+      "z": 10,
+      "mask_not": 8
+     }
+    ]
+   }
+  }
+ ]
+}
