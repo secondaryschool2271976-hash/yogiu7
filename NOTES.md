@@ -3546,6 +3546,30 @@ NOT IN BUILD 97056034. THE NEXT BUILD'S MATERIAL, nine commits since main@7c8405
   ccd68292  the 3148 pin reads the clause's shape
   08855e87  3225 Chaos Neos Sets the field when it shuffles itself back
   plus three notes passes (61191ed0, d2d2bdca, 9274a265)
-  and 9a83c2a9, which landed AFTER this section was cut: it takes 2514 out of destroy_zone's by-battle protection list,
-  so the count is ten, not nine, at the moment this section reached main.
+  and 9a83c2a9, which landed AFTER this section was cut: it takes 2514 out of destroy_zone's by-battle protection list.
+  The list of what is in the next build is `git log --oneline 7c8405ee..HEAD` at the moment you read it, not a number.
 None of it is in the APK he was given, and this line exists so a reader does not have to infer it.
+
+## 11.142 08:57 pass, re-cut 08:58. The tip compiles at 9a83c2a9, both cells are green, and 2514 leaves the battle list.
+
+Ran on the tip rather than on the commit that was named, because main moved one commit while the run was being set up.
+
+- COMPILE: real headless duel on 9a83c2a9, rc=0, ZERO parse errors, duel_port_e loaded, the attack gate reached
+  (3188 offered, 3188 with an opponent monster refused, 3146 refused, 3 of 3). Two game-code commits in a row -
+  08855e87 and 9a83c2a9 - have now been through Godot, and neither had been before.
+- THE 3225 CELL: _cen_3225set_b.json, rc=0, GREEN, five expectations across three arms (3225 in the Extra Deck and not
+  on the field; both sides' monsters face down; the face-up Field Spell in zone 10 untouched). Nothing unmeasured, no
+  board the harness could not set up.
+- 2514: custom_duel_ops.gd:3811 now reads `if by_battle and raw_id(duel, idx) == 2513`, and the note above it names the
+  callers that make the branch reachable - on_battle_end for 2956 Continuous Destruction Punch and last_turn_battle for
+  2718 Last Turn, both on a real post-battle pass. So 2514 was genuinely indestructible in battle on those two paths
+  and is not any more. A cell that battles with 2514 or 2956 should now read differently, and that difference is the
+  fix rather than a regression.
+
+WHAT IS IN THE NEXT BUILD is not a number in this file, because a number here goes stale faster than the file can be
+written - this section would have said ten, 11.141 said nine, and both were true for under an hour. The list is
+`git log --oneline 7c8405ee..HEAD` at the moment it is read, where 7c8405ee is main at the moment build 97056034 was
+cut. This section names only what it is about: 3225 and 2514.
+A SNAPSHOT, labelled as one and not as a claim about now: as of 9a83c2a9 the list was 121c85a2, 7f4023a5, 188a4e1e,
+a4ed43a2, ccd68292, 08855e87 (3225), 9a83c2a9 (2514), plus the notes passes. None of it is in 97056034 - that build is
+what he holds and it is fixed.
