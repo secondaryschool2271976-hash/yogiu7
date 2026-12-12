@@ -850,11 +850,12 @@ func f571810(p: int, z: int, a3: int) -> int:
 			return 0
 	if not CustomCardEffects.can_attack(self, p, z):
 		return 0
-	# POSITION: attack position, plus a card that declares it may attack from face-up Defence Position. 0x31c (796)
-	# used to be the only allowance, hardcoded here; a card-side clause could not reach it because
-	# CustomCardEffects.can_attack is read ABOVE and never reads position. The hook is consulted only when the
-	# monster is in Defence Position (the `or` short-circuits otherwise), so an attack-position monster costs nothing.
-	if ((effect_card_id(ix) & 0xffff) == 0x31c or (flags & 1) == 0 \
+	# POSITION: attack position, plus a card whose own clause lets it attack from face-up Defence Position. There is
+	# no id allowance here any more: 796 Total Defense Shogun, the one card the hardcoded 0x31c existed for, answers
+	# through CustomCardEffects.can_attack_defense like every other card that prints the clause. The hook is consulted
+	# only when the monster is in Defence Position (the `or` short-circuits otherwise), so an attack-position monster
+	# costs nothing.
+	if ((flags & 1) == 0 \
 			or CustomCardEffects.can_attack_defense(self, p, z, effect_card_id(ix) & 0xffff)) \
 			and (m.u8(zone + 7) & 8) == 0 and (m.u8(zone + 0x8e) & 0xc) == 0:
 		return 1

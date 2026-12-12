@@ -3423,6 +3423,11 @@ static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 ## attack position, plus ONE hardcoded id (0x31c / 796). A card whose printed text lets it attack while in face-up
 ## Defence Position declares it here, the same shape as can_direct_attack below, so the gate stops naming a card.
 static func can_attack_defense(duel, p: int, _z: int, cid: int) -> bool:
+	# 796 Total Defense Shogun: "This card can attack without being shifted to Attack Position." This is the card the
+	# engine's gate used to grant by hardcoded id (0x31c). The id is gone from the gate, so the clause lives here with
+	# every other card that prints one, and the gate has no card-specific knowledge left in it.
+	if cid == 796:
+		return true
 	# 3188 Rampart Blaster: "This card can attack while in face-up Defense Position, but only if your opponent
 	# controls no monsters, and if it does, this card's ATK is halved during damage calculation only." The condition
 	# is part of the PERMISSION, not of the damage, so an opponent with a monster means no Defence Position attack at
