@@ -2977,6 +2977,16 @@ The push trigger is still off on main and on the build lane, so nothing builds f
 
 ## 11.128 01:30 pass. Four game-facing items in, and one mechanism the report did not name.
 
+### STATUS AT BUILD 97056034, checked against the tree 1440998b rather than against a list:
+- item 1, 2567 Tempest on the battle path: **NOT SHIPPED**. tempest_protects still has exactly one caller,
+  custom_duel_ops.gd:3784 inside destroy_zone, and no duel_port_* file mentions tempest at all.
+- item 2, 3254 Ojama Country gate: **SHIPPED in 97056034**. The ~40-id arm no longer lists 3254
+  (custom_effects_spells.gd:800), so its own arm is reachable and country_can_activate is consulted.
+- item 3, the unlock-revert defect: **NOT SHIPPED**. Server side in, client half still out.
+- item 4, 3901: the End Phase shuffle **SHIPPED in 97056034** - on_end_phase carries the arm and ride_ep_turn is
+  read and cleared at custom_effects_spells.gd:2901-2903. Patch 0011 is docs and ships in nothing.
+
+
 Appended from the hourly pass at 01:28. Each item says what was measured, by whom, and what it waits on. Where I
 checked a claim against the tree I say so; where the measurement is another lane's I say that instead of
 inheriting it as mine. Line numbers in the reports had drifted, so each is given at the tip I read (63aedbf4 on
@@ -3033,6 +3043,17 @@ Nothing that predates 7773a99f gets struck without the walk. The word «لسه»
 most of them are prose, so the walk is over the structured open-items list, not a grep. It is not done.
 
 ## 11.129 02:30 pass. Five items measured tonight, three instrument rules, and one chain that is nearly complete.
+
+### STATUS AT BUILD 97056034, checked against the tree 1440998b:
+- item 1, 1521 flip negation via CardDB: **NOT SHIPPED**. 47c1e39c was reverted at 7c8405ee for the `CardDB.` gate,
+  so FLIP_EFFECT_IDS is back in custom_card_effects.gd.
+- item 2, 2567 Tempest: **NOT SHIPPED**, same evidence as 11.128 item 1.
+- item 3, 3254 gate: **SHIPPED in 97056034**.
+- item 4, 3137 battle ask (fix1, dragon_lords_ask): **NOT SHIPPED** - the identifier exists nowhere in game/duel/core.
+- item 5, 2514 out of the by_battle list: **NOT SHIPPED** - custom_duel_ops.gd still reads
+  `if by_battle and raw_id(duel, idx) in [2513, 2514]`.
+ONE of the five shipped. The other four are still open.
+
 
 Appended from the 02:29 report. All five are PENDING: they land at 10:30 and should be struck then, with the build
 that carries them. Every measurement below is the lane's, taken at 63aedbf4 (the same `game/` content as main
@@ -3156,6 +3177,13 @@ the check that holds is the **forward** one; reverse applies only to the tree th
 were true of the same patch, and the wording hid which one had been run. Quote the direction with the result.
 
 ## 11.132 05:35 pass. Two player-visible landings and one live defect, all three unshipped.
+
+### STATUS AT BUILD 97056034, checked against the tree 1440998b:
+- item 1, 3188 Rampart Blaster: **SHIPPED in 97056034**. The gate asks can_attack_defense and the halving is in
+  battle_damage_final. Measured on the shipped tip: 3188 offered, 3188 with an opponent monster refused, 3146 refused.
+- item 2, the seven passive cards: **SHIPPED in 97056034**. PASSIVE_FACEUP_IDS carries all seven.
+- item 3, the unlock-revert defect: **NOT SHIPPED**, client half outstanding.
+
 
 Appended from the 05:31 report. Everything here is after 7773a99f, so none of it is in 97024628 and none of it is
 in the user's hands. Where I read the code myself I say so; where the numbers are the lane's I say that.
@@ -3387,3 +3415,38 @@ them would have been inert - eight cells labelled on paper, six the harness coul
 greens land there. The two `nohandler_dispatch` cells are green and bucket WEAK; the four net cells produce no CELL
 line at all; the two `ss_2505_steps2` cells are not judgeable in a Core sweep. Eight markers, two bucketed, and the gap
 is the counting rule rather than a marker that failed to apply.
+
+## 11.138 08:35 pass. THE STRIKE PASS AGAINST 97056034, and four of the five items it was meant to close did not close.
+
+Build 97056034 (sha256 a5bd34fe974d304c4c00234aa32667699e8fdd8be66c08b79335e394d214f72c, 115,898,819 bytes) was cut
+from 1440998b = main@7c8405ee merged into the build lane. Every line below was checked against THAT tree, not against
+a list of what was supposed to be in it.
+
+SHIPPED IN 97056034
+- 3188 Rampart Blaster's Defence Position attack through can_attack_defense, halving in battle_damage_final.
+- The seven passive face-up cards (2597, 2604, 2788, 2838, 2845, 2948, 3292) that stopped offering a dead Activate.
+- 3254 Ojama Country's own gate: the ~40-id arm no longer swallows it.
+- 3901's End Phase shuffle: on_end_phase has the arm and ride_ep_turn is read and cleared there.
+- dd-F: sweep_empty_zone_state drains process_pending_gy_banish at :1106.
+- 2773 Burst Breath's Pyro gate, and the Android launch question asked on every boot.
+- Everything else in the overnight trunk that is game code.
+
+NOT IN IT, and each was named as "inside it" before I opened the tree
+- 2567 Tempest's battle protection: one caller, inside destroy_zone, and no duel_port_* mentions tempest.
+- 1521's flip negation: 47c1e39c reverted at 7c8405ee, so the hand list is back. Correctly absent - this is the one
+  that cost the build an hour.
+- 3137's battle ask (fix1): dragon_lords_ask appears nowhere in game/duel/core.
+- 2514 out of the by_battle list: destroy_zone still reads raw_id(duel, idx) in [2513, 2514].
+- The unlock-revert client half: server side only.
+- Patch 0011: docs, ships in nothing.
+
+NOT A BUILD ITEM, not struck: sun_god_3407_clauses, guardian_2588_clauses and god_slime_2554_clauses landed at 08:14,
+after the cut. Test cells; no APK is built from them.
+
+LEFT OPEN ON PURPOSE: the version-string entry. The artifact stamps v1.4.9-ʂĦαdow-android, the
+launcher stamps 1.4.3, his build says 1.3.5, another tree says 1.3.7. That number is his to pick and this log does
+not get to resolve it.
+
+The lesson is 11.128's lesson again: a build closes what the artifact carries, and the only way to know that is to open
+the artifact's tree and look. Four of the five items this build was announced to close are still open, and striking
+them on the announcement would have told the next lane the work was done.
