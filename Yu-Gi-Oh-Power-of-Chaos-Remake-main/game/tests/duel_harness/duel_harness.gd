@@ -7061,7 +7061,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						else:
 							_pump_gap(sc, "native_flip_summon (ui) dialog opened with no declared answer left; answered %d (the scalar) by default :: %s" % [nf_val, _dq_shape_hint("answers")])
 						print("   NFS answer #%d -> %d" % [_dq_used(nf_decl, "answers", _dq_lvl(sc, act, "answers")), nf_val])
+					# THE SIGNATURE MUST BE READ WHILE THE WINDOW IS OPEN: _answer closes it, and a sig read afterwards
+					# is "dlg:none", which credits nothing the accusation is looking for (measured: landed=answers->dlg:none
+					# against an accused dlg:msg=52/type=1, and the cell was still refused).
+					var _nf_sig: String = _window_sig(duel, "dlg")
 					_answer(duel, nf_val)
+					# CREDIT THE DECLARATION (2026-12-13). R-AA matches each accused window against the credit log, so an
+					# act that answers with the cell's own declared value but never credits it is refused as "answered by
+					# the ENGINE" while the answer demonstrably landed. Measured on Bubonic Vermin 1307: the flip ran and
+					# the FLIP effect fetched a copy, and the cell was still refused on dlg:msg=52 with consumed=1
+					# credited_dlg=0. Same missing call as ss_prims.
+					_credit_declared(("answers" if (typeof(nf_decl) == TYPE_ARRAY and not nf_decl.is_empty()) else "answer"), _nf_sig)
 				if int(duel.ui_target_selection_mask) != 0 and act.has("targets") and not _nfs_tgt:
 					var ntl: Array = act["targets"]
 					if not ntl.is_empty():

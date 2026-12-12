@@ -1,0 +1,73 @@
+{
+ "scenarios": [
+  {
+   "name": "FLIP-CLAIM Bubonic Vermin 1307 flip summoned: it comes face-up and its FLIP effect Special Summons a copy from the Deck",
+   "note": "Pool = 40 filler + field 1307 + deck_top 1307 = 42, deal leaves 6 -> deck 36 before the act; the clause takes the copy -> 35. auto_dlg FALSE is the shape that lets the declared answer be the one that answers msg=52.",
+   "field": [
+    [
+     {
+      "card": 1307,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1307
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0,
+    "card": 1307,
+    "auto_dlg": false,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p0.field.any:1307": true,
+    "p0.deck.count": 35
+   }
+  },
+  {
+   "name": "FLIP-CONTROL the same flip with NO copy in the Deck: it still comes face-up, the deck does not move",
+   "note": "Control: same act, same card, no copy to fetch. Pool 41 -> deck 35 before the act, unchanged by the flip.",
+   "field": [
+    [
+     {
+      "card": 1307,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "native_flip_summon",
+    "p": 0,
+    "z": 0,
+    "card": 1307,
+    "auto_dlg": false,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p0.deck.count": 34
+   }
+  }
+ ]
+}
