@@ -88,6 +88,7 @@ const IDS: Array[int] = [
 	3613, 3618, 3625, 3695, 3696,
 	3238, # Heroic Challenger - Clasp Sword: its summon trigger is gated on WHO summoned it, read from summon_source.
 	3945, # Nobleman-Eater Bug: FLIP, destroy 2 monsters on the field. Two picks, opponent's first.
+	3942, # Masked Dragon: destroyed by battle -> Special Summon a Dragon of 1500 or less ATK from the Deck.
 	3703, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
 	# 2026-12-08 (summon-primitive lane). Each of these is reached through can_activate, can_special_summon or a
 	# summon/standby trigger, so handles() has to accept it or the router skips the card before its clause is asked -
@@ -4820,6 +4821,21 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, wr_poly, true, func(wp: int) -> void:
 						if wp >= 0:
 							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, wp))
+		3942: # Masked Dragon: "When this card is destroyed by battle and sent to the Graveyard: You can Special
+			# Summon 1 Dragon-Type monster with 1500 or less ATK from your Deck." Battle only - the text says so, and an
+			# effect destruction must not fire it. Deck only, race 1 is Dragon, and the ceiling is the ORIGINAL printed
+			# ATK (base_atk), because the condition reads the card and not the board. Same deferred-until-grave shape as
+			# 3141: the destruction is still settling when this runs, so the summon waits for the card to arrive.
+			if by_battle and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var md_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 1 and CustomDuelOps.base_atk(d, idx) <= 1500 and CustomDuelOps.raw_id(d, idx) != 3942
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, md_flt, true) >= 0:
+					var md_summon: Callable = func() -> void:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, md_flt, true, func(md_di: int) -> void:
+							if md_di < 0:
+								return
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, md_di, p, true, false)
+							CustomDuelOps.shuffle_deck(duel, p))
+					CustomDuelOps.defer_until_grave(duel, p, 3942, func() -> void: CustomDuelOps.optional_effect(duel, p, 3942, md_summon))
 		3141: # Red-Eyes Baby Dragon: destroyed by battle -> SS a Red-Eyes from the Deck, equip itself to it
 			if by_battle and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var bb_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7 and CustomDuelOps.raw_id(d, idx) != 3141

@@ -1,0 +1,115 @@
+{
+ "scenarios": [
+  {
+   "name": "3942 Masked Dragon CLAIM: destroyed by a REAL attack, it Special Summons a Dragon of 1500 or less ATK from the Deck",
+   "note": "Battle path from the act-honesty lane's BATTLE_REAL_PATH note: ai_battle enters the Battle Phase and clicks attacker (p0 z0) then target (p1 z0), so the engine's own battle runs and the destruction is earned rather than flagged. Printed text (YGOPRODeck 39191307): 'When this card is destroyed by battle and sent to the Graveyard: You can Special Summon 1 Dragon-Type monster with 1500 or less ATK from your Deck.' Attacker 1411 The Masked Beast (3200) over 3942 (1400): p1 loses exactly 1800 LP, 3942 leaves the field for p1's GY, and Baby Dragon 3 (1200 ATK, Dragon) must leave p1's Deck for p1's field. The zone-0 key was the one thing wrong on the first run: the summoned Baby Dragon took zone 0 as soon as 3942 left it, so 'p1.field.0 == 0' asserted the opposite of the effect. The card keys are '3942 is not on the field' and '3 is', which is what the effect actually claims.",
+   "field": [
+    [
+     {
+      "card": 1411,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3942,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "deck_top": [
+    [],
+    [
+     3
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1411,
+    "loc": "field",
+    "z": 0,
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 110,
+    "every": 10,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.field.any:3942": false,
+    "p1.grave.has:3942": true,
+    "p1.lp": 6200,
+    "p1.field.any:3": true,
+    "p1.deck.has:3": false
+   }
+  },
+  {
+   "name": "3942 Masked Dragon MUST-FAIL CONTROL: the same board with no act cannot satisfy the same keys",
+   "note": "Control for the cell above, same board and same keys, but the act is hold: nothing attacks, so 3942 stays on the field, p1's LP stays 8000 and Baby Dragon stays in the Deck. It has to fail on those keys for the green above to be evidence of the effect and not of the fixture.",
+   "field": [
+    [
+     {
+      "card": 1411,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3942,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "deck_top": [
+    [],
+    [
+     3
+    ]
+   ],
+   "act": {
+    "kind": "hold",
+    "frames": 20
+   },
+   "expect": {
+    "p1.field.any:3942": false,
+    "p1.grave.has:3942": true,
+    "p1.lp": 6200,
+    "p1.field.any:3": true,
+    "p1.deck.has:3": false
+   },
+   "expect_fail": true,
+   "expect_guards": 0
+  }
+ ]
+}
