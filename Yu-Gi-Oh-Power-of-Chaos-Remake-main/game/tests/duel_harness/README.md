@@ -3397,6 +3397,7 @@ from scratch. One line each: what it asserts, why it is red, what closes it. A r
   reverted to its pre-patch blob, so it is not from the footer-band or difficulty-label work. Has its own row; nothing here fixes it.
 
 
+- CLOSED 2026-12-12: measured again on origin/main 488ae459 with the CPU seat owning 2774 on its own turn (`turn_run`, no input): the card is set, activated, the chain closes, the coin IS tossed, and the wrong call mills two - p1 deck 35 -> 33 with p0's Graveyard untouched. `_cpu_seat_answers_pick` (custom_duel_ops.gd:7172, landed 8c96dec) answers row 0 for a CPU seat, so `ask_pick` no longer returns false and `coin_toss_call_then` reaches the toss. The mechanism below is closed; the text stays as the record of what it was.
 - Card 2774 Fiend Comedian, CPU seat (`custom_coin_present_probe` arm C, the no-declared-pick shape): on the shipped single-player
   shape a CPU-owned Fiend Comedian resolves to NOTHING - no call-the-face question, no coin, no mill, no banish. Measured on
   9aabb9bf: `last_coin=-1`, p1.deck 36 and p0.gy 5 untouched, where the same board for p0 tosses and either banishes (heads) or
