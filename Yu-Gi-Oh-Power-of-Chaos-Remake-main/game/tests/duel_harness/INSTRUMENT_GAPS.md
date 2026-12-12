@@ -672,3 +672,24 @@ was measured turned out false as a general statement, so they go in with their s
 
 ALL FILE AND LINE FACTS ABOVE WERE READ AT TREE 7673eb1d, harness md5 6eaacef5, 19,040 lines. The two open questions carry
 no measurement because the cells that produced them were not named to this lane; that is why they are questions.
+
+## A SUBJECT PLACED ON THE BOARD DURING SETUP CANNOT CARRY A CLAIM ABOUT ITSELF
+
+READS: the board at the first step of the act, as the baseline for `expect`.
+CLAIMED: "this Field Spell gives the Gravekeeper's monster +500 ATK", measured by putting the Field Spell on the
+board in the fixture and reading the ATK.
+GAP: the effect is already applied when the baseline is read, so the claim is a statement about the setup, not about
+the act - and every such cell lands in the no-delta bucket and needs a witness it cannot have. The construction is the
+defect; the fix is not a mutation but a different cell.
+
+MEASURED IN THE CORPUS ITSELF, which is why this entry can be short. `group_c_2846_necrovalley_stats.json` places
+Necrovalley 2846 in `field` zone 10 with `act: {kind: "hold", frames: 3}` - the ATK bonus is in place before the act
+begins, and all three of that file's cells are no-delta. `group_a_2697_stats.json` holds both constructions side by
+side: its first two cells ACTIVATE 2697 A Legendary Ocean from the hand (`act: {kind: "activate", card: 2697, loc:
+"hand"}`) and measure 1800/800 -> 2000/1000 as a DELTA; its third cell places 2697 in zone 10 and reads it with
+`hold`, and that is the static form. Same card, same file, one construction that measures and one that cannot.
+
+THE RULE: activate the card in the act. A card whose subject is already doing its job when the baseline is read cannot
+be measured by reading the result - there is nothing to compare it against, and no mutant can repair that because the
+claim is about the wrong moment. Reported by the field-spell lane over about 80 cells (Necrovalley, the Seal's OC3 and
+OC4, 2619's C1 flags), with `group_a_2697_stats` and `playerpath_2645` as the worked forms to copy.
