@@ -3246,3 +3246,50 @@ two helpers sit between functions, and the pre-flight block sits inside `_pf_fil
 The `msg=229/type=3` window row now carries what was measured - a step key on an attack step does NOT reach it - and
 marks `ai_battle`/`prot` as a hypothesis other lanes are testing. The row it replaced read as a measurement and was not
 one, and the next lane plans around a row like that. Same rule as 11.130: a claim needs a before, and a row needs a run.
+
+## 11.134 05:40 pass. Two of the 10:30 list land, four are LOST, and one note is held for a better recommendation.
+
+### LOST AND TO BE RE-AUTHORED - not pending, and do not go looking for the files
+Four patches from the 03:55 list existed only in expired lanes' private filesystems. Every lane that could have held
+them has answered, and two hold nothing. They are struck here as lost rather than listed as waiting, because a ledger
+that lists them as pending sends the next reader hunting for files that do not exist.
+- `fix1-3137-battle-ask.patch`, md5 `1edfce4b4b295690322c4cf805e5d198`. Tree evidence at `2c550ce9`: no
+  `dragon_lords_ask` anywhere in `game/`; main carries only the destroy-side `dragon_lords_pick`
+  (custom_duel_ops.gd:3706) and `dragon_lords_replace` (:3716), and the spell-side `_dragon_lords_target`
+  (custom_effects_spells.gd:184, read at :769).
+- `fix2-2514-out-of-by-battle.patch`, md5 `a7781a726bd5376a9389a8e5d351e5c4`. Tree evidence: custom_duel_ops.gd:3780
+  still reads `if by_battle and raw_id(duel, idx) in [2513, 2514]: return false` - 2514 is still in the by-battle arm
+  and correctly absent from `battle_indestructible`.
+- `hero_tempest_battle_prot.patch`, md5 `fd4359bf0641814691ef5d39dfbded02`. Tree evidence: `tempest_protects` is
+  defined at custom_duel_ops.gd:3390 and called only at :3781, inside `destroy_zone` (which starts :3754); nothing on
+  the battle path.
+- `country_3254_gate.patch`, md5 `d546cfd92825ebde0a28e154701bc0aa`. Tree evidence: 3254 is still inside the ~40-id
+  arm at custom_effects_spells.gd:800 whose tail is `return true`; the per-id conditions inside that arm cover 2610,
+  2679, 2680, 2804, 2810, 2929, 2934 and 3009, and nothing for 3254.
+Each was measured in the lane that cut it, with a fixture that went with that lane. Re-authoring them from this prose
+at the end of a night is how a reconstruction drifts from the thing it replaces, so they are rebuilt in daylight
+against these line references and MEASURED before landing - not applied from a description.
+
+### Landed from that list
+`dd-F-after-destroy-asks-tip-f7cce61c.patch`, md5 `6d038a5269c17854a8557dbca845db48`, cut at `9cc2cce8`, applied
+clean on main at an offset - commit `1b29af44`. `process_pending_gy_banish` now runs at the top of
+`sweep_empty_zone_state` as well as inside `destroy_zone`: the engine lands a destroyed card in the GY after the port
+returns, so the sweep is the only reliable drain on the effect route. custom_duel_ops.gd md5 `5074c08b` -> `08111c8f`,
+duel_port_e.gd `1b198ca3` -> `8fefec45`.
+`flip-allowlist-carddb-2026-12-12-v2-3126bc11.patch`, md5 `88e1ad178c6dfdf330628861152a5a6f`, landed with `git am` as
+its own two commits - `47c1e39c` (the code change) and `2c550ce9` (the Joey fixture correction) - because they are two
+commits by authorship and squashing them would hide which half was a test fix. `custom_card_effects.gd:799` now reads
+`CardDB.is_flip_monster(CardDB.by_id(cid))` instead of membership in the hand list. **The hand list itself is left
+behind: `CustomDuelOps.FLIP_EFFECT_IDS` at custom_duel_ops.gd:225 is now referenced only by a comment. Dead, not
+harmful, and worth deleting in daylight with the same commit that touches that file next.**
+
+### Held: `readme-per-op-guard-reach.patch`, md5 `8af46e51b8b5e4a518461797918400a4`
+Not landed. Its three reach facts and its reachability proof are right and wanted; its closing RECOMMENDATION is
+superseded, and the recommendation is the part a reader acts on. It says extend `STEP_OP_KEYS` AND make the silence
+loud. The corpus lane has since measured the scale: 473 fixtures carry steps, 59 distinct op names, and 32 of those
+ops - 6,764 step declarations across 611 files, `set`, `next_turn`, `expect_fd`, `p_attack`, `st_menu` and
+`direct_attack` among them - are outside the table. Extending the table alone changes no verdict, because the 36
+declarations measured sit in `st_native` cells and `st_native` never reaches the call site; and letting an unknown op
+refuse today would refuse 611 files at once, most of them ordinary steps. The replacement order is: move the check to
+the step dispatch every act kind passes through with the unknown-op line print-only, then populate the table for the 32
+missing ops from what their handlers actually read, then and only then let an unknown op refuse.
