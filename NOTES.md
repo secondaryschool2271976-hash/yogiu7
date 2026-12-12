@@ -3171,9 +3171,19 @@ control. What changed is that a card can now declare the permission; the hardcod
 The lane's cells: gate 4 of 4 green (3188 offered, 3146 control still refused, 3188 with an opponent monster
 refused, 796 still offered), battle green with p1.lp 7000, stat green with 6 assertions and ATK 2000 after the
 battle. No refusals in the gate file.
-WHAT IS NOT PROVEN, and the commit says it itself: the landing sandbox had no Godot and nothing was run in the
-real client. I booted main headless after an import and it is clean, but a boot does not load `duel_port_e` - it
-loads when a duel starts - so this code's first compile is the 10:30 build. Instrument note for the next reader:
+THE COMPILE QUESTION IS ANSWERED, and not by a boot. The commit says the landing sandbox had no Godot and nothing
+ran in the real client, and a boot cannot settle it because `duel_port_e` loads when a duel starts. So I started a
+real duel headless on main's tip (306fd8bf) and read the engine's own gate, three cells, rc=0, zero parse errors:
+  3188 face-up Defence Position, empty opponent field -> f571810 = 1, the offer is made
+  3146 face-up Defence Position, no such clause      -> f571810 = 0, the gate refuses
+  3188 face-up Defence Position with an opponent monster -> f571810 = 0, the condition withholds the permission
+The middle one is the control that matters: a gate that answered yes to everything would pass the first and fail
+that one. The file compiles and the rule is wired at the tip.
+THE INSTRUMENT TRAP, worth the lines it costs: `can_attack_probe` reads `CustomCardEffects.can_attack` unless the act
+carries `"engine": true`, and that hook never reads position, so it answers true for every card in Defence Position.
+My first run without the flag showed 3146 "true" and read exactly like a hole in the new gate. The committed cell
+`probe_clause_3188_red.json` has no `engine` key, so anyone who runs it on this tip gets that same false red - the
+cell is stale, not the gate. Instrument note for the next reader:
 `--check-only --script <file>` is NOT a substitute here, it reports `Identifier not found: Assets` and `Paths`
 because autoloads are not loaded in that mode, and that reads like a real break if you believe it.
 
