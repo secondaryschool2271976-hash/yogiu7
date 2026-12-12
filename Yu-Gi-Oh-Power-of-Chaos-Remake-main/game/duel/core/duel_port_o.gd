@@ -992,12 +992,27 @@ func f580940() -> int:
 			# 1427, so no custom Spell can ever be named by them and the issuer below is never asked about one.
 			# Offer a custom hand Spell to the same issuer, after the original tables, so nothing the port
 			# already did changes order. The card still has to pass f580370's own gates: this only asks.
+			var cbuf := m.local(20)
+			var best_id := 0
+			var best_val := -1
 			for chand in range(m.u8(0xa1269a)):
 				var cidx := m.u16(0xa12d0c + chand * 4) & 0xfff
 				var cid := effect_card_id(cidx) & 0xffff
-				if cid >= 2500 and ctype(cidx) == 0x16 and CustomCardEffects.handles(cid):
-					if f580370(cid) != 0:
-						return 0
+				if cid < 2500 or ctype(cidx) != 0x16 or not CustomCardEffects.handles(cid):
+					continue
+				m.clear(cbuf, 20)
+				m.set_u16(cbuf, cidx)
+				m.set_u8(cbuf + 2, 0xb1)
+				if f551a40(cbuf, 0, 1) == 0:
+					continue
+				# The value a card puts on this board, from the card's own file. Default 0, so a card with
+				# no value keeps the old answer: the first legal one in hand order wins.
+				var cval := CustomCardEffects.cpu_value(self, 1, cid, CustomDuelOps.LOC_HAND, CustomCardEffects.build_core_ctx(self, cbuf, 0, 1))
+				if cval > best_val:
+					best_val = cval
+					best_id = cid
+			if best_id != 0 and f580370(best_id) != 0:
+				return 0
 			return 1
 		100:
 			if f57dad0() == 0 and (f5430d0(1, 0x2f) >= 1 or f5430d0(1, 0x23d) >= 1):

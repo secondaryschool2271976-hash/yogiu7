@@ -148,6 +148,14 @@ static func build_menu_ctx(duel) -> Dictionary:
 	return ctx
 
 
+## What playing this card is worth on the board the duel is in, for the CPU's choice among several
+## legal custom Spells. Default 0 for EVERY card: a card that has not been given a value keeps the
+## ported answer (the first legal card in hand order wins), so this term changes nothing until a card
+## opts in with its own line, and a card nobody has characterised is never ranked by a guess.
+static func cpu_value(_duel, _p: int, _raw_id: int, _loc: int, _ctx: Dictionary) -> int:
+	return 0
+
+
 static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 	var flags: int = duel.m.u16(e + 2)
 	var p: int = flags & 1
