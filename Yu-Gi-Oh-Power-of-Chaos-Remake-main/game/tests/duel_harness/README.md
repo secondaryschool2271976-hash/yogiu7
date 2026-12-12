@@ -3716,7 +3716,7 @@ the corpus shows and NOT yet a mapping.
 
 | window | what owns it | evidence |
 | --- | --- | --- |
-| `msg=229/type=3` (battle prompt) | a pump-owned battle act kind (`ai_battle`, `prot`), not a step key on an `attack` step | two lanes, same night: the `bp_ans` credit in `elif dcurph != 3:` never runs for a board that arrives at phase 3, and `dlg_ans` in the `attack` branch sits behind `elif dcurph == 3`, so a step declaring either key on an attack step is not read when the phase is already 3 |
+| `msg=229/type=3` (battle prompt) | **no act kind measured by this lane to reach it yet.** A step key on an `attack` step is measured NOT to reach it | two lanes, same night, measured the negative: the `bp_ans` credit in `elif dcurph != 3:` never runs for a board that arrives at phase 3, and `dlg_ans` in the `attack` branch sits behind `elif dcurph == 3`, so a step declaring either key on an attack step is not read when the phase is already 3. That `ai_battle` or `prot` reaches it is a HYPOTHESIS other lanes are testing, not a measurement this row can cite - and an unmeasured row is worse than no row, because the next lane plans around it |
 | `msg=101/type=0` (equip designate) | the CELL-level `answers` list | `3076 Morale Boost` refused R-AA on both cells until it declared `answers: [1]`, then ran and passed; the same window refuses a declared `list_picks`, which has nothing to consume |
 | `msg=91/type=0`, `msg=92/type=0`, `msg=247/type=6` | not established | 13-14 cells each in the 97-cell dump, all arriving through `st_native` + `hand_activate`; no act kind is assigned yet, and `msg=247/type=6` is the one the 3215 log credits as `CREDIT dlg_ans landed on dlg:msg=247/type=6` |
 
