@@ -3449,7 +3449,7 @@ static func _miracle_candidates(duel, p: int) -> Array:
 				pool.append([false, gi, gx])
 	for zz in 5:
 		var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
-		if zx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+		if zx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and not _spell_banish_material_unaffected(duel, p, zz):
 			pool.append([true, zz, zx])
 	return pool
 
@@ -3546,7 +3546,7 @@ static func _miracle_finish(duel, p: int, fid: int, srcs: Array) -> void:
 	# Check every material before banishing any. No individual choice mutates the board.
 	for src: Array in srcs:
 		if src[0]:
-			if CustomDuelOps.spell_immune_at(duel, p, int(src[1])):
+			if _spell_banish_material_unaffected(duel, p, int(src[1])):
 				return
 		elif CustomDuelOps.is_necrovalley_active(duel):
 			return
