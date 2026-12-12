@@ -671,3 +671,25 @@ The answer model landed and 2702's CONTROL cell went RED -> REFUSED: a row that 
 
 - It was left in place. A revert would have taken the two coin-call flips back out with it, and those are real (`coin_call_2774_count` was refused on both cells at baseline and both are green now, on a file the lane did not write).
 - Open item, by cell name, so a REFUSED there is not read as a card defect: 2702's control cell, false refusal, diagnostic in progress.
+
+## 34. The allow_static_expect population, defined before it is counted (2026-12-13)
+
+The rule for a witness already exists in the harness and is better than any count taken by eye: the named twin must EXIST in the same file, sit EARLIER than the cell, and declare `expect_fail` (`duel_harness.gd:2307-2350`, phase PF-STATIC-WITNESS). A cell that fails any of those reads as compliance to a human and is refused credit at run time ("STATIC EXPECT UNWITNESSED", `:3856`).
+
+THE POPULATION, written down:
+
+- Files: every `*.json` in `game/tests/duel_harness/` that carries a `scenarios` array. 1,501 files, 5,707 scenarios at `579622de`.
+- Unit: a scenario-level `allow_static_expect` that is ON, meaning `true` or a non-empty array of the keys it covers. Array form counts; it is legitimate.
+- "Has no witness": the named twin is missing, not in the file, is the cell itself, sits after it, or does not declare `expect_fail`.
+- Not checked by this rule, and therefore not claimed by this count: whether the twin's failing key is the key the claim rests on. A twin can be well-formed and still witness a different key. That subclass is unmeasured.
+
+THE COUNT AT `579622de`, and it reproduces the harness's own preflight exactly (179 flagged cells, and the same 172 / 4 / 2 / 1 split of reasons, which is what makes the definition trustworthy):
+
+- 229 cells declare `allow_static_expect` on.
+- 179 of them name no valid witness: 172 name no mutant at all, 4 name a twin that sits after them, 2 name themselves, 1 names a twin that is not in the file.
+- Of the 179, 163 are CLAIM cells and 16 are controls (`expect_fail`). The 163 are the number that matters: they are cells whose expectation is not witnessed.
+- Spread over 101 files. Largest: deadlane_probe_stats.json 6, lane_bucket2_a.json 5, zz_battle_class_sources.json 5, zz_seal_of_orichalcos_48179391.json 5.
+
+WHAT THIS NUMBER IS AND IS NOT: it is missing coverage, not false greens. The run-time guard already refuses the credit, so each of the 163 reads UNMEASURED rather than GREEN. It is a census item, not a defect list, and it is not comparable to the hero-only 41 / 13 figure in entry 31 - different population, and that one is labelled with its own commit.
+
+TO REPRODUCE: run the preflight and grep PF-STATIC-WITNESS; it prints the per-file count and one line per flagged cell with the reason. Do not recount by eye, and do not quote a number from this entry without the population above.
