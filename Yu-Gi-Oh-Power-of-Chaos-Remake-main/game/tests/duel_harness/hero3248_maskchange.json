@@ -1,0 +1,229 @@
+{
+ "scenarios": [
+  {
+   "name": "3248 MASK CHANGE ROUTE CLAIM: Mask Change 3697 on the DARK Elemental HERO Shadow Mist 3187 summons Masked HERO Anki 3248 from the Extra Deck and sends 3187 to the Graveyard - the card's own 'Must be Special Summoned by Mask Change' clause is satisfied by the route the card names",
+   "hand": [
+    [
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3248
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3697,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3187": true,
+    "p0.field.0": 3248
+   },
+   "note": "Masked HERO Anki (3248) prints 'Must be Special Summoned by \"Mask Change\"'. This is the route the card names: Mask Change 3697 on the DARK Elemental HERO Shadow Mist 3187 (DARK, Elemental HERO) summons 3248 from the Extra Deck and sends 3187 to the GY. It is the half of the card that no cell in the corpus covered: mask_change.json and mask_change_attributes.json drive 3685 Divine Wind (WIND), 3686 Vapor (WATER), 3625 Dian (EARTH) and 3660 Goka (FIRE), never the DARK one. NO EXTRA_FUSION_RECIPES row exists for 3248 and none may be added: a recipe would let Polymerization make a card whose own text forbids it."
+  },
+  {
+   "name": "3248 MUTANT for the wrong-Attribute control (object mem_ops): the same board with Shadow Mist's own zone word cleared, asserting Shadow Mist is still at zone 0 - must fail, because the assertion is about a card the mutation removed",
+   "note": "The mutation that must break the static refusal claim: mem_ops clears the 12-bit card index of p0 zone 0 (0xa1195c), so Shadow Mist is no longer on the field and the assertion that it is still there fails. A refusal claim is static, so it is only a measurement when a mutation on the same board turns it red.",
+   "hand": [
+    [
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3685
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3697,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.0": 3187
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      4,
+      "clear",
+      4095
+     ]
+    ]
+   }
+  },
+  {
+   "name": "3248 MASK CHANGE CONTROL, wrong Attribute: the same DARK Shadow Mist 3187 with only the WIND Masked HERO Divine Wind 3685 in the Extra Deck must be refused, because Mask Change matches the Attribute",
+   "hand": [
+    [
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3685
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3697,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3187
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3248 MUTANT for the wrong-Attribute control (object mem_ops): the same board with Shadow Mist's own zone word cleared, asserting Shadow Mist is still at zone 0 - must fail, because the assertion is about a card the mutation removed",
+   "note": "Refusal control. Mask Change matches the Attribute, so a DARK monster with only a WIND Masked HERO in the pile must be refused; can_activate=false and Shadow Mist stays where it is. The claim is static (nothing changed), so it is only a measurement when a mutation on the same board turns it red - the mutant cell above does exactly that by clearing zone 0's card index."
+  },
+  {
+   "name": "3248 MUTANT for the WIND-monster control (object mem_ops): the same board with Avian's own zone word cleared, asserting Avian is still at zone 0 - must fail, for the same reason",
+   "note": "The same mutation on the other control: p0 zone 0's card index is cleared, so the assertion that Avian is still there fails.",
+   "hand": [
+    [
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3248
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3697,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.0": 2555
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      4,
+      "clear",
+      4095
+     ]
+    ]
+   }
+  },
+  {
+   "name": "3248 MASK CHANGE CONTROL, DARK pile but a WIND monster on the field: Avian 2555 with only Anki 3248 in the Extra Deck must be refused, so the route is Attribute-gated in both directions and not a way to make any HERO into Anki",
+   "hand": [
+    [
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3248
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3697,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2555
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3248 MUTANT for the WIND-monster control (object mem_ops): the same board with Avian's own zone word cleared, asserting Avian is still at zone 0 - must fail, for the same reason",
+   "note": "The other direction: a WIND monster with only the DARK Anki in the pile is refused too, so this route is Attribute-gated both ways and is not a way to turn any HERO into Anki. Static, witnessed by the mutant above it."
+  }
+ ]
+}
