@@ -3593,3 +3593,26 @@ it was written from and false as a general rule, because a joey-dialect cell can
 And the pair it rhymes with, kept together because they are one habit: a counter that agrees with the PATCH instead of
 the run is the tell, and so is a counter that disagrees with the run's own cell lines. Both mean the number was read
 from somewhere other than the run.
+
+## 11.144 09:45. THE VERSION NUMBER IS DECIDED, by him, and it is two different answers.
+
+HIS WORDS, 2026-12-12: "1.4.9 واللي بعده 1.5.1"
+
+1. BUILD 97056034 IS RIGHT AS IT IS. It stamps v1.4.9 and he has accepted that number, so nothing about the artifact in
+   his hand changes and nobody re-stamps it. The four numbers that were in play - 1.4.3 on the launcher, 1.3.5 on the
+   build he held before, 1.3.7 in another tree, 1.4.9 in the artifact - are settled: 1.4.9 is the one he took.
+2. THE NEXT BUILD IS 1.5.1. Not 1.5.0 - he skipped it, deliberately or not, and it is his number.
+
+OPERATIONAL, and this is the part that would go wrong quietly: `game/tools/build_counter.txt` must be set to 17, not 16.
+Verified by running the tool rather than by reading it - counter 15 -> 1.4.9, 16 -> 1.4.10, 17 -> 1.5.1, 18 -> 1.5.2. A
+single increment produces 1.4.10, which is neither his number nor the next one, so "bump the counter" is not enough
+here and the exact value goes in the commit that sets it.
+
+AND THE STAMP IS VERIFIED FROM THE ARTIFACT, not from the tree: CI writes build_version.txt into the APK and the file
+does not exist in the repository, so the check is to open the APK and read the bytes - `1.4.9-` CA82 C4A6 CEB1
+`dow-android` is what the shipped build's bytes said. If the next artifact's bytes are anything other than 1.5.1, it
+does not go to him.
+
+LEFT ALONE: version_code. He answered about the DISPLAY string, and the numeric code stays whatever the build computes,
+because comparison must never ride on display text. That rule is older than this conversation and this answer does not
+change it.
