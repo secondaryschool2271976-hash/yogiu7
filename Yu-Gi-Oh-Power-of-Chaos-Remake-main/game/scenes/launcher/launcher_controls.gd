@@ -358,6 +358,14 @@ func _backup_row() -> int:
 	return _reset_row() + 1
 
 
+## Fila Diagnostico: copia al portapapeles el informe de core/diagnostics_report.gd. Va JUSTO debajo
+## de Respaldo y no al final de la lista, porque una fila que hay que buscar es una fila que no se
+## encuentra: en Android el marcador y el log viven en la carpeta privada de la app, que ningun gestor
+## de archivos abre, asi que esta fila es la unica via por la que el texto sale del telefono.
+func _diag_row() -> int:
+	return _backup_row() + 1
+
+
 ## La fila de revertir solo existe si hay copia de la coleccion anterior al codigo de
 ## desbloqueo. El codigo de carta ya no tiene fila: se canjea desde el boton de la pantalla
 ## principal, que abre el mismo dialogo.
@@ -366,12 +374,12 @@ func _has_revert_row() -> bool:
 
 
 func _revert_row() -> int:
-	return _backup_row() + 1
+	return _diag_row() + 1
 
 
 ## Ultima fila que el panel dibuja hoy: la navegacion y el paso de fila terminan aqui.
 func _last_row() -> int:
-	return _revert_row() if _has_revert_row() else _backup_row()
+	return _revert_row() if _has_revert_row() else _diag_row()
 
 
 func _repo_row() -> int:
@@ -425,6 +433,39 @@ func _backup_rect(choice: String) -> Rect2:
 	return Rect2(box.position + Vector2((width + gap) * float(idx), 0), Vector2(width, box.size.y))
 
 
+## Fila Diagnostico: una sola pastilla a lo ancho de la columna de valores, la misma forma que la
+## fila Respaldo de arriba.
+func _diag_rect() -> Rect2:
+	return _control_rect(_diag_row())
+
+
+## Que dice la fila despues de pulsarla. Vive hasta que el panel se cierra: sin temporizador no hay
+## nada que pueda quedar a medias, y el jugador ve la confirmacion mientras sigue en el panel.
+var _diag_status := ""
+
+
+## Copia el informe al portapapeles y NO cierra el panel. Ningun camino de aqui puede sacar al
+## jugador de la pantalla de ajustes: si el portapapeles no esta, lo dice en la misma fila y se queda
+## donde estaba. Un diagnostico que rompe el menu es peor que no tener diagnostico.
+func _copy_diagnostics() -> void:
+	_diag_status = ""
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		_diag_status = _tr("الحافظة غير متاحة", "Portapapeles no disponible", "Clipboard unavailable")
+		queue_redraw()
+		return
+	var text := ""
+	var report = load("res://core/diagnostics_report.gd")
+	if report != null:
+		text = str(report.build("android" if OS.has_feature("android") else str(OS.get_name())))
+	if text.strip_edges() == "":
+		_diag_status = _tr("التقرير فاضي", "Informe vacio", "Report empty")
+		queue_redraw()
+		return
+	DisplayServer.clipboard_set(text)
+	_diag_status = _tr("اتنسخ %d حرف", "Copiado %d car.", "Copied %d chars") % text.length()
+	queue_redraw()
+
+
 func _close_center() -> Vector2:
 	var r := _panel_rect()
 	return Vector2(r.end.x - 34, r.position.y + 36)
@@ -472,6 +513,8 @@ func _hit(pos: Vector2) -> String:
 		for choice in ["export_save", "import_save", "import_ydc", "export_ydc"]:
 			if _backup_rect(choice).has_point(pos):
 				return choice
+		if _diag_rect().has_point(pos):
+			return "diagnostics"
 		for choice in ["reset", "pack"]:
 			if _save_rect(choice).has_point(pos):
 				return choice
@@ -569,6 +612,9 @@ func _input(event: InputEvent) -> void:
 				_focused_row = _backup_row()
 				_backup_choice = "export_ydc"
 				open_ydc_export()
+			"diagnostics":
+				_focused_row = _diag_row()
+				_copy_diagnostics()
 			"revert_unlock":
 				_focused_row = _revert_row()
 				_request_revert()
@@ -616,7 +662,9 @@ func _input(event: InputEvent) -> void:
 			var choices := ["export", "import", "ydc", "export_ydc"]
 			_backup_choice = choices[wrapi(choices.find(_backup_choice) + step, 0, choices.size())]
 	elif event.is_action_pressed("ui_accept"):
-		if _focused_row == _revert_row() and _has_revert_row():
+		if _focused_row == _diag_row():
+			_copy_diagnostics()
+		elif _focused_row == _revert_row() and _has_revert_row():
 			_request_revert()
 		elif _focused_row == _backup_row():
 			if _backup_choice == "import":
@@ -1093,6 +1141,9 @@ func _open_panel(open: bool) -> void:
 	panel_open = open
 	_dragging = false
 	_hover = ""
+	# La confirmacion de la fila Diagnostico es de esta visita al panel: al cerrarlo se borra, para
+	# que la proxima vez que lo abra no lea el resultado de una copia de hace una hora.
+	_diag_status = ""
 	_clear_tooltip()
 
 
@@ -1383,6 +1434,12 @@ func _draw_panel() -> void:
 	_round_rect(ydc_exp_box, STONE, 7, GOLD if ydc_exp_hot else Color(CYAN, 0.35))
 	var ydc_exp_label: String = labels[3]
 	_label_wrapped(ydc_exp_label, ydc_exp_box, 10, GOLD_LIGHT)
+	var diag_box := _diag_rect()
+	var diag_hot: bool = _hover == "diagnostics" or _focused_row == _diag_row()
+	_label_mid(_tr("تقرير اللعبة", "Informe del juego", "Game report"), Vector2(r.position.x + 36, diag_box.get_center().y), 16, GOLD_LIGHT)
+	_round_rect(diag_box, STONE, 7, CYAN if diag_hot else Color(CYAN, 0.35))
+	var diag_label: String = _diag_status if _diag_status != "" else _tr("نسخ التقرير", "Copiar informe", "Copy report")
+	_label_mid(diag_label, diag_box.get_center() - Vector2(_font.get_string_size(diag_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2.0, 0), 12, GOLD_LIGHT)
 	if _has_revert_row():
 		var revert_box := _revert_rect()
 		var revert_hot := _hover == "revert_unlock" or _focused_row == _revert_row()
