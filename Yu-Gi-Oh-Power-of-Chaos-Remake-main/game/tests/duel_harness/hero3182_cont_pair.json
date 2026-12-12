@@ -1,6 +1,53 @@
 {
  "scenarios": [
   {
+   "name": "SUNRISE-3182 WITNESS (three attributes): the same board, but the face-up bit is cleared on zone 2 (Burstinatrix) so only Sunrise LIGHT and Avian WIND are counted - two Attributes, not three - and the claim's 3100 must fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3182,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "frames": 60
+   },
+   "expect": {
+    "p0.atk.0": 3100,
+    "p0.atk.1": 1600
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10558090,
+      1,
+      "clear",
+      2
+     ]
+    ]
+   },
+   "note": "MUST-FAIL INPUT WITNESS for the three-attribute claim. It mutates the INPUT the clause reads - which monsters are face-up and therefore counted - not the computed ATK. Address: DuelMem.PLAYER 0xa11944 + P_ZONES 0x18 + zone 2 * ZONE_SIZE 0x94 + 6 = 0xa11a8a, the byte is_face_up tests with & 2."
+  },
+  {
    "name": "SUNRISE-3182 continuous PAIR (three attributes): Sunrise plus Avian WIND and Burstinatrix FIRE gives three different Attributes you control, so each gains 200 per Attribute - Sunrise 2500 -> 3100",
    "hand": [
     [],
@@ -33,7 +80,61 @@
    },
    "expect": {
     "p0.atk.0": 3100
-   }
+   },
+   "static_expect_mutant": "SUNRISE-3182 WITNESS (three attributes): the same board, but the face-up bit is cleared on zone 2 (Burstinatrix) so only Sunrise LIGHT and Avian WIND are counted - two Attributes, not three - and the claim's 3100 must fail"
+  },
+  {
+   "name": "SUNRISE-3182 WITNESS (two attributes): the same board of three monsters, but the face-up bit is cleared on BOTH Avian zones, so only Sunrise LIGHT is counted - one Attribute, not two - and the claim's 2900 must fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3182,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "frames": 60
+   },
+   "expect": {
+    "p0.atk.0": 2900,
+    "p0.atk.1": 1400
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557942,
+      1,
+      "clear",
+      2
+     ],
+     [
+      10558090,
+      1,
+      "clear",
+      2
+     ]
+    ]
+   },
+   "note": "MUST-FAIL INPUT WITNESS for the two-attribute claim. The first attempt cleared only zone 2, which left LIGHT and WIND still counted - two Attributes, unchanged - and the rig called it CONTROL BROKEN instead of letting a passing control witness anything. Clearing both Avian zones leaves Sunrise alone: one Attribute, 2700, so the claim's 2900 must fail. Addresses: 0xa11944 + 0x18 + z*0x94 + 6 for z=1,2."
   },
   {
    "name": "SUNRISE-3182 continuous PAIR (two attributes, SAME three monsters): Sunrise plus two WIND monsters is two different Attributes, so each gains 400 - Sunrise 2500 -> 2900. The 200 between this cell and the three-attribute cell is the clause counting ATTRIBUTES, not monsters",
@@ -68,7 +169,8 @@
    },
    "expect": {
     "p0.atk.0": 2900
-   }
+   },
+   "static_expect_mutant": "SUNRISE-3182 WITNESS (two attributes): the same board of three monsters, but the face-up bit is cleared on BOTH Avian zones, so only Sunrise LIGHT is counted - one Attribute, not two - and the claim's 2900 must fail"
   }
  ]
 }

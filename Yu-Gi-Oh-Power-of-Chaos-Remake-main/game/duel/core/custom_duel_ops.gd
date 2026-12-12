@@ -3631,6 +3631,15 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
 		return false
+	# 3137 Return of the Dragon Lords: its "you can banish this card instead" replacement has to know, AFTER the
+	# destruction, whether the card was eligible - and after_destroy_asks takes that as a PARAMETER for exactly this
+	# reason: dragon_lords_pick reads the monster's race off the zone, which is empty by the time the asks run
+	# (duel_port_m.gd:1466: "the engine has already cleared a destroyed monster's zone"). This predicate is the battle
+	# ports' own reader and is called BEFORE they commit the destruction (duel_port_m.gd:1328, duel_port_f.gd:535/537),
+	# so this is the last moment the answer exists. Stamped per (player, zone), consumed by on_destroyed's battle
+	# dispatch, and carrying the card id so the consumer can tell which stamp belongs to the card it was handed.
+	var dl_st: Dictionary = state(duel).get_or_add("battle_dl_elig", {})
+	dl_st["%d:%d" % [p, z]] = raw_id(duel, zone_idx(duel, p, z)) if dragon_lords_pick(duel, p, z) >= 0 else -1
 	if indest_battle_holds(duel, p, z):
 		return true
 	if dreadmaster_protects(duel, p, z):
@@ -3649,6 +3658,15 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 	# and that cell is the must-fail control for this list.
 	var rid: int = raw_id(duel, zone_idx(duel, p, z))
 	if rid == 2513 or rid == 2881:
+		return true
+	# Elemental HERO Tempest (2567): "target 1 monster you control; while this card is face-up on the field, that
+	# monster cannot be destroyed by battle." An ID would be the wrong shape here - Tempest does not protect ITSELF
+	# by being Tempest, it protects whatever its own effect stamped, and the stamp lives in the per-zone
+	# tempest_prot_by flag. So the reader calls the predicate the flag already has. It was reachable only from
+	# destroy_zone's by_battle branch, which the battle ports never enter (f54cf50 issues 0x7a and f4054b0 moves the
+	# card itself), so the clause was implemented and unread: measured 2026-12-12, the flagged monster died to 379
+	# before this line and survives after it, with the unflagged control dying on both sides.
+	if tempest_protects(duel, p, zone_idx(duel, p, z)):
 		return true
 	if phoenix_enforcer_protected(duel, p, z):
 		return true
@@ -3783,8 +3801,14 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		return false
 	if by_battle and z < 5 and tempest_protects(duel, p, idx):
 		return false
-	# Armityle the Chaos Phantasm (2513, 2514): no puede ser destruido en batalla.
-	if by_battle and raw_id(duel, idx) in [2513, 2514]:
+	# Armityle the Chaos Phantasm (2513): "Cannot be destroyed by battle". 2514 was in this list and MUST NOT BE:
+	# its own row's text in all seven languages is the name-becomes line, the once-per-turn control change and the
+	# End Phase banish, with no battle-destruction clause anywhere in it, and the live reader battle_indestructible
+	# already excludes it on the same grounds. Measured 2026-12-12 with a unit probe on this branch: with 2514 in the
+	# list destroy_zone(by_battle=true) returned false for it (protected, RED), and after removing it the same call
+	# destroys it (GREEN), while 2513 stays protected in both runs. This branch is NOT dead - on_battle_end (2956) and
+	# last_turn_battle (2718) both call it - so the wrong entry was reachable, not decorative.
+	if by_battle and raw_id(duel, idx) == 2513:
 		return false
 	# Non-Spellcasting Area (3004): los Monstruos Normales boca arriba no reciben efectos de Magia.
 	if not by_battle and z < 5 and is_face_up(duel, p, z) and is_normal_monster(duel, idx) \
@@ -8235,6 +8259,22 @@ static func process_pending_gy_banish(duel) -> void:
 	# Guarded BEFORE the default: `get(key, [])` builds an Array literal on every call, and this function runs on every
 	# phase tick (sweep_empty_zone_state drains the queue there), so the empty case must not allocate at all. One dict
 	# has() and a return is the whole cost of a tick with nothing pending.
+	# BATTLE-DESTRUCTION ASKS (3137, and anything that hangs off the same hook). The battle route dispatches
+	# on_destroyed before the engine has landed the destroyed card in the Graveyard, and after_destroy_asks looks the
+	# destroyed card up in the Graveyard by id - so the ask is queued there and drained here, once it has landed.
+	# Same shape and same drain as the Crystal Beast placement below, which has the same problem on the effect route.
+	if state(duel).has("pending_battle_asks"):
+		var pbq: Array = state(duel).get("pending_battle_asks", [])
+		var pbkeep: Array = []
+		for pb in pbq:
+			var pbp: int = int(pb[0])
+			var pbz: int = int(pb[1])
+			var pbc: int = int(pb[2])
+			if find_pile_index_by_id(duel, pbp, LOC_GRAVE, pbc) >= 0:
+				after_destroy_asks(duel, pbp, pbz, pbc, true)
+			elif int(pb[3]) == turn_number(duel):
+				pbkeep.append(pb)
+		state(duel)["pending_battle_asks"] = pbkeep
 	if not state(duel).has("pending_gy_banish"):
 		return
 	var pend: Array = state(duel).get("pending_gy_banish", [])

@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "3225 Chaos Neos END PHASE RIDER: 'Shuffle this card into the Extra Deck, and if you do, Set all face-up monsters on the field' - BOTH sides' monsters are Set, 3225 itself leaves the field instead of Setting, and a face-up Field Spell is untouched",
+   "note": "Printed: 'Once per turn, during the End Phase: Shuffle this card into the Extra Deck, and if you do, Set all face-up monsters on the field.' THREE CLAIMS, so the cell cannot pass on one: (a) 3225 leaves the field for the Extra Deck (p0.fusion.has:3225, p0.field.any:3225 false) - it is shuffled BEFORE the Set, so it cannot Set itself; (b) MY other monster 2555 goes face down (p0.up.1 false) and the OPPONENT's 2556 goes face down too (p1.up.0 false), which is what 'all face-up monsters on the field' means; (c) a face-up FIELD SPELL in zone 10 stays face up (p0.up.10 true), which is what 'monsters' means - the clause does not touch Spells. Act and board shape copied from hero19_ep.json, which measures this same End-Phase shuffle green for 3225 and does not assert the rider.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3225,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1547,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.fusion.has:3225": true,
+    "p0.field.any:3225": false,
+    "p0.up.1": false,
+    "p1.up.0": false,
+    "p0.up.10": true
+   }
+  }
+ ]
+}

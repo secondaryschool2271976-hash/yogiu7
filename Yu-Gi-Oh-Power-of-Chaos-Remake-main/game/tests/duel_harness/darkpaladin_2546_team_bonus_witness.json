@@ -1,0 +1,85 @@
+{
+ "scenarios": [
+  {
+   "name": "2546 WITNESS: the same board with the second monster's zone entry written to 0, so only one monster is on the field and the claim's 3400 must fail",
+   "field": [
+    [
+     {
+      "card": 2546,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2546,
+    "loc": "field",
+    "z": 0,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.atk.0": 3400
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557936,
+      4,
+      "set",
+      0
+     ]
+    ]
+   },
+   "note": "MUST-FAIL INPUT WITNESS: empties zone 1 (PLAYER 0xa11944 + P_ZONES 0x18 + 1*0x94 = 0xa119f0), so the clause's own input - the count of monsters on the field - drops from 2 to 1 and the ATK must read 2900."
+  },
+  {
+   "name": "2546 ATK clause: 500 for each other monster on the field",
+   "field": [
+    [
+     {
+      "card": 2546,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2546,
+    "loc": "field",
+    "z": 0,
+    "kind": "field_stats",
+    "resolve": true
+   },
+   "expect": {
+    "p0.atk.0": 3400
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "2546 WITNESS: the same board with the second monster's zone entry written to 0, so only one monster is on the field and the claim's 3400 must fail",
+   "note": "Continuous bonus, so the value holds before the act: measured only through the witness above."
+  }
+ ]
+}

@@ -365,6 +365,13 @@ static func _cf_end_phase_return(duel, pl: int, z: int, cid: int) -> void:
 				if CustomDuelOps.zone_idx(duel, q, zz) != 0:
 					CustomDuelOps.spin_zone(duel, q, zz)
 			CustomDuelOps.shuffle_deck(duel, q)
+	elif cid == 3225: # Chaos Neos: "Shuffle this card into the Extra Deck, and if you do, Set all face-up monsters on the field."
+		# The printed rider had no branch here, so the shuffle happened and the Set never did. Monsters only (zones 0-4):
+		# the clause says monsters, and 3225 itself has already left the field through spin_zone above, so it cannot Set itself.
+		for q in 2:
+			for zz in range(4, -1, -1):
+				if CustomDuelOps.zone_idx(duel, q, zz) != 0 and CustomDuelOps.is_face_up(duel, q, zz):
+					CustomDuelOps.change_position(duel, q, zz, 1, 0)
 
 
 ## Valkyrie Sechste (3903) clause 1 searches a "Valkyrie" monster from the Deck. The archetype in this pool is the

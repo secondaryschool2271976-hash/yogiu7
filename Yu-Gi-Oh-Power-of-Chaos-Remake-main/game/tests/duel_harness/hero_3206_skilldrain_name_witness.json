@@ -1,0 +1,153 @@
+{
+ "scenarios": [
+  {
+   "name": "3206 WITNESS: the same board, but Skill Drain's face-up bit is cleared so Skill Drain is not active and the name IS treated as Bubbleman - the claim's False must fail",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_bubbleman": false
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10561946,
+      1,
+      "clear",
+      2
+     ]
+    ]
+   },
+   "note": "MUST-FAIL INPUT WITNESS: Skill Drain's own face-up bit at 0xa1299a. My first attempt used 0xa129ae, which is 20 bytes too high - an arithmetic slip that produced MUTANT CHANGED NOTHING and a witness that redded on a non-expect check. Correct address: PLAYER 0xa11944 + PLAYER_SIZE 0xd54 + P_ZONES 0x18 + 5*0x94 + 6."
+  },
+  {
+   "name": "3206 Neo Bubbleman CLAIM: Skill Drain face-up -> its name is not treated as Elemental HERO Bubbleman",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_bubbleman": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3206 WITNESS: the same board, but Skill Drain's face-up bit is cleared so Skill Drain is not active and the name IS treated as Bubbleman - the claim's False must fail",
+   "note": "Static state claim, declared as one. 2644 (Skill Drain) in p1 S/T z5 with c=1 lands FACE UP on this build (FIELD CHECK p1 z5 up=true)."
+  },
+  {
+   "name": "3206 CONTROL WITNESS: the same board, but Skill Drain's face-up bit is set so Skill Drain IS active and the name is not treated as Bubbleman - the control's True must fail",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_bubbleman": true
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10558534,
+      1,
+      "or",
+      2
+     ]
+    ]
+   },
+   "note": "MUST-FAIL INPUT WITNESS for the control: Skill Drain sits in p0's S/T zone 5 with c=1, which lands FACE DOWN on this build (measured), so it is not active; the mutation sets its face-up bit at 0xa11c46 and Skill Drain turns on, so the control's True must fail."
+  },
+  {
+   "name": "3206 Neo Bubbleman CONTROL: the same board with Skill Drain present but face-down -> its name IS treated as Bubbleman",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_bubbleman": true
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3206 CONTROL WITNESS: the same board, but Skill Drain's face-up bit is set so Skill Drain IS active and the name is not treated as Bubbleman - the control's True must fail",
+   "note": "The differential half: same monster, Skill Drain present in p0's S/T zone 5 with c=1, which lands FACE DOWN here (p0 c=1 is face-down; p1 c=1 is face-up - the asymmetry is measured and is why the claim puts Skill Drain on p1). Face-down means not active, so the name IS treated as Bubbleman. A first attempt put the control's Skill Drain in p1 with c=0, and FIELD CHECK reported up=true (c=0) - p1's S/T lands face-up whatever c says - so that board was not a control at all and the cell went RED."
+  }
+ ]
+}

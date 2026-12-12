@@ -2977,6 +2977,16 @@ The push trigger is still off on main and on the build lane, so nothing builds f
 
 ## 11.128 01:30 pass. Four game-facing items in, and one mechanism the report did not name.
 
+### STATUS AT BUILD 97056034, checked against the tree 1440998b rather than against a list:
+- item 1, 2567 Tempest on the battle path: **NOT SHIPPED**. tempest_protects still has exactly one caller,
+  custom_duel_ops.gd:3784 inside destroy_zone, and no duel_port_* file mentions tempest at all.
+- item 2, 3254 Ojama Country gate: **SHIPPED in 97056034**. The ~40-id arm no longer lists 3254
+  (custom_effects_spells.gd:800), so its own arm is reachable and country_can_activate is consulted.
+- item 3, the unlock-revert defect: **NOT SHIPPED**. Server side in, client half still out.
+- item 4, 3901: the End Phase shuffle **SHIPPED in 97056034** - on_end_phase carries the arm and ride_ep_turn is
+  read and cleared at custom_effects_spells.gd:2901-2903. Patch 0011 is docs and ships in nothing.
+
+
 Appended from the hourly pass at 01:28. Each item says what was measured, by whom, and what it waits on. Where I
 checked a claim against the tree I say so; where the measurement is another lane's I say that instead of
 inheriting it as mine. Line numbers in the reports had drifted, so each is given at the tip I read (63aedbf4 on
@@ -3033,6 +3043,17 @@ Nothing that predates 7773a99f gets struck without the walk. The word «لسه»
 most of them are prose, so the walk is over the structured open-items list, not a grep. It is not done.
 
 ## 11.129 02:30 pass. Five items measured tonight, three instrument rules, and one chain that is nearly complete.
+
+### STATUS AT BUILD 97056034, checked against the tree 1440998b:
+- item 1, 1521 flip negation via CardDB: **NOT SHIPPED**. 47c1e39c was reverted at 7c8405ee for the `CardDB.` gate,
+  so FLIP_EFFECT_IDS is back in custom_card_effects.gd.
+- item 2, 2567 Tempest: **NOT SHIPPED**, same evidence as 11.128 item 1.
+- item 3, 3254 gate: **SHIPPED in 97056034**.
+- item 4, 3137 battle ask (fix1, dragon_lords_ask): **NOT SHIPPED** - the identifier exists nowhere in game/duel/core.
+- item 5, 2514 out of the by_battle list: **NOT SHIPPED** - custom_duel_ops.gd still reads
+  `if by_battle and raw_id(duel, idx) in [2513, 2514]`.
+ONE of the five shipped. The other four are still open.
+
 
 Appended from the 02:29 report. All five are PENDING: they land at 10:30 and should be struck then, with the build
 that carries them. Every measurement below is the lane's, taken at 63aedbf4 (the same `game/` content as main
@@ -3156,6 +3177,13 @@ the check that holds is the **forward** one; reverse applies only to the tree th
 were true of the same patch, and the wording hid which one had been run. Quote the direction with the result.
 
 ## 11.132 05:35 pass. Two player-visible landings and one live defect, all three unshipped.
+
+### STATUS AT BUILD 97056034, checked against the tree 1440998b:
+- item 1, 3188 Rampart Blaster: **SHIPPED in 97056034**. The gate asks can_attack_defense and the halving is in
+  battle_damage_final. Measured on the shipped tip: 3188 offered, 3188 with an opponent monster refused, 3146 refused.
+- item 2, the seven passive cards: **SHIPPED in 97056034**. PASSIVE_FACEUP_IDS carries all seven.
+- item 3, the unlock-revert defect: **NOT SHIPPED**, client half outstanding.
+
 
 Appended from the 05:31 report. Everything here is after 7773a99f, so none of it is in 97024628 and none of it is
 in the user's hands. Where I read the code myself I say so; where the numbers are the lane's I say that.
@@ -3387,3 +3415,204 @@ them would have been inert - eight cells labelled on paper, six the harness coul
 greens land there. The two `nohandler_dispatch` cells are green and bucket WEAK; the four net cells produce no CELL
 line at all; the two `ss_2505_steps2` cells are not judgeable in a Core sweep. Eight markers, two bucketed, and the gap
 is the counting rule rather than a marker that failed to apply.
+
+## 11.138 08:35 pass. THE STRIKE PASS AGAINST 97056034, and four of the five items it was meant to close did not close.
+
+Build 97056034 (sha256 a5bd34fe974d304c4c00234aa32667699e8fdd8be66c08b79335e394d214f72c, 115,898,819 bytes) was cut
+from 1440998b = main@7c8405ee merged into the build lane. Every line below was checked against THAT tree, not against
+a list of what was supposed to be in it.
+
+SHIPPED IN 97056034
+- 3188 Rampart Blaster's Defence Position attack through can_attack_defense, halving in battle_damage_final.
+- The seven passive face-up cards (2597, 2604, 2788, 2838, 2845, 2948, 3292) that stopped offering a dead Activate.
+- 3254 Ojama Country's own gate: the ~40-id arm no longer swallows it.
+- 3901's End Phase shuffle: on_end_phase has the arm and ride_ep_turn is read and cleared there.
+- dd-F: sweep_empty_zone_state drains process_pending_gy_banish at :1106.
+- 2773 Burst Breath's Pyro gate, and the Android launch question asked on every boot.
+- Everything else in the overnight trunk that is game code.
+
+NOT IN IT, and each was named as "inside it" before I opened the tree
+- 2567 Tempest's battle protection: one caller, inside destroy_zone, and no duel_port_* mentions tempest.
+- 1521's flip negation: 47c1e39c reverted at 7c8405ee, so the hand list is back. Correctly absent - this is the one
+  that cost the build an hour.
+- 3137's battle ask (fix1): dragon_lords_ask appears nowhere in game/duel/core.
+- 2514 out of the by_battle list: destroy_zone still reads raw_id(duel, idx) in [2513, 2514].
+- The unlock-revert client half: server side only.
+- Patch 0011: docs, ships in nothing.
+
+NOT A BUILD ITEM, not struck: sun_god_3407_clauses, guardian_2588_clauses and god_slime_2554_clauses landed at 08:14,
+after the cut. Test cells; no APK is built from them.
+
+LEFT OPEN ON PURPOSE: the version-string entry. The artifact stamps v1.4.9-ʂĦαdow-android, the
+launcher stamps 1.4.3, his build says 1.3.5, another tree says 1.3.7. That number is his to pick and this log does
+not get to resolve it.
+
+The lesson is 11.128's lesson again: a build closes what the artifact carries, and the only way to know that is to open
+the artifact's tree and look. Four of the five items this build was announced to close are still open, and striking
+them on the announcement would have told the next lane the work was done.
+
+## 11.139 08:47 pass, re-cut 08:52. Two rules that each cost a lane a red, and the two items that landed after the build.
+
+Both rules are about the gap between what a tool looks like it does and what it does. They belong where the next lane
+reads before it is told to "add a mutant" or to apply a patch. (This is the re-cut against 61191ed0, where 11.138 now
+sits at EOF; the content is unchanged except where marked.)
+
+### RULE 1: "add a mutant" is two different things in this harness, and only one of them can be declared
+The `mutant` key writes emulated MEMORY - addr, width, value. It cannot remove a line of GDScript, so a fixture asked
+to "mutate the fix away" cannot do it with that key, and a lane sent to do it will hunt for a key that cannot express
+what it was asked for.
+- A MEMORY mutant is DECLARED in the fixture.
+- A CODE mutant can only be WITNESSED, by an `expect_fail` sibling that asserts the outcome the fix removes.
+`dragon_lords_3137_battle.json` carries that witness as its third scenario (landed as a4ed43a2): same board, same
+attack, expects `p1.field.0 == 0` and `p1.grave.has:3137`, `expect_fail` true. With the fix it reads green as a
+control; with the queue push removed it goes CONTROL BROKEN on its own. That is what a code mutant looks like here, and
+it is the only shape that can prove a code fix is load-bearing.
+
+### RULE 2: a patch's header path is not always the same shape, and it bites at apply time, not at review time
+Two patches against the same repository needed two different strips on the same night:
+- `rtdl3137_battle` is game-dir relative and needs `-p1` from `game/`.
+- `dd-G-tempest-live-reader` carries a worktree directory name (`a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/...`) and
+  needs `-p1` from the repository root.
+A green apply is not proof the right file was touched - it is proof that SOME file was. So the strip and the directory
+go in the commit message beside the md5s, and a reviewer reading the message can see which file was meant.
+
+### Two landings AFTER build 97056034, and they change nothing about what he was told this morning
+- `7f4023a5`: 3137 Return of the Dragon Lords answers on the battle route through `CustomDuelOps.after_destroy_asks`,
+  and it RETIRES `rtdl3137_replace.json`, the cell that had been asserting the old behaviour. THE DEFERRED GUARD IT
+  ADDS IS INERT TODAY and that matters: it exists so that IF a battle ever reaches destroy_zone the ask does not run
+  twice, and no route does that today - the tree's own note at custom_duel_ops.gd:3640-3643 says f54cf50 issues 0x7a
+  and f4054b0 moves the card, so the battle route never arrives there. Proving the guard would take a unit-shaped
+  harness change, not a duel.
+- `188a4e1e`: 2567 Tempest's protection is read on the battle route, from the flag its own effect stamps.
+  `tempest_protects` now has a caller at custom_duel_ops.gd:3669 beside the destroy_zone one at :3802.
+Neither is in 97056034, so 11.138's STATUS blocks stay true of the artifact - which is the point of checking against a
+tree rather than against the day's list. These two are the next build's material, and this line exists so the log says
+"next build" instead of leaving a reader to infer they shipped.
+
+### AND A THIRD ITEM THAT WAS ALREADY COVERED, so check the list against main before re-authoring from it
+`hero_bdf_record`, the harness patch the HERO lane was about to re-author, has been on main since d726cbef
+(2026-12-11 16:33). Verified at the tip rather than taken on report: `CustomDuelOps.register_core_battle_destruction`
+is called at duel_harness.gd:9482 immediately above `eng.f54cf50` at :9484, the record is fetched at :9491 and handed
+to `CustomCardEffects.on_destroyed` at :9493 BEFORE the drain, which is the engine's own order. So the harness hole was
+closed before tonight, and the lane was re-authoring something it had already landed.
+That is the third item on the re-author list to turn out covered, after 3137 and 2567. The rule: read main first, and
+if the work is there, the report is "already landed at <sha>" rather than a new patch.
+
+## 11.140 08:51. WHAT BUILD 97056034 WAS BUILT FROM, and the commit is on origin.
+
+Asked whether 1440998b exists on origin, because a build nobody can rebuild is attested only by itself. Three answers,
+each read from the release and from origin rather than from memory:
+
+1. THE WORKFLOW CHECKED OUT 1440998b7e99d84fa164f44769d45c8c498e75c1. Its own checkout step says so:
+   `fetch --depth=1 origin +1440998b... -> refs/remotes/origin/tmp-1.4.9-test`, and the run's head_sha is that commit
+   on branch tmp-1.4.9-test, event workflow_dispatch. The artifact is named for it:
+   `PowerOfChaos-v1.4.9.apk-1440998b`.
+2. IT IS REACHABLE ON ORIGIN. `refs/heads/tmp-1.4.9-test` on origin is 1440998b, and a by-SHA fetch of that commit from
+   origin succeeds - GitHub serves it because a branch still points at it. The tree that produced the APK is one
+   `git fetch origin tmp-1.4.9-test` away for any lane.
+3. SO THERE IS NOTHING TO RECONCILE. 1440998b = main@7c8405ee merged into the build lane; main has moved five commits
+   since (3137's battle route, 2567's battle read, a witness cell, and two notes passes) and the build branch still
+   points at the merge. The gap between the artifact and main is those five commits, not a missing tree.
+
+WHY THE QUESTION AROSE, which is the part worth keeping: a lane that fetches only main does not have the build branch
+and cannot see 1440998b, which reads exactly like a commit that was never pushed. Same shape as 11.126's stale-fetch
+lesson - verify a ref with `git ls-remote --heads origin <branch>`, never with what one clone happens to hold.
+AND THE PRACTICAL CONSEQUENCE, the real reason nothing on origin may be deleted: fetching a commit by SHA works only
+while a ref still reaches it. The branch ref IS the provenance. Delete the branch and the APK's source becomes
+unrecoverable, even though the object existed a minute earlier.
+
+## 11.141 08:56. 3225 Chaos Neos compiles, its cell is green, and the next build's list is now nine commits.
+
+THE COMPILE QUESTION, which is the only one that mattered: a real headless duel on 08855e87 - rc=0, ZERO parse errors,
+duel_port_e loaded and the attack gate reached (3188 offered, 3188 with an opponent monster refused, 3146 refused, 3 of
+3). So the seven-line GDScript branch parses and the tree main is on is buildable. The landing lane had said plainly
+that it could not compile it because it has no Godot; that gap is now closed by a run, not by a promise.
+
+THE CELL, _cen_3225set_b.json, run on that same tip: GREEN, rc=0, no parse errors, five expectations holding across
+three arms - 3225 leaves for the Extra Deck and is not on the field, BOTH sides' monsters go face down, and the face-up
+Field Spell in zone 10 is untouched. The last arm is the one that would catch a fix that Sets the whole row.
+
+THE FUNCTION, read top to bottom rather than diffed: _cf_end_phase_return (custom_effects_monsters_2.gd:330) returns
+early on the Neo Space waiver, then shuffles the card itself with spin_zone and returns if that fails, and only then
+runs the per-card riders - 3264 destroys the opponent's row, 3268 banishes every card on the field face down, 3211
+bounces, 3221 spins into the Deck, and 3225 is the new elif that Sets face-up monsters in zones 0-4 on both sides. The
+change is purely additive: numstat on that file is 7 insertions, 0 deletions, so nothing else in it moved.
+
+NOT IN BUILD 97056034. THE NEXT BUILD'S MATERIAL, nine commits since main@7c8405ee, the merge base of the artifact:
+  121c85a2  four unmeasured God-card verdicts become real, with mutation twins in the files that own them
+  7f4023a5  3137 answers on the battle route (its guard inert today), retires rtdl3137_replace.json
+  188a4e1e  2567 Tempest's protection read on the battle route
+  a4ed43a2  3137's pre-fix outcome becomes a witness in the file
+  ccd68292  the 3148 pin reads the clause's shape
+  08855e87  3225 Chaos Neos Sets the field when it shuffles itself back
+  plus three notes passes (61191ed0, d2d2bdca, 9274a265)
+  and 9a83c2a9, which landed AFTER this section was cut: it takes 2514 out of destroy_zone's by-battle protection list.
+  The list of what is in the next build is `git log --oneline 7c8405ee..HEAD` at the moment you read it, not a number.
+None of it is in the APK he was given, and this line exists so a reader does not have to infer it.
+
+## 11.142 08:57 pass, re-cut 08:58. The tip compiles at 9a83c2a9, both cells are green, and 2514 leaves the battle list.
+
+Ran on the tip rather than on the commit that was named, because main moved one commit while the run was being set up.
+
+- COMPILE: real headless duel on 9a83c2a9, rc=0, ZERO parse errors, duel_port_e loaded, the attack gate reached
+  (3188 offered, 3188 with an opponent monster refused, 3146 refused, 3 of 3). Two game-code commits in a row -
+  08855e87 and 9a83c2a9 - have now been through Godot, and neither had been before.
+- THE 3225 CELL: _cen_3225set_b.json, rc=0, GREEN, five expectations across three arms (3225 in the Extra Deck and not
+  on the field; both sides' monsters face down; the face-up Field Spell in zone 10 untouched). Nothing unmeasured, no
+  board the harness could not set up.
+- 2514: custom_duel_ops.gd:3811 now reads `if by_battle and raw_id(duel, idx) == 2513`, and the note above it names the
+  callers that make the branch reachable - on_battle_end for 2956 Continuous Destruction Punch and last_turn_battle for
+  2718 Last Turn, both on a real post-battle pass. So 2514 was genuinely indestructible in battle on those two paths
+  and is not any more. A cell that battles with 2514 or 2956 should now read differently, and that difference is the
+  fix rather than a regression.
+
+WHAT IS IN THE NEXT BUILD is not a number in this file, because a number here goes stale faster than the file can be
+written - this section would have said ten, 11.141 said nine, and both were true for under an hour. The list is
+`git log --oneline 7c8405ee..HEAD` at the moment it is read, where 7c8405ee is main at the moment build 97056034 was
+cut. This section names only what it is about: 3225 and 2514.
+A SNAPSHOT, labelled as one and not as a claim about now: as of 9a83c2a9 the list was 121c85a2, 7f4023a5, 188a4e1e,
+a4ed43a2, ccd68292, 08855e87 (3225), 9a83c2a9 (2514), plus the notes passes. None of it is in 97056034 - that build is
+what he holds and it is fixed.
+
+## 11.143 09:35. `weak=` is a LOWER BOUND, not a count.
+
+Measured on ss_2505_steps2 under `--game=joey`: both cells print WEAK on their CELL lines and the trailer reads
+`weak=0`. Both statements are true at once, and the reason is an ordering difference between two chains in the harness:
+
+- the BUCKET chain (duel_harness.gd ~:3697) tests `_cell_weak_reason` AFTER absence, unmeasured and rejected, so a cell
+  that trips one of those first is bucketed there;
+- the VERDICT chain (~:3731) tests WEAK AFTER the control branches but BEFORE absence and unmeasured, so the same cell
+  prints WEAK on its line.
+
+So a cell can print WEAK and be counted in another bucket. Anyone quoting the number must state `weak=` as a FLOOR and
+treat the CELL lines as the authority - they are what the run actually said about each cell.
+
+THE EARLIER NOTE NEEDS ITS SCOPE: "weak= counts cells bucketed weak, so only greens land there" is true of the Core runs
+it was written from and false as a general rule, because a joey-dialect cell can print WEAK with `weak=0`.
+
+And the pair it rhymes with, kept together because they are one habit: a counter that agrees with the PATCH instead of
+the run is the tell, and so is a counter that disagrees with the run's own cell lines. Both mean the number was read
+from somewhere other than the run.
+
+## 11.144 09:45. THE VERSION NUMBER IS DECIDED, by him, and it is two different answers.
+
+HIS WORDS, 2026-12-12: "1.4.9 واللي بعده 1.5.1"
+
+1. BUILD 97056034 IS RIGHT AS IT IS. It stamps v1.4.9 and he has accepted that number, so nothing about the artifact in
+   his hand changes and nobody re-stamps it. The four numbers that were in play - 1.4.3 on the launcher, 1.3.5 on the
+   build he held before, 1.3.7 in another tree, 1.4.9 in the artifact - are settled: 1.4.9 is the one he took.
+2. THE NEXT BUILD IS 1.5.1. Not 1.5.0 - he skipped it, deliberately or not, and it is his number.
+
+OPERATIONAL, and this is the part that would go wrong quietly: `game/tools/build_counter.txt` must be set to 17, not 16.
+Verified by running the tool rather than by reading it - counter 15 -> 1.4.9, 16 -> 1.4.10, 17 -> 1.5.1, 18 -> 1.5.2. A
+single increment produces 1.4.10, which is neither his number nor the next one, so "bump the counter" is not enough
+here and the exact value goes in the commit that sets it.
+
+AND THE STAMP IS VERIFIED FROM THE ARTIFACT, not from the tree: CI writes build_version.txt into the APK and the file
+does not exist in the repository, so the check is to open the APK and read the bytes - `1.4.9-` CA82 C4A6 CEB1
+`dow-android` is what the shipped build's bytes said. If the next artifact's bytes are anything other than 1.5.1, it
+does not go to him.
+
+LEFT ALONE: version_code. He answered about the DISPLAY string, and the numeric code stays whatever the build computes,
+because comparison must never ride on display text. That rule is older than this conversation and this answer does not
+change it.

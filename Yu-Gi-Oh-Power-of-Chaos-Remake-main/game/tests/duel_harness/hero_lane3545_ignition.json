@@ -110,6 +110,43 @@
    "note": "The second printed effect, which no cell in the corpus drove before this one: the discard is the cost, so grave.has:2555 is a value the act moves, and the ATK is read on Honest Neos itself."
   },
   {
+   "name": "3227 WITNESS (BEFORE the second effect): the CONTROL's own board with zone 0 emptied, so nothing sits in the slot the printed 2500 is read from and the control's 2500 must fail",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      4,
+      "set",
+      0
+     ]
+    ]
+   },
+   "note": "MUST-FAIL INPUT WITNESS for the 3227 CONTROL beside it, built on that cell's own board (empty hand) so the pair differs in nothing but the zone entry. The face-up bit was tried first and did NOT move this read: this ATK comes from the card table by slot, not from the face-up flag."
+  },
+  {
    "name": "3227 CONTROL: with no HERO in the hand the second effect has no cost to pay, so the activation is refused",
    "field": [
     [
@@ -137,7 +174,8 @@
     "p0.atk.0": 2500
    },
    "allow_static_expect": true,
-   "note": "No HERO in hand, so can_activate must be false and the ATK must stay at the printed 2500."
+   "note": "No HERO in hand, so can_activate must be false and the ATK must stay at the printed 2500.",
+   "static_expect_mutant": "3227 WITNESS (BEFORE the second effect): the CONTROL's own board with zone 0 emptied, so nothing sits in the slot the printed 2500 is read from and the control's 2500 must fail"
   },
   {
    "name": "3222 Aqua Neos: the discard cost is paid and 1 random card leaves the opponent's hand - both GYs go from empty to one card",

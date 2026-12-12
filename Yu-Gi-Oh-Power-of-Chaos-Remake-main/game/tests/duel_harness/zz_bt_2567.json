@@ -1,0 +1,127 @@
+{
+  "_note": "Elemental HERO Tempest (2567), printed: 'You can send 1 other card you control to the GY, then target 1 monster you control; while this card is face-up on the field, that monster cannot be destroyed by battle.' The clause protects the TARGETED monster, so 2567 is not an id for the live reader's id list - it is a predicate (tempest_protects) the reader has to CALL, and the state it reads is the per-zone tempest_prot_by flag the card's own effect stamps. 'target 1 monster you control' includes Tempest itself, so the POS cell is the card targeting itself, which is the one board where the engine's own AI reliably attacks the protected monster. POS = the flagged card survives 4500; CONTROL = the same board with no flag stamped, it dies; NEG = Tempest alive with the flag pointing at ANOTHER monster, and 379 attacks Tempest - it dies, so a face-up Tempest does not make the board safe. The flag VALUE is Tempest's zone index and 0 is its 'no target' sentinel, so Tempest sits in zone 1 in every cell here - a zone-0 stamp reads as unset. The flag VALUE is the zone_idx of the face-up Tempest that did the targeting (measured: 1182 on these boards), not its zone number - that is what custom_effects_monsters_1.gd:1297 stamps, and tempest_protects compares it against zone_idx.",
+  "scenarios": [
+    {
+      "name": "2567 POS: Tempest (2800) is the target of its own clause (flag stamped on its zone) - attacked by 379 (4500) it SURVIVES",
+      "field": [
+        [
+          {
+            "card": 2567,
+            "zone": 1,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "ai_battle",
+        "p": 0,
+        "card": 2567,
+        "loc": "field",
+        "z": 1,
+        "turn_p": 1,
+        "bp": true,
+        "frames": 16,
+        "every": 1,
+        "zflag": [
+          {
+            "p": 0,
+            "z": 1,
+            "key": "tempest_prot_by",
+            "value": 1182
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.1": 2567,
+        "p0.lp": 6300
+      }
+    },
+    {
+      "name": "2567 CONTROL: the same board with NO flag stamped - it is destroyed, so the survival above is the clause and not the attacker",
+      "field": [
+        [
+          {
+            "card": 2567,
+            "zone": 1,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "ai_battle",
+        "p": 0,
+        "card": 2567,
+        "loc": "field",
+        "z": 1,
+        "turn_p": 1,
+        "bp": true,
+        "frames": 16,
+        "every": 1
+      },
+      "expect": {
+        "p0.field.1": 0
+      }
+    },
+    {
+      "name": "2567 NEG: Tempest is face-up but the flag points at ANOTHER monster (zone 1) - 379 attacks Tempest itself and it DIES, so a face-up Tempest does not protect the board",
+      "field": [
+        [
+          {
+            "card": 2515,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2567,
+            "zone": 1,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "ai_battle",
+        "p": 0,
+        "card": 2567,
+        "loc": "field",
+        "z": 1,
+        "turn_p": 1,
+        "bp": true,
+        "frames": 16,
+        "every": 1,
+        "zflag": [
+          {
+            "p": 0,
+            "z": 0,
+            "key": "tempest_prot_by",
+            "value": 1182
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.1": 0,
+        "p0.field.0": 2515
+      }
+    }
+  ]
+}
