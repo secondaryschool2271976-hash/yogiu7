@@ -1,0 +1,33 @@
+{
+  "_note": "UNIT PROBE of destroy_zone's by_battle branch, not the 2956 end-to-end path: an end-to-end cell cannot be driven because a 0-ATK AI attacker will not declare an attack (measured 2026-12-12: the board was untouched at the end of that cell). This asks the branch directly: destroy_zone(by_battle=true) on 2514, whose text in all seven languages has no battle-destruction clause. With 2514 in the old [2513, 2514] list the call returned false (RED); with 2514 removed it destroys the card (GREEN). The 2513 leg of the same list is covered by zz_bt_2514.json in a real battle, where 2513 survives and 2514 dies in the same run - a static claim here would need a witness twin the harness insists on, and that pair already exists in that file.",
+  "scenarios": [
+    {
+      "name": "PROBE A: destroy_zone(by_battle=true) on 2514 - the list [2513, 2514] must not save it",
+      "field": [
+        [
+          {
+            "card": 2514,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 379,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "ctx_probe",
+        "tp": 0,
+        "tz": 0,
+        "by_battle": true
+      },
+      "expect": {
+        "p0.field.0": 0
+      }
+    }
+  ]
+}

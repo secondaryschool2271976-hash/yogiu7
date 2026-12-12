@@ -3801,8 +3801,14 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		return false
 	if by_battle and z < 5 and tempest_protects(duel, p, idx):
 		return false
-	# Armityle the Chaos Phantasm (2513, 2514): no puede ser destruido en batalla.
-	if by_battle and raw_id(duel, idx) in [2513, 2514]:
+	# Armityle the Chaos Phantasm (2513): "Cannot be destroyed by battle". 2514 was in this list and MUST NOT BE:
+	# its own row's text in all seven languages is the name-becomes line, the once-per-turn control change and the
+	# End Phase banish, with no battle-destruction clause anywhere in it, and the live reader battle_indestructible
+	# already excludes it on the same grounds. Measured 2026-12-12 with a unit probe on this branch: with 2514 in the
+	# list destroy_zone(by_battle=true) returned false for it (protected, RED), and after removing it the same call
+	# destroys it (GREEN), while 2513 stays protected in both runs. This branch is NOT dead - on_battle_end (2956) and
+	# last_turn_battle (2718) both call it - so the wrong entry was reachable, not decorative.
+	if by_battle and raw_id(duel, idx) == 2513:
 		return false
 	# Non-Spellcasting Area (3004): los Monstruos Normales boca arriba no reciben efectos de Magia.
 	if not by_battle and z < 5 and is_face_up(duel, p, z) and is_normal_monster(duel, idx) \
