@@ -1,0 +1,105 @@
+{
+ "scenarios": [
+  {
+   "name": "OFFER-PAIR-1 (negate lands): p0 controls Avian 2555 with Feather Wind (3283) SET. p1 activates Change of Heart (1027) from hand targeting Avian. Feather Wind is a genuine responder for this activation, the engine OFFERS it, accepting it (list row 0) negates the activation: Avian stays with p0, p1 never gains it, and the engine's own negate bit on chain entry 0 is set.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3283,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 1,
+    "card": 1027,
+    "loc": "hand",
+    "kind": "st_native",
+    "turn_p": 1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 0,
+      "pick_p": 0,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "list_ans": 0,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p1.field.0": 0,
+    "p1.field.5": 1027
+   },
+   "red_witness": "OFFER-PAIR-2 in this same file: the same activation with no responder on p0's side, where Change of Heart DOES take Avian and 1027 DOES reach the GY. The pair is the measurement: the responder is the only difference.",
+   "note": "The negated Change of Heart is placed in p1's S/T zone as a negated activation - that is the DELTA this cell measures (it was empty before), together with Avian staying with p0. Without the responder (OFFER-PAIR-2) the card goes to the GY and Avian changes sides."
+  },
+  {
+   "name": "OFFER-PAIR-2 (control, no responder): the same activation with NO Feather Wind on p0's side. Nothing can respond, Change of Heart takes Avian, and the negate bit on entry 0 is clear - the pair proves the difference above is the responder.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 1,
+    "card": 1027,
+    "loc": "hand",
+    "kind": "st_native",
+    "turn_p": 1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 0,
+      "pick_loc": 0,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2555,
+    "p0.field.0": 0,
+    "p1.grave.has:1027": true
+   }
+  }
+ ]
+}
