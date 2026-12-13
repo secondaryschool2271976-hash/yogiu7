@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "lang": "e",
+   "hand_exact": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2697,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 439,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "p": 0,
+    "loc": "st",
+    "kind": "field_stats"
+   },
+   "expect": {
+    "p0.atk.0": 2000,
+    "p0.def.0": 1000
+   },
+   "name": "2697 C1 +200/+200 does not drift: the same census cell with the stop arm added (one key)",
+   "note": "ADOPTION EXAMPLE, not a new claim: this is the census cell fs_census_stats.json '2697 C1 continuous stats CLAIM' with one line added. The act is unchanged (field_stats), the expect is unchanged (p0.atk.0 2000, p0.def.0 1000), and the stop arm samples those same two keys for 60 frames afterwards: a continuous +200 that is recomputed per pass must read the same value every frame, and an arm that accumulates or re-applies would move it. The arm needs no product code and no new reader - it uses the same _query the expects use.",
+   "stop_arm": {
+    "frames": 60,
+    "max_changes": 1,
+    "keys": [
+     "p0.atk.0",
+     "p0.def.0"
+    ]
+   }
+  }
+ ]
+}

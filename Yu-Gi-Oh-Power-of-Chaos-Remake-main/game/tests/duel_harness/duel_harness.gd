@@ -14764,6 +14764,11 @@ func _count_declared(sc: Dictionary) -> void:
 				_cov_declared += 1
 				_cov_forms.append(k)
 	var act_v = sc.get("act", null)
+	if sc.has("stop_arm"):
+		# The stop arm is a claim ("this state stops changing"), so it is counted like one; without this the cell
+		# reads COVERAGE DECLARED UNDERCOUNTED and its coverage cannot be read.
+		_cov_declared += 1
+		_cov_forms.append("stop_arm")
 	if typeof(act_v) == TYPE_DICTIONARY:
 		var a: Dictionary = act_v
 		if a.has("expect_can"):
@@ -17261,6 +17266,68 @@ func _check_list_pick_closed(sc: Dictionary) -> void:
 	_check_num("list_pick_closed", _want, _v)
 
 
+## STOP ARM. See the call site in _check_expect. Samples a declared set of state keys over N frames after the act and
+## counts how many times that state CHANGED, plus (when a zone is declared) how many change_position/flip
+## presentations that zone produced. One change is a clause acting once; a stream is a clause re-applying.
+## Keys are ordinary expect keys ("p1.atkpos.0", "p0.grave.count", ...), read with the same _query the expects use, so
+## the arm covers every state the corpus already knows how to read instead of only the position byte.
+## Counts as an assertion and as a declared claim.
+func _stop_arm(duel, sa: Dictionary) -> void:
+	var frames: int = int(sa.get("frames", 60))
+	var maxc: int = int(sa.get("max_changes", 1))
+	var keys: Array = sa.get("keys", [])
+	var has_zone: bool = sa.has("p") and sa.has("z")
+	var p: int = int(sa.get("p", 0)) & 1
+	var z: int = int(sa.get("z", 0))
+	if keys.is_empty() and not has_zone:
+		print("  !! STOP ARM declares neither keys nor a p/z zone, so it would sample nothing")
+		failures += 1
+		return
+	var zone: int = DuelMem.zone(p, z) if has_zone else 0
+	var ev0: int = duel.events.size() if duel.get("events") != null else 0
+	var unreadable: Array = []
+	var last: Array = []
+	for k in keys:
+		var v: Variant = _query(duel, str(k))
+		if v == null:
+			unreadable.append(str(k))
+		last.append(v)
+	var first: Array = last.duplicate()
+	var changes := 0
+	for _f in frames:
+		if _cell_over:
+			break
+		_idle(duel, 120)
+		duel.frame()
+		var now: Array = []
+		for k in keys:
+			now.append(_query(duel, str(k)))
+		if not _same(now, last):
+			changes += 1
+			last = now
+	var flips := 0
+	if has_zone and duel.get("events") != null:
+		for i in range(ev0, duel.events.size()):
+			var e: Variant = duel.events[i]
+			if typeof(e) != TYPE_DICTIONARY:
+				continue
+			var k2: String = str((e as Dictionary).get("kind", ""))
+			if (k2 == "change_position" or k2 == "flip") and int((e as Dictionary).get("p", -1)) == p and int((e as Dictionary).get("zone", -1)) == z:
+				flips += 1
+	_asserted += 1
+	_asserted_claim += 1
+	_sc_checks += 1
+	_cov_note_asserted("stop_arm")
+	print("  STOP ARM frames=%d keys=%s first=%s last=%s changes=%d flips=%d max=%d" % [frames, str(keys), str(first), str(last), changes, flips, maxc])
+	if not unreadable.is_empty():
+		print("  !! STOP ARM cannot read %s on this tree, so the arm sampled nothing for it" % str(unreadable))
+		_guard_raise("stop-arm-key-unreadable")
+		return
+	if changes > maxc or flips > maxc:
+		failures += 1
+		print("  !! STOP ARM: %d state change(s) and %d position presentation(s) inside %d frames, declared at most %d - the clause is re-applying instead of acting once" % [changes, flips, frames, maxc])
+
+
 func _check_expect(duel, sc: Dictionary) -> void:
 	# PROBE SLOT (2026-12-11): a card-side instrument that must not perturb the window writes a string into
 	# CustomDuelOps.state under "probe_slot" during resolution; it is printed HERE, after the act, because a print
@@ -17274,6 +17341,18 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		# expects read off a stalled engine, which would read as card failures.
 		print("  SKIP EXPECT: the cell is over its time budget, so its board is a stalled engine and not the card's result. The CELL BUDGET line above is this cell's verdict.")
 		return
+	# STOP ARM (2026-12-13): the shape this corpus did not have - a clause that leaves a PERSISTENT state has to be
+	# measured for stopping, not only for firing. A snapshot at the end of an action is green both for a clause that
+	# acts once and for one that re-applies on every evaluation pass; 2597 Level Limit - Area B proved that with a
+	# position byte that reads correct at the moment the cell looks and flips forever afterwards.
+	# A cell declares "stop_arm": {"p": P, "z": Z, "frames": N, "max_changes": M} and gets N frames pumped after its
+	# act with the position byte (zone+6 bits 0-1) sampled every frame and the presentation log counted for
+	# change_position/flip events on that zone. It fails when either count exceeds M. A toggle-based write is caught
+	# here even when the final position happens to read correct, because the flips are counted as they happen.
+	# ONE INSERTION POINT: this function is the funnel every act kind ends in, so the arm is inherited by every act
+	# kind instead of being copied into 136 call sites. Cells that do not declare it pay nothing.
+	if sc.has("stop_arm") and not _cell_over:
+		_stop_arm(duel, sc["stop_arm"])
 	if not _pile_decl.is_empty() and _pile_i < _pile_decl.size():
 		_pump_gap(sc, "%d of %d declared pile_picks were never used" % [_pile_decl.size() - _pile_i, _pile_decl.size()], "decl_unused")
 	if duel.get("invoke_log") != null and not duel.invoke_log.is_empty():

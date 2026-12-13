@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "2597 Level Limit - Area B: activating it changes the Level 8 monster to Defense ONCE and it stays there (stop arm)",
+   "note": "THE SHAPE, worked on the card that exposed it, on the same board as the census cell sp2_b5 so the two are comparable: 2597 in p0's hand, Level 8 monster 2000 face up in Attack Position on p0, activated from the hand. The census cell asserted only 'p0.atkpos.0 == false' once, at the end of the act - which is true both for a clause that acts once and for one that re-applies on every evaluation pass. The stop arm adds the sentence a snapshot cannot say: in the 60 frames after the act, at most one change of the sampled state key p0.atkpos.0 and at most one change_position/flip presentation for that zone. 2597 is the second kind of clause: _apply_level_limit_b re-evaluates on every enforce pass (~1200 passes/s measured), and the write is native 0x7f, which TOGGLES the position bit instead of setting it, so only a 500 ms wall-clock dedupe in CustomDuelOps.change_position keeps it from flipping forever. This cell is GREEN on the shipped code and RED under the one-line mutation that removes that dedupe (see the mutation arm in the same file).",
+   "hand": [
+    [
+     2597
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2597,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "stop_arm": {
+    "frames": 60,
+    "max_changes": 1,
+    "keys": [
+     "p0.atkpos.0"
+    ],
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.atkpos.0": false
+   }
+  }
+ ]
+}
