@@ -749,3 +749,11 @@ Found while trying to measure a direct attack (2660 / 2771) and worth a note bec
 - `bp_ans` does not help on that path. It is read only in the non-scripted branch (`:11934-11936`, `:12116-12118`) and only when `dcurph != 3`. Measured: adding `bp_ans: 0` to the attack step changed nothing, same gaps, same no-damage result.
 - Measured on the 2771 cell, four orderings: `answers: [1]` and `[1, 0]` land the attack (p1 8000 -> 7200); `[0]` and `[0, 1]` land nothing (p1 stays 8000). That contradicts the non-scripted branch's own comment "0 = Battle; 1 = next" at `:11979`, so do not carry that comment onto the scripted path.
 - The consequence: a direct-attack cell cannot be made clean today. It must declare the phase menu's answer inside `answers`, in the order the windows open, and it will still end with pump gaps once those answers are spent. Fixing that is an instrument change - teach the scripted driver `bp_ans` the way the other branch has it - not a fixture change.
+
+## 41. A list window has an opening animation, so anything that drives it waits 300 frames (2026-12-13)
+
+The list window's `_draw` returns early until `_window_open` is true. A screenshot or a click taken about 60 frames after the prompt closes catches the window mid-open and sees nothing - no frame image, no rows, no input.
+
+- Anything that drives a list window waits 300 frames after it opens, not 30 and not 60.
+- `fusion_pick.json` waits 30 frames and has been silently wrong since it was written: it drives a window that is not open yet, so whatever it "measured" it measured on an empty frame.
+- Same shape as the SubViewport click note (entry 39): the rig's timing, not the game's behaviour. Do not file either as a card defect.
