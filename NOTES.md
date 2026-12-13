@@ -2,6 +2,8 @@
 
 **قاعدة القراءة:** كل بند ليه لافتة — **MEASURED GREEN / MEASURED RED / UNMEASURED / CODE-READ** — واللي مقاس على بيلد بيتكتب جنبه أنهي بيلد. مفيش «اتصلح» لأن الكود موجود.
 
+**RULE (ledger):** a line saying "shipped in <build>" is true only until the next build can take it back out. When a build reverts something already struck as shipped, the strike is removed in place - not corrected by a newer line further down - because the next reader scans for what shipped and stops at the first hit. Second time this file has gone stale in the direction of "it works".
+
 ### 1. إصلاحات اللعب ضد الكمبيوتر (أولوية صاحب الشغل)
 
 **اللي اتصلح واتشحن في 1.5.2:** `26f4f1c4` — ثابت السؤال الاختياري اتشال. `f53e180` بقى يمشي على نفس ليستة المرشحين، يحتفظ باللي المسار الأصلي هيستدعيه فعلاً، ويرد 0 لما مفيش. خلية `oc_1520_cpu_revive` أحمر قبل وأخضر بعد. **MEASURED GREEN.**
@@ -3786,7 +3788,7 @@ PowerOfChaos-v1.6.5.apk, version code 97114972, sha256 04e3ccd8, stamped 1.6.5-�
 SHIPPED IN 1.6.5, one line each:
 - Cards that Special Summon by id now fire their own "if this Special Summoned" clause (ed851aeb). SHIPPED.
   The class fix is in and the cell that proves it is landing separately - SS-K and SS-L have not arrived. It is shipped, not proven, and the line reads that way on purpose: the sentence he was given says the same thing.
-- The duel chat box takes the keyboard on Android. SHIPPED IN 1.6.4 AND STILL IN 1.6.5. The change is 30f4f780, released in 1.6.4 (d0ac61c8); 1.6.5 carried it forward without touching it. He installed 1.6.4, so the regression reached him there - this line read as if 1.6.5 had introduced it, and that is the second time an entry has read that way. A shipped line names the commit that made the change and the build that first carried it, separately, when they are not the same build.
+- The duel chat box takes the keyboard on Android. **OPEN AGAIN - in no current build.** It shipped in 1.6.4 (30f4f780, released d0ac61c8) and 1.6.5 carried it forward; **1.6.6 removed it** (revert 150be4bf), because it raised the IME with the panel and in landscape the shipped lift squeezed the panel to its ~125 px content minimum, with the quick messages and the input row outside the usable area - most likely what made him say the chat had stopped opening. The replacement (1.6.4 open path + keyboard on a real tap + a 260 px lift floor) is held for the next periodic build and cannot land as cut: its patch is cut against the 1.6.5 tree, not against the tree 1.6.6 shipped. A reader who finds the 05:53 strike elsewhere will conclude the keyboard works; it does not.
 
 Neither item had a prior entry in this file, so nothing was struck through - the shipped line is the record, and a strike over an entry that never existed would be a false trace of work.
 
@@ -3818,3 +3820,24 @@ NOT VERIFIED, and the entry says so rather than leaving it implied: the chat pan
 a running client. The evidence that it opens again is the byte-identical compiled panel, nothing more.
 The revert removed tests/chat_cell, which pinned the keyboard hand-off it takes out; it comes back
 with the keyboard fix.
+
+## 11.152 07:00. THE 1.6.6 LEDGER: ONE SHIPPED, ONE TAKEN BACK, TWO NEW AND NOTHING HE NEEDS TO READ.
+
+SHIPPED IN 1.6.6: the deck-editor tap fix, b5806fe7 "a tap is a tap until the list moves". Three paths each
+swallowed a tap whole - the scroll latch at TAP_SLOP while the list only moves in 32 px steps, a drift on a
+deck card starting a card drag that picked it up and dropped it back, and handle_mobile_card_tap refusing the
+tap while _animating. Cell tests/deck_detail_tap_cell.tscn, 12 checks, 4 red on 507faca4 before the fix,
+green on the built code: yugi 12/12, yugi online 12/12, kaiba 12/12, joey 7 checks 0 failed with the rest NOT
+RUN on an empty main zone. 8 controls green in both states. Verified in the APK by hash: mobile_pointer.gdc
+f2f9d6d8 in 1.6.6 against aa8ea504 in both 1.6.3 and 1.6.5.
+
+TAKEN BACK, and struck out of the shipped column at 11.150 rather than corrected here: the chat keyboard fix.
+1.6.6 reverts it. The rule this file now carries at the top is the reason - a shipped line is only true until
+a build can take it back out.
+
+NEW, nothing he needs to read:
+- The PC/mouse click branch cannot call _show_detail on a first press. Row todo-01M9PVHWXWX7Y31GRD2EV16C9J.
+- tests/hand_tap_neighbour proves only half of itself: every arm prints field_before=[] field_after=[], so no
+  field zone was ever occupied, and it throws SCRIPT ERROR on _hit_cards from _hand() at line 47 before the
+  duel is up. It is a cell that cannot fail for the reason it claims, which is the same shape as the 3206
+  cell that encoded a defect in its board.
