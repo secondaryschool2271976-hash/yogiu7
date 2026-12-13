@@ -3389,6 +3389,12 @@ func _run() -> void:
 		_ran_keys.clear()
 		_act_refused = false
 		_sc_refused_op = ""
+		# R-EK LEAKED INTO EVERY LATER CELL (2026-12-13). _sc_refused_ek was never reset at the cell boundary, so one
+		# cell whose act kind cannot exist on this engine refused EVERY cell after it in the same file with the same
+		# reason - measured on zz_ek_pair.json against d2ec4cfa: cell 1 is a joey kind on yugi, cell 2 is the ordinary
+		# 3209 claim, and the trailer read R-EK:2 with cell 2 REFUSED for a kind it does not use. Every other per-cell
+		# refusal string is reset here for the same reason.
+		_sc_refused_ek = ""
 		_sc_wrong_dialect = false
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
 		_sc_cur = _sc_name
@@ -5255,8 +5261,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_refused_ek = _ek
 		print("== REFUSED [R-EK] %s :: %s" % [_sc_cur, _ek])
 		print("   %s" % _kind_engine_table_line())
-		_guard_raise("act-kind-cannot-exist-on-this-engine")
-		_instrument_guards += 1
+		# THE CELL IS NOT RUN (2026-12-13). Refusing by name was only half the rule: the act still executed, drove
+		# nothing, and the cell ended with "ACT DID NOT ASSERT", a late-route guard and a GUARD/ARM IMBALANCE beside a
+		# refusal that had already said the act could not run - measured on zz_ek_probe (st_native on --game=joey):
+		# 17.2s, guards=3 arms=1. Every step below would drive nothing and every expect below would read a board the
+		# act never touched, so the honest thing is to stop here. No guard is raised: a refusal is not a guard, and a
+		# guard here would make R-GA overwrite R-EK in _refused_cells and change the trailer's rule counts for a cell
+		# that never ran.
+		print("   (act skipped: '%s' cannot run on --game=%s, so nothing below this line was executed)" % [_sc_kind, _arg("game", "yugi")])
+		# _act_refused is the flag the end-of-cell audit reads to stop before it re-reads a claim against the setup
+		# board; without it the skip above still printed "LATE expect check" and raised the late-route guard on a cell
+		# whose act was refused before it ran. A refused act kind is the same fact as a refused op: the act did not happen.
+		_act_refused = true
+		# A DELIBERATE RETURN IS NOT AN ABORTED HANDLER. _sc_ok is set by every normal return of _scenario, and the run
+		# reads "not _sc_ok" as "the handler died mid-way, NOT a PASS, counted in failed", so a skipped cell printed
+		# ABORTED and was counted in failed beside a refusal that had already explained it.
+		_sc_ok = true
+		return
 	# A key in the act or in a step that nothing in this file reads is a gate nobody set (see _check_dict_keys).
 	if not act.is_empty():
 		_check_dict_keys(act, "ACT", name)
