@@ -4352,3 +4352,35 @@ ALSO CARRIED, from the same lane and still true: there is no reader in _query fo
 pair, so a 0x31 cell can drive the command but cannot claim what it did. Main has since decided that reader is NOT
 to be built until f413ba0 is ported - a number no player can observe and nothing acts on is a decoration with a
 green on it.
+
+## 11.168 18:14. LEDGER DELTA: BOTH PLAYER-FEELABLE ITEMS ARE NOW IN MAIN AND IN NO BUILD.
+
+1. JOEY DEFERRAL - LANDED 1efdbe3f, product, in no build. In Joey mode a card asking a yes/no while the engine's own
+message was on screen was answered for the player and the effect resolved on the automatic branch. One file,
+joey_presentation_adapter.gd +31/-2: open_custom_prompt queues with turn and phase, and answer_dialog's NATIVE branch
+drains the queue - the part that mattered, since the custom branch always drained it and the native one never did.
+The cell that proves it (zz_2660_prompt_opened_joey cell 1) is GREEN with prompt_opened 1 and the log printing
+"ASK DEFERRED (joey) turn=1 phase=2"; the no-dialog control is GREEN both ways. 2 scenarios 0 failed EXIT 0. Its
+harness key landed beside it as 47cb50cf (the 135-line cut, superseding the 112-line cut in d84f1ead).
+NOT YET MEASURED: four cells in joey_flute4 and leg_joey compared with no change either way because none has a native
+message up; seven more joey fixtures with allow_open_prompt/needs_prompt are owed as a before/after diff.
+
+2. 2683 WINGED KURIBOH LV6 SECOND CLAUSE - LANDED a3c5689d, product, in no build. The card was in the game and its
+printed Tribute-destroy-burn did nothing: no arm existed. +69 lines in custom_effects_monsters_1.gd, with an ATTACK
+ARM and a CHAIN ARM, both gated as printed. Measured here: 8 scenarios 0 failed EXIT 0, two claim cells GREEN and all
+six controls GREEN as must-fail arms, including the one that asserts the burn of the ATK ON THE BOARD (3500) instead
+of its printed value and must fail - that is the arm that proves the number is the card's. The lane's baseline with
+these lines reverted is red on both claims. Its lane note is committed as written, "NOT COMMITTED, NOT PUSHED" and
+all, because the commit is the answer to that line rather than a reason to edit it.
+
+3. STATIC WITNESS CENSUS, clusters 1-4 closed: 73 GREEN / 18 UNMEASURED / 4 REFUSED with coverage-subset 17 at
+15353acd, now 89 / 2 / 4 with coverage-subset 0 at 4942dae5. QUOTE IT AS 87 OF 89, never 89: two of the greens are
+block-skipped (fusion_gate_mask #3, zz_crystal_3924 #2) and one witnessed cell is refused. Patches 7ecc4cd2 (cluster
+1) and c3d5f27f (clusters 2-4), fixture-only, in no build and nothing a player feels.
+
+4. CLOUD SAVE: the Google question is answered and needs no work from him - the relay does the OAuth itself and is
+live (e19a10f7, health 2.3.1), and the APK never talks to Google, so there is no Cloud project, no Play Console and no
+key work. What remains on that row is code: the gist sync comes out in the same change as its replacement and has not
+been written.
+
+NOTHING HERE IS STRUCK. Items 1 and 2 are the two a player can feel, and they are the pair a build should carry.
