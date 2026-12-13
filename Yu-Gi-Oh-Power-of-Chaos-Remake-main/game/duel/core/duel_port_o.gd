@@ -339,6 +339,7 @@ func f57ebc0(out_damage: int, p: int) -> int:
 	var best_kills := (m.u32(0xa14f00) >> 3) & 7
 	f57e8f0()
 	var best := -1
+	var best_losses := 0xff
 	for hand in range(m.u8(0xa1269a)):
 		var index := m.u16(0xa12d0c + hand * 4) & 0xfff
 		if f57a490(1, index) == 0 or f57dbb0(2, effect_card_id(index)) != 0 or f5421c0(index) != 0:
@@ -346,9 +347,20 @@ func f57ebc0(out_damage: int, p: int) -> int:
 		var level := f4457d0(index)
 		var tributes := 0
 		var cost := 0
-		if CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index) & 0xffff) >= 3:
-			continue  # La IA no sabe ofrendar tres monstruos.
-		if level in [1, 2, 3, 4]:
+		var need := CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index) & 0xffff)
+		if need >= 3:
+			# A 3-Tribute monster was refused here before any simulation ran, so the CPU never summoned one on
+			# any board (Obelisk, Slifer, Ra, Sphere Mode, the Wicked Gods). The simulator below already scores a
+			# summon on a copy of the board, so the cost of three bodies is something it can weigh instead of
+			# something a level check decides.
+			var t1 := _o_tribute_pick(0xffffffff, 0xffffffff)
+			var t2 := _o_tribute_pick(t1, 0xffffffff)
+			var t3 := _o_tribute_pick(t1, t2)
+			if t1 == -1 or t2 == -1 or t3 == -1:
+				continue
+			cost = maxi(f547c60(1, t1), maxi(f547c60(1, t2), f547c60(1, t3)))
+			tributes = (t3 & 7) | ((t2 & 7) << 4) | ((t1 & 7) << 8) | 8
+		elif level in [1, 2, 3, 4]:
 			if blocked:
 				continue
 		elif level in [5, 6]:
@@ -364,8 +376,9 @@ func f57ebc0(out_damage: int, p: int) -> int:
 				continue
 			cost = maxi(f547c60(1, first), f547c60(1, second))
 			tributes = (second & 7) | (first << 4) | 8
-		if cost >= f445810(index):
-			continue
+		# The ATK comparison that stood here (refuse when the Tribute's ATK is at least the incoming monster's
+		# base ATK) settled the summon before the simulator ran. The comparison below answers the same question
+		# on the simulated board, so the rule is gone and the evaluation decides.
 		f57e8d0()
 		f57e980(hand, tributes)
 		f57e910()
@@ -373,13 +386,57 @@ func f57ebc0(out_damage: int, p: int) -> int:
 		_o_simulation_counts()
 		f57e8f0()
 		var result := m.u32(0xa14f00)
-		if (damage == best_damage and best_kills < ((result >> 3) & 7) and (result & 0x1c0) != 0) or best_damage < damage:
+		var kills := (result >> 3) & 7
+		var losses := result & 7
+		var better := best_damage < damage
+		if damage == best_damage and best_kills < kills and (result & 0x1c0) != 0:
+			better = true
+		elif damage == best_damage and best_kills == kills and best >= 0 and losses < best_losses:
+			# Own monsters lost are counted by the simulation (bits 0-2 of 0xa14f00, written in f57ea80) and
+			# were never read. At equal damage and equal kills the board that loses fewer bodies is the better
+			# board. best >= 0 keeps the old answer while no candidate has won yet: a summon that only ties the
+			# board it started on is still declined.
+			better = true
+		if better:
 			if damage > 0:
 				best_damage = damage
-			best_kills = (result >> 3) & 7
+			best_kills = kills
+			best_losses = losses
 			best = hand
 	m.set_u32(out_damage, best_damage)
 	return best
+
+## A tribute pick with TWO zones excluded, for the 3-Tribute path: f57ceb0 takes one exclusion, so a third
+## pick would be free to name a zone the first two already spend. Same order of preference as f57ceb0 - the
+## ids the original names first, then the cheapest legal body by DEF + 2*ATK - so the first two picks of a
+## three-Tribute summon are the ones the original would have taken.
+func _o_tribute_pick(exclude_a: int, exclude_b: int) -> int:
+	for z in range(5):
+		if (m.u16(0xa126b0 + z * 0x94) & 0xfff) and z != exclude_a and z != exclude_b \
+				and f545620(1, z, 0x403) != 0 and f544210(1, z) != 0:
+			return z
+	for wanted in [0x2f, 0x23d]:
+		for z in range(5):
+			var idx := m.u16(0xa126b0 + z * 0x94) & 0xfff
+			if idx and z != exclude_a and z != exclude_b and s16(effect_card_id(idx)) == wanted:
+				return z
+	var best := 32000
+	var selected := -1
+	var tmp := m.local(12)
+	for z in range(5):
+		var idx := m.u16(0xa126b0 + z * 0x94) & 0xfff
+		if idx == 0 or z == exclude_a or z == exclude_b:
+			continue
+		var special := f542280(idx)
+		var legal := f544210(1, z)
+		var id := s16(effect_card_id(idx))
+		if id != 0x2da and id != 0x536 and legal != 0 and special == 0:
+			f546470(1, z, tmp)
+			var score := _s32c(m.u32(tmp + 8)) + _s32c(m.u32(tmp + 4)) * 2
+			if score < best:
+				best = score
+				selected = z
+	return selected
 
 ## Conserva los contadores de monstruos de la simulación en el resultado de la IA.
 func _o_simulation_counts() -> void:
@@ -1197,8 +1254,26 @@ func _o_summon_from_hand(player: int, hand: int, fallback: int, immediate: bool,
 	var index := m.u16(0xa11fb8 + player * 0xd54 + hand * 4) & 0xfff
 	var position := int(f581cd0(index, fallback) == 0)
 	var level := f4457d0(index)
-	if not immediate and CustomCardEffects.normal_tribute_requirement_state(self, player, cards.id_of(index) & 0xffff) >= 3:
-		return 0  # La IA no sabe ofrendar tres monstruos.
+	var need := CustomCardEffects.normal_tribute_requirement_state(self, player, cards.id_of(index) & 0xffff)
+	if not immediate and need >= 3:
+		# Three Tributes. The normal descriptor carries two of them and the third travels in
+		# state["third_tribute"], which is the contract f57aca0 state 0 already reads (the human path builds the
+		# same word at duel_port_l.gd:1618 and the same record at :1600). The refusal that stood here is the
+		# only reason the CPU never summoned a God.
+		var t1 := _o_tribute_pick(0xffffffff, 0xffffffff)
+		var t2 := _o_tribute_pick(t1, 0xffffffff)
+		var t3 := _o_tribute_pick(t1, t2)
+		if t1 == -1 or t2 == -1 or t3 == -1:
+			return 0
+		for tribute in [t1, t2, t3]:
+			if f582190(tribute) != 0:
+				f57cad0(player, tribute)
+				return 2
+		CustomDuelOps.state(self)["third_tribute"] = {"p": player & 1, "z": t3 & 7, "idx": index & 0xfff}
+		var lo := (((player & 1) << 4) | (t1 & 7)) & 0xff
+		var hi := (((player & 1) << 4) | (t2 & 7)) & 0xff
+		f57c800(player, hand, t1, ((hi << 8) | lo) | 0x8080, position)
+		return 1
 	var slot := f543360(player)
 	var tributes := 0
 	var issuer := player

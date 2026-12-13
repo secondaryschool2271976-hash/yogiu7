@@ -1,0 +1,191 @@
+{
+  "scenarios": [
+    {
+      "name": "2500 MUTANT (must fail): on the swing board the CPU never tributes three for Obelisk - today's 3-Tribute skip refuses before the simulator runs",
+      "field": [
+        [
+          {
+            "card": 1,
+            "zone": 0,
+            "c": 1
+          }
+        ],
+        [
+          {
+            "card": 2,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 4,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 5,
+            "zone": 2,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [],
+        [
+          2500
+        ]
+      ],
+      "act": {
+        "kind": "auto_turn",
+        "p": 1,
+        "frames": 400
+      },
+      "expect": {
+        "p1.field.any:2500": false,
+        "p1.hand.has:2500": true
+      },
+      "expect_fail": true,
+      "note": "The twin the claim below needs. Asserts today's behaviour on the same board: the skip at duel_port_o.gd:349 means Obelisk is never summoned. Must be RED on the patched tree."
+    },
+    {
+      "name": "2500 CLAIM: the three bodies cannot break the 2000 DEF wall and Obelisk can, so the evaluated Tribute decision tributes three and summons it",
+      "field": [
+        [
+          {
+            "card": 1,
+            "zone": 0,
+            "c": 1
+          }
+        ],
+        [
+          {
+            "card": 2,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 4,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 5,
+            "zone": 2,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [],
+        [
+          2500
+        ]
+      ],
+      "act": {
+        "kind": "auto_turn",
+        "p": 1,
+        "frames": 400
+      },
+      "expect": {
+        "p1.field.any:2500": true,
+        "p1.hand.has:2500": false,
+        "p1.grave.has:2": true,
+        "p1.grave.has:4": true,
+        "p1.grave.has:5": true
+      },
+      "note": "P0 holds Mystical Elf 800/2000 in Defence; the CPU's 1200/1000/1300 make no favourable attack and Obelisk 4000 kills the wall, so the simulator prefers the summon. The three Tributes must leave the field for the summon to be real, which is why all three ids are named. RED on the baseline tree, and that RED is the defect."
+    },
+    {
+      "name": "2500 CONTROL MUTANT (must fail): on the unbreakable-wall board the CPU still does not tribute three - the arm that makes the control a measurement",
+      "field": [
+        [
+          {
+            "card": 2500,
+            "zone": 0,
+            "c": 1
+          }
+        ],
+        [
+          {
+            "card": 2,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 4,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 5,
+            "zone": 2,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [],
+        [
+          2500
+        ]
+      ],
+      "act": {
+        "kind": "auto_turn",
+        "p": 1,
+        "frames": 400
+      },
+      "expect": {
+        "p1.field.any:2500": true,
+        "p1.hand.has:2500": false
+      },
+      "expect_fail": true,
+      "note": "The witness the control below needs: same board, inverted claim. Obelisk 4000 cannot break a 4000 DEF wall, so the simulator has no reason to spend three bodies and must not summon. RED on every tree where the decision declines."
+    },
+    {
+      "name": "2500 CONTROL: same three Tributes and same hand, but the wall is 4000 DEF that Obelisk cannot break, so the evaluated decision declines",
+      "field": [
+        [
+          {
+            "card": 2500,
+            "zone": 0,
+            "c": 1
+          }
+        ],
+        [
+          {
+            "card": 2,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 4,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 5,
+            "zone": 2,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [],
+        [
+          2500
+        ]
+      ],
+      "act": {
+        "kind": "auto_turn",
+        "p": 1,
+        "frames": 400
+      },
+      "expect": {
+        "p1.field.any:2500": false,
+        "p1.hand.has:2500": true
+      },
+      "allow_static_expect": true,
+      "static_expect_mutant": "2500 CONTROL MUTANT (must fail): on the unbreakable-wall board the CPU still does not tribute three - the arm that makes the control a measurement",
+      "note": "The arm that makes the claim a decision rather than a new constant: the summon adds neither damage nor a kill over the board it already has. GREEN on both trees."
+    }
+  ]
+}
