@@ -4165,3 +4165,33 @@ hopt witness, zz_dusk_crow_3249_hopt.json (1 cell, 5 assertions, decl_unused 0, 
 A SECOND RULE, the cousin of the md5 rule: a patch file existing on disk is not the patch being in a build, and a
 patch commit being an ancestor is not the change being in a build. Check the revert, and check the fixture that is
 actually in the tree rather than the one that was sent.
+
+## 11.162 16:37. TWO LANDINGS, BOTH IN MAIN AND NEITHER IN ANY BUILD.
+
+0ca4c191 - st_native takes an optional net_sink, and the 2870 command now has a cell on the BATTLE route. One
+engine's own attack declares, destroys, moves the card to the GY and calls on_destroyed; control first reads
+"expected (CONTROL, must fail) p0.netreq == 1.0, got 0", battle cell GREEN asserted+4, 2 scenarios 0 failed,
+EXIT 0, harness md5 df137aa4 (the post-image hash, so the hunk is where the body says it is). THE ASSERTION WAS
+WIDENED from zone 1 to zones 0 and 1 because the control's own board print showed the Zombie landing in the
+Turtle's now-empty ZONE 0 - a single-zone assertion passed while a summon would have landed next door. What it
+still does not show, in those words: the owner's screen, the pick landing there, the summon replicating back, the
+dedupe. One engine can be the resolver or the owner and never both.
+
+3e264cb0 - duel_port_m asks the ACTING SEAT instead of seat 0, in five places, and the fifth (f5712b0, the mask
+assembly) is the one that actually zeroed the mask. Four cells, all EXIT 0: Extra Deck offer mask=0x400
+cursor_action=11 at seat 0 AND at seat 1 (both GREEN asserted+3), Graveyard menu mask=0x8 cursor_action=4 at seat
+0 AND at seat 1 (RECORD asserted+1, 0x0 at seat 1 before the patch). Seat 0 unchanged on both rows.
+THE INSTRUMENT LESSON, which outlives the patch: a card effect driven through the engine's own action path
+(gy_activate -> f53a400 action 3) does NOT exercise the pile menu's eligibility code, so a cell run that way is
+green on a broken tree. Measure the menu row through the menu (pile_menu loc 14). zz_3901_gy_seat1.json is
+committed as the useful negative and was not run at landing.
+
+BOTH STAY OFF THE STRUCK LIST: main is 3e264cb0, the newest build is 1.7.7 at base 15353acd, and neither commit
+is an ancestor of that tree. When the next build cuts, check for a REVERT on the same path before either line says
+shipped - 11.161 is the case where the patch commit and its revert were both ancestors and the build carried
+neither.
+
+A BOX NOTE, because it cost three runs and looked exactly like a hanging fixture: the Godot project root is
+`Yu-Gi-Oh-Power-of-Chaos-Remake-main/game`, NOT the repo subdirectory above it. `--path .` from the subdirectory
+finds no project, prints the banner and sits there with no cell line and no SCRIPT ERROR until it is killed, which
+reads like a hang in the fixture. Run from `game/`.
