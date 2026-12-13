@@ -197,6 +197,12 @@ var _sc_refused_decl: String = ""
 ## the op refuses instead of answering: the window stays unanswered and the cell leaves both denominators. Not a RED -
 ## an unanswered window is not a card failure.
 var _sc_refused_ua: String = ""
+## R-AC (2026-12-13): AN ANSWER THAT CANNOT BE CONSUMED. A cell that declares no answer anywhere in itself and whose
+## run opens a question lets the PORT answer it: the effect takes its own option and the expects are read against a
+## board no player chose. That was a COUNT ONLY line (AUTO_ANSWER 0 IMPLICIT) with the verdict left alone, so the cell
+## could read GREEN on a choice it never made - the exact "measures nothing and goes green" class. It is a refusal
+## now, in the same voice as R-AA/R-DU/R-UA, with `allow_port_answered` (a written reason) as the only exemption.
+var _sc_refused_ac: String = ""
 ## R-OP (parent ruling 2026-12-10): an st_native step whose op does not exist ran nothing, so the act stopped
 ## there and the cell is refused. It used to raise a guard and CONTINUE to the next step, so the act drove
 ## whatever state the previous step left and the cell still got a verdict - a 3188 cell whose "position" step
@@ -495,7 +501,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -3181,18 +3187,34 @@ func _run() -> void:
 			# the whole file: a batch must never silently drop the cells it cannot run.
 			if only != "" and str(_d.get("name", "")).find(only) < 0 and str(_d.get("card", "")).find(only) < 0:
 				continue
+			# EVERY CHANNEL, EVERY LEVEL (2026-12-13). This list named answers/list_picks/declare_picks/prompt_pick at
+			# CELL level and answers/prompt_pick inside the act - so a cell whose only declaration was act.list_picks,
+			# act.declare_picks, pick_ids, pile_picks, prompt_picks, or any of them on a STEP ran under headless, got
+			# its windows answered by the engine, and was certified. The row that asked for this guard named the
+			# class as "a cell that declares answers or list_picks and gets no window"; the answer to that is every
+			# channel that can hold a player's choice, at the level it is written.
 			var _why: String = ""
+			for _ch in DECL_LIST_KEYS + ["answers"]:
+				if _d.has(_ch):
+					_why = str(_ch)
+					break
 			var _da: Variant = _d.get("act", null)
-			if _d.has("answers"):
-				_why = "answers"
-			elif _d.has("list_picks"):
-				_why = "list_picks"
-			elif _d.has("declare_picks"):
-				_why = "declare_picks"
-			elif _d.has("prompt_pick"):
-				_why = "prompt_pick"
-			elif _da is Dictionary and ((_da as Dictionary).has("answers") or (_da as Dictionary).has("prompt_pick")):
-				_why = "answers/prompt_pick inside act"
+			if _why == "" and _da is Dictionary:
+				var _dad: Dictionary = _da
+				for _ch2 in DECL_LIST_KEYS + ["answers"]:
+					if _dad.has(_ch2):
+						_why = "%s inside act" % str(_ch2)
+						break
+				if _why == "" and typeof(_dad.get("steps")) == TYPE_ARRAY:
+					for _st in (_dad["steps"] as Array):
+						if not (_st is Dictionary):
+							continue
+						for _ch3 in DECL_LIST_KEYS + ["answers"]:
+							if (_st as Dictionary).has(_ch3):
+								_why = "%s on a step" % str(_ch3)
+								break
+						if _why != "":
+							break
 			if _why != "":
 				_hl.append("%s [%s]" % [str(_d.get("name", "?")), _why])
 		if not _hl.is_empty():
@@ -3553,6 +3575,7 @@ func _run() -> void:
 		_sc_refused_guard = ""
 		_sc_refused_decl = ""
 		_sc_refused_ua = ""
+		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
 		_sc_refused_key = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
@@ -4028,14 +4051,25 @@ func _run() -> void:
 					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("list_ans") or _ai_sd.has("bp_ans"):
 						_ai_declared = true
 		if not _ai_declared and _dlg_seen > 0:
-			# The audit line: this cell declared no answers/list_picks, so auto_answer was 0 and the port answered every
-			# window the card opened. Count-only, changes no verdict: the flip of the default is a corpus-wide decision,
-			# and this line is what makes that decision possible instead of blind.
 			var _ai_msgs := []
 			for _ai_e in _prompt_log:
 				if str(_ai_e.get("k", "")) == "dlg":
 					_ai_msgs.append(str(_ai_e.get("msg", -1)))
-			print("  !! AUTO_ANSWER 0 IMPLICIT in '%s': no answers/list_picks/bp_ans declared, so the port answered %d dialog(s) itself (msg %s). A green here may be the port's choice and not the card's: declare answers/list_picks to own the window. COUNT ONLY, nothing charged." % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs)])
+			# CHARGED (2026-12-13). This was the audit line - "COUNT ONLY, nothing charged" - and a count-only line
+			# beside a GREEN is the false green it describes: the port chose, the expects were read against the port's
+			# board, and nothing in the verdict said so. It is a refusal now.
+			# THE EXEMPTIONS ARE NAMED, NOT ASSUMED: allow_open_prompt means the open window IS the thing under test
+			# (the harness returns before accusing at all when it is set); record_only means the cell makes no claim;
+			# allow_port_answered carries a written reason and prints it.
+			var _ac_reason: String = str(sc.get("allow_port_answered", "")).strip_edges()
+			var _ac_record: bool = str(sc.get("record_only", "")).strip_edges() != "" or str(sc.get("record_reason", "")).strip_edges() != ""
+			if bool(sc.get("allow_open_prompt", false)) or _ac_record:
+				print("  == PORT-ANSWERED WINDOWS, EXEMPT in '%s': %d window(s) the cell never declared (msg %s); %s" % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs), "allow_open_prompt" if bool(sc.get("allow_open_prompt", false)) else "record_only"])
+			elif _ac_reason != "":
+				print("  == PORT-ANSWERED WINDOWS, ALLOWED WITH A REASON in '%s': %d window(s) (msg %s) :: %s" % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs), _ac_reason])
+			elif _sc_refused_ac == "":
+				_sc_refused_ac = "the cell declares no answer anywhere in itself (no answers, list_picks, declare_picks, pick_ids, pile_picks or prompt_picks at cell, act or step level) and its run opened %d question(s) that the PORT answered itself (msg %s), so the expects were read against a choice no player made :: %s" % [_dlg_seen, ", ".join(_ai_msgs), _dq_shape_hint("answers")]
+				print("== REFUSED [R-AC] %s :: %s" % [_sc_cur, _sc_refused_ac])
 		# ---- COUNT ONLY, NOTHING CHARGED: a cell that declares an answer or a pick and whose run consumed none of
 		# it. Only the 394 cells that declare anything can trip this, so the count is cheap to collect. It counts
 		# the declaration and prints the act kind and whether the fixture carries a written reason, and it changes
@@ -4066,7 +4100,7 @@ func _run() -> void:
 				print("  !! ANSWER DECLARED, NO WINDOW OPENED in '%s': declared_answers=%d declared_picks=%d and windows=0, so nothing in this run could have read the declaration" % [_sc_cur, _ans_declared, _uc_picks])
 				_guard_raise("answer-declared-no-window-opened")
 				if _sc_refused_ua == "":
-					_sc_refused_ua = "the cell declares %d answer(s) and %d pick(s) and opened NO window at all (windows=0), so the declaration was never read by anything" % [_ans_declared, _uc_picks]
+					_sc_refused_ua = "the cell declares %d answer(s) and %d pick(s) and opened NO window at all (windows=0), so the declaration was never read by anything%s" % [_ans_declared, _uc_picks, (" :: this run has NO DISPLAY (DisplayServer=headless), and a headless run cannot open a player's question - run it under xvfb-run, or drop the declaration if the card asks nothing" if DisplayServer.get_name() == "headless" else "")]
 					print("== REFUSED [R-UA] %s :: %s" % [_sc_cur, _sc_refused_ua])
 	# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
@@ -4092,6 +4126,13 @@ func _run() -> void:
 			# R-EK: the act kind cannot exist on this engine, so nothing ran. Registered first: it is the most upstream
 			# fact about the cell, and every other rule would be describing the wreckage of a drive that never happened.
 			_refused_cells[_sc_name] = "R-EK :: %s" % _sc_refused_ek
+		if _sc_refused_ac != "":
+			# R-AC: the port answered a question the cell never declared. REGISTERED FIRST ON PURPOSE: _refused_cells
+			# holds ONE reason per cell and each later registration overwrites it, so the most general rule goes in
+			# first and the specific ones (R-AA, R-DU, R-UA) overwrite it when they also fire. Measured 2026-12-13:
+			# registered last, R-AC replaced R-AA's reason on bucket3_2733_susa and the trailer read "R-AA:0, R-AC:2"
+			# for two cells R-AA had refused all along.
+			_refused_cells[_sc_name] = "R-AC :: %s" % _sc_refused_ac
 		if _sc_refused_aa != "":
 			# REFUSED, and deliberately before every other bucket: a cell whose answer the engine supplied has no verdict
 			# to bucket, and letting it land in "passed" is the defect this rule exists to stop.
@@ -4187,6 +4228,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-OP: %s - neither a pass nor a card finding)" % _sc_refused_op
 		elif _sc_refused_key != "":
 			_cell_verdict = "REFUSED (R-KEY: %s - neither a pass nor a card finding)" % _sc_refused_key
+		elif _sc_refused_ac != "":
+			_cell_verdict = "REFUSED (R-AC: %s - the cell measured the port's choice, not a player's)" % _sc_refused_ac
 		elif _sc_wrong_dialect:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
@@ -4516,12 +4559,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0}
+	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
