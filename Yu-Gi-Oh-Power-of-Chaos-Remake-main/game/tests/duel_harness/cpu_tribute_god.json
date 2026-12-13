@@ -186,6 +186,103 @@
       "allow_static_expect": true,
       "static_expect_mutant": "2500 CONTROL MUTANT (must fail): on the unbreakable-wall board the CPU still does not tribute three - the arm that makes the control a measurement",
       "note": "The arm that makes the claim a decision rather than a new constant: the summon adds neither damage nor a kill over the board it already has. GREEN on both trees."
+    },
+    {
+      "name": "2502 CLAIM: Slifer shares the 3-Tribute requirement, so the same decision summons it on the same board",
+      "field": [
+        [
+          {
+            "card": 1,
+            "zone": 0,
+            "c": 1
+          }
+        ],
+        [
+          {
+            "card": 2,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 4,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 5,
+            "zone": 2,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [],
+        [
+          2502
+        ]
+      ],
+      "act": {
+        "kind": "auto_turn",
+        "p": 1,
+        "frames": 400
+      },
+      "expect": {
+        "p1.field.any:2502": true,
+        "p1.hand.has:2502": false,
+        "p1.grave.has:2": true,
+        "p1.grave.has:4": true,
+        "p1.grave.has:5": true
+      },
+      "note": "Same board and driver as the Obelisk claim, card 2502. Proves the decision is not special-cased to one card id."
+    },
+    {
+      "name": "2501 CLAIM: Ra shares the 3-Tribute requirement, so the same decision summons it on the same board",
+      "field": [
+        [
+          {
+            "card": 1,
+            "zone": 0,
+            "c": 1
+          }
+        ],
+        [
+          {
+            "card": 2,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 4,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 5,
+            "zone": 2,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [],
+        [
+          2501
+        ]
+      ],
+      "act": {
+        "kind": "auto_turn",
+        "p": 1,
+        "frames": 400
+      },
+      "expect": {
+        "p1.field.any:2501": true,
+        "p1.hand.has:2501": false,
+        "p1.grave.has:2": true,
+        "p1.grave.has:4": true,
+        "p1.grave.has:5": true
+      },
+      "note": "KNOWN GAP, must be read as one. Ra 2501 is NOT summoned on this board while Obelisk and Slifer are: the CPU takes the no-Tribute path and summons a level-4 body instead, and Ra stays in hand. Two causes are still open and this cell does not separate them: (a) f57eef0 runs before the Tribute decision when a favourable attack exists after flipping, or (b) Ra's ATK is '?' (0 in the data), so a battle-only simulation scores the body as worth nothing. The arm is marked must-fail so the file stays runnable; it must go GREEN when the metric grows an effect term or the pre-emption is understood.",
+      "expect_fail": true
     }
   ]
 }
