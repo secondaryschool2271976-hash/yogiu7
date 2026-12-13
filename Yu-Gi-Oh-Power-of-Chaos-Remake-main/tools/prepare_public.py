@@ -56,6 +56,13 @@ OWN_ASSETS = {"game/assets/music/launcher_theme.mp3",
               "game/assets/cards/face_text_stale.json"}
 LAUNCHER_ART = {"game/assets/icons/launcher.svg", "game/assets/icons/launcher.png", "game/assets/icons/launcher.ico", "game/assets/icons/launcher-adaptive-foreground.png"}
 
+# Only the 31 reviewed duel emotes and their static thumbnail atlas. The committed
+# import sidecars preserve WebP q0.90 across both clean publication builds.
+DUEL_EMOTE_ASSETS = {"game/assets/duel_emotes/thumbnails.png"} | {
+    f"game/assets/duel_emotes/sticker-{number:02d}.{ext}"
+    for number in range(1, 32) for ext in ("png", "png.import", "ogg")
+}
+
 # The Arabic dub (the user's own recordings), the custom Field Spell backgrounds and
 # the duel response lines are loaded at runtime from res://, so they have to travel in
 # the published snapshot. Explicit paths, never a wildcard: the allowlist stays a list
@@ -287,7 +294,7 @@ README_SCREENSHOTS = {"docs/images/launcher-library-en.png", "docs/images/launch
 
 def allowed(relative: Path) -> bool:
     path = relative.as_posix()
-    if path in TOP or path in TOOL_TOP or path in OWN_ASSETS or path in LAUNCHER_ART or path in README_SCREENSHOTS:
+    if path in TOP or path in TOOL_TOP or path in OWN_ASSETS or path in DUEL_EMOTE_ASSETS or path in LAUNCHER_ART or path in README_SCREENSHOTS:
         return True
     if path == "game/share_smoke.gd":
         return False
@@ -327,7 +334,7 @@ def prepare(output: Path) -> dict:
     for source in selected:
         if source.is_symlink() or not source.resolve().is_relative_to(ROOT):
             raise ValueError(f"Enlace no permitido: {source.relative_to(ROOT)}")
-        if source.relative_to(ROOT).as_posix() not in OWN_ASSETS | LAUNCHER_ART | README_SCREENSHOTS:
+        if source.relative_to(ROOT).as_posix() not in OWN_ASSETS | DUEL_EMOTE_ASSETS | LAUNCHER_ART | README_SCREENSHOTS:
             source.read_text(encoding="utf-8-sig") # source text or explicitly approved own assets
     output.mkdir(parents=True)
     manifest = {}
@@ -336,14 +343,14 @@ def prepare(output: Path) -> dict:
         dest = output / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, dest)
-        if relative.as_posix() not in OWN_ASSETS | LAUNCHER_ART | README_SCREENSHOTS:
+        if relative.as_posix() not in OWN_ASSETS | DUEL_EMOTE_ASSETS | LAUNCHER_ART | README_SCREENSHOTS:
             dest.write_bytes(dest.read_bytes().replace(b"\r\n", b"\n"))
         manifest[relative.as_posix()] = hashlib.sha256(dest.read_bytes()).hexdigest()
     ignore = ("# Solo fuentes; los recursos y configuraciones privadas nunca se publican\n"
               "data/\nextracted/\nsamples/\nsaves/\nimports/\nartifacts/\nre/\n"
               ".godot/\n__pycache__/\n*.pyc\n*.uid\n*.iso\n*.exe\n*.dat\n*.bin\n"
               "*.pck\n*.apk\n*.keystore\n*.jks\n.env*\n.venv/\n*.egg-info/\n"
-              "build/\ndist/\ncontent.cfg\nPoC Data/\nandroid-builder.json\n*.import\n")
+              "build/\ndist/\ncontent.cfg\nPoC Data/\nandroid-builder.json\n*.import\n!game/assets/duel_emotes/sticker-*.png.import\n")
     (output / ".gitignore").write_text(ignore, encoding="utf-8", newline="\n")
     manifest[".gitignore"] = hashlib.sha256((output / ".gitignore").read_bytes()).hexdigest()
     (output / ".gitattributes").write_bytes(b"* text=auto eol=lf\n")
@@ -352,6 +359,7 @@ def prepare(output: Path) -> dict:
               "policy": "source and explicit remake asset allowlist; approved launcher screenshots for documentation; no standalone original game assets or native fixtures",
               "documentation_screenshots_requested_by_user": sorted(README_SCREENSHOTS),
               "remake_assets_confirmed_by_user": sorted(OWN_ASSETS),
+              "supplied_duel_emote_files": sorted(DUEL_EMOTE_ASSETS),
               "original_launcher_art_created_for_project": sorted(LAUNCHER_ART),
               "derived_logo_outline_geometry_requested_by_user": "game/scenes/launcher/logo_contours.gd",
               "legal_clearance": False}

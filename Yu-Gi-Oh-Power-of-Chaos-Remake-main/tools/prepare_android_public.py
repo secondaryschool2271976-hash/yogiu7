@@ -7,7 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-from prepare_public import ROOT, OWN_ASSETS, LAUNCHER_ART, allowed
+from prepare_public import ROOT, OWN_ASSETS, DUEL_EMOTE_ASSETS, LAUNCHER_ART, allowed
 
 ANDROID_LAUNCHER_ART = {
     "game/assets/icons/launcher-adaptive-foreground.png",
@@ -32,8 +32,8 @@ def prepare_android(source: Path, output: Path) -> dict:
                 "game/tests/android_bundle_test.gd", "game/tests/android_engine_bundle_test.gd"}:
             if path.is_symlink() or not path.resolve().is_relative_to(source):
                 raise ValueError("Enlace no publicable: " + name)
-            if name in OWN_ASSETS or name in LAUNCHER_ART or name.endswith(".png"):
-                if name in OWN_ASSETS or name in LAUNCHER_ART:
+            if name in OWN_ASSETS or name in DUEL_EMOTE_ASSETS or name in LAUNCHER_ART or name.endswith(".png"):
+                if name in OWN_ASSETS or name in DUEL_EMOTE_ASSETS or name in LAUNCHER_ART:
                     if path.read_bytes() != (ROOT / relative).read_bytes():
                         raise ValueError("Recurso distinto al aprobado: " + name)
             else:
@@ -62,10 +62,11 @@ def prepare_android(source: Path, output: Path) -> dict:
     shutil.copyfile(ROOT / "THIRD_PARTY_NOTICES.md", output / "THIRD_PARTY_NOTICES.md")
     (output / ".gitignore").write_text(
         "data/\nartifacts/\nsaves/\n.godot/\n__pycache__/\n*.pyc\n*.uid\n*.import\n"
+        "!game/assets/duel_emotes/sticker-*.png.import\n"
         "*.apk\n*.pck\n*.iso\n*.exe\n*.dat\n*.bin\n*.keystore\n*.jks\n.env*\n", encoding="utf8")
     (output / ".gitattributes").write_bytes(b"* text=auto eol=lf\n")
     for path in output.rglob("*"):
-        if path.is_file() and path.relative_to(output).as_posix() not in OWN_ASSETS | LAUNCHER_ART and path.suffix != ".png":
+        if path.is_file() and path.relative_to(output).as_posix() not in OWN_ASSETS | DUEL_EMOTE_ASSETS | LAUNCHER_ART and path.suffix != ".png":
             path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
     manifest = {path.relative_to(output).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in sorted(output.rglob("*")) if path.is_file()}

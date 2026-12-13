@@ -1080,6 +1080,8 @@ func _input(event: InputEvent) -> void:
 func chat_mobile_touch(event: InputEventScreenTouch) -> bool:
 	if _chat_panel == null or not is_instance_valid(_chat_panel):
 		return false
+	if _chat_panel.emote_mobile_touch(event, _window_point(event.position)):
+		return true
 	if event.pressed:
 		var point := _window_point(event.position)
 		if not _chat_panel.covers(point):
@@ -1100,7 +1102,11 @@ func chat_mobile_touch(event: InputEventScreenTouch) -> bool:
 
 
 func chat_mobile_drag(event: InputEventScreenDrag) -> bool:
-	if _chat_panel == null or not is_instance_valid(_chat_panel) or event.index != _chat_touch_finger:
+	if _chat_panel == null or not is_instance_valid(_chat_panel):
+		return false
+	if _chat_panel.emote_mobile_drag(event, _window_point(event.position)):
+		return true
+	if event.index != _chat_touch_finger:
 		return false
 	var motion := InputEventMouseMotion.new()
 	motion.position = _window_point(event.position)

@@ -4,6 +4,7 @@ extends CanvasLayer
 ## mensajes enviados y recibidos, un cuadro para escribir y un boton de cerrar
 ## arriba. Transporte: paquete CHAT de Lan (ENet o rele, sin cambios de servidor).
 
+const Emotes := preload("res://scenes/duel/duel_emotes.gd")
 const PANEL_W := 250
 const BTN_SIZE := Vector2(44, 44)
 const GOLD := Color(0.85, 0.70, 0.28, 0.96)
@@ -60,6 +61,8 @@ class BubbleIcon:
 var _open := false
 var _unread := 0
 var _button: Button
+var _emoji: Button
+var _emotes: Control
 var _badge: Label
 var _panel: PanelContainer
 var _list: RichTextLabel
@@ -96,12 +99,23 @@ func _ready() -> void:
 	_build_button()
 	_build_panel()
 	_build_toast()
+	_emotes = Emotes.new()
+	add_child(_emotes)
+	_emotes.picked.connect(_send_emote)
+	_emotes.closed.connect(_toggle_emotes)
 	Lan.chat_received.connect(_on_chat)
+
+
+func _exit_tree() -> void:
+	if Lan.chat_received.is_connected(_on_chat):
+		Lan.chat_received.disconnect(_on_chat)
 
 
 ## true si el punto (coordenadas del viewport) cae sobre el boton o el panel
 ## abierto: normal_duel no debe entregar esos clics al motor.
 func covers(pos: Vector2) -> bool:
+	if (_emotes != null and _emotes.covers(pos)) or (_emoji != null and _emoji.get_global_rect().has_point(pos)):
+		return true
 	if _button != null and _button.visible and _button.get_global_rect().has_point(pos):
 		return true
 	if _open and _panel != null and _panel.visible and _panel.get_global_rect().has_point(pos):
@@ -159,6 +173,43 @@ func _build_button() -> void:
 	add_child(badge)
 	_button = btn
 	_badge = badge
+
+	# Same narrow right rail, directly below chat, clear of its toast and the card field.
+	_emoji = Button.new()
+	_emoji.name = "EmojiButton"
+	_emoji.anchor_left = 1.0
+	_emoji.anchor_right = 1.0
+	_emoji.anchor_top = 0.5
+	_emoji.anchor_bottom = 0.5
+	_emoji.offset_left = -BTN_SIZE.x - 4.0
+	_emoji.offset_right = -4.0
+	_emoji.offset_top = BTN_SIZE.y / 2.0 + 6.0
+	_emoji.offset_bottom = _emoji.offset_top + BTN_SIZE.y
+	_emoji.tooltip_text = lang_text("ملصقات المبارزة", "Emotes del duelo", "Duel stickers")
+	_emoji.accessibility_name = _emoji.tooltip_text
+	_emoji.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed"]:
+		_emoji.add_theme_stylebox_override(state, style)
+	add_child(_emoji)
+	var smile := Emotes.SmileIcon.new()
+	_emoji.add_child(smile)
+	smile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_emoji.pressed.connect(_toggle_emotes)
+
+
+func _toggle_emotes() -> void:
+	var should_open: bool = not _emotes.open()
+	if should_open and _open:
+		_toggle() # releases the chat edit focus and keyboard
+	_emotes.set_open(should_open)
+
+
+func emote_mobile_touch(event: InputEventScreenTouch, point: Vector2) -> bool:
+	return _emotes.mobile_touch(event, point)
+
+
+func emote_mobile_drag(event: InputEventScreenDrag, point: Vector2) -> bool:
+	return _emotes.mobile_drag(event, point)
 
 
 func _build_panel() -> void:
@@ -321,8 +372,8 @@ func _show_toast(sender: String, text: String) -> void:
 
 func _send_quick(preset: Array) -> void:
 	var text: String = lang_text(preset[0], preset[1], preset[2])
-	if Lan.send_chat(text):
-		_append(true, Lan.local_name, Lan.sanitize_chat(text))
+	if _pending.is_empty() and Lan.send_chat(text):
+		_delivered(true, Lan.local_name, Lan.sanitize_chat(text))
 	elif Lan.state == Lan.State.CONNECTED:
 		_pending.append(Lan.sanitize_chat(text))
 		_show_toast(lang_text("قيد الإرسال", "En cola", "Queued"), text)
@@ -335,6 +386,7 @@ func _toggle() -> void:
 	_open = not _open
 	_panel.visible = _open
 	if _open:
+		_emotes.set_open(false)
 		_unread = 0
 		_badge.visible = false
 		if _toast != null:
@@ -400,8 +452,12 @@ func _send() -> void:
 	var clean := Lan.sanitize_chat(_edit.text)
 	if clean == "":
 		return
-	if Lan.send_chat(clean):
-		_append(true, Lan.local_name, clean)
+	# A hand-typed sticker token is reserved; only the picker can enqueue one.
+	if Emotes.token_id(clean) > 0:
+		_show_toast(lang_text("لم تُرسل", "No enviado", "Not sent"), lang_text("اختر الملصق من القائمة", "Elige el emote en la lista", "Choose the sticker from the list"))
+		return
+	if _pending.is_empty() and Lan.send_chat(clean):
+		_delivered(true, Lan.local_name, clean)
 		_edit.text = ""
 		_edit.placeholder_text = lang_text("اكتب رسالة...", "Escribe un mensaje...", "Type a message...")
 	elif Lan.state == Lan.State.CONNECTED:
@@ -419,8 +475,40 @@ func _send() -> void:
 		_show_toast(lang_text("لم تُرسل", "No enviado", "Not sent"), lang_text("اضغط إرسال مرة أخرى", "Pulsa enviar otra vez", "Tap send again"))
 
 
+func _emote_text() -> String:
+	return lang_text("ملصق", "Emote", "Sticker")
+
+
+func _send_emote(id: int) -> void:
+	var text := Emotes.token(id)
+	if Emotes.token_id(text) == 0:
+		return
+	if _pending.is_empty() and Lan.send_chat(text):
+		_emotes.set_open(false)
+		_delivered(true, Lan.local_name, text)
+	elif Lan.state == Lan.State.CONNECTED:
+		for pending in _pending:
+			if Emotes.token_id(pending) > 0:
+				_show_toast(lang_text("قيد الإرسال", "En cola", "Queued"), _emote_text())
+				return
+		_pending.append(text)
+		_emotes.set_open(false)
+		_show_toast(lang_text("قيد الإرسال", "En cola", "Queued"), _emote_text())
+	else:
+		_show_toast(lang_text("لم يُرسل", "No enviado", "Not sent"), _emote_text())
+
+
+func _delivered(mine: bool, sender: String, text: String) -> String:
+	var id := Emotes.token_id(text)
+	if id > 0:
+		_emotes.show_sticker(id)
+		text = _emote_text()
+	_append(mine, sender, text)
+	return text
+
+
 func _on_chat(sender: String, text: String) -> void:
-	_append(false, sender, text)
+	text = _delivered(false, sender, text)
 	if not _open:
 		_unread += 1
 		_badge.text = str(mini(_unread, 9)) + ("+" if _unread > 9 else "")
@@ -447,27 +535,39 @@ func _flush_pending() -> void:
 		_pending_since_msec = Time.get_ticks_msec()
 	if Lan.state != Lan.State.CONNECTED:
 		# La conexion se fue con mensajes en cola: vuelven al cuadro de texto para poder reenviarlos, y se avisa.
-		var unsent := "\n".join(PackedStringArray(_pending))
+		var unsent := _unsent_words()
 		_pending.clear()
 		_pending_since_msec = 0
-		_edit.text = unsent if _edit.text == "" else _edit.text + "\n" + unsent
+		if not unsent.is_empty():
+			_edit.text = unsent if _edit.text == "" else _edit.text + "\n" + unsent
 		_show_toast(lang_text("لم تُرسل", "No enviado", "Not sent"), lang_text("انقطع الاتصال", "Conexion perdida", "Connection lost"))
 		return
 	if Lan.send_chat(_pending[0]):
 		var t: String = _pending.pop_front()
-		_append(true, Lan.local_name, t)
+		if Emotes.token_id(t) > 0 and _toast_label.text == "%s: %s" % [lang_text("قيد الإرسال", "En cola", "Queued"), _emote_text()]:
+			_toast.hide()
+		_delivered(true, Lan.local_name, t)
 		_pending_since_msec = 0
 		return
 	if Time.get_ticks_msec() - _pending_since_msec < PENDING_GIVE_UP_MS:
 		return
 	# Se agoto el plazo sin que el transporte aceptara nada: se deja de intentar y las palabras
 	# vuelven al cuadro con el aviso de siempre, para que el jugador sepa que no salieron.
-	var unsent := "\n".join(PackedStringArray(_pending))
+	var unsent := _unsent_words()
 	_pending.clear()
 	_pending_since_msec = 0
-	_edit.text = unsent if _edit.text == "" else _edit.text + "\n" + unsent
+	if not unsent.is_empty():
+		_edit.text = unsent if _edit.text == "" else _edit.text + "\n" + unsent
 	_edit.placeholder_text = lang_text("انتظر لحظة...", "Espera un momento...", "Wait a moment...")
 	_show_toast(lang_text("لم تُرسل", "No enviado", "Not sent"), lang_text("اضغط إرسال مرة أخرى", "Pulsa enviar otra vez", "Tap send again"))
+
+
+func _unsent_words() -> String:
+	var words: PackedStringArray = []
+	for text in _pending:
+		if Emotes.token_id(text) == 0:
+			words.append(text)
+	return "\n".join(words)
 
 
 func _process(_delta: float) -> void:

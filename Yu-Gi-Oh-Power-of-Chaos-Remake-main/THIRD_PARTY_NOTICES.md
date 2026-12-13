@@ -85,3 +85,11 @@ consulted for kana and kanji that DejaVu lacks.
 - License: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 - Regenerate: `python3 tools/subset_ja_font.py --source <full DroidSansFallbackFull.ttf>`
   The selection rule lives in that script's header.
+
+
+## Duel sticker sounds
+
+- `sticker-14.ogg`: [13. Slow clap sfx.wav](https://freesound.org/people/RAMON850/sounds/661707/) by RAMON850, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- `sticker-27.ogg`: [comical bite and chew](https://freesound.org/people/watsnick/sounds/423479/) by watsnick, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The supplied Oggs are edited excerpts (trimmed, faded, mixed to mono, resampled and level-normalized); they are shipped as supplied.

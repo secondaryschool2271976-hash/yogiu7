@@ -69,6 +69,10 @@ func _draw() -> void:
 		_center("قائمة الشكر" if Assets.lang == "a" else ("CRÉDITOS" if Assets.lang == "s" else "CREDITS"), 165, 38)
 		_center(Game.TITLES[game], 330, 26)
 		_center("موارد مؤقتة" if Assets.lang == "a" else ("Recursos provisionales" if Assets.lang == "s" else "Placeholder resources"), 390, 20, Color("c9cedb"))
+		_center("أصوات ملصقات المبارزة" if Assets.lang == "a" else ("Sonidos de los emotes" if Assets.lang == "s" else "Duel sticker sounds"), 421, 18, Color("dec887"))
+		_center("13. Slow clap sfx.wav · RAMON850 · freesound.org/s/661707/", 448, 15)
+		_center("comical bite and chew · watsnick · freesound.org/s/423479/", 471, 15)
+		_center(("مقاطع معدّلة" if Assets.lang == "a" else ("Extractos editados" if Assets.lang == "s" else "Edited excerpts")) + " · \u2066CC BY 4.0 · creativecommons.org/licenses/by/4.0/\u2069", 495, 14, Color("c9cedb"))
 	else:
 		_center("فيديو مؤقت" if Assets.lang == "a" else ("VÍDEO PROVISIONAL" if Assets.lang == "s" else "PLACEHOLDER VIDEO"), 175, 34)
 		var progress := minf(1.0, _blend.at("video", float(ticks)) / VIDEO_TICKS)
