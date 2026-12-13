@@ -4027,7 +4027,18 @@ func _run() -> void:
 				failures += 1
 				_c_accounting += 1
 				print("  !! ANSWERS CREDIT WITH NO WINDOW in '%s': %s landed on a window this cell never opened (windows=%d, sigs=%s) - the value was applied to something this cell cannot name, so it is not a decision it measured" % [_sc_cur, str(_orphan), _win_n, str(_win_sigs)])
-			if _cred_any > maxi(_win_n, _sig_live_seen.size()):
+			# B (2026-12-13, false-reds lane): COUNT LIKE AGAINST LIKE. `_sig_live_seen` is keyed by signature and its
+			# VALUES are how many times that signature was seen live; `.size()` is the number of DISTINCT signatures.
+			# A cell that answers one signature several times - 3281 clause 1 opens five GY pile windows, all
+			# `list:loc=14/mode=1` - compared 11 credits against 1 distinct signature and was charged for it.
+			# Measured: hero3281_clause1_extra_deck cell 1 is GREEN, and the same cell with `allow_open_prompt: true`
+			# added read RED (ACCOUNTING) with "7 declared answer(s) landed as 11 credit(s) against 0 window(s)".
+			# Summed, that charge cannot fire on a cell whose every credit named a live window; a credit that named
+			# nothing is still charged once, by the orphan check above, not twice.
+			var _sig_live_n: int = 0
+			for _slk in _sig_live_seen:
+				_sig_live_n += int(_sig_live_seen[_slk])
+			if _cred_any > maxi(_win_n, _sig_live_n):
 				failures += 1
 				_c_accounting += 1
 				# THE NAME SAYS WHAT HAPPENED. It used to read "ANSWERS IMPOSSIBLE" over a cell whose every choice was
@@ -4078,8 +4089,23 @@ func _run() -> void:
 			# allow_port_answered carries a written reason and prints it.
 			var _ac_reason: String = str(sc.get("allow_port_answered", "")).strip_edges()
 			var _ac_record: bool = str(sc.get("record_only", "")).strip_edges() != "" or str(sc.get("record_reason", "")).strip_edges() != ""
-			if bool(sc.get("allow_open_prompt", false)) or _ac_record:
-				print("  == PORT-ANSWERED WINDOWS, EXEMPT in '%s': %d window(s) the cell never declared (msg %s); %s" % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs), "allow_open_prompt" if bool(sc.get("allow_open_prompt", false)) else "record_only"])
+			# C (2026-12-13, false-reds lane): `allow_open_prompt` IS NOT AN EXEMPTION HERE. This block only runs
+			# when the PORT ANSWERED a window (_dlg_seen > 0 above), so any window that reaches it has already taken
+			# an answer - the flag's own sentence, "the open window is the thing under test", cannot be true of a
+			# window that is no longer open. A cell that leaves its window open never enters this block at all, so
+			# the flag's real case is untouched. Measured: hero19_3209 with its `answers` array deleted and the flag
+			# left (zz_falsered_probe_b FR-5) read RED with failure_events+4 - the port answered its own "Choose the
+			# target" 0, the destroy never happened, and the CARD took three failed expects. With the flag out of this
+			# condition the same cell reads REFUSED (R-AC) and nothing is charged to the card. `allow_port_answered`
+			# (a written reason) and record-only stay the exemptions for a port-answered window.
+			# WHAT THIS PROOF DOES AND DOES NOT COVER (self-test lane, 2026-12-13): R-AC is not counted when R-AA is on
+			# the same window - _resolve_accusations sets _sc_refused_aa and R-AA is registered after R-AC and
+			# overwrites it, so `refused_by_rule` cannot carry a non-zero R-AC beside an R-AA. The witness above reads
+			# R-AC:1 only because the PORT answered that window and R-AA never fired on it. A cell that has R-AA on the
+			# same window is NOT evidence about R-AC either way, and a lane that sees R-AC:0 on its own cell must check
+			# for an R-AA on the same window before concluding this fix did not land.
+			if _ac_record:
+				print("  == PORT-ANSWERED WINDOWS, EXEMPT in '%s': %d window(s) the cell never declared (msg %s); record_only" % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs)])
 			elif _ac_reason != "":
 				print("  == PORT-ANSWERED WINDOWS, ALLOWED WITH A REASON in '%s': %d window(s) (msg %s) :: %s" % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs), _ac_reason])
 			elif _sc_refused_ac == "":

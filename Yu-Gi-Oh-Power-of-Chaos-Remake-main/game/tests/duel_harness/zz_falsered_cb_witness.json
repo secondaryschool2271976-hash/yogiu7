@@ -1,0 +1,131 @@
+{
+ "scenarios": [
+  {
+   "name": "FR-4 3281 clause 1 verbatim plus allow_open_prompt: true - the same six declared rows, the same card, one declaration added",
+   "note": "Printed text: 'If this card is Special Summoned from the Extra Deck: You can shuffle 5 monsters from your GY into the Deck, then draw 2 cards, and if you do, this card gains 1000 ATK. You can only use this effect of \"Favorite HERO Shining Flare Wingman\" once per turn.' Route: Polymerization (1003) from the hand with Flame Wingman 3280 face-up at p0 zone 0 and Sparkman 2566 in hand - a real Fusion Summon from the Extra Deck, which is what sets ss_src_loc=12 for the arm's gate. THE FIVE PICKS ARE FIVE SEPARATE ASKS: the printed text names five cards and the player chooses which five, so the arm opens one pile window per card (nine rows, then eight, ... five) and never auto-picks. Do not 'simplify' that into one pick of five: it would be the game choosing for him, which is the complaint this card exists to answer. The six list_picks are the six list windows the route opens - one for the fusion target, five for the GY - and they must stay in that order. allow_open_prompt is deliberately NOT declared: it suppresses the live-window filing in _credit_declared (duel_harness.gd:13219), so a cell that answers several windows and declares it is charged 'ANSWERS CREDIT WITH NO WINDOW' for windows it opened and answered itself.",
+   "seed_deck40": true,
+   "list_close_capture": true,
+   "field": [
+    [
+     {
+      "card": 3280,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1003,
+     2566
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     2556,
+     2557,
+     2558,
+     2570,
+     3149,
+     3148
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3281
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "frames": 900,
+      "dlg_ans": 1,
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "choice_steps": 20,
+   "expect": {
+    "p0.field.0": 3281,
+    "p0.atk.0": 3500,
+    "p0.grave.count": 5
+   },
+   "allow_open_prompt": true
+  },
+  {
+   "name": "FR-5 3209 with the answers array deleted: nobody declares an answer, so the port answers its own window - if it answers 0 the destroy never happens and the three assertions below read RED",
+   "hand": [
+    [
+     3209
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2697,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3209,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.any:3209": true,
+    "p0.hand.has:3209": false,
+    "p0.hand.has:1003": true,
+    "p0.field.10": 0,
+    "p0.grave.has:2697": true
+   }
+  }
+ ]
+}
