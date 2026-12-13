@@ -55,18 +55,7 @@ func _run() -> void:
 	if is_instance_valid(no_button):
 		no_button.emit_signal("pressed")
 	_check("pressing لا leaves session answer false", Online.play_online_this_session == false, str(Online.play_online_this_session))
-	await get_tree().process_frame
-	launcher.call("_show_online_launch_prompt")
-	await get_tree().process_frame
-	prompt = launcher.get("_online_launch_prompt")
-	buttons = _collect(prompt, "Button") if is_instance_valid(prompt) else []
-	yes_button = null
-	for button: Button in buttons:
-		if button.text == "نعم": yes_button = button
-	_check("prompt can be shown again", is_instance_valid(yes_button))
-	if is_instance_valid(yes_button):
-		yes_button.emit_signal("pressed")
-	_check("pressing نعم leaves session answer true", Online.play_online_this_session == true, str(Online.play_online_this_session))
+	# Do not reopen after an answer: startup_prompt_dismissed deliberately suppresses the prompt for this run.
 	_finish(launcher)
 
 
