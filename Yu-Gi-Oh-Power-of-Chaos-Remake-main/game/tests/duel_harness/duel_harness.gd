@@ -522,6 +522,12 @@ const ATTACK_DECLARE_UNREAD := ["turn", "expect_can", "turn_p", "counters", "zfl
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
+## The act's player in SCENARIO space, and how many CUSTOM (card) questions this cell saw drawn. Both are per cell.
+## `prompt_opened` reads the counter: it is the only claim that can tell a DEFERRED question from a DECLINED one,
+## because a declined question leaves the board exactly as an accepted one does (ask_optional's documented fallback
+## runs the caller's default when nobody could be asked) - measured 2026-12-13 on 2660's damage window.
+var _sc_p := -1
+var _custom_prompt_opens := 0
 var _asserted := 0           # individual expect keys evaluated (live)
 var _excluded := 0            # failed checks absorbed by an expect_fail control (expected failures)
 var _expect_fail_ran := 0     # expect_fail scenarios that RAN (renamed from _controls_fail: the trailer printed
@@ -6080,6 +6086,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomDuelOps.discard_hand_slot(eng, chp_e, 0, 0)
 		print("  CLEAR_HAND scenario p%d (engine p%d) -> %s" % [chp, chp_e, _state(eng).substr(0, 140)])
 	var p: int = int(act.get("p", 0))
+	_sc_p = p & 1
 	if _arg("rng-witness", "0") != "0":
 		_rng_witness(duel, "before-act", name)
 	if sc.has("rng_seed"):
@@ -6198,6 +6205,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# value in the "before" snapshot and a live key was reported as already holding its expected value (UNMEASURED).
 	_dlg_seen = 0
 	_prompt_log = []
+	_custom_prompt_opens = 0
 	_pre_expect.clear()
 	_pre_step.clear()
 	_step_moved = 0
@@ -10266,6 +10274,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# cell can declare the choice it makes instead of only naming a scalar default. The scalar
 				# dlg_ans still answers a cell that declares nothing, and a cell that declares answers it
 				# never spends is refused R-DU by the same counter every other route uses (_ans_consumed).
+				# THE INJECTED (SYNTHETIC) WINDOW IS NOT THIS LOOP'S TO ANSWER. inject_dialog arms a dialog carrying
+				# `response_prompt` and no `custom_yes`, and the harness's own injected path answers it and spends a
+				# declared answer. Answering it here as well spent two answers on one window and left the CARD's
+				# question with none - measured 2026-12-13: two landed credits, then "no declared answer left".
+				var jb_injected: bool = bool(duel.dialog_open.get("response_prompt", false)) and not duel.dialog_open.has("custom_yes")
 				var jb_decl: Array = _dq_pick(sc, act, "answers")["arr"]
 				var jb_val: int = int(act.get("dlg_ans", 1))
 				if typeof(jb_decl) == TYPE_ARRAY and not jb_decl.is_empty():
@@ -10276,7 +10289,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					else:
 						_pump_gap(sc, "joey_battle dialog opened with no declared answer left; answered %d (the scalar) by default" % jb_val)
 					print("   JB answer #%d -> %d" % [_dq_used(jb_decl, "answers", _dq_pick(sc, act, "answers")["lvl"]), jb_val])
-				if act.has("dlg_ans") or jb_val != 0:
+				if not jb_injected and (act.has("dlg_ans") or jb_val != 0):
 					_answer(duel, jb_val, "answers")
 			var ph := "turn=0x%x step=0x%x B=0x%x" % [eng.m.u16(0xa57800 if false else JoeyMem.TURN), eng.m.u16(0xa577fc), eng.m.u32(0xa57840)]
 			var st: String = _state(eng)
@@ -13979,7 +13992,27 @@ func _credit_declared(key: String, sig: String = "") -> void:
 
 ## Single choke point for answering a dialog, so every route is counted the same way.
 ## `src` names the declared key that supplied the value; the credit lands where the value is applied, below.
+## Count a CUSTOM (card) question the cell actually drew, exactly once per window. Two entry points: the rising-edge
+## watcher in _process (a window that lives across frames) and _answer (a window opened and answered inside ONE pass,
+## which is what the joey_cmd driver produces). The marker on the dialog itself is what makes it once: a window that
+## spans frames is seen by both, and the adapter builds a fresh dialog_open per question so the marker dies with it.
+func _count_custom_prompt(target) -> void:
+	if target == null:
+		return
+	var dv: Variant = target.get("dialog_open")
+	if typeof(dv) != TYPE_DICTIONARY or (dv as Dictionary).is_empty():
+		return
+	var d: Dictionary = dv
+	if not (d.has("custom_yes") or d.has("custom_done")):
+		return
+	if bool(d.get("_hb_counted", false)):
+		return
+	d["_hb_counted"] = true
+	_custom_prompt_opens += 1
+
+
 func _answer(target, v: int, src: String = "") -> void:
+	_count_custom_prompt(target)
 	# A DECLARE dialog takes its candidate from the HOLDER array, not from the answer: the answer is always Yes and
 	# normal_duel.gd:986-999 writes `holder[0] = value` before `_answer_dialog(1)`. An answers array can therefore only
 	# ever pick row 0 (measured by the census lane on a hand-pile pick: answers [1,0,1] and [1,1] both took the first
@@ -14501,6 +14534,9 @@ func _process(_dt: float) -> void:
 	if dopen_now and not _dlg_edge_logged:
 		_dlg_edge_logged = true
 		_cur_open_oi = _same_literal_opens(str((dv2 as Dictionary).get("literal", "")))
+		# A DIALOG CARRYING custom_yes IS A CARD'S OWN QUESTION, not the engine's message. The helper dedupes against
+		# the same window being answered inside one frame and counted again by _answer.
+		_count_custom_prompt(c)
 	elif not dopen_now:
 		_dlg_edge_logged = false
 		_cur_open_oi = -1
@@ -15647,6 +15683,19 @@ func _query(duel, q: String) -> Variant:
 			if rr_row < 0:
 				return -1
 			return int(duel.m.u32(0x5aa9f0 + rr_row * 4) & 0x1fff)
+		"prompt_opened":
+			# "pN.prompt_opened" = how many CUSTOM (card) questions were DRAWN for player N in this cell, i.e. windows
+			# that actually reached the screen. It is the claim the joey deferral row needs and no board key can make:
+			# a question that is declined leaves the board identical to one that is accepted (the caller's default
+			# runs), so only the window count separates "asked" from "never asked" (measured 2026-12-13).
+			# The prefix is checked, not ignored: a key naming a player the act does not drive would read the same
+			# count and look like a measurement of the other side.
+			var po_p: int = int(parts[0].substr(1))
+			if _sc_p < 0 or po_p != _sc_p:
+				print("  !! EXPECT KEY '%s' names player %d and this cell's act drives player %d: prompt_opened counts the cell, so the prefix has to be the act's player" % [q, po_p, _sc_p])
+				_guard_raise("expect-key-prompt-opened-wrong-player")
+				return null
+			return _custom_prompt_opens
 		"lp": return CustomDuelOps.get_lp(duel, p)
 		"isturn": return CustomDuelOps.turn_player(duel) == p
 		# "pN.phase" / "pN.turnno": the engine's current phase (bits 1-3 of the turn byte) and turn counter. The player in
