@@ -196,6 +196,12 @@ func _c5b9470_1c() -> int:
 	# the answer carries the answered stat instead of the pre-answer one. The command is NOT finished while the
 	# window is open: returning without _jk_finish leaves a558ac bit 0x4000 set, so the queue pump re-enters this
 	# same case next tick instead of advancing to the 0x31 command that writes the damage.
+	# THE 0x31 PATH IS DIFFERENT, AND THAT IS WHY THIS GUARD IS SPECIFIC TO 0x1c: it has no f5b7c50 in front of it,
+	# and f5b7c50 is what writes 0xa57848 (joey_port_t.gd:833), the record f5b8210 reads its ATK out of. A hold on
+	# 0x31 would have to refresh that record first, or the re-entry would read a pre-answer stat.
+	# AND THE RULE THIS COST A DAY TO LEARN: a zero-hit grep is evidence about the FILE, not about the PATH. "No
+	# f5b7c50 anywhere in joey_port_h.gd" was true, and the conclusion drawn from it was too narrow, because the
+	# writer lives in a different file.
 	if f5b8210(0, true) < 0:
 		CustomDuelOps.damage_window_hold(self)
 		return 0
