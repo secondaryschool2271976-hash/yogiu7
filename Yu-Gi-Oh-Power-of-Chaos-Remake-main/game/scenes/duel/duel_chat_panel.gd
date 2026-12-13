@@ -7,6 +7,13 @@ extends CanvasLayer
 const Emotes := preload("res://scenes/duel/duel_emotes.gd")
 const PANEL_W := 250
 const BTN_SIZE := Vector2(44, 44)
+## Lienzo del duelo. El boton de emotes se pega a SU esquina inferior izquierda, no a la del telefono:
+## en el modo de pantalla "balanced" (el de movil) la mesa vive en un SubViewport de 800x600 dentro de
+## una ventana EXPAND, y un Control anclado a 1.0 caeria en la esquina del aparato, fuera del tablero.
+const CANVAS := Vector2(800, 600)
+const EMOJI_MARGIN := 4.0
+## Separacion entre el boton de emotes y el borde inferior de su panel.
+const EMOJI_GAP := 6.0
 const GOLD := Color(0.85, 0.70, 0.28, 0.96)
 const DARK := Color(0.04, 0.06, 0.12, 0.94)
 const TOAST_W := 300
@@ -83,6 +90,9 @@ var _toast_clock := 0.0
 ## concreto lo levante no se puede medir aqui).
 var _keyboard_shown := 0
 var _keyboard_hidden := 0
+## Ultimo lienzo con el que se coloco el boton de emotes, para rehacer la colocacion cuando cambia
+## (el duelo entra en el SubViewport despues de _ready, y una rotacion cambia la ventana).
+var _last_canvas := Rect2()
 
 
 static func lang_text(ar: String, es: String, en: String) -> String:
@@ -104,6 +114,7 @@ func _ready() -> void:
 	_emotes.picked.connect(_send_emote)
 	_emotes.closed.connect(_toggle_emotes)
 	Lan.chat_received.connect(_on_chat)
+	_layout_emoji.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -174,17 +185,13 @@ func _build_button() -> void:
 	_button = btn
 	_badge = badge
 
-	# Same narrow right rail, directly below chat, clear of its toast and the card field.
+	# Bottom-left corner of the play area, the same corner the reference put it in; the picker opens
+	# from that corner along the left edge. Position comes from _layout_emoji, not from anchors.
 	_emoji = Button.new()
 	_emoji.name = "EmojiButton"
-	_emoji.anchor_left = 1.0
-	_emoji.anchor_right = 1.0
-	_emoji.anchor_top = 0.5
-	_emoji.anchor_bottom = 0.5
-	_emoji.offset_left = -BTN_SIZE.x - 4.0
-	_emoji.offset_right = -4.0
-	_emoji.offset_top = BTN_SIZE.y / 2.0 + 6.0
-	_emoji.offset_bottom = _emoji.offset_top + BTN_SIZE.y
+	_emoji.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_emoji.position = Vector2(EMOJI_MARGIN, CANVAS.y - BTN_SIZE.y - EMOJI_MARGIN)
+	_emoji.size = BTN_SIZE
 	_emoji.tooltip_text = lang_text("ملصقات المبارزة", "Emotes del duelo", "Duel stickers")
 	_emoji.accessibility_name = _emoji.tooltip_text
 	_emoji.focus_mode = Control.FOCUS_NONE
@@ -195,6 +202,29 @@ func _build_button() -> void:
 	_emoji.add_child(smile)
 	smile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_emoji.pressed.connect(_toggle_emotes)
+
+
+## Esquina del lienzo del duelo en coordenadas del viewport. En el duelo real mide 800x600; en una
+## ventana EXPAND el viewport logico es mas alto y el tablero sigue siendo el rectangulo 800x600 de
+## arriba a la izquierda, asi que el boton no debe seguir al borde del aparato.
+func _canvas_rect() -> Rect2:
+	var vp := get_viewport()
+	if vp == null:
+		return Rect2(Vector2.ZERO, CANVAS)
+	var view := vp.get_visible_rect().size
+	return Rect2(Vector2.ZERO, Vector2(minf(view.x, CANVAS.x), minf(view.y, CANVAS.y)))
+
+
+func _layout_emoji() -> void:
+	if _emoji == null or not is_instance_valid(_emoji):
+		return
+	var canvas := _canvas_rect()
+	var y := maxf(canvas.position.y + EMOJI_MARGIN, canvas.end.y - BTN_SIZE.y - EMOJI_MARGIN)
+	_emoji.position = Vector2(canvas.position.x + EMOJI_MARGIN, y)
+	_emoji.size = BTN_SIZE
+	if _emotes != null and is_instance_valid(_emotes):
+		_emotes.place_left_edge(canvas, Rect2(_emoji.position, _emoji.size), EMOJI_GAP)
+	_last_canvas = canvas
 
 
 func _toggle_emotes() -> void:
@@ -571,6 +601,8 @@ func _unsent_words() -> String:
 
 
 func _process(_delta: float) -> void:
+	if is_inside_tree() and _canvas_rect() != _last_canvas:
+		_layout_emoji()
 	_flush_pending()
 	if _toast != null and _toast.visible:
 		_toast_clock += _delta

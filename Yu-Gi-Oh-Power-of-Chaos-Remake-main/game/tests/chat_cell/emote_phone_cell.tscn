@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/chat_cell/emote_phone_cell.gd" id="1"]
+
+[node name="EmotePhoneCell" type="Node"]
+script = ExtResource("1")

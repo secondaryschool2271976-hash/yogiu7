@@ -109,9 +109,11 @@ func _run() -> void:
 	await _step(5)
 	var emoji: Button = _chat.get("_emoji")
 	var chat_button: Button = _chat.get("_button")
-	_check("emoji below CHAT, same right rail", emoji.global_position.x == chat_button.global_position.x and emoji.global_position.y > chat_button.get_global_rect().end.y)
+	_check("emoji at the canvas bottom-left corner, chat stays on its right rail", emoji.global_position.x <= 8.0 and absf(emoji.get_global_rect().end.y - 596.0) <= 0.5 and chat_button.global_position.x > 700.0)
 	_tap(emoji.get_global_rect().get_center())
 	await _step(4)
+	var picker_rect: Rect2 = _e._panel.get_global_rect()
+	_check("picker opens along the left edge above the button (%s)" % picker_rect, _e.open() and picker_rect.position.x <= 8.0 and picker_rect.end.y <= emoji.global_position.y)
 	var viewport: Rect2 = _e._scroll.get_global_rect()
 	var full := 0
 	var partial := 0

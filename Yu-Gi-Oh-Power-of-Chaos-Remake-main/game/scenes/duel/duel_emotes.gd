@@ -9,6 +9,13 @@ const SOURCE_FRAMES := [57, 60, 60, 60, 60, 42, 60, 58, 58, 60, 60, 60, 60, 57, 
 const COUNT := 31
 const TILE := 68
 const GAP := 6
+## Panel del selector: se abre en el borde izquierdo del lienzo, encima del boton que lo abre.
+const PICKER_SIZE := Vector2(248, 204)
+const CANVAS := Vector2(800, 600)
+## Holgura entre el boton de emotes y el borde inferior del panel.
+const PICKER_GAP := 6.0
+## Boton por defecto (duel_chat_panel lo coloca y vuelve a llamar a place_left_edge).
+const DEFAULT_BUTTON := Rect2(4, 552, 44, 44)
 const CELL := 256
 const GOLD := Color(0.85, 0.70, 0.28, 0.96)
 const DARK := Color(0.04, 0.06, 0.12, 0.98)
@@ -106,12 +113,11 @@ static func _switch_icon(on: bool) -> Texture2D:
 func _build_picker() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "EmotePicker"
-	# Keep the same rail clearance as chat. This drawer sits near the toggle, not across the field.
-	_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	_panel.offset_left = -304
-	_panel.offset_right = -56
-	_panel.offset_top = -123
-	_panel.offset_bottom = 81
+	# Borde izquierdo del lienzo, pegado al boton que lo abre: el selector crece hacia arriba desde la
+	# esquina inferior izquierda, como en la referencia, en vez de abrirse centrado en el borde derecho.
+	_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_panel.size = PICKER_SIZE
+	place_left_edge(Rect2(Vector2.ZERO, CANVAS), DEFAULT_BUTTON, PICKER_GAP)
 	_panel.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	var inner_direction := Control.LAYOUT_DIRECTION_RTL if Assets.lang == "a" else Control.LAYOUT_DIRECTION_LTR
 	var panel_style := _box(DARK, GOLD, 8)
@@ -195,6 +201,19 @@ func _build_picker() -> void:
 
 func open() -> bool:
 	return _panel.visible
+
+
+## Borde izquierdo del lienzo, con el panel entero por encima del boton que lo abre. El lienzo es el
+## rectangulo de 800x600 del duelo: en un telefono con la ventana EXPAND el viewport logico es mas
+## alto, y el panel tiene que seguir al tablero, no al borde del aparato.
+func place_left_edge(canvas: Rect2, button: Rect2, gap: float = PICKER_GAP) -> void:
+	if _panel == null:
+		return
+	# El minimo de contenido manda sobre PICKER_SIZE: el panel crece hacia arriba, nunca tapa el boton.
+	var height := maxf(PICKER_SIZE.y, _panel.get_combined_minimum_size().y)
+	var bottom := button.position.y - gap
+	_panel.position = Vector2(button.position.x, maxf(canvas.position.y + gap, bottom - height))
+	_panel.size = Vector2(PICKER_SIZE.x, height)
 
 
 func set_open(value: bool) -> void:
