@@ -1009,7 +1009,17 @@ func open_custom_prompt(p: int, text: String, yes: Callable, no := Callable(), e
 		if game_mode == GAME_NETWORK or dialog_open.has("custom_yes") or dialog_open.has("custom_done") or not engine.custom_prompt_queue.is_empty():
 			engine.custom_prompt_queue.append({"text": text, "yes": yes, "no": no, "extra": extra})
 			return true
-		return false
+		# A LOCAL HUMAN IS OWED THIS QUESTION, SO IT IS DEFERRED, NOT DECLINED - the same shape Core has carried
+		# since custom_duel_ops.gd's "ASK DEFERRED" line. The engine's own dialog is up and a custom window cannot
+		# be drawn on top of it, but returning false here made every caller run its automatic branch and the player
+		# was never asked: measured 2026-12-13 on 2660's damage window, prompt_opened 0 on joey against 1 on Core
+		# for the same board and the same question. The entry carries the turn and the phase it was raised in, and
+		# _next_custom_prompt re-checks both before presenting it, so a question whose board has moved is dropped
+		# with its own line instead of being asked late with a cost that can no longer be paid.
+		engine.custom_prompt_queue.append({"text": text, "yes": yes, "no": no, "extra": extra,
+				"turn": CustomDuelOps.turn_number(engine), "phase": CustomDuelOps.phase(engine)})
+		print("  ASK DEFERRED (joey) turn=%d phase=%d: an engine prompt was up, so the question waits for the screen instead of being answered for the player" % [CustomDuelOps.turn_number(engine), CustomDuelOps.phase(engine)])
+		return true
 	_show_custom_prompt(text, yes, no, extra)
 	return true
 
@@ -1021,10 +1031,18 @@ func _show_custom_prompt(text: String, yes: Callable, no := Callable(), extra :=
 
 
 func _next_custom_prompt() -> void:
-	if engine.custom_prompt_queue.is_empty() or not dialog_open.is_empty() or not list_open.is_empty():
+	# The turn/phase re-check lives here, once, for every deferred question: a queued entry that carries them is
+	# only shown while the board is still the one it was raised on. An entry without them came from the network or
+	# from behind our own question and is shown as it always was.
+	while not engine.custom_prompt_queue.is_empty():
+		if not dialog_open.is_empty() or not list_open.is_empty():
+			return
+		var nxt: Dictionary = engine.custom_prompt_queue.pop_front()
+		if nxt.has("turn") and (int(nxt["turn"]) != CustomDuelOps.turn_number(engine) or int(nxt["phase"]) != CustomDuelOps.phase(engine)):
+			print("  ASK DEFERRED (joey) DROPPED: raised on turn %d phase %d, the screen freed on turn %d phase %d" % [int(nxt["turn"]), int(nxt["phase"]), CustomDuelOps.turn_number(engine), CustomDuelOps.phase(engine)])
+			continue
+		_show_custom_prompt(str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), nxt.get("extra", {}))
 		return
-	var nxt: Dictionary = engine.custom_prompt_queue.pop_front()
-	_show_custom_prompt(str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), nxt.get("extra", {}))
 
 
 func answer_dialog(value: int) -> void:
@@ -1043,6 +1061,11 @@ func answer_dialog(value: int) -> void:
 	engine.f5bfcc0(value)
 	dialog_open = {}
 	engine.ui_busy = false
+	# THE NATIVE DIALOG IS THE ONE THAT HOLDS A DEFERRED QUESTION BACK, so this is where the queue has to be pumped:
+	# the custom branch above always called _next_custom_prompt, the engine's own branch never did, and a question
+	# deferred behind a native message therefore sat in the queue for ever (measured 2026-12-13: ASK DEFERRED (joey)
+	# printed and prompt_opened still 0). _next_custom_prompt re-checks the turn and phase before it shows anything.
+	_next_custom_prompt()
 
 
 func dialog_close(value: int) -> void:
