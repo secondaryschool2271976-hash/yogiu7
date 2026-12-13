@@ -4040,3 +4040,38 @@ STATE: main c341b7e5, worktree clean of tracked changes. Landed this pass after 
 artifact: stop arm (c95da0aa), 2660 End Phase seat (52df04d8), favourites star inside the artwork + the
 single-card render tool (11308080), the position mark for 2597/3037/3123 (979db722), and the 2660
 reverse-assertion witness (c341b7e5).
+
+## 11.158 15:38. 1.7.7 SHIPPED, AND WHAT IS IN IT.
+
+ARTIFACT: run 49115262971 on 15353acd, success in ~3m20s. Asset 874736158 PowerOfChaos-v1.7.7.apk,
+127,391,118 bytes, sha256 d6a7bf0bbbf4ec932fca037d69b8acda47d1fa380dd7f31122d45b98a40b9a2f, version
+v1.7.7-shad-android, code 97168413, package com.powerofchaos.arabic.edition, cert
+5E:19:46:AF:AF:90:15:7D:B4:32:E0:73:3E:9A:E3:7F:9D:04:24:B1:12:F5:2D:03:DE:66:E8:89:B9:92:EE:60 - the same
+key as 1.7.6, checked with keytool against both APKs. assets/build_version.txt inside reads 1.7.7. Feed commit
+c3c83068 on update-feed, read back anonymously as 1.7.7 / 97168413 / d6a7bf0b (the raw CDN lagged about five
+minutes behind the branch, which is normal and was checked rather than assumed). Versioned assets now
+v1.7.3-v1.7.7; v1.7.2 was deleted per the five-build rule.
+
+IN IT, per-item, each with the evidence that put it there: the position mark for 2597/3037/3123 (custom_duel_ops
++9,052 bytes; his_board_probe 100 flips -> 0, both_pos_rules 200 -> 0, all three single-card arms still answer a
+real change); 2660 clause 4 in either End Phase (+32); the favourites star inside the artwork (+8 on deck_editor,
+star_rect P(31,151) vs P(10,92), 26/26 cell checks); 3249 Dusk Crow's second hopt slot and 3614 Hero Kid
+(+216 on monsters_2; 3249 witness 5 assertions green with a display); Tyrant Wing and Blast with Chain
+(+11,672 on traps, +864 on custom_card_effects; 3513 5/5 cells, 2787 8/8 from three runs); the Extra Deck pick
+window filtered (+1,560 / +612 on duel_port_f/m); the Arabic per-turn prompt table from another lane
+(+808, 0f836fdd, their 35 assertions, not re-run here).
+
+NOT IN IT, with the reason: 3208 Doom Overlord (its cells do not declare the answers their prompts need -
+'effect-stalled-a-prompt-opened-during' and 'STEP KEY NOT READ BY OP' are the two markers - so the card was
+REVERTED in 6159a0b2, not because it is broken); static witness v2 (rejected on harness drift at the time, landed
+after the cut as ce0c7701); harness_third_state (held by the parent, changes how failures are counted);
+the false-quiet exit-code change (deck_select_probe.gd:88, deck_detail_tap_cell.gd:147 - two files, not five);
+and the Banisher-of-the-Light redirected-destruction gap (an engine event-surface gap with its own row).
+
+THE BUILD CARRIES ONE COMPROMISE WORTH NAMING: the signing-pin self-test step was DISABLED (if: false) after run
+49115155067 failed at it before any APK existed - the PowerShell was written on a box with no PowerShell. The pin
+comparison itself still ran and passed. Re-enabling that step is its own commit, with a real CI green run as the
+evidence.
+
+STATE: main ce0c7701, worktree clean of tracked changes. Relay answers 2.3.1 (stats max-merge, e19a10f7, deployed
+15:24:43); that is a relay-only commit and is not in the APK.
