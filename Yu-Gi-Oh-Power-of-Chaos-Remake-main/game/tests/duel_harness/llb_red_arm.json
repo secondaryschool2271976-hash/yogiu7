@@ -1,0 +1,91 @@
+{
+ "scenarios": [
+  {
+   "name": "STOP-ARM-1-RED: same arm with the pos_pending window disabled and the guard removed",
+   "note": "The mutation run that proves the arm can fail. Same board, same assertions, 300 frames instead of 600.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2597,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "sample_pos",
+      "p": 1,
+      "z": 0,
+      "frames": 300,
+      "every": 100,
+      "flip_at": 50,
+      "flip_to": 0,
+      "expect_flips_max": 2,
+      "expect_pos_cmds_max": 2,
+      "expect_final": "def"
+     }
+    ]
+   }
+  }
+ ]
+}

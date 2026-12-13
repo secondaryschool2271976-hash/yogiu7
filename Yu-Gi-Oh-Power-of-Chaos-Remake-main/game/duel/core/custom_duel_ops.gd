@@ -5991,6 +5991,70 @@ static func optional_queue(duel) -> Array:
 
 ## True si p no es el jugador local, hay una maquina rival real (no una prueba de un solo motor) y estamos dentro de un
 ## efecto de fase: ahi el efecto con pregunta solo lo ejecuta la maquina del dueno.
+## CONTINUOUS POSITION ENFORCEMENT: THE SHARED REQUEST, WITH THE MARK THAT STOPS TWO RULES ARGUING.
+## Battle position is not re-litigated every frame. Three cards enforce a position continuously - 2597 Level Limit -
+## Area B to Defence, 3037 Final Attack Orders and 3123 Insect Princess to Attack - and each runs on every enforce
+## pass, about 1,200 a second. change_position does not write a position: it QUEUES A TOGGLE (native 0x7f XORs the
+## bit). So a rule with no state of its own asks again before its own ask has landed, and two rules with opposite
+## targets hand the monster back and forth forever. Measured 2026-12-13: 100 flips in 600 frames on ONE monster with
+## both 2597 and 3123 face up, and the same on the two-card 2597 + 3037 board.
+## THE MARK: when a request really goes out, the position it asked for is recorded against the MONSTER INSTANCE (the
+## engine's card index in the zone), and every rule checks it before asking:
+##   pos == the target I want, state "requested"  -> my own ask is in flight, do not ask again
+##   pos == the position it stands in, state "set" -> a continuous rule produced that position, stand down
+## An external change (a card's effect, an attack, the CPU's own AI) carries no such mark, so it is still corrected -
+## once, by whichever rule wants the other position, which then rewrites the mark. No precedence rule and no winner
+## named: the position ends up where the effects put it and stays there. With two opposing rules up, the first to act
+## keeps the monster and the second stands down permanently - a stable but arbitrary winner, accepted on purpose:
+## a monster in the "wrong" position is a corner nobody reports, a monster flipping forever is what was filmed.
+static func cont_position_request(duel, p: int, z: int, def_pos: int) -> bool:
+	p &= 1
+	var idx: int = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	var st = state(duel)
+	var marks: Dictionary = st.get_or_add("cont_pos_marks", {})
+	# The engine reuses card indices, so a mark left by a monster that left the field must never be inherited.
+	for mk in marks.keys():
+		if not _idx_on_field(duel, int(mk)):
+			marks.erase(mk)
+	var here: int = 0 if is_atk_pos(duel, p, z) else 1
+	var want: int = 1 if def_pos != 0 else 0
+	# THE CALLER MUST CALL EVEN WHEN THE POSITION IS ALREADY THE ONE IT WANTS: that call is where a mark in flight is
+	# upgraded to "set" once the toggle has landed. Without it a single card keeps a "requested" mark forever and then
+	# reads its own landing as an ask still in flight, so it never answers an external change again.
+	if here == want:
+		if marks.has(idx) and int((marks[idx] as Dictionary).get("pos", -1)) == want:
+			(marks[idx] as Dictionary)["state"] = "set"
+		return false
+	if marks.has(idx):
+		var m: Dictionary = marks[idx]
+		var mpos: int = int(m.get("pos", -1))
+		if mpos == want and str(m.get("state", "")) == "requested":
+			# IN FLIGHT ONLY WHILE THE STATE SAYS SO. A "set" mark means the toggle LANDED, and a monster that now
+			# stands elsewhere was moved by something else, which this rule must still answer - once.
+			return false
+		if mpos == here:
+			return false      # a continuous rule produced the position it stands in: do not re-litigate it
+	var q0: int = duel.m.u16(DuelMem.QUEUE_COUNT)
+	change_position(duel, p, z, def_pos, 1)
+	if duel.m.u16(DuelMem.QUEUE_COUNT) > q0:
+		marks[idx] = {"pos": want, "state": "requested"}
+		return true
+	return false
+
+
+## True when this card index stands in a monster zone of either player (used to drop stale marks).
+static func _idx_on_field(duel, idx: int) -> bool:
+	if idx == 0:
+		return false
+	for p in 2:
+		for z in 5:
+			if zone_idx(duel, p, z) == idx:
+				return true
+	return false
+
+
 static func _phase_hook_skip(duel, p: int) -> bool:
 	if int(state(duel).get("phase_hook", 0)) <= 0:
 		return false

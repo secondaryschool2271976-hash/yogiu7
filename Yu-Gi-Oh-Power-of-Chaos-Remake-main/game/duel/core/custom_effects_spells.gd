@@ -3128,12 +3128,28 @@ static func on_continuous_enforce(duel) -> void:
 		_apply_level_limit_b(duel)
 
 
+## "Change all face-up Level 4 or higher monsters to Defense Position." THE REQUEST IS A TOGGLE, NOT A WRITE:
+## change_position queues native 0x7f (duel_port_g.gd:486 -> f4062b0 step 2), which XORs the position bit, so asking a
+## second time before the first ask has landed flips the monster BACK. This function runs on every enforce pass -
+## measured 34,000 passes in 28 s, about 1,200 per second - so a pass with no state of its own is a request generator.
+## The only brake used to be the 500 ms pos_pending window inside change_position, which is a rate limiter and not a
+## state guard: it assumes the queued toggle lands inside 500 ms, and a card turn on a phone does not have to. With
+## that window set to 0 and nothing else changed, the position never settles (17,017 commands, byte 3 -> 2 -> 2).
+##
+## THE GUARD IS KEYED ON THE MONSTER INSTANCE - the engine's card index in the zone (zone_idx), which is what a
+## position belongs to. A monster that leaves and another that takes its zone must not inherit the claim, so the
+## claims are pruned to the instances on the field at the end of every pass.
+##   "requested": this rule asked for Defence and the toggle has not landed yet - asking again IS the loop.
+##   "set":       the monster reads Defence under this rule's claim - nothing to do until it changes.
+## A monster reading Attack while the claim says "set" was moved by something else (a card, or the CPU's own AI), so
+## the claim is dropped and the rule applies exactly once more. That is what the printed text says a continuous rule
+## does, and the residue is bounded by the other writer's rate instead of by this pass's frame rate.
 static func _apply_level_limit_b(duel) -> void:
 	for pl in 2:
 		for zz in 5:
 			var idx = CustomDuelOps.zone_idx(duel, pl, zz)
-			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.monster_level(duel, idx) >= 4 and CustomDuelOps.is_atk_pos(duel, pl, zz):
-				CustomDuelOps.change_position(duel, pl, zz, 1, 1)
+			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.monster_level(duel, idx) >= 4:
+				CustomDuelOps.cont_position_request(duel, pl, zz, 1)
 
 
 static func _has_faceup_monster_any(duel) -> bool:

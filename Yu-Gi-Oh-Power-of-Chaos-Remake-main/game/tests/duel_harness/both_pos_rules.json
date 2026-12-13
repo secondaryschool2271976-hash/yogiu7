@@ -1,0 +1,91 @@
+{
+ "scenarios": [
+  {
+   "name": "BOTH-UP PROBE: Level Limit - Area B AND Final Attack Orders on the same board",
+   "note": "Record only, no claim. Two continuous rules with opposite targets, each now guarded per instance. This measures whether the guards stop the spin when the two cards disagree, which is the one board neither fix's own arm covers. READ AFTER THE MARK (2026-12-13): 0 flips over 600 frames, settles in Defence (Level Limit acts before the traps pass? no - traps run first, so this board's winner is decided by the first rule to ask; either way it is stable). Pre-mark this same cell read 200 flips. The stable-but-arbitrary winner is accepted on purpose - see the note in his_board_probe.json.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2597,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3037,
+      "zone": 6,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "sample_pos",
+      "p": 1,
+      "z": 0,
+      "frames": 600,
+      "every": 100
+     }
+    ]
+   }
+  }
+ ]
+}

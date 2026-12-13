@@ -12174,6 +12174,108 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE turn -> %d turn_player=%d | LANDS AFTER phase %s%s: the phase byte was written and the turn-start command issued, so this did NOT pass through any phase transition (use engine_standby when a per-phase effect must actually run)" % [CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, PHASE_FIELD_NAMES.get(tnph, "field %d" % tnph), "" if tnph_declared else " (default, fixture declares none)"])
 				_check_expect(eng, stp)
 				continue
+			elif sop == "ext_pos":
+				# A SECOND WRITER of the position, driven on purpose: the rule under test must answer a change it did
+				# not make exactly once, and a cell that never moves the monster cannot tell "guarded" from "never asked".
+				var ep_p: int = int(stp.get("p", 1)) & 1
+				var ep_z: int = int(stp.get("z", 0))
+				var ep_def: int = int(stp.get("def", 0))
+				var ep_addr: int = CustomDuelOps.zone_addr(eng, ep_p, ep_z) + 6
+				var ep_before: int = eng.m.u16(ep_addr) & 3
+				CustomDuelOps.change_position(eng, ep_p, ep_z, ep_def, 1)
+				_idle(duel, 200)
+				print("  EXT_POS p=%d z=%d want=%s flags 0x%x -> 0x%x (settled after 200 frames)" % [ep_p, ep_z, ("DEF" if ep_def else "ATK"), ep_before, eng.m.u16(ep_addr) & 3])
+				_check_expect(eng, stp)
+				continue
+			elif sop == "sample_pos":
+				# PARENT ORDER (2026-12-13): print a watched monster's position bit while the engine's own AI plays a
+				# turn. Every change of the two low bits (defence, face-up) is printed as a FLIP line, the periodic
+				# SAMPLE line carries the engine state byte and the battle record, and the END line carries the count.
+				# A continuous rule that fights the AI's own position choice shows up here as a flip log instead of
+				# being inferred from an end state.
+				var sp_p: int = int(stp.get("p", 1)) & 1
+				var sp_z: int = int(stp.get("z", 0))
+				var sp_frames: int = int(stp.get("frames", 1200))
+				var sp_every: int = int(stp.get("every", 100))
+				var sp_addr: int = CustomDuelOps.zone_addr(eng, sp_p, sp_z) + 6
+				var sp_last: int = -1
+				var sp_flips: int = 0
+				# A CPU turn that does nothing at all is indistinguishable from an AI that chose not to act (the
+				# harness's own lesson), so the cell has to be able to say WHICH: LP, hand sizes and the engine's
+				# own command counter are printed at entry and at exit, and a turn that changed none of them is
+				# reported as INERT instead of being read as "the AI does not do that".
+				var sp_lp0: Array = [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]
+				var sp_h0: Array = [CustomDuelOps.pile_count(eng, 0, CustomDuelOps.LOC_HAND), CustomDuelOps.pile_count(eng, 1, CustomDuelOps.LOC_HAND)]
+				# A GDScript lambda captures LOCALS BY VALUE, so a counter incremented inside it never reaches the
+				# outer variable - the first version of this arm read pos_cmds=0 while two toggles were visibly
+				# happening. An Array is a reference, so the lambda writes the same box the reader reads.
+				var sp_cmd_box: Array = [0, 0]   # [every popped command, 0x7f ones]
+				var sp_on_cmd := func() -> void:
+					sp_cmd_box[0] += 1
+					# command_popping fires BEFORE the head is copied into CMD (duel_base.gd:518), so the command
+					# being popped is still at the head of the queue at that moment. Reading CMD here would count
+					# the PREVIOUS command and quietly under-report every burst.
+					if (eng.m.u16(DuelMem.QUEUE) & 0x7fff) == 0x7f:
+						sp_cmd_box[1] += 1
+				if not eng.command_popping.is_connected(sp_on_cmd):
+					eng.command_popping.connect(sp_on_cmd)
+				print("  SAMPLE_POS entry p=%d z=%d frames=%d every=%d flags=0x%x turn=%d tp=%d phase=%d state=0x%x" % [sp_p, sp_z, sp_frames, sp_every, eng.m.u16(sp_addr) & 3, CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, CustomDuelOps.phase(eng), eng.m.u8(0xa16180)])
+				# flip_at/flip_to: the SECOND WRITER acts INSIDE the measured window, at a frame the cell names, so the
+				# rule's answer and the external change land in the same flip log. Outside the window the two cannot be
+				# told apart, which is exactly how a first version of this arm read green without measuring anything.
+				var sp_at: int = int(stp.get("flip_at", -1))
+				var sp_to: int = int(stp.get("flip_to", 0))
+				for sp_f in sp_frames:
+					if sp_at >= 0 and sp_f == sp_at:
+						print("  SAMPLE_EXT f=%d external change_position -> %s" % [sp_f, ("DEF" if sp_to else "ATK")])
+						CustomDuelOps.change_position(eng, sp_p, sp_z, sp_to, 1)
+					_idle(duel, 1)
+					var sp_fl: int = eng.m.u16(sp_addr) & 3
+					if sp_last >= 0 and sp_fl != sp_last:
+						sp_flips += 1
+						print("  SAMPLE_FLIP f=%d 0x%x -> 0x%x (%s) turn=%d tp=%d phase=%d state=0x%x battle_rec=0x%x dlg=%s" % [sp_f, sp_last, sp_fl, ("DEF" if (sp_fl & 1) else "ATK"), CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, CustomDuelOps.phase(eng), eng.m.u8(0xa16180), eng.m.u32(0xa114c0), str(not duel.dialog_open.is_empty())])
+					sp_last = sp_fl
+					if sp_every > 0 and sp_f % sp_every == 0:
+						print("  SAMPLE f=%d flags=0x%x %s turn=%d tp=%d phase=%d state=0x%x battle_rec=0x%x dlg=%s list=%s" % [sp_f, sp_fl, ("DEF" if (sp_fl & 1) else "ATK"), CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, CustomDuelOps.phase(eng), eng.m.u8(0xa16180), eng.m.u32(0xa114c0), str(not duel.dialog_open.is_empty()), str(not duel.list_open.is_empty())])
+				if eng.command_popping.is_connected(sp_on_cmd):
+					eng.command_popping.disconnect(sp_on_cmd)
+				var sp_lp1: Array = [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]
+				var sp_h1: Array = [CustomDuelOps.pile_count(eng, 0, CustomDuelOps.LOC_HAND), CustomDuelOps.pile_count(eng, 1, CustomDuelOps.LOC_HAND)]
+				var sp_cmd_any: int = int(sp_cmd_box[0])
+				var sp_cmd_7f: int = int(sp_cmd_box[1])
+				var sp_inert: bool = sp_lp0 == sp_lp1 and sp_h0 == sp_h1 and sp_flips == 0 and sp_cmd_any == 0
+				print("  SAMPLE_END frames=%d flips=%d final_flags=0x%x turn=%d tp=%d lp=%s->%s hand=%s->%s cmds=%d pos_cmds=%d INERT=%s" % [sp_frames, sp_flips, sp_last, CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, str(sp_lp0), str(sp_lp1), str(sp_h0), str(sp_h1), sp_cmd_any, sp_cmd_7f, str(sp_inert)])
+				# STOP-ARM ASSERTIONS. A ceiling, not an equality: a cell whose sample starts after the rule has
+				# settled reads 0 flips and 0 commands, and that is a pass. The arm only means something because the
+				# same cell goes RED when the guard is removed, which the pos_pending-window-to-0 run demonstrates.
+				if stp.has("expect_flips_max"):
+					_asserted += 1
+					_sc_checks += 1
+					if sp_flips > int(stp["expect_flips_max"]):
+						failures += 1
+						print("  !! position flips %d > declared max %d: the rule asked again before its own toggle landed" % [sp_flips, int(stp["expect_flips_max"])])
+					else:
+						print("  OK position flips %d <= %d" % [sp_flips, int(stp["expect_flips_max"])])
+				if stp.has("expect_pos_cmds_max"):
+					_asserted += 1
+					_sc_checks += 1
+					if sp_cmd_7f > int(stp["expect_pos_cmds_max"]):
+						failures += 1
+						print("  !! %d native position commands > declared max %d: a pass is issuing toggles" % [sp_cmd_7f, int(stp["expect_pos_cmds_max"])])
+					else:
+						print("  OK native position commands %d <= %d" % [sp_cmd_7f, int(stp["expect_pos_cmds_max"])])
+				if stp.has("expect_final"):
+					_asserted += 1
+					_sc_checks += 1
+					var sp_want: String = str(stp["expect_final"])
+					var sp_got: String = "def" if (sp_last & 1) else "atk"
+					if sp_got != sp_want:
+						failures += 1
+						print("  !! final position %s, declared %s" % [sp_got, sp_want])
+					else:
+						print("  OK final position %s" % sp_got)
+				_check_expect(eng, stp)
+				continue
 			elif sop == "battle_rec":
 				# Arm the engine's battle record (0xa114c0) as "player P's monster in zone Z declared an attack",
 				# and optionally the zone flag a Tribute Summon writes, so a set-trap window is measurable without

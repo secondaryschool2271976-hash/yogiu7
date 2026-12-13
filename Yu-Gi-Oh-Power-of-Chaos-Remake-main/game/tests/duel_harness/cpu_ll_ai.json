@@ -1,0 +1,272 @@
+{
+ "scenarios": [
+  {
+   "name": "LL-A: CPU has a target to attack, Level Limit - Area B face up on its side",
+   "note": "The board every earlier cell lacked: the CPU's Level 4+ monster has an opponent's monster opposite it, so its own AI may want to attack. Level Limit forces Defence, and a Defence monster cannot attack. If the AI sets Attack to swing and the rule puts it back, the flip log shows it.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2597,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "sample_pos",
+      "p": 1,
+      "z": 0,
+      "frames": 1200,
+      "every": 100
+     }
+    ]
+   }
+  },
+  {
+   "name": "LL-B CONTROL: same board with NO Level Limit, CPU has a target",
+   "note": "The control that decides whether a flat bit in LL-A means anything. Same monsters, same target, no field spell: whatever the CPU's AI does with its position here is what it would do without the rule.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "sample_pos",
+      "p": 1,
+      "z": 0,
+      "frames": 1200,
+      "every": 100
+     }
+    ]
+   }
+  },
+  {
+   "name": "LL-C REFERENCE: Level Limit up, NO target opposite (the board already measured)",
+   "note": "Reproduces the earlier board in the same run so the three cells are comparable: one CPU monster, the field spell, nothing to attack.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2597,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "sample_pos",
+      "p": 1,
+      "z": 0,
+      "frames": 1200,
+      "every": 100
+     }
+    ]
+   }
+  }
+ ]
+}

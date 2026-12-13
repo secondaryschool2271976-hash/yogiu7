@@ -1,0 +1,260 @@
+{
+ "scenarios": [
+  {
+   "name": "IP-ARM-1: external change puts the opposing Insect in Defence; Insect Princess answers ONCE",
+   "note": "3123's own arm, same shape as 2597 and 3037. Player controls Insect Princess face up; the CPU's copy of the same card is the Insect under the rule (it is an Insect, level 6). At frame 100 an external change_position puts it in Defence and the rule must put it back to Attack exactly once: at most 2 low-bit changes and 2 native position commands, ending in Attack.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3123,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3123,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "sample_pos",
+      "p": 1,
+      "z": 0,
+      "frames": 600,
+      "every": 100,
+      "flip_at": 100,
+      "flip_to": 1,
+      "expect_flips_max": 2,
+      "expect_pos_cmds_max": 2,
+      "expect_final": "atk"
+     }
+    ]
+   }
+  },
+  {
+   "name": "IP-ARM-2: settled in Attack, the rule must issue NOTHING",
+   "note": "Idle half: the CPU's Insect already reads Attack, so 600 frames of enforce passes must produce zero flips and zero native position commands.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3123,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3123,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "sample_pos",
+      "p": 1,
+      "z": 0,
+      "frames": 600,
+      "every": 100,
+      "expect_flips_max": 0,
+      "expect_pos_cmds_max": 0,
+      "expect_final": "atk"
+     }
+    ]
+   }
+  },
+  {
+   "name": "IP-ARM-3 CONTROL: no Insect Princess on the other side - the external Defence change STAYS",
+   "note": "Control: same board with the player's side empty, so the rule is not armed and the external change must survive untouched.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3123,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "sample_pos",
+      "p": 1,
+      "z": 0,
+      "frames": 600,
+      "every": 100,
+      "flip_at": 100,
+      "flip_to": 1,
+      "expect_flips_max": 1,
+      "expect_pos_cmds_max": 1,
+      "expect_final": "def"
+     }
+    ]
+   }
+  }
+ ]
+}

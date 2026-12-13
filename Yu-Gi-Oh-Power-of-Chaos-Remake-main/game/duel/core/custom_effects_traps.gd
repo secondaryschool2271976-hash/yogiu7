@@ -1651,10 +1651,7 @@ static func on_continuous_enforce(duel) -> void:
 	if CustomDuelOps.has_faceup_id(duel, 0, 2979) or CustomDuelOps.has_faceup_id(duel, 1, 2979): # Rivalry of Warlords
 		_enforce_rivalry(duel)
 	if CustomDuelOps.has_faceup_id(duel, 0, 3037) or CustomDuelOps.has_faceup_id(duel, 1, 3037): # Final Attack Orders
-		for pl in 2:
-			for zz in 5:
-				if CustomDuelOps.zone_idx(duel, pl, zz) != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and not CustomDuelOps.is_atk_pos(duel, pl, zz):
-					CustomDuelOps.change_position(duel, pl, zz, 0, 1)
+		_enforce_final_attack_orders(duel)
 	# Doom Virus Dragon (2551): el Crush Card Virus sigue destruyendo los monstruos del rival con
 	# 1500 o mas ATK mientras dura.
 	var cv_t: int = CustomDuelOps.turn_number(duel)
@@ -1664,6 +1661,26 @@ static func on_continuous_enforce(duel) -> void:
 		for cz in 5:
 			if CustomDuelOps.zone_idx(duel, cp, cz) != 0 and CustomDuelOps.is_face_up(duel, cp, cz) and CustomDuelOps.eff_atk(duel, cp, cz) >= 1500:
 				CustomDuelOps.destroy_zone(duel, cp, cz)
+
+
+## Final Attack Orders (3037): "All face-up monsters on the field are changed to Attack Position."
+## THE REQUEST IS A TOGGLE, NOT A WRITE - change_position queues native 0x7f, which XORs the position bit - and this
+## arm runs on every enforce pass (about 1,200 a second), so a pass with no state of its own is a request generator.
+## Same shape as Level Limit - Area B, and fixed the same way: the guard is keyed on the MONSTER INSTANCE (the engine's
+## card index in the zone) with no timer in it.
+##   "requested": this card asked for Attack and the toggle has not landed yet - asking again IS the loop.
+##   "set":       the monster reads Attack under this card's claim - nothing to do until it changes.
+## A monster reading Defence while the claim says "set" was moved by something else (a card, or the CPU's own AI), so
+## the claim is dropped and this card applies exactly once more.
+## MEASURED 2026-12-13 with the stop arm in tests/duel_harness/llb_stop_arm.json's sibling: shipped tree answers an
+## external change once (2 flips, 2 native commands, green); the same arm on the pre-guard tree with the pos_pending
+## window set to 0 gives 100 flips and 100 commands in 300 frames and never settles (red).
+static func _enforce_final_attack_orders(duel) -> void:
+	for pl in 2:
+		for zz in 5:
+			var idx = CustomDuelOps.zone_idx(duel, pl, zz)
+			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz):
+				CustomDuelOps.cont_position_request(duel, pl, zz, 0)
 
 
 static func on_monster_sent_to_gy(duel, owner_p: int, _cid: int, from_field: bool) -> void:

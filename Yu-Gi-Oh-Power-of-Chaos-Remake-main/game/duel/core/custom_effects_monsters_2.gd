@@ -5470,7 +5470,7 @@ static func on_continuous_enforce(duel) -> void:
 				CustomDuelOps.zflags(duel, pl, z)["indest_battle"] = true
 				CustomDuelOps.set_pflag_net(duel, 1 - pl, "max_attackers_turn", CustomDuelOps.turn_number(duel))
 			if not sd and not CustomDuelOps.is_atk_pos(duel, pl, z) and CustomDuelOps.has_faceup_id(duel, 1 - pl, 3123) and CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, pl, z)) == 10:
-				CustomDuelOps.change_position(duel, pl, z, 0, -1) # Insect Princess: opposing Insects stay in Attack Position
+				CustomDuelOps.cont_position_request(duel, pl, z, 0) # Insect Princess: opposing Insects stay in Attack Position
 			if cid == 3125 and not CustomDuelOps.is_atk_pos(duel, pl, z) and not sd:
 				CustomDuelOps.destroy_zone(duel, pl, z)
 				continue

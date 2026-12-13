@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "HIS-BOARD PROBE: player's Insect Princess + CPU's Level Limit - Area B on a level-6 Insect",
+   "note": "Record only. The one configuration that matches the clip: a SINGLE-TARGET per-pass writer (3123, which forces the OPPONENT's Insects to Attack) against the field spell on the same monster. Both copies of 3123 are Insects and level 6, so the CPU's copy is the monster under both rules. If this alternates while nothing else moves, it is his board. READ AFTER THE MARK (2026-12-13): 0 flips over 600 frames, the monster settles and stays. The winner here is whichever rule acted first in the pass order (traps, then spells, then monsters), so Insect Princess keeps the monster in Attack and Level Limit stands down - a STABLE BUT ARBITRARY winner, accepted on purpose: two continuous effects with opposite targets are a real conflict, the real game settles it by recency and not by card text, and a monster parked in the 'wrong' position is a corner nobody reports while a monster flipping forever is what the player filmed. Do not 'fix' this back into a loop.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3123,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3123,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2597,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "sample_pos",
+      "p": 1,
+      "z": 0,
+      "frames": 600,
+      "every": 100
+     }
+    ]
+   }
+  }
+ ]
+}
