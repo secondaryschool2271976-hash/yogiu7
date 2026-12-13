@@ -56,7 +56,7 @@ if ($SelfTest) {
 
   # 3. an explicit override must NOT throw, and must say so out loud
   $loud = ''
-  try { $loud = (Assert-SigningPin -Expected $good -Actual $bad -AllowOverride 2>&1 | Out-String) }
+  try { $loud = (Assert-SigningPin -Expected $good -Actual $bad -AllowOverride *>&1 | Out-String) }
   catch { Write-Host "SELFTEST FAIL 3: the override threw: $_"; $failed++ }
   if ($loud -notmatch 'OVERRIDDEN ON PURPOSE') { Write-Host "SELFTEST FAIL 3b: the override was not loud"; $failed++ }
 
