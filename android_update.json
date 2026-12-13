@@ -1,9 +1,9 @@
 {
-  "version": "1.7.5",
-  "version_code": 97156733,
-  "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.7.5.apk",
-  "notes": "1.7.5: one tap opens the card in the deck editor, a custom field names itself, an online challenge prompt no longer eats your turn clock, the drawn card glides, the all-cards entry is gone, favourites and the deck-screen card backs are in.",
-  "size": 116285255,
-  "sha256": "bf84dde4104515985c622130a6ca3dba626b8188965f82d069f10f487982b5fd",
+  "version": "1.7.6",
+  "version_code": 97162971,
+  "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.7.6.apk",
+  "notes": "1.7.6: stickers in the duel - a button under chat opens 31 animated stickers with their own sounds and a mute switch; the card face no longer goes blank while it loads; two cards' Arabic text corrected; a HERO Trap can no longer be summoned as if it were a monster; the CPU holds a Quick-Play until there is something to answer; the Joey damage window now asks before the damage lands.",
+  "size": 127382926,
+  "sha256": "238dd72c5316f999ee5ccced5fe6c8babf6a54c1782c0ac2cfb03497f89a1e37",
   "released": "2026-12-13"
 }
