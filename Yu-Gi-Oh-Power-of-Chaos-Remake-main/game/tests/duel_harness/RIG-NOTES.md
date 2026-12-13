@@ -801,3 +801,26 @@ and every claim it witnesses GREEN with the `.. NO DELTA ... witnessed by mutati
 `WITNESS_LEDGER.md` beside this file.
 
 (Drafted as entry 42; renumbered to 44 when main landed its own 42 and 43 at `deaf1a0c`, so that no number a lane has already quoted moves.)
+
+## 45. Two git habits that silently change what main carries (2026-12-13)
+
+Both cost a landed fix tonight, and neither shows up as a test failure.
+
+**Never `git add -A` in this tree.** `git add -A game/tests/duel_harness` staged 24
+untracked files - a held suite, scratch probes, a `.gd.orig` backup - into a commit
+whose message described 16 fixture paths. The commit was not wrong about what it
+said; it was wrong about what it did. Stage explicit paths, and read `git show
+--stat` before pushing.
+
+**A bisect goes in a throwaway worktree, never in the landing tree.** `git checkout
+<sha> -- <path>` writes the INDEX as well as the worktree. Restoring the worktree
+with `cp` and then `git checkout -- <path>` puts the stale index version back over
+it, and the next commit - any commit, on any file - commits the whole index and
+carries the revert in with a message that does not mention it. That is how the hand
+guard at `46511540` disappeared: `deaf1a0c` was a two-fixture commit whose blob for
+`duel_harness.gd` was the pre-guard one. It was caught by comparing the driver md5
+(`58988d50` expected, `c17af624` found) and re-landed at `2a7c6ea9`.
+
+The rule both belong to: a commit is defined by its tree, not by its message, so
+check the tree - `git show <sha> --stat`, and a hash of any file whose content a
+message claims to change.
