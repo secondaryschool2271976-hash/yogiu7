@@ -259,6 +259,15 @@ const CONTACT_FUSION_RECIPES := {
 ## Phase returns at all. (It used to say the riders were unimplemented; stale, corrected 2026-12-10 on bec28405.)
 const CONTACT_FUSION_EP_RETURN := [3210, 3211, 3221, 3222, 3223, 3224, 3225, 3226, 3261, 3264, 3268]
 
+## Elemental HERO Brave Neos (3262): "When this card destroys an opponent's monster by battle: You can add 1
+## Spell/Trap from your Deck to your hand that specifically lists the card "Elemental HERO Neos" in its text."
+## The set is MEASURED, not guessed, the same way DARK_FUSION_LISTERS_M1 was: every row of
+## assets/cards/extra_cards.json was searched for the printed name "Elemental HERO Neos" (and the older
+## "Elemental Hero Neos" spelling 3261 and 3311 use), and the Spell/Trap rows that carry it are these nine.
+## Monster rows that name it (3210-3228, 3261-3268, 3296, 3293) are not Spells/Traps and cannot be added by this
+## clause; 3262 itself names it and is a monster, so the card cannot add itself either.
+const NEOS_LISTERS_3262 := [3186, 3287, 3290, 3292, 3294, 3295, 3297, 3311, 3314]
+
 
 static func _cf_zone_ok(duel, p: int, z: int, ids: Array, used: Array) -> bool:
 	if used.has(z) or CustomDuelOps.zone_idx(duel, p, z) == 0 or not CustomDuelOps.is_face_up(duel, p, z):
@@ -4368,6 +4377,30 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	# Masked HERO Divine Wind (3685): "When this card destroys an opponent's monster by battle: Draw 1 card."
 	if acid == 3685 and def_destroyed and not CustomDuelOps.is_skill_drain_active(duel):
 		CustomDuelOps.draw(duel, atk_p, 1)
+	# Elemental HERO Shining Neos Wingman (3220): "If this card destroys a monster by battle: Inflict damage to your
+	# opponent equal to that monster's original ATK." The destroyed zone is already clear, so its RECORD INDEX comes
+	# from the battle record - base_atk reads an index, not a card id, which is the 3183/3653 lesson below.
+	if acid == 3220 and def_destroyed and not CustomDuelOps.is_skill_drain_active(duel):
+		var snw_idx: int = 0
+		if def_z >= 0 and def_z < 5:
+			snw_idx = CustomDuelOps.zone_idx(duel, def_p & 1, def_z)
+		if snw_idx == 0:
+			snw_idx = int(CustomDuelOps.state(duel).get("battle_rec", {}).get("def_idx", 0))
+		if snw_idx != 0:
+			var snw_burn: int = CustomDuelOps.base_atk(duel, snw_idx)
+			if snw_burn > 0:
+				CustomDuelOps.damage(duel, def_p & 1, snw_burn, false)
+	# Elemental HERO Brave Neos (3262): "When this card destroys an opponent's monster by battle: You can add 1
+	# Spell/Trap from your Deck to your hand that specifically lists the card 'Elemental HERO Neos' in its text."
+	# The add is optional and the candidate set is NEOS_LISTERS_3262, read off the pool's own text; an empty set means
+	# no window opens at all, which is the filter half of the clause and not a missing prompt.
+	if acid == 3262 and def_destroyed and not CustomDuelOps.is_skill_drain_active(duel):
+		var bn_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in NEOS_LISTERS_3262
+		if CustomDuelOps.choose_pile_card(duel, atk_p, CustomDuelOps.LOC_DECK, bn_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, atk_p, 3262, func() -> void:
+				CustomDuelOps.choose_pile_then(duel, atk_p, CustomDuelOps.LOC_DECK, bn_pred, true, func(bi: int) -> void:
+					if bi >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, atk_p, CustomDuelOps.LOC_DECK, bi)))
 	# Destiny HERO - Dread Servant (3694): "When this card is destroyed by battle and sent to the GY: You can
 	# target 1 Spell/Trap you control; destroy that target." It can be the attacker or the defender, and the
 	# target is its controller's choice, taken through the engine's own zone picker; with no picker available

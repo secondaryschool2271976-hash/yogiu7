@@ -1,0 +1,180 @@
+{
+ "scenarios": [
+  {
+   "name": "3262 SEARCH TWIN (must fail): the same board, Deck and act with Shining Neos Wingman 3220 as the attacker, asserting that Neo Space 3292 reaches the hand",
+   "note": "The claim below says Brave Neos 3262, after destroying a monster by battle, adds a Spell/Trap that specifically lists 'Elemental HERO Neos' from the Deck to the hand; the Deck holds only Neo Space 3292, which lists it. This twin keeps the board, the Deck and the act and swaps only the attacker for 3220 Shining Neos Wingman, whose printed clauses include no search: the hand must not gain 3292, so the claim's key must FAIL here. Declared expect_fail because a twin that passed would mean the add is not the card's. This twin declares no answer: it is the arm that must be RED whether or not the clause exists, and on a tree without the clause no window opens at all, which is the shape the log shows.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3220,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3292": true
+   },
+   "deck_top": [
+    [
+     3292
+    ],
+    []
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "3262 CLAUSE 3 CLAIM: Brave Neos 3262 destroys Avian 2555 by battle and adds Neo Space 3292, a Spell that specifically lists 'Elemental HERO Neos', from the Deck to the hand",
+   "note": "Printed text (internal_id 3262): 'When this card destroys an opponent's monster by battle: You can add 1 Spell/Trap from your Deck to your hand that specifically lists the card \"Elemental HERO Neos\" in its text.' Board: 3262 alone on p0's field (empty Graveyard, so its +100 clause adds nothing and it reads its printed 2500), Avian 2555 (ATK 1000) on p1's field, and 3292 Neo Space as the only card on top of p0's Deck - a Spell whose own text names 'Elemental HERO Neos', so it is the legal add. A tree without the clause leaves 3292 in the Deck, which is the RED this cell read before the fix.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3262,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3292": true,
+    "p0.deck.has:3292": false,
+    "p1.grave.has:2555": true,
+    "p0.field.any:3262": true
+   },
+   "deck_top": [
+    [
+     3292
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3262 FILTER CONTROL (must fail): the same board with a Spell that does NOT list 'Elemental HERO Neos' on top - A Legendary Ocean 2697 must not be added",
+   "note": "The other half of the clause: 'a Spell/Trap that specifically lists the card Elemental HERO Neos in its text' is a filter, not any Spell/Trap. The Deck holds only 2697 A Legendary Ocean, a Spell whose text names no Neos (2521 was tried first and the harness refused the fixture: it is one of its 40 filler cards and both copies are in every opening hand, so a hand read on it is true before the act). Declared expect_fail: it fails, and if a tree ever adds 2697 here the filter has been lost.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3262,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2697": true
+   },
+   "deck_top": [
+    [
+     2697
+    ],
+    []
+   ],
+   "expect_fail": true
+  }
+ ]
+}

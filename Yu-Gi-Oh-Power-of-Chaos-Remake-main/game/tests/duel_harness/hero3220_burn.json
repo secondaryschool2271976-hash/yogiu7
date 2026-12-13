@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "name": "3220 BURN TWIN (must fail): the same board and the same declared attack with a plain 4500 attacker instead of Shining Neos Wingman, asserting the claim's own number 4900",
+   "note": "The claim below says the opponent ends on 4900 after Shining Neos Wingman 3220 destroys Avian 2555: 2100 of battle damage (3100 - 1000) plus the printed 1000 burn equal to the destroyed monster's original ATK. This twin runs the same act on the same board with 2620 Neo Blue-Eyes Ultimate Dragon (4500) in the attacker's zone, so the battle damage is 3500 and no clause burns anything: the opponent ends on 4500 and the claim's 4900 must FAIL. Declared expect_fail because a twin that passed would mean the number does not depend on the card.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4900
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3220 CLAUSE 5 CLAIM: Shining Neos Wingman 3220 destroys Avian 2555 by battle and the printed burn inflicts 1000 more - the opponent ends on 4900, not 5900",
+   "note": "Printed text (internal_id 3220): 'If this card destroys a monster by battle: Inflict damage to your opponent equal to that monster's original ATK.' Board: 3220 alone on p0's field (empty Graveyard, so its +300-per-GY-monster clause adds nothing and it reads its printed 3100), Avian 2555 (ATK 1000) on p1's field. The declared attack connects, Avian is destroyed, so the opponent takes 2100 of battle damage and then the 1000 burn: 8000 - 2100 - 1000 = 4900. A tree without the clause leaves the opponent on 5900, which is the RED this cell read before the fix.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3220,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4900,
+    "p1.grave.has:2555": true,
+    "p1.field.any:2555": false,
+    "p0.field.any:3220": true
+   }
+  }
+ ]
+}
