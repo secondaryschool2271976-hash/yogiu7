@@ -108,8 +108,7 @@ Logs land in `/tmp/online-<tag>-{host,guest}.log`. The script starts `../relay-s
 already up, kills stray `net_client` processes, and passes the room code through `/tmp/online-room.txt`. Never point it
 at the production relay.
 
-Flags that matter: `--rig=scene` (real scene instead of the packet driver), `--lscen=link --lscen_at=1` (apply the card
-fixture to the scene at frame 1, before the deal), `--card` / `--dragon` / `--trap` / `--hand_mon`,
+Flags that matter: `--rig=scene` (real scene instead of the packet driver), `--probe=<name> --probe_at=<frame>` (apply a named card fixture to the scene, e.g. `--probe=ch` for Change of Heart in the driver's hand and one monster on the other machine's field; the `--lscen` flag this file used to document does not exist in `net_client.gd` and the harness rejects it as an unknown argument), `--card` / `--dragon` / `--trap` / `--hand_mon`,
 `--mode=hand|field`, `--answer_host=1`, `--wait_turns=N`, `--data=DIR`, `--relay=ws://127.0.0.1:8099`,
 `--codefile=/tmp/online-room.txt`, `--frames=N`.
 
