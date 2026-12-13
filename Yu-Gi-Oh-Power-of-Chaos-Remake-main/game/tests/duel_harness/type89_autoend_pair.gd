@@ -5,7 +5,9 @@ extends Node
 ##
 ## WHAT IT ASSERTS: a type 8 window ("Discard from your hand.", msg 0xeb) opened in a running online
 ## duel, and it was closed by the engine routine f578be0 running to completion - not by the window
-## merely going away, and not by a set_frame_input press. The evidence for "the routine ran" is the
+## merely going away, and not by a set_frame_input press. The completion is the load-bearing evidence
+## and the only thing that can pass this cell; the sampled opening is corroboration, because a window
+## that opens and closes between two 50 ms samples is invisible to the opening counter. The evidence for "the routine ran" is the
 ## routine's own state byte 0xa1617d reaching 2 (the consume branch: it decrements the discard
 ## counter 0xa16101 and returns 1) together with 0xa16101 dropping. A press writes neither: it writes
 ## input memory that nothing reads while the engine is parked in the window.
@@ -228,9 +230,11 @@ func _verdict() -> bool:
 	if role != "guest":
 		_log("CELL type89_autoend N/A role=%s (the guest holds the turn that reaches the discard)" % role)
 		return true
-	if _type8_open < 1:
-		_log("CELL type89_autoend FAIL reason=no_type8_window_opened")
-		return false
+	# The load-bearing evidence is the routine completion, not the sampled opening: this cell samples
+	# every 50 ms and a window that opens and closes between two samples is invisible to the opening
+	# counter, which is a false RED if it is allowed to decide (measured: routine_complete=5,
+	# counter_drops=5, auto_fail=0, lost=false and the old rule printed no_type8_window_opened). So
+	# zero completions never pass, whatever the openings say, and one completion is enough.
 	if _type8_closed_ok < 1:
 		_log("CELL type89_autoend FAIL reason=type8_window_never_closed_by_f578be0 auto_calls_in_type8=%d auto_fail=%d" % [_auto_calls_in_type8, _auto_fail_seen])
 		return false
