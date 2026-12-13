@@ -70,8 +70,11 @@ jobs:
             }
           }
           [IO.File]::WriteAllText($path, $text)
+      - name: Self-test the signing pin check
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/signing_pin.ps1 -SelfTest
       - name: Build Android APK
         env:
+          ALLOW_SIGNING_KEY_OVERRIDE: ${{ vars.ALLOW_SIGNING_KEY_OVERRIDE }}
           ANDROID_SIGNING_KEYSTORE: ${{ secrets.ANDROID_SIGNING_KEYSTORE }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -89,10 +92,15 @@ jobs:
           $keytool = Join-Path $java "bin/keytool.exe"
           $key = Join-Path $env:RUNNER_TEMP "signing.keystore"
           $expectedSha = '5e1946afaf90157db432e0733e9ae37f9d0424b112f52d03de66e889b992ee60'
+          # THE PIN IS NOT CLEARED WHEN THE SECRET IS USED (2026-12-13). It used to be: `$expectedSha = ''` inside this
+          # branch, which skipped the comparison at the end of the step entirely - a secret holding a different key
+          # would have signed a build and printed no error. The pin now holds whatever the keystore's source, and
+          # signing with a different key needs an explicit, logged override (ALLOW_SIGNING_KEY_OVERRIDE=1).
+          . "$env:GITHUB_WORKSPACE/tools/signing_pin.ps1"
+          $allowOverride = ($env:ALLOW_SIGNING_KEY_OVERRIDE -eq '1')
           $secretB64 = if ($env:ANDROID_KEYSTORE_BASE64) { $env:ANDROID_KEYSTORE_BASE64 } else { $env:ANDROID_SIGNING_KEYSTORE }
           if ($secretB64) {
             [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($secretB64))
-            $expectedSha = ''
           } else {
             $b64 = (
               'MIIKrgIBAzCCCmQGCSqGSIb3DQEHAaCCClUEggpRMIIKTTCCBJIGCSqGSIb3DQEHBqCCBIMwggR/',
@@ -161,9 +169,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $meta = Get-Content "$env:RUNNER_TEMP/android/ANDROID_RELEASE.json" -Raw | ConvertFrom-Json
           Write-Host "Verified APK package=$($meta.package) version_code=$($meta.version_code) sha256=$($meta.signing_certificate_sha256)"
-          if ($expectedSha -and $meta.signing_certificate_sha256 -ne $expectedSha) {
-            throw "Unexpected APK signing certificate: $($meta.signing_certificate_sha256) != $expectedSha"
-          }
+          Assert-SigningPin -Expected $expectedSha -Actual $meta.signing_certificate_sha256 -AllowOverride:$allowOverride
       - name: Clean temporary signing keystore
         if: always()
         run: Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:RUNNER_TEMP "signing.keystore")
