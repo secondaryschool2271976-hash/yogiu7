@@ -2972,14 +2972,21 @@ changes anything and the pick will be refused.
 
 **C2. A zone pick's index does not mean the zone.**
 
-Two mechanisms, one rule for the reader.
+Three mechanisms. The first two disagree about what index 0 means, so a pick declaration is only meaningful
+relative to the window shape it answers.
 
-1. **On the `activate` act the list index runs REVERSED against zone order.** On one board, 2511 in p1's zone
-   0 and 2609 in p1's zone 1: declaring pick 1 destroys the monster at ZONE 0, and declaring pick 0 destroys
-   the one at ZONE 1. Measured twice, one sighting in each direction, by the HERO lane on 3666 Lightning
-   Golem (two cells, two verdicts). Write it as a fact, not a caution: an author who has not met it will
-   write index == zone every time, because the name says so.
-2. **On `special_summon` a zone pick cannot be addressed at all.** A zone pick is a `declare_holder` list
+1. **A LIST-window pick on the `activate` act runs REVERSED against zone order.** On one board, 2511 in p1's
+   zone 0 and 2609 in p1's zone 1: declaring pick 1 destroys the monster at ZONE 0, and declaring pick 0
+   destroys the one at ZONE 1. Measured twice, one sighting in each direction, by the HERO lane on 3666
+   Lightning Golem (two cells, two verdicts). Write it as a fact, not a caution: an author who has not met it
+   will write index == zone every time, because the name says so.
+2. **A DECLARE-DIALOG row is in `cands` order and is NOT reversed.** The label list `choose_zone_then` builds
+   from `cands` is read as written: row 0 put +300 on 3618 (p0 zone 0) and row 1 put it on Avian (p1 zone 0),
+   each with the other card unchanged, both GREEN on the current tree (pick-list lane, measured in both
+   directions). It is cited because a reader who has just learned rule 1 will assume rule 2 has the same
+   shape. Both of the HERO lane's sightings are list-window picks on `activate`, which is consistent with the
+   split.
+3. **On `special_summon` a zone pick cannot be addressed at all.** A zone pick is a `declare_holder` list
    (`choose_zone_then` -> `ask_pick`), and the only code that writes a holder row is `_pump_live`. Its
    callers are the `kh_chain` branch (`:6220`, `:6227`, `:6244`), `p16_steps` (`:12631`) and the generic
    activate path (`:13104`). The `special_summon` branch has none: its only answer route is `_drive_auto`
@@ -2987,6 +2994,10 @@ Two mechanisms, one rule for the reader.
    the worked case, booked AUTO-ANSWERED and refused R-AA (`INSTRUMENT_GAPS.md` entry 20). The `ai_battle`
    loop does not pump either, so a target dialog inside a battle drive has no verdict (trap register entry
    41).
+
+*So a cell must say which window shape it answered.* A `list_picks` row and a declare-dialog row carrying the
+same number can name different zones on the same board, so the claim is only readable with its shape
+attached. Naming the shape is how you avoid getting it wrong; asserting identity is how you catch it.
 
 *Why this one is worse than a red:* every other defect in this contract leaves the instrument unable to see
 a declaration, and that surfaces as a refusal or a red. This one is seen and spent, on the wrong target. A
@@ -2998,9 +3009,10 @@ of producing a red, and the corpus is being read for greens.
 passcode (`pN.grave.has:<id>`, `pN.field.<z> == <id>`, `pN.field.any:<id>`). Never a count, and never "a
 monster".
 
-*Check:* `CHOICE list row` and `LIVE_CHOICE list row` say which row the window resolved, and `_list_row_card`
-(`:13920-13947`) says which card that row showed. Assert that card, and `grep declare_holder` to see whether
-the window is a holder list at all.
+*Check:* `CHOICE list row` and `LIVE_CHOICE list row` say which row a LIST window resolved, and `CHOICE
+declare row=` is the declare-dialog family: a sweep that greps only one of those two strings counts the other
+family as untouched, so count both and keep them apart. `_list_row_card` (`:13920-13947`) says which card the
+row showed; `grep declare_holder` says whether the window is a holder list at all.
 
 **C3. Anything that drives a list window waits 300 frames.**
 
@@ -3102,7 +3114,7 @@ Each line is something to read in the log or the file, not an opinion.
 7. **`deck_top` landed where you meant.** `grep 'deck_top engine'`.
 8. **The `before:` line is the board you declared.** Fusion monsters are in `fusion=[...]`, and nothing resolved during setup.
 9. **A declared pick has two or more legal candidates,** and if a window opens and the effect does not run, `grep 'DRIVE'` shows a drive at the level your act kind reads. One candidate plus a drive is still a refusal.
-10. **A zone-pick cell names its target by passcode,** and its row index is not read as the zone: on `activate` the index runs reversed against zone order (pick 1 hits zone 0), and on `special_summon` a holder-list zone pick cannot be addressed at all.
+10. **A zone-pick cell names the window shape it answered AND the target it changed, by passcode.** On `activate` a list-window index runs reversed against zone order (pick 1 hits zone 0); a declare-dialog row is in `cands` order and is not reversed; on `special_summon` a holder-list zone pick cannot be addressed at all.
 11. **Every list window was waited on for 300 frames.**
 12. **`== SUPPLIED` lists every declaration you wrote,** and `refused_by_rule` is empty or explained.
 13. **The verdict is `GREEN`.** Not `RED (ACCOUNTING)`, not `UNMEASURED`, not `REFUSED`.
