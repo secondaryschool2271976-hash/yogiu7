@@ -40190,7 +40190,7 @@
    },
    "descriptions": {
     "eng": "During your Standby Phase, if this card is in your Graveyard: Special Summon it in face-up Attack Position to your opponent's side of the field. If this card is destroyed by battle, banish it instead of sending it to the Graveyard. If a card effect would send this card to the Graveyard from the hand or Deck, banish it instead.",
-    "ara": "خلال مرحلة استعدادك: ضع هذه البطاقة مكشوفة في منطقة سحر/فخ لك كسحر مستمر. بينما تُعامَل هذه البطاقة كسحر مستمر بهذا التأثير، خلال كل من مراحل استعدادك: ألحق 300 نقطة ضرر بخصمك."
+    "ara": "(1) خلال مرحلة الاستعداد خاصتك، إذا كانت هذه البطاقة في مقبرتك: فاستدعها بشكل خاص في وضعية الهجوم مكشوفة إلى جانب خصمك من الملعب. (2) إذا دُمِّرت هذه البطاقة في المعركة، استبعدها بدلا من إرسالها إلى المقبرة. (3) إذا ستُرسَل هذه البطاقة بواسطة تأثير إلى المقبرة، استبعدها بدلا من ذلك."
    },
    "atk": 1000,
    "defense": 0,
@@ -40392,7 +40392,7 @@
    },
    "descriptions": {
     "eng": "During either player's turn, if you control a face-up \"Heroic\" monster: You can send this card from your hand to the Graveyard; for the rest of this turn, you take no Battle Damage and \"Heroic\" monsters you control cannot be destroyed by battle.",
-    "ara": "خلال دور أي من اللاعبين، إذا كنت تتحكم بوحش \"بطولي\" مكشوف: يمكنك استدعاء هذه البطاقة بشكل خاص من يدك. يمكنك فقط استخدام هذا التأثير لـ\"المتحدي البطولي - السيف والدرع\" مرة واحدة كل دور. مرة واحدة كل دور، إذا كانت هذه البطاقة في وضعية الدفاع مكشوفة: يمكنك تغييرها إلى وضعية الهجوم، وإذا فعلت، تكسب 500 نقطة هجوم."
+    "ara": "خلال دور أي لاعب، إذا كنت تتحكم بوحش \"بطولي\" مكشوف: يمكنك إرسال هذه البطاقة من يدك إلى المقبرة؛ لبقية هذا الدور، لن تتلقى أي ضرر معركة ولا يمكن تدمير وحوش \"بطولي\" التي تتحكم بها بالمعركة."
    },
    "atk": 0,
    "defense": 2000,
