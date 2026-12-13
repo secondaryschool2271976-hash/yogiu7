@@ -824,3 +824,24 @@ guard at `46511540` disappeared: `deaf1a0c` was a two-fixture commit whose blob 
 The rule both belong to: a commit is defined by its tree, not by its message, so
 check the tree - `git show <sha> --stat`, and a hash of any file whose content a
 message claims to change.
+
+## ai_battle cannot drive the CPU's main phase (2026-12-13)
+
+Measured while proving a change to the CPU's Tribute decision (`lane/cpu-tribute-judgement`). A cell that puts a
+3-Tribute monster in the CPU's hand and calls `ai_battle` with `turn_p: 1`, `phase: 2`, `first: 1`, 160 frames
+reaches the Trap-set stage (two Traps land face-down) and never enters the summon decision at all: `f57ebc0` is
+never called, and a print at its entry never fired across three attempts (phase 3 and phase 2, with and without
+`first: 1`). The same board driven by `auto_turn` with `p: 1` runs the CPU's whole turn and the summon decision
+fires on the first candidate.
+
+**What that means for a cell author:**
+
+- `auto_turn` with `p: 1` is the driver for the CPU's own turn, main phase included. `ai_battle` is a battle
+  driver.
+- Every `ai_battle` cell in the corpus (27 of them) sets `bp: true`. Not one drives the main phase, so no
+  `ai_battle` cell can be evidence about a CPU main-phase decision, however its name reads.
+- No cell in the corpus drives the CPU's main phase on the Core engine at all. The only "CPU main phase" cell is
+  `ojama_cpu_ai_joey.json`, through `joey_ai`, which is a different engine.
+- Zero cells put a level 5 or higher monster in the CPU's hand. A CPU Tribute Summon of one or two Tributes
+  therefore has no coverage anywhere in the corpus, and a regression pass over that path is a pass over zero
+  cells until one is written.
