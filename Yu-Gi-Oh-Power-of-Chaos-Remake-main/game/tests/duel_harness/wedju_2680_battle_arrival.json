@@ -1,0 +1,239 @@
+{
+  "scenarios": [
+    {
+      "name": "2680 C2 battle: accept choice, destroyed copy is placed face up as Continuous Spell",
+      "lang": "e",
+      "field": [
+        [
+          {
+            "card": 2632,
+            "zone": 0
+          },
+          {
+            "card": 2680,
+            "zone": 10
+          }
+        ],
+        [
+          {
+            "card": 2000,
+            "zone": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 320,
+            "bp_ans": 0,
+            "script_attack_windows": true
+          }
+        ],
+        "loc": "st"
+      },
+      "expect": {
+        "p0.field.5": 2632,
+        "p0.grave.has:2632": false,
+        "p0.field.0": 0,
+        "p0.up.5": true,
+        "p0.lp": 7750,
+        "p0.cspell_mask": 1
+      },
+      "note": "The phase answer is 229 (bp_ans); the separate Yes is credited only to the effect window. The RED-before companion file omits that option on purpose: the old path found no GY slot before frame 78 and never asked.",
+      "hand_exact": true,
+      "answers": [
+        1
+      ]
+    },
+    {
+      "name": "2680 C2 control: no Wedju, same battle sends Sengenjin to GY",
+      "lang": "e",
+      "field": [
+        [
+          {
+            "card": 2632,
+            "zone": 0
+          }
+        ],
+        [
+          {
+            "card": 2000,
+            "zone": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 320,
+            "bp_ans": 0,
+            "script_attack_windows": true
+          }
+        ],
+        "loc": "st"
+      },
+      "expect": {
+        "p0.lp": 7750,
+        "p0.field.0": 0,
+        "p0.field.5": 0,
+        "p0.grave.has:2632": true
+      },
+      "note": "Control. If this does not place, the real battle path does not reach wedju_battle_place on this tree and the Necrovalley arm below measures nothing.",
+      "hand_exact": true
+    },
+    {
+      "name": "2680 C2 battle: reject placement and keep the destroyed monster in GY",
+      "lang": "e",
+      "field": [
+        [
+          {
+            "card": 2632,
+            "zone": 0
+          },
+          {
+            "card": 2680,
+            "zone": 10
+          }
+        ],
+        [
+          {
+            "card": 2000,
+            "zone": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 320,
+            "bp_ans": 0,
+            "script_attack_windows": true
+          }
+        ],
+        "loc": "st"
+      },
+      "expect": {
+        "p0.lp": 7750,
+        "p0.field.0": 0,
+        "p0.field.5": 0,
+        "p0.grave.has:2632": true,
+        "p0.cspell_mask": 0
+      },
+      "note": "The phase answer is 229 (bp_ans); the separate Yes is credited only to the effect window. The RED-before companion file omits that option on purpose: the old path found no GY slot before frame 78 and never asked.",
+      "hand_exact": true,
+      "answers": [
+        0
+      ]
+    },
+    {
+      "name": "2680 C2 battle: leave older Sengenjin before the GY marker; move only the new copy",
+      "lang": "e",
+      "field": [
+        [
+          {
+            "card": 2632,
+            "zone": 0
+          },
+          {
+            "card": 2680,
+            "zone": 10
+          }
+        ],
+        [
+          {
+            "card": 2000,
+            "zone": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 320,
+            "bp_ans": 0,
+            "script_attack_windows": true
+          }
+        ],
+        "loc": "st"
+      },
+      "expect": {
+        "p0.field.5": 2632,
+        "p0.field.0": 0,
+        "p0.up.5": true,
+        "p0.lp": 7750,
+        "p0.cspell_mask": 1,
+        "p0.grave.count": 2,
+        "p0.grave.0": 2632,
+        "p0.grave.1": 47
+      },
+      "note": "The phase answer is 229 (bp_ans); the separate Yes is credited only to the effect window. The RED-before companion file omits that option on purpose: the old path found no GY slot before frame 78 and never asked.",
+      "hand_exact": true,
+      "answers": [
+        1
+      ],
+      "grave": [
+        [
+          2632,
+          47
+        ],
+        []
+      ]
+    }
+  ]
+}

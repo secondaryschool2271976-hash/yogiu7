@@ -1252,9 +1252,9 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		if def_destroyed and int(bd_rec.get("def_idx", 0)) != 0:
 			CustomDuelOps.note_battle_destroyed(duel, def_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["def_idx"])))
 		if atk_destroyed and int(bd_rec.get("atk_idx", 0)) != 0:
-			CustomDuelOps.wedju_battle_place(duel, atk_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["atk_idx"])))
+			CustomDuelOps.wedju_battle_place(duel, atk_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["atk_idx"])), bd_rec.get("atk_grave", {}))
 		if def_destroyed and int(bd_rec.get("def_idx", 0)) != 0:
-			CustomDuelOps.wedju_battle_place(duel, def_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["def_idx"])))
+			CustomDuelOps.wedju_battle_place(duel, def_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["def_idx"])), bd_rec.get("def_grave", {}))
 	# Mound of the Bound Creator (2619): "If a Level 10 or higher monster destroys a monster by battle and sends it to
 	# the GY: The player who controlled the destroyed monster takes 1000 damage." Only one side can have destroyed the
 	# other; if both were destroyed the battle was a tie and nobody destroyed anybody, so no damage.

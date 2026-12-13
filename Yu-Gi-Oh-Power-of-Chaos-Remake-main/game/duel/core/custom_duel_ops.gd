@@ -458,7 +458,7 @@ static func register_core_battle_destruction(duel, snapshot: int, p: int, z: int
 	var st := state(duel)
 	var event_id := int(st.get("core_battle_event_id", 0)) + 1
 	st["core_battle_event_id"] = event_id
-	var rec := {"id": event_id, "p": p, "z": z, "cid": cid, "gy_slot": -1}
+	var rec := {"id": event_id, "p": p, "z": z, "cid": cid, "gy_slot": -1, "face_up": (duel.m.u8(snapshot + 6) & 2) != 0}
 	var snapshots: Dictionary = st.get_or_add("core_battle_snapshots", {})
 	snapshots[snapshot] = rec
 
@@ -8082,17 +8082,57 @@ static func last_turn_battle(duel, atk_p: int, atk_z: int, def_p: int, def_z: in
 		destroy_zone(duel, def_p, def_z, true)
 
 
-## Wedju Temple (2680), battle case: the destroyed Millennium monster is already in the GY, offer the optional placement.
-static func wedju_battle_place(duel, p: int, cid: int) -> void:
-	if not (cid in MILLENNIUM_IDS) or not _has_wedju_temple(duel, p) or free_st_zone(duel, p) < 0:
+## Wedju Temple (2680): stamp eligibility at battle end. Core writes the destroyed card to its GY later;
+## reuse its exact-copy grave callback, which follows the slot through other GY moves. Keep the existing
+## immediate route for engines that do not supply a Core destruction record.
+static func wedju_battle_place(duel, p: int, cid: int, destruction: Dictionary = {}) -> void:
+	if not (cid in MILLENNIUM_IDS) or free_st_zone(duel, p) < 0:
+		return
+	var tz: int = find_zone_of_id(duel, p, 2680, true)
+	if tz < 5:
+		return
+	var tz_idx: int = zone_idx(duel, p, tz)
+	var temple: Dictionary = zflags(duel, p, tz)
+	var eligible_turn: int = turn_number(duel)
+	# Zone state is cleared on departure; a different Temple with the same card id and index gets a new Dictionary.
+	var same_temple := func() -> bool:
+		return turn_number(duel) == eligible_turn and zone_idx(duel, p, tz) == tz_idx and is_face_up(duel, p, tz) \
+			and is_same(zflags(duel, p, tz), temple) and free_st_zone(duel, p) >= 0
+	var text: String = lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?")
+	if not destruction.is_empty():
+		if int(destruction.get("cid", 0)) != cid or not bool(destruction.get("face_up", false)) or net_remote_owner(duel, p):
+			return
+		destruction["on_gy"] = func(rec: Dictionary) -> void:
+			var release := func() -> void: release_core_battle_grave(duel, rec)
+			var can_place := func() -> bool:
+				var slot: int = int(rec.get("gy_slot", -1))
+				return same_temple.call() and slot >= 0 and int(rec.get("gy_owner", -1)) == p \
+					and raw_id(duel, pile_idx(duel, p, LOC_GRAVE, slot)) == cid and not is_necrovalley_active(duel)
+			var accept := func() -> void:
+				var slot: int = int(rec.get("gy_slot", -1))
+				var permitted: bool = can_place.call()
+				release.call()
+				if permitted:
+					var dest: int = set_st_from_pile(duel, p, LOC_GRAVE, slot, p, true)
+					mark_continuous_spell(duel, p, dest, int(rec.get("z", -1)))
+			if not can_place.call():
+				release.call()
+				return
+			var ask := func() -> bool:
+				if not can_place.call():
+					release.call()
+					return true
+				return ask_optional(duel, p, text, accept, release)
+			if not ask_or_queue(duel, p, ask):
+				accept.call()
 		return
 	if find_pile_index_by_id(duel, p, LOC_GRAVE, cid) < 0:
 		return
 	var run := func() -> void:
 		var wi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
-		if wi >= 0 and free_st_zone(duel, p) >= 0:
+		if wi >= 0 and same_temple.call():
 			set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
-	optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), run)
+	optional_text(duel, p, text, run)
 
 
 ## Elemental HERO Wildheart (2570, c86188410): unaffected by Trap effects. Covers the zone-moving operations (destroy, GY, banish,
