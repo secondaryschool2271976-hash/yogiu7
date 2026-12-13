@@ -3856,7 +3856,7 @@ those two builds carried is in git and is not reconstructed here.
 SHIPPED IN 1.6.9 (release commit 30e1fe5a), struck out of the open column with the build named. Artifact check,
 not the tree: PowerOfChaos-Android.apk, sha256 a4d374e94fcddc7e81693636b3fc761f0592decef7cc276c5fe3ffebe3137425,
 md5 c2968f481b7e42e44cf42017525597dd, 116,268,744 bytes, version code 97147663, build_version.txt
-1.6.9-˂Ħαdow-android, workflow run 49083003688, delivered on the latest-build tag.
+1.6.9-ʂĦαdow-android, workflow run 49083003688, delivered on the latest-build tag.
 - ONLINE DECLINE, 87f3e92d: answering no to the online question blocks further challenges and turns his lamp red.
   The relay autoDeploy is on, so this is live on the server as well as in the APK.
 - ONLINE CHAT PANEL / MOBILE KEYBOARD, a0ea41c7: verified from the artifact, not the tree. duel_chat_panel.gdc
