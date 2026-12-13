@@ -4075,3 +4075,23 @@ evidence.
 
 STATE: main ce0c7701, worktree clean of tracked changes. Relay answers 2.3.1 (stats max-merge, e19a10f7, deployed
 15:24:43); that is a relay-only commit and is not in the APK.
+
+## 11.159 15:40. A LANE RE-SENT WORK THAT HAD ALREADY LANDED, AND HOW THAT WAS CAUGHT.
+
+joey_0x1c_guard.patch (md5 2d57cfcbf78726e9f69a62fe469f9e94) and its fixture (md5
+4bcbb04451072316c58f63180d0b4699) arrived as new work for the next build. They are commit 580d612c, landed
+earlier the same day. THE COMMIT TITLE IS NOT THE EVIDENCE - the message could have been reworded and the file
+could have drifted. The evidence is that the patch rejects on all four files because every added line is already
+in HEAD: 5 + 8 + 12 + 16 added lines across joey_decl.gd, joey_port_k.gd, joey_port_t.gd and duel_harness.gd,
+0 missing, and the fixture sitting in the tree at the exact md5. Check that before re-cutting anything a lane
+re-sends; a re-cut of landed work is a wasted round trip and a chance to lose the comments that explain it.
+
+TWO SENTENCES FROM THAT INVESTIGATION ARE NOW IN THE CODE (3c8a45df, comment-only): the 0x30 path calls
+f5b7c50(0) one line above f5b8210(0) and f5b7c50 is what writes 0xa57848 (joey_port_t.gd:833), while the 0x31
+path has no f5b7c50 in front of it - which is why the hold is safe on 0x1c and would not be on 0x31 without a
+refresh. And the rule: A ZERO-HIT GREP IS EVIDENCE ABOUT THE FILE, NOT ABOUT THE PATH. "No f5b7c50 anywhere in
+joey_port_h.gd" was true and the conclusion was too narrow, because the writer lives in another file.
+
+STATE: main 3c8a45df. 1.7.7 live (see 11.158). The signing-pin self-test is re-enabled in 55269e40 with the real
+CI error quoted - the failure was a relative -File path, not the script - and its first evidence will be the
+next build's step 9 log.
