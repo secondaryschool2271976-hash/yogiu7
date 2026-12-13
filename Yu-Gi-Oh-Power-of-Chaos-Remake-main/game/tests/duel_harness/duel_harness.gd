@@ -12061,8 +12061,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				continue
 			elif sop == "attack" or sop == "p_attack" or sop == "bp_attack":
 				# Native attack declaration. Enters the Battle Phase through the engine's outer state machine
-				# (main-phase handler f576e40 -> "to Battle Phase?" dialog 0xe5 answered 0 = Battle; 1 = next
-				# phase, 2 = back to main), picks the attacker with the field-menu attack action (mask bit 2 ->
+				# (main-phase handler f576e40 -> "to Battle Phase?" dialog 0xe5: on THIS branch 0 = Battle, 1 = next
+				# phase, 2 = back; the scripted route's numbering differs - see _script_attack_window), picks the attacker with the field-menu attack action (mask bit 2 ->
 				# f53a400 action 2, the same entry the UI menu uses), then the engine's own battle sub-state
 				# machine (f575e50 dispatch) runs on real frames with a cursor click on the target zone. The
 				# chain/response window is the engine's own. Note f571d30: no Battle Phase on turn 0, so a
@@ -12169,7 +12169,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					duel.set_frame_input(pressed, 0, hov, -1)
 					duel.frame()
 					if scripted_windows and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty()):
-						_script_attack_window(duel, sc)
+						_script_attack_window(duel, sc, stp)
 					elif not duel.dialog_open.is_empty():
 						if cpu_atk:
 							# A DECLARED ANSWER IS STILL DECLARED WHEN THE OP TYPES IT. This path answers every dialog
@@ -17874,8 +17874,20 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 
 ## Separate, opt-in native attack driver. It applies the declared choice at the live window and records the same
 ## ordered consumption read by the verdict. It does not use or change the end-of-cell fallback.
-func _script_attack_window(duel, sc: Dictionary) -> void:
+func _script_attack_window(duel, sc: Dictionary, stp: Dictionary = {}) -> void:
 	if not duel.dialog_open.is_empty():
+		# THE PHASE MENU IS ANSWERED BY bp_ans, the way the non-scripted branch answers it (the p_attack
+		# branch, `if stp.has("bp_ans")`). Without this the scripted route had no way to answer 0xe5 at
+		# all: the menu re-opened every frame, the pump gap was raised once per frame, and the attack
+		# never reached a Battle Phase - so a scripted direct-attack cell could not measure anything.
+		# Measured on 2771 on 2026-12-13: on THIS route the value that advances is 1 - answers [1] and
+		# [1, 0] land the attack, [0] and [0, 1] do not - so a cell passing bp_ans should pass 1. The
+		# numbering in the p_attack branch's comment ("0 = Battle") is that branch's, not this one's.
+		if int(duel.dialog_open.get("msg", -1)) == 229 and stp.has("bp_ans"):
+			_credit_declared("bp_ans", _window_sig(duel, "dlg"))
+			print("  NATIVE ATTACK SCRIPT phase menu ", _window_sig(duel, "dlg"), " bp_ans=", int(stp["bp_ans"]))
+			_answer(duel, int(stp["bp_ans"]), "bp_ans")
+			return
 		var _sa_lvl_a: String = _dq_lvl(sc, sc, "answers")
 		var answers: Array = sc.get("answers", []) if _sa_lvl_a == "cell" else (sc.get("act", {}) as Dictionary).get("answers", [])
 		var _sa_t: Dictionary = _dq_take(answers, "answers", _sa_lvl_a, "NATIVE ATTACK SCRIPT")
