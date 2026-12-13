@@ -10,7 +10,7 @@
 # double-credit shape: declare_picks + dlg_ans on one declare dialog), which is unmeasured. Do not read this line as
 # "the charge still fires".
 arm1 rc=1
-arm1 harness=58988d50c6aad238ae639d468a1ce11f
+arm1 harness=f8f9286f59308d964f8308310267dbdc
 arm1 pack card_id.bin md5=00129527721aa4f71e1d8e5e519029f9
 cell GUARD-RUA REFUSED (R-UA
 cell GUARD-RDU REFUSED (R-DU
