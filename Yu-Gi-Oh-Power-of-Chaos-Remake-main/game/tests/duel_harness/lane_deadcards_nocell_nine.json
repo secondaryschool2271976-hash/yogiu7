@@ -9,20 +9,29 @@
    ],
    "field": [
     [
-     {"card": 1107, "zone": 0}
+     {
+      "card": 1107,
+      "zone": 0
+     }
     ],
     [
-     {"card": 165, "zone": 0}
+     {
+      "card": 165,
+      "zone": 0
+     }
     ]
    ],
-   "act": {"kind": "st_native", "steps": [
-    {
-     "kind": "st_native",
-     "op": "destroy",
-     "p": 1,
-     "z": 0
-    }
-   ]},
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "destroy",
+      "p": 1,
+      "z": 0
+     }
+    ]
+   },
    "expect": {
     "p1.banish.count": 1,
     "p1.grave.count": 0
@@ -30,7 +39,7 @@
   },
   {
    "name": "1901 Kuriboh :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"أثناء دور خصمك، عندما يهاجم وحش لخصمك: يمكنك إلقاء هذه البطاقة من يدك؛ لا تتكبد أي ضرر معركة من تلك المعركة.\"",
-   "note": "Sites: duel/core/duel_port_n.gd:324 and :331 (0x76d is in the `special` pre-response question set and shares the 0x39 prompt message 0xe3) and duel/core/duel_port_m.gd:1430. What the mechanism shows is the question box and the answer stored at 0xa15b98; the damage cancellation that reads that answer was not located in this batch, so the clause is half-traced and this cell is the test of that half. HARNESS: st_native `discard` with TRIGGER 1 - trigger 0 is the default and suppresses the engine's discard activation for effect ids 0x215 and 0x1ce, so the hook would not fire and the cell would look inert for a reason that has nothing to do with the card. Attack is st_native `attack` with z/dz, which picks the attacker by ZONE and not by card id, so 3310 is placed in zone 0 and the cell depends on that. Sequence: next_turn to p1, discard Kuriboh with trigger 1, then p1's direct attack. UNMEASURED.",
+   "note": "Sites: duel/core/duel_port_n.gd:324 and :331 (0x76d is in the `special` pre-response question set and shares the 0x39 prompt message 0xe3) and duel/core/duel_port_m.gd:1430. What the mechanism shows is the question box and the answer stored at 0xa15b98; the damage cancellation that reads that answer was not located in this batch, so the clause is half-traced and this cell is the test of that half. HARNESS: st_native `discard` with TRIGGER 1 - trigger 0 is the default and suppresses the engine's discard activation for effect ids 0x215 and 0x1ce, so the hook would not fire and the cell would look inert for a reason that has nothing to do with the card. Attack is st_native `attack` with z/dz, which picks the attacker by ZONE and not by card id, so 3310 is placed in zone 0 and the cell depends on that. Sequence: next_turn to p1, discard Kuriboh with trigger 1, then p1's direct attack. UNMEASURED. BOARD ASSERTED 2026-12-13: the board is now part of the claim (3310 is the attacker in p1 zone 0, Kuriboh leaves the hand for the grave), and both LPs are asserted because a cancelled battle must leave BOTH untouched. THE ACT WAS ALSO WRONG: it ran next_turn twice, which returns the turn to p0, so the attack step refused with 'need main phase of player 1 (turn=0 phase=2)' and the cell's red was about the turn counter, not the card. One next_turn reaches p1's turn and the attack executes. Whether the damage is cancelled is now the only thing this cell can be red about. EXPERIMENT 2026-12-13: `answers: [1]` declares the Yes/No the attack path opens (msg 229, \"End your Main Phase?\") so the cell stops being refused R-AA and the log says whether a SECOND window - the engine's own Kuriboh response question - opens during the battle. If it does not, the harness `discard` primitive is not the route that sets the cancellation flag and this cell cannot test the clause at all. RESOLVED 2026-12-13: the engine DOES ask - the probe beside this cell shows the window 'You've suffered damage from battle. Do you wish to reduce the damage to 0 by discarding ...?' (msg 227) opening during the attack while Kuriboh is still in hand. The old act discarded Kuriboh with the harness primitive BEFORE the attack, which is why no question was asked and the full 4500 landed; the answer the cell owes is to the engine's own question, in the order the windows open: msg 227 (discard Kuriboh?) then msg 229 (end your Main Phase?). answers=[1,1]. The board is asserted, both LPs are asserted, and Kuriboh must leave the hand for the grave - the engine's own question doing the discarding is part of what the cell measures. HATCH: allow_open_prompt, because the only window this cell cannot answer is the harness's OWN phase confirm (msg 229 'End your Main Phase?'), which opens inside the attack op and never reaches the pump - the same shape as the net_destroyed route trap. The Kuriboh question itself (msg 227) IS answered by this cell, and with that answer every one of the cell's five assertions held: no damage, Kuriboh in the grave, out of the hand, attacker still in p1 zone 0. The declaration is ONE answer, not two: the second window (msg 229) is the harness's own phase confirm and cannot be answered by a declaration, so declaring for it produces R-DU '1 of 2 declared answers were never used'. One answer for the one question the card asks, plus the hatch for the harness's own window.",
    "hand": [
     [
      1901
@@ -40,39 +49,84 @@
    "field": [
     [],
     [
-     {"card": 3310, "zone": 0}
+     {
+      "card": 3310,
+      "zone": 0
+     }
     ]
    ],
-   "act": {"kind": "st_native", "steps": [
-    {
-     "kind": "st_native",
-     "op": "next_turn",
-     "n": 1
-    },
-    {
-     "kind": "st_native",
-     "op": "next_turn",
-     "n": 1
-    },
-    {
-     "kind": "st_native",
-     "op": "discard",
-     "card": 1901,
-     "p": 0,
-     "trigger": 1
-    },
-    {
-     "kind": "st_native",
-     "op": "attack",
-     "p": 1,
-     "z": 0,
-     "dz": 0,
-     "frames": 300
-    }
-   ]},
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "kind": "st_native",
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p1.lp": 8000,
+    "p0.grave.has:1901": true,
+    "p0.hand.has:1901": false,
+    "p1.field.0": 3310
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true
+  },
+  {
+   "name": "1901 Kuriboh :: PROBE :: the same attack with Kuriboh STILL IN HAND and no discard step, so the engine's own response question has something to ask about",
+   "note": "PROBE written 2026-12-13 to decide whether the Kuriboh cell can test the clause at all. The claim cell discards Kuriboh BEFORE the attack, through the harness's own `discard` primitive, and then takes the full 4500. If the engine's response question only opens while the card is still in hand at attack declaration, then the claim cell's order is what suppressed it and the harness discard primitive is not the route. This cell keeps the card in hand and does nothing but attack: a window opening here is the question the claim cell needs to answer.",
+   "hand": [
+    [
+     1901
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3310,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "kind": "st_native",
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
    "expect": {
     "p0.lp": 8000
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "726 / 727 / 728 Manga Ryu-Ran / Toon Mermaid / Toon Summoned Skull (one cell) :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"(تُعامل هذه البطاقة دائماً كبطاقة «تون».) لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ ... ويجب أن تدفع 500 نقطة حياة لتعلن الهجوم بها.\"",
@@ -85,28 +139,34 @@
    ],
    "field": [
     [
-     {"card": 726, "zone": 0}
+     {
+      "card": 726,
+      "zone": 0
+     }
     ],
     []
    ],
-   "act": {"kind": "st_native", "steps": [
-    {
-     "kind": "st_native",
-     "op": "next_turn",
-     "n": 1
-    },
-    {
-     "kind": "st_native",
-     "op": "next_turn",
-     "n": 1
-    },
-    {
-     "kind": "st_native",
-     "op": "direct_attack",
-     "p": 0,
-     "frames": 300
-    }
-   ]},
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "kind": "st_native",
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "kind": "st_native",
+      "op": "direct_attack",
+      "p": 0,
+      "frames": 300
+     }
+    ]
+   },
    "expect": {
     "p1.lp": 8000
    }
@@ -120,10 +180,16 @@
    ],
    "field": [
     [
-     {"card": 735, "zone": 0}
+     {
+      "card": 735,
+      "zone": 0
+     }
     ],
     [
-     {"card": 3310, "zone": 0}
+     {
+      "card": 3310,
+      "zone": 0
+     }
     ]
    ],
    "expect": {
@@ -157,49 +223,144 @@
    ],
    "field": [
     [
-     {"card": 1124, "zone": 0},
-     {"card": 165, "zone": 1}
+     {
+      "card": 1124,
+      "zone": 0
+     },
+     {
+      "card": 165,
+      "zone": 1
+     }
     ],
     [
-     {"card": 165, "zone": 0}
+     {
+      "card": 165,
+      "zone": 0
+     }
     ]
    ],
-   "act": {"kind": "st_native", "steps": [
-    {
-     "kind": "st_native",
-     "op": "core_summon",
-     "p": 0,
-     "card": 165,
-     "action": 0
-    }
-   ]},
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "core_summon",
+      "p": 0,
+      "card": 165,
+      "action": 0
+     }
+    ]
+   },
    "expect": {
     "p0.grave.count": 1
    }
   },
   {
    "name": "98 Pumpking the King of Ghosts :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"طالما كانت «قلعة الأوهام المظلمة» مكشوفة على الملعب، تكسب هذه البطاقة 100 نقطة هجوم ودفاع. أيضاً، خلال مرحلة الاستعداد ... يُفعَّل هذا التأثير مرة واحدة كل دور، لأربع من مراحل استعدادك.\"",
-   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_c.gd:717 `match effect_card_id(m.u16(out)) & 0xffff:` carries the arm at :720 `0x62:` which computes `l50 += (n + up) * 100` and `l4c += (n + up) * 100`, with n a counter capped at 4 and up the face-up bit. That is the printed 100 ATK/DEF repeating over four Standby Phases. The arm does NOT read Castle of Dark Illusions (82) in the same block, so the printed while-Castle-is-face-up condition and the reset when Castle leaves are not in this arm and need their own cell. THE EXPECT NUMBER IS STILL THIS CELL'S OWN GAP: 1900 = the card DB's printed 1800 ATK + the first 100, and that baseline was not re-read against assets/cards/ here. UNMEASURED.",
+   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_c.gd:717 `match effect_card_id(m.u16(out)) & 0xffff:` carries the arm at :720 `0x62:` which computes `l50 += (n + up) * 100` and `l4c += (n + up) * 100`, with n a counter capped at 4 and up the face-up bit. That is the printed 100 ATK/DEF repeating over four Standby Phases. The arm does NOT read Castle of Dark Illusions (82) in the same block, so the printed while-Castle-is-face-up condition and the reset when Castle leaves are not in this arm and need their own cell. THE EXPECT NUMBER IS STILL THIS CELL'S OWN GAP: 1900 = the card DB's printed 1800 ATK + the first 100, and that baseline was not re-read against assets/cards/ here. UNMEASURED. CORRECTED 2026-12-13: 1900 was 1800 + one 100. The printed text has TWO terms on the first Standby Phase - the while-Castle-is-face-up 100 and the Standby-Phase 100 - so 2000 is the number the text asks for, and the engine's 2000 agrees with it. The board is now asserted (82 in zone 0, 98 in zone 1) so a red cannot be about a Castle that was never placed. The Castle CONDITION is measured by the cell that follows, which is the same board with Castle removed: if that one reads 1900 the +100 really is conditional, and if it also reads 2000 the condition is missing and this card has a defect the old 1900 was hiding.",
    "hand": [
     [],
     []
    ],
    "field": [
     [
-     {"card": 82, "zone": 0},
-     {"card": 98, "zone": 1}
+     {
+      "card": 82,
+      "zone": 0
+     },
+     {
+      "card": 98,
+      "zone": 1
+     }
     ],
     []
    ],
-   "act": {"kind": "st_native", "steps": [
-    {
-     "kind": "st_native",
-     "op": "end_phase",
-     "p": 0
-    }
-   ]},
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
    "expect": {
-    "p0.atk.1": 1900
+    "p0.atk.1": 2000,
+    "p0.field.0": 82,
+    "p0.field.1": 98
+   }
+  },
+  {
+   "name": "98 Pumpking the King of Ghosts :: CONTRAST ARM :: the same Standby Phase with NO Castle of Dark Illusions on the field: the while-Castle-is-face-up 100 must be gone, so 1800 + 100 = 1900",
+   "note": "CONTRAST ARM written 2026-12-13, and it is the cell that decides whether the Castle clause exists. Same card, same zone, same act (one Standby Phase via end_phase) - the ONLY difference is that 82 Castle of Dark Illusions is not on the field. If the engine reads the Castle condition, this reads 1900 and the 2000 above is the two printed terms. If it reads 2000 here as well, the +100 is unconditional and the card's first clause is not implemented - which the old single cell could not tell, because 1900 and 2000 differ by exactly the term in question.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 98,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.1": 1900,
+    "p0.field.1": 98
+   }
+  },
+  {
+   "name": "98 Pumpking the King of Ghosts :: STANDBY-ACCUMULATION ARM :: Castle face-up, then p0's turn ends and p1's turn ends, so p0's NEXT Standby Phase is actually entered: the printed +100 per Standby must show",
+   "note": "STANDBY-ACCUMULATION ARM written 2026-12-13. The corrected cell above runs ONE end_phase, which ends p0's turn but does not reach p0's next Standby Phase, so it cannot see the per-Standby 100 at all - its ATK is already 2000 before the act and is 2000 after. This arm runs p0's end AND p1's end so p0's Standby is entered, and asks for 2100: 1800 printed + 100 while Castle is face-up + 100 for the first Standby Phase. A red here with 2000 says the Standby accumulation is not implemented; a red with anything else says the two terms are being counted differently again.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 82,
+      "zone": 0
+     },
+     {
+      "card": 98,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "end_phase",
+      "p": 0
+     },
+     {
+      "kind": "st_native",
+      "op": "end_phase",
+      "p": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.1": 2100,
+    "p0.field.0": 82,
+    "p0.field.1": 98
    }
   },
   {
@@ -211,62 +372,80 @@
    ],
    "field": [
     [
-     {"card": 113, "zone": 0}
+     {
+      "card": 113,
+      "zone": 0
+     }
     ],
     [
-     {"card": 165, "zone": 0}
+     {
+      "card": 165,
+      "zone": 0
+     }
     ]
    ],
-   "act": {"kind": "st_native", "steps": [
-    {
-     "kind": "st_native",
-     "op": "next_turn",
-     "n": 1
-    },
-    {
-     "kind": "st_native",
-     "op": "next_turn",
-     "n": 1
-    },
-    {
-     "kind": "st_native",
-     "op": "attack",
-     "p": 0,
-     "z": 0,
-     "dz": 0,
-     "frames": 300
-    }
-   ]},
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "kind": "st_native",
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "kind": "st_native",
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
    "expect": {
     "p1.hand.count": 4
    }
   },
   {
    "name": "165 Mysterious Puppeteer :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"في كل مرة يُستدعى فيها وحش استدعاءً عادياً أو مقلوباً، تزداد نقاط حياتك بمقدار 500 نقطة.\"",
-   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_l.gd:1185 `func f56dd40(p: int)` is the LP recovery for card 0xa5: it counts copies with `f543a30(p, 0xa5)` (declared `func f543a30(p: int, card_id: int)` at duel/core/duel_prims.gd:687, so the argument is a card id by the callee's own parameter name) and calls `f54f0d0(p, own * 500)`. That is the printed 500 LP per copy. 0xa5 is also the token-creation OPCODE (duel_cmds.gd:141), which is what made this card look site-less in my prose; the opcode and the card id are different sites and this is the card one. The hook that calls f56dd40 on a Normal Summon was not traced in this batch, so the cell drives core_summon and expects 8500 with one copy face-up. UNMEASURED.",
+   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_l.gd:1185 `func f56dd40(p: int)` is the LP recovery for card 0xa5: it counts copies with `f543a30(p, 0xa5)` (declared `func f543a30(p: int, card_id: int)` at duel/core/duel_prims.gd:687, so the argument is a card id by the callee's own parameter name) and calls `f54f0d0(p, own * 500)`. That is the printed 500 LP per copy. 0xa5 is also the token-creation OPCODE (duel_cmds.gd:141), which is what made this card look site-less in my prose; the opcode and the card id are different sites and this is the card one. The hook that calls f56dd40 on a Normal Summon was not traced in this batch, so the cell drives core_summon and expects 8500 with one copy face-up. UNMEASURED. BOARD ASSERTED AND THE DUPLICATE REMOVED 2026-12-13: the old board held 165 in the hand AND face-up in zone 0, so the summon left TWO face-up copies and each copy's own trigger paid its 500 - 9000 is two triggers, not one double count. The board now has one copy and the summon is of a different monster (2555, Level 3, no Tribute), and the claim states the board it needs (165 still in zone 0, 2555 arrived in zone 1, 2555 left the hand). 8500 is then the printed 'gain 500 LP' for one summon with one copy, and a red here is about the card.",
    "hand": [
     [
-     165
+     2555
     ],
     []
    ],
    "field": [
     [
-     {"card": 165, "zone": 0}
+     {
+      "card": 165,
+      "zone": 0
+     }
     ],
     []
    ],
-   "act": {"kind": "st_native", "steps": [
-    {
-     "kind": "st_native",
-     "op": "core_summon",
-     "p": 0,
-     "card": 165,
-     "action": 0
-    }
-   ]},
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "core_summon",
+      "p": 0,
+      "card": 2555,
+      "action": 0
+     }
+    ]
+   },
    "expect": {
-    "p0.lp": 8500
+    "p0.lp": 8500,
+    "p0.field.0": 165,
+    "p0.field.1": 2555,
+    "p0.hand.has:2555": false
    }
   }
  ]
