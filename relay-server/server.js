@@ -181,6 +181,15 @@ const PUBLIC_BASE_URL = (
 const rooms = new Map();
 /** @type {Map<string, Set<WebSocket>>} */
 const onlineSockets = new Map();
+/**
+ * Whether an online player is accepting challenges right now: his answer to the launch question,
+ * reported by his own client. A player who answered no is still online (his light is lit) but nobody
+ * can send him a challenge, and the player list shows that with a red lamp instead of a green one.
+ * The map holds only explicit answers; a missing entry means accepting, so an older client that never
+ * sends the field stays challengeable instead of being silently cut off by this change.
+ * @type {Map<string, boolean>}
+ */
+const challengeAvailability = new Map();
 /** @type {Set<string>} */
 const VALID_GAMES = new Set(["yugi", "kaiba", "joey"]);
 /** @type {Record<string, Array<{ ws: WebSocket, playerId: string, displayName: string, joinedAt: number }>>} */
@@ -600,6 +609,10 @@ function isOnline(playerId) {
   const set = onlineSockets.get(playerId);
   return Boolean(set && set.size > 0);
 }
+/** Online AND not opted out: the one question a challenge, and the player list's lamp, both ask. */
+function acceptsChallenges(playerId) {
+  return isOnline(playerId) && challengeAvailability.get(playerId) !== false;
+}
 
 /** True while the player is in a paired, live duel room (both sockets open). Waiting/reserved rooms do not count. */
 function isInMatch(playerId) {
@@ -673,6 +686,8 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     avatarUrl: player.avatarUrl || "",
     online: isOnline(player.playerId),
     inMatch: isOnline(player.playerId) && isInMatch(player.playerId),
+    // Online but opted out reads red in the list: he is connected, and he said no to online play.
+    acceptsChallenges: acceptsChallenges(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
     unlockRevertedAt: Number(player.unlockRevertedAt || 0),
     // The owner's switch, and only the switch. Copying starts closed, so a record with no value (an
@@ -1100,6 +1115,9 @@ function leavePresence(ws) {
       onlineSockets.delete(pid);
     }
   }
+  // The answer belongs to the session that gave it: a player who leaves and comes back reports
+  // again on his next presence, so a stale no can never outlive the connection that said it.
+  if (!isOnline(pid)) challengeAvailability.delete(pid);
 }
 
 function getBaseUrl(req) {
@@ -2121,6 +2139,14 @@ wss.on("connection", (ws, req) => {
       leavePresence(ws);
       ws._presenceId = playerId;
       ws._chatTimestamps = [];
+      // The launch question's answer rides on the presence that opens the session. Only an explicit
+      // boolean is stored: anything else (an older client, a garbled frame) leaves the player
+      // challengeable rather than turning his light red on a guess.
+      if (typeof msg.available === "boolean") {
+        challengeAvailability.set(playerId, msg.available);
+      } else {
+        challengeAvailability.delete(playerId);
+      }
       let set = onlineSockets.get(playerId);
       if (!set) {
         set = new Set();
@@ -2134,6 +2160,20 @@ wss.on("connection", (ws, req) => {
         onlineCount: onlineSockets.size,
         allCardsUnlocked: Boolean(player.allCardsUnlocked)
       });
+      return;
+    }
+
+    // A live change of the answer, so the lamp and the challenge gate follow the settings switch
+    // without the player having to reconnect.
+    if (msg.type === "availability") {
+      if (!ws._presenceId) {
+        sendWsJson(ws, { type: "error", code: "unauthorized", message: "Sign in required" });
+        return;
+      }
+      if (typeof msg.available === "boolean") {
+        challengeAvailability.set(ws._presenceId, msg.available);
+      }
+      sendWsJson(ws, { type: "availability_ok", available: acceptsChallenges(ws._presenceId) });
       return;
     }
 
@@ -2285,6 +2325,13 @@ wss.on("connection", (ws, req) => {
       }
       if (isInMatch(targetId)) {
         sendWsJson(ws, { type: "invite_error", code: "target_in_match", targetId });
+        return;
+      }
+      // He is connected but he answered no: the challenge is refused here, at the relay, so nobody
+      // can send him one. His own client also declines what slips through, but a refusal that only
+      // happens on his device is a toast he has to dismiss, not a closed door.
+      if (isOnline(targetId) && challengeAvailability.get(targetId) === false) {
+        sendWsJson(ws, { type: "invite_error", code: "target_not_accepting", targetId });
         return;
       }
       const fromName = sanitizeDisplayName(msg.fromName) || sender.displayName || sender.username || "Duelist";

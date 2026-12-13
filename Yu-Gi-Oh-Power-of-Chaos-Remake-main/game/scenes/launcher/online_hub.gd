@@ -351,8 +351,10 @@ func _t(key: String) -> String:
 			"online_only": return "متصلين فقط"
 			"refresh": return "تحديث"
 			"online": return "متصل الآن"
+			"online_not_accepting": return "متصل · مش بيقبل تحديات"
 			"offline": return "أوفلاين"
 			"in_match": return "في مباراة"
+			"err_target_not_accepting": return "اللاعب ده متصل بس قال «لا» للأونلاين، فمش بيقبل تحديات دلوقتي."
 			"err_target_in_match": return "هذا اللاعب في مباراة الآن. جرّب لاحقاً."
 			"view_profile": return "الملف والأوراق"
 			"add_friend": return "+ إضافة صديق"
@@ -556,8 +558,10 @@ func _t(key: String) -> String:
 			"online_only": return "Solo online"
 			"refresh": return "Actualizar"
 			"online": return "En línea"
+			"online_not_accepting": return "En línea · no acepta retos"
 			"offline": return "Desconectado"
 			"in_match": return "En partida"
+			"err_target_not_accepting": return "Este jugador está en línea pero dijo que no al modo online, así que ahora no acepta retos."
 			"err_target_in_match": return "Este jugador esta en una partida ahora. Prueba mas tarde."
 			"view_profile": return "Perfil y cartas"
 			"add_friend": return "+ Amigo"
@@ -760,8 +764,10 @@ func _t(key: String) -> String:
 		"online_only": return "Online only"
 		"refresh": return "Refresh"
 		"online": return "Online"
+		"online_not_accepting": return "Online · not accepting challenges"
 		"offline": return "Offline"
 		"in_match": return "In a match"
+		"err_target_not_accepting": return "This player is online but answered no to online play, so he is not accepting challenges right now."
 		"err_target_in_match": return "This player is in a match right now. Try again later."
 		"view_profile": return "Profile & Cards"
 		"add_friend": return "+ Add Friend"
@@ -2475,6 +2481,9 @@ func _make_player_row(p: Dictionary) -> Control:
 	var pname: String = str(p.get("displayName", "Duelist"))
 	var is_on: bool = bool(p.get("online", false))
 	var in_match: bool = is_on and bool(p.get("inMatch", false))
+	# The launch question's answer, as the relay holds it. Missing (an older relay) reads as accepting,
+	# which is the same default the relay itself uses.
+	var accepts: bool = bool(p.get("acceptsChallenges", is_on))
 	var fstatus: String = str(p.get("friendStatus", "none"))
 	var st_val: Variant = p.get("stats", {})
 	var st: Dictionary = st_val if st_val is Dictionary else {}
@@ -2506,7 +2515,18 @@ func _make_player_row(p: Dictionary) -> Control:
 
 	var dot := Label.new()
 	dot.text = "●"
-	dot.add_theme_color_override("font_color", Color(1.0, 0.62, 0.20) if in_match else (Color(0.32, 0.95, 0.45) if is_on else Color(0.55, 0.52, 0.58)))
+	# The lamp answers one question: can I challenge him? Orange while he is in a match, green when he
+	# is online and said yes, RED when he is online and said no, grey when he is not connected at all.
+	# Online-and-red is the state the user asked for: he is connected, and the light says he is not
+	# taking challenges. It must not fall back to green, which would promise a duel he refuses.
+	var lamp: Color = Color(0.55, 0.52, 0.58)
+	if in_match:
+		lamp = Color(1.0, 0.62, 0.20)
+	elif is_on and accepts:
+		lamp = Color(0.32, 0.95, 0.45)
+	elif is_on:
+		lamp = Color(0.95, 0.24, 0.24)
+	dot.add_theme_color_override("font_color", lamp)
 	act_row.add_child(dot)
 
 	var info := VBoxContainer.new()
@@ -2526,7 +2546,7 @@ func _make_player_row(p: Dictionary) -> Control:
 	meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sandbox_suffix: String = (" · " + _t("pool_badge_sandbox")) if bool(p.get("allCardsUnlocked", false)) else ""
 	meta.text = "%s · %s: %d من %d · %s: %d%s" % [
-		_t("in_match") if in_match else (_t("online") if is_on else _t("offline")),
+		_t("in_match") if in_match else (_t("online_not_accepting") if (is_on and not accepts) else (_t("online") if is_on else _t("offline"))),
 		_t("cards_lbl"), ucards, _catalog_total_cards(),
 		_t("wins_lbl"), wins,
 		sandbox_suffix
@@ -2573,6 +2593,9 @@ func _make_player_row(p: Dictionary) -> Control:
 			if in_match:
 				ch_btn.text = _t("in_match")
 				ch_btn.disabled = true
+			elif not accepts:
+				ch_btn.disabled = true
+				ch_btn.tooltip_text = _t("err_target_not_accepting")
 			else:
 				ch_btn.pressed.connect(func() -> void: _start_challenge(pid, pname))
 			act_row.add_child(ch_btn)
@@ -2587,6 +2610,9 @@ func _make_player_row(p: Dictionary) -> Control:
 		if in_match:
 			ch2.text = _t("in_match")
 			ch2.disabled = true
+		elif not accepts:
+			ch2.disabled = true
+			ch2.tooltip_text = _t("err_target_not_accepting")
 		else:
 			ch2.pressed.connect(func() -> void: _start_challenge(pid, pname))
 		act_row.add_child(ch2)
@@ -3072,6 +3098,8 @@ func _render_profile_contents() -> void:
 	var is_self: bool = pid == Online.player_id
 	var is_on: bool = bool(p.get("online", is_self))
 	var in_match: bool = is_on and not is_self and bool(p.get("inMatch", false))
+	# Same field the players-list lamp reads: online but answered no means he is not challengeable.
+	var accepts: bool = bool(p.get("acceptsChallenges", is_on))
 	var fstatus: String = str(p.get("friendStatus", "self" if is_self else "none"))
 	var st_val: Variant = p.get("stats", {})
 	var st: Dictionary = st_val if st_val is Dictionary else {}
@@ -3188,6 +3216,11 @@ func _render_profile_contents() -> void:
 			if in_match:
 				ch.text = _t("in_match")
 				ch.disabled = true
+			elif not accepts:
+				# He answered no, so there is nothing to press: the relay would refuse the challenge
+				# anyway, and a button that only fails is a worse answer than one that is not offered.
+				ch.disabled = true
+				ch.tooltip_text = _t("err_target_not_accepting")
 			else:
 				ch.pressed.connect(func() -> void: _start_challenge(pid, pname))
 			top_r.add_child(ch)
@@ -4036,6 +4069,8 @@ func _on_invite_error_received(code: String, _target_id: String) -> void:
 	_refresh_pool_selector_ui()
 	if code == "target_in_match":
 		_set_hub_status(_t("err_target_in_match"), Color(1.0, 0.65, 0.40))
+	elif code == "target_not_accepting":
+		_set_hub_status(_t("err_target_not_accepting"), Color(1.0, 0.65, 0.40))
 	elif code == "target_sandbox_only":
 		_set_hub_status(_t("err_target_sandbox_only"), Color(1.0, 0.65, 0.40))
 	elif code == "unlocked_account_sandbox_only":

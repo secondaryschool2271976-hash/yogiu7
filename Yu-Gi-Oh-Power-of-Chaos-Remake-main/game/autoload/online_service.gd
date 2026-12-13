@@ -757,7 +757,27 @@ func set_online_available(value: bool) -> void:
 	if is_instance_valid(LauncherSettings):
 		LauncherSettings.online_available = value
 		LauncherSettings.save_preferences()
+	_push_availability()
 	session_changed.emit()
+
+
+## The relay holds the same answer this session does: it decides whether a challenge may be delivered
+## and what the lamp beside the player's name in the players list says. So a change made from the
+## settings switch is pushed at once instead of waiting for the next reconnect.
+func _push_availability() -> void:
+	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN or not _ws_authed:
+		return
+	_ws.send_text(JSON.stringify(_availability_frame()))
+
+
+## The frame that opens a session, and the one that changes its answer. They are built in one place
+## each so the relay can never be told one thing at connect and another on a switch flip.
+func _presence_frame() -> Dictionary:
+	return {"type": "presence", "token": token, "available": play_online_this_session}
+
+
+func _availability_frame() -> Dictionary:
+	return {"type": "availability", "available": play_online_this_session}
 
 
 ## Sends the built-in icon index this profile picked, so other players see a picture beside the
@@ -1357,7 +1377,7 @@ func _process(delta: float) -> void:
 	if st == WebSocketPeer.STATE_OPEN:
 		if not _ws_authed:
 			_ws_authed = true
-			_ws.send_text(JSON.stringify({"type": "presence", "token": token}))
+			_ws.send_text(JSON.stringify(_presence_frame()))
 		_ping_clock += delta
 		if _ping_clock >= PRESENCE_PING_EVERY:
 			_ping_clock = 0.0
@@ -1383,6 +1403,9 @@ func _on_ws_message(text: String) -> void:
 			if not presence_connected:
 				presence_connected = true
 				session_changed.emit()
+			# The answer is sent again once the relay has the session open, so a switch flipped while
+			# the socket was still connecting is not left behind on the relay's copy of it.
+			_push_availability()
 			if _pending_challenge_target != "" and _pending_invite_room_code != "":
 				send_duel_invite(_pending_challenge_target, _pending_invite_room_code, _pending_challenge_game, _pending_challenge_pool)
 		"watch_list":
