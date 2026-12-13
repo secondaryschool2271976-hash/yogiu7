@@ -241,7 +241,11 @@ func _show_hands(fraction: float) -> void:
 	_hand_blend.fraction = fraction
 	for entry: Array in _hand_sprites:
 		if is_instance_valid(entry[1]):
-			entry[1].position = _hand_blend.at(entry[0], entry[2])
+			# The row is laid out by _advance_hands, which decays _hand_positions toward the target
+			# every tick. entry[2] is where the card was when its sprite was built, so drawing from
+			# it freezes the row whenever the sprite is not rebuilt every frame - which is what the
+			# light redraw stopped doing. Draw from the live position instead.
+			entry[1].position = _hand_blend.at(entry[0], _hand_positions.get(entry[0], entry[2]))
 
 
 ## Repeticiones y lecciones avanzan manos, presentacion y puntero por ticks enteros; entre
