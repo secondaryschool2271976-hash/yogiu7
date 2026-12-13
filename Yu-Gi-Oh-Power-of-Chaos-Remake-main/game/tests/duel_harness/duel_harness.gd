@@ -10804,7 +10804,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_pump_choices(duel, psc)
 					var _used_after: int = _dq_used_total("answers") + _dq_used_total("list_picks")
 					if _used_after == _used_before:
-						break
+						# A ROUND THAT CONSUMES NOTHING IS NOT THE END OF THE QUEUE (2026-12-13). The window after a
+						# summon resolves needs frames of its own, so breaking here answered 1 of 2 and charged the
+						# cell. Keep the remaining rounds and let the last one decide; the shortfall is printed and
+						# charged below either way.
+						continue
 					_got_w += 1
 				_pump_choices_answered = _got_w
 				print("  PUMP op: answers=%s list_picks=%s open_now=%s windows_declared=%d answered=%d" % [str(psc["answers"]), str(psc["list_picks"]), str(duel.get("dialog_open")), _want_w, _got_w])
