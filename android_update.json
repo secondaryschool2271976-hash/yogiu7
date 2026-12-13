@@ -1,7 +1,7 @@
 {
- "version": "1.7.8",
- "version_code": 97179831,
- "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.7.8.apk",
- "notes": "إصلاح سؤال البطاقة في وضع جوي: السؤال كان يُجاب عن اللاعب تلقائيًا، الآن ينتظر ويُسأل\n2683 Winged Kuriboh LV6: شرط التضحية والتدمير والضرر يعمل الآن كما هو مطبوع",
+ "version": "1.7.9",
+ "version_code": 97184865,
+ "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.7.9.apk",
+ "notes": "16 بطاقة كانت موجودة ومابتعملش حاجة بقت شغالة\nإصلاح اليد: البطاقة اللي تدخل إيدك بتظهر فورًا، واللي تخرج مابتسيبش صورة باقية\nفي وضع جوي: سؤال البطاقة بينتظر بدل ما يتجاوب عنك\n2683 Winged Kuriboh LV6: التضحية والتدمير والضرر\nصف الجراف واستدعاء الإكسترا ديك بيظهروا على أي مقعد",
  "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
