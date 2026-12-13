@@ -1,0 +1,193 @@
+{
+ "scenarios": [
+  {
+   "name": "C1 WITNESS (expect_fail control): on the same board the Quick-Play IS spent",
+   "note": "The mutation witness C1 names. Same board, the claim inverted, declared expect_fail so it passes only if the inverted check FAILS - which it does once the card is held. That failure is the record duel_harness.gd:3779 needs for C1's static expectation to be a measurement. On the pre-change tree the inverted check PASSES, so this control fails there and C1 passes - the same defect stated the other way round.",
+   "expect_fail": true,
+   "expect": {
+    "p1.grave.has:2520": true
+   },
+   "hand": [
+    [],
+    [
+     2520
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     81,
+     77
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 300
+   }
+  },
+  {
+   "name": "C1 DRAWN: the card is drawn into the CPU's hand inside its own turn and must be held",
+   "note": "Rule R0+R1, quick-play bar. Book of Moon alone in the CPU hand, the opponent has one face-up monster and nothing is attacking, so the flip changes no number. FRAMES ARE 300, NOT 600, AND THAT MATTERS: at 600 the game reaches turn 2, where activating a SET Quick-Play during the opponent's turn is legal and correct play, so a 600-frame cell goes RED for the right reason at the wrong time and would call a correct play a defect. This cell must stay inside the CPU's own turn. The claim is that the card is not activated: it must not reach the CPU's graveyard. On the pre-change tree it is RED with gy=[2520]; the expect_fail control above is the same board with the claim inverted. THIS IS THE DRAWN SHAPE: the deck is built from deck_only with 2520 first, so the CPU's own draw takes it inside turn 1 - the shape real play produces, unlike deck_top which lands after the opening draw and left the card in the deck.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "C1 WITNESS (expect_fail control): on the same board the Quick-Play IS spent",
+   "expect": {
+    "p1.grave.has:2520": false
+   },
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 300
+   },
+   "deck_only": [
+    [],
+    [
+     2520,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ]
+  },
+  {
+   "name": "C6 THE OPPOSITE FAILURE: a custom Spell with a real target is still CAST after any rule change",
+   "note": "Rule R1 guard against over-suppression. Brain Control 2522 with an opponent monster face up, the CPU paying 800 LP: this is a card that is clearly worth casting, so a rule set that passes C1 by casting nothing must fail here. GREEN on this tree today and it must stay GREEN after the change, with the ENDSTATE line as the identity check.",
+   "hand": [
+    [],
+    [
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     81,
+     77
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "expect": {
+    "p1.grave.has:2522": true
+   }
+  },
+  {
+   "name": "C7 CONTROL: a card the ORIGINAL cast tables name is still cast, and the board is identical",
+   "note": "Rule R4 control, and it is a control in the strict sense: the claim is that the engine-native Spell 968 (0x3c8) is still cast by the CPU after any change to the custom hand Spell block. The identity check is the AT ENDSTATE line, which must be byte-identical across trees, not merely GREEN on both. The board was found by driving a CPU hand of engine-native Spells and reading which id the cast walk actually issued (1010, 336, 968 and 1040 all fired in one turn); it was not guessed.",
+   "hand": [
+    [],
+    [
+     335,
+     336,
+     968,
+     1010,
+     1040
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     81,
+     77
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "expect": {
+    "p1.grave.has:968": true,
+    "p1.grave.has:1010": true,
+    "p1.grave.has:336": true
+   }
+  }
+ ]
+}

@@ -152,8 +152,24 @@ static func build_menu_ctx(duel) -> Dictionary:
 ## legal custom Spells. Default 0 for EVERY card: a card that has not been given a value keeps the
 ## ported answer (the first legal card in hand order wins), so this term changes nothing until a card
 ## opts in with its own line, and a card nobody has characterised is never ranked by a guess.
-static func cpu_value(_duel, _p: int, _raw_id: int, _loc: int, _ctx: Dictionary) -> int:
-	return 0
+## What a card is worth spending NOW, for the CPU's custom hand Spell block. Six category bars, no card ids:
+## a rule that needs a card named in it is a rule that goes stale the next time a card is added. Target
+## existence is NOT answered here - the card's own legality probe (f551a40) has already answered it.
+static func cpu_value(duel, p: int, raw_id: int, loc: int, _ctx: Dictionary) -> int:
+	if loc != CustomDuelOps.LOC_HAND:
+		return 1
+	var index: int = duel.f401ad0(raw_id)
+	var sub: int = (duel.f401a20(index) >> 17) & 7
+	# TWO branches, not six. An equip bar and a field bar were written and then dropped: on every board that
+	# could be built the CPU casts neither a custom Equip nor a custom Field Spell even with the block unchanged
+	# (four of each driven in hand, 300 frames, gy=[] and all still in hand on the pre-change tree), so both bars
+	# governed a behaviour that does not occur and neither could be witnessed. Unwitnessed branches are worse than
+	# absent ones - a later reader trusts them.
+	if sub == 5: # quick-play: worth it only with something to respond to, or on the opponent's turn
+		if int(duel.m.u16(0xa15fc2)) != 0:
+			return 1
+		return 1 if (int(duel.m.u16(0xa133f2)) & 1) != (p & 1) else 0
+	return 1
 
 
 static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:

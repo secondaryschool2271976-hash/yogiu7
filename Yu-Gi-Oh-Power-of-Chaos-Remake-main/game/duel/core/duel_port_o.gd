@@ -1051,7 +1051,7 @@ func f580940() -> int:
 			# already did changes order. The card still has to pass f580370's own gates: this only asks.
 			var cbuf := m.local(20)
 			var best_id := 0
-			var best_val := -1
+			var best_val := 0
 			for chand in range(m.u8(0xa1269a)):
 				var cidx := m.u16(0xa12d0c + chand * 4) & 0xfff
 				var cid := effect_card_id(cidx) & 0xffff
