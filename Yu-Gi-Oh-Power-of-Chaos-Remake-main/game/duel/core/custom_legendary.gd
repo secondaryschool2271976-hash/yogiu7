@@ -335,15 +335,15 @@ static func atk_bonus(duel, p: int, z: int) -> int:
 	# Red-Eyes Black Dragon Sword is an Equip Spell: a monster unaffected by Spell effects does not get it.
 	if CustomDuelOps.equipped_with(duel, p, z, DRAGON_SWORD) and not CustomDuelOps.equip_spell_blocked_id(duel, p, z, DRAGON_SWORD):
 		bonus += 1000 + 500 * _dragon_count(duel)
-	# 3932 Dark Cavalry: "Gains 100 ATK for each Spell/Trap on the field and in the GYs". A SET Spell/Trap is still a
+	# 3951 Dark Cavalry: "Gains 100 ATK for each Spell/Trap on the field and in the GYs". A SET Spell/Trap is still a
 	# Spell/Trap on the field, so the field half counts every occupied S/T slot without asking face-up. The GY half counts
 	# non-monsters. Zone 10 is the Field Spell slot and a Field Spell is a Spell on the field, so it is counted too.
-	if CustomDuelOps.zone_id(duel, p, z) == 3932:
+	if CustomDuelOps.zone_id(duel, p, z) == 3951:
 		bonus += 100 * _st_count(duel)
 	return bonus
 
 
-## 3932 Dark Cavalry's per-Spell/Trap count: every occupied S/T slot on either field plus every Spell/Trap in both GYs.
+## 3951 Dark Cavalry's per-Spell/Trap count: every occupied S/T slot on either field plus every Spell/Trap in both GYs.
 ## Same field-plus-both-GYs shape as _dragon_count above, over the S/T zones instead of the Dragons.
 static func _st_count(duel) -> int:
 	var n: int = 0

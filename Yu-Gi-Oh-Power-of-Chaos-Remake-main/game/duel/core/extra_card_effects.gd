@@ -117,7 +117,7 @@ const EXTRA_FUSION_RECIPES := {
 	# it and the card stays unsummonable on purpose. If a second card ever needs the same shape, the mechanism to build is
 	# a per-card recipe function; it is not built for one card.
 	# THE SIXTEEN-PICTURED-CARDS BATCH (lane/add16-fusion): the four Fusion Monsters in that batch whose printed materials
-	# this table can express. 3931/3932 use SPEC_DARK_MAGICIAN and not a raw 34 because "Dark Magician" is a NAME carried
+	# this table can express. 3950/3951 use SPEC_DARK_MAGICIAN and not a raw 34 because "Dark Magician" is a NAME carried
 	# by three rows in the pool (34 yugi, 2034 kaiba, 1210 no campaign), and a raw id would refuse the two printings a
 	# non-yugi mode deals. 2545 Dark Paladin above keeps its raw 34: that row predates the token and is not this batch's.
 	# 3935 Phantom of Yubel is deliberately NOT here: it prints a contact-style summon (shuffle the materials into the Deck)
@@ -125,9 +125,9 @@ const EXTRA_FUSION_RECIPES := {
 	# absent from both card tables. The user approved adding them and integration supplied the rows on 6ecccb9a as 3947
 	# Queen's Knight, 3948 Jack's Knight and 3949 King's Knight, so the card has its printed row again. Three materials is
 	# the native flow's own limit (it handles at most 3 slots), so no EXTRA_FUSION_N entry is needed.
-	3931: [SPEC_DARK_MAGICIAN, SPEC_DRAGON], # Dark Magician the Dragon Knight: "Dark Magician" + 1 Dragon monster
-	3932: [SPEC_DARK_MAGICIAN, SPEC_WARRIOR], # Dark Cavalry: "Dark Magician" + 1 Warrior monster
-	3933: [SPEC_DARK_MAGICIAN, SPEC_REDEYES_OR_DRAGON_EFFECT], # Red-Eyes Dark Dragoon: "Dark Magician" + "Red-Eyes Black Dragon" or 1 Dragon Effect Monster
+	3950: [SPEC_DARK_MAGICIAN, SPEC_DRAGON], # Dark Magician the Dragon Knight: "Dark Magician" + 1 Dragon monster
+	3951: [SPEC_DARK_MAGICIAN, SPEC_WARRIOR], # Dark Cavalry: "Dark Magician" + 1 Warrior monster
+	3952: [SPEC_DARK_MAGICIAN, SPEC_REDEYES_OR_DRAGON_EFFECT], # Red-Eyes Dark Dragoon: "Dark Magician" + "Red-Eyes Black Dragon" or 1 Dragon Effect Monster
 	3934: [SPEC_DARK_MAGICIAN_OR_GIRL, SPEC_SPELLCASTER], # The Dark Magicians: "Dark Magician" or "Dark Magician Girl" + 1 Spellcaster monster
 	3944: [3947, 3948, 3949], # Arcana Knight Joker: "Queen's Knight" + "Jack's Knight" + "King's Knight", the three named materials and nothing else
 }
@@ -220,7 +220,7 @@ const SPEC_DARK_MAGICIAN_OR_GIRL := 9059
 ## that carry race 18 (2523, 2578, 2601) are excluded on the same reasoning SPEC_WARRIOR excludes the Dragon and Warrior
 ## stand-ins: a stand-in race is not a recipe race.
 const SPEC_SPELLCASTER := 9060
-## 9061 = 81 Red-Eyes B. Dragon OR 1 Dragon Effect Monster, the second material 3933 prints. The OR is load-bearing in
+## 9061 = 81 Red-Eyes B. Dragon OR 1 Dragon Effect Monster, the second material 3952 prints. The OR is load-bearing in
 ## both directions: 81 is a NORMAL Dragon, so a bare race-1-plus-effect token would refuse the card the recipe names
 ## first, and SPEC_DRAGON alone would accept any Normal Dragon, which the card does not admit.
 const SPEC_REDEYES_OR_DRAGON_EFFECT := 9061
@@ -327,13 +327,13 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_WARRIOR:
 		return 1 if ((prop >> 20) & 0x1f) == 15 and not (raw_id in GOD_STANDIN_IDS) else 0
 	if spec == SPEC_DARK_MAGICIAN:
-		# 3931 Dark Magician the Dragon Knight's name becomes "Dark Magician" while on the field, so it satisfies this
+		# 3950 Dark Magician the Dragon Knight's name becomes "Dark Magician" while on the field, so it satisfies this
 		# token there. The qualifier is the card's: it does NOT satisfy it in the hand, which is why on_field is part of
 		# the test rather than the id being added to the list. Its GY half is not expressible here (this predicate sees a
 		# card and whether it is on the field, not which pile it sits in) and no fusion material is drawn from a GY anyway.
-		return 1 if raw_id in DARK_MAGICIAN_IDS or (raw_id == 3931 and on_field) else 0
+		return 1 if raw_id in DARK_MAGICIAN_IDS or (raw_id == 3950 and on_field) else 0
 	if spec == SPEC_DARK_MAGICIAN_OR_GIRL:
-		return 1 if raw_id in DARK_MAGICIAN_IDS or raw_id == 759 or (raw_id == 3931 and on_field) else 0
+		return 1 if raw_id in DARK_MAGICIAN_IDS or raw_id == 759 or (raw_id == 3950 and on_field) else 0
 	if spec == SPEC_SPELLCASTER:
 		return 1 if ((prop >> 20) & 0x1f) == 18 and not (raw_id in GOD_STANDIN_IDS) else 0
 	if spec == SPEC_REDEYES_OR_DRAGON_EFFECT:

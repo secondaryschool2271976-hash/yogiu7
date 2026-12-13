@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "FUS3931-A: Polymerization 1003 fuses 34 Dark Magician + 9 Blackland Fire Dragon into 3931 Dark Magician the Dragon Knight, and the field map reads the id",
+   "name": "FUS3950-A: Polymerization 1003 fuses 34 Dark Magician + 9 Blackland Fire Dragon into 3950 Dark Magician the Dragon Knight, and the field map reads the id",
    "hand": [
     [
      1003,
@@ -12,7 +12,7 @@
    ],
    "fusion": [
     [
-     3931
+     3950
     ],
     []
    ],
@@ -51,11 +51,11 @@
     ]
    },
    "expect": {
-    "p0.field.0": 3931
+    "p0.field.0": 3950
    }
   },
   {
-   "name": "FUS3932-A: the same act fuses 34 Dark Magician + 171 Armaill (Warrior) into 3932 Dark Cavalry, not 3931: the Dragon token and the Warrior token are different questions on the same first material",
+   "name": "FUS3951-A: the same act fuses 34 Dark Magician + 171 Armaill (Warrior) into 3951 Dark Cavalry, not 3950: the Dragon token and the Warrior token are different questions on the same first material",
    "hand": [
     [
      1003,
@@ -66,7 +66,7 @@
    ],
    "fusion": [
     [
-     3932
+     3951
     ],
     []
    ],
@@ -105,11 +105,11 @@
     ]
    },
    "expect": {
-    "p0.field.0": 3932
+    "p0.field.0": 3951
    }
   },
   {
-   "name": "FUS3933-A: 34 Dark Magician + 81 Red-Eyes B. Dragon fuses into 3933 Red-Eyes Dark Dragoon: the OR admits the named Normal Dragon, which a race-plus-effect token alone would refuse",
+   "name": "FUS3952-A: 34 Dark Magician + 81 Red-Eyes B. Dragon fuses into 3952 Red-Eyes Dark Dragoon: the OR admits the named Normal Dragon, which a race-plus-effect token alone would refuse",
    "hand": [
     [
      1003,
@@ -120,7 +120,7 @@
    ],
    "fusion": [
     [
-     3933
+     3952
     ],
     []
    ],
@@ -159,11 +159,11 @@
     ]
    },
    "expect": {
-    "p0.field.0": 3933
+    "p0.field.0": 3952
    }
   },
   {
-   "name": "FUS3933-B: 34 Dark Magician + 3942 Masked Dragon (a Dragon EFFECT monster that is not Red-Eyes) also fuses into 3933: the other arm of the same OR",
+   "name": "FUS3952-B: 34 Dark Magician + 3942 Masked Dragon (a Dragon EFFECT monster that is not Red-Eyes) also fuses into 3952: the other arm of the same OR",
    "hand": [
     [
      1003,
@@ -174,7 +174,7 @@
    ],
    "fusion": [
     [
-     3933
+     3952
     ],
     []
    ],
@@ -213,7 +213,7 @@
     ]
    },
    "expect": {
-    "p0.field.0": 3933
+    "p0.field.0": 3952
    }
   },
   {
@@ -325,7 +325,7 @@
    }
   },
   {
-   "name": "FUS-CTRL-DM-INSECT (control): the same act on 34 Dark Magician + 3945 Nobleman-Eater Bug, an EFFECT monster that is not a Dragon, a Warrior or a Spellcaster. 3931, 3932 and 3933 are all in the Extra Deck and none may be summoned, so zone 0 must stay empty and Polymerization resolves to the GY (measured) and zone 0 must stay empty. One card differs from each of the three positives above; if any of those tokens were 'any monster' this cell summons and reads an id",
+   "name": "FUS-CTRL-DM-INSECT (control): the same act on 34 Dark Magician + 3945 Nobleman-Eater Bug, an EFFECT monster that is not a Dragon, a Warrior or a Spellcaster. 3950, 3951 and 3952 are all in the Extra Deck and none may be summoned, so zone 0 must stay empty and Polymerization resolves to the GY (measured) and zone 0 must stay empty. One card differs from each of the three positives above; if any of those tokens were 'any monster' this cell summons and reads an id",
    "hand": [
     [
      1003,
@@ -336,9 +336,9 @@
    ],
    "fusion": [
     [
-     3931,
-     3932,
-     3933
+     3950,
+     3951,
+     3952
     ],
     []
    ],

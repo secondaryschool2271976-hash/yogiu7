@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "FX3931-NAME-A: 3931 Dark Magician the Dragon Knight is face up on the field, so its printed name becomes 'Dark Magician'. Polymerization 1003 fuses it, picked in its own zone, with 171 Armaill in the hand, into 3932 Dark Cavalry. A card that were still named Dark Magician the Dragon Knight could not feed this fusion",
+   "name": "FX3950-NAME-A: 3950 Dark Magician the Dragon Knight is face up on the field, so its printed name becomes 'Dark Magician'. Polymerization 1003 fuses it, picked in its own zone, with 171 Armaill in the hand, into 3951 Dark Cavalry. A card that were still named Dark Magician the Dragon Knight could not feed this fusion",
    "hand": [
     [
      1003,
@@ -11,14 +11,14 @@
    ],
    "fusion": [
     [
-     3932
+     3951
     ],
     []
    ],
    "field": [
     [
      {
-      "card": 3931,
+      "card": 3950,
       "zone": 0,
       "c": 0
      }
@@ -57,12 +57,12 @@
     ]
    },
    "expect": {
-    "p0.field.0": 3932,
-    "p0.grave.has:3931": true
+    "p0.field.0": 3951,
+    "p0.grave.has:3950": true
    }
   },
   {
-   "name": "FX3931-NAME-B (control): the SAME board with 3931 face up on the field and the SAME act, but 9 Blackland Fire Dragon in the hand instead of a Warrior. 3932 needs a Warrior, so nothing may be summoned even though the first material is legal by name. One card differs from A",
+   "name": "FX3950-NAME-B (control): the SAME board with 3950 face up on the field and the SAME act, but 9 Blackland Fire Dragon in the hand instead of a Warrior. 3951 needs a Warrior, so nothing may be summoned even though the first material is legal by name. One card differs from A",
    "hand": [
     [
      1003,
@@ -72,14 +72,14 @@
    ],
    "fusion": [
     [
-     3932
+     3951
     ],
     []
    ],
    "field": [
     [
      {
-      "card": 3931,
+      "card": 3950,
       "zone": 0,
       "c": 0
      }
@@ -107,7 +107,7 @@
     ]
    },
    "expect": {
-    "p0.field.0": 3931,
+    "p0.field.0": 3950,
     "p0.grave.has:1003": true
    }
   }

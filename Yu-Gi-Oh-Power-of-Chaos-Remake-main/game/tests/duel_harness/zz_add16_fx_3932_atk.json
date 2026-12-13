@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "FX3932-ATK: 3932 Dark Cavalry's own bonus, measured by a delta it does not control. The board holds 3 Spell/Trap on the field (p0 z5 face up, p0 z6 SET, p1 z5) and 2 in the GYs, so it reads 2800+500=3300. The act then resolves Polymerization 1003 from the hand with no legal fusion in the Extra Deck, which sends that Spell to the GY (measured separately on this tree), so the count becomes 6 and the same monster must read 2800+600=3400 without any card effect ever being activated by 3932",
+   "name": "FX3951-ATK: 3951 Dark Cavalry's own bonus, measured by a delta it does not control. The board holds 3 Spell/Trap on the field (p0 z5 face up, p0 z6 SET, p1 z5) and 2 in the GYs, so it reads 2800+500=3300. The act then resolves Polymerization 1003 from the hand with no legal fusion in the Extra Deck, which sends that Spell to the GY (measured separately on this tree), so the count becomes 6 and the same monster must read 2800+600=3400 without any card effect ever being activated by 3951",
    "hand": [
     [
      1003
@@ -15,7 +15,7 @@
    "field": [
     [
      {
-      "card": 3932,
+      "card": 3951,
       "zone": 0,
       "c": 0
      },
@@ -83,7 +83,7 @@
    }
   },
   {
-   "name": "FX3932-ATK CONTROL: the SAME board, the SAME act, with 3931 Dark Magician the Dragon Knight in zone 0 instead of 3932. It must read its printed 3000 with no bonus, before and after the Spell enters the GY. The act-produced key here is the GY (1003 is in the hand before the act), and the ATK key is what could disagree: if the bonus were granted to any fusion monster, or keyed on the board rather than on 3932, this cell reads 3100",
+   "name": "FX3951-ATK CONTROL: the SAME board, the SAME act, with 3950 Dark Magician the Dragon Knight in zone 0 instead of 3951. It must read its printed 3000 with no bonus, before and after the Spell enters the GY. The act-produced key here is the GY (1003 is in the hand before the act), and the ATK key is what could disagree: if the bonus were granted to any fusion monster, or keyed on the board rather than on 3951, this cell reads 3100",
    "hand": [
     [
      1003
@@ -97,7 +97,7 @@
    "field": [
     [
      {
-      "card": 3931,
+      "card": 3950,
       "zone": 0,
       "c": 0
      },

@@ -6,17 +6,17 @@
    "field": [
     [
      {
-      "card": 3931,
+      "card": 3950,
       "zone": 0,
       "c": 0
      },
      {
-      "card": 3932,
+      "card": 3951,
       "zone": 1,
       "c": 0
      },
      {
-      "card": 3933,
+      "card": 3952,
       "zone": 2,
       "c": 0
      },
@@ -64,21 +64,21 @@
   },
   {
    "name": "ADD16 STATS A: the new rows carry the printed numbers the engine reads",
-   "note": "Placement-only cell over the sixteen ids added at extra_cards.json indices 2060-2075 (internal ids 3931-3946). Each card is placed by fixture and the engine's own readers are asserted: atk, def, level, race. Those come from the prop word and the row fields, so a row whose prop disagreed with its fields would show here as a wrong number rather than a wrong name. allow_static_expect is backed by the MUTANT cell immediately above, which clears zone 0 on the same board and goes RED on p0.atk.0.",
+   "note": "Placement-only cell over the sixteen ids added at extra_cards.json indices 2060-2075 (internal ids 3950-3946). Each card is placed by fixture and the engine's own readers are asserted: atk, def, level, race. Those come from the prop word and the row fields, so a row whose prop disagreed with its fields would show here as a wrong number rather than a wrong name. allow_static_expect is backed by the MUTANT cell immediately above, which clears zone 0 on the same board and goes RED on p0.atk.0.",
    "field": [
     [
      {
-      "card": 3931,
+      "card": 3950,
       "zone": 0,
       "c": 0
      },
      {
-      "card": 3932,
+      "card": 3951,
       "zone": 1,
       "c": 0
      },
      {
-      "card": 3933,
+      "card": 3952,
       "zone": 2,
       "c": 0
      },
@@ -198,7 +198,7 @@
   },
   {
    "name": "ADD16 STATS B: the new rows carry the printed numbers the engine reads",
-   "note": "Placement-only cell over the sixteen ids added at extra_cards.json indices 2060-2075 (internal ids 3931-3946). Each card is placed by fixture and the engine's own readers are asserted: atk, def, level, race. Those come from the prop word and the row fields, so a row whose prop disagreed with its fields would show here as a wrong number rather than a wrong name. allow_static_expect is backed by the MUTANT cell immediately above, which clears zone 0 on the same board and goes RED on p0.atk.0.",
+   "note": "Placement-only cell over the sixteen ids added at extra_cards.json indices 2060-2075 (internal ids 3950-3946). Each card is placed by fixture and the engine's own readers are asserted: atk, def, level, race. Those come from the prop word and the row fields, so a row whose prop disagreed with its fields would show here as a wrong number rather than a wrong name. allow_static_expect is backed by the MUTANT cell immediately above, which clears zone 0 on the same board and goes RED on p0.atk.0.",
    "field": [
     [
      {
@@ -312,7 +312,7 @@
   },
   {
    "name": "ADD16 STATS C: the new rows carry the printed numbers the engine reads",
-   "note": "Placement-only cell over the sixteen ids added at extra_cards.json indices 2060-2075 (internal ids 3931-3946). Each card is placed by fixture and the engine's own readers are asserted: atk, def, level, race. Those come from the prop word and the row fields, so a row whose prop disagreed with its fields would show here as a wrong number rather than a wrong name. allow_static_expect is backed by the MUTANT cell immediately above, which clears zone 0 on the same board and goes RED on p0.atk.0.",
+   "note": "Placement-only cell over the sixteen ids added at extra_cards.json indices 2060-2075 (internal ids 3950-3946). Each card is placed by fixture and the engine's own readers are asserted: atk, def, level, race. Those come from the prop word and the row fields, so a row whose prop disagreed with its fields would show here as a wrong number rather than a wrong name. allow_static_expect is backed by the MUTANT cell immediately above, which clears zone 0 on the same board and goes RED on p0.atk.0.",
    "field": [
     [
      {

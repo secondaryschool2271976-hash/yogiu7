@@ -1,10 +1,10 @@
 {
  "scenarios": [
   {
-   "name": "FX3932-PIERCE: Dark Cavalry (ATK 2800, no Spell/Trap on the field or in either GY so the bonus is 0) attacks Avian 2555 in Defense Position (DEF 1000). Piercing battle damage is 1800, so p1 goes 8000 -> 6200 and Avian is destroyed by battle. Without the pierce entry the same battle deals no damage and Avian stays: that is the twin this cell is paired with.",
+   "name": "FX3951-PIERCE: Dark Cavalry (ATK 2800, no Spell/Trap on the field or in either GY so the bonus is 0) attacks Avian 2555 in Defense Position (DEF 1000). Piercing battle damage is 1800, so p1 goes 8000 -> 6200 and Avian is destroyed by battle. Without the pierce entry the same battle deals no damage and Avian stays: that is the twin this cell is paired with.",
    "field": [
     [
-     {"card": 3932, "zone": 0, "c": 0}
+     {"card": 3951, "zone": 0, "c": 0}
     ],
     [
      {"card": 2555, "zone": 0, "c": 1}
@@ -15,7 +15,7 @@
    "act": {
     "kind": "ai_battle",
     "p": 0,
-    "card": 3932,
+    "card": 3951,
     "loc": "field",
     "z": 0,
     "turn_p": 0,

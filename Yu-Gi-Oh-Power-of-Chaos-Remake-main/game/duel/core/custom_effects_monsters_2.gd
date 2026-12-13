@@ -6138,9 +6138,9 @@ static func has_pierce(duel, p: int, z: int, cid: int) -> bool:
 	# Pitch-Dark Dragon (2939) and Koitsu (2959): the equipped monster inflicts piercing damage.
 	if CustomDuelOps.union_equipped_to(duel, p, z, 2939) or CustomDuelOps.union_equipped_to(duel, p, z, 2959):
 		return true
-	# 3932 Dark Cavalry: "If this card attacks a Defense Position monster, inflict piercing battle damage." Always on, so it
+	# 3951 Dark Cavalry: "If this card attacks a Defense Position monster, inflict piercing battle damage." Always on, so it
 	# is a membership entry and not a zone flag; the ATK bonus is separate (custom_effects_monsters_2 _dcav_atk).
-	return cid in [2857, 2994, 3027, 3149, 3151, 3184, 3229, 3653, 3654, 3613, 3932] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
+	return cid in [2857, 2994, 3027, 3149, 3151, 3184, 3229, 3653, 3654, 3613, 3951] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
 
 
 static func max_attacks(duel, p: int, z: int, cid: int) -> int:

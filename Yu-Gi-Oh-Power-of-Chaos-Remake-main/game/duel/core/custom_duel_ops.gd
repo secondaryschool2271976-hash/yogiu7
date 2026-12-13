@@ -2119,11 +2119,11 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 				if zone_idx(duel, _nb_p, _nb_z) == idx and is_face_up(duel, _nb_p, _nb_z):
 					cid = 2556
 					break
-	# Dark Magician the Dragon Knight (3931): "This card's name becomes 'Dark Magician' while on the field or in the GY."
+	# Dark Magician the Dragon Knight (3950): "This card's name becomes 'Dark Magician' while on the field or in the GY."
 	# The same continuous shape as 3206 above, extended to the GY because this card prints that position and 3206 does not,
 	# and gated the same way because it is the card's own effect. It resolves to 34, the printing every "Dark Magician"
 	# lookup in this file already reads; 2034 and 1210 print the same name but 34 is the one the table treats as canonical.
-	if cid == 3931 and not is_skill_drain_active(duel):
+	if cid == 3950 and not is_skill_drain_active(duel):
 		var _dm_here := false
 		for _dm_p in 2:
 			for _dm_z in 5:
@@ -3676,12 +3676,12 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		# still dies. Per-card on purpose, not a widening of the gate: it is this one card's rule.
 		if zone_id(duel, p, z) == 3078 and has_faceup_id(duel, p, 3063) and not is_skill_drain_active(duel):
 			return true
-		# Dark Magician the Dragon Knight (3931): "Your opponent cannot target Spells/Traps you control with card
+		# Dark Magician the Dragon Knight (3950): "Your opponent cannot target Spells/Traps you control with card
 		# effects, also they cannot be destroyed by your opponent's card effects." This is the OPPONENT half only, so it
 		# needs the source's controller: the same native_src read the monster section makes further down is hoisted here
 		# because the S/T rules above return before reaching it. Without the controller test this would protect the
 		# controller's own Spell/Trap from their own effects, which the card does not print.
-		if has_faceup_id(duel, p, 3931):
+		if has_faceup_id(duel, p, 3950):
 			var _dm_src: Variant = state(duel).get("native_src", null)
 			var _dm_src_p: int = int(_dm_src.get("p", -1)) if _dm_src is Dictionary else -1
 			if _dm_src_p == 1 - p:
