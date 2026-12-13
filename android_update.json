@@ -1,7 +1,7 @@
 {
- "version": "1.8.1",
- "version_code": 97187359,
- "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.1.apk",
- "notes": "صورة الوحش المسروق بقت تروح معاه على طول (تغيير القلب / سناتش ستيل) بدل ما تفضل واقفة في الملعب القديم\nزر الملصقات اتنقل لتحت شمال البورد، والقائمة بتفتح من على الشمال",
+ "version": "1.8.2",
+ "version_code": 97188510,
+ "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.2.apk",
+ "notes": "زرار الشات والتعبيرات في المبارزة: كان الضغط بيتاكل قبل ما يوصلهم، ودلوقتي بيفتحوا من أول لمسة",
  "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
