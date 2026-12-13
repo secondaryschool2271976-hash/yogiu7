@@ -106,6 +106,7 @@ const ACT_KINDS := [
 	"jigen_standby",
 	"joey_ai",
 	"joey_battle",
+	"joey_cmd",
 	"joey_pbattle",
 	"joey_chain_ctx",
 	"joey_endphase_link",
@@ -226,7 +227,7 @@ var _sc_refused_ek: String = ""
 ## drives the Joey adapter and nothing else, and st_native's step ops write DuelMem addresses directly. A kind in
 ## neither table is NOT checked, and the line that prints this table says so - an instrument that claims to have
 ## checked what it did not is worse than one that says what it looked at.
-const KINDS_JOEY_ONLY := ["joey_ai", "joey_battle", "joey_chain_ctx", "joey_endphase_link", "joey_evolve",
+const KINDS_JOEY_ONLY := ["joey_ai", "joey_battle", "joey_cmd", "joey_chain_ctx", "joey_endphase_link", "joey_evolve",
 	"joey_flip", "joey_gate_drive", "joey_hand_action", "joey_menu", "joey_multi", "joey_native_cast",
 	"joey_native_destroy", "joey_pbattle", "joey_resolve", "joey_st_menu", "joey_sweep", "joey_turn_probe",
 	"joey_zone_menu"]
@@ -10102,6 +10103,82 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  !! joey_pbattle: the input never moved the battle past step 1 (pair=0x%x, step=%d) - the pair register alone is the engine's own bookkeeping and is not evidence of a touch" % [eng.m.u32(0xa57840), eng.m.u16(JoeyMem.TURN) >> 8])
 			_guard_raise("joey-pbattle-the-input-never-moved")
 			failures += 1
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "joey_cmd":
+		# Joey only: run ONE native command by its opcode, the way the queue pump runs one, and nothing else.
+		# WHY THIS EXISTS: the two native command paths have no other driver. `st_native` writes the Core memory
+		# map and is refused on --game=joey by name (R-EK), and joey_battle drives the sub-phase TABLE, which
+		# always emits 0x30 before 0x31 - so a cell that has to reach 0x31 while its own damage window is still
+		# open cannot be written through the table. `arm_records` calls f5b7c50(0), the same snapshot the 0x30
+		# command takes at joey_port_k.gd:193, so the records this command reads are the ones that command would
+		# have left. It does NOT prove the 0x30 -> 0x31 sequence; that is the 0x1c cell's job.
+		# Keys: op (low 12 bits are the dispatch opcode), args [a,b,c], arm_records + atk_p/def_p/az/dz, steps.
+		var jc_op: int = int(act.get("op", 0))
+		var jc_args: Array = act.get("args", [])
+		if bool(act.get("arm_records", false)):
+			var jc_ap: int = int(act.get("atk_p", 0)) & 1
+			var jc_dp: int = int(act.get("def_p", 1)) & 1
+			eng.m.set_u32(0xa57840, jc_ap | (jc_dp << 1) | ((int(act.get("az", 0)) & 7) << 8) | ((int(act.get("dz", 0)) & 7) << 11))
+			eng.f5b7c50(0)
+			# The pair f407a20 reads at its TOP, before its own pass: on a real battle the 0x30 command left it
+			# there, and f5b7c50 has just zeroed it, so a bare 0x31 command would otherwise apply 0/0 and measure
+			# nothing. `pre_pair` is the fixture saying what that earlier command left: [record q0 damage, q1 damage].
+			if act.has("pre_pair"):
+				var jc_pp: Array = act["pre_pair"]
+				eng.m.set_u32(0xa57850, int(jc_pp[0]))
+				eng.m.set_u32(0xa57860, int(jc_pp[1]))
+				print("  JCMD pre_pair %d/%d (the pair the 0x30 command would have left)" % [int(jc_pp[0]), int(jc_pp[1])])
+			print("  JCMD armed B=0x%x atk_p%d=%d atk_p%d=%d zone0=%d zone1=%d" % [eng.m.u32(0xa57840), jc_ap, eng.m.u32(0xa57844 + jc_ap * 16 + 4), jc_dp, eng.m.u32(0xa57844 + jc_dp * 16 + 4), CustomDuelOps.zone_id(eng, 0, 0), CustomDuelOps.zone_id(eng, 1, 0)])
+		# The queue pump sets the step to 0 and the busy bit before it dispatches (f5b9ca0 phase 0); a command
+		# written straight into CMD without this is skipped, because every handler starts at `if cmd_step() == 0`.
+		eng.m.set_u32(JoeyMem.CMD_STATE, (eng.m.u32(JoeyMem.CMD_STATE) & 0xffffc000) | 0x4000)
+		var jc_word: int = (eng.m.u32(0xa57840) << 15) | (jc_op & 0xffff)
+		eng.m.set_u32(JoeyMem.CMD, jc_word)
+		for jc_i in 3:
+			if jc_args.size() > jc_i:
+				eng.m.set_u16(JoeyMem.CMD + 2 + jc_i * 2, int(jc_args[jc_i]))
+		print("  JCMD start op=0x%x word=0x%x state=0x%x lp0=%d lp1=%d" % [jc_op, jc_word, eng.m.u32(JoeyMem.CMD_STATE), CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)])
+		var jc_decl: Array = _dq_pick(sc, act, "answers")["arr"]
+		var jc_cap: int = int(act.get("max_steps", 40))
+		var jc_n: int = 0
+		var jc_busy: bool = true
+		while jc_n < jc_cap:
+			jc_n += 1
+			eng.f5b9470()
+			jc_busy = (eng.m.u32(JoeyMem.CMD_STATE) & 0x4000) != 0
+			print("  JCMD step %d busy=%s dmg=%d/%d atk=%d/%d dlg=%s" % [jc_n, str(jc_busy), eng.m.u32(0xa57850), eng.m.u32(0xa57860), eng.m.u32(0xa57848), eng.m.u32(0xa5784c), str(duel.dialog_open).substr(0, 60)])
+			if not duel.dialog_open.is_empty():
+				var jc_val: int = int(act.get("dlg_ans", 1))
+				if typeof(jc_decl) == TYPE_ARRAY and not jc_decl.is_empty():
+					var _jc_t: Dictionary = _dq_take(jc_decl, "answers", _dq_pick(sc, act, "answers")["lvl"], "JCMD")
+					if bool(_jc_t["ok"]):
+						jc_val = int(_jc_t["val"])
+						_ans_consumed += 1
+					else:
+						_pump_gap(sc, "joey_cmd dialog opened with no declared answer left; answered %d (the scalar) by default" % jc_val)
+				print("   JCMD answer #%d -> %d" % [_dq_used(jc_decl, "answers", _dq_pick(sc, act, "answers")["lvl"]), jc_val])
+				_answer(duel, jc_val, "answers")
+			if not jc_busy:
+				break
+		print("  JCMD end steps=%d busy=%s state=0x%x lp0=%d lp1=%d | %s" % [jc_n, str(jc_busy), eng.m.u32(JoeyMem.CMD_STATE), CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), _state(eng).substr(0, 220)])
+		# DRAIN WHAT THE COMMAND EMITTED. f413ba0 does not touch LP itself: it emits the LP command into the
+		# queue, and on a real battle the pump applies it a few frames later (that is the f19 LP line in the
+		# 0x1c probe). A driver that stops at the command would read the LP before the damage ever landed.
+		var jc_drain: int = 0
+		while jc_drain < jc_cap and (eng.m.u16(JoeyMem.QUEUE_COUNT) != 0 or (eng.m.u32(JoeyMem.CMD_STATE) & 0x4000) != 0):
+			jc_drain += 1
+			eng.f5b9ca0()
+			if not duel.dialog_open.is_empty():
+				var jc_dv: int = int(act.get("dlg_ans", 1))
+				if typeof(jc_decl) == TYPE_ARRAY and not jc_decl.is_empty():
+					var _jd_t: Dictionary = _dq_take(jc_decl, "answers", _dq_pick(sc, act, "answers")["lvl"], "JCMD")
+					if bool(_jd_t["ok"]):
+						jc_dv = int(_jd_t["val"])
+						_ans_consumed += 1
+				_answer(duel, jc_dv, "answers")
+		print("  JCMD drain %d q=%d lp0=%d lp1=%d" % [jc_drain, eng.m.u16(JoeyMem.QUEUE_COUNT), CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
