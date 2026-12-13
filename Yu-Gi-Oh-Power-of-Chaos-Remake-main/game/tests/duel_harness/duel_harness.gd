@@ -2366,6 +2366,57 @@ func _pf_file(path: String, fname: String) -> void:
 		print("== PF-STATIC-WITNESS %s: %d cell(s) declare allow_static_expect and name a twin that cannot witness them (the run-time guard marks these UNMEASURED, so this is missing coverage, not a false green)" % [fname, _pf_sw.size()])
 		for _w in _pf_sw:
 			print("   %s" % str(_w))
+	# PF-STATIC-KEYS / PF-STATIC-COVERAGE (parent ruling 2026-12-13): the two questions the witness rule was missing.
+	# The run-time guard refuses a green when the twin's failing keys do not intersect the claim's keys (:3836-3858),
+	# and now also when the twin does not DECLARE every key the claim asserts. Neither was visible before a run: a cell
+	# whose twin declares a different key, or one key of three, reads as compliance in the file and is refused only if
+	# it happens to execute. PRINT ONLY - no verdict changes here; the counters exist so a sweep record can read the
+	# population without executing 1,313 files.
+	var _pf_nokey: Array = []
+	var _pf_nocov: Array = []
+	for _i3 in range((scs as Array).size()):
+		var _c3: Variant = (scs as Array)[_i3]
+		if typeof(_c3) != TYPE_DICTIONARY:
+			continue
+		var _cd3: Dictionary = _c3 as Dictionary
+		var _ase3: Variant = _cd3.get("allow_static_expect", false)
+		var _on3: bool = (_ase3 is bool and bool(_ase3)) or (_ase3 is Array and not (_ase3 as Array).is_empty())
+		if not _on3:
+			continue
+		var _tn3: String = str(_cd3.get("static_expect_mutant", ""))
+		if _tn3 == "":
+			continue
+		var _ti3: int = -1
+		for _j3 in range((scs as Array).size()):
+			var _o3: Variant = (scs as Array)[_j3]
+			if typeof(_o3) == TYPE_DICTIONARY and str((_o3 as Dictionary).get("name", "")) == _tn3:
+				_ti3 = _j3
+				break
+		if _ti3 < 0 or _ti3 == _i3 or _ti3 > _i3:
+			continue
+		if not bool(((scs as Array)[_ti3] as Dictionary).get("expect_fail", false)):
+			continue
+		var _ck3: Array = (_cd3.get("expect", {}) as Dictionary).keys()
+		var _tk3: Array = (((scs as Array)[_ti3] as Dictionary).get("expect", {}) as Dictionary).keys()
+		var _sh3: Array = []
+		var _unc3: Array = []
+		for _k3 in _ck3:
+			if _tk3.has(_k3) or _tk3.has(str(_k3)):
+				_sh3.append(_k3)
+			else:
+				_unc3.append(_k3)
+		if _sh3.is_empty():
+			_pf_nokey.append("#%d '%s': claim asserts %s, twin '%s' declares %s" % [_i3, str(_cd3.get("name", "")).substr(0, 60), str(_ck3), _tn3.substr(0, 50), str(_tk3)])
+		elif not _unc3.is_empty():
+			_pf_nocov.append("#%d '%s': twin '%s' does not declare %s (claim asserts %s, twin declares %s)" % [_i3, str(_cd3.get("name", "")).substr(0, 60), _tn3.substr(0, 50), str(_unc3), str(_ck3), str(_tk3)])
+	if not _pf_nokey.is_empty():
+		print("== PF-STATIC-KEYS %s: %d cell(s) name a well-formed twin that declares NONE of the keys the claim asserts (the run-time guard marks these UNMEASURED, so this is missing coverage, not a false green)" % [fname, _pf_nokey.size()])
+		for _w3 in _pf_nokey:
+			print("   %s" % str(_w3))
+	if not _pf_nocov.is_empty():
+		print("== PF-STATIC-COVERAGE %s: %d cell(s) name a twin that does not DECLARE every key the claim asserts (full coverage, parent ruling 2026-12-13: the run-time guard marks these UNMEASURED)" % [fname, _pf_nocov.size()])
+		for _w4 in _pf_nocov:
+			print("   %s" % str(_w4))
 	_pf_phase = ""
 	for sc in (scs as Array):
 		if typeof(sc) != TYPE_DICTIONARY:
@@ -2524,6 +2575,16 @@ func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 	# red because got_check was > 0. Measured on witness_proof.json @7673eb1d, 2026-12-11: W1 read GREEN
 	# control-ok with that line in its log. A guard cannot be absorbed, so the cell fails and the record is never
 	# written: a witness must be a mutation that was actually applied.
+	# `"mutant": true` IS A LEGAL FORM (parent ruling 2026-12-13): it says the cell's ACT is the mutation, not a
+	# memory write. It used to raise a guard, and that guard did two kinds of damage to a cell that had proved itself:
+	# its count was subtracted from got_check, so a real check failure read as "no check of its own failed" (CONTROL
+	# BROKEN), and it was charged as an undeclared guard, so the witness failed the run as well as being refused. Five
+	# cells were lost that way - T1-STAT, T1-DIRECT, both 3929 Topaz Tiger cells, GOD-STANDIN 2564. The harm the
+	# 2026-12-11 ruling aimed at (a witness recorded with an empty key list) is now prevented by the record gate: a
+	# record is written only when the cell's own checks failed, and it carries those keys.
+	if typeof(mu) == TYPE_BOOL and bool(mu):
+		print("  .. MUTANT BOOL: '%s' declares its act as the mutation and applies no memory write, so it can witness only through its own failing checks (record gate)" % sname)
+		return
 	if typeof(mu) != TYPE_DICTIONARY:
 		_guard_raise("mutant-declared-but-not-an-object")
 		print("  !! MUTANT DECLARED BUT NOT AN OBJECT in '%s': nothing was mutated - this is a GUARD, so an expect_fail cell cannot absorb it and the cell cannot be a witness" % sname)
@@ -3783,11 +3844,17 @@ func _run() -> void:
 			# and failed on the very key the claim rests on could never satisfy static_expect_mutant - the guard
 			# asked for evidence it already had and rejected it over a label. Its own checks failing IS the mutation
 			# witness: it shows the key moves when the claim is inverted.
-			if (sc.has("mutant") and _mut_applied) or (not sc.has("mutant") and got_check > 0):
+			# A LABEL IS NOT EVIDENCE, IN EITHER DIRECTION (parent ruling 2026-12-13). The 2026-12-12 ruling made an
+			# inverted control a witness; this one removes the last way a label could veto it. `"mutant": true` on a cell
+			# that performs no memory write used to suppress the record even when its OWN checks failed on the claim's key,
+			# so five cells that proved themselves (T1-STAT, T1-DIRECT, both 3929 Topaz Tiger cells, GOD-STANDIN 2564) read
+			# UNMEASURED as "no mutation control that went RED before it". A cell whose own checks failed IS the witness; the
+			# intersection test below is what keeps an unrelated failure from being credited, not the presence of a label.
+			if got_check > 0 or (sc.has("mutant") and _mut_applied):
 				_cell_mutant_red[_sc_name] = got_check > 0
 				_cell_mutant_keys[_sc_name] = _sc_fail_keys.duplicate()
 			elif sc.has("mutant"):
-				print("  !! WITNESS NOT RECORDED '%s': it declares mutant but no write was applied, so no cell may cite it as a witness (see the MUTANT guard above)" % _sc_name)
+				print("  !! WITNESS NOT RECORDED '%s': it declares mutant, no write was applied, and none of its own checks failed - so it is neither a mutation nor an inverted control, and no cell may cite it as a witness (see the MUTANT guard above)" % _sc_name)
 			# A control passes only on a failure of its OWN checks. Harness guards (mode mismatch,
 			# unanswered dialog, unknown key, nothing asserted) are kept and fail the run: otherwise a
 			# broken harness could satisfy the control and the cell would read green.
@@ -3899,16 +3966,38 @@ func _run() -> void:
 			# died while all three asserted keys still held went RED for a reason unrelated to the claim, and the
 			# claim was issued against it.
 			var _mut_why := ""
+			var _mut_keys: Array = _cell_mutant_keys.get(_mut_twin, [])
+			var _claim_keys: Array = (sc.get("expect", {}) as Dictionary).keys()
+			var _shared: Array = []
+			var _decl_only: Array = []
 			if _mut_ok:
-				var _mut_keys: Array = _cell_mutant_keys.get(_mut_twin, [])
-				var _claim_keys: Array = (sc.get("expect", {}) as Dictionary).keys()
-				var _shared: Array = []
 				for _ck in _claim_keys:
 					if _mut_keys.has(_ck) or _mut_keys.has(str(_ck)):
 						_shared.append(_ck)
 				if _shared.is_empty():
 					_mut_ok = false
 					_mut_why = "twin '%s' went RED, but not on any key this cell asserts: it failed %s while the claim rests on %s. A witness that breaks the board in the wrong place is not a witness" % [_mut_twin, (str(_mut_keys) if not _mut_keys.is_empty() else "only non-expect checks (a step, a guard or a dialog)"), str(_claim_keys)]
+				if _mut_ok:
+					# FULL COVERAGE (parent ruling 2026-12-13). The intersection test above asks whether the twin went RED
+					# somewhere in the claim. It does not ask whether the claim's OTHER keys were ever in the twin at all, so a
+					# twin that declares one key of three certifies one key of three while the cell reads GREEN for the whole
+					# title. A witness must DECLARE every key the claim asserts. Declaring is the most that can be required of a
+					# must-fail control: it stops at its first failure, so it can never be shown to fail on every key at once.
+					var _tw_decl: Array = []
+					for _twc in parsed.get("scenarios", []):
+						if typeof(_twc) == TYPE_DICTIONARY and str((_twc as Dictionary).get("name", "")) == _mut_twin:
+							_tw_decl = ((_twc as Dictionary).get("expect", {}) as Dictionary).keys()
+							break
+					var _uncovered: Array = []
+					for _ck2 in _claim_keys:
+						if _tw_decl.has(_ck2) or _tw_decl.has(str(_ck2)):
+							if not _shared.has(_ck2):
+								_decl_only.append(_ck2)
+						else:
+							_uncovered.append(_ck2)
+					if not _uncovered.is_empty():
+						_mut_ok = false
+						_mut_why = "twin '%s' does not DECLARE %s, which this claim rests on (it declares %s). Full coverage: a witness must declare every key the claim asserts, or the green certifies only the keys it can move" % [_mut_twin, str(_uncovered), (str(_tw_decl) if not _tw_decl.is_empty() else "nothing")]
 			if _covered and not _mut_ok:
 				# NO MUTANT, NO GREEN. The declaration alone is not evidence: the twin it names has to have run in
 				# this file, earlier, and its own checks have to have FAILED under the mutation. Missing twin, twin
@@ -3920,7 +4009,7 @@ func _run() -> void:
 				_unmeasured_cells.append(_sc_name)
 				print("  == STATIC EXPECT UNWITNESSED '%s': %s." % [_sc_name, _sc_unmeasured])
 			elif _covered:
-				print("  .. NO DELTA, declared static by the fixture: %d of %d asserted key(s) already held their value before the act (%s); witnessed by mutation control '%s', which went RED on the same board" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys), _mut_twin])
+				print("  .. NO DELTA, declared static by the fixture: %d of %d asserted key(s) already held their value before the act (%s); witnessed by mutation control '%s' on the key(s) %s%s" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys), _mut_twin, (", ".join(_shared) if not _shared.is_empty() else "NONE"), (" - it DECLARES but did not fail on %s, so those key(s) are not witnessed by it" % ", ".join(_decl_only) if not _decl_only.is_empty() else "")])
 			else:
 				var _abs_w: String = str(sc.get("red_witness", "")).strip_edges()
 				# A WITNESS NAME IS RESOLVED, NOT TRUSTED (parent ruling 2026-12-11). `red_witness` was a free string
@@ -4501,6 +4590,8 @@ func _run() -> void:
 			if not _verdict_names.has(_mn):
 				_missing.append("%s[kind=%s]" % [_mn, str(_cell_kinds.get(_mn, "?"))])
 		print("  !! CENSUS MISMATCH: buckets sum to %d but executed=%d - %d cell(s) landed in no bucket. Cells that never reached the CELL verdict block: %s" % [_census_sum, ran, ran - _census_sum, (", ".join(_missing) if not _missing.is_empty() else "none named - a failure was charged outside these counters")])
+		if _double_bucket > 0 and _missing.is_empty():
+			print("   .. the %d missing bucket(s) are a NAME COLLISION, not a missing verdict: %d cell(s) were bucketed twice and refused (the DOUBLE BUCKET lines above), so %d executions cover %d distinct names. One name is one cell to this census, which is why a fixture that repeats a cell name cannot add up - read the DOUBLE BUCKET lines, not this count." % [ran - _census_sum, _double_bucket, ran, _cell_buckets.size()])
 	if not _wrong_dialect.is_empty():
 		print("== NOT JUDGEABLE IN THIS SWEEP (wrong dialect: neither a pass nor a card finding - run these with --game=joey): %d cells :: %s" % [_wrong_dialect.size(), ", ".join(_wrong_dialect)])
 	_godot_guard_postflight()

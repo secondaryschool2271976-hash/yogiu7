@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "TWIN (310): the Black Pendant board with the equip's own S/T zone entry (0xa11c40) masked to clear its low 12 bits, so the zone reads empty - the intact board's 1300 must fail",
-   "note": "Read-modify-write mutation: op 'clear', mask 0xfff, on a u32 zone word - the mutation depends on the value already there and the harness prints before -> after. The low 12 bits of a zone word are the card-table index (duel_port_b.gd:415 reads `u32 & 0xfff`), so clearing them empties the slot; 310 Black Pendant's +500 is paid by the equip link (duel_port_b.gd:349 is the same zone arithmetic), so emptying the zone must take Bubbleman 1300 -> 800.",
+   "note": "Read-modify-write mutation: op 'clear', mask 0xfff, on a u32 zone word - the mutation depends on the value already there and the harness prints before -> after. The low 12 bits of a zone word are the card-table index (duel_port_b.gd:415 reads `u32 & 0xfff`), so clearing them empties the slot; 310 Black Pendant's +500 is paid by the equip link (duel_port_b.gd:349 is the same zone arithmetic), so emptying the zone must take Bubbleman 1300 -> 800. FULL COVERAGE (2026-12-13): declares p0.field.5 as well as p0.atk.0, because the claim it witnesses asserts both - the mutation clears the equip's own zone entry, so the zone reads empty and the equip id fails there too.",
    "field": [
     [
      {
@@ -41,7 +41,8 @@
     "frames": 3
    },
    "expect": {
-    "p0.atk.0": 1300
+    "p0.atk.0": 1300,
+    "p0.field.5": 310
    },
    "expect_fail": true
   },
@@ -84,7 +85,7 @@
   },
   {
    "name": "TWIN (3275): the Bubble Blaster board with the same zone entry (0xa11c40) masked empty - the linked 1600 must fail",
-   "note": "Same board as the 3275 claim below, one mutation: the equip's zone word masked empty. 3275's +800 comes from the same equip path (extra_card_effects.gd:1126 and :1534, target predicate custom_effects_spells.gd:3257), so with the link gone the claim's 1600 must read 800 and this cell must fail.",
+   "note": "Same board as the 3275 claim below, one mutation: the equip's zone word masked empty. 3275's +800 comes from the same equip path (extra_card_effects.gd:1126 and :1534, target predicate custom_effects_spells.gd:3257), so with the link gone the claim's 1600 must read 800 and this cell must fail. FULL COVERAGE (2026-12-13): declares p0.field.5 as well as p0.atk.0, because the claim it witnesses asserts both - the mutation clears the equip's own zone entry, so the zone reads empty and the equip id fails there too.",
    "field": [
     [
      {
@@ -123,7 +124,8 @@
     "frames": 3
    },
    "expect": {
-    "p0.atk.0": 1600
+    "p0.atk.0": 1600,
+    "p0.field.5": 3275
    },
    "expect_fail": true
   },
