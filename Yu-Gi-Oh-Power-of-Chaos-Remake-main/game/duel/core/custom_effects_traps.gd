@@ -280,7 +280,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 				return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.can_hopt(duel, p, 2650) and (CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_BP, CustomDuelOps.PHASE_M2]) and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2500) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2500) >= 0)
 			return CustomDuelOps.can_hopt(duel, p, 2650) and CustomDuelOps.has_faceup_id(duel, p, 2500) and CustomDuelOps.count_monsters(duel, p, true) >= 3
 		2652: # Sun God Unification
-			return true
+			# Its gate was `return true`, so the effect-damage window resolved it from face-down with nobody asked. It is
+			# not a damage-response card and it answers no damage question; every other activation path is unchanged.
+			return str(ctx.get("event", "free")) != "effect_damage_incoming"
 		2658: # The Revived Sky God
 			if loc == CustomDuelOps.LOC_GRAVE:
 				return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.can_hopt(duel, p, 2658) and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0)

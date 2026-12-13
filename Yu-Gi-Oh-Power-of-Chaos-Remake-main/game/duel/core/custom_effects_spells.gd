@@ -922,6 +922,16 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		3176: # Red-Eyes Fusion
 			return CustomDuelOps.can_hopt(duel, p, 3176) and _can_red_eyes_fusion(duel, p)
 		2622: # Obliterate!!! Blaze
+			# TWO BRANCHES, EVENT BY EVENT. The effect-damage window asks the card's own gate whether it answers THIS
+			# damage: a Set copy says yes, and the player is then asked (before this the arm ignored ctx entirely, so a
+			# face-down copy resolved itself and paid half its controller's LP with nobody asked). Any other event - a
+			# chain negation, an attack declaration, a summon - gets an explicit no. A free activation (cast from the
+			# hand, ctx {}) keeps its printed condition.
+			var ev2622: String = str(ctx.get("event", "free"))
+			if ev2622 == "effect_damage_incoming":
+				return true
+			if ev2622 != "free":
+				return false
 			for zz in 5:
 				var idx = CustomDuelOps.zone_idx(duel, p, zz)
 				if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.EXODIA_IDS and CustomDuelOps.monster_level(duel, idx) >= 10:

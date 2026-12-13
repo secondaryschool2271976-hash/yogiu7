@@ -602,12 +602,16 @@ static func set_lp(duel, p: int, value: int) -> void:
 ## flags below are read - so the trap sets its flag while the damage is still pending, and the flag is spent on the
 ## damage it was activated for. One trap answers one damage; a resolved trap goes to the GY here because this path
 ## has no engine chain entry to send it.
-static func _open_effect_damage_window(duel, p: int, amount: int) -> void:
-	var st = state(duel)
-	if bool(st.get("in_damage_window", false)):
-		return
-	st["in_damage_window"] = true
-	var ctx: Dictionary = {"event": "effect_damage_incoming", "recv_p": p, "dmg": amount, "is_trap": true}
+static func _effect_damage_ctx(p: int, amount: int) -> Dictionary:
+	return {"event": "effect_damage_incoming", "recv_p": p, "dmg": amount, "is_trap": true}
+
+
+## The card, if any, that offers itself for THIS damage: the first face-down S/T on the victim's field whose own gate
+## answers the damage event. It only FINDS; it resolves nothing. 2026-12-13: the window used to resolve the card it
+## found, with no chain and no player choice, so any face-down custom S/T whose gate said yes played itself for its
+## controller (2622 paid half its LP and went to the GY; 2652, whose gate is literally `return true`, did the same).
+static func _effect_damage_answer_zone(duel, p: int, amount: int) -> int:
+	var ctx: Dictionary = _effect_damage_ctx(p, amount)
 	for z in range(5, 10):
 		var idx: int = zone_idx(duel, p, z)
 		if idx == 0 or is_face_up(duel, p, z):
@@ -617,10 +621,68 @@ static func _open_effect_damage_window(duel, p: int, amount: int) -> void:
 			continue
 		if not CustomCardEffects.can_activate(duel, p, cid, LOC_FIELD_ST, z, ctx):
 			continue
+		return z
+	return -1
+
+
+## A seat no question can reach: the local duel's second player when hot seat is off, i.e. the CPU. Network duels are
+## excluded because there the second seat is a real person answering over the wire (net_role -> "remote").
+static func _is_cpu_seat(duel, p: int) -> bool:
+	if is_joey(duel) or not (duel is Duel):
+		return false
+	if int(duel.game_mode) == DuelBase.GAME_NETWORK:
+		return false
+	var local_side_ok: bool = (p & 1) == 0 or bool(duel.get("hot_seat"))
+	return not local_side_ok
+
+
+## THE CPU SEAT'S OWN CONSUMER for this window. A CPU owner cannot be asked, so it must not fall through to the
+## human "nobody answered, so the card is not played" default: that would silently stop the CPU using the damage
+## traps it has always used, which is a gameplay regression dressed as a fix. The decision belongs to the CPU here
+## and nowhere else - this function is the only place a CPU answer to the effect-damage window is produced, so the
+## day a real decision (is this card worth spending on this damage?) exists it replaces this body and nothing else.
+## Today it activates: the card's own gate has already said it is legal and useful for THIS damage, and there is no
+## damage-response AI to weigh it against. `cid` is passed for that future decision.
+static func _cpu_answers_effect_damage_window(_duel, _p: int, _amount: int, _z: int, _cid: int) -> bool:
+	return true
+
+
+## THE OFFER HALF. True when a question is out (or a CPU answered): the answer's callback owns the APPLICATION, which
+## is why damage() cannot return the applied amount from here. False when nothing answers, and then damage() applies
+## the damage alone - a card nobody was asked about is NOT played for its controller.
+static func _offer_effect_damage(duel, p: int, amount: int) -> bool:
+	var z: int = _effect_damage_answer_zone(duel, p, amount)
+	if z < 0:
+		return false
+	var st = state(duel)
+	var idx: int = zone_idx(duel, p, z)
+	var cid: int = raw_id(duel, idx)
+	var ctx: Dictionary = _effect_damage_ctx(p, amount)
+	st["in_damage_window"] = true
+	var yes := func() -> void:
 		CustomCardEffects.resolve_chain_link(duel, p, cid, LOC_FIELD_ST, z, ctx)
 		send_zone_to_gy(duel, p, z)
-		break
-	st["in_damage_window"] = false
+		st["in_damage_window"] = false
+		# The flags the trap's resolve just set are read on the very next lines, which is what makes 2798 negate and
+		# 2875 reflect the damage they were activated for.
+		_apply_effect_damage(duel, p, amount, false)
+	var no := func() -> void:
+		st["in_damage_window"] = false
+		_apply_effect_damage(duel, p, amount, false)
+	if _is_cpu_seat(duel, p):
+		if _cpu_answers_effect_damage_window(duel, p, amount, z, cid):
+			yes.call()
+		else:
+			no.call()
+		return true
+	var nm: String = display_name(duel, cid)
+	var asked: bool = ask_optional(duel, p,
+			lang_text("تفعيل %s؟" % nm, "¿Activar %s?" % nm, "Activate %s?" % nm), yes, no)
+	if not asked:
+		# NOBODY WAS ASKED, SO THE CARD IS NOT PLAYED FOR ITS CONTROLLER. The application runs alone.
+		st["in_damage_window"] = false
+		return false
+	return true
 
 
 ## --- THE DAMAGE-EVENT SURFACE (2026-12-12) ----------------------------------------------------------
@@ -703,14 +765,29 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 	p &= 1
 	if amount <= 0:
 		return 0
+	if not is_battle:
+		var pf0 = pflags(duel, p)
+		if int(pf0.get("no_effect_damage_turn", 0)) == turn_number(duel):
+			return 0
+		# THE OFFER runs BEFORE the flags are read: a trap activated for this damage sets its flag in its answer, and
+		# the application half below spends that flag on this damage rather than on the next one.
+		if not bool(state(duel).get("in_damage_window", false)):
+			if _offer_effect_damage(duel, p, amount):
+				# The question is out (or the CPU answered inside it and the application already ran). The applied
+				# amount does not exist yet, so the NOMINAL amount is what this call can return: a caller that reads
+				# LP or state["last_damage"] on the same line as damage() sees the old value in the offer case.
+				return amount
+	return _apply_effect_damage(duel, p, amount, is_battle)
+
+
+## THE APPLICATION HALF: the flags, the halving and Dark Room of Nightmare (effect_damage_pre), the LP command.
+static func _apply_effect_damage(duel, p: int, amount: int, is_battle := false) -> int:
+	p &= 1
+	if amount <= 0:
+		return 0
 	var pf = pflags(duel, p)
 	if not is_battle and int(pf.get("no_effect_damage_turn", 0)) == turn_number(duel):
 		return 0
-	# The window opens BEFORE the flags are read: a trap activated for this damage sets its flag here, and the flag
-	# checks below spend it on this damage rather than on the next one.
-	if not is_battle:
-		_open_effect_damage_window(duel, p, amount)
-		pf = pflags(duel, p)
 	# Trap of Board Eraser (2798): niega el proximo dano de efecto que iba a recibir el jugador.
 	if not is_battle and bool(pf.get("negate_next_effect_damage", false)):
 		set_pflag_net(duel, p, "negate_next_effect_damage", false)
