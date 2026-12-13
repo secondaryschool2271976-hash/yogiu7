@@ -45,7 +45,7 @@ const UNION_MONSTERS_M1 := [2690, 2692]
 ## the hook ran. MEASURED 2026-12-12 at main 42113bd: 3188 Rampart Blaster is GREEN in hero_3188_defpos_damage.json
 ## (DEF-position direct attack halves the damage) and handles() said false.
 ## Keep in step with tools/audit_custom_effects_ids.py: an id named in a non-routing function belongs here.
-const HOOK_ONLY_IDS: Array[int] = [3188]
+const HOOK_ONLY_IDS: Array[int] = [3188, 3248, 3704]
 
 
 static func handles(cid: int) -> bool:
