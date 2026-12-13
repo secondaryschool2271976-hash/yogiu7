@@ -2,19 +2,42 @@
  "_note": "Joey offline. Native Dark Hole 335 cause vs 2660 (indest_opp_effect). A: opponent cause (cause_p 1) -> 2660 survives. B: own cause (default) -> destroyed (path not broken). C expect_fail: opponent cause expecting destroyed. Needs harness cut 12 (45a87795).",
  "scenarios": [
   {
-   "name": "JOEY A opponent-cause 335 vs 2660: survives",
+   "name": "JOEY A0 MUTANT (expect_fail): the same board with the destruction applied - the zone must be empty, so asserting 2660 is still there goes RED and witnesses JOEY A",
    "hand": [
-    [
-     2660
-    ],
+    [],
     []
    ],
-   "jplace": [
+   "act": {
+    "p": 0,
+    "card": 2660,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335
+   },
+   "expect": {
+    "p0.field.0": 2660
+   },
+   "jfield": [
     {
      "p": 0,
      "card": 2660,
      "zone": 0
     }
+   ],
+   "fusion": [
+    [
+     2660
+    ],
+    []
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "JOEY A opponent-cause 335 vs 2660: survives (2660 declared with jfield - it is a Fusion, and a Fusion declared in `hand` is moved to the Extra Deck at load, so jplace had nothing to place)",
+   "hand": [
+    [],
+    []
    ],
    "act": {
     "p": 0,
@@ -27,7 +50,22 @@
    },
    "expect": {
     "p0.field.0": 2660
-   }
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    }
+   ],
+   "fusion": [
+    [
+     2660
+    ],
+    []
+   ],
+   "allow_static_expect": true,
+   "static_expect_mutant": "JOEY A0 MUTANT (expect_fail): the same board with the destruction applied - the zone must be empty, so asserting 2660 is still there goes RED and witnesses JOEY A"
   },
   {
    "name": "JOEY B own-cause 335 vs 2660: destroyed (mutation control)",

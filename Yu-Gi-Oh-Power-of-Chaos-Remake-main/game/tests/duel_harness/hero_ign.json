@@ -188,7 +188,7 @@
     ],
     [
      2566,
-     3200
+     2522
     ]
    ],
    "field": [
@@ -212,7 +212,11 @@
    "expect": {
     "p0.hand.has:2555": false,
     "p1.grave.count": 1
-   }
+   },
+   "note": "| 2026-12-13 false-reds lane: the opponent's hand declared 3200 (Aqua Neos, a FUSION) as the card to be destroyed at random. The load moves a Fusion monster out of the hand into the Extra Deck, so the declared hand was never the board the engine built and the cell read RED/REFUSED for a card that works. 3200 replaced with 2522, a card the loader leaves in the hand; the claim names neither card.",
+   "list_picks": [
+    0
+   ]
   },
   {
    "name": "3265 Divine Neos: banish a HERO from the GY, +500 ATK",
