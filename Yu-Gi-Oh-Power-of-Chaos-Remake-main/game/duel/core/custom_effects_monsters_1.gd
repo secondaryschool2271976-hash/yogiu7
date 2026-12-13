@@ -3019,7 +3019,13 @@ static func on_end_phase(duel, turn_p: int) -> void:
 				if ai >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, owner_p, CustomDuelOps.LOC_FUSION, ai, owner_p, true, false)
 				continue
-			if pl == turn_p:
+			# 2660 The Unstoppable Exodia Incarnate, clause (4): the printed text is "during the End Phase", NOT
+			# "during your End Phase", so that arm runs in EITHER player's End Phase. The gate below is widened by
+			# card id rather than moved: every other branch in this pass is a "your End Phase" clause (spirit
+			# returns, LV evolution, Gandora, Legendary Exodia's GY add) and must stay on the turn player. The
+			# once-per-turn slot (5+z) is keyed per player and per turn, so widening the seat cannot make the Set
+			# fire twice in one turn, and there is only one End Phase in a turn for it to fire in.
+			if pl == turn_p or cid == 2660:
 				match cid:
 					2511, 2591, 2592: # Armed Dragon LV5 -> LV7 / Horus LV4 -> LV6 / Horus LV6 -> LV8
 						if int(zf.get("evolve_ready_turn", -1)) == t:

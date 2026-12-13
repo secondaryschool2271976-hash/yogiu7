@@ -42,7 +42,10 @@
    "list_picks": [
     0
    ],
-   "note": "Printed (4): once per turn, during the End Phase: you can Set 1 'Exodd' or 'Obliterate!!!' Spell/Trap from your Deck. End Phase is 5 (CustomDuelOps PHASE_EP), entered through the engine's own phase command, not by writing the byte. The phase-entry count is in the log's enter_phase DONE line: it must read calls=1 for one entry, not a re-entry."
+   "note": "Printed (4): once per turn, during the End Phase: you can Set 1 'Exodd' or 'Obliterate!!!' Spell/Trap from your Deck. End Phase is 5 (CustomDuelOps PHASE_EP), entered through the engine's own phase command, not by writing the byte. The phase-entry count is in the log's enter_phase DONE line: it must read calls=1 for one entry, not a re-entry. The ask 9e02a252 landed today opens a yes/no window BEFORE the picker, so this cell declares answers=[1] (take the Set). Without it the cell is REFUSED R-AA and reads as a card defect instead of a stale cell.",
+   "answers": [
+    1
+   ]
   },
   {
    "name": "E2660-4C clause 4 CONTROL: the same End Phase with no 2660 on the field Sets nothing",

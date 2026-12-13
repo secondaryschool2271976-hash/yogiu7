@@ -1,0 +1,150 @@
+{
+ "scenarios": [
+  {
+   "name": "E2660-4O clause 4 in the OPPONENT'S End Phase: 2660 Sets 2621 from the Deck",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2621
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2660,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1
+     },
+     {
+      "op": "enter_phase",
+      "n": 5,
+      "frames": 120
+     },
+     {
+      "op": "pump",
+      "frames": 180
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 2621
+   },
+   "prompt_pick_any": true,
+   "list_picks": [
+    0
+   ],
+   "note": "Printed (4) says \"during the End Phase\", not \"during your End Phase\": the controller's 2660 Sets in the OPPONENT's End Phase too. The End Phase is entered through the engine's own phase command (enter_phase n=5, PHASE_EP) after a TURN step that makes p1 the turn player (tp=1), so the question this cell asks is whose End Phase it is, not a synthetic phase byte. RED before the seat fix: pl == turn_p gated the whole clause-4 arm.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "E2660-4C2 CONTROL: the CONTROLLER's own End Phase still Sets exactly once",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2621
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2660,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 5,
+      "frames": 120
+     },
+     {
+      "op": "pump",
+      "frames": 180
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 2621,
+    "p0.st.count": 1
+   },
+   "prompt_pick_any": true,
+   "list_picks": [
+    0
+   ],
+   "note": "The control that decides whether the seat fix is safe: the same board and the same answer, in the controller's own End Phase (no turn step). It must still Set exactly one card - a fix that fires in both End Phases of one turn, or twice in one, would show here as a second Set or a missing one.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "E2660-4O-MUSTFAIL: same opponent End Phase, no Exodd/Obliterate!!! left in the Deck - the Set cannot happen, so the claim above must fail",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2660,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1
+     },
+     {
+      "op": "enter_phase",
+      "n": 5,
+      "frames": 120
+     },
+     {
+      "op": "pump",
+      "frames": 180
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 2621
+   },
+   "note": "Must-fail twin for E2660-4O, in the rule-1 shape (expect_fail on a scenario whose own expect fails once the subject is gone): the same board and the same opponent End Phase, with a card in the Deck that is neither 'Exodd' nor 'Obliterate!!!' (2000 Blue-Eyes). The claim p0.field.5 == 2621 cannot hold, so this cell has to go RED; a green here would mean the cell above is not reading the Set it names. No answer is declared on purpose - with no legal card the ask never opens, and a declared answer with no window is a refusal, not a control.",
+   "expect_fail": true
+  }
+ ]
+}
