@@ -1,7 +1,7 @@
 {
- "version": "1.8.4",
- "version_code": 97189930,
- "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.4.apk",
- "notes": "ورق الإيد بقى بيتحرك بنعومة مع الحركة بدل ما ينط ويقف، بعد ما كان الرسم الخفيف بيجمّد الحركة",
+ "version": "1.8.5",
+ "version_code": 97194213,
+ "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.5.apk",
+ "notes": "شاينينج نيوس وينجمان بقى يحرق بالأتك الأصلي للوحش اللي دمره، وبرايف نيوس بقى يضيف سحر/فخ بيذكر نيوس، وأبسولوت زيرو لما يقفل بياخد الوحوش اللي عند الخصم",
  "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
