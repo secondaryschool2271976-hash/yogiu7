@@ -795,7 +795,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	# the Deck and the effect needs one of the two named cards in the Deck or the GY, so with neither card in the pool
 	# this answers false and the refusal is measurable while the add is not.
 	if cid == 3208:
-		if loc != CustomDuelOps.LOC_FIELD_MONSTER or not CustomDuelOps.can_hopt(duel, p, 3208):
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER or not CustomDuelOps.can_hopt(duel, p, 3208, 1):
 			return false
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i) -> bool: return _is_destiny_hero_idx(d, idx), true) < 0:
 			return false
@@ -1033,18 +1033,35 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ag_pick)
 		3208: # Destiny HERO - Doom Overlord clause 2: send 1 Destiny HERO from the Deck to the GY, add Clock Tower Prison
 			# or Dark City at Midnight from the Deck or GY, then lock Special Summons to DARK "HERO" monsters for the turn.
-			if CustomDuelOps.can_hopt(duel, p, 3208) and not CustomDuelOps.net_remote_owner(duel, p):
-				var doom_send: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i) -> bool: return _is_destiny_hero_idx(d, idx), true)
-				if doom_send >= 0:
-					CustomDuelOps.mark_hopt(duel, p, 3208)
-					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, doom_send, p, CustomDuelOps.LOC_GRAVE)
-					for doom_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
-						var doom_i: int = _doom_target_index(duel, p, doom_loc)
-						if doom_i >= 0:
-							CustomDuelOps.add_from_pile_to_hand(duel, p, doom_loc, doom_i)
+			# BOTH PICKS ARE THE PLAYER'S. The send used to be choose_pile_card - the engine scored the pile and moved
+			# the winner - and the add loop took the Deck first and the GY only when the Deck had nothing, so on a board
+			# with a named card in both piles the GY was unreachable. Slot 1 is clause 2's own once-per-turn: the printed
+			# text says each effect once per turn, and sharing slot 0 with clause 1's summon trigger (line 1833) meant
+			# either half locked the other out for the turn.
+			if CustomDuelOps.can_hopt(duel, p, 3208, 1) and not CustomDuelOps.net_remote_owner(duel, p):
+				CustomDuelOps.mark_hopt(duel, p, 3208, 1)
+				var doom_send_pred := func(d, idx, _i) -> bool: return _is_destiny_hero_idx(d, idx)
+				var doom_target_pred := func(d, idx, _i) -> bool: return CustomDuelOps.name_matches(d, idx, "clock tower prison") or CustomDuelOps.name_matches(d, idx, "dark city at midnight")
+				var doom_take := func(dloc: int) -> void:
+					CustomDuelOps.choose_pile_then(duel, p, dloc, doom_target_pred, true, func(di: int) -> void:
+						if di >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, dloc, di)
 							CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
-							CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "dark_hero")
-							break
+							CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "dark_hero"))
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, doom_send_pred, true, func(doom_send: int) -> void:
+					if doom_send < 0:
+						return
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, doom_send, p, CustomDuelOps.LOC_GRAVE)
+					var doom_has_deck: bool = _doom_target_index(duel, p, CustomDuelOps.LOC_DECK) >= 0
+					var doom_has_gy: bool = _doom_target_index(duel, p, CustomDuelOps.LOC_GRAVE) >= 0
+					if doom_has_deck and doom_has_gy:
+						var doom_title := CustomDuelOps.lang_text("اختر مكان البطاقة المضافة", "Elige de dónde añadir la carta", "Choose where to add the card from")
+						var doom_labels := [CustomDuelOps.lang_text("مجموعتك", "Tu Deck", "Your Deck"), CustomDuelOps.lang_text("مقبرتك", "Tu Cementerio", "Your Graveyard")]
+						if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+							return CustomDuelOps.ask_pick(duel, p, doom_title, doom_labels, [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE], doom_take)):
+							return
+					elif doom_has_deck or doom_has_gy:
+						doom_take.call(CustomDuelOps.LOC_DECK if doom_has_deck else CustomDuelOps.LOC_GRAVE))
 		3207: # Destiny HERO - Denier clause 2: Special Summon this card from your GY, once per Duel
 			var den_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3207)
 			if den_gy >= 0 and CustomDuelOps.can_opd(duel, p, 3207) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
