@@ -4168,6 +4168,10 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	else:
 		clear_battle_destroyed(duel, p, cid)
 	after_destroy_asks(duel, p, z, cid, dl_elig)
+	# 3941 Nightmare Throne clause 2: "leaves the field by card effect". A battle destruction is not a card effect,
+	# so the by_battle arm is not this trigger's.
+	if not by_battle:
+		CustomEffectsSpells.on_yubel_left_by_effect(duel, p, cid, z, nt_was_up)
 	return true
 
 
@@ -4245,13 +4249,6 @@ static func after_destroy_asks(duel, p: int, z: int, cid: int, dragon_lords_elig
 	process_pending_gy_banish(duel)
 	# Horus (3401..3404): a card you controlled left the field by an opponent's card effect.
 	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
-	# 3941 Nightmare Throne clause 2: "leaves the field by card effect". A battle destruction is not a card effect, so
-	# the by_battle arm is not this trigger's.
-	if not by_battle:
-		CustomEffectsSpells.on_yubel_left_by_effect(duel, p, cid, z, nt_was_up)
-	return true
->>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
->>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
 
 
 static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
@@ -4790,8 +4787,6 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	if cid in CustomCardEffects.TOON_WORLD_SUMMON_IDS and not ignore_conditions and not has_toon_world(duel, target_p):
 		return -1
 	if not ss_route_ok(duel, cid, ignore_conditions, loc):
->>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
->>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
 		return -1
 	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers
 	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from the Extra Deck." The menu gate in
