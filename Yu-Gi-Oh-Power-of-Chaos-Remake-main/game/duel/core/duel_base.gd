@@ -17,6 +17,14 @@ const MODE_NETWORK := 3
 const MODE_HOT_SEAT := 2
 
 var m := DuelMem.new()
+## Cross-frames summon decision: the CPU's walk over its hand candidates keeps its progress here and
+## does ONE candidate per engine step, so no single frame carries the whole decision. Reset by
+## f57eef0_step when the walk starts and when it finishes; -1 means no walk in flight.
+var xf_scan := -1
+var xf_best := -1
+var xf_best_dmg := 0
+var xf_best_kills := 0
+var xf_steps := 0
 var animation_mailbox := preload("res://core/duel_animation_mailbox.gd").new(m)
 var rng := MsvcRand.new()
 var cards: CardTables

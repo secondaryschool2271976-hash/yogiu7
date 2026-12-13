@@ -471,6 +471,51 @@ func f57eef0() -> int:
 			best = hand
 	return best
 
+## Cross-frames form of f57eef0: the same decision, walked one hand candidate per engine step.
+## Returns -2 while it is still walking, so the caller ends the step as "busy" and the dispatcher
+## (f583cf0) keeps this table entry for the next step; returns the chosen hand index (or -1) on the
+## call that finishes. The real board is saved and restored inside each call exactly as f57eef0
+## does, so nothing of the scratch region outlives the call.
+##
+## RESUMED ACROSS FRAMES ONLY BECAUSE THE STEP IS BUSY: while this walk is mid-flight f583250 stage 0
+## returns 0 (not done), so f583cf0 keeps the same table entry and no other engine code runs between
+## two calls. If a future change lets another state run while this one is busy, this walk must
+## re-validate the board instead of trusting that nothing moved.
+func f57eef0_step() -> int:
+	if xf_scan < 0:
+		f57e8d0()
+		f57e910()
+		xf_best_dmg = f57ea80()
+		xf_best_kills = (m.u32(0xa14f00) >> 3) & 7
+		f57e8f0()
+		xf_best = -1
+		xf_scan = 0
+		xf_steps = 0
+		return -2
+	while xf_scan < m.u8(0xa1269a):
+		var hand := xf_scan
+		xf_scan += 1
+		xf_steps += 1
+		var index := m.u16(0xa12d0c + hand * 4) & 0xfff
+		if f57a490(1, index) == 0 or f57dbb0(2, effect_card_id(index)) != 0 or f5421c0(index) != 0 or f4457d0(index) > 4:
+			continue
+		f57e980(hand, 0)
+		f57e910()
+		var damage := f57ea80()
+		_o_simulation_counts()
+		f57e8f0()
+		var result := m.u32(0xa14f00)
+		if (damage == xf_best_dmg and xf_best_kills < ((result >> 3) & 7) and (result & 0x1c0) != 0) or xf_best_dmg < damage:
+			if damage > 0:
+				xf_best_dmg = damage
+			xf_best_kills = (result >> 3) & 7
+			xf_best = hand
+		return -2
+	var out := xf_best
+	xf_scan = -1
+	return out
+
+
 ## FUN_0057f9c0: activa una trampa colocada para contrarrestar el efecto consultado.
 func f57f9c0(effect: int, id: int) -> int:
 	var index := f401ad0(id)
@@ -1194,7 +1239,10 @@ func f583250() -> int:
 					break
 			var hand := -1
 			if not blocked and f57eb90(1) != 0:
-				hand = f57eef0()
+				hand = f57eef0_step()
+				# Still walking: end the step as busy so the dispatcher keeps this table entry.
+				if hand == -2:
+					return 0
 			var immediate := hand >= 0
 			if hand < 0:
 				hand = f57ebc0(m.local(4), player)
