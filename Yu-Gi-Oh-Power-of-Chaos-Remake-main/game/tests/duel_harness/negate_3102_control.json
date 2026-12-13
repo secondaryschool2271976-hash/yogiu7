@@ -1,0 +1,175 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL 3102 must fail: the same board and the same real chain link with a Trap that cannot negate in the zone - the monster survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "The must-fail twin of the 3102 claim cell. Same board, same real chain link, same ctx; the only thing removed is the card under test - 2521 Bottomless Trap Hole sits in the zone instead, and it has no negate clause, so it cannot destroy the linked monster. expect is the CLAIM's expect (monster destroyed) and this cell must fail it. A control that passes would mean the destroy in the claim cell was never Trap Jammer's."
+  },
+  {
+   "name": "3040 Judgment of Anubis negates a real Spell chain link, discards a card, destroys the linked card, then optionally destroys an opponent monster and burns its ATK",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3040,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3040,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "destroys_st": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5
+    }
+   },
+   "expect": {
+    "p0.grave.has:2521": true,
+    "p1.field.5": 0,
+    "p1.field.0": 0,
+    "p1.lp": 5000
+   },
+   "phase": 3,
+   "answers": [
+    1
+   ],
+   "note": "Resolves 3040 on a real Spell chain link with one face-up opponent monster on the board, so the printed second half is exercised: discard 1, negate, destroy the linked Spell, then the optional destroy of the opponent's monster and damage equal to its ATK (2000 -> P1 6000). The harness's activate step resolves the chain link without the engine's own activation bookkeeping, so the Trap is never flipped or sent to the GY (after-state shows field 5 still '3040(fd)'); nothing here claims the card leaves the field. The monster on this board is id 2000 with 3000 ATK (before-line reads 2000@3000), so the burn is 3000 and P1 lands on 5000.",
+   "list_picks": [
+    0
+   ],
+   "expect_can": true
+  },
+  {
+   "name": "CONTROL 3040 must fail: the same board and the same Spell chain link with a Trap that cannot negate in the zone - no discard, the Spell and the monster stay, no damage",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "destroys_st": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5
+    }
+   },
+   "expect": {
+    "p0.grave.has:2521": true,
+    "p1.field.5": 0,
+    "p1.field.0": 0,
+    "p1.lp": 5000
+   },
+   "phase": 3,
+   "note": "The must-fail twin of the 3040 cell: same board, same real Spell chain link, same ctx, and 2521 Bottomless Trap Hole in the zone instead of Judgment of Anubis. It has no negate clause, so nothing is discarded and the linked Spell stays - the claim's two keys must both fail. No window opens (2521 has no negate clause), so this cell declares no answers and no picks; the absence of a window is itself part of what the twin shows. Measured: can_activate(2521) in this ctx is FALSE, so the substitute card cannot act at all - the control shows the board alone produces nothing, not that a different card tried to negate and failed.",
+   "expect_fail": true,
+   "role": "control"
+  }
+ ]
+}

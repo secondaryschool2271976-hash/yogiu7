@@ -306,6 +306,45 @@
    }
   },
   {
+   "name": "CONTROL 2951 must fail: the same board and the same Summon link with a Trap that cannot halve ATK in the zone - the monster keeps 2400",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0
+    }
+   },
+   "expect": {
+    "p1.atk.0": 1200
+   },
+   "expect_fail": true,
+   "role": "control",
+   "note": "The must-fail twin of the 2951 claim: expect is the CLAIM's expect (ATK halved to 1200) and this cell must fail it. Same board, same Summon ctx, 2521 Bottomless Trap Hole in the zone instead of the card under test. 2521 cannot activate in this ctx (measured: can_activate false), so nothing resolves and the just-Summoned monster keeps 2400. The older cell named 'CONTROL: full 2400 ATK (must fail)' keeps 2951 itself on the board, so it cannot attribute the halving to the card."
+  },
+  {
    "name": "2951 Adhesion Trap Hole: CONTROL: full 2400 ATK (must fail)",
    "lang": "e",
    "field": [
@@ -341,7 +380,8 @@
    "expect": {
     "p1.atk.0": 2400
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "role": "control"
   }
  ]
 }

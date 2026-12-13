@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "2614 Millennium-Eyes Restrict equips an opponent's monster to itself and copies its ATK",
+   "hand": [[], []],
+   "field": [
+    [{"card": 2614, "zone": 0, "c": 0}],
+    [{"card": 2000, "zone": 0, "c": 0}]
+   ],
+   "act": {
+    "p": 0, "card": 2614, "loc": "field", "z": 0, "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {"p1.field.0": 0, "p0.field.5": 2000, "p0.atk.0": 3000},
+   "phase": 3,
+   "note": "Printed: once per turn, when your opponent activates a monster effect (Quick Effect): you can target 1 Effect Monster your opponent controls or in their GY; equip that target to this card, and this card gains ATK/DEF equal to that monster's. Gate is an ignition here (field monster, opt slot free, free S/T zone, an opponent monster or GY card). Asserted: the opponent's 3000-ATK monster leaves its zone, lands in P0's S/T zone 5 as the equip, and 2614's ATK becomes 3000. No prompt opened (one legal target), so the cell declares no answers or picks."
+  },
+  {
+   "name": "CONTROL 2614 must fail: the same board with no legal target at all - nothing is equipped and the ATK is not copied",
+   "hand": [[], []],
+   "field": [
+    [{"card": 2614, "zone": 0, "c": 0}],
+    []
+   ],
+   "act": {
+    "p": 0, "card": 2614, "loc": "field", "z": 0, "kind": "activate",
+    "ctx": {}
+   },
+   "expect": {"p0.field.5": 2000, "p0.atk.0": 3000},
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "A condition twin, not an attribution twin: the card under test stays on the board and the only variable is the printed condition. With no opponent monster and an empty opponent GY the gate must refuse, so nothing is equipped and 2614 keeps its own ATK. It fails the claim's keys, which is what makes it a control."
+  }
+ ]
+}

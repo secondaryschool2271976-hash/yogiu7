@@ -43,7 +43,8 @@
    "expect": {
     "p1.field.0": 0
    },
-   "phase": 3
+   "phase": 3,
+   "expect_can": true
   },
   {
    "name": "ALREADY-WORKING 3102: identical board, the entry is declared for a zone that holds no card -> nothing is destroyed",
@@ -133,7 +134,104 @@
    "expect": {
     "p0.lp": 6500,
     "p1.field.0": 0
-   }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "CONTROL 2958 must fail: the same board and the same chain link with a Trap that cannot negate in the zone - no LP is paid and the monster survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "destroys_monster": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p0.lp": 6500,
+    "p1.field.0": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "note": "The must-fail twin of the 2958 claim. Same board, same chain link, same ctx (destroys_monster true); 2521 Bottomless Trap Hole in the zone instead of the card under test, so nothing may be paid and nothing may be destroyed. expect is the CLAIM's expect and this cell must fail it. Measured: can_activate(2521) in this ctx is FALSE, so the substitute card cannot act at all - the control shows the board alone produces nothing, not that a different card tried to negate and failed."
+  },
+  {
+   "name": "CONTROL 3102 must fail: the same board and the same real chain link with a Trap that cannot negate in the zone - the monster survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "The must-fail twin of the 3102 claim cell. Same board, same real chain link, same ctx; the only thing removed is the card under test - 2521 Bottomless Trap Hole sits in the zone instead, and it has no negate clause, so it cannot destroy the linked monster. expect is the CLAIM's expect (monster destroyed) and this cell must fail it. A control that passes would mean the destroy in the claim cell was never Trap Jammer's. Measured: can_activate(2521) in this ctx is FALSE, so the substitute card cannot act at all - the control shows the board alone produces nothing, not that a different card tried to negate and failed."
   }
  ]
 }

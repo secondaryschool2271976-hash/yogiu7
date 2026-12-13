@@ -1,0 +1,11 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE CLAIMS NOTHING: every card name in the engine's own CardDB that contains 'sarcophagus'",
+   "scan_names": ["sarcophagus", "shining"],
+   "record_only": true,
+   "record_reason": "An instrument probe: it prints names and claims nothing about any card. It exists to settle whether a card named Shining Sarcophagus exists in the database the game loads, by asking the engine rather than by scanning a copy of the data.",
+   "note": "scan_names iterates ids 1..3299 through CardDB.by_id and prints any English name containing the word (findn, case-insensitive). It cannot see ids above 3299, which is stated in the report."
+  }
+ ]
+}
