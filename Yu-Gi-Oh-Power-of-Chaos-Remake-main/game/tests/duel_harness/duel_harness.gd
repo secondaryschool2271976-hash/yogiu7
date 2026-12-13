@@ -10511,17 +10511,38 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var sl: int = int(LOC.get(str(step.get("loc", "hand")), 11))
 				var ct: Dictionary = step.get("ctx", {}).duplicate()
 				ct["pile_i"] = CustomDuelOps.find_pile_index_by_id(eng, sp, sl, sid) if sl >= 11 else -1
-				var ok: bool = CustomCardEffects.can_activate(eng, sp, sid, sl, sz, ct)
-				print("STEP can ", sid, " = ", ok)
-				if step.has("can"):
-					# A step that declares "can" is a real check of can_activate, so it counts as an assertion.
+				# `can` MEANS LEGALITY, `can_effect` MEANS "A CUSTOM FAMILY CLAIMS THIS CARD" (2026-12-13). Until now
+				# `can` read CustomCardEffects.can_activate, which is the CUSTOM-EFFECT predicate and returns false by
+				# construction for a native card no custom family claims - so a cell asserting can: true on a board where
+				# the engine says the activation is legal was red for a reason that has nothing to do with the card.
+				# Measured on 1003 Polymerization, 2570 Wildheart + 2555 Avian face up, 3205 Wild Wingman in the FUSION
+				# pile: the engine's hand mask is 0x18 (bit 8, ACTIVATE, set) while can_activate returned false.
+				# The two questions are kept apart on purpose and the print says which reader answered.
+				var ok_effect: bool = CustomCardEffects.can_activate(eng, sp, sid, sl, sz, ct)
+				var ok: bool = ok_effect
+				var can_reader := "effect"
+				if sl == CustomDuelOps.LOC_HAND:
+					# THE ENGINE'S OWN HAND CHECK, the same one the player's menu uses: f570450 builds the mask and bit 8
+					# is ACTIVATE (duel_port_l.gd:223). Read here, never through can_activate, so no loop is closed.
+					var _chi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, CustomDuelOps.LOC_HAND, sid)
+					if _chi >= 0:
+						var _chx: int = CustomDuelOps.pile_idx(eng, sp, CustomDuelOps.LOC_HAND, _chi)
+						var _cmask: int = int(eng.f570450(sp, _chi, _chx))
+						ok = (_cmask & 0x8) != 0
+						can_reader = "engine-mask 0x%x" % _cmask
+				print("STEP can ", sid, " = ", ok, " (reader=", can_reader, ", custom_effect=", ok_effect, ")")
+				if step.has("can") or step.has("can_effect"):
+					# A step that declares a claim about either reader is a real check, so it counts as an assertion.
 					# Without this a cell whose only check is "can": true reports unasserted and is not evidence.
 					_asserted += 1
 					_asserted_claim += 1
 					_sc_checks += 1
-				if ok != bool(step.get("can", true)):
+				if step.has("can") and ok != bool(step["can"]):
 					failures += 1
-					print(" !! STEP can mismatch")
+					print(" !! STEP can mismatch (legality reader=", can_reader, " said ", ok, ", the cell declared ", step["can"], ")")
+				if step.has("can_effect") and ok_effect != bool(step["can_effect"]):
+					failures += 1
+					print(" !! STEP can_effect mismatch (CustomCardEffects.can_activate said ", ok_effect, ", the cell declared ", step["can_effect"], ")")
 				if ok and bool(step.get("resolve", true)):
 					var handled: bool = CustomCardEffects.resolve_chain_link(eng, sp, sid, sl, sz, ct)
 					if not handled:
