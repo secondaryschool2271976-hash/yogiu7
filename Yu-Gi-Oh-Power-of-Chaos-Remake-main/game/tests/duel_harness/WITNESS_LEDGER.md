@@ -84,11 +84,24 @@ and the twin itself:
 All four pairs in that file behave the same way: twin RED on the claim's key, claim GREEN with
 the witnessed line, file exit 0.
 
-**zz_crystal_3924.json.** The twin went RED on the claim's key
-(`!! expected (CONTROL, must fail) p0.cspell_mask == 3.0, got 1`), but the claim reads GREEN
-both with the twin and with the twin excluded from the run. That cell's declaration was INERT:
-the no-delta guard never fired for it, so its green never depended on the witness. The twin is
-still the backing the declaration claims, but no verdict moved.
+**The before-colour census, complete for batch 1.** Every claim cell closed here was run
+pristine first, with its twin excluded, so its colour before the change is a measurement and
+not an assumption. Two runs are the same cell before and after; the rest are the pristine cell
+from `git show ac138e0:<path>` driven as a separate fixture.
+
+- **25 claims changed colour: UNMEASURED -> GREEN.** They printed `STATIC EXPECT UNWITNESSED`
+  and a file `EXIT 4 ... NOT MEASURED` before; they print GREEN with `.. NO DELTA ... witnessed
+  by mutation control '<twin>', which went RED on the same board` after.
+- **1 claim did not change colour: zz_crystal_3924.** Its cell reads GREEN both with the twin
+  and with the twin excluded from the run, because the NO-DELTA guard never fires for it. Its
+  declaration bought no verdict either way; the twin is now the backing it claimed, and nothing
+  moved. This is the inert-declaration shape and it is a different problem from the 25: one
+  could not be measured at all, the other measured fine and misdescribed its provenance.
+- **6 cells are neither**: they are witness cells (MUTANT / control) whose `allow_static_expect`
+  was decoration and was withdrawn. A control has no claim of its own, so no colour was at stake.
+
+So of the 32 closed in batch 1: 25 were refused greens made real, 1 was a green that only lacked
+its backing, 6 were declarations removed from cells that never needed one.
 
 ## The other 21 twins, now run
 
