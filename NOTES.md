@@ -3778,3 +3778,16 @@ FLIP_EFFECT_IDS still exists with no readers. Deleting it is a separate change, 
 ## 11.149 Skill Drain and Spell-owned effects
 
 When a Skill Drain check sits before a Spell's own effect, keep that effect outside the monster-only gate, as with Non-Spellcasting Area (3004), Rod of the Mind's Eye (3079), Baou (3052), Clock Tower Prison (3797), and the Seal of Orichalcos (3915).
+
+## 11.150 05:47. 1.6.5 IS IN HIS HANDS, AND THE FIRST STRIKE OF THE DAY CARRIES A CAVEAT BESIDE IT.
+
+PowerOfChaos-v1.6.5.apk, version code 97114972, sha256 04e3ccd8, stamped 1.6.5-ʂĦαdow-android (read from build_version.txt inside the APK, not from the tree). Delivered on the repo's rolling latest-build tag and verified against the live URL before it was sent.
+
+SHIPPED IN 1.6.5, one line each:
+- Cards that Special Summon by id now fire their own "if this Special Summoned" clause (ed851aeb). SHIPPED.
+  The class fix is in and the cell that proves it is landing separately - SS-K and SS-L have not arrived. It is shipped, not proven, and the line reads that way on purpose: the sentence he was given says the same thing.
+- The duel chat box takes the keyboard on Android. SHIPPED.
+
+Neither item had a prior entry in this file, so nothing was struck through - the shipped line is the record, and a strike over an entry that never existed would be a false trace of work.
+
+He was told both in his own terms, and nothing else was claimed for the build.
