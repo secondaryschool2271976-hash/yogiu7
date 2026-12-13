@@ -16252,6 +16252,11 @@ func _dq_lvl_step(sc: Dictionary, stp: Dictionary) -> String:
 ## THE ONE READER OF "WHAT WAS NEVER USED". It walks the queue, not an array minus a cursor, so no other consumer
 ## can make it lie: the total is what the cell declared, the remainder is the queue's, and the level is named.
 func _dq_report_leftovers(sc: Dictionary, chans: Array) -> void:
+	# THE HATCH IS READ HERE TOO (2026-12-13). `allow_unconsumed` carries a written reason and silenced R-DU at the old
+	# size-minus-cursor check; when that check became this walk of the queue, the hatch was left behind, so a cell that
+	# opted out of the refusal was refused anyway - and a cell author could not tell which of the two rules reading the
+	# same fact would fire. A cell that opts out of a refusal opts out of the FACT, not of one rule that reads it.
+	var _hatch: String = str(sc.get("allow_unconsumed", "")).strip_edges()
 	for _r in _dq:
 		var _rec: Dictionary = _r
 		if not chans.has(str(_rec["ch"])):
@@ -16262,6 +16267,11 @@ func _dq_report_leftovers(sc: Dictionary, chans: Array) -> void:
 			continue
 		var _lvl: String = str(_rec["lvl"])
 		var _lvl_txt: String = "at cell level" if _lvl == "cell" else ("at act level" if _lvl == "act" else "on a step")
+		if _hatch != "":
+			# THE FACT IS KEPT AND THE REFUSAL IS NOT: printed in words with the reason the cell wrote, so a reader can
+			# still see that the declaration went unused; the difference is that the cell keeps the verdict it earned.
+			print("  == UNUSED DECLARATION, ALLOWED WITH A REASON in '%s': %d of %d declared %s %s :: %s" % [_sc_cur, _left, _total, str(_rec["ch"]), _lvl_txt, _hatch])
+			continue
 		_pump_gap(sc, "%d of %d declared %s were never used (no window of the kind that reads them opened for them) %s :: %s" % [_left, _total, str(_rec["ch"]), _lvl_txt, _dq_shape_hint(str(_rec["ch"]))], "decl_unused")
 
 
