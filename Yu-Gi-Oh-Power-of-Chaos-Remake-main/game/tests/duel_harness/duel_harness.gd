@@ -17478,10 +17478,12 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	# measured for stopping, not only for firing. A snapshot at the end of an action is green both for a clause that
 	# acts once and for one that re-applies on every evaluation pass; 2597 Level Limit - Area B proved that with a
 	# position byte that reads correct at the moment the cell looks and flips forever afterwards.
-	# A cell declares "stop_arm": {"p": P, "z": Z, "frames": N, "max_changes": M} and gets N frames pumped after its
-	# act with the position byte (zone+6 bits 0-1) sampled every frame and the presentation log counted for
-	# change_position/flip events on that zone. It fails when either count exceeds M. A toggle-based write is caught
-	# here even when the final position happens to read correct, because the flips are counted as they happen.
+	# A cell declares "stop_arm": {"frames": N, "max_changes": M, "keys": [expect keys]} and gets N frames pumped after
+	# its act with those keys read every frame through the same _query the expects use, so any state the corpus can
+	# assert can be watched (position, ATK/DEF, GY counts, counters) rather than only the position byte. When it also
+	# declares "p" and "z", the presentation log is counted for change_position/flip events on that zone. It fails when
+	# either count exceeds M. A toggle-based write is caught here even when the final state happens to read correct,
+	# because the flips are counted as they happen.
 	# ONE INSERTION POINT: this function is the funnel every act kind ends in, so the arm is inherited by every act
 	# kind instead of being copied into 136 call sites. Cells that do not declare it pay nothing.
 	if sc.has("stop_arm") and not _cell_over:
