@@ -1475,9 +1475,9 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			if id == 0x546 and ((m.u32(0xa13408) >> 2) & 15) in [10, 11]:
 				_l_summon_done(mode, true, f543360(p), 0)
 				return 0
-			# 0x56e92f: el nivel se calcula con el u32 de 0xa13404 en ESI.
+			# Use the same effective Level as the hand menu (f57a490) before asking for Tributes.
 			var custom_tribs: int = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index) & 0xffff)
-			var level := f4457d0(m.u32(0xa13404))
+			var level := CustomDuelOps.monster_level(self, index)
 			if custom_tribs < 0 and mode == 1 and alternate == 0 and CustomCardEffects.necroshade_free(self, p, index):
 				custom_tribs = 0  # Elemental HERO Necroshade: Normal Summon without Tributing (once)
 				CustomCardEffects.necroshade_consume(self, p)

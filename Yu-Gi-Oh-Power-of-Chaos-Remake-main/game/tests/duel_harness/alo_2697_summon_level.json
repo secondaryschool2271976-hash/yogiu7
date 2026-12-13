@@ -1,0 +1,300 @@
+{
+  "scenarios": [
+    {
+      "name": "ALO half-fix witness: menu offers Level 5 WATER and the native click actually summons without a tribute",
+      "hand_exact": true,
+      "hand": [
+        [
+          2697,
+          130
+        ],
+        []
+      ],
+      "field": [
+        [],
+        []
+      ],
+      "lang": "e",
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "loc": "hand",
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 2697,
+            "frames": 42,
+            "dlg_ans": 1
+          },
+          {
+            "op": "mask",
+            "card": 130,
+            "mask_has": 1
+          },
+          {
+            "op": "core_summon",
+            "card": 130,
+            "action": 0,
+            "phase": 2
+          }
+        ]
+      },
+      "expect": {
+        "p0.hand.has:130": false,
+        "p0.field.10": 2697,
+        "p0.field.0": 130,
+        "p0.level.0": 4
+      },
+      "note": "This same cell stays RED with only the menu reader fixed: native mask is 0x11 but the click leaves Octoberser in hand. Both readers must use effective Level."
+    },
+    {
+      "name": "No ALO Level 5 WATER cannot summon with no tribute",
+      "hand_exact": true,
+      "hand": [
+        [
+          130
+        ],
+        []
+      ],
+      "field": [
+        [],
+        []
+      ],
+      "lang": "e",
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "loc": "hand",
+        "steps": [
+          {
+            "op": "mask",
+            "card": 130,
+            "mask_not": 1,
+            "expect": {
+              "p0.hand.has:130": true
+            }
+          }
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "name": "ALO Level 4 WATER still summons normally",
+      "hand_exact": true,
+      "hand": [
+        [
+          2697,
+          439,
+          38
+        ],
+        []
+      ],
+      "field": [
+        [],
+        []
+      ],
+      "lang": "e",
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "loc": "hand",
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 2697,
+            "frames": 42,
+            "dlg_ans": 1
+          },
+          {
+            "op": "mask",
+            "card": 38,
+            "mask_not": 1
+          },
+          {
+            "op": "mask",
+            "card": 439,
+            "mask_has": 1
+          },
+          {
+            "op": "core_summon",
+            "card": 439,
+            "action": 0,
+            "phase": 2
+          }
+        ]
+      },
+      "expect": {
+        "p0.hand.has:439": false,
+        "p0.field.10": 2697,
+        "p0.field.0": 439,
+        "p0.level.0": 3
+      }
+    },
+    {
+      "name": "ALO Level 8 LIGHT still cannot summon with one tribute",
+      "hand_exact": true,
+      "hand": [
+        [
+          2697,
+          2000
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2555,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "lang": "e",
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "loc": "hand",
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 2697,
+            "frames": 42,
+            "dlg_ans": 1
+          },
+          {
+            "op": "mask",
+            "card": 2000,
+            "mask_not": 1
+          }
+        ]
+      },
+      "expect": {
+        "p0.hand.has:2000": true,
+        "p0.field.10": 2697
+      }
+    },
+    {
+      "name": "ALO Level 8 LIGHT remains offered with two tributes",
+      "hand_exact": true,
+      "hand": [
+        [
+          2697,
+          2000
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2555,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 47,
+            "zone": 1,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "lang": "e",
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "loc": "hand",
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 2697,
+            "frames": 42,
+            "dlg_ans": 1
+          },
+          {
+            "op": "mask",
+            "card": 2000,
+            "mask_has": 1
+          }
+        ]
+      },
+      "expect": {
+        "p0.hand.has:2000": true,
+        "p0.field.10": 2697
+      }
+    },
+    {
+      "name": "ALO Level 8 LIGHT pays both actual Tributes and summons",
+      "note": "Native action is driven on a board with two Tributes available. Neither one can survive. The one-Tribute refusal is the neighboring menu arm.",
+      "field": [
+        [
+          {
+            "card": 2555,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 47,
+            "zone": 1,
+            "c": 0
+          },
+          {
+            "card": 2697,
+            "zone": 10,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          2000
+        ],
+        []
+      ],
+      "hand_exact": true,
+      "first": 0,
+      "lang": "e",
+      "act": {
+        "kind": "core_hand_action",
+        "p": 0,
+        "card": 2000,
+        "loc": "hand",
+        "action": 0,
+        "expect_mask_has": [
+          1
+        ],
+        "dlg_answer": 1,
+        "picks": [
+          {
+            "p": 0,
+            "loc": 0,
+            "z": 0,
+            "at": 20
+          },
+          {
+            "p": 0,
+            "loc": 0,
+            "z": 1,
+            "at": 60
+          }
+        ],
+        "post_frames": 85
+      },
+      "expect": {
+        "p0.field.0": 2000,
+        "p0.grave.has:2555": true,
+        "p0.grave.has:47": true,
+        "p0.hand.has:2000": false
+      },
+      "list_picks": [
+        0
+      ]
+    }
+  ]
+}

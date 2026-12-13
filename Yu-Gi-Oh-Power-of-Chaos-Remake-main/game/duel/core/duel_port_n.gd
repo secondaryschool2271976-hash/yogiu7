@@ -1170,7 +1170,7 @@ func f57a490(p: int, idx: int) -> int:
 		if f543330(p) == 0 and not (m.u8(0xa11957 + (p & 1) * 0xd54) & 2):
 			return 0
 		return f57a250(p, idx)
-	var level := (f401a20(idx) >> 25) & 15
+	var level := CustomDuelOps.monster_level(self, idx)
 	if level >= 5 and f543330(p) > 0 and CustomCardEffects.necroshade_free(self, p, idx):
 		return 1  # Elemental HERO Necroshade in the GY: no Tributes needed
 	if level <= 4:
