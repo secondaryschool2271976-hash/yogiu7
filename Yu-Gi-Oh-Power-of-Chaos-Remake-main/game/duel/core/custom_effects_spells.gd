@@ -1549,6 +1549,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			_nf_fuse(duel, p, fi))
 		return true
 	if cid == 3798: # Dark City at Midnight
+		# Clause 3 arrives here from on_field_spell_destroyed, which is the one dispatcher every Field Spell destruction
+		# reaches. The card is already in the GY at this point (loc = LOC_GRAVE, z = -1), which is what the print's
+		# "If this card is destroyed" means and why the clause is not offered from the activation branch below.
+		if loc == CustomDuelOps.LOC_GRAVE and bool(ctx.get("sent_to_gy_destroyed", false)):
+			_dc_destroyed_clause3(duel, p)
+			return true
 		# Clause 2's condition is "if this card was activated this turn", and THIS is where that record is written.
 		# The card's own activation reaches resolve with loc = LOC_HAND: duel_port_f.gd builds cloc from the chain
 		# entry's zone (11 -> LOC_HAND) and passes z = -1. The activation of a SET Field Spell reaches it with the card
@@ -4618,6 +4624,18 @@ static func on_field_spell_destroyed(duel, p: int, cid: int, by_battle: bool, op
 				CustomDuelOps.get_counter(duel, p & 1, CustomDuelOps.LOC_FIELD_SPELL, "spell"))
 		if ctp_n >= 4:
 			CustomCardEffects.resolve_chain_link(duel, p, 3797, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
+	# Dark City at Midnight (3798) clause 3: "If this card is destroyed: You can Special Summon 1 'Destiny HERO' monster
+	# from your Deck (this is treated as a Special Summon with 'Clock Tower Prison')."
+	# WHY THIS IS A SEPARATE ARM AND NOT A THIRD COUNTER TEST: 3797's condition is a counter count read here, before
+	# clear_zone_state; 3798's condition is the destruction itself and nothing else, so the arm only has to hand the
+	# clause to the card's own resolve, which owns the offer, the pick and the summon. The resolve goes through
+	# resolve_chain_link for the same reason 3797 does: the summon inside the Yes-branch then runs with
+	# effect_source_id = 3798, which is what ss_lock_refuses reads, and ask_optional's _src_cbn keeps that source alive
+	# across the window instead of letting the callback run attributed to nobody.
+	# THE ONLINE GATE IS THE SAME ONE 3797 USES: the destroy packet is applied on both machines, so the arm runs only
+	# where the card's owner resolves it.
+	if cid == 3798 and not CustomDuelOps.net_remote_owner(duel, p):
+		CustomCardEffects.resolve_chain_link(duel, p, 3798, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
 
 
 ## Dark City at Midnight (3798), clause 1: "Each time you Special Summon a Level 8 or higher "Destiny HERO"
@@ -4662,6 +4680,70 @@ const DESTINY_HERO_MENTION_IDS := [3797]
 ## The Extra Deck is excluded on the monster half because a Fusion Monster cannot be added from the Deck, and the
 ## pile this predicate is used on is the Deck - the exclusion is stated rather than left to the pile. One predicate
 ## for the offer and for the pick, so a card the gate can offer cannot be one the pick then refuses.
+## Dark City at Midnight (3798) clause 3: "If this card is destroyed: You can Special Summon 1 'Destiny HERO' monster
+## from your Deck (this is treated as a Special Summon with 'Clock Tower Prison')."
+##
+## THE TARGET IS NARROWER THAN CLAUSE 2'S PREDICATE, on purpose and for the print's own reason. Clause 2 adds "a
+## 'Destiny HERO' monster, or a card that mentions it", so _dc_midnight_pred accepts 3797 Clock Tower Prison and any
+## future card that names a Destiny HERO. Clause 3 names a MONSTER, from the DECK, so this predicate takes a monster,
+## refuses the Extra Deck (a Fusion cannot be summoned from the Deck), and matches the name - not the mentions half.
+## Reusing _dc_midnight_pred here would offer Clock Tower Prison as a summon target.
+##
+## THE OFFER IS ONLY MADE WHEN THE CLAUSE CAN DO SOMETHING: a legal Destiny HERO monster in the Deck and a free Monster
+## Zone to land it in. A "you can" with no possible outcome is not a question the player should be asked, and a Yes
+## that cannot arrive is not an offer.
+##
+## "TREATED AS A SPECIAL SUMMON WITH 'CLOCK TOWER PRISON'" IS DREADMASTER'S ONLY CONSUMER. 3916's clause 1 is the only
+## thing in the tree that reads that provenance (DREADMASTER_CTP_MARK, written by _ctp_mark_and_clause1 for 3797's own
+## summon), so the mark is written here exactly when the monster that actually landed is 3916 - on the zone it landed
+## in, after a summon that came back with a real zone, so a failed summon leaves no mark behind. Every other Destiny
+## HERO has no reader and needs no mark.
+static func _dc_destroyed_clause3(duel, p: int) -> void:
+	p &= 1
+	if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, _dc_c3_pred(), false) < 0:
+		return
+	if CustomDuelOps.free_monster_zone(duel, p) < 0:
+		return
+	var dc_msg: String = CustomDuelOps.lang_text(
+			"دارك سيتي: هل تستدعي وحش Destiny HERO من مجموعتك؟",
+			"Dark City: ¿Invocal 1 monstruo Destiny HERO de tu Deck?",
+			"Dark City: Special Summon 1 Destiny HERO monster from your Deck?")
+	CustomDuelOps.ask_optional(duel, p, dc_msg, func() -> void: _dc_c3_pick(duel, p))
+
+
+## THE ONE PREDICATE FOR THE OFFER AND FOR THE PICK, so a card the gate can offer cannot be one the pick refuses.
+## WHY IT IS NOT _dc_midnight_pred, and must not be "simplified" into it: clause 2 of this card adds "a 'Destiny HERO'
+## monster, or a card that mentions it", so that predicate also accepts 3797 Clock Tower Prison and any card whose text
+## names a Destiny HERO. Clause 3 names a MONSTER, from the DECK, so this one takes a monster, refuses the Extra Deck
+## (a Fusion cannot be summoned from the Deck) and matches the name only. Sharing the wider predicate here would make
+## the card offer Clock Tower Prison as a summon target - an effect its text does not give it.
+## TWO NAMED STATICS RATHER THAN A LAMBDA INSIDE A LAMBDA: a lambda nested directly inside another lambda is a parse
+## error in this file's GDScript ("Expected closing ) after call arguments"), measured 2026-12-13, and it costs a run
+## to find because the error names no line. The offer, the pick and the landing are separate functions for that reason.
+static func _dc_c3_pred() -> Callable:
+	return func(d, idx, _s) -> bool:
+		if idx == 0:
+			return false
+		if not CustomDuelOps.is_monster(d, idx):
+			return false
+		if CustomDuelOps.is_extra_deck_monster(d, idx):
+			return false
+		return CustomDuelOps.name_matches(d, idx, "destiny hero")
+
+
+static func _dc_c3_pick(duel, p: int) -> void:
+	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, _dc_c3_pred(), false, func(i: int) -> void: _dc_c3_land(duel, p, i))
+
+
+static func _dc_c3_land(duel, p: int, i: int) -> void:
+	if i < 0:
+		return
+	var z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, i, p)
+	CustomDuelOps.shuffle_deck(duel, p)
+	if z >= 0 and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, p, z)) == 3916:
+		_ctp_mark_and_clause1(duel, p, z)
+
+
 static func _dc_midnight_pred() -> Callable:
 	return func(d, idx, _s) -> bool:
 		if idx == 0:

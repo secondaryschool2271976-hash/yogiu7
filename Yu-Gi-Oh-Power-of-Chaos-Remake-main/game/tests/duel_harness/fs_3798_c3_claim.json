@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "3798 C3 CLAIM: destroyed Dark City summons a Destiny HERO from the Deck behind the Yes",
+   "note": "PRINTED: 'If this card is destroyed: You can Special Summon 1 Destiny HERO monster from your Deck (this is treated as a Special Summon with Clock Tower Prison).' Same board as the census red (Dark City face up in zone 10, legal Destiny HERO 3641 Celestial in the Deck, nobody else on the field), with the optional window ANSWERED this time: answers [1] is the Yes the print's 'you can' asks for, and the census cell could not declare it because on the old tree no window opened at all. Expect the arrival, and that the Deck no longer holds the card - the move is the clause, not a copy.",
+   "field": [
+    [
+     {
+      "card": 3798,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3641
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3798,
+    "loc": "st",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 10,
+      "frames": 240
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:3798": true,
+    "p0.deck.has:3641": false,
+    "p0.field.0": 3641
+   }
+  }
+ ]
+}
