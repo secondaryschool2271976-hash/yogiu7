@@ -1,0 +1,15 @@
+{
+ "note": "Does the ENGINE response scan (duel_port_l.gd state 200) activate a player-owned Set Quick-Play against a NATIVE card? p0 has 2622 SET in z5 and 2660 face-up (its printed condition), p1 casts Hinotama 343, a native Spell whose 500 is emitted by f54ef90. The custom effect-damage window never runs for a native burn (measured), so state 200 is the only path that could take the card.",
+ "scenarios": [
+  {
+   "name": "2622 SET on p0, p1 casts NATIVE Hinotama 343 - does state 200 auto-activate the Quick-Play?",
+   "hot_seat": true,
+   "hand": [[16, 17, 18, 19, 20], [343]],
+   "field": [[{"card": 2660, "zone": 0, "c": 0}, {"card": 2622, "zone": 5, "c": 1}], [{"card": 81, "zone": 0, "c": 0}]],
+   "first": 1,
+   "answers": [0],
+   "act": {"kind": "st_native", "p": 1, "card": 343, "steps": [{"op": "hand_activate", "p": 1, "card": 343, "dlg_ans": 1, "frames": 320}]},
+   "expect": {"p0.lp": 8000}
+  }
+ ]
+}
