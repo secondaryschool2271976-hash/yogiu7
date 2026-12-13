@@ -17,7 +17,12 @@ func _init() -> void:
 		add_child(sprite)
 		_sprites.append(sprite)
 
-func _ready() -> void:
+## Las cuatro texturas del bloqueo se cargan en el primer bloqueo real, no al construir la escena:
+## en un duelo sin zonas bloqueadas (la mayoria) no hacen falta, y cargarlas en la entrada del duelo
+## metia cuatro texturas de Joey en el fotograma que se congela al abrir la mesa.
+func _ensure_textures() -> void:
+	if _textures.size() == 4:
+		return
 	for index in 4:
 		var rel := "joey/duel/effect/chinka%d.yga" % (index + 1)
 		var tex: Texture2D = Assets.texture(rel) if Assets.exists(rel) else null
@@ -112,6 +117,14 @@ func refresh(duel: Duel, tick: int) -> void:
 	if tick < _last_tick: states.fill(0)
 	_last_tick = tick
 	var mask := mask_for(duel)
+	if mask == 0:
+		# Nada bloqueado: el bucle de abajo solo apagaria las diez zonas y no tocaria ninguna textura,
+		# asi que se sale antes y no se carga nada.
+		for index in 10:
+			states[index] = 0
+			_sprites[index].visible = false
+		return
+	_ensure_textures()
 	for index in 10:
 		var enabled := (mask & (1 << index)) != 0
 		if not enabled: states[index] = 0
