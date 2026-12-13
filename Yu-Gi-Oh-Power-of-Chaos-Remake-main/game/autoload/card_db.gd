@@ -721,6 +721,45 @@ func card_texture(internal_id: int, mini := false, allow_defer := false) -> Text
 	return _face_overlay(internal_id, _card_texture_raw(internal_id, mini, allow_defer), mini)
 
 
+## Decodifica ya las caras que una pantalla esta a punto de dibujar, sin pasar por el presupuesto
+## diferido: las mini de `ids` y, si se pasa, la completa de `full_id`.
+##
+## Lo que ya esta en cache no se vuelve a decodificar, asi que repetir una pagina que se solapa con
+## la anterior solo cuesta las caras nuevas. Medido el 2026-12-13 en el tip (540x960): una tecla
+## nueva en la lista pedia hasta 41 mini que el cargador entregaba a 2-3 por fotograma, o sea 14-20
+## fotogramas dibujando el reverso; el retroceso, con las caras ya en cache, pedia 0 caras y costaba
+## 11-20 ms. La completa del panel (200x290, 16x los pixeles de una mini) va en la misma pasada
+## porque es la decodificacion mas cara de la pantalla, y va siempre, aunque el tope de mini se
+## haya agotado.
+##
+## Diagnostico: la sonda res://tests/perf_probe/type_probe.gd apaga `warm_faces_on_input` para la
+## corrida de control y usa `warm_max_new` para medir el tope.
+var warm_faces_on_input := true
+## Caras NUEVAS por llamada; 0 = todas. Las que ya estan en cache no cuentan.
+var warm_max_new := 0
+
+
+func warm_faces(ids: Array, full_id := -1) -> int:
+	if not warm_faces_on_input:
+		return 0
+	var done := 0
+	var seen := {}
+	for id: Variant in ids:
+		var i := int(id)
+		if i <= 0 or seen.has(i):
+			continue
+		seen[i] = true
+		var before := Assets.card_face_generation()
+		card_texture(i, true)
+		if Assets.card_face_generation() != before:
+			done += 1
+			if warm_max_new > 0 and done >= warm_max_new:
+				break
+	if full_id > 0:
+		card_texture(int(full_id), false)
+	return done
+
+
 ## Las retenciones de _last_good_face solo existen para tapar una carga diferida pendiente:
 ## se leen bajo `Assets.card_defer_pending()`. En cuanto no queda nada pendiente no hay ventana
 ## que tapar, y seguir guardandolas es memoria que nadie suelta - medido 2026-12-12: 200 ids x

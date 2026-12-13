@@ -1708,6 +1708,12 @@ func _refresh_filtered_view() -> void:
 		_trunk_bar.set_value(0)
 	if not _view.is_empty():
 		_show_detail(_view[0])
+	# Las caras de las filas visibles y la del panel, antes de que se dibujen: solo lo que no estaba
+	# ya en cache.
+	var page_ids: Array = []
+	for row in _bag_rows():
+		page_ids.append(int(_view[_trunk_scroll + row]["internal_id"]))
+	CardDB.warm_faces(page_ids, _detail_id())
 
 
 func _reset_search_and_filters() -> void:

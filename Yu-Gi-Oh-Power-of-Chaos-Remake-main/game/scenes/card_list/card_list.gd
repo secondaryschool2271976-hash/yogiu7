@@ -1194,6 +1194,14 @@ func _apply_search_filters() -> void:
 		_detail_card = first if first >= 0 else 0
 	else:
 		_detail_card = 0
+	# Las caras de esta pagina y la del panel, decodificadas antes de que se dibujen: con la tecla
+	# solo se decodifica lo que no estaba ya en cache (las paginas consecutivas se solapan).
+	var page_ids: Array = []
+	for slot in PER_PAGE:
+		var idx := _shown_at(_page * PER_PAGE + slot)
+		if idx > 0 and _by_index.has(idx):
+			page_ids.append(int(_by_index[idx].get("internal_id", 0)))
+	CardDB.warm_faces(page_ids, _detail_card if _detail_card > 0 else -1)
 	_update_detail()
 	_update_search_button_label()
 
