@@ -739,3 +739,13 @@ From the chat lane, and it belongs here because the next person to write a UI ce
 - Inside a SubViewportContainer the Button never fires: the forwarded event reaches the SubViewport without the mouse-over bookkeeping the Control needs, so the press is not seen.
 - The duel scene does live in a SubViewport and the chat opens on his phone, so this is the headless rig's limitation, not a game defect. Do not file it as one.
 - The chat cells therefore drive the bubble in the root viewport, the same way the other five UI cells do. When a cell must measure something inside the duel's SubViewport, drive it through the game's own handlers (handle_touch on press and release) rather than a forwarded click.
+
+## 40. `script_attack_windows` answers only from `answers`, so the phase menu cannot be declared away (2026-12-13)
+
+Found while trying to measure a direct attack (2660 / 2771) and worth a note because it blocks a whole class, not one card.
+
+- The window that opens first on an attack step is the engine's main-phase "to Battle Phase?" menu: dialog opcode 0xe5, msg 229/type=3, pack row `dlg_eng.json[229]` = "End your Main Phase? / Enter Battle Phase / Complete turn / Continue Main Phase". Issued by the main-phase handler (`duel_cmds.gd:188` maps 0xe5 -> f4067f0; `duel_port_m.gd:692` issues f5417e0(0xe5)).
+- A cell with `"script_attack_windows": true` answers dialogs ONLY from its `answers` array (`_script_attack_window`, `duel_harness.gd:17785-17796`). When the array cannot cover the window the driver raises the pump gap and RETURNS without answering, so the same window is re-seen on the next frame. A count of "300 PUMP GAP" lines is 300 frames of ONE window, not 300 windows.
+- `bp_ans` does not help on that path. It is read only in the non-scripted branch (`:11934-11936`, `:12116-12118`) and only when `dcurph != 3`. Measured: adding `bp_ans: 0` to the attack step changed nothing, same gaps, same no-damage result.
+- Measured on the 2771 cell, four orderings: `answers: [1]` and `[1, 0]` land the attack (p1 8000 -> 7200); `[0]` and `[0, 1]` land nothing (p1 stays 8000). That contradicts the non-scripted branch's own comment "0 = Battle; 1 = next" at `:11979`, so do not carry that comment onto the scripted path.
+- The consequence: a direct-attack cell cannot be made clean today. It must declare the phase menu's answer inside `answers`, in the order the windows open, and it will still end with pump gaps once those answers are spent. Fixing that is an instrument change - teach the scripted driver `bp_ans` the way the other branch has it - not a fixture change.
