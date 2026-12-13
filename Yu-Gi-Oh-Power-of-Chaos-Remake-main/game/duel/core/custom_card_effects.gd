@@ -594,7 +594,15 @@ static func on_chain_link_added(duel) -> void:
 const TOON_WORLD_SUMMON_IDS: Array[int] = [726, 727, 728, 766]
 
 
+## Native cards that cannot use either normal hand action. This rule is independent of effect ownership.
+static func native_normal_summon_refused(cid: int) -> bool:
+	# Red-Eyes Black Metal Dragon can only be Special Summoned from the Deck via Metalmorph.
+	return cid == 741
+
+
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
+	if native_normal_summon_refused(cid):
+		return false
 	# Custom Ritual monsters (and custom Fusion monsters) can only be Special Summoned: the Joey native hand menu
 	# offered Normal Summon / Set for them because only the Core engine rejects non-effect kinds natively.
 	if cid in ExtraCardEffects.EXTRA_RITUAL_MONSTERS or ExtraCardEffects.EXTRA_FUSION_RECIPES.has(cid):

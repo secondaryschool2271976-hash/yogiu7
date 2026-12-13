@@ -1138,8 +1138,10 @@ func f57a490(p: int, idx: int) -> int:
 			return 0
 	if f541ce0(id) != 0 and f542fb0(p) == 0:
 		return 0
+	if CustomCardEffects.native_normal_summon_refused(raw_id):
+		return 0
 	match id:
-		0x2e5, 0x170, 0x3e, 0x187, 0x4b2:
+		0x170, 0x3e, 0x187, 0x4b2:
 			return 0
 		0x37, 0x38, 0x42:
 			if f56e660(p) == 0:

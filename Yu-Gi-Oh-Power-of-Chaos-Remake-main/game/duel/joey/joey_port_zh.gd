@@ -62,13 +62,15 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 			if special.has(id):
 				return _jh_state(special[id])
 			var kind := (m.u32(0xa57804) >> 3) & 15
-			# Special-Summon-only custom card reached through a Normal Summon / Set action (online replay, AI, or a
-			# stale menu): never start the Tribute flow for it.
 			var raw_ns_guard: int = int(cards.id_of(index & 0xffff)) & 0xffff
-			if kind not in [10, 11] and CustomCardEffects.handles(raw_ns_guard) \
-					and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, false) \
-					and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, true):
-				return _jh_done()
+			if kind not in [10, 11]:
+				# Use the native hand-menu rule even if the custom effect layer does not own this card.
+				if CustomCardEffects.native_normal_summon_refused(raw_ns_guard):
+					return _jh_done()
+				if CustomCardEffects.handles(raw_ns_guard) \
+						and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, false) \
+						and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, true):
+					return _jh_done()
 			if raw_ns_guard == 2574:
 				# Exodia the Legendary Defender: Tribute Summon with 5 Tributes (never Set). Custom picks pay them, state 0x70 waits
 				# and then runs the native Normal Summon with no Tributes.
