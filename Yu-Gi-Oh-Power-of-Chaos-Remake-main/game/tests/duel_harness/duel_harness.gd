@@ -3602,6 +3602,13 @@ func _run() -> void:
 		_c_credit_open = 0
 		_refused_dropped = 0
 		_cell_answers_declared = false
+		# THE IDENTITY DECLARATIONS ARE READ BY SETUP, SO THEY MUST BE CLEARED BEFORE IT (2026-12-13). The verdict at
+		# the end of the cell reads these two holders, and a cell refused at setup (an engine/kind mismatch) never
+		# reaches the setup that fills them: without this reset the previous cell's arrays stayed in place and the
+		# verdict fired on a cell that never ran. Measured on bf_966_pick, where the patched verdict printed PICK_IDS
+		# UNUSED on a cell the R-EK check had already stopped.
+		_pick_ids = []
+		_pick_names_decl = []
 		_sc_allow_open = false
 		_pre_expect.clear()
 		_pre_step.clear()
@@ -3637,11 +3644,21 @@ func _run() -> void:
 		# cannot go red, so it must be reported - but only after the act and every pump have had their chance, or a
 		# window that opens later (Legend of Heart's once-per-turn) is named unused before it exists. The pump used to
 		# take this verdict per call, which made a correct cell read red (measured 5 Dec, lane report).
-		if not _pick_ids.is_empty():
+		# THE VERDICT READS THE QUEUE (2026-12-13), the same record every route spends and every report reads. It used
+		# to read the private duplicate `_pick_ids`, which the declare-dialog path never touched: a cell that DID take
+		# its pick through that path was still refused here (zz_2805, before this change). `pick_names` is judged with
+		# it: 3 cells declare it (lane_pick_3158 x2, hero3154_woodsman_location, each naming a PILE label - "Your
+		# Graveyard" - which the declare path resolves) and no report read it, so a name nothing took was silent.
+		var _pa_c: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+		var _pid_arr: Array = _pick_ids
+		var _pnm_arr: Array = _pick_names_decl
+		var _pid_left_n: int = 0 if _pid_arr.is_empty() else _dq_left(_pid_arr, "pick_ids", _dq_lvl(sc, _pa_c, "pick_ids"))
+		var _pnm_left_n: int = 0 if _pnm_arr.is_empty() else _dq_left(_pnm_arr, "pick_names", _dq_lvl(sc, _pa_c, "pick_names"))
+		if (not _pid_arr.is_empty() or not _pnm_arr.is_empty()) and (_pid_left_n > 0 or _pnm_left_n > 0):
 			# HARD FAILURE (parent ruling 2026-12-07): a cell that declares a pick and never gets one has measured
 			# something other than what it says - on this path the engine resolves its own choice and no dialog
 			# reaches the harness - so it must not be judged at all. A pump gap is a note; a note is not a verdict.
-			print("  !! PICK_IDS UNUSED: %d declared pick_ids were never taken by any picker; the cell measured the engine's own choice, not the pick it names" % _pick_ids.size())
+			print("  !! PICK_IDS UNUSED: %d of %d declared pick_ids and %d of %d pick_names were never taken by any picker; the cell measured the engine's own choice, not the pick it names" % [_pid_left_n, _pid_arr.size(), _pnm_left_n, _pnm_arr.size()])
 			failures += 1
 		# BLOCK_SCREEN VERDICT, once per scenario, for the same reason: the pump runs several times and only the end of
 		# the act knows whether a prompt ever opened. A declaration that found no window is UNJUDGED - the cell claims
@@ -5490,8 +5507,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_pdecl_src = (sc.get("act") as Dictionary).get("pile_picks", null)
 	_pile_decl = _pdecl_src if typeof(_pdecl_src) == TYPE_ARRAY else []
 	_ans_used = 0
-	_list_row_used = 0
-	_pick_id_used = 0
 	_pick_used = 0
 	# ONE QUEUE PER CELL, registered before any consumer runs (see _dq_take).
 	_dq_reset(sc)
@@ -5532,7 +5547,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if (not _sup_a.is_empty()) or (not _sup_lp.is_empty()) or (not _sup_dp.is_empty()) or _sup_dlg != "-" or _sup_la != "-" or _block_decl:
 		print("== SUPPLIED answers=%s list_picks=%s declare_picks=%s dlg_ans=%s list_ans=%s block_screen=%s :: this cell ANSWERS a prompt; an empty window in the log below does not mean the card never asked" % [str(_sup_a), str(_sup_lp), str(_sup_dp), _sup_dlg, _sup_la, ("%d frames" % _block_frames) if _block_decl else "-"])
 	_declare_picks = (sc.get("declare_picks", _dp_act.get("declare_picks", [])) as Array).duplicate()
-	_pick_ids = (sc.get("pick_ids", _dp_act.get("pick_ids", [])) as Array).duplicate()
+	# NOT a copy (2026-12-13): this IS the declared array, and it is spent through _pid_take, so a pop_front here can
+	# no longer leave the queue's cursor and this list disagreeing about what the cell still has.
+	_pick_ids = sc.get("pick_ids", _dp_act.get("pick_ids", [])) as Array
+	_pick_names_decl = sc.get("pick_names", _dp_act.get("pick_names", [])) as Array
 	# WHICH WINDOW THE CELL MEANS. pick_ids is one queue, and a cell can open several windows: without this a list
 	# window earlier in the cell ate the id a later declare dialog was meant to get (measured on zz_2812_pickid).
 	# A route the cell did NOT name leaves the id alone: no consume, no guard, because there it was never meant.
@@ -5567,8 +5585,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if kind == "pile":
 				# A pile prompt needs a ROW the way a list window needs list_picks. Before this the hook answered row 0
 				# whatever the cell said, so a cell could not name a row and a mutant that withheld it stayed green.
-				if not _pick_ids.is_empty() and _pick_route_on("pile"):
-					var pp_id: int = int(_pick_ids[0])
+				if _pid_left(_pick_ids) > 0 and _pick_route_on("pile"):
+					var pp_id: int = _pid_peek(_pick_ids)
 					var pp_id_row: int = _pick_id_row_in_pile(duel, int(_dp_act.get("p", 0)), int(extra.get("loc", -1)), pp_id, "PROMPT pile")
 					if pp_id_row >= 0 and extra.has("filter"):
 						# A CARD THE WINDOW NEVER OFFERED IS A GUARD, NOT A ROW (2026-12-11). _pick_id_row_in_pile scans the
@@ -5584,7 +5602,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							_pick_id_guard(pp_id, _name_of(pp_id), CustomDuelOps.pile_count(duel, int(_dp_act.get("p", 0)), int(extra.get("loc", -1))), "PROMPT pile (not a legal candidate of this window)")
 							return {"yes": false, "val": -1}
 					if pp_id_row >= 0:
-						_pick_ids.pop_front()
+						_pid_take(_pick_ids, "PROMPT pile")
 						_decl_consumed_list += 1
 						_prompt_fired = true
 						_list_prompt_fired = true
@@ -5612,11 +5630,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					cp_label = str(cp_seq[cp_n[0]])
 				cp_n[0] += 1
 				_pick_seq_i = cp_n[0]
-				if not _pick_ids.is_empty() and _pick_route_on("list"):
-					var cp_id_row: int = _pick_id_row_in_labels(cp_opts, int(_pick_ids[0]), "PROMPT options", "", duel)
+				if _pid_left(_pick_ids) > 0 and _pick_route_on("list"):
+					var cp_id_row: int = _pick_id_row_in_labels(cp_opts, _pid_peek(_pick_ids), "PROMPT options", "", duel)
 					if cp_id_row >= 0:
-						var cp_id_used: int = int(_pick_ids[0])
-						_pick_ids.pop_front()
+						var cp_id_used: int = _pid_peek(_pick_ids)
+						_pid_take(_pick_ids, "PROMPT options")
 						_decl_consumed_list += 1
 						print("   PICK_ID row %d for card %d (%s) of %d option(s)" % [cp_id_row, cp_id_used, _name_of(cp_id_used), cp_opts.size()])
 						return {"yes": true, "val": cp_id_row}
@@ -5765,11 +5783,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if _on_no.is_valid():
 						_on_no.call()
 					return true
-				if not _pick_ids.is_empty() and _pick_route_on("list"):
-					var j_id_row: int = _pick_id_row_in_labels(opts, int(_pick_ids[0]), "PROMPT options", "", duel)
+				if _pid_left(_pick_ids) > 0 and _pick_route_on("list"):
+					var j_id_row: int = _pick_id_row_in_labels(opts, _pid_peek(_pick_ids), "PROMPT options", "", duel)
 					if j_id_row >= 0:
-						var j_id_used: int = int(_pick_ids[0])
-						_pick_ids.pop_front()
+						var j_id_used: int = _pid_peek(_pick_ids)
+						_pid_take(_pick_ids, "PROMPT options")
 						_decl_consumed_list += 1
 						if hld.size() > 0:
 							hld[0] = j_id_row
@@ -8160,7 +8178,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						# the engine?" from the credit log, not from the answer counter: consumed went to 1 while
 						# credited_dlg stayed 0 and the cell was still refused. Same call the dlg_ans path makes.
 						_credit_declared("answers", _window_sig(duel, "dlg"))
-					_ans_used += 1
+					# (`_ans_used` used to be raised here as a second cursor. Nothing reads it: this pump counts
+					# what it APPLIED in `_ans_consumed`, and the queue is written back by the pump that owns it.)
 				_answer(duel, ssval)
 				_idle(duel, 1000)
 			print("  SSPRIM %s %s ret=%d" % [kind_c, str(cs.get("card", cs.get("type", ""))), ret_c])
@@ -10708,10 +10727,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					failures += 1
 					print("  !! STEP pick_one: expected one declared row and one open picker")
 				else:
-					var consumed_before := _list_row_used
-					_list_row_used = 0
+					# SCOPED BY THE QUEUE, not by a saved-and-zeroed counter (2026-12-13): the step's own
+					# `list_picks` is a different array from the cell's, so it has its own cursor, and taking from
+					# it cannot spend the cell's row. The counter this saved and zeroed is gone with the last
+					# second cursor over a declaration.
 					_answer_open_picker(duel, eng, step, {}, "STEP pick_one")
-					_list_row_used += consumed_before
 			elif typ == "pump":
 				# Answer whatever prompt is open RIGHT NOW, between steps. A lane that drives its own settle loop sits
 				# between act boundaries, where nothing pumps, so a prompt the engine opens mid-loop was unanswerable and
@@ -13382,10 +13402,10 @@ func _answer(target, v: int, src: String = "") -> void:
 	# card). `declare_picks: [1]` writes the index here, before the Yes, and is consumed one per declare dialog.
 	var _dlg_v: Variant = target.get("dialog_open") if target != null else null
 	var _dlg: Dictionary = _dlg_v if typeof(_dlg_v) == TYPE_DICTIONARY else {}
-	if not _dlg.is_empty() and _dlg.has("declare_holder") and _declare_picks.is_empty() and not _pick_ids.is_empty():
+	if not _dlg.is_empty() and _dlg.has("declare_holder") and _declare_picks.is_empty() and _pid_left(_pick_ids) > 0:
 		var hp_id: Array = _dlg["declare_holder"]
 		var opts_id: Array = _dlg.get("declare_options", [])
-		var want_id: int = int(_pick_ids[0])
+		var want_id: int = _pid_peek(_pick_ids)
 		var want_name: String = CustomDuelOps.display_name(target, want_id)
 		if want_name == "":
 			want_name = _name_of(want_id)
@@ -13394,7 +13414,7 @@ func _answer(target, v: int, src: String = "") -> void:
 		if row >= 0 and not hp_id.is_empty():
 			hp_id[0] = row
 			print("   PICK_ID tap row %d for card %d (%s) of %d option(s) %s" % [row, want_id, want_name, opts_id.size(), str(opts_id).substr(0, 160)])
-			_pick_ids.pop_front()
+			_pid_take(_pick_ids, "declare dialog")
 			_credit_declared("pick_ids", _window_sig(target, "dlg"))  # the cell named this card and the tap took its row
 	if not _dlg.is_empty() and _dlg.has("declare_holder") and not _declare_picks.is_empty():
 		var hp: Array = _dlg["declare_holder"]
@@ -15874,8 +15894,6 @@ var _block_frames := 30       # frames the window must stay open before it is an
 var _block_held := false      # a window was actually held this scenario (the claim was observed, held or refuted)
 var _block_frames_held := 0
 var _block_shape := ""
-var _list_row_used := 0   # picker rows consumed by _answer_open_picker
-var _pick_id_used := 0   # identity picks (pick_ids / pick_names) consumed by _answer_open_picker
 var _pick_used := 0
 ## Declared candidates for a DECLARE dialog (`dialog_open["declare_holder"]`), one option index per dialog, in order.
 ## An `answers` entry cannot express a candidate: the dialog's answer is always Yes and the candidate is written into
@@ -15893,6 +15911,9 @@ var _declare_picks: Array = []
 ## not among the options: a wrong pick that quietly took the first row is the false green this
 ## exists to kill.
 var _pick_ids: Array = []
+## The `pick_names` declaration, held the same way `_pick_ids` is: both are filled by setup and read by the
+## once-per-scenario verdict, so the verdict cannot judge a cell that never reached setup.
+var _pick_names_decl: Array = []
 var _pick_id_routes: Array = []
 ## TYPE-8 DISCARD WINDOW ("Discard from your hand", msg 0xeb): the card id this cell means to discard, in player 0's
 ## hand. The window has no buttons - its answer is a board click - so a cell that answers it with a number moves no
@@ -16091,17 +16112,26 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 	# that matches no row is reported as a gap, never guessed at.
 	var _pk_ids_local: Array = act.get("pick_ids", sc.get("pick_ids", []))
 	var _pk_names_local: Array = act.get("pick_names", sc.get("pick_names", []))
-	if is_declare and (_pick_id_used < _pk_ids_local.size() or _pick_id_used < _pk_names_local.size()):
-		var want: String = ""
-		var want_src: String = ""
-		if _pick_id_used < _pk_ids_local.size():
-			var wid: int = int(_pk_ids_local[_pick_id_used])
+	# ONE OWNER (2026-12-13): identity picks spend through the queue, like every other declaration. They used to
+	# read a private index (_pick_id_used) over TWO arrays at once, so `pick_ids` could be spent with the queue never
+	# told, and the leftover report - which subtracted that private cursor from sc.pick_ids - could not count a
+	# `pick_names` declaration at all. Each array now has its
+	# own cursor, ids are tried before names (the order the single cursor produced for a cell that declares one),
+	# and an empty array is never taken from, so no zero-total record is registered.
+	var want: String = ""
+	var want_src: String = ""
+	if is_declare and not _pk_ids_local.is_empty():
+		var _it: Dictionary = _dq_take(_pk_ids_local, "pick_ids", _dq_lvl(sc, act, "pick_ids"), route)
+		if bool(_it["ok"]):
+			var wid: int = int(_it["val"])
 			want = CustomDuelOps.display_name(duel, wid)
 			want_src = "id %d ('%s')" % [wid, want]
-		else:
-			want = str(_pk_names_local[_pick_id_used])
+	if want_src == "" and is_declare and not _pk_names_local.is_empty():
+		var _nt: Dictionary = _dq_take(_pk_names_local, "pick_names", _dq_lvl(sc, act, "pick_names"), route)
+		if bool(_nt["ok"]):
+			want = str(_nt["val"])
 			want_src = "name '%s'" % want
-		_pick_id_used += 1
+	if want_src != "":
 		var hits: Array = []
 		for oi in decl_opts.size():
 			if str(decl_opts[oi]) == want:
@@ -16125,7 +16155,6 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 	# does not burn a row it never read.
 	if bool(_row_t["ok"]):
 		_dq_spend(rows, "list_picks", _ap_lvl, route)
-	_list_row_used += 1
 	if is_declare:
 		print("   %s declare row=%d of %d declared=%s" % [route, row, n, str(rows)])
 		var dh: Array = decl_holder
@@ -16271,7 +16300,7 @@ func _dq_set_used(arr: Array, ch: String, lvl: String, n: int) -> void:
 func _dq_reset(sc: Dictionary) -> void:
 	_dq.clear()
 	var _act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
-	for _ch in ["answers", "list_picks", "declare_picks", "pick_ids", "pile_picks", "prompt_picks", "prompt_pick_any", "net_picks"]:
+	for _ch in ["answers", "list_picks", "declare_picks", "pick_ids", "pick_names", "pile_picks", "prompt_picks", "prompt_pick_any", "net_picks"]:
 		if typeof(sc.get(_ch, null)) == TYPE_ARRAY:
 			_dq_reg(sc[_ch], str(_ch), "cell")
 		if typeof(_act.get(_ch, null)) == TYPE_ARRAY:
@@ -16284,6 +16313,28 @@ func _dq_used_total(ch: String) -> int:
 		if str((_r as Dictionary)["ch"]) == ch:
 			_n += int((_r as Dictionary)["used"])
 	return _n
+
+
+## IDENTITY PICKS HAVE ONE OWNER TOO (2026-12-13). `_pick_ids` used to be a private DUPLICATE of the declared array
+## that four prompt routes spent with pop_front, while a fifth route (_answer_open_picker's declare path) indexed the
+## ORIGINAL array with a private counter (_pick_id_used) and a sixth report subtracted that counter from sc.pick_ids.
+## Two bookkeepers over one declaration, wrong in opposite directions: a pick answered by the declare path left the
+## duplicate untouched, so the once-per-scenario verdict printed "PICK_IDS UNUSED ... the cell measured the engine's
+## own choice" on a cell that DID take its pick (measured on zz_2805, 2026-12-13), and a pick answered by a prompt
+## route left the counter at 0, so the pump reported the whole declaration unused. These three calls are the only way
+## any route reads or spends an identity pick now: the array is the cell's own, the cursor is the queue's, and both
+## reports read the same record.
+func _pid_left(a: Array) -> int:
+	return 0 if a.is_empty() else _dq_left(a, "pick_ids", "cell")
+
+
+func _pid_peek(a: Array) -> int:
+	var _r: Dictionary = _dq_peek(a, "pick_ids", "cell")
+	return int(_r["val"]) if bool(_r["ok"]) else -1
+
+
+func _pid_take(a: Array, who: String) -> void:
+	_dq_take(a, "pick_ids", "cell", who)
 
 
 ## The level a channel was declared at, for a call site that reads `act` first and falls back to the cell (or the
@@ -16352,6 +16403,8 @@ func _dq_shape_hint(ch: String) -> String:
 			return "the shape this cell needed: a declare dialog (declare_holder) whose options the declared row indexes"
 		"pick_ids":
 			return "the shape this cell needed: a declare dialog whose option labels name the cards declared here"
+		"pick_names":
+			return "the shape this cell needed: a declare dialog whose option labels match the names declared here (an id is resolved to its display name first, so pick_ids works wherever the label is the card's name)"
 		"pile_picks":
 			return "the shape this cell needed: one pile prompt (ask_pile_card) per declared row"
 		"direct_ans":
@@ -16553,7 +16606,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			# list_picks [0] answered the Yes/No with the row and declined the summon. The row keys are declare_mode /
 			# declare_options, and only a window that carries them can take a pick.
 			var dd_offers_rows: bool = dd.has("declare_options") or not str(dd.get("declare_mode", "")).is_empty()
-			if dd_offers_rows and (not picks.is_empty() or not _pick_ids.is_empty() or not _declare_picks.is_empty()):
+			if dd_offers_rows and (not picks.is_empty() or _pid_left(_pick_ids) > 0 or not _declare_picks.is_empty()):
 				var eng_c = ui.get("engine") if (ui != null and ui.get("engine") != null) else ui
 				if _answer_open_picker(ui, eng_c, sc, sc_act_c, "CHOICE"):
 					# THE PICKER SPENDS THROUGH THE QUEUE; `ai`/`li` ARE ONLY ITS MIRROR (2026-12-13). _answer_open_picker
@@ -16571,7 +16624,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			var implicit_decl: bool = dd.has("declare_holder") and not _declare_picks.is_empty() and ai >= ans.size()
 			# pick_ids: the cell names the card, _answer taps that row and says Yes. Without this the pump answers 0
 			# (No), the picker closes with no row, and the question reopens forever - the same gap the native route had.
-			var implicit_id: bool = dd.has("declare_holder") and not _pick_ids.is_empty()
+			var implicit_id: bool = dd.has("declare_holder") and _pid_left(_pick_ids) > 0
 			var a: int = int(ans[ai]) if ai < ans.size() else (1 if (implicit_decl or implicit_id) else 0)
 			if ai < ans.size():
 				ai += 1
@@ -16706,10 +16759,10 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 	# THE LEFTOVERS COME FROM THE QUEUE, NOT FROM size()-minus-a-cursor. That arithmetic read the remainder as the
 	# total ("2 of 2" on a cell that declared five) and could not see a row _answer_open_picker had spent, because
 	# it subtracted one cursor from an array a different consumer was shrinking.
-	_dq_report_leftovers(sc, ["answers", "list_picks"])
-	var _pid_decl: Array = sc.get("pick_ids", [])
-	if _pick_id_used < _pid_decl.size():
-		_pump_gap(sc, "%d of %d declared pick_ids were never used (no pick window opened for them)" % [_pid_decl.size() - _pick_id_used, _pid_decl.size()], "decl_unused")
+	# IDENTITY PICKS ARE REPORTED HERE TOO (2026-12-13): the queue owns pick_ids/pick_names now, so the reader that
+	# already walks every registered array reports them - at whichever level the cell wrote them, which the old
+	# arithmetic could not do (it read sc.pick_ids only, so an act-level declaration went unreported).
+	_dq_report_leftovers(sc, ["answers", "list_picks", "pick_ids", "pick_names"])
 	# `declare_picks` is NOT judged here: this pump may run before the declare dialog opens. Its verdict is taken
 	# once per scenario in _run, after _scenario() has returned.
 
