@@ -16481,6 +16481,16 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			if dd_offers_rows and (not picks.is_empty() or not _pick_ids.is_empty() or not _declare_picks.is_empty()):
 				var eng_c = ui.get("engine") if (ui != null and ui.get("engine") != null) else ui
 				if _answer_open_picker(ui, eng_c, sc, sc_act_c, "CHOICE"):
+					# THE PICKER SPENDS THROUGH THE QUEUE; `ai`/`li` ARE ONLY ITS MIRROR (2026-12-13). _answer_open_picker
+					# takes the row with _dq_spend, and this pump's cursors were snapshotted before the loop and written
+					# back over the queue at the bottom of it - so the row was applied and credited and then the queue was
+					# put back to 0, and the cell was refused R-DU ("1 of 1 declared list_picks were never used") on the
+					# window it had just answered. Measured on hero97_vicious_claws.json (act level) and on 3618 clause 1
+					# with list_picks at cell level: "CHOICE declare row=1 of 2", "CREDIT list_picks landed on
+					# dlg:msg=-1/type=1", then R-DU. Re-read the queue here so the mirror follows it, which also stops a
+					# second window in the same pass from re-reading row 0.
+					ai = _dq_used(ans, "answers", _pc_lvl_a)
+					li = _dq_used(picks, "list_picks", _pc_lvl_p)
 					_idle(ui, 600)
 					continue
 			var implicit_decl: bool = dd.has("declare_holder") and not _declare_picks.is_empty() and ai >= ans.size()
