@@ -2608,3 +2608,85 @@ cell or the count, and the check that would catch it. None of it is fixed.
 9. **`record_only` is the shape to copy.** The driver gives such a cell the verdict RECORD, "never a pass, never a card finding"
    (2112), and PF27/PF28 reject a cell that asserts nothing without the marker, or carries both a marker and a claim (902, 907).
    Items 1, 2 and 7 need the same treatment, not a new mechanism.
+
+### 62. A hook that pins the prompt removes the window the cell needs to answer
+
+**What it looks like.** `"prompt_pick": ""` (an empty label) installs the prompt recorder without asking for a picker. It also
+sets the duel to the network solo mode before installing the hook. The cell then prints `PROMPT opt Activate the effect of ...`
+and never trips PUMP GAP, so it reads as a cell that answered its window.
+
+**Why it is a trap.** Under that hook NO dialog window is opened for the harness at all: the recorder takes the question inside
+the port. A cell carrying it therefore cannot be answered by declaration whatever queue keys it declares - `answers`, `list_picks`
+and `declare_picks` all sit unspent while the board shows whatever the port decided. Measured on 2026-12-13 on the Brunhilde
+clause-3 pair (`brunhilde_cells.json`, BH-C and BH-C-CONTROL): both cells carry `prompt_pick: ""`, and the accept arm read
+`windows=0` with its declared answer never consumed (REFUSED R-UA) while the identical board without the hook answered both arms
+from the queue (`AIB CHOICE dialog f0 ... answer=1` / `answer=0`, both GREEN, and the accept cell with its answer flipped to 0
+RED with failure_events+2).
+
+**Check.** A cell that declares an answer and also carries `prompt_pick` / `prompt_picks` / `net_picks` is not measuring a player's
+choice on that window. Read `windows=` and `consumed=` on its ANSWERS line before quoting it, and if `windows=0` with a declared
+answer, drop the hook rather than adding another answer.
+
+**Detect.** A pre-flight warning for any cell that carries both a hook key and a queue answer key - the two cannot both be the
+thing that answers. Until that exists, grep the corpus for `"prompt_pick"` and read each one's ANSWERS line.
+
+### 63. A drive with no in-loop taker cannot answer a window it opens
+
+**What it looks like.** An act kind drives the engine frame by frame (`ai_battle` is the measured one) and answers windows only
+through the legacy per-act keys (`dlg_ans`, `list_ans`). A cell that declares the queue keys gets no answer at all: the port
+answers the window (REFUSED R-AC, "not a player's") or the window waits and the declaration is never consumed (R-UA / R-DU),
+while the board shows the effect declined.
+
+**Why it is a trap.** It makes "the player said no" an inference from a board that happens to be unchanged - exactly the class of
+green this harness exists to refuse - and it silently blocks every optional clause measured on that kind.
+
+**The shape of the fix, kept as the precedent.** Take ONE entry from the declared queue inside the drive, credit it with the window
+signature, answer it, and leave the window open when the take finds nothing (never answer it with a default). Measured in
+`091e177` on `zz_lane_aib_queue_probe2.json` + `zz_lane_aib_mutant.json`: accept `answers [1]` GREEN asserted+2, decline
+`answers [0]` GREEN asserted+2 on the same board, and the accept cell with its answer flipped RED failure_events+2. Any future
+answering surface (the three-window work included) must reuse this shape rather than invent a second one.
+
+**Check.** For any drive kind, ask which in-loop code path spends the cell's declared answers. If the answer is "the legacy key
+only", a queue declaration on that kind is unmeasurable, not refused.
+### 64. (reserved: entries 64 and 65 are not in this tree - they belong to the docs cut that has not been applied here)
+
+### 66. A cell that excludes a summon must name every zone the summon could reach
+
+**What it looks like.** A cell asserts that a destroyed monster's owner gets nothing back, and names the zone it was
+thinking of: `p1.field.1 == 0`. It passes. The same cell's own control print reads
+`P1 field={ 0: "2678@2000" } gy=[2870]` - with the transport removed the effect ran whole and the summoned monster
+went into the empty ZONE 0, next door to the one the assertion named. The claim was true and the thing it existed to
+exclude was happening in the other zone.
+
+**Why it is a trap.** An assertion about one zone is not an assertion about the board. In a battle fixture the
+attacking card really leaves the field, so the free zone is not the one the card came from; a fixture where it stays
+put has a different free zone. The same board therefore needs a different assertion depending on the route, and a
+copy of the first assertion into the second fixture will pass while measuring nothing.
+
+**Worked example.** `net_battle_2870_command.json`, 2026-12-13 (landed with the `net_sink` hunk). The original cell
+asserted `p1.field.1 == 0` and was GREEN with a summon landing in zone 0. It now asserts `p1.field.0 == 0 AND
+p1.field.1 == 0 AND p1.grave.has:2870`, and the reason is written in the cell. The lane's own control print is what
+exposed it - the second time that day a control caught the thing it was guarding.
+
+**Check.** For any cell whose claim is an absence, list the zones the excluded thing could occupy on THAT board and
+assert every one of them, plus one positive that says the card ended where it should (here, `grave.has`). If the
+control's board print shows the excluded thing somewhere the claim does not name, the claim is not measuring it.
+
+### 67. An ancestor patch does not mean a shipped change - check for a revert on the same path
+
+**What it looks like.** A ledger line says a fix shipped in build X because its commit is an ancestor of that build's
+tree. The ancestry check passes. The build does not carry the change, because the commit that REVERTED it is also an
+ancestor.
+
+**Why it is a trap.** `git merge-base --is-ancestor <patch> <build-tree>` answers a question about the commit graph,
+and a build ships the NET STATE of its tree. A patch followed by its revert satisfies the ancestry check twice and
+nets to nothing.
+
+**Worked example.** 3208 Doom Overlord, 2026-12-13. The patch commit `570e6100` is an ancestor of `15353acd` (the
+base of build 1.7.7) AND the revert `6159a0b2` is an ancestor of it as well, so 1.7.7 carries no 3208 change at all -
+and main does not carry it either. A sweep struck 3208 as shipped on the ancestry check alone and had to retract it.
+
+**Check.** Before any line says "shipped in X": confirm the commit is an ancestor of the build's tree, then list the
+commits after it that touch the same paths and read them for a revert, and finally read the shipped file for the
+change itself (the `best_val := 0` test, or the compiled `.gdc` delta between the two APKs). Three checks, cheapest
+last, and a line that only did the first is not evidence.
