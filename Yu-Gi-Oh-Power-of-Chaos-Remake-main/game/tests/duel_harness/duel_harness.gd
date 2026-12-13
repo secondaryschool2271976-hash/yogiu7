@@ -3815,7 +3815,12 @@ func _run() -> void:
 					_ctl_designed_red = true
 				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
 		if _no_dialog and not _no_dialog_consulted:
-			printerr("!! UNREAD DECLARATION: 'expect_no_dialog' is set but act kind '%s' never charges a dialog answer, so the declaration was never consulted and proved nothing" % str(sc.get("act", {}).get("kind", "?")))
+			# THE PROPERTY IS "CANNOT CONSULT", NOT "NEVER CHARGES" (2026-12-13). The old sentence named charging,
+			# and those are different sets: core_flute_summon, engine_standby and p16_steps all CREDIT a dialog answer
+			# (:8992, :11205, :17998 and neighbours) and still can never consult this key, because consultation happens
+			# only through _note_dlg_use, which is called only from _drive_auto. A lane reading the old message would
+			# delete a meaningful declaration to clear the guard; the assertion is good and the plumbing is missing.
+			printerr("!! UNREAD DECLARATION: 'expect_no_dialog' is set but act kind '%s' cannot CONSULT it - the key is consulted only through _note_dlg_use, called only from _drive_auto, and this kind never reaches it. (Kinds that charge a dialog answer but still cannot consult it: core_flute_summon, engine_standby, p16_steps - see INSTRUMENT_GAPS Gap 31.) The declaration proved nothing here; repairing the kind's plumbing is the fix, deleting the declaration is not." % str(sc.get("act", {}).get("kind", "?")))
 			_guard_raise("unread-declaration-expect-no-dialog-is")
 			failures += 1
 		_finish_expect(sc, _sc_name)
