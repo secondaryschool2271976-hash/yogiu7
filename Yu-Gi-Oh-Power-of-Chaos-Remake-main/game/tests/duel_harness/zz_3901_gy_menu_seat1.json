@@ -1,0 +1,40 @@
+{
+ "note": "loc == 14 pile-menu seat test for :1020/:1259.",
+ "scenarios": [
+  {
+   "name": "M3901-GY-MENU-S1 the GRAVEYARD PILE MENU at seat 1: 3901 in p1's GY, p1 taps the Graveyard and the pile must offer the Activate action (mask 0x8)",
+   "grave": [
+    [],
+    [
+     3901
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     3910
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "pile_menu",
+      "loc": 14,
+      "frames": 8,
+      "expect_mask_has": 8
+     }
+    ]
+   },
+   "expect": {},
+   "note": "The cell that decides whether duel_port_m.gd:1020 and :1259 are a real defect: the gy_activate op goes through f53a400 action 3 and never reaches them, so only the PILE MENU's loc == 14 path can. On the tree without the :1020/:1259 change the mask must lack 0x8 for seat 1."
+  }
+ ]
+}

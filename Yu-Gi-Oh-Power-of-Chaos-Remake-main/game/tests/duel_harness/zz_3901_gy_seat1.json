@@ -1,0 +1,31 @@
+{
+ "note": "Seat test for the Graveyard action (duel_port_m.gd:1020 and :1259).",
+ "scenarios": [
+  {
+   "name": "M3901-GY-S1 the Graveyard action at SEAT 1: 3901 in p1's GY, the human at seat 1 activates it",
+   "grave": [
+    [],
+    [
+     3901
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     3910
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "kind": "gy_activate",
+    "p": 1,
+    "card": 3901
+   },
+   "expect": {
+    "p1.banish.has:3901": true,
+    "p1.hand.has:3910": true
+   },
+   "note": "The third cell the seat fix needs: :1259 and :1020 refuse a non-zero owner outright, so the Graveyard row is missing for seat 1 exactly as the Extra Deck offer was. Same card and same board as bf_3901_gy.json with the sides swapped and hot_seat on."
+  }
+ ]
+}

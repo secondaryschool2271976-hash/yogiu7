@@ -990,7 +990,11 @@ func f5712b0() -> int:
 	var index := _m_hover_index()
 	if f583e00(index) != 0: return 0
 	if ((m.u32(0xa114b4) >> 10) & 3) != 2:
-		if (m.u8(0xa133f2) & 1) != 0: return f571080(0, index)
+		# THE FIFTH SEAT SITE (2026-12-13): this is where the mask is actually assembled, and it asked seat 0 in
+		# both branches - `f571080(0, index)` for a non-zero turn player (which carries no contact offer) and
+		# `f5710d0(0, 0, index)` for seat 0. Traced on M2554-3D-S1: f5713b0's gate passed and f5710d0 answered
+		# 0x400 for seat 1, yet the mask came back 0x0 because this function never asked about seat 1 at all.
+		if (m.u8(0xa133f2) & 1) != 0: return f571080(0, index) | f5710d0(1, 0, index)
 		return f5710d0(0, 0, index)
 	var mask := f5710d0(1, 0, index)
 	return mask | f571080(mask, index)
@@ -1017,11 +1021,16 @@ func f5713b0() -> int:
 	if loc in [0, 5, 10]:
 		eligible = index != 0 and (p == 0 or (m.u8(DuelMem.zone(p & 1, loc + m.u32(0xa161ac)) + 6) & 2) != 0)
 	elif loc == 11: eligible = (p == 0 or f5450e0(p) != 0) and index != 0
-	elif loc == 14: eligible = p == 0 and _m_gy_act_pick(0) >= 0
+	elif loc == 14: eligible = ((p & 1) == 0 or hot_seat) and _m_gy_act_pick(p) >= 0
 	elif loc == 12:
 		# Fusion Gate (0x60b): the Fusion deck card offers the Fusion action (f5710d0 loc 12 -> 0x200). Only when it is
 		# offered; otherwise the pile view below is kept.
-		eligible = p == 0 and index != 0 and f5710d0(0, 0, index) != 0
+		# THE SEAT IS THE PILE'S OWNER, NOT PLAYER ZERO (2026-12-13). This read `p == 0 and f5710d0(0, 0, index)`,
+		# so a human at seat 1 was treated as a spectator: eligible stayed false, the mask was never set and the tap
+		# fell through to the view-only browser at :1037. Measured on M2554-3D / M2554-3D-S1, the same board with the
+		# sides swapped: seat 0 GREEN, seat 1 RED with mask=0x0. The second 0 was the opponent argument, which made
+		# the offer ask about seat 0 against seat 0 even when it did open.
+		eligible = ((p & 1) == 0 or hot_seat) and index != 0 and f5710d0(1 - p, 0, index) != 0
 	if eligible:
 		m.set_u8(0xa1340c, 0)
 		var mask := f5712b0()
@@ -1247,7 +1256,7 @@ func f5710d0(opponent: int, mask: int, index: int) -> int:
 		var phase := (m.u8(0xa133f2) >> 1) & 7
 		# Contact fusion: the pile card offers its own Special Summon when the card's recipe is feasible.
 		# The card decides (can_special_summon with LOC_FUSION); this branch only offers the action.
-		if (phase == 2 or phase == 4) and _m_pile_contact_offers(0):
+		if (phase == 2 or phase == 4) and _m_pile_contact_offers(owner):
 			return mask | 0x400
 		if f543fc0() == 0x60b and (phase == 2 or phase == 4):
 			var e := m.local(20)
@@ -1256,7 +1265,7 @@ func f5710d0(opponent: int, mask: int, index: int) -> int:
 			if f552e00(e) != 0: return mask | 0x200
 	elif loc == 13: return 0x80 if (m.u8(0xa133f2) & 0xe) == 0 else 0
 	elif loc == 14:
-		if owner == 0 and _m_gy_act_pick(0) >= 0: return mask | 8
+		if ((owner & 1) == 0 or hot_seat) and _m_gy_act_pick(owner) >= 0: return mask | 8
 	return mask
 
 func f574d20(p: int) -> int:

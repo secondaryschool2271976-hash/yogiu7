@@ -1,0 +1,49 @@
+{
+ "note": "Seat test for the hardcoded 0 at duel_port_m.gd:1250.",
+ "scenarios": [
+  {
+   "name": "M2554-3D-S1 THE SAME BOARD WITH THE HUMAN AT SEAT 1: Guardian Slime face up on p1, 2554 alone in p1's Extra Deck, p1 taps the pile",
+   "fusion": [
+    [],
+    [
+     2554
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hot_seat": true,
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "pile_menu",
+      "loc": 12,
+      "frames": 8,
+      "click": true,
+      "settle": 400,
+      "expect_list_mode": -1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2554": true,
+    "p1.grave.has:2588": true
+   },
+   "note": "Seat test for duel_port_m.gd:1250, which calls _m_pile_contact_offers(0) with a hardcoded seat. Same board as M2554-3D with the sides swapped and hot_seat on. GREEN means the offer follows the seat; RED means a human at seat 1 has the offer computed from seat 0's pile."
+  }
+ ]
+}

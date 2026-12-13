@@ -1,0 +1,44 @@
+{
+ "note": "loc == 14 pile-menu seat 0 control.",
+ "scenarios": [
+  {
+   "name": "M3901-GY-MENU-S0 the same Graveyard pile menu at SEAT 0 - it must offer the same mask 0x8",
+   "grave": [
+    [
+     3901
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3910
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "pile_menu",
+      "loc": 14,
+      "frames": 8,
+      "expect_mask_has": 8
+     }
+    ]
+   },
+   "expect": {},
+   "note": "The seat-0 half of the Graveyard row, so the :1020/:1259 change cannot have broken the seat that was already right."
+  }
+ ]
+}
