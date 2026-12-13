@@ -1,0 +1,83 @@
+{
+ "scenarios": [
+  {
+   "name": "3203 ATK CLAIM: Terra Firma tributes Burstinatrix 2557 (1200) and its own ATK reads 2500 + 1200 = 3700, with Burstinatrix in the GY and gone from the field",
+   "note": "Printed (3203, stored English): 'You can Tribute 1 face-up \"Elemental HERO\" monster; this card gains ATK equal to the Tributed monster's ATK, until the End Phase.' Arm: custom_effects_monsters_2.gd:2086 (resolve) and :1342 (can_activate). The tribute target is Burstinatrix at 1200, NOT a 1000 ATK HERO, so a code that added a constant (1000, or 3203's own 2500) reads a different number than 4000. p0.atk.0 is CustomDuelOps.eff_atk, the same reader the battle path uses. The activation is a player's Yes/No window ('Activate the effect of Elemental HERO Terra Firma?'), declared answers=[1].",
+   "field": [
+    [
+     {
+      "card": 3203,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate_field",
+      "z": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 3700,
+    "p0.grave.has:2557": true,
+    "p0.field.any:2557": false
+   },
+   "answers": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "3203 ATK TWIN (must fail): the same activation with a NON-Elemental HERO across the board (2620) asserts the claim's own keys",
+   "note": "Same board shape, same zone, same op, one card different: 2620 Neo Blue-Eyes Ultimate Dragon is not in ELEMENTAL_HERO_IDS, so the tribute has no legal target and the effect is not offered. The claim's keys (atk 3700, the tributed card in the GY, gone from the field) must all FAIL - 3203 stays at 2500 and 2620 stays on the field. Declared expect_fail. This is what proves the +1200 came from tributing a HERO and not from the activation itself.",
+   "field": [
+    [
+     {
+      "card": 3203,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "activate_field",
+      "z": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 3700,
+    "p0.grave.has:2620": true,
+    "p0.field.any:2620": false
+   },
+   "expect_fail": true
+  }
+ ]
+}
