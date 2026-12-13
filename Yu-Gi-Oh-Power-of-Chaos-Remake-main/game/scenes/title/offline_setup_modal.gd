@@ -89,7 +89,6 @@ var _allow_trigger := false
 var _trigger_pressed := false
 var _trigger_btn := Button.new()
 var _unlock_btn := Button.new()
-var _allcards_btn := Button.new()
 var _unlock_note := Label.new()
 var _unlock_note_t := 0.0
 var _trigger_normal: StyleBoxFlat
@@ -226,21 +225,6 @@ func _build_trigger() -> void:
 	_unlock_btn.add_theme_stylebox_override("normal", _trigger_normal)
 	_unlock_btn.hide()
 	add_child(_unlock_btn)
-	# La lista de todas las cartas deja el menu central y se sienta con estos dos: mismo tamano,
-	# mismos estilos y la misma visibilidad, porque es el mismo grupo de botones de la derecha.
-	_allcards_btn.focus_mode = Control.FOCUS_NONE
-	_allcards_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_allcards_btn.size = _trigger_btn.size
-	_allcards_btn.add_theme_font_override("font", Assets.ui_font(700))
-	_allcards_btn.add_theme_font_size_override("font_size", 15 if mobile else 14)
-	_allcards_btn.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
-	_allcards_btn.text = _tr("البطاقات الموجودة في اللعبة", "Todas las cartas", "All cards in the game")
-	_allcards_btn.add_theme_stylebox_override("normal", _trigger_normal)
-	_allcards_btn.add_theme_stylebox_override("hover", _trigger_hover)
-	_allcards_btn.add_theme_stylebox_override("pressed", _trigger_press)
-	_allcards_btn.hide()
-	add_child(_allcards_btn)
-	_fit_column()
 	_unlock_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_unlock_note.add_theme_font_override("font", Assets.ui_font(700))
 	_unlock_note.add_theme_font_size_override("font_size", 14)
@@ -250,19 +234,6 @@ func _build_trigger() -> void:
 	_unlock_note.text = _tr("تجريبي: ديكات جديدة قريباً", "Experimental: nuevos mazos pronto", "Experimental: new decks coming soon")
 	_unlock_note.hide()
 	add_child(_unlock_note)
-
-
-## Una sola anchura para los tres botones de la columna, la que pide la etiqueta mas larga: asi el
-## nuevo no queda mas ancho que los otros dos ni se le sale el texto de la caja. Se recalcula
-## tambien al cambiar el prefijo de la etiqueta (estrella/engranaje), que es lo unico que mueve el
-## ancho de la columna despues de construirla.
-func _fit_column() -> void:
-	if _allcards_btn == null or not _allcards_btn.is_inside_tree():
-		return
-	var col_w := maxf(_trigger_btn.get_minimum_size().x,
-			maxf(_unlock_btn.get_minimum_size().x, _allcards_btn.get_minimum_size().x)) + 8.0
-	for b in [_trigger_btn, _unlock_btn, _allcards_btn]:
-		b.size = Vector2(col_w, b.size.y)
 
 
 func _refresh_trigger_label() -> void:
@@ -276,7 +247,6 @@ func _refresh_trigger_label() -> void:
 			or LauncherSettings.get_offline_rival_deck(_game) != ""
 	var prefix := "★ " if custom_active else "⚙ "
 	_trigger_btn.text = prefix + _tr("الصعوبة والمجموعات", "Dificultad y Mazos", "Difficulty & Decks")
-	_fit_column()
 
 
 func _build_modal() -> void:
@@ -675,22 +645,6 @@ func unlock_rect() -> Rect2:
 	return _unlock_btn.get_global_rect()
 
 
-func allcards_visible() -> bool:
-	return _allcards_btn.visible
-
-
-func allcards_rect() -> Rect2:
-	return _allcards_btn.get_global_rect()
-
-
-## La lista completa de cartas era una fila del menu del titulo; ahora es el tercer boton de
-## esta columna y abre la misma pantalla (Game.open_card_list_all).
-func press_allcards() -> void:
-	if is_instance_valid(Audio):
-		Audio.play_sfx("%s/voice/internal/decide.wav" % _game)
-	Game.open_card_list_all(_game)
-
-
 ## Placeholder: no unlock logic yet, just shows an "experimental" note.
 func press_unlock() -> void:
 	if is_instance_valid(Audio):
@@ -954,11 +908,7 @@ func _process(_delta: float) -> void:
 	_trigger_btn.visible = _allow_trigger and not _modal_open and not Game.has_active_root_dialog()
 	_unlock_btn.position = _trigger_btn.position + Vector2(0, _trigger_btn.size.y + 8.0)
 	_unlock_btn.visible = _trigger_btn.visible
-	_allcards_btn.position = _unlock_btn.position + Vector2(0, _unlock_btn.size.y + 8.0)
-	_allcards_btn.visible = _trigger_btn.visible
-	# La nota de "dicas nuevas" cuelga ahora del ultimo boton de la columna, para no taparlo
-	# mientras se lee.
-	_unlock_note.position = _allcards_btn.position + Vector2(_allcards_btn.size.x - _unlock_note.size.x, _allcards_btn.size.y + 6.0)
+	_unlock_note.position = _unlock_btn.position + Vector2(_unlock_btn.size.x - _unlock_note.size.x, _unlock_btn.size.y + 6.0)
 	if not _unlock_btn.visible:
 		_unlock_note.hide()
 
@@ -978,11 +928,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if event.pressed:
 			press_unlock()
-		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and _allcards_btn.get_global_rect().has_point(event.position):
-		get_viewport().set_input_as_handled()
-		if event.pressed:
-			press_allcards()
 		return
 	if event is InputEventMouseMotion:
 		var over: bool = _trigger_btn.get_global_rect().has_point(event.position)

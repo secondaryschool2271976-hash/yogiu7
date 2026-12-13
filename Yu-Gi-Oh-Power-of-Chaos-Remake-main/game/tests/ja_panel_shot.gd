@@ -22,7 +22,7 @@ func _ready() -> void:
 		get_tree().current_scene = null
 	DisplayServer.window_set_size(_size)
 	get_tree().root.size = _size
-	Game.open_card_list_all("yugi")
+	Game.open_card_list("yugi")
 	var list: Node = null
 	for i in 120:
 		await get_tree().process_frame

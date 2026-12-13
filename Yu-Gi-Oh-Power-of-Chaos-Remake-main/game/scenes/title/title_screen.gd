@@ -39,7 +39,6 @@ const AR_MENU_LABELS := {
 	"duel": "وضع المبارزة",
 	"deck": "تكوين المجموعة",
 	"list": "قائمة البطاقات",
-	"allcards": "البطاقات الموجودة في اللعبة",
 	"options": "الإعدادات",
 	"exit": "خروج",
 	"single": "مبارزة فردية",
@@ -935,7 +934,7 @@ func _move(step: int) -> void:
 
 func _activate() -> void:
 	match _menus[_menu]["items"][_selected]:
-		"duel", "list", "allcards", "deck", "replay", "tutorial", "single", "exit", "options":
+		"duel", "list", "deck", "replay", "tutorial", "single", "exit", "options":
 			Audio.play_sfx("%s/voice/internal/%s.wav" % [game, "return" if _menus[_menu]["items"][_selected] == "exit" else "decide"])
 	_run_selected()
 
@@ -948,8 +947,6 @@ func _run_selected() -> void:
 			_open_mode_screen()
 		"list":
 			Game.open_card_list(game)
-		"allcards":
-			Game.open_card_list_all(game)
 		"deck":
 			Game.open_deck_editor(game)
 		"replay":
