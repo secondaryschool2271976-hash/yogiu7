@@ -2826,21 +2826,36 @@ include a key this cell asserts (`:3873-3882`): a twin that died on its attack s
 keys still held witnesses nothing. The twin does not need a memory mutation; inverting the claim on the same
 board is the shape the corpus uses (`yubel_battle.json`, the 3232 pair).
 
-**A2. A pick you intend to measure needs two legal candidates.**
+**A2. A declared pile or list pick needs at least two legal candidates. With one, the engine auto-resolves and the declaration is left unused.**
 
-*Why:* with one candidate three helpers take it silently and the declared row is never consumed.
-`ask_pick` returns false for a single label (`custom_duel_ops.gd:7292-7296`), `ask_pile_card` decides
-cardinality before the engine list is touched and calls the pick directly for zero or one
-(`custom_duel_ops.gd:7684-7694`), and `discard_cost` does the same for a one-card cost
-(`custom_duel_ops.gd:7395-7399`). A `cancelable` ask still opens, as a yes/no confirm that names the
-candidate.
+*Why:* the number of legal candidates decides whether a player choice exists at all. Three helpers take a
+single candidate silently and never open a window: `ask_pick` returns false for one label
+(`custom_duel_ops.gd:7292-7296`), `ask_pile_card` decides cardinality before the engine list is touched and
+calls the pick directly for zero or one (`custom_duel_ops.gd:7684-7694`), and `discard_cost` does the same for
+a one-card cost (`custom_duel_ops.gd:7395-7399`). A `cancelable` ask still opens, as a yes/no confirm that
+names the candidate.
 
-*Bought by:* five cards (Man-Eater Bug, Hane-Hane, Cyber Jar, 4-Starred Ladybug, Invader of the Throne)
-whose cells declared a dialog on a one-candidate board and read RED on the guard alone; a one-candidate
-board cannot tell "the engine auto-picks" from "the engine never asks" (trap register entry 55).
+*Measured three ways, 3612 Vyon, same activate route, same board, same `list_picks: [0]`, same expectation
+(2026-12-13):*
+- ONE legal GY target, no drive: the board still changes (2555 banished, 1003 in hand), and the cell is
+  REFUSED R-UA/R-DU with `windows=0` and the pick unused.
+- TWO legal GY targets, no drive: a real list window (`list:loc=14`), `LIVE_CHOICE row 0/2 = 2555`, 2555
+  banished, 2556 remains, 1003 in hand, GREEN.
+- ONE legal GY target with `act.drive: 120`: the same board change, and STILL REFUSED R-UA/R-DU,
+  `windows=0`, pick unused.
 
-*Check:* the window prints at least two rows and the declared row appears in `PUMP ANSWERS`. A declared row
-no window consumed comes back as R-DU (C4).
+*What that settles:* the EFFECT works with one candidate. It is the VERDICT ACCOUNTING that refuses the
+unused declaration, so a one-candidate cell is not a broken card, it is a cell that declared something it
+could not spend. And `drive` neither creates a choice nor cures an unused declaration: it pumps a window that
+has already opened, which is a separate mechanism (C1).
+
+*Bought by (earlier):* five cards (Man-Eater Bug, Hane-Hane, Cyber Jar, 4-Starred Ladybug, Invader of the
+Throne) whose cells declared a dialog on a one-candidate board and read RED on the guard alone; a
+one-candidate board cannot tell "the engine auto-picks" from "the engine never asks" (trap register entry
+55). 3209 refused until a second S/T was on the board.
+
+*Check:* count the rows the window opened with (`LIST ENTRIES`), and the declared row must appear in
+`PUMP ANSWERS`. A declared row no window consumed comes back as R-DU (C4).
 
 **A3. A declared pick that equals the engine's default proves nothing.**
 
@@ -2933,18 +2948,25 @@ fix's witness; do not write a new one.
 
 ### C. Driving it
 
-**C1. `drive` lives at the level the act kind reads, and only two act kinds read it.**
+**C1. `drive` pumps a window that has already opened. It cannot create a choice and it is not a substitute for one.**
 
-*Why:* `special_summon` reads it from the SCENARIO dict (`sc.get("drive", 0)`, `duel_harness.gd:12667`); the
-generic `activate` path reads it from the ACT dict (`act.get("drive", 0)`, `:13067`). No other site reads it,
-so a `drive` anywhere else is a key nothing reads: the prompt it was meant to answer stays open and the
-expect is read against a board where the effect never finished.
+*Why:* `drive` runs frames and answers whatever is open. Whether a window opens at all is decided by the
+candidate count (A2). The key is read at two levels and nowhere else: `special_summon` from the SCENARIO dict
+(`sc.get("drive", 0)`, `duel_harness.gd:12667`), the generic `activate` path from the ACT dict
+(`act.get("drive", 0)`, `:13067`). A `drive` anywhere else is a key nothing reads: trap register entry 1,
+`{"act": {"kind": "special_summon", "card": 2680, "drive": 60}}`, where the cost pick opened, nothing answered
+it, and the same key one level up worked.
 
-*Bought by:* trap register entry 1, `{"act": {"kind": "special_summon", "card": 2680, "drive": 60}}`: the
-cost pick opened, nothing answered it, and the same key one level up worked.
+*Measured twice and withdrawn the second time (2026-12-13):* the rule "a pile window needs `act.drive`" is
+out of the contract. On 3612 Vyon the cell is GREEN on two legal targets with no drive at all, and REFUSED on
+one legal target WITH `act.drive: 120`; on 3646 Sinister Necrom a one-candidate cell is green with and without
+it, identical after-states. So a drive on a one-candidate cell is a key with nothing to answer, and a
+multi-candidate cell does not need one to produce a verdict. What the two legal targets bought was the window
+and the spent declaration, not the drive.
 
-*Check:* `grep 'DRIVE' log`. A cell whose act declares a drive and whose log has no `DRIVE n frames` line
-under it was not driven.
+*Check:* count the rows the window opened with (A2). If a window opened and the effect did not run, `grep
+'DRIVE' log` and check the key is at the level your act kind reads; if there is one candidate, no drive
+changes anything and the pick will be refused.
 
 **C2. A zone pick during `special_summon` cannot be addressed; do not write a targeting cell for one.**
 
@@ -3059,7 +3081,7 @@ Each line is something to read in the log or the file, not an opinion.
 6. **The act moves the key.** No `.. STEP DELTA` used to justify a key it did not move.
 7. **`deck_top` landed where you meant.** `grep 'deck_top engine'`.
 8. **The `before:` line is the board you declared.** Fusion monsters are in `fusion=[...]`, and nothing resolved during setup.
-9. **`drive` is at the level the act kind reads,** and `grep 'DRIVE'` shows it ran.
+9. **A declared pick has two or more legal candidates,** and if a window opens and the effect does not run, `grep 'DRIVE'` shows a drive at the level your act kind reads. One candidate plus a drive is still a refusal.
 10. **No zone pick on `special_summon`, no target dialog inside `ai_battle`.**
 11. **Every list window was waited on for 300 frames.**
 12. **`== SUPPLIED` lists every declaration you wrote,** and `refused_by_rule` is empty or explained.
@@ -3068,7 +3090,7 @@ Each line is something to read in the log or the file, not an opinion.
 
 ### Withdrawn, and one rule that got narrower
 
-- **"A pile window needs `act.drive`."** Wrong level for `special_summon`, which reads the SCENARIO key (`:12667`). Only `activate` reads `act.drive` (`:13067`). C1 replaces it.
+- **"A pile window needs `act.drive`."** Measured twice on 2026-12-13 and withdrawn: on 3612 Vyon the cell is GREEN on two legal targets with no drive, and REFUSED on one legal target with `act.drive: 120`; 3646 is green with and without it. `drive` pumps a window that opened, and the candidate count decides whether one opens (A2). The two levels the key is read at are still true, and they are in C1.
 - **"A list window opens even when exactly ONE card is legal"** (this README, 2026-12-09, measured on 3504). Out of date: `ask_pile_card` now decides cardinality before the engine list is touched and takes a single candidate silently unless the ask is `cancelable` (`custom_duel_ops.gd:7684-7694`). A2 replaces it.
 - **"The window lists the whole pile, and the cards that are not legal are present but not selectable"** (same section). Out of date: the buffer is compacted to the cards the filter accepts (`custom_duel_ops.gd:7695-7713`), so a row index counts legal cards only. B1 replaces it.
 - **"`deck_top [[2521, 2631]]` puts 2521 at row 0 and 2631 at row 1"** (same section). Not true of this driver: each declared id is swapped to pile index 0 in order (`:5001-5023`), so 2631 is on top. B1 replaces it.
