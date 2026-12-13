@@ -3937,7 +3937,13 @@ func _run() -> void:
 					_unmeasured_cells.append(_sc_name)
 					print("  == ABSENCE WITHOUT A WITNESS '%s': %s." % [_sc_name, _sc_unmeasured])
 				else:
-					_sc_unmeasured = "every asserted key already held its expected value before the act (%d of %d: %s) - the cell asserts the board it set up, not a change the act made. Declare allow_static_expect if an unchanged value is the claim" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
+					# F (2026-12-13, false-reds lane): SAY WHICH UNMEASURED THIS IS. A cell whose act RAN and resolved and
+					# whose effect correctly did nothing reads the same as a cell that never ran, and that ambiguity is
+					# what left 3646 and 3100 without a verdict for two days ("unmeasured" read as "unrun"). The harness
+					# cannot call the refusal CORRECT - it has no marker for it (measured on nv_cost_cells NV-F:
+					# can_activate true, PROMPT pile answered, resolved true, and not one engine event saying the gate
+					# refused) - so the sentence names what is missing instead of guessing: a witness. Verdict unchanged.
+					_sc_unmeasured = "every asserted key already held its expected value before the act (%d of %d: %s) - the cell asserts the board it set up, not a change the act made. THE ACT ITSELF RAN AND RESOLVED (this is not an unrun cell): what is missing is a WITNESS that the unchanged values are the claim - declare allow_static_expect and name a mutant twin that goes RED on the same board, or point at a sibling control cell whose act does move the board. Neither the refusal nor its correctness is visible to this instrument, so this cell cannot say the card refused correctly" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
 					_sc_unmeasured_nodelta = true
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
