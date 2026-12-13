@@ -4945,7 +4945,11 @@ func f5b7bd0() -> int:
 func f5b7c50(_a0: int) -> int:
 	return _unported(0x5b7c50)
 
-func f5b8210(_a0: int) -> int:
+## Edited by hand 2026-12-13, not regenerated: the damage-window guard gives f5b8210 a second argument
+## (hold: bool = false). GDScript type-checks a call against THIS declaration, so leaving it at one
+## parameter makes every two-argument call site a compile error ("Too many arguments"), which is how the
+## first guarded run failed. Re-running gen_joey_decl.py would take this back out.
+func f5b8210(_a0: int, _a1: bool = false) -> int:
 	return _unported(0x5b8210)
 
 func f5b88a0() -> int:

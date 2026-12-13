@@ -191,7 +191,14 @@ func _c5b9470_17() -> int:
 ## Joey 5b9470 caso 0x1c (opcodes 30, codigo en 570dd0): 5b7c50(0) y 5b8210(0).
 func _c5b9470_1c() -> int:
 	f5b7c50(0)
-	f5b8210(0)
+	# THE DAMAGE WINDOW HOLDS HERE (2660's damage-calculation question). f5b7c50(0) above is what makes the hold
+	# safe on this path: the record it refreshes is the one f5b8210 reads its ATK out of, so the re-entry after
+	# the answer carries the answered stat instead of the pre-answer one. The command is NOT finished while the
+	# window is open: returning without _jk_finish leaves a558ac bit 0x4000 set, so the queue pump re-enters this
+	# same case next tick instead of advancing to the 0x31 command that writes the damage.
+	if f5b8210(0, true) < 0:
+		CustomDuelOps.damage_window_hold(self)
+		return 0
 	_jk_finish(_jk_s())
 	return 0
 

@@ -858,7 +858,12 @@ func _jt_survive(a: int, p: int, z: int, opponent: int, opposite_record: int, an
 				f5747e0(p, f402460(0x2da), (z << 8 | p) & 0x7ff, 3)
 
 
-func f5b8210(announce: int) -> int:
+## `hold` is the damage-window guard, and it is FALSE for every caller that cannot stop: a caller that can
+## re-enter this function next tick passes true, and then an answer that opened inside on_damage_calc returns
+## -1 BEFORE one byte of the battle record is written. Without that early exit the caller can only learn about
+## the window after the damage is committed, which is the whole defect: the answer lands on a battle the game
+## has already moved past. -1 means "nothing committed, hold and re-enter"; 0 means the step ran as it always did.
+func f5b8210(announce: int, hold: bool = false) -> int:
 	var attacker := m.u32(_JT_B) & 1
 	var defender := _jt_other()
 	var a := 0xa57844 + attacker * 16
@@ -880,6 +885,12 @@ func f5b8210(announce: int) -> int:
 	var def_a_before := 0 if is_direct else CustomDuelOps.eff_atk(self, defender, _jt_def())
 	var def_d_before := 0 if is_direct else CustomDuelOps.eff_def(self, defender, _jt_def())
 	CustomCardEffects.on_damage_calc(self, attacker, _jt_atk(), defender, -1 if is_direct else _jt_def(), is_direct)
+	# The window asks inside on_damage_calc; if it opened, the answer is still outstanding and this pass must
+	# write nothing (no delta, no damage, no _jt_survive). The caller holds and re-enters, and the re-entry
+	# recomputes from the answered state - which is why a caller on the command path must refresh its snapshot
+	# first (joey_port_k.gd _c5b9470_1c calls f5b7c50(0) above the pass).
+	if hold and bool(CustomDuelOps.damage_window(self).get("open", false)):
+		return -1
 	var atk_after := CustomDuelOps.eff_atk(self, attacker, _jt_atk())
 	if atk_after != atk_before:
 		m.set_u32(a + 4, maxi(0, _s32(m.u32(a + 4)) + atk_after - atk_before))

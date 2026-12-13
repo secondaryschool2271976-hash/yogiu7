@@ -10006,8 +10006,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.frame()
 			if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 				print("  JB DLG f%d %s" % [fr, str(duel.dialog_open).substr(0, 200)])
-				if act.has("dlg_ans"):
-					_answer(duel, int(act["dlg_ans"]), "dlg_ans")
+				# A DECLARED `answers` ARRAY IS CONSUMED HERE, in the order the windows open, so a joey_battle
+				# cell can declare the choice it makes instead of only naming a scalar default. The scalar
+				# dlg_ans still answers a cell that declares nothing, and a cell that declares answers it
+				# never spends is refused R-DU by the same counter every other route uses (_ans_consumed).
+				var jb_decl: Array = _dq_pick(sc, act, "answers")["arr"]
+				var jb_val: int = int(act.get("dlg_ans", 1))
+				if typeof(jb_decl) == TYPE_ARRAY and not jb_decl.is_empty():
+					var _jb_t: Dictionary = _dq_take(jb_decl, "answers", _dq_pick(sc, act, "answers")["lvl"], "JB")
+					if bool(_jb_t["ok"]):
+						jb_val = int(_jb_t["val"])
+						_ans_consumed += 1
+					else:
+						_pump_gap(sc, "joey_battle dialog opened with no declared answer left; answered %d (the scalar) by default" % jb_val)
+					print("   JB answer #%d -> %d" % [_dq_used(jb_decl, "answers", _dq_pick(sc, act, "answers")["lvl"]), jb_val])
+				if act.has("dlg_ans") or jb_val != 0:
+					_answer(duel, jb_val, "answers")
 			var ph := "turn=0x%x step=0x%x B=0x%x" % [eng.m.u16(0xa57800 if false else JoeyMem.TURN), eng.m.u16(0xa577fc), eng.m.u32(0xa57840)]
 			var st: String = _state(eng)
 			var line := ph + " | " + st

@@ -1,0 +1,94 @@
+{
+ "note": "Joey engine, the native command path: Neos 2561 (p1) attacks 2660 (p0), the 0x30 command runs the damage calculation (dispatch case 0x1c -> joey_port_k.gd _c5b9470_1c -> f5b8210) and 2660's Quick Effect opens the damage window inside it. Cell 1 is the claim; cell 2 is the must-fail twin. WHICH RED EACH ONE IS IS IN ITS NAME. Measured on the tip e2c7fd0, Godot 4.7.2, harness 39921bb4 (20751 lines), --game=joey.",
+ "scenarios": [
+  {
+   "name": "0x1c hold, claim (RED PROVES THE GAP while the guard is absent, GREEN once it lands): 2660 answers YES inside the window, the gain is inside the damage calculation, 2660 survives and p1 takes 5500",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2561,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_battle",
+    "p": 1,
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "resp": false,
+    "ui_target": true,
+    "turn_hi": 2
+   },
+   "expect": {
+    "p0.field.0": 2660,
+    "p0.lp": 8000,
+    "p1.lp": 2500,
+    "p0.grave.has:2660": false
+   },
+   "note": "The claim is the window's own contract: the answer runs 2660's callback BEFORE the step commits, so the ATK the damage is computed from is 8000 (0 printed + 8000 LP) and not 0. It does not prove the prompt was reachable any other way, and it does not touch f407a20's 0x31 path.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "0x1c hold, MUST-FAIL twin (GREEN means the gap is still open, RED means the guard landed): the same board and the same answer, asserting the PRE-guard outcome - the damage was committed against ATK 0, so 2660 dies and p0 takes 2500",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2561,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_battle",
+    "p": 1,
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "resp": false,
+    "ui_target": true,
+    "turn_hi": 2
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 5500,
+    "p1.lp": 8000,
+    "p0.grave.has:2660": true
+   },
+   "expect_fail": true,
+   "note": "This is the same run with the opposite expectation, and it is the control the claim needs: while the guard is absent it must be GREEN (the gap), and once the guard lands it must go RED on p0.field.0 / p0.lp, which are keys the claim asserts. A twin that stays green after the guard means the guard did not reach this path.",
+   "answers": [
+    1
+   ]
+  }
+ ]
+}
