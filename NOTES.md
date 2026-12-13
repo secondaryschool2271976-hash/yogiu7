@@ -4227,3 +4227,33 @@ cpu_spell_bars.json 193 lines - the same shape as the patch that was forwarded. 
 1.7.7's tree, nothing after it touches those lines in a reverting way, and duel_port_o.gd at 15353acd still reads
 `var best_val := 0`. It is ALREADY STRUCK in the ledger at the 1.7.6 line (custom_card_effects.gdc 218,580 ->
 219,444), so there is no new row to add: the patch did not go missing, it shipped a build ago.
+
+## 11.164 16:53. CLUSTER1 LANDED, AND TRAP 67 GETS A THIRD FACE: THE SAME CHANGE UNDER TWO SHAS.
+
+7ecc4cd2 - static witness cluster 1, seven hero*_c0_legality twins plus the subset selftest, all eight post-image
+md5s matching what was sent (3210 92a39984, 3222 a6fab5b5, 3223 88190ba2, 3224 0f7d4744, 3225 f76e2019, 3264
+969d48ef, 3268 79ebfa58, subset 4e1ccf3b). Each of the seven run whole, one process each: TWIN RED, C0 CLAIM
+GREEN, and the run printing "NO DELTA ... 2 of 2 asserted key(s) already held their value before the act", EXIT 0.
+The subset is the negative and behaved as designed: TWIN GREEN, CLAIM UNMEASURED "no usable witness: the named twin
+does not DECLARE the key", EXIT 4. Not in any build: main is 7ecc4cd2, the newest build is 1.7.7 at 15353acd.
+
+3513 AND 2787 ARE BOTH IN THE 1.7.7 TREE, read out of 15353acd rather than inferred from a size delta.
+custom_effects_traps.gd:505 is Tyrant Wing's resolution with link_equip + apply_equip_flags + defer_until_grave,
+and :1952 `tyrant_wing_equip_bonus` adds 400 only while the link's own source zone still holds 3513 face-up - the
+"survives the card leaving" defect is fixed by scoping the buff to the link. :1007 is Blast with Chain's equip and
+:1892 is its printed clause 3: it finds the 2787 equip link, bails if the equipped zone is already empty or is the
+one being destroyed, and resolves {"equipped_destroyed_by_effect": true} into _blast_with_chain_pick.
+`git log a421a695..15353acd -- custom_effects_traps.gd` is EMPTY, so nothing reverted them. AND BLAST'S CELL NEVER
+GOT A VERDICT - killed twice, the rest of that family not run - so the card shipped measured by nobody. That is the
+sentence the player gets, not "it is fixed".
+
+TRAP 67'S THIRD FACE, added to the register in spirit and written here first: a rule can be IN a tree while the sha
+that put it there is NOT an ancestor of that tree, because a lane branch carries its own copy of the same change.
+db1c51e9 is an ancestor of main and of 15353acd (checked, twice); the CPU lane's branch 571a5d23 does not contain
+it and instead carries 37efc6f8, its own commit of the same patch. Two shas, one change, no divergence and no
+cherry-pick. So the fourth check after ancestry, revert and content is: WHEN THE SHAS DIFFER, COMPARE THE CONTENT
+BEFORE CALLING IT A DISCREPANCY. Neither "is this commit an ancestor" nor "is this code present" answers "did this
+ship" alone; both together, plus a revert check, do.
+
+THIRD_STATE IS STILL UNLANDED and its hunk is still stashed. Its gate fixtures refuse on both trees (11.163), so
+the next thing owed there is a fixture re-cut, not a run.
