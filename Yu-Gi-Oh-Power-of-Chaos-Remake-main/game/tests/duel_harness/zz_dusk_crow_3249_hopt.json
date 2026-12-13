@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "3249 Dusk Crow: after its OWN clause-1 Special Summon (banish 2555), clause 2 still offers the add and 3256 leaves the Deck for the hand",
+   "note": "The printed text says each effect once per turn, so clause 1 must not spend clause 2's once-per-turn. Pre-fix both clauses share hopt slot 0, so the summon locks clause 2 out and this cell is RED with no window at all.",
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3256,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3249,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3249,
+    "p0.banish.has:2555": true,
+    "p0.grave.has:2555": false,
+    "p0.hand.has:3256": true,
+    "p0.deck.has:3256": false
+   }
+  }
+ ]
+}

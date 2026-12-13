@@ -2750,7 +2750,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			CustomDuelOps.optional_effect(duel, p, 3182, func() -> void:
 				CustomDuelOps.mark_hopt(duel, p, 3182, 1)
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, mf_di))
-	if cid == 3249 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3249):
+	# The two printed clauses are "each effect ... once per turn", so clause 2 needs its OWN slot. Sharing slot 0 with
+	# clause 1 (custom_effects_monsters_2.gd:925/978) meant a Dusk Crow that arrived by its own banish-a-HERO Special
+	# Summon had already spent the marker, so the add was never offered - the card's printed line could not be played.
+	if cid == 3249 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3249, 1):
 		# Masked HERO Dusk Crow clause 2: "add 1 "Masked HERO" monster from your Deck or GY to your hand, except
 		# "Masked HERO Dusk Crow"". Deck first, then GY, the same shape 3154 Woodsman uses for "Deck or GY"; the
 		# pick inside the pile is the player's through the list window.
@@ -2760,7 +2763,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			dc_loc = CustomDuelOps.LOC_GRAVE
 		if CustomDuelOps.choose_pile_card(duel, p, dc_loc, dc_add_pred, true) >= 0:
 			CustomDuelOps.optional_effect(duel, p, 3249, func() -> void:
-				CustomDuelOps.mark_hopt(duel, p, 3249)
+				if not CustomDuelOps.can_hopt(duel, p, 3249, 1):
+					return
+				CustomDuelOps.mark_hopt(duel, p, 3249, 1)
 				CustomDuelOps.choose_pile_then(duel, p, dc_loc, dc_add_pred, true, func(dc_j: int) -> void:
 					if dc_j >= 0:
 						CustomDuelOps.add_from_pile_to_hand(duel, p, dc_loc, dc_j)
