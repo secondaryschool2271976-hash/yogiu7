@@ -41,3 +41,15 @@ the same string pays it too (24.4 ms).
 The lesson: before calling a per-screen number a cause, find which control it is inside. A screen-level timer says
 "the search bar is slow"; a control-level timer says "one text field costs 69 ms and there are two settings adding
 22 ms each".
+
+## 4. A file-level effect does not license a per-cell claim
+
+Same shape as the panel md5 pair, and the same afternoon. Two lines in the harness printed "== CELL BUDGET",
+and a cell count is taken from lines beginning "== CELL", so the mechanism said every cell's budget
+announcement and every file's trailer both inflate the count. The one run that exists says otherwise: a
+two-cell fixture printed 3 lines beginning "== CELL" before the rename and 2 after, so the file inflated by
+one, and the :3111 announcement never printed in that run at all. The mechanism was half right and the
+conclusion drawn from it was wholly wrong.
+
+Either measure the per-cell effect or write that it is unmeasured. A per-file observation is not evidence
+about a per-cell one, however clearly the code seems to imply both.
