@@ -1038,3 +1038,99 @@ signature was open when the pump answered it" is skipped when `_sc_allow_open` i
 without yielding, so `_process` never files the window either, and a cell that answers several windows with
 `allow_open_prompt` declared is charged for every one of them. `allow_open_prompt` is for a window left open at the end
 of a cell; declaring it on a cell that answers its own windows is what disables the record of them.
+
+## Gap 30 - one signature, two windows: the charge and the credit can both be right
+
+MEASURED 2026-12-13 on `negate_3102_control.json`, harness 7b1e3e1e + a print inside
+`_resolve_accusations` (md5 6d7c1850b5f4). At the moment the R-AA charge fires for the 3040 cell:
+
+    ACCUSE-AT-CHARGE kind=dlg sig=dlg:msg=-1/type=1 accusations=2 credits=1 credit_sigs=["dlg:msg=-1/type=1"]
+
+Two accusation entries, one credit, three identical strings. `_resolve_accusations` (:13871) matches a
+credit to an accusation by exact sig and marks it used, so open #1 is paid for and open #2 finds nothing
+left and is charged as "answered by the ENGINE". The credit line above the refusal is not lying; both
+lines describe different opens of a window the harness cannot tell apart.
+
+WHY IT IS NOT THE RECONCILER. `_accuse_pending` is appended in two places: :13811 (real, built from
+`_prompt_log.back()` as `dlg:msg=%d/type=%d`) and :4004 (synthetic, for `credits - windows` when credits
+outnumber accusations). Here credits=1 < accusations=2, `max(0, -1)` is 0, so :4004 added nothing. Both
+accusations are real opens.
+
+THE CAUSE IS THE SIGNATURE ITSELF. `msg=-1` is the engine's own dialog-text slot, so every engine-authored
+prompt in a cell formats to the same `dlg:msg=-1/type=1`. A cell therefore cannot declare "yes to the
+first engine prompt, no to the second", and a cell that answers one of them is charged for the other.
+
+WHAT A READER SEES, AND WHY IT MISLED ONE. The R-AA sentence names the signature and not the open:
+"the dlg window (dlg:msg=-1/type=1) was answered by the ENGINE" reads as "your answer went somewhere
+else", which is false here - the answer landed on open #1. The line needs "open 2 of 2 for this
+signature; the credit paid for open 1".
+
+THE FIX, IN ORDER:
+1. The sig carries a per-open discriminator (`dlg:msg=-1/type=1#2`), produced by one helper used by BOTH
+   the accusation site and the credit site, so the two can never format differently.
+2. The refusal names the open number and which open the credit paid for.
+3. Only then can a cell like 3040 be declared correctly: it declares `answers: [1]` (one dlg answer) and
+   `list_picks: [0]` (one picker row) against one picker and TWO dlg opens, so it is under-declared by one
+   answer - the same sentence as lane_pick_3142 (two answers, one window, R-DU) and lane_pick_3158 (two
+   windows, one pick). Do not re-cut it before the sig carries the open number.
+
+NOT ESTABLISHED: whether any other `msg=-1` pair in the pack is charged the same way. That needs the
+census the coverage lane was told not to take tonight; this entry records the mechanism, not a population.
+
+## Note for the next lane - what a clean run looks like on an un-imported tree
+
+MEASURED 2026-12-13 across four harness runs on the same worktree (/tmp/sweep-own, no import pass).
+Every run prints fifteen `SCRIPT ERROR: Parse Error: Identifier "PlayerName" not declared` lines and seven
+`Compile Error: Failed to compile depended scripts`, and NONE of them mentions duel_harness. The cause is
+that `game/core/player_name.gd` declares `class_name PlayerName` while the repo commits neither `.godot/`
+nor `global_script_class_cache.cfg` - both are generated on import - so in a fresh worktree every
+`class_name` reference fails to resolve until `godot --headless --path . --import` has run once. It is the
+same artifact that stops a fresh worktree running the harness at all.
+
+So say "zero parse errors mentioning duel_harness", never "zero parse errors". The second sentence reads as
+a clean run and the next lane will spend a morning on it.
+
+## Gap 31 - three act kinds charge a dialog answer and can never consult expect_no_dialog
+
+MEASURED 2026-12-13 at harness e20984200863. `expect_no_dialog` is consulted in exactly one place:
+`_note_dlg_use` sets `_no_dialog_consulted = true` (:13782), and `_note_dlg_use` is called only from
+`_drive_auto` (:13719, :13773, :13776). `_drive_auto` is called from exactly five act kinds -
+native_flip, native_flip_summon, joey_flip, jigen_standby, st_native - so those five can consult the
+declaration and the other ninety-one cannot.
+
+THE GAP: `core_flute_summon`, `engine_standby` and `p16_steps` CREDIT a dialog answer (`_credit_declared`
+with a "dlg" signature at :8992, :11205, :17998 and neighbours) and never reach `_drive_auto`, so a cell of
+one of those kinds that declares `expect_no_dialog` gets the unread-declaration guard instead of an
+enforcement. The old guard message said the kind "never charges a dialog answer", which is false for these
+three; it was reworded on 2026-12-13 to say the kind cannot CONSULT the key, so the next reader repairs the
+plumbing rather than deleting the declaration.
+
+TODAY'S POPULATION IS EMPTY AND THAT IS WHY THIS IS A NOTE AND NOT A FIX: the whole corpus declares
+`expect_no_dialog` in exactly six cells, all in `flip_y1.json`, all kind native_flip (flip 83, CONTROL 83,
+flip 468, CONTROL 468, flip 540, CONTROL 540). All six consult the key - the run at e20984200863 prints
+"NO DIALOG, as declared by expect_no_dialog" six times and the guard never fires - so nothing certifies
+nothing and nothing is falsely refused. The risk is a future cell of one of the three kinds.
+
+THE FIX WHEN SOMETHING NEEDS IT: call `_note_dlg_use` from those kinds' dialog paths, or route them through
+`_drive_auto`. Not done in the reword pass, deliberately: three kinds of dialog plumbing is a real change
+and no cell needs it yet.
+
+### Gap 31, the practical consequence - MEASURED, not inferred
+
+A cell of one of the three kinds that declares `expect_no_dialog` is caught, but not for the reason the old
+message gave. Probe `zz_gap31_p16_no_dialog.json` (banner2807 cell 0, kind p16_steps, the key added) at
+harness 83c30e18135c, 16s: the cell runs, its own assertion passes (asserted+1), the unread-declaration
+guard fires (guards+1), and the cell is RED with failure_events+2. So the consequence today is: REFUSED AS
+RED BY THE GUARD - not a silent pass, and not a crash. Nothing certifies nothing silently. The damage the
+gap does is narrower and nastier than a silent green: the guard's reason named the wrong property, so the
+obvious repair it invited (delete the declaration) would clear the guard and destroy a meaningful assertion.
+That is why the reword is the whole of the fix for now.
+
+### Caution for the next lane - the first run after touching the harness can lie
+
+ONE OBSERVATION, NOT YET A MEASUREMENT, recorded because its shape is expensive. After a printerr-only
+change to the harness, the first run came back 1 RED in 8 seconds at the same md5 and the identical re-run
+came back 1 GREEN in 20 seconds: shorter run, asserted+0, failure_events+2, no harness parse error, and a
+change that cannot alter a verdict. A shorter run with fewer assertions is the same signature as the
+un-imported-worktree problem above, and it produces exactly the false regression a lane will spend an hour
+chasing. Re-run once before believing a cold red.

@@ -6966,10 +6966,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# A declared `answers` ARRAY is consumed here in order (cumulative _ans_used, so the pump at the end of
 				# the act does not reuse an entry). Before, this loop answered EVERY dialog with the scalar `answer`
 				# and the array was then reported unused. Without `answers` the scalar behaves exactly as before.
-				var ca_decl: Array = sc.get("answers", act.get("answers", []))
+				var ca_decl: Array = _dq_pick(sc, act, "answers")["arr"]
 				var ca_val: int = int(act.get("answer", 1))
 				if typeof(ca_decl) == TYPE_ARRAY and not ca_decl.is_empty():
-					var _ca_t: Dictionary = _dq_take(ca_decl, "answers", _dq_lvl(sc, act, "answers"), "CARDACT")
+					var _ca_t: Dictionary = _dq_take(ca_decl, "answers", _dq_pick(sc, act, "answers")["lvl"], "CARDACT")
 					if bool(_ca_t["ok"]):
 						ca_val = int(_ca_t["val"])
 						# COUNTED WHERE IT IS APPLIED (2026-12-10). This sat above the `if`, so a dialog answered with
@@ -6979,7 +6979,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_ans_consumed += 1
 					else:
 						_pump_gap(sc, "card_action dialog opened with no declared answer left; answered %d (the scalar) by default :: %s" % [ca_val, _dq_shape_hint("answers")])
-					print("   CARDACT answer #%d -> %d" % [_dq_used(ca_decl, "answers", _dq_lvl(sc, act, "answers")), ca_val])
+					print("   CARDACT answer #%d -> %d" % [_dq_used(ca_decl, "answers", _dq_pick(sc, act, "answers")["lvl"]), ca_val])
 				_answer(duel, ca_val)
 			# Zone/target selection, ported from the FLIP lane's card_action (patch card_action_zone_click, md5
 			# 3ec519049902d4c5bf6502bb70fbc7e7, proven there on 09ab135e oc_g1_arr: CUT 7 rc=1 with the dialog answered
@@ -7190,16 +7190,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_idle(duel, 400)
 				duel.frame()
 				if not duel.dialog_open.is_empty():
-					var nf_decl: Array = sc.get("answers", act.get("answers", []))
+					var nf_decl: Array = _dq_pick(sc, act, "answers")["arr"]
 					var nf_val: int = int(act.get("answer", 1))
 					if typeof(nf_decl) == TYPE_ARRAY and not nf_decl.is_empty():
-						var _nf_t: Dictionary = _dq_take(nf_decl, "answers", _dq_lvl(sc, act, "answers"), "NFS")
+						var _nf_t: Dictionary = _dq_take(nf_decl, "answers", _dq_pick(sc, act, "answers")["lvl"], "NFS")
 						if bool(_nf_t["ok"]):
 							nf_val = int(_nf_t["val"])
 							_ans_consumed += 1   # counted where it is applied, not where a dialog happens to be open
 						else:
 							_pump_gap(sc, "native_flip_summon (ui) dialog opened with no declared answer left; answered %d (the scalar) by default :: %s" % [nf_val, _dq_shape_hint("answers")])
-						print("   NFS answer #%d -> %d" % [_dq_used(nf_decl, "answers", _dq_lvl(sc, act, "answers")), nf_val])
+						print("   NFS answer #%d -> %d" % [_dq_used(nf_decl, "answers", _dq_pick(sc, act, "answers")["lvl"]), nf_val])
 					# THE SIGNATURE MUST BE READ WHILE THE WINDOW IS OPEN: _answer closes it, and a sig read afterwards
 					# is "dlg:none", which credits nothing the accusation is looking for (measured: landed=answers->dlg:none
 					# against an accused dlg:msg=52/type=1, and the cell was still refused).
@@ -8185,7 +8185,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if _answer_open_picker(duel, eng, sc, act, "SSPRIM"):
 					_idle(duel, 1000)
 					continue
-				var ssdecl: Array = sc.get("answers", act.get("answers", []))
+				var ssdecl: Array = _dq_pick(sc, act, "answers")["arr"]
 				var ssval: int = int(act.get("answer", 1))
 				if typeof(ssdecl) == TYPE_ARRAY and not ssdecl.is_empty():
 					# INDEX BY WHAT WAS APPLIED, NOT BY WINDOWS SEEN. `_ans_used` counts windows the pump has looked
@@ -8556,10 +8556,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if _answer_open_picker(duel, eng, sc, act, "CACT TICK"):
 						_idle(duel, 1500)
 						continue
-					var tdecl: Array = sc.get("answers", act.get("answers", []))
+					var tdecl: Array = _dq_pick(sc, act, "answers")["arr"]
 					var ta: int = int(act.get("answer", 1))
 					if typeof(tdecl) == TYPE_ARRAY and not tdecl.is_empty():
-						var _tk_t: Dictionary = _dq_take(tdecl, "answers", _dq_lvl(sc, act, "answers"), "CACT TICK")
+						var _tk_t: Dictionary = _dq_take(tdecl, "answers", _dq_pick(sc, act, "answers")["lvl"], "CACT TICK")
 						if bool(_tk_t["ok"]):
 							ta = int(_tk_t["val"])
 						else:
@@ -10758,10 +10758,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# between act boundaries, where nothing pumps, so a prompt the engine opens mid-loop was unanswerable and
 				# the cell ended on PROMPT LEFT OPEN with its declared answers never consumed. Keys: answers, list_picks.
 				var psc: Dictionary = sc.duplicate(true)
-				psc["answers"] = step.get("answers", sc.get("answers", []))
+				psc["answers"] = _dq_pick_step(sc, step, "answers")["arr"]
 				# FOLDED IN (2026-12-10): a "pump" step may legitimately have nothing open, so this counted the step's
 				# existence rather than a decision. The window it does answer is credited, and the credit names it.
-				psc["list_picks"] = step.get("list_picks", sc.get("list_picks", []))
+				psc["list_picks"] = _dq_pick_step(sc, step, "list_picks")["arr"]
 				# The step before this one only QUEUES its prompt (resolve_chain_link); the window appears when the
 				# engine advances. Without this settle the pump looks at an empty window, answers nothing, and the
 				# cell ends with its declared answers reported unused - the very failure this op exists to remove.
@@ -12150,7 +12150,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							var _da_declared: bool = stp.has("direct_ans")
 							if stp.has("answers"):
 								var _da_arr: Array = sc.get("answers", []) if typeof(sc.get("answers", null)) == TYPE_ARRAY else stp.get("answers", [])
-								var _da_t: Dictionary = _dq_take(_da_arr, "answers", _dq_lvl_step(sc, stp), "direct_attack")
+								var _da_t: Dictionary = _dq_take(_da_arr, "answers", _dq_pick_step(sc, stp, "answers")["lvl"], "direct_attack")
 								if bool(_da_t["ok"]):
 									_da_val = int(_da_t["val"])
 									_da_declared = true
@@ -12546,7 +12546,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				or stp.has("designate") or stp.has("discard_pick") or stp.has("declare_picks") \
 				or stp.has("pick_ids") or stp.has("pile_picks")
 			# THE ANSWER TAIL ARMS ON WHERE THE ANSWERS ACTUALLY LIVE (2026-12-11). `sa_declared` reads the STEP, and the
-			# consumption path at the tail reads `stp.get("answers", sc.get("answers", []))` - so a cell that declares
+			# consumption path at the tail reads `_dq_pick_step(sc, stp, "answers")["arr"]` - so a cell that declares
 			# its answers at SCENARIO level got no tail at all, the step ended at `frames`, and the end-of-cell pump
 			# answered the window. Measured: sp2_b12 declares `answers: [0]` on the scenario and its one step declares
 			# nothing; it printed WINDOW ANSWERED AT CELL END at 300 frames, and a ladder over `frames` cannot clear a
@@ -12749,8 +12749,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					slast = ssn
 				sf2 += 1
 				if sf2_tail_max > 0:
-					var sa_ans: Array = stp.get("answers", sc.get("answers", []))
-					var sa_picks: Array = stp.get("list_picks", sc.get("list_picks", []))
+					var sa_ans: Array = _dq_pick_step(sc, stp, "answers")["arr"]
+					var sa_picks: Array = _dq_pick_step(sc, stp, "list_picks")["arr"]
 					var sa_left: bool = not sa_ans.is_empty() or not sa_picks.is_empty()
 					if sa_left and sf2 >= sf2_frames and sf2_tail_used < sf2_tail_max:
 						if sf2_tail_used == 0:
@@ -13409,13 +13409,39 @@ func _designate_window_open(duel, eng) -> bool:
 ## The identity of the window a value was applied to, in the SAME words the accusation uses, so a credit and an
 ## accusation can be compared instead of counted. This is the fix for "answers [1] was consumed by dialog #2 while the
 ## prompt under test stayed open": declared == consumed cannot see that, a signature can (2026-12-10).
+## THE OPEN'S ORDINAL, STAMPED WHERE THE HARNESS FIRST SEES THE WINDOW (2026-12-13).
+## msg=-1 is the engine's own dialog text slot, so two different engine prompts in one cell share the name
+## dlg:msg=-1/type=1 and the second was charged as engine-answered while its answer sat in the credit log under
+## that shared name (measured: hero3154_woodsman_location, GREEN on 7b1e3e1e, REFUSED once a call-time counter
+## was added). The ordinal must therefore be fixed BEFORE any credit can be taken: _cur_open_oi is assigned in
+## _process on the rising edge that opens a dialog, as the count of same-literal opens already logged this cell.
+## The credit reads it; the prompt-log entry stamps the same number; the accusation reads the stamp. When a
+## window opens and closes inside one frame the edge is never seen, so the credit falls back to the count of
+## same-literal entries, which is the number the append is about to take - the same ordinal either way.
+var _cur_open_oi: int = -1
+var _dlg_edge_logged := false
+
+func _same_literal_opens(t: String) -> int:
+	var _n: int = 0
+	for _e in _prompt_log:
+		var _ed: Dictionary = _e
+		if str(_ed.get("k", "")) == "dlg" and str(_ed.get("text", "")) == t:
+			_n += 1
+	return _n
+
+func _sig_tok(t: String, oi: int = -1) -> String:
+	if t == "":
+		return ""
+	var _o: int = oi if oi >= 0 else _same_literal_opens(t)
+	return "/q=%d.%d#%d" % [t.length(), t.hash(), _o]
+
 func _window_sig(target, shape: String) -> String:
 	if target == null:
 		return "%s:unknown" % shape
 	if shape == "dlg":
 		var dv: Variant = target.get("dialog_open")
 		if typeof(dv) == TYPE_DICTIONARY and not (dv as Dictionary).is_empty():
-			return "dlg:msg=%d/type=%d" % [int((dv as Dictionary).get("msg", -1)), int((dv as Dictionary).get("type", -1))]
+			return "dlg:msg=%d/type=%d%s" % [int((dv as Dictionary).get("msg", -1)), int((dv as Dictionary).get("type", -1)), _sig_tok(str((dv as Dictionary).get("literal", "")), _cur_open_oi)]
 		return "dlg:none"
 	var lv: Variant = target.get("list_open")
 	if typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty():
@@ -13482,7 +13508,7 @@ func _credit_declared(key: String, sig: String = "") -> void:
 			var _pr: Dictionary = _prompt_log.back()
 			var _rsig: String = ""
 			if str(_pr.get("k", "")) == "dlg":
-				_rsig = "dlg:msg=%d/type=%d" % [int(_pr.get("msg", -1)), int(_pr.get("type", -1))]
+				_rsig = "dlg:msg=%d/type=%d%s" % [int(_pr.get("msg", -1)), int(_pr.get("type", -1)), _sig_tok(str(_pr.get("text", "")), int(_pr.get("oi", -1)))]
 			elif str(_pr.get("k", "")) == "list":
 				_rsig = "list:loc=%d/mode=%d" % [int(_pr.get("loc", -1)), int(_pr.get("mode", -1))]
 			_filed = (_rsig == sig)
@@ -13826,7 +13852,7 @@ func _note_prompt(kind: String) -> void:
 	if not _prompt_log.is_empty():
 		var _sp: Dictionary = _prompt_log.back()
 		if str(_sp.get("k", "")) == "dlg":
-			_sig = "dlg:msg=%d/type=%d" % [int(_sp.get("msg", -1)), int(_sp.get("type", -1))]
+			_sig = "dlg:msg=%d/type=%d%s" % [int(_sp.get("msg", -1)), int(_sp.get("type", -1)), _sig_tok(str(_sp.get("text", "")), int(_sp.get("oi", -1)))]
 		else:
 			_sig = "list:loc=%d/mode=%d" % [int(_sp.get("loc", -1)), int(_sp.get("mode", -1))]
 	_accuse_pending.append({"kind": kind, "ident": _ident, "sig": _sig})
@@ -13981,7 +14007,8 @@ func _log_prompt(target, kind: String) -> void:
 		var dv: Variant = target.get("dialog_open")
 		if typeof(dv) == TYPE_DICTIONARY and not (dv as Dictionary).is_empty():
 			var d: Dictionary = dv
-			_prompt_log.append({"k": "dlg", "msg": int(d.get("msg", -1)), "type": int(d.get("type", -1)), "text": str(d.get("literal", ""))})
+			var _lit: String = str(d.get("literal", ""))
+			_prompt_log.append({"k": "dlg", "msg": int(d.get("msg", -1)), "type": int(d.get("type", -1)), "text": _lit, "oi": _same_literal_opens(_lit)})
 	else:
 		var lv: Variant = target.get("list_open")
 		if typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty():
@@ -14000,6 +14027,8 @@ func _process(_dt: float) -> void:
 	var c = _cur
 	if c == null or (typeof(c) == TYPE_OBJECT and not is_instance_valid(c)):
 		_list_edge_logged = false
+		_dlg_edge_logged = false
+		_cur_open_oi = -1
 		return
 	var lv: Variant = c.get("list_open")
 	var open_now: bool = typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty()
@@ -14010,6 +14039,14 @@ func _process(_dt: float) -> void:
 		_note_prompt("list")
 	elif not open_now:
 		_list_edge_logged = false
+	var dv2: Variant = c.get("dialog_open")
+	var dopen_now: bool = typeof(dv2) == TYPE_DICTIONARY and not (dv2 as Dictionary).is_empty()
+	if dopen_now and not _dlg_edge_logged:
+		_dlg_edge_logged = true
+		_cur_open_oi = _same_literal_opens(str((dv2 as Dictionary).get("literal", "")))
+	elif not dopen_now:
+		_dlg_edge_logged = false
+		_cur_open_oi = -1
 
 
 ## n-th logged prompt of `kind` ("dlg" or "list"), field `f`; -1 when there is no such prompt, so an asserted index
@@ -16179,7 +16216,7 @@ func _where_card_is(eng, p: int, cid: int) -> String:
 
 
 func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: String) -> bool:
-	var rows: Array = sc.get("list_picks", act.get("list_picks", []))
+	var rows: Array = _dq_pick(sc, act, "list_picks")["arr"]
 	if not (rows is Array):
 		rows = []
 	var dlg: Dictionary = duel.dialog_open
@@ -16196,7 +16233,7 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 	var n: int = decl_opts.size() if is_declare else int(eng.m.u16(0xa11924))
 	var row := -1
 	var declared := false
-	var _ap_lvl: String = "cell" if typeof(sc.get("list_picks", null)) == TYPE_ARRAY else "act"
+	var _ap_lvl: String = _dq_pick(sc, act, "list_picks")["lvl"]
 	var _row_t: Dictionary = _dq_peek(rows, "list_picks", _ap_lvl)
 	if bool(_row_t["ok"]):
 		row = int(_row_t["val"])
@@ -16222,13 +16259,13 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 	var want: String = ""
 	var want_src: String = ""
 	if is_declare and not _pk_ids_local.is_empty():
-		var _it: Dictionary = _dq_take(_pk_ids_local, "pick_ids", _dq_lvl(sc, act, "pick_ids"), route)
+		var _it: Dictionary = _dq_take(_pk_ids_local, "pick_ids", _dq_pick(sc, act, "pick_ids")["lvl"], route)
 		if bool(_it["ok"]):
 			var wid: int = int(_it["val"])
 			want = CustomDuelOps.display_name(duel, wid)
 			want_src = "id %d ('%s')" % [wid, want]
 	if want_src == "" and is_declare and not _pk_names_local.is_empty():
-		var _nt: Dictionary = _dq_take(_pk_names_local, "pick_names", _dq_lvl(sc, act, "pick_names"), route)
+		var _nt: Dictionary = _dq_take(_pk_names_local, "pick_names", _dq_pick(sc, act, "pick_names")["lvl"], route)
 		if bool(_nt["ok"]):
 			want = str(_nt["val"])
 			want_src = "name '%s'" % want
@@ -16332,15 +16369,25 @@ func _hold_screen(ui, sc: Dictionary, was_dialog: bool) -> bool:
 ## taken once, in the order the cell wrote it, by whichever consumer meets its window - and the denominator is
 ## always what the cell declared. The record also keeps the LEVEL (cell / act / step) the array was written at,
 ## because a cell that declares the same channel at two levels has two arrays and one of them is shadowed.
-func _dq_find(arr: Array) -> int:
+## A DECLARATION IS IDENTIFIED BY ITS CONTENT (2026-12-13, main's ruling). Two copies of the same channel with EQUAL
+## content are ONE declaration wherever they sit - cell, act or step - so the cell gets one spend and one report
+## instead of one spent copy and one "never used" copy. Copies that DIFFER are never merged: the cell is saying two
+## different things, the more specific level owns its own windows, and a copy that is then never spent is reported as
+## unused, because that report is true. Measured: all 6 cell+step cells in the corpus (hero97_drawhand x2,
+## probe_horus_lv4_lv8 x2, probe_horus_lv6_skilldrain x2) declare EQUAL copies, so none of them is a cell
+## contradicting itself; the harness was losing a declaration that was stated twice.
+func _dq_find(arr: Array, ch: String) -> int:
 	for _i in _dq.size():
-		if is_same((_dq[_i] as Dictionary)["arr"], arr):
+		var _r: Dictionary = _dq[_i]
+		if is_same(_r["arr"], arr):
+			return _i
+		if str(_r["ch"]) == ch and str(_r["arr"]) == str(arr):
 			return _i
 	return -1
 
 
 func _dq_reg(arr: Array, ch: String, lvl: String) -> int:
-	var _i := _dq_find(arr)
+	var _i := _dq_find(arr, ch)
 	if _i >= 0:
 		return _i
 	_dq.append({"ch": ch, "lvl": lvl, "arr": arr, "total": arr.size(), "used": 0, "takers": []})
@@ -16401,11 +16448,20 @@ func _dq_set_used(arr: Array, ch: String, lvl: String, n: int) -> void:
 func _dq_reset(sc: Dictionary) -> void:
 	_dq.clear()
 	var _act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	# ONE DECLARATION PER CHANNEL. Both levels used to be registered, so a cell that declared the same channel at
+	# both had one copy spent and the other reported as a declaration no window consumed. The rule names the owner
+	# (_dq_pick) and only the owner is registered; content identity in _dq_find merges an equal copy taken later at
+	# another level. A copy that DIFFERS is a cell contradicting itself, and it is printed rather than resolved
+	# silently - the more specific level still owns its own windows, and an unspent less-specific copy is reported.
 	for _ch in ["answers", "list_picks", "declare_picks", "pick_ids", "pick_names", "pile_picks", "prompt_picks", "prompt_pick_any", "net_picks"]:
-		if typeof(sc.get(_ch, null)) == TYPE_ARRAY:
-			_dq_reg(sc[_ch], str(_ch), "cell")
-		if typeof(_act.get(_ch, null)) == TYPE_ARRAY:
-			_dq_reg(_act[_ch], str(_ch), "act")
+		var _own: Dictionary = _dq_pick(sc, _act, str(_ch))
+		var _own_arr: Array = _own["arr"]
+		if typeof(sc.get(_ch, null)) == TYPE_ARRAY and typeof(_act.get(_ch, null)) == TYPE_ARRAY:
+			var _shadow: Array = _act[_ch] if str(_own["lvl"]) == "cell" else sc[_ch]
+			if str(_shadow) != str(_own_arr):
+				print("  !! SHADOWED DECLARATION %s: the cell and its act both declare it and they disagree - using the %s copy %s, ignoring %s (a cell that declares one channel at two levels must say the same thing in both)" % [str(_ch), str(_own["lvl"]), str(_own_arr), str(_shadow)])
+		if not _own_arr.is_empty():
+			_dq_reg(_own_arr, str(_ch), str(_own["lvl"]))
 
 
 func _dq_used_total(ch: String) -> int:
@@ -16441,29 +16497,45 @@ func _pid_take(a: Array, who: String) -> void:
 ## The level a channel was declared at, for a call site that reads `act` first and falls back to the cell (or the
 ## other way round). Both levels are registered at setup, so the level named here is the level whose consumption is
 ## recorded - a cell that writes the same key at both levels gets two records and the leftover line names which.
+## THE ONE RULE FOR "WHICH ARRAY, AND WHICH LEVEL" (2026-12-13). Every site that needs both comes through here.
+## The act level owns a channel when the act declares it; otherwise the cell level does. The returned array is the
+## array the returned level names, so no site can spend one array and label the other. Before this, sites resolved
+## the array cell-first and the level act-first (or the reverse), and a cell that declared the same channel at two
+## levels had one copy spent and the other reported as a declaration no window consumed.
+## The two directions (act copy lost, cell copy lost) are ONE bug, not two: two resolvers disagreeing about which
+## level owns the channel.
+func _dq_pick(sc: Dictionary, act: Dictionary, ch: String) -> Dictionary:
+	var _a: Dictionary = act if typeof(act) == TYPE_DICTIONARY else {}
+	var _s: Dictionary = sc if typeof(sc) == TYPE_DICTIONARY else {}
+	if typeof(_a.get(ch, null)) == TYPE_ARRAY:
+		return {"arr": _a[ch], "lvl": "act"}
+	if typeof(_s.get(ch, null)) == TYPE_ARRAY:
+		return {"arr": _s[ch], "lvl": "cell"}
+	return {"arr": [], "lvl": "act"}
+
+
+## The same rule one level deeper: a STEP that declares the channel owns it for its own windows, and a step that does
+## not falls through to the act/cell rule. `is_same` keeps the act dict from being read as a step when a caller passes
+## it in both places.
+func _dq_pick_step(sc: Dictionary, stp: Dictionary, ch: String) -> Dictionary:
+	var _t: Dictionary = stp if typeof(stp) == TYPE_DICTIONARY else {}
+	var _s: Dictionary = sc if typeof(sc) == TYPE_DICTIONARY else {}
+	if typeof(_t.get(ch, null)) == TYPE_ARRAY and not is_same(_t, _s):
+		return {"arr": _t[ch], "lvl": "step"}
+	var _a: Dictionary = _s.get("act", {}) if typeof(_s.get("act")) == TYPE_DICTIONARY else {}
+	return _dq_pick(_s, _a, ch)
+
+
 func _dq_lvl(sc: Dictionary, act: Dictionary, ch: String, act_first := true) -> String:
-	var _a: bool = typeof(act.get(ch, null)) == TYPE_ARRAY
-	var _s: bool = typeof(sc.get(ch, null)) == TYPE_ARRAY
-	if act_first:
-		if _a:
-			return "act"
-		if _s:
-			return "cell"
-	else:
-		if _s:
-			return "cell"
-		if _a:
-			return "act"
-	return "act"
+	return str(_dq_pick(sc, act, ch)["lvl"])
+
 
 
 ## The level of a PUMP call: `stp` is the act dict on every act-kind route and a STEP dict inside st_native's step
 ## loop. A step's own declaration is a different array with its own cursor, and it is named as one.
 func _dq_lvl_step(sc: Dictionary, stp: Dictionary) -> String:
-	var _act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
-	if is_same(_act, stp):
-		return "act"
-	return "step"
+	return str(_dq_pick_step(sc, stp, "answers")["lvl"])
+
 
 
 ## THE ONE READER OF "WHAT WAS NEVER USED". It walks the queue, not an array minus a cursor, so no other consumer
@@ -16643,12 +16715,12 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 		return
 	# Las respuestas pueden venir en el escenario o dentro de act (las dos formas se usan ya).
 	var sc_act_c: Dictionary = sc.get("act", {})
-	var ans: Array = sc.get("answers", sc_act_c.get("answers", []))
+	var ans: Array = _dq_pick(sc, sc_act_c, "answers")["arr"]
 	# NO COUNT HERE (2026-12-10). This increment sat above the early return, so every cell that reached the pump -
 	# including the four native_flip cells that never opened a window at all (dialog_open was an EMPTY dictionary,
 	# which passes the `== null` guard) - read consumed=1 with windows=0. It is now counted at the two places a
 	# declared value is actually applied, below.
-	var picks: Array = sc.get("list_picks", sc_act_c.get("list_picks", []))
+	var picks: Array = _dq_pick(sc, sc_act_c, "list_picks")["arr"]
 	# A pump cannot know which windows are still to come, so it does not judge `declare_picks` here. A cell whose
 	# declare dialog opens after this pump (Legend of Heart's once-per-turn, 5 Dec) was reported unused before the
 	# window existed, and a PUMP GAP is permanent - the correct cell read red. The verdict is taken ONCE per
@@ -16659,8 +16731,8 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 	# window was touched, so its pile pick could never be consumed and R-DU reported it unused on a window it never met.
 	# LEFT, NOT SIZE: an array another consumer has already spent is empty of nothing, and the old test (size) also
 	# fired on a cell whose answers the live pump had taken - which is what made the end-of-cell pump re-answer.
-	var _pc_lvl_a: String = "cell" if typeof(sc.get("answers", null)) == TYPE_ARRAY else "act"
-	var _pc_lvl_p: String = "cell" if typeof(sc.get("list_picks", null)) == TYPE_ARRAY else "act"
+	var _pc_lvl_a: String = _dq_pick(sc, sc_act_c, "answers")["lvl"]
+	var _pc_lvl_p: String = _dq_pick(sc, sc_act_c, "list_picks")["lvl"]
 	if _dq_left(ans, "answers", _pc_lvl_a) == 0 and _dq_left(picks, "list_picks", _pc_lvl_p) == 0 and _declare_picks.is_empty() and _pile_decl.is_empty():
 		return
 	var ai: int = _dq_used(ans, "answers", _pc_lvl_a)
@@ -17945,10 +18017,10 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 	if _block_decl and not _block_held and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty()):
 		if not _hold_screen(duel, sc, not duel.dialog_open.is_empty()):
 			return
-	var ans: Array = stp.get("answers", sc.get("answers", []))
-	var picks: Array = stp.get("list_picks", sc.get("list_picks", []))
+	var ans: Array = _dq_pick_step(sc, stp, "answers")["arr"]
+	var picks: Array = _dq_pick_step(sc, stp, "list_picks")["arr"]
 	# THE LEVEL THIS CALL READS: the act dict on every act-kind route, a STEP dict inside st_native's step loop.
-	var _pl_lvl: String = _dq_lvl_step(sc, stp)
+	var _pl_lvl: String = _dq_pick_step(sc, stp, "answers")["lvl"]
 	if not duel.dialog_open.is_empty() and duel.dialog_open.has("declare_holder"):
 		# The scene's declare picker (normal_duel._show_declare_picker) works exactly like this: the engine
 		# holds a Yes/No dialog with declare_holder + declare_options, the picker puts the chosen value in
