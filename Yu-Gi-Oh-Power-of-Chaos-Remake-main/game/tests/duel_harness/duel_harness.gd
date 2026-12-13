@@ -2327,6 +2327,7 @@ func _pf_file(path: String, fname: String) -> void:
 	# as a twin to every eyeball: the twin is in the file, it is RED, and it is this cell.
 	_pf_phase = "PF-STATIC-WITNESS"
 	var _pf_sw: Array = []
+	var _pf_sw_dead: Array = []
 	for _i in range((scs as Array).size()):
 		var _c: Variant = (scs as Array)[_i]
 		if typeof(_c) != TYPE_DICTIONARY:
@@ -2341,30 +2342,47 @@ func _pf_file(path: String, fname: String) -> void:
 		var _ase_on: bool = (_ase is bool and bool(_ase)) or (_ase is Array and not (_ase as Array).is_empty())
 		if not _ase_on:
 			continue
-		var _tn: String = str(_cd.get("static_expect_mutant", ""))
+		# ONE NAME OR SEVERAL (parent ruling 2026-12-13): every name is resolved, and every name that does not resolve
+		# is listed. The cell is witnessed when ANY name resolves to an EARLIER cell that declares expect_fail; the names
+		# that failed are still printed, because a dead name beside a live one reads as evidence to the next reader.
+		var _names: Array = _static_witness_names(_cd.get("static_expect_mutant", ""))
 		var _why := ""
-		if _tn == "":
+		var _bad: Array = []
+		var _good: Array = []
+		if _names.is_empty():
 			_why = "names no static_expect_mutant at all"
 		else:
-			var _ti: int = -1
-			for _j in range((scs as Array).size()):
-				var _o: Variant = (scs as Array)[_j]
-				if typeof(_o) == TYPE_DICTIONARY and str((_o as Dictionary).get("name", "")) == _tn:
-					_ti = _j
-					break
-			if _ti < 0:
-				_why = "names twin '%s', which is not in this file" % _tn.substr(0, 60)
-			elif _ti == _i:
-				_why = "names ITSELF as its own twin, so nothing witnesses it"
-			elif _ti > _i:
-				_why = "names twin '%s' at cell #%d, which sits AFTER this cell (#%d) and can never witness it" % [_tn.substr(0, 60), _ti, _i]
-			elif not bool(((scs as Array)[_ti] as Dictionary).get("expect_fail", false)):
-				_why = "names twin '%s', which does not declare expect_fail" % _tn.substr(0, 60)
+			for _nm in _names:
+				var _nms := str(_nm)
+				var _ti: int = -1
+				for _j in range((scs as Array).size()):
+					var _o: Variant = (scs as Array)[_j]
+					if typeof(_o) == TYPE_DICTIONARY and str((_o as Dictionary).get("name", "")) == _nms:
+						_ti = _j
+						break
+				if _ti < 0:
+					_bad.append("the named twin '%s' is not in this file" % _nms.substr(0, 60))
+				elif _ti == _i:
+					_bad.append("the named twin '%s' is ITSELF, so nothing witnesses it" % _nms.substr(0, 60))
+				elif _ti > _i:
+					_bad.append("the named twin '%s' sits at #%d, AFTER this cell (#%d)" % [_nms.substr(0, 60), _ti, _i])
+				elif not bool(((scs as Array)[_ti] as Dictionary).get("expect_fail", false)):
+					_bad.append("the named twin '%s' does not declare expect_fail" % _nms.substr(0, 60))
+				else:
+					_good.append(_nms)
+			if _good.is_empty():
+				_why = ("no usable witness: %s" % str(_bad[0])) if _bad.size() == 1 else ("no usable witness among %d named twin(s): %s" % [_names.size(), "; ".join(_bad)])
 		if _why != "":
 			_pf_sw.append("#%d '%s': %s" % [_i, str(_cd.get("name", "")).substr(0, 70), _why])
+		elif not _bad.is_empty():
+			_pf_sw_dead.append("#%d '%s': %d name(s) did not resolve (%s); the claim is witnessed by '%s'" % [_i, str(_cd.get("name", "")).substr(0, 70), _bad.size(), "; ".join(_bad), str(_good[0]).substr(0, 50)])
 	if not _pf_sw.is_empty():
 		print("== PF-STATIC-WITNESS %s: %d cell(s) declare allow_static_expect and name a twin that cannot witness them (the run-time guard marks these UNMEASURED, so this is missing coverage, not a false green)" % [fname, _pf_sw.size()])
 		for _w in _pf_sw:
+			print("   %s" % str(_w))
+	if not _pf_sw_dead.is_empty():
+		print("== PF-STATIC-WITNESS DEAD NAME %s: %d cell(s) name a twin that resolved AND a name that did not (the claim is witnessed; the dead name is printed so it is never read as evidence)" % [fname, _pf_sw_dead.size()])
+		for _w in _pf_sw_dead:
 			print("   %s" % str(_w))
 	# PF-STATIC-KEYS / PF-STATIC-COVERAGE (parent ruling 2026-12-13): the two questions the witness rule was missing.
 	# The run-time guard refuses a green when the twin's failing keys do not intersect the claim's keys (:3836-3858),
@@ -2383,32 +2401,46 @@ func _pf_file(path: String, fname: String) -> void:
 		var _on3: bool = (_ase3 is bool and bool(_ase3)) or (_ase3 is Array and not (_ase3 as Array).is_empty())
 		if not _on3:
 			continue
-		var _tn3: String = str(_cd3.get("static_expect_mutant", ""))
-		if _tn3 == "":
-			continue
-		var _ti3: int = -1
-		for _j3 in range((scs as Array).size()):
-			var _o3: Variant = (scs as Array)[_j3]
-			if typeof(_o3) == TYPE_DICTIONARY and str((_o3 as Dictionary).get("name", "")) == _tn3:
-				_ti3 = _j3
-				break
-		if _ti3 < 0 or _ti3 == _i3 or _ti3 > _i3:
-			continue
-		if not bool(((scs as Array)[_ti3] as Dictionary).get("expect_fail", false)):
+		var _names3: Array = _static_witness_names(_cd3.get("static_expect_mutant", ""))
+		if _names3.is_empty():
 			continue
 		var _ck3: Array = (_cd3.get("expect", {}) as Dictionary).keys()
-		var _tk3: Array = (((scs as Array)[_ti3] as Dictionary).get("expect", {}) as Dictionary).keys()
-		var _sh3: Array = []
-		var _unc3: Array = []
-		for _k3 in _ck3:
-			if _tk3.has(_k3) or _tk3.has(str(_k3)):
-				_sh3.append(_k3)
+		var _res3: Array = []
+		for _nm3 in _names3:
+			var _at3: Dictionary = _static_twin_at(scs as Array, str(_nm3))
+			if _at3.is_empty():
+				continue
+			var _ti3: int = int(_at3["i"])
+			if _ti3 == _i3 or _ti3 > _i3:
+				continue
+			if not bool((_at3["cell"] as Dictionary).get("expect_fail", false)):
+				continue
+			_res3.append([str(_nm3), ((_at3["cell"] as Dictionary).get("expect", {}) as Dictionary).keys()])
+		if _res3.is_empty():
+			continue
+		var _any_key := false
+		var _any_cov := false
+		var _notes3: Array = []
+		for _pair3 in _res3:
+			var _nm3p: String = str((_pair3 as Array)[0])
+			var _tk3: Array = (_pair3 as Array)[1]
+			var _sh3: Array = []
+			var _unc3: Array = []
+			for _k3 in _ck3:
+				if _tk3.has(_k3) or _tk3.has(str(_k3)):
+					_sh3.append(_k3)
+				else:
+					_unc3.append(_k3)
+			if not _sh3.is_empty():
+				_any_key = true
+			if _unc3.is_empty():
+				_any_cov = true
 			else:
-				_unc3.append(_k3)
-		if _sh3.is_empty():
-			_pf_nokey.append("#%d '%s': claim asserts %s, twin '%s' declares %s" % [_i3, str(_cd3.get("name", "")).substr(0, 60), str(_ck3), _tn3.substr(0, 50), str(_tk3)])
-		elif not _unc3.is_empty():
-			_pf_nocov.append("#%d '%s': twin '%s' does not declare %s (claim asserts %s, twin declares %s)" % [_i3, str(_cd3.get("name", "")).substr(0, 60), _tn3.substr(0, 50), str(_unc3), str(_ck3), str(_tk3)])
+				_notes3.append("'%s' does not declare %s" % [_nm3p.substr(0, 40), str(_unc3)])
+		if not _any_key:
+			_pf_nokey.append("#%d '%s': claim asserts %s, and no named twin declares any of them (%s)" % [_i3, str(_cd3.get("name", "")).substr(0, 60), str(_ck3), "; ".join(_notes3)])
+		elif not _any_cov:
+			_pf_nocov.append("#%d '%s': no named twin declares every key the claim asserts (%s)" % [_i3, str(_cd3.get("name", "")).substr(0, 60), "; ".join(_notes3)])
 	if not _pf_nokey.is_empty():
 		print("== PF-STATIC-KEYS %s: %d cell(s) name a well-formed twin that declares NONE of the keys the claim asserts (the run-time guard marks these UNMEASURED, so this is missing coverage, not a false green)" % [fname, _pf_nokey.size()])
 		for _w3 in _pf_nokey:
@@ -2566,6 +2598,36 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 ## Applies a cell's declared mutation to the duel's emulated memory: `mutant: {"mem": [[addr, width, value], ...]}`.
 ## width is 1, 2 or 4. A malformed or empty mutation is a FAILURE, not a skip: a control that mutates nothing cannot
 ## make a cell red, and a control that cannot go red is the exact thing the static-expect rule exists to stop.
+## The names `static_expect_mutant` holds: ONE name, or a list of names (parent ruling 2026-12-13). A claim is
+## witnessed when ANY named twin was recorded red on a key the claim asserts, because a claim witnessed from
+## opposite directions is stronger than either alone and a single-name field cannot express it. A comma-joined
+## string is NOT a list: a cell name may contain a comma, so only an array means several.
+func _static_witness_names(v: Variant) -> Array:
+	var out: Array = []
+	if typeof(v) == TYPE_ARRAY:
+		for x in (v as Array):
+			var sx := str(x).strip_edges()
+			if sx != "":
+				out.append(sx)
+		return out
+	if typeof(v) == TYPE_NIL:
+		return out
+	var one := str(v).strip_edges()
+	if one != "":
+		out.append(one)
+	return out
+
+
+## The cell a witness name resolves to in this file, as {index, cell}; {} when it is not in the file. Resolution is
+## exact name, first match - the same rule the pre-flight uses, so the two cannot disagree about which cell a name is.
+func _static_twin_at(scs: Array, nm: String) -> Dictionary:
+	for j in range(scs.size()):
+		var o: Variant = scs[j]
+		if typeof(o) == TYPE_DICTIONARY and str((o as Dictionary).get("name", "")) == nm:
+			return {"i": j, "cell": (o as Dictionary)}
+	return {}
+
+
 func _apply_mutant(duel, sc: Dictionary, sname: String) -> void:
 	var mu: Variant = sc.get("mutant")
 	_mut_applied = false
@@ -3959,45 +4021,58 @@ func _run() -> void:
 				for _dk in _no_delta_keys:
 					if not ((_static_decl as Array).has(_dk)):
 						_covered = false
-			var _mut_twin := str(sc.get("static_expect_mutant", ""))
-			var _mut_ok: bool = _mut_twin != "" and bool(_cell_mutant_red.get(_mut_twin, false))
+			# ONE NAME OR SEVERAL (parent ruling 2026-12-13): the claim is witnessed when ANY named twin was recorded
+			# red on a key this claim asserts AND declares every key it asserts. Names are resolved by exact name, first
+			# match, and every name that fails is named in the reason - a dead name beside a live one must never read as
+			# evidence, and an unresolvable name must say so in the verdict line itself.
+			var _mut_names: Array = _static_witness_names(sc.get("static_expect_mutant", ""))
+			var _mut_twin := ""
+			var _mut_ok: bool = false
 			# A WITNESS THAT WENT RED ELSEWHERE WITNESSES NOTHING (parent ruling 2026-12-11). The twin's own checks
 			# failing is not enough: the twin must have failed ON A KEY THIS CLAIM ASSERTS. A twin whose attack step
 			# died while all three asserted keys still held went RED for a reason unrelated to the claim, and the
 			# claim was issued against it.
 			var _mut_why := ""
-			var _mut_keys: Array = _cell_mutant_keys.get(_mut_twin, [])
 			var _claim_keys: Array = (sc.get("expect", {}) as Dictionary).keys()
 			var _shared: Array = []
 			var _decl_only: Array = []
-			if _mut_ok:
+			var _wit_bad: Array = []
+			for _nm in _mut_names:
+				var _nms := str(_nm)
+				var _at: Dictionary = _static_twin_at(parsed.get("scenarios", []) as Array, _nms)
+				if _at.is_empty():
+					_wit_bad.append("the named twin '%s' is not in this file" % _nms.substr(0, 60))
+					continue
+				if not bool(_cell_mutant_red.get(_nms, false)):
+					_wit_bad.append("the named twin '%s' did not run red earlier in this file" % _nms.substr(0, 60))
+					continue
+				var _mut_keys: Array = _cell_mutant_keys.get(_nms, [])
+				var _sh: Array = []
 				for _ck in _claim_keys:
 					if _mut_keys.has(_ck) or _mut_keys.has(str(_ck)):
-						_shared.append(_ck)
-				if _shared.is_empty():
-					_mut_ok = false
-					_mut_why = "twin '%s' went RED, but not on any key this cell asserts: it failed %s while the claim rests on %s. A witness that breaks the board in the wrong place is not a witness" % [_mut_twin, (str(_mut_keys) if not _mut_keys.is_empty() else "only non-expect checks (a step, a guard or a dialog)"), str(_claim_keys)]
-				if _mut_ok:
-					# FULL COVERAGE (parent ruling 2026-12-13). The intersection test above asks whether the twin went RED
-					# somewhere in the claim. It does not ask whether the claim's OTHER keys were ever in the twin at all, so a
-					# twin that declares one key of three certifies one key of three while the cell reads GREEN for the whole
-					# title. A witness must DECLARE every key the claim asserts. Declaring is the most that can be required of a
-					# must-fail control: it stops at its first failure, so it can never be shown to fail on every key at once.
-					var _tw_decl: Array = []
-					for _twc in parsed.get("scenarios", []):
-						if typeof(_twc) == TYPE_DICTIONARY and str((_twc as Dictionary).get("name", "")) == _mut_twin:
-							_tw_decl = ((_twc as Dictionary).get("expect", {}) as Dictionary).keys()
-							break
-					var _uncovered: Array = []
-					for _ck2 in _claim_keys:
-						if _tw_decl.has(_ck2) or _tw_decl.has(str(_ck2)):
-							if not _shared.has(_ck2):
-								_decl_only.append(_ck2)
-						else:
-							_uncovered.append(_ck2)
-					if not _uncovered.is_empty():
-						_mut_ok = false
-						_mut_why = "twin '%s' does not DECLARE %s, which this claim rests on (it declares %s). Full coverage: a witness must declare every key the claim asserts, or the green certifies only the keys it can move" % [_mut_twin, str(_uncovered), (str(_tw_decl) if not _tw_decl.is_empty() else "nothing")]
+						_sh.append(_ck)
+				if _sh.is_empty():
+					_wit_bad.append("the named twin '%s' went RED, but not on any key this cell asserts: it failed %s while the claim rests on %s" % [_nms.substr(0, 60), (str(_mut_keys) if not _mut_keys.is_empty() else "only non-expect checks (a step, a guard or a dialog)"), str(_claim_keys)])
+					continue
+				var _tw_decl: Array = ((_at["cell"] as Dictionary).get("expect", {}) as Dictionary).keys()
+				var _unc: Array = []
+				var _donly: Array = []
+				for _ck2 in _claim_keys:
+					if _tw_decl.has(_ck2) or _tw_decl.has(str(_ck2)):
+						if not _sh.has(_ck2):
+							_donly.append(_ck2)
+					else:
+						_unc.append(_ck2)
+				if not _unc.is_empty():
+					_wit_bad.append("the named twin '%s' does not DECLARE %s, which this claim rests on (it declares %s)" % [_nms.substr(0, 60), str(_unc), (str(_tw_decl) if not _tw_decl.is_empty() else "nothing")])
+					continue
+				_mut_twin = _nms
+				_mut_ok = true
+				_shared = _sh
+				_decl_only = _donly
+				break
+			if not _mut_ok and not _mut_names.is_empty():
+				_mut_why = ("no usable witness: %s" % str(_wit_bad[0])) if _wit_bad.size() == 1 else ("no usable witness among %d named twin(s): %s" % [_mut_names.size(), "; ".join(_wit_bad)])
 			if _covered and not _mut_ok:
 				# NO MUTANT, NO GREEN. The declaration alone is not evidence: the twin it names has to have run in
 				# this file, earlier, and its own checks have to have FAILED under the mutation. Missing twin, twin
