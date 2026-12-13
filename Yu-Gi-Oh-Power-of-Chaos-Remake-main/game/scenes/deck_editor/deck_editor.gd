@@ -406,7 +406,42 @@ func _ready() -> void:
 		var new_idx: int = kabegami.index_of("kabegami/new_anime_?.bmp")
 		if new_idx >= 0:
 			_new_badge_tex = _tex(kabegami.resource(new_idx))
+	# El primer dibujado de esta pantalla tiene que salir con las caras puestas.
+	_warm_open_faces()
 	_start_editor_music.call_deferred()
+
+
+## Caras que el primer dibujado de esta pantalla necesita, decodificadas antes de dibujar.
+##
+## El cargador diferido se corta a los 7000 us de decodificacion por fotograma, y una mini cuesta
+## ~2.9 ms: son dos o tres caras por fotograma para las 42 que pide esta pantalla (32 del mazo y las
+## 10 filas visibles de la bolsa). Medido el 2026-12-13 en el tip (540x960, primer arranque), primer
+## dibujado a 193 ms y ultima cara nueva a 1150 ms, con 13 de 30 fotogramas dibujados mostrando el
+## reverso mientras llegaban. Calentarlas aqui cuesta 123 ms una sola vez, dentro de la apertura, y
+## la pantalla aparece completa: no mueve el trabajo a otra pantalla, lo cobra antes de dibujar.
+##
+## Diagnostico: la sonda res://tests/perf_probe/face_warm_probe.gd la apaga (--warm=off) para la
+## corrida de control, igual que Assets.card_defer_budget_override sirve a su sonda.
+static var warm_faces_on_open := true
+
+
+func _warm_open_faces() -> void:
+	if not warm_faces_on_open:
+		return
+	var seen := {}
+	for zone in ZONES:
+		for id in _deck[zone]:
+			var i := int(id)
+			if seen.has(i):
+				continue
+			seen[i] = true
+			CardDB.card_texture(i, true)
+	for row in _bag_rows():
+		var i := int(_view[_trunk_scroll + row]["internal_id"])
+		if seen.has(i):
+			continue
+		seen[i] = true
+		CardDB.card_texture(i, true)
 
 
 func _start_editor_music() -> void:
