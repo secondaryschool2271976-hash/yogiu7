@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "FUS-CTRL-DM-INSECT (control): the same act on 34 Dark Magician + 3945 Nobleman-Eater Bug, an EFFECT monster that is not a Dragon, a Warrior or a Spellcaster. 3950, 3951 and 3952 are all in the Extra Deck and none may be summoned, so zone 0 must stay empty and Polymerization resolves to the GY (measured) and zone 0 must stay empty. One card differs from each of the three positives above; if any of those tokens were 'any monster' this cell summons and reads an id",
+   "name": "FUS-CTRL-DM-INSECT (control): the same act on 34 Dark Magician + 3945 Nobleman-Eater Bug, an EFFECT monster that is not a Dragon, a Warrior or a Spellcaster. 3950 and 3951 are both in the Extra Deck and neither may be summoned, so zone 0 must stay empty and Polymerization resolves to the GY (measured) and zone 0 must stay empty. One card differs from each of the three positives above; if any of those tokens were 'any monster' this cell summons and reads an id",
    "hand": [
     [
      1003,
@@ -13,8 +13,7 @@
    "fusion": [
     [
      3950,
-     3951,
-     3952
+     3951
     ],
     []
    ],

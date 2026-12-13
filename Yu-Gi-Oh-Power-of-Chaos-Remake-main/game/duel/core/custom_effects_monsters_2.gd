@@ -2567,7 +2567,7 @@ static func _3281_shuffle_gy(duel, p: int, left: int, done: Callable) -> void:
 ## that "mentions it" means here: the five Yubel monsters in the pool plus the two Yubel-support monsters in the
 ## sixteen-card set. A card that mentions the name is a text property of the card row, and the pool is the place
 ## this tree can read it from - not the display name, which would miss Phantom of Yubel.
-const YUBEL_MENTION_MONSTERS := [3230, 3231, 3232, 3233, 3234, 3935, 3936, 3939]
+const YUBEL_MENTION_MONSTERS := [3230, 3231, 3232, 3233, 3234, 3936, 3939]
 ## Samsara D Lotus (3939) clause 1: the Deck index of the first "Yubel" monster, or -1 when the Deck has none. The set
 ## is the module's existing YUBEL_NAME_IDS (the name test), not YUBEL_MENTION_MONSTERS: the printed text says a "Yubel"
 ## MONSTER, while 3936 and 3939 sit in the mention list only because their TEXT names Yubel.

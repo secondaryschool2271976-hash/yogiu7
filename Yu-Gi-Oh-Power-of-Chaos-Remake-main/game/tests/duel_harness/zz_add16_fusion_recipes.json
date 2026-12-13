@@ -109,114 +109,6 @@
    }
   },
   {
-   "name": "FUS3952-A: 34 Dark Magician + 81 Red-Eyes B. Dragon fuses into 3952 Red-Eyes Dark Dragoon: the OR admits the named Normal Dragon, which a race-plus-effect token alone would refuse",
-   "hand": [
-    [
-     1003,
-     34,
-     81
-    ],
-    []
-   ],
-   "fusion": [
-    [
-     3952
-    ],
-    []
-   ],
-   "field": [
-    [],
-    []
-   ],
-   "act": {
-    "kind": "st_native",
-    "card": 1003,
-    "loc": "hand",
-    "p": 0,
-    "phase": 2,
-    "auto_answer": -1,
-    "steps": [
-     {
-      "op": "hand_activate",
-      "card": 1003,
-      "list_ans": 0,
-      "dlg_ans": 1,
-      "ui_ans": 0,
-      "frames": 300,
-      "picks": [
-       {
-        "f": 40,
-        "loc": 11,
-        "i": 0
-       },
-       {
-        "f": 60,
-        "loc": 11,
-        "i": 1
-       }
-      ]
-     }
-    ]
-   },
-   "expect": {
-    "p0.field.0": 3952
-   }
-  },
-  {
-   "name": "FUS3952-B: 34 Dark Magician + 3942 Masked Dragon (a Dragon EFFECT monster that is not Red-Eyes) also fuses into 3952: the other arm of the same OR",
-   "hand": [
-    [
-     1003,
-     34,
-     3942
-    ],
-    []
-   ],
-   "fusion": [
-    [
-     3952
-    ],
-    []
-   ],
-   "field": [
-    [],
-    []
-   ],
-   "act": {
-    "kind": "st_native",
-    "card": 1003,
-    "loc": "hand",
-    "p": 0,
-    "phase": 2,
-    "auto_answer": -1,
-    "steps": [
-     {
-      "op": "hand_activate",
-      "card": 1003,
-      "list_ans": 0,
-      "dlg_ans": 1,
-      "ui_ans": 0,
-      "frames": 300,
-      "picks": [
-       {
-        "f": 40,
-        "loc": 11,
-        "i": 0
-       },
-       {
-        "f": 60,
-        "loc": 11,
-        "i": 1
-       }
-      ]
-     }
-    ]
-   },
-   "expect": {
-    "p0.field.0": 3952
-   }
-  },
-  {
    "name": "FUS3934-A: 34 Dark Magician + 212 Aqua Madoor (Spellcaster) fuses into 3934 The Dark Magicians: the first material's Dark Magician arm plus the Spellcaster token",
    "hand": [
     [
@@ -325,7 +217,7 @@
    }
   },
   {
-   "name": "FUS-CTRL-DM-INSECT (control): the same act on 34 Dark Magician + 3945 Nobleman-Eater Bug, an EFFECT monster that is not a Dragon, a Warrior or a Spellcaster. 3950, 3951 and 3952 are all in the Extra Deck and none may be summoned, so zone 0 must stay empty and Polymerization resolves to the GY (measured) and zone 0 must stay empty. One card differs from each of the three positives above; if any of those tokens were 'any monster' this cell summons and reads an id",
+   "name": "FUS-CTRL-DM-INSECT (control): the same act on 34 Dark Magician + 3945 Nobleman-Eater Bug, an EFFECT monster that is not a Dragon, a Warrior or a Spellcaster. 3950 and 3951 are both in the Extra Deck and neither may be summoned, so zone 0 must stay empty and Polymerization resolves to the GY (measured) and zone 0 must stay empty. One card differs from each of the three positives above; if any of those tokens were 'any monster' this cell summons and reads an id",
    "hand": [
     [
      1003,
@@ -337,8 +229,7 @@
    "fusion": [
     [
      3950,
-     3951,
-     3952
+     3951
     ],
     []
    ],

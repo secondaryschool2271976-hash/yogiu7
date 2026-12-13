@@ -127,7 +127,6 @@ const EXTRA_FUSION_RECIPES := {
 	# the native flow's own limit (it handles at most 3 slots), so no EXTRA_FUSION_N entry is needed.
 	3950: [SPEC_DARK_MAGICIAN, SPEC_DRAGON], # Dark Magician the Dragon Knight: "Dark Magician" + 1 Dragon monster
 	3951: [SPEC_DARK_MAGICIAN, SPEC_WARRIOR], # Dark Cavalry: "Dark Magician" + 1 Warrior monster
-	3952: [SPEC_DARK_MAGICIAN, SPEC_REDEYES_OR_DRAGON_EFFECT], # Red-Eyes Dark Dragoon: "Dark Magician" + "Red-Eyes Black Dragon" or 1 Dragon Effect Monster
 	3934: [SPEC_DARK_MAGICIAN_OR_GIRL, SPEC_SPELLCASTER], # The Dark Magicians: "Dark Magician" or "Dark Magician Girl" + 1 Spellcaster monster
 	3944: [3947, 3948, 3949], # Arcana Knight Joker: "Queen's Knight" + "Jack's Knight" + "King's Knight", the three named materials and nothing else
 }

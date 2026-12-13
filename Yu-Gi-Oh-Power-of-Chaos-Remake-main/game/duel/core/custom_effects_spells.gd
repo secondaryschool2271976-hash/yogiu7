@@ -10,7 +10,7 @@ const FusionExtra := preload("res://duel/core/custom_fusion_extra.gd")
 ## reading every row's printed English text for the word Yubel (assets/cards/extra_cards.json, 2026-12-13), which is
 ## what 2563 Neos Kluger and 3296 Neos Wiseman are here for: neither is named Yubel, both name it in their materials.
 ## 3937 itself is excluded - the card prints "except 'Nightmare Pain'".
-const YUBEL_MENTION_IDS: Array[int] = [2563, 3230, 3231, 3232, 3233, 3234, 3296, 3935, 3936, 3939, 3940, 3941]
+const YUBEL_MENTION_IDS: Array[int] = [2563, 3230, 3231, 3232, 3233, 3234, 3296, 3936, 3939, 3940, 3941]
 
 const IDS: Array[int] = [
 	3937, # Nightmare Pain: Main Phase effect, destroy a DARK monster to add a Yubel card.
