@@ -298,6 +298,7 @@ var _decl_unused_total: int = 0
 # A WINDOW THE END-OF-CELL PUMP ANSWERED: the prompt opened during the act and nothing in the act answered it,
 # so _check_expect's pump closed it and the act measured the cell's aftermath rather than the decision. Label
 # only - the verdict does not move - but a reader must be able to tell this from a window the act answered.
+var _pump_choices_answered: int = 0
 var _pump_at_end_cells: Array = []
 var _pump_at_end_total: int = 0
 ## CELL-SCOPED COUNTERS, and the run totals above are now the SUM OF THESE, never a second count of the same events.
@@ -772,7 +773,7 @@ const STEP_OP_KEYS := {
 	"spell": [],
 	"enforce": [],
 	"damage": ["direct", "n"],
-	"pump": ["answers", "list_picks"],
+	"pump": ["answers", "list_picks", "windows"],
 	"pick_one": ["list_picks"],
 	"sent": ["card", "from", "from_loc", "opp", "opp_effect"],
 	"summon": ["card", "how", "tribute_atks", "tributes"],
@@ -10786,12 +10787,30 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# The step before this one only QUEUES its prompt (resolve_chain_link); the window appears when the
 				# engine advances. Without this settle the pump looks at an empty window, answers nothing, and the
 				# cell ends with its declared answers reported unused - the very failure this op exists to remove.
-				if duel.has_method("run_until_idle"):
-					_idle(duel, 4000)
-				for _pf in 8:
-					duel.frame()
-				_pump_choices(duel, psc)
-				print("  PUMP op: answers=%s list_picks=%s open_now=%s" % [str(psc["answers"]), str(psc["list_picks"]), str(duel.get("dialog_open"))])
+				# `windows`: HOW MANY WINDOWS THIS STEP EXPECTS TO ANSWER (2026-12-13). Without it the op settles once
+				# and answers whatever happens to be open, so a card that asks twice inside one act leaves the second
+				# question to the end-of-cell pump - and the pump charges for answering it there (duel_harness.gd:17076).
+				# Measured shape: a custom window then a NATIVE window in the same act. With a count the step loops
+				# until that many windows have actually been consumed, and says so in the log when it fell short.
+				var _want_w: int = int(step.get("windows", 0))
+				var _got_w: int = 0
+				var _rounds: int = maxi(1, _want_w)
+				for _round in _rounds:
+					if duel.has_method("run_until_idle"):
+						_idle(duel, 4000)
+					for _pf in 8:
+						duel.frame()
+					var _used_before: int = _dq_used_total("answers") + _dq_used_total("list_picks")
+					_pump_choices(duel, psc)
+					var _used_after: int = _dq_used_total("answers") + _dq_used_total("list_picks")
+					if _used_after == _used_before:
+						break
+					_got_w += 1
+				_pump_choices_answered = _got_w
+				print("  PUMP op: answers=%s list_picks=%s open_now=%s windows_declared=%d answered=%d" % [str(psc["answers"]), str(psc["list_picks"]), str(duel.get("dialog_open")), _want_w, _got_w])
+				if _want_w > 0 and _got_w < _want_w:
+					print("  !! PUMP op answered %d of the %d window(s) it declared - the rest were never open while this step ran, so they will land on the end-of-cell pump and be charged there" % [_got_w, _want_w])
+					failures += 1
 			elif typ == "sent":
 				# from_loc / opp_effect are the key names the act surfaces use for this same call (:1677, :3404).
 				# Without the aliases a fixture carrying them armed nothing and read the defaults in silence.
