@@ -212,9 +212,14 @@ function googleAuthEnabled() {
   return Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET);
 }
 
+// His rule, 13 Dec: the player name is capped at 12 characters for each player, counted as code
+// points rather than UTF-16 units, so an Arabic letter is one character and an emoji is one too.
+const PLAYER_NAME_MAX = 12;
+
 function sanitizeDisplayName(value) {
   if (typeof value !== "string") return "";
-  return value.replace(/[\r\n\t\u0000-\u001f]+/g, " ").trim().slice(0, 24);
+  const cleaned = value.replace(/[\r\n\t\u0000-\u001f]+/g, " ").trim();
+  return Array.from(cleaned).slice(0, PLAYER_NAME_MAX).join("");
 }
 
 function sanitizeChatBody(value) {
@@ -680,7 +685,7 @@ function resolveEffectivePool(player, requestedPool) {
 function publicPlayerSummary(player, includeCollection = false, friendStatus = "none") {
   const out = {
     playerId: player.playerId,
-    displayName: player.displayName,
+    displayName: sanitizeDisplayName(player.displayName || ""),
     username: player.username || "",
     authProvider: player.authProvider || "guest",
     avatarUrl: player.avatarUrl || "",
@@ -1051,7 +1056,7 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     // Both seats get the key: either player may hand it to whoever they want watching.
     watchKey: rooms.get(code).watchKey,
     opponentId: b.playerId,
-    opponentName: b.displayName
+    opponentName: sanitizeDisplayName(b.displayName || "")
   });
   sendWsJson(b.ws, {
     type: "match_found",
@@ -1061,7 +1066,7 @@ function createMatchRoom(queueKey, game, pool, a, b) {
     isHost: !firstIsHost,
     watchKey: rooms.get(code).watchKey,
     opponentId: a.playerId,
-    opponentName: a.displayName
+    opponentName: sanitizeDisplayName(a.displayName || "")
   });
   return true;
 }
@@ -1907,7 +1912,7 @@ async function handleHttp(req, res) {
         pushToPlayer(targetId, {
           type: "friend_accepted",
           playerId: me.playerId,
-          displayName: me.displayName
+          displayName: sanitizeDisplayName(me.displayName || "")
         });
         writeJson(res, 200, { ok: true, status: "friend" });
         return;
@@ -1916,7 +1921,7 @@ async function handleHttp(req, res) {
       pushToPlayer(targetId, {
         type: "friend_request",
         fromId: me.playerId,
-        fromName: me.displayName
+        fromName: sanitizeDisplayName(me.displayName || "")
       });
       writeJson(res, 200, { ok: true, status: "outgoing" });
       return;
@@ -1940,7 +1945,7 @@ async function handleHttp(req, res) {
         pushToPlayer(fromId, {
           type: "friend_accepted",
           playerId: me.playerId,
-          displayName: me.displayName
+          displayName: sanitizeDisplayName(me.displayName || "")
         });
         writeJson(res, 200, { ok: true, status: "friend" });
       } else {
@@ -2215,7 +2220,7 @@ wss.on("connection", (ws, req) => {
         const pickIndex = ranked.pickRival(queue, myPoints, Date.now());
         if (pickIndex !== -1) {
           const rival = queue.splice(pickIndex, 1)[0];
-          const mine = { ws, playerId: me.playerId, displayName: me.displayName };
+          const mine = { ws, playerId: me.playerId, displayName: sanitizeDisplayName(me.displayName || "") };
           if (!createMatchRoom(queueKey, game, pool, rival, mine)) {
             queue.push(rival);
             sendWsJson(ws, { type: "matchmaking_error", code: "server_full" });
@@ -2223,7 +2228,7 @@ wss.on("connection", (ws, req) => {
           return;
         }
       }
-      queue.push({ ws, playerId: me.playerId, displayName: me.displayName, points: myPoints, joinedAt: Date.now() });
+      queue.push({ ws, playerId: me.playerId, displayName: sanitizeDisplayName(me.displayName || ""), points: myPoints, joinedAt: Date.now() });
       ws._matchmakingGame = queueKey;
       sendWsJson(ws, { type: "matchmaking_queued", game, pool, queueSize: queue.length });
       return;
@@ -2334,7 +2339,7 @@ wss.on("connection", (ws, req) => {
         sendWsJson(ws, { type: "invite_error", code: "target_not_accepting", targetId });
         return;
       }
-      const fromName = sanitizeDisplayName(msg.fromName) || sender.displayName || sender.username || "Duelist";
+      const fromName = sanitizeDisplayName(msg.fromName) || sanitizeDisplayName(sender.displayName || "") || sender.username || "Duelist";
       const delivered = pushToPlayer(targetId, {
         type: "duel_invite",
         fromId: sender.playerId,

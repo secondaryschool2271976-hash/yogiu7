@@ -240,7 +240,7 @@ func _load_session() -> void:
 	if cfg.load(_session_path()) == OK:
 		token = str(cfg.get_value("session", "token", "")).strip_edges()
 		player_id = str(cfg.get_value("session", "player_id", "")).strip_edges()
-		display_name = str(cfg.get_value("session", "display_name", "")).strip_edges()
+		display_name = PlayerName.cap(str(cfg.get_value("session", "display_name", "")))
 		username = str(cfg.get_value("session", "username", "")).strip_edges()
 		auth_provider = str(cfg.get_value("session", "auth_provider", "")).strip_edges()
 		all_cards_unlocked = bool(cfg.get_value("session", "all_cards_unlocked", false))
@@ -263,7 +263,7 @@ func _save_session() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("session", "token", token)
 	cfg.set_value("session", "player_id", player_id)
-	cfg.set_value("session", "display_name", display_name)
+	cfg.set_value("session", "display_name", PlayerName.cap(display_name))
 	cfg.set_value("session", "username", username)
 	cfg.set_value("session", "auth_provider", auth_provider)
 	cfg.set_value("session", "all_cards_unlocked", all_cards_unlocked)
@@ -291,7 +291,7 @@ func _apply_auth_result(res: Dictionary) -> void:
 			_upgrading_guest = false
 		profile = p
 		player_id = next_id
-		display_name = str(p.get("displayName", display_name))
+		display_name = PlayerName.cap(str(p.get("displayName", display_name)))
 		username = str(p.get("username", username))
 		auth_provider = str(p.get("authProvider", auth_provider))
 		if p.has("allCardsUnlocked"):
@@ -602,7 +602,7 @@ func fetch_config() -> Dictionary:
 
 
 func login_guest(wanted_name: String) -> Dictionary:
-	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/auth/guest", {"displayName": wanted_name.strip_edges()})
+	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/auth/guest", {"displayName": PlayerName.cap(wanted_name)})
 	if bool(res.get("ok", false)):
 		_apply_auth_result(res)
 		sync_collection_now()
@@ -613,7 +613,7 @@ func register_account(user: String, passw: String, wanted_name: String, upgrade_
 	var body: Dictionary = {
 		"username": user.strip_edges(),
 		"password": passw,
-		"displayName": wanted_name.strip_edges()
+		"displayName": PlayerName.cap(wanted_name)
 	}
 	if upgrade_guest and auth_provider == "guest" and token != "":
 		body["upgradeGuestToken"] = token
@@ -678,7 +678,10 @@ func set_allow_copy(on: bool) -> Dictionary:
 func update_display_name(new_name: String) -> Dictionary:
 	if not is_logged_in():
 		return {"ok": false, "error": "not_logged_in"}
-	var res: Dictionary = await _request(HTTPClient.METHOD_PATCH, "/api/me/profile", {"displayName": new_name.strip_edges()}, true)
+	var clean := PlayerName.cap(new_name)
+	if clean.length() < 2:
+		return {"ok": false, "error": "name_too_short"}
+	var res: Dictionary = await _request(HTTPClient.METHOD_PATCH, "/api/me/profile", {"displayName": clean}, true)
 	if bool(res.get("ok", false)):
 		_apply_auth_result(res)
 	return res

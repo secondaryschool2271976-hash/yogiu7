@@ -1158,11 +1158,11 @@ func _build_login_panel(parent: Control) -> void:
 
 	_guest_name_input = LineEdit.new()
 	_guest_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_guest_name_input.max_length = 24
+	_guest_name_input.max_length = PlayerName.MAX
 	_guest_name_input.placeholder_text = _t("guest_hint")
 	var lan_cfg: Variant = SaveData.data.get("lan", {})
 	if lan_cfg is Dictionary:
-		_guest_name_input.text = str((lan_cfg as Dictionary).get("name", ""))
+		_guest_name_input.text = PlayerName.cap(str((lan_cfg as Dictionary).get("name", "")))
 	_style_input(_guest_name_input)
 	g_row.add_child(_guest_name_input)
 
@@ -1204,7 +1204,7 @@ func _build_login_panel(parent: Control) -> void:
 
 	_display_input = LineEdit.new()
 	_display_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_display_input.max_length = 24
+	_display_input.max_length = PlayerName.MAX
 	_display_input.placeholder_text = _t("disp_hint")
 	_style_input(_display_input)
 	_display_row.add_child(_display_input)
@@ -1314,7 +1314,7 @@ func _on_guest_pressed() -> void:
 	_set_login_busy(true)
 	_login_status.text = _t("connecting")
 	_login_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
-	var res: Dictionary = await Online.login_guest(_guest_name_input.text)
+	var res: Dictionary = await Online.login_guest(PlayerName.cap(_guest_name_input.text))
 	_set_login_busy(false)
 	if bool(res.get("ok", false)):
 		_on_login_succeeded()
@@ -1330,7 +1330,7 @@ func _on_account_submit() -> void:
 	_login_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	var res: Dictionary
 	if _login_register_mode:
-		res = await Online.register_account(_user_input.text, _pass_input.text, _display_input.text)
+		res = await Online.register_account(_user_input.text, _pass_input.text, PlayerName.cap(_display_input.text))
 	else:
 		res = await Online.login_account(_user_input.text, _pass_input.text)
 	_set_login_busy(false)
@@ -3277,14 +3277,14 @@ func _render_profile_contents() -> void:
 		hdr_v.add_child(rn_row)
 		var rn_edit := LineEdit.new()
 		rn_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rn_edit.max_length = 24
+		rn_edit.max_length = PlayerName.MAX
 		rn_edit.text = pname
 		_style_input(rn_edit)
 		rn_row.add_child(rn_edit)
 		var rn_btn := Button.new()
 		rn_btn.text = _t("rename_btn")
 		rn_btn.pressed.connect(func() -> void:
-			var nv: String = rn_edit.text.strip_edges()
+			var nv: String = PlayerName.cap(rn_edit.text)
 			if nv.length() < 2:
 				return
 			var rr: Dictionary = await Online.update_display_name(nv)

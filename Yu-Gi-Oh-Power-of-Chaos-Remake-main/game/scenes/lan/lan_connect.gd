@@ -22,7 +22,7 @@ const DIR := "joey/lan_duel/"
 ## 5dabb8: inicio de cada fotograma de switch.bmp (tira de 5) para el estado del interruptor.
 const SWITCH_FRAMES := [0, 36, 64, 88, 108]
 ## 44e900: el nombre admite hasta 0x14 caracteres.
-const MAX_NAME := 20
+const MAX_NAME := PlayerName.MAX
 ## 5bdb40: pasos de la sincronia en los bits 0-2 de a58260.
 enum Sync { SEND_DECK, WAIT_DECK, SEED, DONE }
 ## El tema del dialogo trae la fuente de la app: la de por defecto no tiene glifos arabes.
@@ -171,7 +171,7 @@ func _setup_name() -> void:
 	_name.position = Vector2(at)
 	_name.size = Vector2(span.x, 0)
 	_name.position.y = at.y + span.y / 2.0 - _name.get_combined_minimum_size().y / 2.0
-	var saved_name: String = str(SaveData.data.get("lan", {}).get("name", "")).strip_edges()
+	var saved_name: String = PlayerName.cap(str(SaveData.data.get("lan", {}).get("name", "")))
 	if saved_name == "" and is_instance_valid(Online) and Online.display_name != "":
 		saved_name = Online.display_name
 	_name.text = saved_name
@@ -335,7 +335,7 @@ func _step() -> void:
 				_clicked = false
 			var on_switch := Rect2(Vector2(_pos(6)), Vector2(_size(6))).has_point(_mouse)
 			if (on_switch and _clicked) or _key(6):
-				var text := _name.text.strip_edges()
+				var text := PlayerName.cap(_name.text)
 				if text != "":
 					_name.release_focus()
 					_name.text = text
@@ -400,7 +400,7 @@ func _step() -> void:
 				if not _gate_cleared:
 					return
 			_gate_cleared = false
-			var err := Lan.browse(_name.text, game) if _choice == 0 else Lan.host(_name.text, game)
+			var err := Lan.browse(PlayerName.cap(_name.text), game) if _choice == 0 else Lan.host(PlayerName.cap(_name.text), game)
 			if err == OK:
 				_state = 6 if _choice == 0 else 7
 				_t = 0

@@ -268,7 +268,7 @@ func _ready() -> void:
 	top_grid.add_child(url_lbl)
 
 	_name_input = LineEdit.new()
-	_name_input.max_length = 20
+	_name_input.max_length = PlayerName.MAX
 	_name_input.custom_minimum_size = Vector2(180, 36)
 	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_input.text = saved_name
@@ -412,7 +412,7 @@ func open_modal(current_name := "") -> void:
 	if _modal_open:
 		return
 	if current_name.strip_edges() != "":
-		_name_input.text = current_name.strip_edges()
+		_name_input.text = PlayerName.cap(current_name)
 	_modal_open = true
 	_trigger_pressed = false
 	_trigger_btn.hide()
@@ -472,6 +472,7 @@ func _set_busy(busy: bool) -> void:
 
 
 func _save_prefs(player_name: String, relay_url: String, last_ip := "") -> void:
+	player_name = PlayerName.cap(player_name)
 	var lan_cfg: Dictionary = SaveData.data.get("lan", {}) if SaveData.data.get("lan") is Dictionary else {}
 	if player_name != "":
 		lan_cfg["name"] = player_name
@@ -486,7 +487,7 @@ func _save_prefs(player_name: String, relay_url: String, last_ip := "") -> void:
 
 
 func _on_host_online() -> void:
-	var player_name: String = _name_input.text.strip_edges()
+	var player_name: String = PlayerName.cap(_name_input.text)
 	var relay_url: String = _url_input.text.strip_edges()
 	if player_name == "":
 		_set_status(_t("err_name"), Color(1.0, 0.55, 0.45))
@@ -515,7 +516,7 @@ func _do_host_online(player_name: String, relay_url: String) -> void:
 
 
 func _on_join_online() -> void:
-	var player_name: String = _name_input.text.strip_edges()
+	var player_name: String = PlayerName.cap(_name_input.text)
 	var relay_url: String = _url_input.text.strip_edges()
 	var code: String = Lan.normalize_room_code(_code_input.text)
 	if player_name == "":
@@ -549,7 +550,7 @@ func _do_join_online(player_name: String, relay_url: String, code: String) -> vo
 
 
 func _on_join_ip() -> void:
-	var player_name: String = _name_input.text.strip_edges()
+	var player_name: String = PlayerName.cap(_name_input.text)
 	var raw_ip: String = _ip_input.text.strip_edges()
 	if player_name == "":
 		_set_status(_t("err_name"), Color(1.0, 0.55, 0.45))

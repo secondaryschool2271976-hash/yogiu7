@@ -59,7 +59,7 @@ func connect_to(relay_url: String, code: String, display_name: String) -> int:
 	close()
 	url = relay_url
 	room_code = code
-	_display_name = display_name
+	_display_name = PlayerName.cap(display_name)
 	if url == "" or room_code == "":
 		ended_reason = "missing_room"
 		_set_state(State.ENDED)

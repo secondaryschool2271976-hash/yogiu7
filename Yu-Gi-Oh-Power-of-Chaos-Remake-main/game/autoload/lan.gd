@@ -780,7 +780,7 @@ func _reset(player_name: String, game_id: String) -> void:
 	_disconnect_queued = false
 	_close_deadline = 0
 	_close_timed_out = false
-	local_name = player_name
+	local_name = PlayerName.cap(player_name)
 	game = game_id
 	remote_name = ""
 	sessions.clear()
