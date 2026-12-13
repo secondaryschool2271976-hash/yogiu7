@@ -3189,16 +3189,9 @@ Patch `hero_tempest_battle_prot.patch`, md5 fd4359bf0641814691ef5d39dfbded02. WA
 It sits in a ~40-id arm ending `return true`, so its own gate was dead code.
 Patch `country_3254_gate.patch`, md5 d546cfd92825ebde0a28e154701bc0aa. WAITS ON: 10:30.
 
-### 4. 3137 Return of the Dragon Lords, the battle clause had no reader (MEASURED, NOT SHIPPED)
-`dd-F` covers the effect and the native-effect routes only. Now one `dragon_lords_ask` called from both,
-eligibility read from the card INDEX because the zone is empty by then, the accepted swap deferred on
-`pending_gy_banish`; the prompt's YES and NO arms are both green under a display.
-Patch `fix1-3137-battle-ask.patch`, md5 1edfce4b4b295690322c4cf805e5d198. WAITS ON: 10:30.
-
-### 5. 2514 Phantom of Fury, in the wrong list (MEASURED, NOT SHIPPED)
-In `destroy_zone`'s `by_battle` list but correctly absent from `battle_indestructible`, so it survived Last Turn
-(2718) and Continuous Destruction Punch (2956).
-Patch `fix2-2514-out-of-by-battle.patch`, md5 a7781a726bd5376a9389a8e5d351e5c4. WAITS ON: 10:30.
+- 3137 Return of the Dragon Lords, the battle clause - SHIPPED in 1.7.6 (code 97162971). The battle arm reads
+  3/3 green and is an ancestor of the release commit; the optional clause on the NATIVE route followed in d9476f04.
+- 2514 Phantom of Fury out of the by_battle list - SHIPPED in 1.7.5 (code 97156733), as 6ad9b8fd. See 11.154.
 
 ### The dd chain, and the one piece not on main
 `dd-F-after-destroy-asks-tip-f7cce61c.patch` is the only piece of that chain missing from main. dd-A is 6ad9b8fd,
@@ -3945,3 +3938,52 @@ are in the artifact - the immunity clauses landed 11 Dec and the type 8/9 routin
 release commit - so they are strikes, not appends, and they are struck above.
 
 STATE: main 38b8e641, worktree clean of tracked changes. Nothing in this pass was pushed except this section.
+
+## 11.155 14:09. THE 1.7.6 LEDGER: SIX SHIPPED, FIVE NEW, AND ONE CORRECTION THAT KEEPS A NUMBER FROM BEING QUOTED.
+
+1.7.6 went to him at 14:01: sha256 238dd72c5316f999ee5ccced5fe6c8babf6a54c1782c0ac2cfb03497f89a1e37, 127,382,926 bytes,
+version code 97162971, version 1.7.6-ʂĦαdow-android, cert 5e1946af, on latest-build, and the in-game feed serves that
+same sha256 (read back anonymously at 200). The APK is 11,097,671 bytes bigger than 1.7.5 and the stickers are the
+whole reason.
+
+STRUCK AS SHIPPED IN 1.7.6, one shipped line each. البيلد: 1.7.6, code 97162971.
+- The duel emote stickers - 31 animated stickers, a button under chat, the existing CHAT packet, a mute switch, and
+  both CC BY credits. Proven in the artifact: duel_emotes.gdc does not exist in 1.7.5 and is 32,672 bytes here, and
+  the APK carries 65 duel_emotes entries. البيلد: 1.7.6.
+- The card face no longer goes blank while it loads - the hold is released after a settled frame. Proven:
+  card_db.gdc 124,692 -> 126,352. البيلد: 1.7.6.
+- 3707 Masked HERO Fountain can no longer Special Summon a HERO-named Trap - proven: custom_effects_monsters_2.gdc
+  626,172 -> 626,244, the +72 the is_monster test adds. البيلد: 1.7.6.
+- The Joey 0x1c damage window holds for the question 2660 opens inside it - proven: joey_port_k.gdc
+  47,240 -> 47,524. البيلد: 1.7.6.
+- The CPU holds a Quick-Play until there is a chain or it is the opponent's turn - proven:
+  custom_card_effects.gdc 218,580 -> 219,444. البيلد: 1.7.6.
+- 3627 and 3647 lose the wrong Arabic on their own rows - proven: extra_cards.json 2,374,316 -> 2,374,289 packed.
+  The player-visible Arabic came from the pack entry since b375dfaa, so this removed a landmine and changed no
+  rendered string. البيلد: 1.7.6.
+NOT in 1.7.6 and not struck: 3137's native-route fix (d9476f04) landed after the artifact was built, and every
+harness commit of the day, which ships nothing he can see.
+
+APPENDED, none of it his to read yet:
+- 3137 Return of the Dragon Lords, NATIVE route (d9476f04): the pre-destroy ask is gone and the single ask comes
+  from after_destroy_asks. Before: two dialogs for one destruction and a YES that spent 3137 while the Dragon was
+  destroyed anyway. The same commit fixed the stale comment at duel_port_e.gd:206, which still named 3137 above
+  replace_destruction although 3137 left destruction_replacement_picks in b58de8d1 - the third comment today
+  asserting behaviour the code no longer has. The CUSTOM route and the first comment were fixed in b58de8d1 on
+  2026-12-11, so this does NOT fix the card from scratch.
+- 3137 ON JOEY IS A SEPARATE OPEN DEFECT, measured today and NOT fixed: joey_port_n.gd:448 and joey_port_t.gd:946
+  apply the replacement synchronously, no window opens, and a Joey player is never asked. zz_dragon_lords_3137_joey
+  .json asserts the CURRENT behaviour and is green on it, so the cell records the defect rather than proving a fix.
+  It is a port, not a rerun, and it is in no build.
+- 2697 A Legendary Ocean clause 2, PARTIAL and in progress: the level reduction is real on the field, but the
+  tribute check reads raw Level, so a Level 5 WATER monster is still offered with a tribute. Not landed.
+- 3798 Dark City at Midnight clause 3 is RED and unfixed: the Field Spell destruction hook has no 3798 arm, so the
+  printed effect does nothing. Do not let it fall out of a count.
+- Field spell census: 38 of 40 added printed clause rows have a falsifiable positive for at least one part of the
+  clause. That is NOT 38 cards working, and any line here must say the narrower thing.
+
+A CORRECTION THAT MUST TRAVEL WITH THE CENSUS NUMBERS: the 2537 zone anomaly is OUR PROBE'S stale index, not a
+card and not a zone - three copies at 1500 everywhere on a plain board, and the 1800 that was reported is Cyber
+Dragon Drei's number. No census number from that file should be quoted until the probe's index handling is fixed.
+
+STATE: main d9476f04, worktree clean of tracked changes.
