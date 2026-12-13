@@ -3987,3 +3987,25 @@ card and not a zone - three copies at 1500 everywhere on a plain board, and the 
 Dragon Drei's number. No census number from that file should be quoted until the probe's index handling is fixed.
 
 STATE: main d9476f04, worktree clean of tracked changes.
+
+## 11.156 14:37. ONE CORPUS-WIDE RISK FLAGGED, NOT FIXED, AND THE QUEUE STATE.
+
+A POSITIONAL ANSWER ARRAY IS SPENT ACROSS EVERY WINDOW IN AN ACT, ENGINE DIALOGS INCLUDED. A bounded census
+found 146 of 290 fixtures that declare an `answers` list sitting on an act kind that drives engine windows
+(st_native 80, core_hand_action 18, native_destroy 13, and nine more kinds). The array is consumed in window
+order, so a cell declaring [1,0] for an act that opens two engine dialogs has spent both before its own card's
+window opens, and that window then falls to the harness default. SOME OF THOSE 146 MAY BE GREEN FOR THE WRONG
+ANSWER. Found while proving 3614 Hero Kid, where exactly that happened: [1,0] went to msg 94 and msg 247, and
+the card's own question was answered by the pump. With the declarations put in window order, [1,0,1,0], the
+card behaved as printed. This is the same shape as the stale index and the synthetic attack op - invisible, and
+green in the direction that matters. NOTHING IS BEING CHANGED OFF THIS: the answers contract is rule 5 and a
+corpus-wide change needs its own before/after. Flagged here so the next reader meets it as a known risk rather
+than as a surprise.
+
+QUEUE STATE AT 14:37, so a later pass does not have to reconstruct it. Landed on main after 1.7.6 and therefore
+NOT in the artifact: 3137 native (d9476f04), the 1.7.6 ledger (7b7aaeb4), ALO 2697 (88f1a4f8), 2798 discard
+(e2dc722c), the p0 driver fixture (2f117fd9), 3137 on Joey (176c066a), Wedju 2680 clause 2 (41254dc3).
+Held, not landed, with the reason: wk6_2683 Winged Kuriboh LV6 (needs the player-is-asked proof and four Kaiba
+chain cells); the preload patch (needs a lane re-cut at title_screen.gd MAIN_ITEMS); the PC/mouse detail-click
+guard (the patch file never reached this box, so there is nothing to re-cut from); 3614 Hero Kid (same - the
+patch was named but never attached).
