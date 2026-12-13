@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "1046 MUTANT (must fail): the same linked board, claiming the un-drained 1400 while the reset runs on every pass with no Castle anywhere",
+   "note": "Blast-radius twin. Board copied from s1_eq_m2.json, the 1046 control that is already green on this tip: 40 in zone 0, 1046 linked to it from zone 5, one standby pass. 1400 is the un-drained number and it must be REJECTED. This board carries no 0x52 anywhere, so it is exactly the path where f56dc40 now calls _reset_0x62_without_castle on every continuous pass: if the reset widened past zones holding 0x62, this cell would go GREEN and the claim below would stop meaning anything.",
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1046,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.atk.0": 1400
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "1046 Germ Infection, one standby with the 98 reset running on every pass and no Castle on the field: the drain still applies, 1400 -> 1100",
+   "note": "The measured half of the blast radius. 1046's drain is carried by the same zone+6 bits 2-5 counter that 98's standby uses, so the one thing the reset could break is this card. It does not: 1400 -> 1100 with the reset running on every pass and no Castle on the field. allow_static_expect because the drain lands before the act; the twin above goes RED on the same board in the same run. NOT PROVEN here: 1060 Stim-Pack and the bit-12 cards 1112 and 1254, which were reasoned about from the code and not re-run.",
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1046,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.atk.0": 1100,
+    "p0.field.0": 40,
+    "p0.field.5": 1046
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "1046 MUTANT (must fail): the same linked board, claiming the un-drained 1400 while the reset runs on every pass with no Castle anywhere"
+  }
+ ]
+}
