@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL (must fail): the same engine attack with the transport removed - no command can leave, so the netreq==1 claim fails",
+   "field": [
+    [
+     {
+      "card": 2531,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2870,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "net_sink": false,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.netreq": 1
+   },
+   "expect_fail": true,
+   "note": "First in the file on purpose: _net_sink is a harness member, so a sink left by an earlier cell would let this control count a packet it never sent. With none installed the count is 0 and the claim fails.",
+   "allow_open_prompt": true
+  },
+  {
+   "name": "NET BATTLE 2870 by INPUT: p0 declares the attack through the engine's own state machine, the destroy reaches on_destroyed for the REMOTE owner, so one 0xf0c4 command leaves and nothing is summoned into p1 zone 1",
+   "field": [
+    [
+     {
+      "card": 2531,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2870,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "net_sink": true,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.netreq": 1,
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p1.grave.has:2870": true
+   },
+   "note": "2531 Cyber Dragon (2100 ATK) attacks p1's 2870 Pyramid Turtle (1200 ATK) in ATK position. Unlike net_remote_2870_request.json, which calls on_destroyed directly, here the destruction, the zone->GY move and the hook call are the engine's battle route: this is the cell that proves the command survives a real battle. BOTH zones are asserted, not just zone 1: the Turtle really leaves the field here, so a local summon would land in its emptied zone 0 - the control cell shows exactly that (p1 field 0: 2678 when no transport is installed). Asserting zone 1 alone would have passed while the resolving machine summoned into zone 0.",
+   "allow_open_prompt": true
+  }
+ ]
+}

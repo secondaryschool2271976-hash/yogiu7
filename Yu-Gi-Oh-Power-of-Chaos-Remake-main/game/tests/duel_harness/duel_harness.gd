@@ -11839,6 +11839,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			failures += 1
 			_sc_ok = true
 			return
+		# net_sink: the same recording transport the net_destroyed act installs (sink + GAME_NETWORK + net_test_hook),
+		# so a cell can produce the destruction through the engine's OWN attack path and count the packets it makes with
+		# --netreq. Without it this act is exactly what it was: no mode switch, no sink, no hook.
+		if bool(act.get("net_sink", false)):
+			_net_arm(duel, act)
 		if bool(sc.get("clear_engine_dialog", false)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.has("custom_yes"):
 			# Same clear the activate act and p16_steps do: the engine's own opening-phase message is still open and a
 			# custom prompt cannot queue behind it, so a cell that measures the SET would measure the leftover message
