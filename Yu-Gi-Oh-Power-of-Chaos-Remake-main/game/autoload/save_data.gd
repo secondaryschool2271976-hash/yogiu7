@@ -236,6 +236,84 @@ func mark_seen(internal_id: int) -> void:
 	data["seen"][str(internal_id)] = true
 
 
+
+## Favoritos: un solo almacen, dos clases de sujeto. La clave de arriba es la clase ("card" o
+## "deck"), debajo va el ambito y debajo la marca.
+##   card -> por jugador (yugi/kaiba/joey): el jugador es quien elige que cartas quiere a mano.
+##   deck -> sin ambito: los mazos son los mismos ficheros para los tres juegos.
+## Todo vive en system.json con el resto de la partida: sobrevive al reinicio y no depende del
+## relay. La clase es un parametro para que el siguiente sujeto que se quiera marcar no cueste
+## ni una clave ni un lector nuevos.
+const FAVORITES_KEY := "favorites"
+const FAVORITE_CARD := "card"
+const FAVORITE_DECK := "deck"
+
+
+## Fila de una clase y un ambito: marca (como texto, por JSON) -> true. Vacia si no hay nada.
+func favorites(kind: String, scope := "") -> Dictionary:
+	var all: Variant = data.get(FAVORITES_KEY)
+	if not (all is Dictionary):
+		return {}
+	var by_kind: Variant = (all as Dictionary).get(kind)
+	if not (by_kind is Dictionary):
+		return {}
+	var row: Variant = (by_kind as Dictionary).get(scope)
+	return row if row is Dictionary else {}
+
+
+func is_favorite(kind: String, scope: String, key: Variant) -> bool:
+	if str(key) == "":
+		return false
+	return favorites(kind, scope).has(str(key))
+
+
+func favorite_count(kind: String, scope := "") -> int:
+	return favorites(kind, scope).size()
+
+
+## Marca o desmarca y escribe la partida en el acto: una estrella que se ve pero no se guarda es
+## peor que no tenerla. Devuelve el estado que quedo.
+func set_favorite(kind: String, scope: String, key: Variant, on: bool) -> bool:
+	if kind == "" or str(key) == "":
+		return false
+	if not (data.get(FAVORITES_KEY) is Dictionary):
+		data[FAVORITES_KEY] = {}
+	var all: Dictionary = data[FAVORITES_KEY]
+	if not (all.get(kind) is Dictionary):
+		all[kind] = {}
+	var by_kind: Dictionary = all[kind]
+	if not (by_kind.get(scope) is Dictionary):
+		by_kind[scope] = {}
+	var row: Dictionary = by_kind[scope]
+	var k := str(key)
+	if on == row.has(k):
+		return on
+	if on:
+		row[k] = true
+	else:
+		row.erase(k)
+	save()
+	return on
+
+
+func toggle_favorite(kind: String, scope: String, key: Variant) -> bool:
+	return set_favorite(kind, scope, key, not is_favorite(kind, scope, key))
+
+
+## Orden de una lista con las marcadas arriba: conserva el orden relativo dentro de cada grupo,
+## que es lo que se le prometio al dueno (sin segundo criterio de orden).
+func favorites_first(kind: String, scope: String, keys: Array) -> Array:
+	var row := favorites(kind, scope)
+	var first: Array = []
+	var rest: Array = []
+	for k in keys:
+		if row.has(str(k)):
+			first.append(k)
+		else:
+			rest.append(k)
+	return first + rest
+
+
 static func is_playable_card(cid: int) -> bool:
 	# NO CARD is a negative id. Card id 0 is Blue-Eyes White Dragon in this pack, so `cid <= 0` reported the classic
 	# Blue-Eyes as unplayable and the deck editor, the .ydc import and the ready-made decks all skipped it. The two
@@ -773,7 +851,7 @@ func seed_online_deck_from(game: String) -> bool:
 
 
 func _new_game(initial_game := "") -> Dictionary:
-	var fresh := {"version": VERSION, "collection": {}, "decks": {}, "stats": {}, "seen": {}}
+	var fresh := {"version": VERSION, "collection": {}, "decks": {}, "stats": {}, "seen": {}, "favorites": {}}
 	for game in GAMES:
 		fresh["stats"][game] = {"wins": 0, "losses": 0, "draws": 0}
 	# Como el system.dat de Common: la coleccion empieza vacia y cada titulo recibe su mazo

@@ -17,6 +17,8 @@ signal add_code_requested(deck_name: String)
 signal delete_requested(names: PackedStringArray)
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
+## La misma estrella que la carta grande del editor: un solo Control para las dos listas.
+const FavStarLib = preload("res://core/favorite_star.gd")
 ## Names returned for built-in ready decks start with this prefix followed by the resource path.
 const PRESET_PREFIX := "preset:"
 const BIG_LIST := 120
@@ -30,6 +32,7 @@ var _presets: Array[Dictionary] = []
 var _checked := {}
 var _rows: Array[Control] = []
 var _circles: Array[Button] = []
+var _stars: Array[Control] = []
 var _press_point := Vector2.ZERO
 var _moved := false
 var _scroll: ScrollContainer = null
@@ -249,6 +252,7 @@ func _build_ui() -> void:
 	_import_btn.pressed.connect(_confirm)
 	bar.add_child(_import_btn)
 	_btns.append(_import_btn)
+	_reorder_lists()
 	_show_tab(false if _start_imported else (not _presets.is_empty() or _files.is_empty()))
 	_refresh()
 
@@ -325,6 +329,16 @@ func _make_row(i: int) -> Control:
 				3 if on_state else 1))
 		_refresh())
 	box.add_child(circle)
+	# Estrella de favoritos: blanco propio. Un toque aqui marca el mazo y lo sube arriba; no
+	# marca la casilla ni abre nada, porque el Control se queda con su propio clic.
+	# Va pegado al circulo, en el extremo de los mandos, para no quitarle ancho al nombre.
+	var star := FavStarLib.new()
+	star.custom_minimum_size = Vector2(44, 48)
+	star.size = Vector2(44, 48)
+	star.on = SaveData.is_favorite(SaveData.FAVORITE_DECK, "", _deck_key(i))
+	star.toggled.connect(func(on_state: bool) -> void: _on_deck_star(i, on_state))
+	box.add_child(star)
+	_stars.append(star)
 	var lbl := Label.new()
 	lbl.text = _row_text(i)
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -356,6 +370,73 @@ func _make_row(i: int) -> Control:
 			_btns.append(add)
 	_circles.append(circle)
 	return panel
+
+
+## Clave estable de una fila: la ruta del conjunto listo, o el nombre del fichero importado. Es la
+## misma que devuelve _selected() para los conjuntos listos, asi que un mazo se identifica igual
+## en la lista y en lo que se importa.
+func _deck_key(i: int) -> String:
+	if i < _presets.size():
+		return PRESET_PREFIX + str(_presets[i].get("path", ""))
+	if i - _presets.size() < _files.size():
+		return _files[i - _presets.size()]
+	return ""
+
+
+## La estrella de una fila: guarda la marca y reordena la lista en el sitio. La fila sube delante
+## del jugador en el fotograma siguiente, sin recargar la pantalla y sin perder lo ya marcado.
+func _on_deck_star(i: int, on_state: bool) -> void:
+	SaveData.set_favorite(SaveData.FAVORITE_DECK, "", _deck_key(i), on_state)
+	_reorder_lists()
+	_refresh()
+
+
+## Favoritos primero, y dentro de cada grupo el orden que ya tenian (lo prometido: sin segundo
+## criterio). Se mueven las filas ya construidas: _checked esta indexado por fila, que es la
+## identidad del mazo y no su posicion, asi que reordenar no toca lo que el jugador marco.
+func _reorder_lists() -> void:
+	if _list_ready == null or _list_photo == null:
+		return
+	# Las claves se leen en el orden que la lista tiene AHORA, no en el de construccion: asi lo
+	# que ya estaba marcado conserva su orden relativo tal y como el jugador lo ve, y una fila
+	# recien marcada no salta por encima de una que ya lo estaba.
+	var ready_keys: Array = []
+	var ready_rows := {}
+	for child in _list_ready.get_children():
+		var i: int = _rows.find(child)
+		if i >= 0:
+			var key := _deck_key(i)
+			ready_keys.append(key)
+			ready_rows[key] = i
+	var photo_keys: Array = []
+	var photo_rows := {}
+	for child in _list_photo.get_children():
+		var row_i: int = _rows.find(child)
+		if row_i >= 0:
+			var key := _deck_key(row_i)
+			photo_keys.append(key)
+			photo_rows[key] = row_i
+	_place_in_order(_list_ready, _row_order(
+			SaveData.favorites_first(SaveData.FAVORITE_DECK, "", ready_keys), ready_rows))
+	_place_in_order(_list_photo, _row_order(
+			SaveData.favorites_first(SaveData.FAVORITE_DECK, "", photo_keys), photo_rows))
+
+
+func _row_order(keys: Array, rows: Dictionary) -> Array:
+	var out: Array = []
+	for key in keys:
+		out.append(int(rows.get(str(key), -1)))
+	return out
+
+
+func _place_in_order(list: VBoxContainer, order: Array) -> void:
+	for pos in order.size():
+		var at: int = int(order[pos])
+		if at < 0 or at >= _rows.size():
+			continue
+		var row: Control = _rows[at]
+		if row != null and is_instance_valid(row) and row.get_parent() == list:
+			list.move_child(row, pos)
 
 
 func _row_style(bg: Color, border: Color, width: int) -> StyleBoxFlat:
@@ -597,6 +678,25 @@ func _viewport_point(scene_pos: Vector2) -> Vector2:
 	return get_viewport().get_canvas_transform() * scene_pos
 
 
+## La estrella bajo el dedo. No es un Button, asi que _button_at no la ve: su toque se busca
+## aqui, antes de la casilla, para que marcar un mazo no marque tambien su casilla.
+func _star_at(point: Vector2) -> Control:
+	if _overlay != null:
+		return null
+	var area := Rect2()
+	if _scroll != null:
+		area = _scroll.get_global_rect().grow(4.0)
+	for star in _stars:
+		if not is_instance_valid(star) or not star.is_visible_in_tree():
+			continue
+		if not star.get_global_rect().grow(6.0).has_point(point):
+			continue
+		if _scroll != null and not area.has_point(point):
+			continue
+		return star
+	return null
+
+
 func _button_at(point: Vector2) -> Button:
 	# Con la confirmacion abierta solo existen sus dos botones: el pie de debajo no se toca.
 	if _overlay != null:
@@ -633,6 +733,10 @@ func handle_mobile_touch(event: InputEventScreenTouch, scene_pos: Vector2) -> bo
 		return true
 	# Se actua al soltar y solo si el dedo no se desplazo: arrastrar desplaza la lista.
 	if _moved:
+		return true
+	var star: Control = _star_at(point)
+	if star != null:
+		star.call("tap")
 		return true
 	var btn: Button = _button_at(point)
 	if btn == null or btn.disabled:

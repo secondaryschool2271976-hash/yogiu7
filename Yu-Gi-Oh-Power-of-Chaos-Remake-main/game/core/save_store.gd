@@ -21,6 +21,8 @@ static func valid(value: Variant) -> bool:
 	for row in value["stats"].values():
 		if not row is Dictionary:
 			return false
+	if value.has("favorites") and not value["favorites"] is Dictionary:
+		return false
 	return not value.has("seen") or value["seen"] is Dictionary
 
 

@@ -120,6 +120,15 @@ const STATS_RIGHT_COLLAPSED := 74.0        # 44ce00: cache en680, x54 + cuatro g
 ## Filtros en el orden de la tira icon_syurui_? (TODOS, NORMAL, EFECTO, FUSION, CONJURO,
 ## TRAMPA, RITUAL) y su grupo de CardDB.
 const FILTERS := ["all", "normal", "effect", "fusion", "spell", "trap", "ritual"]
+## La estrella de favoritos va sobre la carta grande: esquina superior izquierda, 24x24.
+## La esquina la eligio el dueno de la pantalla con una captura y una flecha. Ademas, con la
+## interfaz en arabe la esquina superior izquierda es la que el ojo alcanza primero y la que el
+## marco de la carta deja libre (el nombre se lee desde la derecha).
+const FAV_STAR_SIZE := 24.0
+const FAV_STAR_INSET := Vector2(3, 3)
+## La estrella de favoritos es un solo Control para las dos listas de la casa (esta pantalla y el
+## selector de mazos): un unico dibujo y un unico gesto.
+const FavStarLib = preload("res://core/favorite_star.gd")
 ## Ordenes; posicion en la tira icon_sort (ABC, hacha, escudo, persona, colores, sol, cartas)
 const SORTS := ["default", "name", "type", "atk", "attribute", "def", "level"]
 const SORT_ICON := {"name": 0, "atk": 1, "def": 2, "type": 3, "attribute": 4, "level": 5, "default": 6}
@@ -310,6 +319,10 @@ var _popup_reset: Button
 var _syncing_search := false
 var _search_selected_id := -1
 var _search_selected_key := 0
+## Pestana المفضلة del filtro: ensena solo las cartas marcadas y se combina con el resto.
+var _fav_only := false
+var _filter_fav_btn: Button
+var _fav_star: Control
 var _add_card_btn: Button
 var _selected_trunk_id := -1
 
@@ -366,6 +379,7 @@ func _ready() -> void:
 	_font_stats = DigitFont.new(_tex(font.resource(5)), _tex(_script("kaban_list").resource(4)), "/", "06", 6)
 	_build_detail()
 	if not _swap:
+		_build_fav_star()
 		_build_search_bar()
 	_apply_view()
 	_refresh_deck_source()
@@ -441,14 +455,15 @@ func _build_trunk() -> void:
 ## Aplica filtro y orden a la bolsa, conservando la carta seleccionada si sigue visible.
 func _apply_view() -> void:
 	var current := _trunk_card()
-	var filter_key := "%s|%s|%s|%s|%s|%s" % [_filter, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race"), _sort]
+	var filter_key := "%s|%s|%s|%s|%s|%s|%s" % [_filter, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race"), _sort, "fav" if _fav_only else ""]
 	var source: Array = _trunk
 	var narrowed := filter_key == _view_filter_key and _view_query != "" and _search_query.begins_with(_view_query)
 	if narrowed:
 		source = _view.duplicate()
 	_view.clear()
 	for card in source:
-		if (_filter == "all" or CardDB.group_of(card) == _filter_group(_filter)) and CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race")):
+		if (_filter == "all" or CardDB.group_of(card) == _filter_group(_filter)) and CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race")) \
+				and (not _fav_only or SaveData.is_favorite(SaveData.FAVORITE_CARD, game, int(card["internal_id"]))):
 			_view.append(card)
 	if _sort != "default":
 		_sort_records(_view, func(card): return _native_sort_key(card, _sort))
@@ -1275,6 +1290,22 @@ func _build_search_bar() -> void:
 	_filter_race_btn.pressed.connect(func() -> void: _toggle_filter_dropdown("race"))
 	popup_col.add_child(_filter_race_btn)
 
+	# Pestana المفضلة: una fila mas del mismo panel de filtros, con el mismo estilo que las otras
+	# cuatro. No abre desplegable: se enciende y se apaga, y filtra junto con la busqueda y el resto.
+	_filter_fav_btn = Button.new()
+	_filter_fav_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_filter_fav_btn.custom_minimum_size = Vector2(146, 32)
+	_filter_fav_btn.clip_text = true
+	_filter_fav_btn.focus_mode = Control.FOCUS_NONE
+	_filter_fav_btn.add_theme_font_override("font", _text_font)
+	_filter_fav_btn.add_theme_font_size_override("font_size", 12)
+	_filter_fav_btn.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86, 1.0))
+	_filter_fav_btn.add_theme_stylebox_override("normal", _filter_opt_normal_style)
+	_filter_fav_btn.add_theme_stylebox_override("hover", _filter_opt_hover_style)
+	_filter_fav_btn.add_theme_stylebox_override("pressed", _filter_opt_active_style)
+	_filter_fav_btn.pressed.connect(_toggle_favorites_filter)
+	popup_col.add_child(_filter_fav_btn)
+
 	_popup_reset = Button.new()
 	_popup_reset.text = "إعادة" if is_arabic else ("Reset" if Assets.lang != "s" else "Limpiar")
 	_popup_reset.custom_minimum_size = Vector2(68, 32)
@@ -1357,7 +1388,7 @@ func _update_search_button_label() -> void:
 		return
 	var is_arabic := Assets.lang == "a"
 	var base := "بحث وفلترة" if is_arabic else ("Buscar y filtrar" if Assets.lang == "s" else "Search & Filter")
-	var active := not _search_query.is_empty() or not _filter_attr_multi.is_empty() or not _filter_type_multi.is_empty() or not _filter_sub_multi.is_empty() or not _filter_race_multi.is_empty() or _filter_attr != "all" or _filter_type != "all" or _filter_sub != "all" or _filter_race != "all"
+	var active := not _search_query.is_empty() or not _filter_attr_multi.is_empty() or not _filter_type_multi.is_empty() or not _filter_sub_multi.is_empty() or not _filter_race_multi.is_empty() or _filter_attr != "all" or _filter_type != "all" or _filter_sub != "all" or _filter_race != "all" or _fav_only
 	_search_btn.text = ("%s (%d)" % [base, _view.size()]) if active else base
 
 
@@ -1430,6 +1461,11 @@ func _update_filter_button_labels() -> void:
 		_filter_race_btn.text = ("%s  %s" % [race_arrow, race_label]) if is_arabic else ("%s  %s" % [race_label, race_arrow])
 		var race_style: StyleBoxFlat = _filter_opt_active_style if (not _filter_race_multi.is_empty() or _filter_race != "all" or race_open) else _filter_opt_normal_style
 		_filter_race_btn.add_theme_stylebox_override("normal", race_style)
+	if _filter_fav_btn != null:
+		var fav_label: String = "المفضلة" if is_arabic else ("Favoritos" if Assets.lang == "s" else "Favourites")
+		_filter_fav_btn.text = "%s  %s (%d)" % ["★" if _fav_only else "☆", fav_label, SaveData.favorite_count(SaveData.FAVORITE_CARD, game)]
+		_filter_fav_btn.add_theme_stylebox_override("normal", _filter_opt_active_style if _fav_only else _filter_opt_normal_style)
+		_filter_fav_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.62, 1.0) if _fav_only else Color(0.98, 0.95, 0.86, 1.0))
 
 
 func _has_open_filter_dropdown() -> bool:
@@ -1643,6 +1679,7 @@ func _reset_search_and_filters() -> void:
 	_filter_type_multi.clear()
 	_filter_sub_multi.clear()
 	_filter_race_multi.clear()
+	_fav_only = false
 	_close_filter_dropdown()
 	_clear_search(true)
 	_update_filter_button_labels()
@@ -1816,6 +1853,10 @@ func handle_mobile_search_touch(event: InputEventScreenTouch, scene_pos: Vector2
 			if event.pressed:
 				_toggle_filter_dropdown("race")
 			return true
+		if _filter_fav_btn != null and _popup_control_rect(_filter_fav_btn).grow(4.0).has_point(scene_pos):
+			if event.pressed:
+				_toggle_favorites_filter()
+			return true
 		if _has_open_filter_dropdown() and not _search_popup.get_rect().grow(6.0).has_point(scene_pos):
 			if event.pressed:
 				_close_filter_dropdown()
@@ -1881,6 +1922,99 @@ func handle_mobile_search_touch(event: InputEventScreenTouch, scene_pos: Vector2
 		DisplayServer.virtual_keyboard_hide()
 		return true
 	return false
+
+# --- favoritos: la estrella de la carta grande y la pestana المفضلة del filtro --------------
+
+## La carta que el panel esta ensenando, o -1.
+func _detail_id() -> int:
+	return int(_detail_card.get("internal_id", -1))
+
+
+## La estrella va en la esquina superior izquierda de la carta grande (BIG_CARD_POS, 200x290).
+func _fav_star_rect() -> Rect2:
+	return Rect2(BIG_CARD_POS + FAV_STAR_INSET, Vector2(FAV_STAR_SIZE, FAV_STAR_SIZE))
+
+
+## Solo con una carta de verdad en el panel y con el cambio de carta ya terminado: durante el giro
+## la carta se estrecha hasta una linea y la estrella quedaria flotando fuera de ella.
+func _fav_star_visible() -> bool:
+	if _swap or _modal != null or _detail_id() < 0:
+		return false
+	var visual: Dictionary = _detail_flip.frame()
+	return int(visual.get("width", 0)) >= 200 and int(visual.get("id", -1)) >= 0
+
+
+## El Control que dibuja la estrella. Es el mismo que usa el selector de mazos: un solo dibujo y
+## un solo gesto para los dos sitios. Como Control que es, su toque se queda en el (un clic que
+## baja en la estrella no llega al editor), y salirse del blanco lo cancela.
+func _build_fav_star() -> void:
+	_fav_star = FavStarLib.new()
+	_fav_star.name = "FavStar"
+	_fav_star.size = Vector2(FAV_STAR_SIZE, FAV_STAR_SIZE)
+	_fav_star.position = _fav_star_rect().position
+	_fav_star.visible = false
+	_fav_star.toggled.connect(_on_fav_star_toggled)
+	add_child(_fav_star)
+
+
+## La estrella sigue a la carta que se ve, y al estado guardado: no hay estado propio que pueda
+## quedarse atras.
+func _refresh_fav_star() -> void:
+	if _fav_star == null:
+		return
+	var shown := _fav_star_visible()
+	_fav_star.visible = shown
+	_fav_star.position = _fav_star_rect().position
+	if shown:
+		_fav_star.on = SaveData.is_favorite(SaveData.FAVORITE_CARD, game, _detail_id())
+
+
+func _on_fav_star_toggled(on: bool) -> void:
+	var id := _detail_id()
+	if id < 0:
+		return
+	SaveData.set_favorite(SaveData.FAVORITE_CARD, game, id, on)
+	_update_filter_button_labels()
+	if _fav_only:
+		# La pestana ensena solo las marcadas: la que acaba de salir se va de la lista.
+		_refresh_filtered_view()
+	Audio.play_sfx("%s/voice/internal/%s.wav" % [game, "decide" if on else "cursor"])
+	_last_draw_signature = ""
+	queue_redraw()
+
+
+func _toggle_favorites_filter() -> void:
+	_fav_only = not _fav_only
+	_close_filter_dropdown()
+	_update_filter_button_labels()
+	_refresh_filtered_view()
+	_update_search_button_label()
+	Audio.play_sfx("%s/voice/internal/decide.wav" % game)
+	_last_draw_signature = ""
+	queue_redraw()
+
+
+## Estado vacio de la pestana: palabras, no una rejilla vacia. Va sobre la columna de la bolsa,
+## que es la lista que se queda sin filas.
+func _draw_favorites_empty() -> void:
+	var is_arabic: bool = Assets.lang == "a"
+	var lines: Array = ["لا توجد", "بطاقات في", "المفضلة"] if is_arabic else (
+			["Sin favoritos", "todavía"] if Assets.lang == "s" else ["No favourite", "cards yet"])
+	var kx := _kaban_x() - 4.0
+	var plate := Rect2(kx, 232.0, RIGHT_X[_expanded] - kx, 92.0)
+	draw_rect(plate, Color(0.05, 0.07, 0.13, 0.86), true)
+	draw_rect(plate, Color(0.84, 0.68, 0.34, 0.80), false, 1.5)
+	var font := Assets.ui_font(700)
+	var size := 12
+	var step := 21.0
+	var top: float = plate.position.y + 24.0
+	for i in lines.size():
+		var ty: float = top + float(i) * step
+		draw_string(font, Vector2(plate.position.x + 1.0, ty + 1.0), str(lines[i]),
+				HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, size, Color(0, 0, 0, 0.55))
+		draw_string(font, Vector2(plate.position.x, ty), str(lines[i]),
+				HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, size, Color(1.0, 0.96, 0.82, 1.0))
+
 
 func _update_detail_scroll() -> void:
 	if _detail_scroll == null: return
@@ -2556,6 +2690,8 @@ func _draw_trunk(dragged: Array) -> void:
 			var src := Rect2(0, int(state.frame) * new_h, new_tex.get_width(), new_h)
 			draw_texture_rect_region(new_tex, Rect2(Vector2((688 if game == "joey" else 684) + _bag_shift(), (55 if game == "joey" else 54) + row * _trunk_pitch()), src.size),
 				src, Color(1, 1, 1, float(state.alpha) / 255.0))
+	if _view.is_empty() and _fav_only:
+		_draw_favorites_empty()
 
 
 
@@ -2704,6 +2840,7 @@ func _process(delta: float) -> void:
 	if _search_btn != null:
 		_search_btn.visible = show_search
 	_refresh_add_card_button()
+	_refresh_fav_star()
 	_update_detail_scroll()
 	_cursor.update(_mouse, _cursor_over, CURSOR_OVER, PlatformInput.mouse_pressed(MOUSE_BUTTON_LEFT))
 	if _draws_live() or _draw_signature() != _last_draw_signature or Assets.card_face_generation() != _last_face_generation:
@@ -2787,6 +2924,8 @@ func _draw_signature() -> String:
 	parts.append(str(_nav_indices))
 	parts.append(str(_nav_hold_age))
 	parts.append(str(_leaving))
+	parts.append(str(_fav_only))
+	parts.append(str(SaveData.is_favorite(SaveData.FAVORITE_CARD, game, _detail_id())))
 	parts.append(str(Assets.lang))
 	return "|".join(parts)
 
@@ -3262,7 +3401,12 @@ func _open_import_picker(notice := "", notice_code := "", start_imported := fals
 	for key: String in ReadyDecks.keys():
 		var rd := ReadyDecks.deck(key)
 		ready_names.append(ReadyDecks.label(key))
-		ready_decks.append({"path": ReadyDecks.PREFIX + key, "label": "⭐ %s    (%d)" % [ReadyDecks.label(key), (rd["main"] as Array).size() + (rd["fusion"] as Array).size()]})
+		# Sin la estrella decorativa que llevaba delante: el conjunto de fuentes del juego no
+		# dibuja ese caracter (sale un cuadro vacio) y, desde que la lista tiene estrellas de
+		# favoritos de verdad, un cuadro roto al lado de una estrella se lee como si la estrella
+		# no se dibujara. Solo cambia el rotulo: la clave del conjunto es "path" y el nombre con
+		# el que el juego reconoce sus copias (ready_names) ya se tomaba sin la estrella.
+		ready_decks.append({"path": ReadyDecks.PREFIX + key, "label": "%s    (%d)" % [ReadyDecks.label(key), (rd["main"] as Array).size() + (rd["fusion"] as Array).size()]})
 	for entry: Dictionary in RivalDeckChoice.available_presets(game):
 		# Weak decks (starter decks and the "easy" tier beginner decks) are not offered as ready decks.
 		if str(entry.get("tier", "")) == "easy":
