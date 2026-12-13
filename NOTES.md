@@ -3786,8 +3786,35 @@ PowerOfChaos-v1.6.5.apk, version code 97114972, sha256 04e3ccd8, stamped 1.6.5-�
 SHIPPED IN 1.6.5, one line each:
 - Cards that Special Summon by id now fire their own "if this Special Summoned" clause (ed851aeb). SHIPPED.
   The class fix is in and the cell that proves it is landing separately - SS-K and SS-L have not arrived. It is shipped, not proven, and the line reads that way on purpose: the sentence he was given says the same thing.
-- The duel chat box takes the keyboard on Android. SHIPPED.
+- The duel chat box takes the keyboard on Android. SHIPPED IN 1.6.4 AND STILL IN 1.6.5. The change is 30f4f780, released in 1.6.4 (d0ac61c8); 1.6.5 carried it forward without touching it. He installed 1.6.4, so the regression reached him there - this line read as if 1.6.5 had introduced it, and that is the second time an entry has read that way. A shipped line names the commit that made the change and the build that first carried it, separately, when they are not the same build.
 
 Neither item had a prior entry in this file, so nothing was struck through - the shipped line is the record, and a strike over an entry that never existed would be a false trace of work.
 
 He was told both in his own terms, and nothing else was claimed for the build.
+
+## 11.151 06:55. 1.6.6 GOES OUT WITH THE CHAT REVERT AND THE DECK TAP FIX, AND THE PROOF IS THE BYTES.
+
+Two commits and a release: b5806fe7 the deck editor tap patch (three paths that swallowed a tap whole -
+the scroll latch at 16 px while the list moves in 32 px steps, a drift on a deck card starting a card
+drag that dropped it back, and handle_mobile_card_tap refusing the tap while _animating), 150be4bf the
+revert of 30f4f780, 4a901f2d release 1.6.6. Version code 97137269, sha256 920a2e27, stamp
+1.6.6-ʂĦαdow-android read from build_version.txt inside the APK.
+
+THE PROOF THAT THE BUILD CARRIES THE OLD CHAT IS A HASH, NOT A CLAIM: duel_chat_panel.gdc in 1.6.6 is
+byte-identical to 1.6.3's (fd09c3fe) and 1.6.5's is f981843b. The panel code is exactly the code from
+before the change, not a hand-revert that reads like one. Same method shows the deck fix is in this
+build and no earlier one: mobile_pointer.gdc is aa8ea504 in both 1.6.3 and 1.6.5 and f2f9d6d8 in 1.6.6.
+
+THE CHECK THAT DOES NOT WORK, written down so nobody rebuilds it: grepping identifiers out of a .gdc
+proves nothing. `_still_on_pressed_card` and the reverted panel's `_keyboard_shown` both came back
+zero from the 1.6.5 APK as well, so the method cannot tell the two builds apart. It was abandoned
+before it was used as evidence. A check that returns the same answer for both states is not a check.
+
+The deck cell on the built code, --mobile-controls=true: yugi 12 checks 0 failed, yugi online 12/0,
+kaiba 12/0, joey 7 checks 0 failed with the remaining arms NOT RUN on an empty main zone. Boot
+--quit-after 300 rc=0 with no script or parse errors. The python gate ran 11 tests, OK.
+
+NOT VERIFIED, and the entry says so rather than leaving it implied: the chat panel was not opened in
+a running client. The evidence that it opens again is the byte-identical compiled panel, nothing more.
+The revert removed tests/chat_cell, which pinned the keyboard hand-off it takes out; it comes back
+with the keyboard fix.
