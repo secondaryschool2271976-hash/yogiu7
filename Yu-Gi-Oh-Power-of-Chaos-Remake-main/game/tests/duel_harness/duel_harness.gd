@@ -16576,6 +16576,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			if ai < ans.size():
 				ai += 1
 				_ans_consumed += 1   # a declared entry was applied to this window
+				_dq_spend(ans, "answers", _pc_lvl_a, "CHOICE dialog")
 				_credit_declared("answers", _window_sig(ui, "dlg"))  # a declared answer decided this dialog
 			elif not implicit_decl and not implicit_id:
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
@@ -16630,6 +16631,8 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			if row < 0 or row >= n_rows:
 				_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
 			li += 1
+			if not row_from_pile:
+				_dq_spend(picks, "list_picks", _pc_lvl_p, "CHOICE list")
 			var _row_card: int = _list_row_card(ui, row)
 			if _row_card < 0:
 				print("  !! LIST ROW %d HAS NO ENTRY: the window holds %d rows, so row_card=-1 is the absence of a card, not a card id" % [row, n_rows])
@@ -16690,8 +16693,11 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 		_idle(ui, 600)
 	# THE CURSOR IS THE QUEUE'S (2026-12-12): written back here so the act's own routes and this pump share one
 	# count. _ans_used/_pick_used are kept as mirrors for the routes that still print them.
-	_dq_set_used(ans, "answers", _pc_lvl_a, ai)
-	_dq_set_used(picks, "list_picks", _pc_lvl_p, li)
+	# NO WRITE-BACK (2026-12-13). Every declared value this pump applies is now spent through the queue at the point it
+	# is applied (the picker's row, the dialog's answer, the list's row), so the queue IS the cursor. Writing the local
+	# mirrors back here is what erased a row _answer_open_picker had spent and a yes a dialog had spent: measured on
+	# bf_3618_c2b (credit "answers" then R-DU "1 of 1 declared answers were never used") and on 3618 clause 1 with
+	# list_picks at cell level. The mirrors stay, for the routes that still print them.
 	_ans_used = ai
 	_pick_used = li
 	if not pump_done:
