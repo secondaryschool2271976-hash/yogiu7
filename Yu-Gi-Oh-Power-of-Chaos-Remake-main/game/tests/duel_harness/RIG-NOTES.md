@@ -730,3 +730,12 @@ The turn player is whoever draws the sixth card: a `hand` declaration is a deck-
 3. Check the sibling cell: the same drop happens in cell1, which declares a different hand, so it is a constant of the opponent's auto-play and has nothing to do with the spells under test.
 4. Only then move the declaration to the board the cell actually gets - six in hand, the two the deal left behind in `deck_top` - and leave the expectation untouched.
 5. Write into the cell what it does NOT prove: auto_turn activates none of the six, so no activation window is exercised. A cell whose own note says what it does not prove cannot be quoted for more than it did, and that note is worth more than the fix.
+
+## 39. A forwarded synthetic click does not press a Button inside a SubViewport (2026-12-13)
+
+From the chat lane, and it belongs here because the next person to write a UI cell inside a SubViewport will hit it and conclude the game is broken.
+
+- A synthetic click forwarded into the tree presses a Button when the panel lives in the ROOT viewport: it opens and closes the chat panel there.
+- Inside a SubViewportContainer the Button never fires: the forwarded event reaches the SubViewport without the mouse-over bookkeeping the Control needs, so the press is not seen.
+- The duel scene does live in a SubViewport and the chat opens on his phone, so this is the headless rig's limitation, not a game defect. Do not file it as one.
+- The chat cells therefore drive the bubble in the root viewport, the same way the other five UI cells do. When a cell must measure something inside the duel's SubViewport, drive it through the game's own handlers (handle_touch on press and release) rather than a forwarded click.
