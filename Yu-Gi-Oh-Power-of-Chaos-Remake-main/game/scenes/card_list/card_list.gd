@@ -768,7 +768,6 @@ func _build_search_bar() -> void:
 	_popup_edit = LineEdit.new()
 	_popup_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_popup_edit.custom_minimum_size = Vector2(180, 34)
-	_popup_edit.placeholder_text = "اكتب اسم البطاقة..." if is_arabic else ("Nombre de carta..." if Assets.lang == "s" else "Type card name...")
 	_popup_edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_arabic else HORIZONTAL_ALIGNMENT_LEFT
 	_popup_edit.text_direction = Control.TEXT_DIRECTION_RTL if is_arabic else Control.TEXT_DIRECTION_AUTO
 	_popup_edit.clear_button_enabled = false
@@ -906,6 +905,9 @@ func _build_search_bar() -> void:
 		filter_row.add_child(_popup_reset)
 	popup_col.add_child(_filter_race_btn)
 	add_child(_search_popup)
+	# The placeholder is set after the popup is in the tree: set at creation it costs ~70 ms of Arabic
+	# shaping on this field too, set here it costs 0.2 ms. Measured 13 Dec on the card list (rig-notes).
+	_popup_edit.placeholder_text = "اكتب اسم البطاقة..." if is_arabic else ("Nombre de carta..." if Assets.lang == "s" else "Type card name...")
 
 	var dropdown_box: StyleBoxFlat = popup_box.duplicate() as StyleBoxFlat
 	dropdown_box.bg_color = Color(0.05, 0.07, 0.13, 0.98)
