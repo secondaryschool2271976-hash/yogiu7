@@ -13341,7 +13341,27 @@ func _credit_declared(key: String, sig: String = "") -> void:
 			_live = _window_sig(_cur, "list")
 		elif sig.begins_with("dlg:"):
 			_live = _window_sig(_cur, "dlg")
-		if _live == sig:
+		# THE WINDOW CAN CLOSE BEFORE THE CREDIT REACHES HERE (2026-12-13). A declare route reads the signature BEFORE
+		# it answers (the _wsig_dlg capture at the declare-row site) precisely because _answer() closes the dialog, so
+		# the credit carries the right signature while this live read, taken after the close, sees "dlg:none" and the
+		# equality below can never hold. Measured on ss_2535_2543_zone_prompt: "CREDIT list_picks landed on
+		# dlg:msg=-1/type=1", live "dlg:none", both cells charged ANSWER UNACCOUNTED and given RED (ACCOUNTING).
+		# THE RECORD IS THE HARNESS'S OWN, NOT THE ENGINE'S STATE: when the live read sees no window, consult the prompt
+		# this cell logged as open (_prompt_log, reset per cell at the cell boundary) and file ONLY when that record
+		# names the same window the credit names. An invented or stale signature matches no record and is still
+		# charged - that is the reverse control, and it is why this is not a blanket amnesty.
+		var _filed: bool = (_live == sig)
+		if not _filed and _live.ends_with(":none") and not _prompt_log.is_empty():
+			var _pr: Dictionary = _prompt_log.back()
+			var _rsig: String = ""
+			if str(_pr.get("k", "")) == "dlg":
+				_rsig = "dlg:msg=%d/type=%d" % [int(_pr.get("msg", -1)), int(_pr.get("type", -1))]
+			elif str(_pr.get("k", "")) == "list":
+				_rsig = "list:loc=%d/mode=%d" % [int(_pr.get("loc", -1)), int(_pr.get("mode", -1))]
+			_filed = (_rsig == sig)
+			if _filed:
+				print("  CREDIT FILED ON THE PROMPT RECORD (the window closed before the credit reached here): %s" % sig)
+		if _filed:
 			_sig_live_seen[sig] = int(_sig_live_seen.get(sig, 0)) + 1
 	_credit_log.append({"key": key, "sig": sig})
 	print("   CREDIT %s landed on %s" % [key, sig])
