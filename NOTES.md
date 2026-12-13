@@ -4095,3 +4095,47 @@ joey_port_h.gd" was true and the conclusion was too narrow, because the writer l
 STATE: main 3c8a45df. 1.7.7 live (see 11.158). The signing-pin self-test is re-enabled in 55269e40 with the real
 CI error quoted - the failure was a relative -File path, not the script - and its first evidence will be the
 next build's step 9 log.
+
+## 11.160 16:12. THE 1.7.7 STRIKE-OUT. FIRST SWEEP SINCE THE BUILD WENT OUT.
+
+THE BUILD, one line so a later reader does not have to find it: 1.7.7, 127,391,118 bytes, sha256
+d6a7bf0bbbf4ec932fca037d69b8acda47d1fa380dd7f31122d45b98a40b9a2f, version code 97168413, published 15:33,
+carries main through 15353acd. Feed serves 1.7.7 / 97168413 / d6a7bf0b.
+
+SHIPPED IN 1.7.7 (code 97168413) - each verified as an ancestor of 15353acd before being struck, and REMOVED
+from the open list rather than annotated below it:
+- THE POSITION MARK: a monster no longer flips forever between two cards that disagree about its position (the
+  clip he sent twice). CAVEAT THAT TRAVELS WITH THIS LINE: it is NOT measured on his device. If he still sees the
+  flip, this ledger line was wrong, not the fix.
+- 2660 clause 4 runs in the opponent's End Phase as printed.
+- The favourites star sits inside the card's artwork, per his own 11:43 correction.
+- 3249 Dusk Crow clause 2 has its own once-per-turn slot.
+- 3208 Doom Overlord's two pickers and its slot split.
+- The Extra Deck pick window is filtered to the feasible slots (68e27339, and confirmed IN THE ARTIFACT:
+  duel_port_f.gdc 230,116 -> 231,676 and duel_port_m.gdc 202,600 -> 203,212 between the unpacked APKs).
+- 3614 Hero Kid asks once per Yes.
+- The field banner (b41c6c0f) and the deck-editor flip (0540fcb2).
+- Tyrant Wing's boost lasts while equipped, and Blast with Chain destroys on its own destruction - both green on
+  the build tree in ship's own runs (3513 5/5 cells, 2787 8/8 from three runs), not inherited from the lane.
+
+IN MAIN AND NOT SHIPPED, so a later reader does not strike them by mistake:
+- The Pyramid Turtle online destroy command (63c9cd4f) and its burn-once cell (196c1c49) landed AFTER 1.7.7 was
+  cut. They wait on the next build.
+- Harness trap-register entries 62-65 (30090bf) are docs and ride a build only if one is already being cut.
+
+STILL OPEN, NOT ON ANY LEDGER LINE AS SHIPPED:
+- The shared picker's 11-row cap. Blast's local side-split does not close it.
+- The Banisher-of-the-Light destruction-vs-destination gap: measured red, deliberately unshipped, its own row.
+- harness_third_state: NOT LANDED. Chunks 1 and 2 of fd_optional_batch1_joey come back UNMEASURED on BOTH the
+  patched and the pre-patch tree (stashed and re-run as the control), so those two cells are pre-existing weak
+  cells whose claim was already true before the act, not a regression. Chunks 3-5 and brunhilde_cells.json are
+  unrun.
+- The static-witness cluster1 patch (md5 3ae6f9b7): held, queued behind third_state.
+- The st_native net_sink hunk and net_battle_2870_command.json: not on main, being re-cut minimal.
+- Two real false-quiet files (deck_select_probe.gd:88, deck_detail_tap_cell.gd:147), the 415-line 2787 fixture
+  shape, and the 2979 Rivalry board-wipe cell that cannot yet be staged because the harness will not seed a
+  continuous trap face-down.
+
+A RULE FROM THIS SWEEP, for the next reader: a line may only say "shipped in <build>" when the commit is shown to
+be an ancestor of that build's tree. In main and unshipped is a different sentence and it is the one that gets
+forgotten.
