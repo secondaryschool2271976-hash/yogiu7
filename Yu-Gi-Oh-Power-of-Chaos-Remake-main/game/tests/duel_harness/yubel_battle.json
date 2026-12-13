@@ -66,9 +66,11 @@
     "every": 1
    },
    "expect": {
-    "p0.lp": 7200
+    "p0.lp": 7200,
+    "p0.field.any:3232": true,
+    "p1.atk.0": 800
    },
-   "note": "The twin the 3232 claim needs. Same field, same attacker, same act; the only difference is that this cell asserts the OPPOSITE of the claim - that the controller took the battle damage. It goes RED on every tree where Spirit of Yubel's clause works, which is what makes 3232's p0.lp == 8000 a measurement rather than a static reading: a card that stopped reflecting would turn this cell green and 3232 red at the same moment.",
+   "note": "The twin the 3232 claim needs. Same field, same attacker, same act; the only difference is that this cell asserts the OPPOSITE of the claim - that the controller took the battle damage. It goes RED on every tree where Spirit of Yubel's clause works, which is what makes 3232's p0.lp == 8000 a measurement rather than a static reading: a card that stopped reflecting would turn this cell green and 3232 red at the same moment. COVERAGE (2026-12-13): also declares p0.field.any:3232, p1.atk.0 at the claim's value. p0.field.any:3232, p1.atk.0 is DECLARED-ONLY, not witnessed: this twin's mutation is the controller's life total (7200 where the board reads 8000), and Yubel's survival and the attacker's printed ATK are the same on both boards - the twin inverts the damage, not the board - so neither can differ on its board. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding.",
    "expect_fail": true
   },
   {

@@ -30,7 +30,7 @@
   },
   {
    "name": "MUTANT (must fail): the same board as the next cell, claiming 2815 Molten Behemoth IS Special Summoned into zone 0",
-   "note": "The twin for the next cell's unchanged-board claim. Same hand, same act: 3707 with 2815, a Pyro whose printed name carries no HERO archetype. The clause must refuse, so zone 0 stays empty and this claim fails on p0.field.0 - that failure is the witness the next cell cites, and it is recorded only because a control that fails on the very key the claim rests on is itself the mutation witness (duel_harness.gd PF-STATIC-WITNESS). If this cell ever passes, the refusal it is supposed to demonstrate has changed.",
+   "note": "The twin for the next cell's unchanged-board claim. Same hand, same act: 3707 with 2815, a Pyro whose printed name carries no HERO archetype. The clause must refuse, so zone 0 stays empty and this claim fails on p0.field.0 - that failure is the witness the next cell cites, and it is recorded only because a control that fails on the very key the claim rests on is itself the mutation witness (duel_harness.gd PF-STATIC-WITNESS). If this cell ever passes, the refusal it is supposed to demonstrate has changed. COVERAGE (2026-12-13): also declares p0.hand.has:3707, p0.hand.has:2815 at the claim's value, so this twin DECLARES every key the claim asserts; on this twin's board those read the claim's value, so the harness prints them as declared-but-not-failed rather than witnessed.",
    "hand": [
     [
      3707,
@@ -51,7 +51,9 @@
    },
    "expect_fail": true,
    "expect": {
-    "p0.field.0": 2815
+    "p0.field.0": 2815,
+    "p0.hand.has:3707": true,
+    "p0.hand.has:2815": true
    }
   },
   {
@@ -86,7 +88,7 @@
   },
   {
    "name": "MUTANT (must fail): the same board as the next cell, claiming HERO's Bond 3171 IS Special Summoned into zone 0",
-   "note": "The twin for the trap cell. Same hand, same act: 3707 with 3171 HERO's Bond, a TRAP whose printed name carries the HERO word. The clause reads '1 HERO monster from your hand', so nothing may be summoned and this claim must fail on p0.field.0. Before the is_monster test in _fountain_hero_hand this cell would have PASSED, which is exactly the defect; after it, it fails and the next cell's unchanged board becomes a measurement instead of a setup assertion.",
+   "note": "The twin for the trap cell. Same hand, same act: 3707 with 3171 HERO's Bond, a TRAP whose printed name carries the HERO word. The clause reads '1 HERO monster from your hand', so nothing may be summoned and this claim must fail on p0.field.0. Before the is_monster test in _fountain_hero_hand this cell would have PASSED, which is exactly the defect; after it, it fails and the next cell's unchanged board becomes a measurement instead of a setup assertion. COVERAGE (2026-12-13): also declares p0.hand.has:3707, p0.hand.has:3171 at the claim's value, so this twin DECLARES every key the claim asserts; on this twin's board those read the claim's value, so the harness prints them as declared-but-not-failed rather than witnessed.",
    "hand": [
     [
      3707,
@@ -104,7 +106,9 @@
    },
    "expect_fail": true,
    "expect": {
-    "p0.field.0": 3171
+    "p0.field.0": 3171,
+    "p0.hand.has:3707": true,
+    "p0.hand.has:3171": true
    }
   },
   {

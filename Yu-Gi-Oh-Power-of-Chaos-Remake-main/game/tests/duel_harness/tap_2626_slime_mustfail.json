@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "MUTANT (expect_fail): the no-tap board claiming the tokens must come back RED",
-   "note": "Identical to the control cell except the claim: the tokens are asserted on a run that never taps. This is the mutation control the control cell names, and its red is the only thing that makes the control's no-tokens reading a measurement.",
+   "note": "Identical to the control cell except the claim: the tokens are asserted on a run that never taps. This is the mutation control the control cell names, and its red is the only thing that makes the control's no-tokens reading a measurement. COVERAGE (2026-12-13): also declares p0.field.0 at the claim's value. p0.field.0 is DECLARED-ONLY, not witnessed: this twin's mutation is the token that the never-tapped run must not make (asserted in zone 1), and the tapped card's own zone is the board the two cells share, so it reads 2626 on both and the twin cannot falsify it without changing the board it is a mutation OF. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding.",
    "field": [
     [
      {
@@ -26,7 +26,8 @@
     "settle": 24
    },
    "expect": {
-    "p0.field.1": 1923
+    "p0.field.1": 1923,
+    "p0.field.0": 2626
    },
    "expect_fail": true,
    "mutant": true

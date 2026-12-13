@@ -35,9 +35,12 @@
    },
    "expect": {
     "p0.listopen": 1,
-    "p0.listcount": 2
+    "p0.listcount": 2,
+    "p0.listloc": -1,
+    "p0.listrow.0": -1,
+    "p0.listkind": -1
    },
-   "note": "The mutation control for the static cell below. Same board and act as that cell, but it claims a window is open when none is, so its own checks MUST fail; the harness records that failure and the static cell is only allowed to be green because this one went red first."
+   "note": "The mutation control for the static cell below. Same board and act as that cell, but it claims a window is open when none is, so its own checks MUST fail; the harness records that failure and the static cell is only allowed to be green because this one went red first. COVERAGE (2026-12-13): also declares p0.listloc, p0.listrow.0, p0.listkind at the claim's value. p0.listloc, p0.listrow.0, p0.listkind is DECLARED-ONLY, not witnessed: this twin's mutation is a list window being open with two rows, and the engine opened no window, so location, row and kind read their closed value on the twin's board too; only the open and count keys can differ, and falsifying these would need a board where a window really is open. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding."
   },
   {
    "name": "LISTREAD positive: a native pile window on loc 14 is open, and the reader reports its count, loc, kind and row ids",

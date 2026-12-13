@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "1046 MUTANT (must fail): the same linked board, claiming the un-drained 1400 while the reset runs on every pass with no Castle anywhere",
-   "note": "Blast-radius twin. Board copied from s1_eq_m2.json, the 1046 control that is already green on this tip: 40 in zone 0, 1046 linked to it from zone 5, one standby pass. 1400 is the un-drained number and it must be REJECTED. This board carries no 0x52 anywhere, so it is exactly the path where f56dc40 now calls _reset_0x62_without_castle on every continuous pass: if the reset widened past zones holding 0x62, this cell would go GREEN and the claim below would stop meaning anything.",
+   "note": "Blast-radius twin. Board copied from s1_eq_m2.json, the 1046 control that is already green on this tip: 40 in zone 0, 1046 linked to it from zone 5, one standby pass. 1400 is the un-drained number and it must be REJECTED. This board carries no 0x52 anywhere, so it is exactly the path where f56dc40 now calls _reset_0x62_without_castle on every continuous pass: if the reset widened past zones holding 0x62, this cell would go GREEN and the claim below would stop meaning anything. COVERAGE (2026-12-13): also declares p0.field.0, p0.field.5 at the claim's value. p0.field.0, p0.field.5 is DECLARED-ONLY, not witnessed: this twin's mutation is the claimed ATK value (1400, the un-drained number) and nothing else, and the two zones the claim names are the setup both cells share, so they read the claim's value on this board too and this twin cannot falsify them without becoming a different board rather than this mutation. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding.",
    "field": [
     [
      {
@@ -32,7 +32,9 @@
     "z": 0
    },
    "expect": {
-    "p0.atk.0": 1400
+    "p0.atk.0": 1400,
+    "p0.field.0": 40,
+    "p0.field.5": 1046
    },
    "expect_fail": true
   },

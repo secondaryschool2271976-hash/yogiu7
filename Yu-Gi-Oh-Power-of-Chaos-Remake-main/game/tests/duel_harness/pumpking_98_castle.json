@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "98 MUTANT (must fail): 82 Castle face-up with 98 on the side that has had no Standby yet, claiming 2000",
-   "note": "The twin the claim below needs. Same board, same act, the number the old cell expected. It must be RED: with Castle face-up and no Standby passed for that side the card reads 1900. THE WITNESS HERE IS A FAILING expect_fail TWIN, NOT A MUTANT OBJECT, and that is a harness limitation being worked around: declaring \"mutant\": true on an inverted claim raises the guard 'mutant-declared-but-not-an-object' - nothing was mutated, so no cell may cite it - because mutant must be a {mem: [[addr, width, value]]} write. A failing expect_fail twin is recorded as the witness instead (duel_harness.gd:3779). Any lane that reaches for \"mutant\": true on an inverted claim will hit the same guard. BOARD ASSERTED, not just the stat: p1.field.0=82, p1.field.1=98, p0.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names.",
+   "note": "The twin the claim below needs. Same board, same act, the number the old cell expected. It must be RED: with Castle face-up and no Standby passed for that side the card reads 1900. THE WITNESS HERE IS A FAILING expect_fail TWIN, NOT A MUTANT OBJECT, and that is a harness limitation being worked around: declaring \"mutant\": true on an inverted claim raises the guard 'mutant-declared-but-not-an-object' - nothing was mutated, so no cell may cite it - because mutant must be a {mem: [[addr, width, value]]} write. A failing expect_fail twin is recorded as the witness instead (duel_harness.gd:3779). Any lane that reaches for \"mutant\": true on an inverted claim will hit the same guard. BOARD ASSERTED, not just the stat: p1.field.0=82, p1.field.1=98, p0.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names. COVERAGE (2026-12-13): also declares p1.zb.1.6, p1.zb.1.7 at the claim's value. p1.zb.1.6, p1.zb.1.7 is DECLARED-ONLY, not witnessed: this twin's mutation is the claimed ATK (2000 instead of the 1900 this board reads), and the zone-flag word (counter 0, bit 12 clear) is not moved by an ATK claim; falsifying it needs a board where a Standby has already passed, which is what cell #5 of this file is. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding.",
    "hand": [
     [],
     []
@@ -36,7 +36,9 @@
     "p1.atk.1": 2000,
     "p1.field.0": 82,
     "p1.field.1": 98,
-    "p0.field.0.present": false
+    "p0.field.0.present": false,
+    "p1.zb.1.6": 2,
+    "p1.zb.1.7": 2
    },
    "expect_fail": true
   },
@@ -85,7 +87,7 @@
   },
   {
    "name": "98 MUTANT (must fail): 98 alone on the field claiming 1900",
-   "note": "Twin for the bare board. Must be RED: without Castle the arm pays nothing. BOARD ASSERTED, not just the stat: p0.field.1=98, p0.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names.",
+   "note": "Twin for the bare board. Must be RED: without Castle the arm pays nothing. BOARD ASSERTED, not just the stat: p0.field.1=98, p0.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names. COVERAGE (2026-12-13): also declares p0.zb.1.6, p0.zb.1.7 at the claim's value. p0.zb.1.6, p0.zb.1.7 is DECLARED-ONLY, not witnessed: this twin's mutation is the claimed ATK (1900 on a board that reads 1800), and the zone-flag word is not moved by an ATK claim, and with no Castle on the board the 0x62 arm never pays, so the twin cannot reach a different flag state. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding.",
    "hand": [
     [],
     []
@@ -113,7 +115,9 @@
    "expect": {
     "p0.atk.1": 1900,
     "p0.field.1": 98,
-    "p0.field.0.present": false
+    "p0.field.0.present": false,
+    "p0.zb.1.6": 2,
+    "p0.zb.1.7": 16
    },
    "expect_fail": true
   },
@@ -156,7 +160,7 @@
   },
   {
    "name": "98 MUTANT (must fail): 82+98 on the turn player's side claiming 1900",
-   "note": "Twin for the turn player's board. Must be RED: this board reads 2000, and 1900 is what the old cell expected. BOARD ASSERTED, not just the stat: p0.field.0=82, p0.field.1=98, p1.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names.",
+   "note": "Twin for the turn player's board. Must be RED: this board reads 2000, and 1900 is what the old cell expected. BOARD ASSERTED, not just the stat: p0.field.0=82, p0.field.1=98, p1.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names. COVERAGE (2026-12-13): also declares p0.zb.1.6 at the claim's value. p0.zb.1.6 is DECLARED-ONLY, not witnessed: this twin's mutation is the claimed ATK (1900 where this board reads 2000), and the counter the claim asserts (1) is the setup's own Standby count and the mutation does not touch it; moving it would be a different setup, not this mutation. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding.",
    "hand": [
     [],
     []
@@ -190,7 +194,8 @@
     "p0.atk.1": 1900,
     "p0.field.0": 82,
     "p0.field.1": 98,
-    "p1.field.0.present": false
+    "p1.field.0.present": false,
+    "p0.zb.1.6": 6
    },
    "expect_fail": true
   },

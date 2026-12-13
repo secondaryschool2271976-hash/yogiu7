@@ -155,7 +155,7 @@
   },
   {
    "name": "3218 Evil HERO Adusted Gold ATTACK MUTANT-CONTROL: the same board and the same declaration with expect_refused=false, claiming the attack goes through and Avian dies - it must go RED while the restriction is in, and it is the mutation witness the refused cell's static claim needs",
-   "note": "Not a card claim: a mutation control, declared expect_fail because a control passes on a failure of its OWN checks. It declares the same board and the same p_attack as the ATTACK REFUSED cell but says expect_refused=false and expects Avian gone and p1.lp 6900. With the restriction in the tree the declaration is refused, so its own checks fail and it goes RED - which is what makes it a witness for the refused cell's static claim, and it is the in-file stand-in for the restriction-removed run that is done separately.",
+   "note": "Not a card claim: a mutation control, declared expect_fail because a control passes on a failure of its OWN checks. It declares the same board and the same p_attack as the ATTACK REFUSED cell but says expect_refused=false and expects Avian gone and p1.lp 6900. With the restriction in the tree the declaration is refused, so its own checks fail and it goes RED - which is what makes it a witness for the refused cell's static claim, and it is the in-file stand-in for the restriction-removed run that is done separately. COVERAGE (2026-12-13): also declares p0.field.0 at the claim's value. p0.field.0 is DECLARED-ONLY, not witnessed: this twin's mutation is the attack resolving (life 6900 and Avian gone from p1 zone 0), and the attacker's own zone holds 3218 on both boards: the twin's mutation is the attack getting through, and the attacker does not leave the field either way. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding.",
    "field": [
     [
      {
@@ -204,7 +204,8 @@
    },
    "expect": {
     "p1.field.0": 0,
-    "p1.lp": 6900
+    "p1.lp": 6900,
+    "p0.field.0": 3218
    },
    "expect_fail": true,
    "mutant": true
