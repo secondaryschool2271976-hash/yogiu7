@@ -1,9 +1,9 @@
 {
-  "version": "1.7.3",
-  "version_code": 97155700,
-  "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.7.3.apk",
-  "notes": "1.7.3: the drawn card glides instead of stuttering, the all-cards entry is removed, online auto-end no longer forfeits, deck screen card backs, favourites star and tab.",
+  "version": "1.7.5",
+  "version_code": 97156733,
+  "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.7.5.apk",
+  "notes": "1.7.5: one tap opens the card in the deck editor, a custom field names itself, an online challenge prompt no longer eats your turn clock, the drawn card glides, the all-cards entry is gone, favourites and the deck-screen card backs are in.",
   "size": 116285255,
-  "sha256": "d96f4d03cd3fa08cd0cae1d4e5c770e124835dc44d25d19aabe3422ecc14f837",
+  "sha256": "bf84dde4104515985c622130a6ca3dba626b8188965f82d069f10f487982b5fd",
   "released": "2026-12-13"
 }
