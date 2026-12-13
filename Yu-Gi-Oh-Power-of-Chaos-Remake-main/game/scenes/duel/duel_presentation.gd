@@ -46,6 +46,7 @@ var frame := 0
 ## (0.0) every formula below reduces to the integer one, so the frame the native engine draws is
 ## drawn identically; only the frames between ticks are new.
 var _draw_frac := 0.0
+var _deck_draw_sprite: Sprite2D
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
 var net_fast := false
@@ -1656,6 +1657,11 @@ func advance(delta: float) -> void:
 		if native_field_tick.is_valid(): native_field_tick.call(field_tick)
 	if elapsed > 0 or stepped: _render_frame()
 	else: _draw_between_ticks()
+	# Draw travel owns its position clock. Keep the legacy snapshot timing for art,
+	# flip width and rotation, but sample the centre every frame, even between snapshots.
+	if NativeClock.interpolate and is_instance_valid(_deck_draw_sprite):
+		var sub := float(frame) + clampf(_clock, 0.0, 0.999)
+		_deck_draw_sprite.position = _move_center(active["from_pos"], active["to_pos"], sub)
 
 
 func _is_kaiba_demo() -> bool:
@@ -2356,6 +2362,7 @@ func _finish_music() -> void:
 	_restore_music = ""
 
 func _clear() -> void:
+	_deck_draw_sprite = null
 	for node in get_children(): node.free()
 	_blend_ghosts.clear()
 	_snap_dirty = true
@@ -2534,7 +2541,8 @@ func _interpolate() -> void:
 			polygon.color = (a[4] as Color).lerp(b[4], t)
 			continue
 		var sprite: Sprite2D = b[0]
-		sprite.position = (a[2] as Vector2).lerp(b[2], t)
+		if sprite != _deck_draw_sprite:
+			sprite.position = (a[2] as Vector2).lerp(b[2], t)
 		sprite.scale = (a[3] as Vector2).lerp(b[3], t)
 		sprite.rotation = lerp_angle(a[4], b[4], t)
 		sprite.modulate.a = lerpf(a[5], b[5], t)
@@ -2588,6 +2596,11 @@ func _shown_shade(value: int) -> float:
 ## Ver NativeBlend.pairs.
 static func _pairs(prev: Array, cur: Array) -> Array:
 	return NativeBlend.pairs(prev, cur)
+
+
+static func _move_center(from: Vector2, to: Vector2, sub: float) -> Vector2:
+	var weight := _cos_fx_sub(minf(sub * 32.0, 256.0) / 2.0 - 128.0)
+	return DuelVisualMath.interpolate_fx(from, to, weight)
 
 
 func _render() -> void:
@@ -2676,7 +2689,6 @@ func _render() -> void:
 				var transfer := 0 if counter < 128 else (counter - 128) * 4
 				_card(active.get("card", 0), DuelVisualMath.interpolate(from, to, transfer), true, Vector2(200, 290) * scale_fx / 65536.0, PI if (active.get("a", 0) & 1) else 0)
 				return
-			var weight := _cos_fx_sub(minf(sub * 32.0, 256.0) / 2.0 - 128.0)
 			var angle_from: float = active.get("from_angle", PI if active.get("p", 0) == 1 else 0)
 			var angle_to: float = active.get("to_angle", angle_from)
 			var counter := roundi(minf(sub * 32.0, 256.0))
@@ -2691,9 +2703,11 @@ func _render() -> void:
 				face = flip >= 0x80
 				if bool(active["face_from"]) != bool(active["face_to"]):
 					squeeze = absf(DuelVisualMath.cos_fx(flip) / 65536.0)
-			var moving = _card(active.get("card", 0), DuelVisualMath.interpolate_fx(from, to, weight), face, size_from.lerp(size_to, t), _rotation_between(angle_from, angle_to, counter))
+			var moving = _card(active.get("card", 0), _move_center(from, to, sub), face, size_from.lerp(size_to, t), _rotation_between(angle_from, angle_to, counter))
 			if moving:
 				moving.z_index = 20
+				if active.get("kind", "") == "draw" or active.get("deck_draw", false):
+					_deck_draw_sprite = moving
 				moving.scale.x *= maxf(squeeze, 0.001)
 		"zone_swap":
 			var from: Vector2 = active["from_pos"]

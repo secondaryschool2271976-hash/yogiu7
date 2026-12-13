@@ -1134,6 +1134,10 @@ func _translate_mail() -> void:
 		var to := _packed_location(dest)
 		var data := {"card": engine.f4022e0(index) & 0xffff, "index": index,
 			"p": source & 1, "from": from, "to": to, "instant": kind == 4, "native_silent": true}
+		# Native draw opcode (raw 0x61), not a deck search that happens to end in hand.
+		if kind == 3 and (engine.m.u16(JoeyMem.CMD) & 0xff) == 0x61 and source_area == DuelMem.LOC_DECK \
+				and ((source >> 6) & 255) == 0 and dest_area == DuelMem.LOC_HAND and (source & 1) == (dest & 1):
+			data["deck_draw"] = true
 		if source_area < 11 and ((source >> 6) & 255) == 255:
 			data["detached_key"] = "%d:%d" % [source & 1, source_area]
 		if (source >> 1) & 31 == 11: data["hand_i"] = (source >> 6) & 255
