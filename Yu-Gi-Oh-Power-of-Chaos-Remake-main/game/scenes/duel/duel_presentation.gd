@@ -50,6 +50,14 @@ var _deck_draw_sprite: Sprite2D
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
 var net_fast := false
+## A control change whose flight has ended but whose engine memory has not caught up yet. The engine
+## presents "zone_move" in step 1 of 0x83 and copies the zones in step 2, so the landing frame sees the
+## OLD zone still occupied and the NEW one still empty; _reconcile_control_move() read memory at that
+## one frame, did nothing, and the board kept the stale image until the idle resync. Measured in the
+## real offline scene: 44 ticks (1.5 s) with the card drawn on the side it had already left. This watch
+## re-checks the two zones for a bounded stretch after the landing.
+var _ctl_watch: Dictionary = {}
+const CTL_WATCH_TICKS := 40
 const NET_FAST_FACTOR := 1.0
 ## Tribute Summon online: the tribute mark release, the flight to the zone and the set/summon flash are included.
 const NET_FAST_MODES: Array[String] = ["move", "sacrifice_release", "set", "summon", "special", "special_summon", "flip", "change_position", "joey_summon", "joey_summon_exit"]
@@ -1529,6 +1537,7 @@ func advance(delta: float) -> void:
 	if elapsed > 0: _start_banner_last_draw = false
 	_visual_clock -= elapsed
 	visual_tick += elapsed
+	_tick_ctl_watch()
 	_prune_lp_numbers()
 	var field_tick := visual_tick - elapsed
 	var clock_scale: float = clock_scale_for(net_online, net_fast, String(active.get("mode", "")), "" if pending.is_empty() else String(pending[0].get("mode", "")), _flip_like(active))
@@ -1843,6 +1852,14 @@ func _begin_objects() -> void:
 func _finish_objects() -> void:
 	if _duel_ref == null: return
 	var mode: String = active.get("mode", "")
+	# Arm the control-change watch while `active` still has the move's source and destination. Only a
+	# move that crosses players and stays in the monster zones is a control change.
+	if mode == "move" and active.has("src") and active.has("dst"):
+		var s0: Array = active["src"]
+		var d0: Array = active["dst"]
+		if (int(s0[0]) & 1) != (int(d0[0]) & 1) and int(s0[1]) < 5 and int(d0[1]) < 5:
+			_ctl_watch = {"sp": int(s0[0]) & 1, "sz": int(s0[1]), "dp": int(d0[0]) & 1, "dz": int(d0[1]),
+					"until": visual_tick + CTL_WATCH_TICKS, "moved": visual_tick}
 	var placed: Dictionary = active.get("placed", {})
 	var dirty: bool = not placed.is_empty()
 	placed.erase("moving")
@@ -2008,6 +2025,35 @@ func _move_claims(p: int, z: int, card: int) -> bool:
 	if not active.is_empty() and String(active.get("mode", "")) == "move" and int(active.get("card", -1)) == card:
 		return true
 	return false
+
+
+## While a control change's zones do not match engine memory, force them to. Armed at the landing, so
+## it never touches the flight (the flight is the animation's own business and is correct); dropped as
+## soon as memory agrees or after CTL_WATCH_TICKS, so it cannot fight a later animation. The idle
+## resync stays in place as the backstop for every route this does not cover.
+func _tick_ctl_watch() -> void:
+	if _ctl_watch.is_empty() or _duel_ref == null: return
+	var sp: int = int(_ctl_watch["sp"])
+	var sz: int = int(_ctl_watch["sz"])
+	var dp: int = int(_ctl_watch["dp"])
+	var dz: int = int(_ctl_watch["dz"])
+	var mem_old := DuelCardTable.memory_zone(_duel_ref, sp, sz)
+	var mem_new := DuelCardTable.memory_zone(_duel_ref, dp, dz)
+	var changed := false
+	if mem_old.is_empty() and not table.field[sp][sz].is_empty():
+		table.field[sp][sz] = {}
+		table.detached.erase("%d:%d" % [sp, sz])
+		changed = true
+	if not mem_new.is_empty():
+		var obj: Dictionary = table.field[dp][dz]
+		if obj.is_empty() or int(obj.get("card", -1)) != int(mem_new["card"]) or obj.has("moving"):
+			table.field[dp][dz] = mem_new
+			table.detached.erase("%d:%d" % [dp, dz])
+			changed = true
+	if changed: table.revision += 1
+	var done: bool = not changed and not mem_new.is_empty() and visual_tick > int(_ctl_watch["moved"])
+	if done or visual_tick >= int(_ctl_watch["until"]):
+		_ctl_watch = {}
 
 
 func _resync_idle_field() -> void:
