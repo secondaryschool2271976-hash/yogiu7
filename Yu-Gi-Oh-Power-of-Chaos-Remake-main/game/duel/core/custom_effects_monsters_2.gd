@@ -2658,6 +2658,40 @@ static func _neb_step(duel, p: int, self_z: int, left: int) -> void:
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
 	p &= 1
+	# Elemental HERO Shining Neos Wingman (3220): "If this card is Special Summoned: You can destroy cards your
+	# opponent controls up to the number of different Attributes among the monsters on the field." The count is the
+	# number of DISTINCT attributes among the face-up monsters on BOTH sides at resolution (attr 0 is a non-monster
+	# and is not counted), and the candidate zones are read ONCE into a list before any destruction: destroying one
+	# and re-reading looked right and was measured wrong for 3268's rider (destroy_zone settles after the call
+	# returns), so the loop walks the list it took. "Up to" is the player's: each pick is cancelable and a cancel
+	# stops the rest.
+	if cid == 3220 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_hopt(duel, p, 3220):
+		var snw_opp: int = 1 - p
+		var snw_attrs: Dictionary = {}
+		for snw_side in 2:
+			for snw_z in 5:
+				var snw_i: int = CustomDuelOps.zone_idx(duel, snw_side, snw_z)
+				if snw_i == 0 or not CustomDuelOps.is_face_up(duel, snw_side, snw_z):
+					continue
+				var snw_a: int = CustomDuelOps.monster_attr(duel, snw_i)
+				if snw_a > 0:
+					snw_attrs[snw_a] = true
+		var snw_n: int = snw_attrs.size()
+		var snw_cands: Array = []
+		for snw_cz in 10:
+			if CustomDuelOps.zone_idx(duel, snw_opp, snw_cz) != 0:
+				snw_cands.append(snw_cz)
+		if snw_n > 0 and not snw_cands.is_empty():
+			CustomDuelOps.optional_effect(duel, p, 3220, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3220)
+				var snw_left: int = mini(snw_n, snw_cands.size())
+				for _snw_k in snw_left:
+					var snw_pick: Dictionary = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _i): return pl == snw_opp and (snw_cands as Array).has(zz) and CustomDuelOps.zone_idx(_d, pl, zz) != 0, true, true)
+					if snw_pick.is_empty():
+						break
+					var snw_z2: int = int(snw_pick["z"])
+					snw_cands.erase(snw_z2)
+					CustomDuelOps.destroy_zone(duel, snw_opp, snw_z2))
 	# King's Knight (3949): "When this card is Normal Summoned while you control 'Queen's Knight': You can
 	# Special Summon 1 'Jack's Knight' from your Deck." The condition reads the FIELD BY ID (3947 is Queen's
 	# Knight), not by name: the text names a card and the row is that card. Optional, Deck only, and the

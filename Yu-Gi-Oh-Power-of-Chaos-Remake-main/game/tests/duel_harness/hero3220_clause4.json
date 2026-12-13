@@ -1,0 +1,153 @@
+{
+ "scenarios": [
+  {
+   "name": "3220 CLAUSE 4 TWIN (must fail): the same Polymerization and the same materials with NOTHING on the opponent's side, asserting the claim's own destruction keys",
+   "note": "The claim above says the Special Summon destroys cards the opponent controls. This twin keeps the hand, both materials on the field, the Extra Deck and the act, and empties the opponent's field: 3220 is still Fusion Summoned, but there is no opponent card to destroy, so the claim's keys (p1.grave.has:2555, p1.grave.has:2557) must FAIL. Declared expect_fail. It also proves the summon itself is not what moves those keys. No answer is declared on this twin because with no legal target the optional effect is never offered, so no window opens.",
+   "hand": [
+    [
+     1003
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2559,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3220
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3220": true,
+    "p1.grave.has:2555": true,
+    "p1.grave.has:2557": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3220 CLAUSE 4 CLAIM: Shining Neos Wingman 3220 Fusion Summoned by Polymerization from Neos 2561 and Flame Wingman 2559 on the field destroys both monsters the opponent controls",
+   "note": "Printed (3220): 'If this card is Special Summoned: You can destroy cards your opponent controls up to the number of different Attributes among the monsters on the field.' A Fusion Summon is a Special Summon. Materials are on the FIELD, not in the hand: a Fusion Monster cannot sit in a player's hand (the loader moves it to the Extra Deck, which is why the earlier hand-route attempt could not be built). p1 controls Avian 2555 (WIND) and Burstinatrix 2557 (FIRE) while 3220 is LIGHT, so three Attributes are on the field and the cap is 3 against two opponent cards.",
+   "hand": [
+    [
+     1003
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2559,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [
+     3220
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.any:3220": true,
+    "p1.grave.has:2555": true,
+    "p1.grave.has:2557": true,
+    "p1.field.any:2555": false,
+    "p1.field.any:2557": false
+   }
+  }
+ ]
+}
