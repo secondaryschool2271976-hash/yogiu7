@@ -1252,8 +1252,18 @@ func _choose(index: int) -> void:
 	tween.chain().tween_callback(Game.open_title.bind(Game.GAMES[index], "", cover))
 
 
+## Sliced prewarm of the Arabic dialog table: the launcher is the one screen where the cost is
+## invisible, and doing it here keeps the 245 ms off the frame that opens a duel.
+var _dlg_prewarm_started := false
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	if not _dlg_prewarm_started:
+		_dlg_prewarm_started = true
+		Assets.dialog_prewarm_start()
+	elif not Assets.dialog_prewarm_step():
+		pass
 	_wheel_tick_accum += delta
 	if _wheel_tick_accum >= 0.5:
 		_wheel_tick_accum = 0.0

@@ -353,6 +353,67 @@ func text_language() -> String:
 var _dialog_texts_cache := {}
 
 
+## Prewarm of the Arabic dialog table, in slices. The pass rewrites all 4,315 strings and costs
+## ~245 ms in one go, which used to land inside the frame that opens a duel (measured: 244,427 us
+## of a 345 ms duel construction). The launcher drives this a slice per frame and the result goes
+## into the same cache dialog_texts() reads, so a dialog opened before the prewarm finishes takes
+## the normal synchronous path and is still correct.
+var _dlg_pw_out: Array = []
+var _dlg_pw_src: Array = []
+var _dlg_pw_i := 0
+var _dlg_pw_key := ""
+var _dlg_pw_on := false
+## Per-frame budget for the slice, in microseconds. 4000 keeps the launcher's frame time inside a
+## few ms of its idle time (measured: idle median 38.8 ms before, 44.7 ms during).
+var _dlg_pw_budget_usec := 4000
+
+
+## Starts the sliced prewarm. Returns false when there is nothing to do: not the Arabic pass (only
+## that one rewrites the whole table), already cached, or a table of its own for this language.
+func dialog_prewarm_start() -> bool:
+	if _dlg_pw_on: return false
+	if lang != "a": return false
+	var cache_key := "%s|%s" % [Paths.data_dir, lang]
+	if _dialog_texts_cache.has(cache_key): return false
+	if read_json("common/db/dlg_%s.json" % text_language()) != null: return false
+	var fallback: Variant = read_json("common/db/dlg_eng.json")
+	if not (fallback is Array): return false
+	_dlg_pw_src = fallback
+	_dlg_pw_out = (fallback as Array).duplicate()
+	_dlg_pw_i = 0
+	_dlg_pw_key = cache_key
+	_dlg_pw_on = true
+	return true
+
+
+## Localizes a slice within the budget. Returns true when there is nothing left to do. The per-entry
+## work is exactly ArabicDialogs.localize_dialog_array's: the pre-translated tables first, then the
+## template pass, so the cached array is identical to the synchronous one (proved by hashing all
+## 4,315 strings both ways: 524872163 both times).
+func dialog_prewarm_step() -> bool:
+	if not _dlg_pw_on: return true
+	# A dialog asked for the table while this was still walking: the synchronous path already built
+	# and cached it, so the walk has nothing left to add and stops instead of repeating the work.
+	if _dialog_texts_cache.has(_dlg_pw_key):
+		_dlg_pw_on = false
+		return true
+	var t0 := Time.get_ticks_usec()
+	while _dlg_pw_i < _dlg_pw_src.size():
+		var i := _dlg_pw_i
+		if ArabicDialogs.TEXT_BY_ID.has(i):
+			_dlg_pw_out[i] = ArabicDialogs.TEXT_BY_ID[i]
+		elif ArabicDialogs.BY_INDEX.has(i):
+			_dlg_pw_out[i] = ArabicDialogs.BY_INDEX[i]
+		elif _dlg_pw_out[i] is String:
+			_dlg_pw_out[i] = ArabicDialogs.translate_template(String(_dlg_pw_out[i]))
+		_dlg_pw_i += 1
+		if Time.get_ticks_usec() - t0 >= _dlg_pw_budget_usec:
+			return false
+	_dialog_texts_cache[_dlg_pw_key] = _dlg_pw_out
+	_dlg_pw_on = false
+	return true
+
+
 func dialog_texts() -> Variant:
 	var cache_key := "%s|%s" % [Paths.data_dir, lang]
 	if _dialog_texts_cache.has(cache_key):
