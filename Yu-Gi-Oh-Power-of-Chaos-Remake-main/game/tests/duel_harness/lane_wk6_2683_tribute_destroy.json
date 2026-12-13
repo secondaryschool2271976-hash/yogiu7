@@ -1,0 +1,176 @@
+{
+ "scenarios": [
+  {
+   "name": "2683 Winged Kuriboh LV6 (2) ATTACK ARM: an opponent's monster declares an attack, LV6 Tributes itself as the cost, destroys the attacker and burns its ORIGINAL ATK",
+   "note": "The printed second clause, first of its two trigger events: 'When an opponent's monster declares an attack ... You can Tribute this card; destroy that monster, and if you do, inflict damage equal to its original ATK.' P1's attacker is 2635 Silent Magician, printed ATK 1000, whose own continuous effect adds 500 per card in its controller's hand, so the board shows a HIGHER number than the printed one: the burn asserted here is 1000 (8000 -> 7000), which is the printed ATK and not the ATK on the board. What this cell does NOT prove: that the engine offers the card at the moment of a real attack declaration (the harness calls can_activate with the ctx and then resolves the link; the response window is not entered), and the optional 'you can' answer, which this implementation does not ask (2682, the sibling clause, does not ask either).",
+   "field": [
+    [{"card": 2683, "zone": 0, "c": 0}],
+    [{"card": 2635, "zone": 0, "c": 0}]
+   ],
+   "hand": [[], []],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {"event": "attack_declare", "atk_p": 1, "atk_z": 0, "def_p": 0, "def_z": 0}
+   },
+   "expect_can": true,
+   "expect": {"p0.grave.has:2683": true, "p1.field.0": 0, "p1.lp": 7000}
+  },
+  {
+   "name": "CONTROL 2683 attack arm must fail: the SAME board and the same act, with OUR OWN monster declaring the attack - the gate must refuse and nothing may be Tributed, destroyed or burned",
+   "note": "Condition twin of the attack-arm claim: the only variable is whose monster declares the attack (atk_p 0 instead of 1). The printed clause is 'when an OPPONENT'S monster declares an attack', so can_activate must answer false and the claim's three keys must all fail. Its expect is the claim's expect.",
+   "field": [
+    [{"card": 2683, "zone": 0, "c": 0}],
+    [{"card": 2635, "zone": 0, "c": 0}]
+   ],
+   "hand": [[], []],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {"event": "attack_declare", "atk_p": 0, "atk_z": 0, "def_p": 1, "def_z": 0}
+   },
+   "expect": {"p0.grave.has:2683": true, "p1.field.0": 0, "p1.lp": 7000},
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "CONTROL 2683 attack arm must fail: the same attack, with the Tribute blocked (cannot_tribute on LV6's zone) - the destroy and the burn must not happen",
+   "note": "Cost twin of the attack-arm claim. Same board, same act, same ctx; the only variable is the zflag cannot_tribute on LV6's own zone, which is the engine's own refusal read by tribute_zone (custom_duel_ops.gd:4339). The cost cannot be paid, so 'and if you do' must keep both the destroy and the burn from happening. Its expect is the claim's expect, so it must fail on all three keys.",
+   "field": [
+    [{"card": 2683, "zone": 0, "c": 0}],
+    [{"card": 2635, "zone": 0, "c": 0}]
+   ],
+   "hand": [[], []],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "zflag": [{"p": 0, "z": 0, "key": "cannot_tribute", "value": true}],
+    "ctx": {"event": "attack_declare", "atk_p": 1, "atk_z": 0, "def_p": 0, "def_z": 0}
+   },
+   "expect": {"p0.grave.has:2683": true, "p1.field.0": 0, "p1.lp": 7000},
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "CONTROL 2683 attack arm must fail: the same attack, asserting the burn of the monster's ATK ON THE BOARD (3500) instead of its printed ATK - a wrong read must not pass",
+   "note": "Wrong-read twin of the attack-arm claim. Same board, same act, same ctx; the only variable is the number: 2635's ATK on the board is 3500 (printed 1000 plus 500 per card in its controller's hand), so a resolver that burned eff_atk would take P1 to 4500. This cell must go RED. It is the cell that would go GREEN if base_atk were ever changed to eff_atk, which is why the claim's 7000 is a claim about the READ and not only about the damage.",
+   "field": [
+    [{"card": 2683, "zone": 0, "c": 0}],
+    [{"card": 2635, "zone": 0, "c": 0}]
+   ],
+   "hand": [[], []],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {"event": "attack_declare", "atk_p": 1, "atk_z": 0, "def_p": 0, "def_z": 0}
+   },
+   "expect": {"p0.grave.has:2683": true, "p1.field.0": 0, "p1.lp": 4500},
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "2683 Winged Kuriboh LV6 (2) CHAIN ARM: the opponent activates a monster effect on the field, LV6 Tributes itself, destroys that monster and burns its ORIGINAL ATK",
+   "note": "The printed second clause, second of its two trigger events: 'or when your opponent activates a monster effect on the field'. The chain link is written as a REAL entry (act.chain_entry p1 z0), the same entry negate_chain_entry reads to destroy 'that card', so the monster destroyed is the one whose effect activated. Same 2635 attacker: printed 1000, on the board 3500, so the burn asserted is 1000. What this cell does NOT prove: that the engine offers the card inside a real response window (the harness resolves the link directly), and the Quick Effect timing.",
+   "field": [
+    [{"card": 2683, "zone": 0, "c": 0}],
+    [{"card": 2635, "zone": 0, "c": 0}]
+   ],
+   "hand": [[], []],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {"event": "chain_negate", "is_monster": true, "chain_p": 1, "target_link": 0, "target_entry": 0, "other": 1},
+    "chain_entry": {"p": 1, "z": 0}
+   },
+   "expect_can": true,
+   "expect": {"p0.grave.has:2683": true, "p1.field.0": 0, "p1.lp": 7000}
+  },
+  {
+   "name": "CONTROL 2683 chain arm must fail: the same link with a SPELL in it instead of a monster effect - the gate must refuse and nothing may be destroyed or burned",
+   "note": "Condition twin of the chain-arm claim: same board, same entry, same act, and the only variable is is_monster on the ctx, i.e. the printed condition 'a monster effect'. Its expect is the claim's expect.",
+   "field": [
+    [{"card": 2683, "zone": 0, "c": 0}],
+    [{"card": 2635, "zone": 0, "c": 0}]
+   ],
+   "hand": [[], []],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {"event": "chain_negate", "is_spell": true, "is_monster": false, "chain_p": 1, "target_link": 0, "target_entry": 0, "other": 1},
+    "chain_entry": {"p": 1, "z": 0}
+   },
+   "expect": {"p0.grave.has:2683": true, "p1.field.0": 0, "p1.lp": 7000},
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "CONTROL 2683 chain arm must fail: the same monster-effect link, with the Tribute blocked (cannot_tribute on LV6's zone) - the destroy and the burn must not happen",
+   "note": "Cost twin of the chain-arm claim. Same board, same act, same ctx; the only variable is the zflag cannot_tribute on LV6's own zone, so the cost cannot be paid and 'and if you do' must keep both halves from happening. Its expect is the claim's expect.",
+   "field": [
+    [{"card": 2683, "zone": 0, "c": 0}],
+    [{"card": 2635, "zone": 0, "c": 0}]
+   ],
+   "hand": [[], []],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "zflag": [{"p": 0, "z": 0, "key": "cannot_tribute", "value": true}],
+    "ctx": {"event": "chain_negate", "is_monster": true, "chain_p": 1, "target_link": 0, "target_entry": 0, "other": 1},
+    "chain_entry": {"p": 1, "z": 0}
+   },
+   "expect": {"p0.grave.has:2683": true, "p1.field.0": 0, "p1.lp": 7000},
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "CONTROL 2683 chain arm must fail: the same link, asserting the burn of the monster's ATK ON THE BOARD (3500) instead of its printed ATK - a wrong read must not pass",
+   "note": "Wrong-read twin of the chain-arm claim, the pair of the attack arm's: same board, same act, and the only variable is the number (4500 instead of 7000). Must go RED; it is the cell that would go GREEN if base_atk were changed to eff_atk.",
+   "field": [
+    [{"card": 2683, "zone": 0, "c": 0}],
+    [{"card": 2635, "zone": 0, "c": 0}]
+   ],
+   "hand": [[], []],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {"event": "chain_negate", "is_monster": true, "chain_p": 1, "target_link": 0, "target_entry": 0, "other": 1},
+    "chain_entry": {"p": 1, "z": 0}
+   },
+   "expect": {"p0.grave.has:2683": true, "p1.field.0": 0, "p1.lp": 4500},
+   "expect_fail": true,
+   "role": "control"
+  }
+ ]
+}

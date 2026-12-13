@@ -769,6 +769,36 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	return -1
 
 
+## Winged Kuriboh LV6 (2683): the monster a chain link belongs to, as [player, zone], or [-1, -1] when the
+## link is not an opponent's monster on the field. The chain entry names the card that activated in entry+2
+## (player | zone << 4 for Core, a packed ref for Joey), which is the same field negate_chain_entry reads to
+## destroy "that card". A monster effect activated from the hand or the GY therefore answers [-1, -1]: the
+## printed clause is "when your opponent activates a monster effect ON THE FIELD", and a card that answered true
+## without a monster to destroy would be offering a Tribute that pays for nothing.
+static func _wk6_chain_monster(duel, p: int, ctx: Dictionary) -> Array:
+	var e: int = int(ctx.get("target_entry", -1))
+	if e < 0:
+		return [-1, -1]
+	var ep := -1
+	var ez := -1
+	if CustomDuelOps.is_joey(duel):
+		var je: int = e if e >= 0xa55b40 else (0xa55b40 + e * 20)
+		var jref: int = duel.m.u16(je + 2)
+		ep = ((jref >> 14) & 1) ^ (jref & 1)
+		ez = (jref >> 1) & 31
+	else:
+		var ce: int = e if e >= 0xa15e80 else (0xa15e80 + e * 0x14)
+		var cflags: int = duel.m.u16(ce + 2)
+		ep = cflags & 1
+		ez = (cflags >> 4) & 0x3f
+	if ep != (1 - (p & 1)) or ez < 0 or ez > 4:
+		return [-1, -1]
+	var idx: int = CustomDuelOps.zone_idx(duel, ep, ez)
+	if idx == 0 or not CustomDuelOps.is_monster(duel, idx) or not CustomDuelOps.is_face_up(duel, ep, ez):
+		return [-1, -1]
+	return [ep, ez]
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
@@ -968,6 +998,22 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_opt(duel, p, 2677, z) and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == opp and zz >= 5 and zz < 10 and not CustomDuelOps.is_face_up(d, pl, zz), false, true).is_empty()
 		2682: # Winged Kuriboh LV10: Opp BP Tribute -> destroy ATK pos & burn
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.turn_player(duel) == opp and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP
+		2683: # Winged Kuriboh LV6 (2): "When an opponent's monster declares an attack, or when your opponent
+			# activates a monster effect on the field: You can Tribute this card; destroy that monster, and if you
+			# do, inflict damage equal to its original ATK."
+			# TWO TRIGGER EVENTS, TWO BRANCHES, because the monster to destroy is named by a different field in
+			# each: an attack declaration carries atk_p/atk_z, a chain link carries its entry. A gate that answered
+			# true with no monster to destroy would offer a Tribute that pays for nothing, so each branch checks its
+			# own named monster is really there.
+			if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z > 4 or not CustomDuelOps.is_face_up(duel, p, z):
+				return false
+			if ev == "attack_declare":
+				var wk6_gaz: int = int(ctx.get("atk_z", -1))
+				return int(ctx.get("atk_p", -1)) == opp and wk6_gaz >= 0 and wk6_gaz < 5 \
+					and CustomDuelOps.zone_idx(duel, opp, wk6_gaz) != 0 and CustomDuelOps.is_face_up(duel, opp, wk6_gaz)
+			if ev == "chain_negate":
+				return bool(ctx.get("is_monster", false)) and int(_wk6_chain_monster(duel, p, ctx)[0]) >= 0
+			return false
 		2684: # Winged Kuriboh LV9 (Quick Effect): SS itself from the hand, only as Chain Link 3+
 			if loc != CustomDuelOps.LOC_HAND or CustomDuelOps.free_monster_zone(duel, p) < 0:
 				return false
@@ -1630,6 +1676,29 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if CustomDuelOps.destroy_zone(duel, opp, zz):
 						total += batk
 			CustomDuelOps.damage(duel, opp, total, false)
+		2683: # Winged Kuriboh LV6 (2): Tribute this card; destroy that monster, and if you do, burn its ORIGINAL ATK.
+			# The target is read BEFORE the cost is paid: an attack declaration names the attacker in atk_p/atk_z, a
+			# chain link names the monster whose effect activated in its entry. base_atk is the printed ATK, read
+			# from the card's own prop bits, so a monster whose ATK is boosted on the board burns its printed number
+			# and not the one the board shows. "and if you do" is the tribute_zone return: a Tribute that cannot be
+			# paid (an empty zone, a cannot_tribute token) destroys nothing and burns nothing.
+			var wk6_ev: String = str(ctx.get("event", "free"))
+			var wk6_tp := -1
+			var wk6_tz := -1
+			if wk6_ev == "attack_declare":
+				if int(ctx.get("atk_p", -1)) == opp:
+					wk6_tp = opp
+					wk6_tz = int(ctx.get("atk_z", -1))
+			else:
+				var wk6_c: Array = _wk6_chain_monster(duel, p, ctx)
+				wk6_tp = int(wk6_c[0])
+				wk6_tz = int(wk6_c[1])
+			if wk6_tp >= 0 and wk6_tz >= 0 and wk6_tz < 5:
+				var wk6_tidx: int = CustomDuelOps.zone_idx(duel, wk6_tp, wk6_tz)
+				var wk6_atk: int = CustomDuelOps.base_atk(duel, wk6_tidx) if wk6_tidx != 0 else 0
+				if wk6_tidx != 0 and CustomDuelOps.tribute_zone(duel, p, z):
+					if CustomDuelOps.destroy_zone(duel, wk6_tp, wk6_tz):
+						CustomDuelOps.damage(duel, opp, wk6_atk, false)
 		2685: # Winged Kuriboh Sabatiel LV10
 			CustomDuelOps.mark_hopt(duel, p, 2685)
 			if CustomDuelOps.turn_player(duel) == opp and CustomDuelOps.get_lp(duel, p) <= 1000:
