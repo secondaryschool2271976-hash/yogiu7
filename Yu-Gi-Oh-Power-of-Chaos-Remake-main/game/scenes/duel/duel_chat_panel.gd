@@ -234,6 +234,23 @@ func _toggle_emotes() -> void:
 	_emotes.set_open(should_open)
 
 
+## The rail's own two controls, run from a touch point the caller has already converted into this
+## panel's coordinates. MobilePointer consumes every touch before the GUI sees it and normal_duel
+## forwards a synthetic click at this point - but a pushed click does not press a Control that lives
+## inside the margins SubViewport (measured on a plain Button in that SubViewport: fired on a touch
+## routed through the container, did not fire on a pushed click). So the two controls run their action
+## here, through the same functions their pressed connections call, and the panel does not depend on
+## that click arriving. Returns true when the point was one of them.
+func handle_tap(point: Vector2) -> bool:
+	if _emoji != null and _emoji.get_global_rect().has_point(point):
+		_toggle_emotes()
+		return true
+	if _button != null and _button.visible and _button.get_global_rect().has_point(point):
+		_toggle()
+		return true
+	return false
+
+
 func emote_mobile_touch(event: InputEventScreenTouch, point: Vector2) -> bool:
 	return _emotes.mobile_touch(event, point)
 

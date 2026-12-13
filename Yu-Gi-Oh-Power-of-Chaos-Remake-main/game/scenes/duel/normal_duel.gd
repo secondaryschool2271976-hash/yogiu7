@@ -12,6 +12,8 @@ var _press_bits := 0
 var _probe_phase := -1
 var _chat_panel: CanvasLayer = null
 var _chat_touch_finger := -1
+## True when the press on the rail was run by the panel itself (handle_tap), so the release is ours too.
+var _chat_tap_owned := false
 var _press_last_msec := 0
 ## Last phase plate under the pointer and the process frame it was seen on. A touch click arrives
 ## a couple of frames after the finger lands, by which time a stale card hover can have hidden the
@@ -1091,11 +1093,23 @@ func chat_mobile_touch(event: InputEventScreenTouch) -> bool:
 		# teclado virtual no sale por dibujar el campo, y un segundo toque sobre un campo que ya tiene
 		# el foco no lo vuelve a pedir por si solo (deck_code_dialog.gd:414).
 		_chat_panel.handle_touch(point, true)
+		# The two rail controls run their own action here. A synthesised click cannot press a Control
+		# that lives inside the margins SubViewport (measured: a plain Button in that SubViewport fires
+		# on a touch routed through the container and does not fire on a pushed click), so the press
+		# was eaten and neither button ever opened. The panel decides which control the point is on and
+		# runs the same function its pressed connection runs.
+		_chat_tap_owned = _chat_panel.handle_tap(point)
+		if _chat_tap_owned:
+			return true
 		_chat_forward_click(event.position, true)
 		return true
 	if event.index == _chat_touch_finger:
 		_chat_touch_finger = -1
 		_chat_panel.handle_touch(_window_point(event.position), false)
+		if _chat_tap_owned:
+			# The press never reached the GUI, so a forwarded release would be a click with no press.
+			_chat_tap_owned = false
+			return true
 		_chat_forward_click(event.position, false)
 		return true
 	return false
