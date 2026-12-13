@@ -3164,8 +3164,10 @@ most of them are prose, so the walk is over the structured open-items list, not 
 - item 2, 2567 Tempest: **NOT SHIPPED**, same evidence as 11.128 item 1.
 - item 3, 3254 gate: **SHIPPED in 97056034**.
 - item 4, 3137 battle ask (fix1, dragon_lords_ask): **NOT SHIPPED** - the identifier exists nowhere in game/duel/core.
-- item 5, 2514 out of the by_battle list: **NOT SHIPPED** - custom_duel_ops.gd still reads
-  `if by_battle and raw_id(duel, idx) in [2513, 2514]`.
+- item 5, 2514 out of the by_battle list: **SHIPPED in 1.7.5** (corrected 13:06, 2026-12-13). It landed as
+  6ad9b8fd on 11 Dec 20:18 and the tree now reads `if rid == 2513 or rid == 2881:` at custom_duel_ops.gd:3841,
+  with 2514 out. Witnessed today: zz_bt_2514.json, 2 cells 4 assertions, exit 0 on main e2c7fd07 - 2514 dies to
+  379 while 2513 survives the same monster.
 ONE of the five shipped. The other four are still open.
 
 
@@ -3898,3 +3900,48 @@ and 2 after. WHAT THAT MEASUREMENT DOES NOT SHOW: whether the :3111 announcement
 fire in that run at all, so "one phantom per cell plus one per file" is not measured here; on this file the
 inflation was one line for the whole file. Counts taken before aa82b32f are upper bounds either way. Per-file
 assertion counts are unaffected.
+
+## 11.154 13:06. THE 1.7.5 LEDGER: WHAT THE ARTIFACT CARRIES, AND WHY MOST OF THE APPEND LIST COULD NOT GO IN.
+
+1.7.5 went to him at 12:23: sha256 bf84dde4104515985c622130a6ca3dba626b8188965f82d069f10f487982b5fd, 116,285,255
+bytes, version code 97156733, on the latest-build tag, and the in-game feed serves that same sha256 (read back
+anonymously, 200). Everything below was checked by ancestry against 909957d6, the release commit - not against a
+list, and not against a build log.
+
+STRUCK AS SHIPPED IN 1.7.5, one line each, detail dropped:
+- the deck-editor one-tap card open (0540fcb2). This is the defect he re-reported; the second tap changed 17,361
+  pixels before the fix and 0 after.
+- a custom field names itself instead of taking another field's name (b41c6c0f).
+- the online activation prompt no longer eats the turn clock (ca446018).
+- the drawn card glides instead of jumping (b7789dfb).
+- "كل البطاقات" removed from the title screen (1ab99103).
+- favourites and the deck-screen card backs (9871b303, 9eb959ee).
+- the title-screen change: search button out, the all-cards row moved (de654e9b).
+- Pumpking the King of Ghosts 98: the bonus resets when Castle leaves the field (eef2048a).
+- online type 8/9: the window is closed through the engine's own routine, not a synthetic 0x200 press (bfcb2c6e).
+  Its seat half is UNPROVEN and says so in its own commit - every window on both machines had 0xa161b0 = 0.
+- 2514 out of the by_battle id read (6ad9b8fd, 11 Dec). 11.128 item 5 said NOT SHIPPED and is corrected in place
+  above, because a reader scanning for what shipped stops at the first hit.
+- the union battle substitution over all eleven field unions (d88156b1) and the rule that a union substitutes for
+  an effect only when its text says effects (d755b68b).
+- HERO C0 legality cells (e12d439c) and the Scapegoat corpus (38bcff4a): fixtures only, nothing he installs.
+
+NOT STRUCK, BECAUSE THE ARTIFACT IS THE AUTHORITY AND IT DOES NOT CARRY THEM:
+- the face-hold release rule (71a9206b) and the 3627/3647 Arabic row edit (38b8e641) both landed AFTER the release
+  commit. They are on main and in no build. The face-hold one is the answer to the blank card face, so it is the
+  first thing the next build should carry.
+- the harness-only commits of the day (7fbcf337, da9e82f0, 98436d78, e2c7fd07 and the harness half of c15d6f87,
+  27e5578f): instruments, nothing he can see. A build whose only content is an instrument is not a build.
+
+WHY MOST OF THE APPEND LIST IS NOT IN THIS SECTION: five patches named today never arrived as files, so they are
+not on the tree and cannot be appended as landed work - 3249 hopt, 3208 Doom Overlord, the Extra Deck pick filter,
+static_witness_full_coverage and harness_third_state, plus their witness cells. A copy-label patch was named and
+never arrived either. The ledger's own standard is that a note is checked against the tree; a patch that exists in
+someone's box is not in the tree, and the same rule that keeps a lane branch out of the strike list keeps an
+undelivered patch out of the append list.
+
+WHAT WAS MIS-FILED IN THE INSTRUCTION: the immunity set and the two type 8/9 files were sent as appends, but both
+are in the artifact - the immunity clauses landed 11 Dec and the type 8/9 routine this morning, both before the
+release commit - so they are strikes, not appends, and they are struck above.
+
+STATE: main 38b8e641, worktree clean of tracked changes. Nothing in this pass was pushed except this section.
