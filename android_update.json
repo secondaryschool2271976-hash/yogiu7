@@ -1,7 +1,7 @@
 {
- "version": "1.7.10",
- "version_code": 97185772,
- "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.7.10.apk",
- "notes": "2622: مابياخدش نص نقاط الحياة ولا يمسح السحر والفخاخ لو مفيش قطعة من إكسوديا، وبعد ما يتفعل مفيش أي كارت تاني يتفعل باقي الدور\nتفعيل البطاقات الخاصة بقى يترسم في مكانه بحجمه الطبيعي بدل البانل الكبير في نص الشاشة",
+ "version": "1.8.1",
+ "version_code": 97187359,
+ "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.1.apk",
+ "notes": "صورة الوحش المسروق بقت تروح معاه على طول (تغيير القلب / سناتش ستيل) بدل ما تفضل واقفة في الملعب القديم\nزر الملصقات اتنقل لتحت شمال البورد، والقائمة بتفتح من على الشمال",
  "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
