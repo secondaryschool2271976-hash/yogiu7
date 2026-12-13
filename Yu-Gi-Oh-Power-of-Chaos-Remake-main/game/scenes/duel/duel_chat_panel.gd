@@ -10,6 +10,11 @@ const GOLD := Color(0.85, 0.70, 0.28, 0.96)
 const DARK := Color(0.04, 0.06, 0.12, 0.94)
 const TOAST_W := 300
 const TOAST_SECS := 4.0
+## Alto minimo que el panel conserva con el teclado virtual arriba. El panel cuelga de anchor_top 0 /
+## anchor_bottom 1 con offset_top 8, y su propio minimo de contenido son ~125 px: sin este suelo el
+## levantamiento por teclado lo dejaba en esa tira, con los mensajes rapidos y el cuadro de escritura
+## fuera de la parte util de la pantalla.
+const MIN_PANEL_H := 260.0
 ## Un mensaje retenido se reintenta solo hasta este plazo. El intervalo de envio (2000 ms) siempre
 ## se resuelve dentro de el, asi que agotarlo significa que el transporte rechaza el paquete con la
 ## sesion aun abierta (rele sin abrir, rival ido): se deja de intentar y se devuelve al cuadro con el
@@ -67,6 +72,14 @@ var _edit: LineEdit
 var _toast: PanelContainer
 var _toast_label: Label
 var _toast_clock := 0.0
+## Veces que el panel pidio el teclado virtual y veces que lo cerro. En Android el teclado no sale
+## por dibujar el campo: sale porque el campo toma el foco (LineEdit, NOTIFICATION_FOCUS_ENTER) o
+## porque el motor le da un clic dentro (line_edit.cpp:613). Con el panel abierto y el foco en
+## ninguna parte no hay ninguna de las dos, y el jugador ve los mensajes, toca el cuadro y no pasa
+## nada. Se cuentan para que la celda pueda afirmar que el panel lo PIDIO (que el IME de un telefono
+## concreto lo levante no se puede medir aqui).
+var _keyboard_shown := 0
+var _keyboard_hidden := 0
 
 
 static func lang_text(ar: String, es: String, en: String) -> String:
@@ -236,6 +249,9 @@ func _build_panel() -> void:
 	edit.max_length = Lan.CHAT_MAX_LEN
 	edit.placeholder_text = lang_text("اكتب رسالة...", "Escribe un mensaje...", "Type a message...")
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 27 px en el lienzo de 800x600 son ~36 px fisicos en un telefono de 1080 de ancho: un blanco
+	# pequeno para un dedo, y un toque que falla por poco no da ninguna senal (cae en el panel).
+	edit.custom_minimum_size = Vector2(0, 34)
 	edit.add_theme_font_override("font", Assets.ui_font(400))
 	edit.add_theme_font_size_override("font_size", 11)
 	edit.text_submitted.connect(func(_t: String) -> void: _send())
@@ -323,6 +339,61 @@ func _toggle() -> void:
 		_badge.visible = false
 		if _toast != null:
 			_toast.visible = false
+	else:
+		# El teclado se queda encima del tablero y se come los toques del duelo: al cerrar se
+		# suelta el foco (que ya lo cierra solo) y se pide el cierre de forma explicita.
+		if _edit != null and _edit.has_focus():
+			_edit.release_focus()
+		_hide_keyboard()
+
+
+## El cuadro de escritura toma el foco, que es lo unico que levanta el teclado virtual. NO se llama al
+## abrir: abrir el panel tiene que dejar la pantalla como estaba y el teclado no aparece hasta que el
+## jugador toca el cuadro, que es el toque que significa "quiero escribir".
+func _focus_box() -> void:
+	if not _open or _edit == null or not is_instance_valid(_edit):
+		return
+	_edit.grab_focus()
+	_edit.caret_column = _edit.text.length()
+	_show_keyboard()
+
+
+## Un LineEdit que ya tiene el foco no vuelve a pedir el teclado al recibir otro grab_focus, y en
+## Android el teclado no regresa solo: hay que pedirlo (mismo caso medido en
+## scenes/deck_editor/deck_code_dialog.gd:414). Sin esto, un jugador que oculta el teclado con el
+## gesto de atras y toca el cuadro otra vez se queda sin teclado y sin forma de escribir.
+func handle_touch(point: Vector2, pressed: bool) -> bool:
+	if not _open or _edit == null or not is_instance_valid(_edit):
+		return false
+	if not _edit.get_global_rect().has_point(point):
+		return false
+	if pressed:
+		_focus_box()
+	return true
+
+
+## Cuanto sube el panel por el teclado virtual, acotado para que el panel nunca quede por debajo de
+## MIN_PANEL_H. Sin el tope, un teclado grande en una ventana ya encogida por el IME pedia mas alto
+## del que hay y el panel se quedaba en su minimo de contenido, con el cuadro de escritura fuera.
+func _keyboard_lift(kb: int, win_y: int) -> float:
+	if kb <= 0:
+		return 0.0
+	var scale_y := float(win_y) / 600.0 if win_y > 0 else 1.0
+	var area := _panel.get_parent_area_size() if _panel != null else Vector2(800, 600)
+	var room := maxf(0.0, area.y - 16.0 - MIN_PANEL_H)
+	return clampf(float(kb) / scale_y, 0.0, room)
+
+
+func _show_keyboard() -> void:
+	_keyboard_shown += 1
+	if DisplayServer.has_method("virtual_keyboard_show"):
+		DisplayServer.virtual_keyboard_show(_edit.text if _edit != null else "")
+
+
+func _hide_keyboard() -> void:
+	_keyboard_hidden += 1
+	if DisplayServer.has_method("virtual_keyboard_hide"):
+		DisplayServer.virtual_keyboard_hide()
 
 
 func _send() -> void:
@@ -408,13 +479,11 @@ func _process(_delta: float) -> void:
 			_toast.visible = false
 		elif left < 1.0:
 			_toast.modulate.a = left
-	# En Android el teclado virtual tapa la parte baja: se levanta el panel.
+	# En Android el teclado virtual tapa la parte baja: se levanta el panel, con tope.
 	if _open and _edit != null and _edit.has_focus():
-		var kb := DisplayServer.virtual_keyboard_get_height()
-		if kb > 0:
-			var win := DisplayServer.window_get_size()
-			var scale_y := float(win.y) / 600.0 if win.y > 0 else 1.0
-			_panel.offset_bottom = -8.0 - float(kb) / scale_y
+		var lift := _keyboard_lift(DisplayServer.virtual_keyboard_get_height(), DisplayServer.window_get_size().y)
+		if lift > 0.0:
+			_panel.offset_bottom = -8.0 - lift
 			return
 	if _panel != null:
 		_panel.offset_bottom = -8.0

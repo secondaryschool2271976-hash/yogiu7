@@ -1019,13 +1019,19 @@ func chat_mobile_touch(event: InputEventScreenTouch) -> bool:
 	if _chat_panel == null or not is_instance_valid(_chat_panel):
 		return false
 	if event.pressed:
-		if not _chat_panel.covers(_window_point(event.position)):
+		var point := _window_point(event.position)
+		if not _chat_panel.covers(point):
 			return false
 		_chat_touch_finger = event.index
+		# El cuadro de escritura se queda con el foco y pide el teclado antes del clic: en Android el
+		# teclado virtual no sale por dibujar el campo, y un segundo toque sobre un campo que ya tiene
+		# el foco no lo vuelve a pedir por si solo (deck_code_dialog.gd:414).
+		_chat_panel.handle_touch(point, true)
 		_chat_forward_click(event.position, true)
 		return true
 	if event.index == _chat_touch_finger:
 		_chat_touch_finger = -1
+		_chat_panel.handle_touch(_window_point(event.position), false)
 		_chat_forward_click(event.position, false)
 		return true
 	return false
