@@ -2797,20 +2797,282 @@ A cell that stops before reaching all of its declared claims must print how many
 it never reached are not asserted ones. For a deliberately failing control stopping early is expected; for
 any other cell, reporting two claims while exercising one is the same shape as every other defect here.
 
-## The rules a cell has to satisfy before its green counts
+## The cell contract: what a verdict has to satisfy before anyone quotes it (2026-12-13)
 
-1. **A green cell without a red-before is not a cell.** Same board, same action, without the fix or
-   without the card, and the result must differ. If the same board passes with the card absent, the cell
-   measures the board, not the card. Record both verdicts in the commit message, with the harness md5 and
-   line count the two runs used; a number without its md5 is not quotable.
-2. **Any new key in a fixture must be known to the harness that reads it.** An unrecognised key is refused
-   for the whole file, not ignored for the one cell: one stray key takes every cell in that file out of the
-   run, and they read as absent rather than as broken. Add the key to `KNOWN_KEYS` in the same change that
-   starts using it.
-3. **A cell that claims two choices must show two windows.** A cell whose name claims a choice the player
-   makes has to print how many rows the window actually opened with and assert it equals the number of picks
-   it claims. The single-declaration-two-windows case and how the pump has to be driven are described above;
-   a cell that answers only the first window leaves the effect unwritten and reads as a card failure.
+This list was paid for one wrong card report at a time, most of them in the last day. It lives here, in one
+place, because the rules
+were scattered across `INSTRUMENT_GAPS.md`, `RIG-NOTES.md`, `docs/harness-trap-register.md` and individual
+lanes' reports, and a lane writing a new cell reads the README first.
+
+**Read at** `main` `ac138e0`: `duel_harness.gd` md5 `a1c8c642b9391ad311d2939da59b1d2e`, 20,363 lines.
+Every line number is that driver's. When the driver moves, re-read the line: a rule whose line no longer
+says what is written here is a rule to re-measure, not to quote. This README's own line count is not quoted
+beside them, because editing this section changes it.
+
+Each entry: the rule, the failure that bought it, and the check that shows whether a cell satisfies it.
+
+### A. The shape of the cell
+
+**A1. A green needs a must-fail twin that is earlier in the same file, declares `expect_fail`, and goes red on a key this cell asserts.**
+
+*Bought by:* 179 cells at `579622de` that declared `allow_static_expect` and named a twin that could not
+witness them (172 named no twin, 4 named one after them, 2 named themselves, 1 named one not in the file;
+`RIG-NOTES.md` entry 34 states the population and the reproduction). A twin that names
+itself is the sharpest case: it is in the file, it is red, and it is the cell.
+
+*Check:* the pre-flight phase `PF-STATIC-WITNESS` (`duel_harness.gd:2321-2365`) prints one line per cell;
+the run-time guard (`:3866-3892`) marks the cell UNMEASURED rather than GREEN. The twin's redness must
+include a key this cell asserts (`:3873-3882`): a twin that died on its attack step while all three claimed
+keys still held witnesses nothing. The twin does not need a memory mutation; inverting the claim on the same
+board is the shape the corpus uses (`yubel_battle.json`, the 3232 pair).
+
+**A2. A pick you intend to measure needs two legal candidates.**
+
+*Why:* with one candidate three helpers take it silently and the declared row is never consumed.
+`ask_pick` returns false for a single label (`custom_duel_ops.gd:7292-7296`), `ask_pile_card` decides
+cardinality before the engine list is touched and calls the pick directly for zero or one
+(`custom_duel_ops.gd:7684-7694`), and `discard_cost` does the same for a one-card cost
+(`custom_duel_ops.gd:7395-7399`). A `cancelable` ask still opens, as a yes/no confirm that names the
+candidate.
+
+*Bought by:* five cards (Man-Eater Bug, Hane-Hane, Cyber Jar, 4-Starred Ladybug, Invader of the Throne)
+whose cells declared a dialog on a one-candidate board and read RED on the guard alone; a one-candidate
+board cannot tell "the engine auto-picks" from "the engine never asks" (trap register entry 55).
+
+*Check:* the window prints at least two rows and the declared row appears in `PUMP ANSWERS`. A declared row
+no window consumed comes back as R-DU (C4).
+
+**A3. A declared pick that equals the engine's default proves nothing.**
+
+*Bought by:* 2621 Obliterate!!!, where `choose_pile_then` falls back to a scored pick (`prefer_highest`): a
+cell naming the card that fallback would have taken is green against a picker that was never called.
+
+*Check:* change the declaration to the default's value. If the cell stays green, the declaration is not what
+is being measured.
+
+**A4. A control that shares its claim's failure controls nothing.**
+
+*Bought by:* `hero11_3797_no_battle_damage` CLAIM and CONTROL, which printed the same
+`ANSWERS CREDIT WITH NO WINDOW` on the same `windows=0`, so the pair could not separate the card from the
+fixture; and `sp2_b12`, whose `answers=[0]` and `answers=[1]` variants both read GREEN through
+`WINDOW ANSWERED AT CELL END` on a tree with no answer-tail code.
+
+*Check:* the control must be able to fail in a way the claim cannot. If both cells print the same warning,
+the pair is one measurement printed twice.
+
+**A5. `record_only` is not a claim.**
+
+*Bought by:* 217 `record_only` cells at `7673eb1d`, of which nine name a card clause a player would see (2760's attack
+gate, 2576 and 2577 Fallen Paradise, 2680 Wedju Temple and others, listed in `INSTRUMENT_GAPS.md`). A record
+cell can never go red, so a reader scanning a file for coverage sees a name and stops looking.
+
+*Check:* can the cell go red on the clause? If not, it is a gap entry living in a fixture and its
+`record_reason` has to say so.
+
+**A6. A claim that already held before the act is a decoration: activate the card in the act.**
+
+*Bought by:* `group_c_2846_necrovalley_stats.json`, which places Necrovalley in zone 10 and holds, so the ATK
+bonus is applied before the baseline is read; all three of its cells are no-delta.
+`group_a_2697_stats.json` holds both constructions side by side: two cells that ACTIVATE 2697 from the hand
+and read a delta, one that pre-places it and cannot.
+
+*Check:* `.. STEP DELTA` and the no-delta bucket. A subject already doing its job when the baseline is read
+has nothing to compare against, and no mutant repairs that.
+
+### B. The board the fixture declares
+
+**B1. `deck_top`: the LAST entry written is pile index 0, and a list row counts only the cards that pass the filter, from the top down.**
+
+*Why:* setup walks the declared ids in order and swaps each one to pile index 0 (`duel_harness.gd:5001-5023`),
+so every entry displaces the one before it and the declaration reads backwards. A pile window is then
+compacted to the cards the filter accepts (`custom_duel_ops.gd:7695-7713`), and the harness reads the drawn
+row as buffer entry k (`duel_harness.gd:13855-13871`). So row 0 is the topmost LEGAL card, not the top card
+of the deck.
+
+*Bought by:* the 3504 report where "2631 on top but 2521 added" could only come from the row the cell marked
+or from a `deck_top` that did not land on the pile the effect reads.
+
+*Check:* `grep 'deck_top engine'` for the placement print, and `LIST ENTRIES` for the rows the window
+actually opened with.
+
+**B2. A Fusion Monster declared in `hand`, `deck_top` or `deck_only` is moved to the Extra Deck at load.**
+
+*Bought by:* 3281 Polymerization, withdrawn for "the engine left 2566 in zone 0": 3280 was never in the hand,
+so Polymerization had no legal material and the picks landed on leftover hand cards. 21 corpus files at
+`a0ea41c` declare
+a Fusion Monster in hand/deck_top/banish and are unaudited.
+
+*Check:* the `before:` line, not the fixture. A declared hand card that is not in the printed hand is in
+`fusion=[...]`.
+
+**B3. Setup is not frozen: the engine gets up to 4000 frames before the act, and it enters phases there.**
+
+*Bought by:* 3107 Blasting the Ruins, face-down in p1's zone 5, resolving during setup at 30 and 31 grave
+cards with p0's LP already at 5000 before the act; and 731, whose first-entry-into-Standby trigger had
+already fired, which is what `field-entry-lost-at-setup-s` refuses by name.
+
+*Check:* the `before:` line and the guard. A fixture that pre-Sets anything the CPU will choose to use is
+measuring the CPU's play. An effect that depends on the FIRST entry into a phase cannot be measured (its
+guard says so); one that COUNTS passes is measurable.
+
+**B4. `first` is the opts bitfield, not a seat, and the deal supplies the hand.**
+
+*Bought by:* a census that read `first` as "who goes first" counted six over-deal cells; the corrected count
+is five, all fixed at `b0beff41`. The turn player is whoever draws the sixth card, so a `hand` declaration is
+a draw order and the dealt hand printed by the run is the only thing that says which player a cell is.
+
+*Check:* the dealt hand in the run, not the key in the fixture.
+
+**B5. A cell may not encode a known defect in its declared board.**
+
+*Bought by:* `hero_3206_neobubbleman.json` cell 6, which declares card 2644 face-down to reach a face-up
+Skill Drain and is green only while the placement bug is present. Keep such a cell and let its break be the
+fix's witness; do not write a new one.
+
+*Check:* the cell's `note` says which build its board is true on, or the board is not a board.
+
+### C. Driving it
+
+**C1. `drive` lives at the level the act kind reads, and only two act kinds read it.**
+
+*Why:* `special_summon` reads it from the SCENARIO dict (`sc.get("drive", 0)`, `duel_harness.gd:12667`); the
+generic `activate` path reads it from the ACT dict (`act.get("drive", 0)`, `:13067`). No other site reads it,
+so a `drive` anywhere else is a key nothing reads: the prompt it was meant to answer stays open and the
+expect is read against a board where the effect never finished.
+
+*Bought by:* trap register entry 1, `{"act": {"kind": "special_summon", "card": 2680, "drive": 60}}`: the
+cost pick opened, nothing answered it, and the same key one level up worked.
+
+*Check:* `grep 'DRIVE' log`. A cell whose act declares a drive and whose log has no `DRIVE n frames` line
+under it was not driven.
+
+**C2. A zone pick during `special_summon` cannot be addressed; do not write a targeting cell for one.**
+
+*Why:* a zone pick is a `declare_holder` list (`choose_zone_then` -> `ask_pick`), and the only code that
+writes a holder row is `_pump_live`. Its callers are the `kh_chain` branch (`:6170`, `:6177`, `:6194`),
+`p16_steps` (`:12579`) and the generic activate path (`:13052`). The `special_summon` branch has none: its
+only answer route is `_drive_auto` with a yes/no `jdlg`, which names the first candidate whatever the cell
+declares.
+
+*Bought by:* 3928's Eagle body, whose zone pick was booked AUTO-ANSWERED and refused R-AA
+(`INSTRUMENT_GAPS.md` entry 20). The `ai_battle` loop does not pump either, so a target dialog inside a
+battle drive has no verdict (trap register entry 41).
+
+*Check:* `grep declare_holder` in the log. If the window is a holder list and the act kind is not one of the
+four above, the row cannot land.
+
+**C3. Anything that drives a list window waits 300 frames.**
+
+*Why:* the window's `_draw` returns early until `_window_open`, which is true only once the opening
+animation has finished and the drawn rect equals the final one (`scenes/duel/duel_list_window.gd:631-636`);
+`_visible_slots` requires the same (`:715`). A screenshot or a click taken about 60 frames after the prompt
+closes sees nothing.
+
+*Bought by:* `fusion_pick.json`, which waits 30 frames and has been silently wrong since it was written.
+
+*Check:* wait 300, not 30 and not 60. This is rig timing, not game behaviour: never file it as a card defect.
+
+**C4. A declaration nothing consumes is a refusal, not a pass.**
+
+*Why:* R-DU (declared and unconsumed), R-UA (a cpu attack op met a response window it had no declared answer
+for) and R-AC (no declaration anywhere and the PORT answered the question) are three refusals with their own
+names. A refused cell leaves both denominators and gives back every charge it earned, which the `== CELL`
+line prints as `refused_dropped`.
+
+*Bought by:* 2569, whose step-level `list_ans`/`dlg_ans` never reached the harness and which was refused R-DU
+for a pick that was not there; and the `zwei`/`erste` deletion arms, where deleting a prompt-gated clause
+flips the assertions by name and still yields a refusal, never a RED.
+
+*Check:* `== SUPPLIED` says what the run received; `refused_by_rule` says why it refused. Grep
+`ANSWER SPENT ON ANOTHER WINDOW` before repairing an R-AA: if that line is there, the declaration exists and
+is aimed at the wrong window, and adding another answer fixes nothing.
+
+**C5. `allow_open_prompt` means "the open window is the thing under test", never "the windows this cell answered do not exist".**
+
+*Why:* the flag used to gate the live-window filing in `_credit_declared`, so a cell that declared it and
+answered its own windows had every credit charged as `ANSWERS CREDIT WITH NO WINDOW` and read red with its
+assertions holding: 3281 clause 1, and the four cards of 2026-12-13 (3201, 3209, 3256 and a deck-search
+window). Filing now happens for every credit
+(`duel_harness.gd:13304-13307`, landed `ecc38df`).
+
+*What still bites:* the same flag exempts the cell from R-AC (`:4081`), so declaring it to quiet one charge
+silently exempts windows the cell never declared. Declare the answers, and leave the flag off a cell that
+answers its own windows.
+
+*Check:* `grep 'CREDIT .* landed on'` and `PORT-ANSWERED WINDOWS, EXEMPT`.
+
+**C6. An act kind that cannot exist on the selected engine is refused by name, not charged as a red.**
+
+*Why:* `st_native` writes the yugi/kaiba memory map; the `joey_*` kinds drive the Joey adapter. R-EK refuses
+the cell before the act, in the same words in the census and in the run (`KINDS_JOEY_ONLY` and
+`KINDS_CORE_ONLY`, `duel_harness.gd:228-235`), and hands back the charges.
+
+*Bought by:* `_cen_3225set_b.json` on `--game=joey`, which charged 15 guards and read "NOT MEASURABLE ON
+THIS ENGINE" as card evidence.
+
+*Check:* `PF-EK` in the pre-flight, and `--game=` on the same line as the verdict.
+
+**C7. `loc: "field"` is the MONSTER field; a Field Spell dispatches under `loc: "st"`.**
+
+*Why:* the harness map is `{"field": 0, "st": 5, "fspell": 10}` (`duel_harness.gd:12`) and the custom Field
+Spell arms test `LOC_FIELD_ST` (`custom_duel_ops.gd:13-15`). So `loc: "field"` on a Field Spell means the
+gate was never consulted, not that the effect did not fire.
+
+*Check:* a green from such a cell proves nothing about the clause, and a red names a fixture constant.
+
+**C8. A RED whose every failure event was a bookkeeping charge is `RED (ACCOUNTING)`, and it is not a card finding.**
+
+*Why:* a charge for a window the cell answered but the harness could not file says nothing about the card.
+The four cards of 2026-12-13 named in C5 read red with their own assertions holding.
+
+*Check:* the verdict line says `RED (ACCOUNTING: n charge(s) ...)` (`duel_harness.gd:4272-4278`) and the run
+summary lists the cells (`:4527-4528`). Read the credit lines, not the card.
+
+### What each verdict line means
+
+| line | what it is |
+| --- | --- |
+| `GREEN` | every declared claim held. Says nothing about the card until A1 is satisfied. |
+| `RED` | a declared claim failed, or a guard fired before one was read (`CLAIM NEVER RAN` names that case). |
+| `RED (ACCOUNTING)` | every charge was bookkeeping. Not a card finding. |
+| `UNMEASURED (...)` | the instrument could not make the measurement: no witness, a guard, a declaration nothing read. Neither a pass nor a card finding. |
+| `REFUSED (R-..)` | the cell left both denominators and gave its charges back. `refused_by_rule` names the rule; `refused_dropped` is what it gave back. |
+| `NO_DECLARED_CLAIM` | nothing was claimed. Neither a pass nor a finding. |
+| `RECORD` | a `record_only` cell. A note, not coverage (A5). |
+
+Two run-level facts that are not verdicts. A refusal exits nonzero while failing nothing, so rc is not a
+pass/fail (`INSTRUMENT_GAPS.md` entry 23). And `failure_events=0` does not mean nothing failed in a refused
+cell, because a refusal gives back real charges: read `refused_dropped` and the `!!` lines (entry 21). Say
+the display mode, `xvfb` or `--headless`, on the same line as any verdict: headless makes
+`_local_human_awaiting_pick` false, so every pick takes its automatic branch and a cell about a prompt
+measures nothing.
+
+### Before you submit: the checklist
+
+Each line is something to read in the log or the file, not an opinion.
+
+1. **The twin exists, sits earlier, declares `expect_fail`, and fails on a key the claim asserts.** Read `PF-STATIC-WITNESS`, or read the file.
+2. **Two legal candidates.** The window prints two or more rows and the declared row appears in `PUMP ANSWERS`.
+3. **The declared row is not the default.** Change it to the default value: the cell must go red or refuse.
+4. **The control can fail differently.** No `!!` line shared between claim and control.
+5. **No `record_only` on a clause a player can see.**
+6. **The act moves the key.** No `.. STEP DELTA` used to justify a key it did not move.
+7. **`deck_top` landed where you meant.** `grep 'deck_top engine'`.
+8. **The `before:` line is the board you declared.** Fusion monsters are in `fusion=[...]`, and nothing resolved during setup.
+9. **`drive` is at the level the act kind reads,** and `grep 'DRIVE'` shows it ran.
+10. **No zone pick on `special_summon`, no target dialog inside `ai_battle`.**
+11. **Every list window was waited on for 300 frames.**
+12. **`== SUPPLIED` lists every declaration you wrote,** and `refused_by_rule` is empty or explained.
+13. **The verdict is `GREEN`.** Not `RED (ACCOUNTING)`, not `UNMEASURED`, not `REFUSED`.
+14. **The report carries the harness md5, its line count, the display mode, the pack md5 and the sha it ran on.** A number without them is not quotable.
+
+### Withdrawn, and one rule that got narrower
+
+- **"A pile window needs `act.drive`."** Wrong level for `special_summon`, which reads the SCENARIO key (`:12667`). Only `activate` reads `act.drive` (`:13067`). C1 replaces it.
+- **"A list window opens even when exactly ONE card is legal"** (this README, 2026-12-09, measured on 3504). Out of date: `ask_pile_card` now decides cardinality before the engine list is touched and takes a single candidate silently unless the ask is `cancelable` (`custom_duel_ops.gd:7684-7694`). A2 replaces it.
+- **"The window lists the whole pile, and the cards that are not legal are present but not selectable"** (same section). Out of date: the buffer is compacted to the cards the filter accepts (`custom_duel_ops.gd:7695-7713`), so a row index counts legal cards only. B1 replaces it.
+- **"`deck_top [[2521, 2631]]` puts 2521 at row 0 and 2631 at row 1"** (same section). Not true of this driver: each declared id is swapped to pile index 0 in order (`:5001-5023`), so 2631 is on top. B1 replaces it.
+- **"`allow_open_prompt` on a cell that answers its own windows produces an accounting red."** Was true and is fixed (`ecc38df`). C5 keeps the half that still bites: the flag's R-AC exemption.
 
 ## A fixture's filename is not its coverage
 
@@ -2976,27 +3238,24 @@ The cursor menu offers a hand monster two summon actions, and `duel_port_f.gd:26
 
 Consequence for cells: `ui_1520.gd` drives action 11 and requires a box, so it is RED by construction and must stay that way unless its expectation changes. The card's cell is `ui_gila.gd` (`--action=10|11 --answer=0|1 --expect=revive|norevive`). Do not "fix" the product to put a box on action 11.
 
-## Rules for a cell that answers a pick window (2026-12-09, both measured on 3504)
+## Rules for a cell that answers a pick window (2026-12-09, both superseded 2026-12-13)
 
-Two rules, not anecdotes: each cost a run on 3504, and each one produces a green or a hang that blames the
-wrong thing.
+Both rules below were measured on 3504 and both are now false of this driver. They are kept, marked, because
+older reports cite this section and a reader who finds it on a branch must not act on it.
 
-1. **A list window opens even when exactly ONE card is legal.** `choose_pile_then`/`choose_zone_then` ask
-   whenever there is a local human to ask, no matter how many candidates the filter left. A cell that assumes
-   "one legal card means no window" and declares no pick ends with the window open and the resolution stalled
-   (`PROMPT LEFT OPEN ... a list window is still open`), so nothing after it ran. Declare the pick count on
-   every path that can open a window, including the single-candidate path (measured: 3504 with one Normal
-   Trap in the deck, window loc 13, `native_selection`).
+1. **"A list window opens even when exactly ONE card is legal."** No longer. `ask_pile_card` decides
+   cardinality before the engine list is touched and calls the pick directly for zero or one candidate
+   unless the ask is `cancelable` (`custom_duel_ops.gd:7684-7694`), and `ask_pick` returns false for a
+   single label (`:7292-7296`). See A2 in the cell contract above.
+2. **"The window lists the whole pile, and the cards that are not legal are present but not selectable."**
+   No longer. The buffer is compacted to the entries the filter accepts and the tail is cleared
+   (`custom_duel_ops.gd:7695-7713`), so a row index counts LEGAL cards from the top of the pile. The
+   2026-12-09 measurement that `deck_top [[2521, 2631]]` puts 2521 at row 0 does not hold either: setup
+   swaps each declared id to pile index 0 in order (`duel_harness.gd:5001-5023`), so the last one declared
+   is on top. See B1 above.
 
-2. **The window lists the whole pile, and the cards that are not legal are present but not selectable.** A
-   Deck pick shows 20 rows at a time from the top of the pile; the filter decides which rows the handler will
-   accept, not which rows the list shows. So a cell must assert on the row it MARKS, never on "row 0 is the
-   only option" and never on "row 0 is my card": `deck_top` places its ids in the order written (measured:
-   `deck_top [[2521, 2631]]` puts 2521 at row 0 and 2631 at row 1), and a cell that reads row 0 under a
-   different deck order marks a different card and still goes green. This is also the shape of the build-100
-   3504 report: the handler at `custom_legendary.gd:159` is byte-identical between build-100 and 01b07cb4
-   (`git diff` empty, no commit in range), so a "2631 on top but 2521 added" result can only come from the
-   row the cell marked or from a deck_top that did not land on the pile the effect reads.
+The row-to-card rule that survived: assert on the row you MARK and read what it showed (`_list_row_card`,
+`duel_harness.gd:13847-13871`), never on "row 0 is the only option" and never on "row 0 is my card".
 
 ### The version a player sees comes from the build, not from the commit
 
