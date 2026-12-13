@@ -9689,6 +9689,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var mop: int = 1 - p
 		var mpl: int = JoeyMem.pl(p)
 		for bi2 in range(act.get("dzs", []).size()):
+			# PER-BATTLE TURN WRITE (2026-12-13). A Joey card whose once-per-turn limit is per card and whose
+			# defect only shows on its SECOND battle cannot be measured otherwise: can_opt keys on the turn
+			# counter (custom_duel_ops.gd:2147, Joey = u16(0xa577f8)), so a second battle in the same turn is
+			# latched out entirely and neither tree asks. act.turn writes that counter once, before the act
+			# (12865); this writes it between battles, the same write. Absent key = no write at all, so every
+			# cell that does not pass it runs byte-identically to before. First user: 2660 clause 2.
+			if act.has("turn_each"):
+				var jte: Variant = act["turn_each"]
+				var jtn: int = -1
+				if typeof(jte) == TYPE_ARRAY:
+					if bi2 < (jte as Array).size():
+						jtn = int((jte as Array)[bi2])
+				else:
+					jtn = int(jte)
+				if jtn >= 0:
+					eng.m.set_u16(0xa577f8, jtn)
+					print("  JM battle %d turn := %d" % [bi2 + 1, jtn])
 			var mdz: int = int(act["dzs"][bi2])
 			eng.m.set_u32(0xa57840, (p & 1) | (mop << 1) | (maz << 8) | (mdz << 11))
 			eng.m.set_u16(0xa57810, 0)
