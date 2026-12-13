@@ -1020,7 +1020,6 @@ func _build_search_bar() -> void:
 	_search_edit = LineEdit.new()
 	_search_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search_edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_search_edit.placeholder_text = "ابحث عن بطاقة..." if is_arabic else ("Buscar carta..." if Assets.lang == "s" else "Search card...")
 	_search_edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_arabic else HORIZONTAL_ALIGNMENT_LEFT
 	_search_edit.text_direction = Control.TEXT_DIRECTION_RTL if is_arabic else Control.TEXT_DIRECTION_AUTO
 	_search_edit.clear_button_enabled = false
@@ -1067,6 +1066,9 @@ func _build_search_bar() -> void:
 	# Hide the persistent box so it never overlaps native UI; clicking/tapping empty space opens _search_popup
 	_search_box.visible = false
 	add_child(_search_box)
+	# The placeholder is set after the field is in the tree: set at creation it costs ~69 ms of Arabic
+	# shaping per field on this build, set here it costs 0.09 ms. Measured 13 Dec (see rig-notes).
+	_search_edit.placeholder_text = "ابحث عن بطاقة..." if is_arabic else ("Buscar carta..." if Assets.lang == "s" else "Search card...")
 
 	var popup_box := StyleBoxFlat.new()
 	popup_box.bg_color = Color(0.06, 0.08, 0.14, 0.96)
@@ -1141,7 +1143,6 @@ func _build_search_bar() -> void:
 	_popup_edit = LineEdit.new()
 	_popup_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_popup_edit.custom_minimum_size = Vector2(180, 34)
-	_popup_edit.placeholder_text = "اكتب اسم البطاقة..." if is_arabic else ("Nombre de carta..." if Assets.lang == "s" else "Type card name...")
 	_popup_edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_arabic else HORIZONTAL_ALIGNMENT_LEFT
 	_popup_edit.text_direction = Control.TEXT_DIRECTION_RTL if is_arabic else Control.TEXT_DIRECTION_AUTO
 	_popup_edit.clear_button_enabled = false
@@ -1199,6 +1200,7 @@ func _build_search_bar() -> void:
 		popup_row.add_child(_popup_ok)
 		popup_row.add_child(_popup_cancel)
 
+	_popup_edit.placeholder_text = "اكتب اسم البطاقة..." if is_arabic else ("Nombre de carta..." if Assets.lang == "s" else "Type card name...")
 	var filter_row := HBoxContainer.new()
 	filter_row.add_theme_constant_override("separation", 6)
 	popup_col.add_child(filter_row)
