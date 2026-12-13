@@ -11901,6 +11901,50 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  !! STANDBY_PROBE expected flag_after ", stp["expect_flag_after"], " got ", flag_after)
 					failures += 1
 				continue
+			elif sop == "pile_menu":
+				# THE CLIENT'S OWN MENU FOR A PILE, not a hand-written register. The hover this op feeds is the one
+				# replay_viewer.gd:1207 registers for a pile (loc, i = count-1) and the frames are the real engine loop,
+				# so f576e40 (human main phase) -> f571530 -> f571510 -> f5713b0 decides, exactly as it does for a
+				# player. This op writes NOTHING to 0xa1340a or 0xa13408: whatever it reads is what the client produced.
+				# It exists because the fmenu op sets 0xa161ac = 0, which on a multi-card pile asks about the BOTTOM
+				# card - a slot the player can never hover, since the client reports count-1.
+				var pm_loc: int = int(stp.get("loc", 12))
+				_idle(duel, int(stp.get("idle", 400)))
+				var pm_n: int = int(CustomDuelOps.pile_count(eng, spp, pm_loc))
+				if pm_n <= 0:
+					print("  !! PILE_MENU loc=%d is empty on this board: nothing to hover, so this step measured nothing" % pm_loc)
+					_guard_raise("pile-menu-empty-pile")
+					failures += 1
+					continue
+				var pm_i: int = int(stp.get("i", -1))
+				if pm_i < 0: pm_i = pm_n - 1
+				var pm_hover := {"p": spp, "loc": pm_loc, "i": pm_i, "card": CustomDuelOps.pile_idx(eng, spp, pm_loc, pm_i)}
+				for pm_f in int(stp.get("frames", 6)):
+					duel.set_frame_input(0, 0, pm_hover, -1)
+					duel.frame()
+				var pm_mask: int = eng.m.u16(0xa1340a)
+				var pm_bits: int = (eng.m.u32(0xa13408) >> 2) & 0xf
+				var pm_act: int = int(eng.cursor_action)
+				print("  PILE_MENU loc=%d i=%d of %d card=%d phase=%d turn_player=%d mask=0x%x action_bits=%d cursor_action=%d list_open=%s" % [pm_loc, pm_i, pm_n, int(pm_hover["card"]), (eng.m.u8(0xa133f2) >> 1) & 7, eng.m.u8(0xa133f2) & 1, pm_mask, pm_bits, pm_act, str(not eng.list_open.is_empty())])
+				if stp.has("expect_cursor_action"):
+					_asserted += 1
+					_sc_checks += 1
+					if int(stp["expect_cursor_action"]) != pm_act:
+						print("  !! PILE_MENU cursor_action %d, expected %d" % [pm_act, int(stp["expect_cursor_action"])])
+						failures += 1
+				if stp.has("mask_has"):
+					_asserted += 1
+					_sc_checks += 1
+					if (pm_mask & int(stp["mask_has"])) != int(stp["mask_has"]):
+						print("  !! PILE_MENU mask 0x%x is missing bits 0x%x" % [pm_mask, int(stp["mask_has"])])
+						failures += 1
+				if stp.has("mask_not"):
+					_asserted += 1
+					_sc_checks += 1
+					if (pm_mask & int(stp["mask_not"])) != 0:
+						print("  !! PILE_MENU mask 0x%x carries bits 0x%x, expected none" % [pm_mask, pm_mask & int(stp["mask_not"])])
+						failures += 1
+				continue
 			elif sop == "next_turn":
 				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
 				# command (0x01, f54bab0), which is what arms face-down S/T activation (zone+0x8f bit 1).
