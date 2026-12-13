@@ -845,3 +845,25 @@ fires on the first candidate.
 - Zero cells put a level 5 or higher monster in the CPU's hand. A CPU Tribute Summon of one or two Tributes
   therefore has no coverage anywhere in the corpus, and a regression pass over that path is a pass over zero
   cells until one is written.
+
+## 46. When the engine asks the question, the declaration answers THAT question and nothing else (2026-12-13)
+
+Measured on 1901 Kuriboh, and it cost a lane an hour on a cell it thought was refused for the card's behaviour. A claim that
+can only be reached through a question the ENGINE asks needs the cell to answer that question - not to perform the effect
+with a harness primitive beforehand, and not to declare an answer for every window that happens to open.
+
+- **The primitive is not the route.** The old cell discarded Kuriboh with the harness's own `discard` op BEFORE the attack.
+  No question was asked, the full 4500 landed, and the cell looked like a card defect. The engine's question opens during
+  the attack and only while the card is still in hand: `You've suffered damage from battle. Do you wish to reduce the damage
+  to 0 by discarding ...?` (msg 227). One answer for that question cancels the damage and every assertion holds.
+- **A probe cell settles whether the engine asks at all.** The cheapest experiment is a cell that does nothing but the act,
+  with the card left where the question needs it: if a window opens, the log names it and its message id, and the claim cell
+  can be built to answer it. If nothing opens, the route does not exist and the cell is a route gap, not a card finding.
+- **The harness's own phase confirm inside an attack op cannot be answered by any declaration.** msg 229 `End your Main
+  Phase?` opens inside the attack op and never reaches the pump, so a second declared answer produces R-DU `1 of 2 declared
+  answers were never used`, and the same cell without the hatch still ends in R-AA naming msg 229. The combination that works
+  is ONE declaration for the card's question plus `allow_open_prompt` for the harness's own window - and the cell should say
+  in its note which window it answers and which one it hatches, or the next reader will think the hatch is hiding something.
+
+Same shape as the net_destroyed route trap in the README: a window raised inside an act is not a window a declaration can
+reach. The difference here is that the answer is a hatch plus one declaration, not abandoning the route.

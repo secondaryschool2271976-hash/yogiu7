@@ -39,7 +39,7 @@
   },
   {
    "name": "1901 Kuriboh :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"أثناء دور خصمك، عندما يهاجم وحش لخصمك: يمكنك إلقاء هذه البطاقة من يدك؛ لا تتكبد أي ضرر معركة من تلك المعركة.\"",
-   "note": "Sites: duel/core/duel_port_n.gd:324 and :331 (0x76d is in the `special` pre-response question set and shares the 0x39 prompt message 0xe3) and duel/core/duel_port_m.gd:1430. What the mechanism shows is the question box and the answer stored at 0xa15b98; the damage cancellation that reads that answer was not located in this batch, so the clause is half-traced and this cell is the test of that half. HARNESS: st_native `discard` with TRIGGER 1 - trigger 0 is the default and suppresses the engine's discard activation for effect ids 0x215 and 0x1ce, so the hook would not fire and the cell would look inert for a reason that has nothing to do with the card. Attack is st_native `attack` with z/dz, which picks the attacker by ZONE and not by card id, so 3310 is placed in zone 0 and the cell depends on that. Sequence: next_turn to p1, discard Kuriboh with trigger 1, then p1's direct attack. UNMEASURED. BOARD ASSERTED 2026-12-13: the board is now part of the claim (3310 is the attacker in p1 zone 0, Kuriboh leaves the hand for the grave), and both LPs are asserted because a cancelled battle must leave BOTH untouched. THE ACT WAS ALSO WRONG: it ran next_turn twice, which returns the turn to p0, so the attack step refused with 'need main phase of player 1 (turn=0 phase=2)' and the cell's red was about the turn counter, not the card. One next_turn reaches p1's turn and the attack executes. Whether the damage is cancelled is now the only thing this cell can be red about. EXPERIMENT 2026-12-13: `answers: [1]` declares the Yes/No the attack path opens (msg 229, \"End your Main Phase?\") so the cell stops being refused R-AA and the log says whether a SECOND window - the engine's own Kuriboh response question - opens during the battle. If it does not, the harness `discard` primitive is not the route that sets the cancellation flag and this cell cannot test the clause at all. RESOLVED 2026-12-13: the engine DOES ask - the probe beside this cell shows the window 'You've suffered damage from battle. Do you wish to reduce the damage to 0 by discarding ...?' (msg 227) opening during the attack while Kuriboh is still in hand. The old act discarded Kuriboh with the harness primitive BEFORE the attack, which is why no question was asked and the full 4500 landed; the answer the cell owes is to the engine's own question, in the order the windows open: msg 227 (discard Kuriboh?) then msg 229 (end your Main Phase?). answers=[1,1]. The board is asserted, both LPs are asserted, and Kuriboh must leave the hand for the grave - the engine's own question doing the discarding is part of what the cell measures. HATCH: allow_open_prompt, because the only window this cell cannot answer is the harness's OWN phase confirm (msg 229 'End your Main Phase?'), which opens inside the attack op and never reaches the pump - the same shape as the net_destroyed route trap. The Kuriboh question itself (msg 227) IS answered by this cell, and with that answer every one of the cell's five assertions held: no damage, Kuriboh in the grave, out of the hand, attacker still in p1 zone 0. The declaration is ONE answer, not two: the second window (msg 229) is the harness's own phase confirm and cannot be answered by a declaration, so declaring for it produces R-DU '1 of 2 declared answers were never used'. One answer for the one question the card asks, plus the hatch for the harness's own window.",
+   "note": "Sites: duel/core/duel_port_n.gd:324 and :331 (0x76d is in the `special` pre-response question set and shares the 0x39 prompt message 0xe3) and duel/core/duel_port_m.gd:1430. What the mechanism shows is the question box and the answer stored at 0xa15b98; the damage cancellation that reads that answer was not located in this batch, so the clause is half-traced and this cell is the test of that half. HARNESS: st_native `discard` with TRIGGER 1 - trigger 0 is the default and suppresses the engine's discard activation for effect ids 0x215 and 0x1ce, so the hook would not fire and the cell would look inert for a reason that has nothing to do with the card. Attack is st_native `attack` with z/dz, which picks the attacker by ZONE and not by card id, so 3310 is placed in zone 0 and the cell depends on that. Sequence: next_turn to p1, discard Kuriboh with trigger 1, then p1's direct attack. UNMEASURED. BOARD ASSERTED 2026-12-13: the board is now part of the claim (3310 is the attacker in p1 zone 0, Kuriboh leaves the hand for the grave), and both LPs are asserted because a cancelled battle must leave BOTH untouched. THE ACT WAS ALSO WRONG: it ran next_turn twice, which returns the turn to p0, so the attack step refused with 'need main phase of player 1 (turn=0 phase=2)' and the cell's red was about the turn counter, not the card. One next_turn reaches p1's turn and the attack executes. Whether the damage is cancelled is now the only thing this cell can be red about. EXPERIMENT 2026-12-13: `answers: [1]` declares the Yes/No the attack path opens (msg 229, \"End your Main Phase?\") so the cell stops being refused R-AA and the log says whether a SECOND window - the engine's own Kuriboh response question - opens during the battle. If it does not, the harness `discard` primitive is not the route that sets the cancellation flag and this cell cannot test the clause at all. RESOLVED 2026-12-13: the engine DOES ask - a one-cell probe (run 2026-12-13, since removed as redundant) showed the window 'You've suffered damage from battle. Do you wish to reduce the damage to 0 by discarding ...?' (msg 227) opening during the attack while Kuriboh is still in hand. The old act discarded Kuriboh with the harness primitive BEFORE the attack, which is why no question was asked and the full 4500 landed; the answer the cell owes is to the engine's own question, in the order the windows open: msg 227 (discard Kuriboh?) then msg 229 (end your Main Phase?). answers=[1,1]. The board is asserted, both LPs are asserted, and Kuriboh must leave the hand for the grave - the engine's own question doing the discarding is part of what the cell measures. HATCH: allow_open_prompt, because the only window this cell cannot answer is the harness's OWN phase confirm (msg 229 'End your Main Phase?'), which opens inside the attack op and never reaches the pump - the same shape as the net_destroyed route trap. The Kuriboh question itself (msg 227) IS answered by this cell, and with that answer every one of the cell's five assertions held: no damage, Kuriboh in the grave, out of the hand, attacker still in p1 zone 0. The declaration is ONE answer, not two: the second window (msg 229) is the harness's own phase confirm and cannot be answered by a declaration, so declaring for it produces R-DU '1 of 2 declared answers were never used'. One answer for the one question the card asks, plus the hatch for the harness's own window. The probe was a cell that did nothing but the attack with the card in hand; it opened two windows, msg 227 (the card's question) and msg 229 (the harness's own phase confirm), which is the whole finding. It is deleted because with the declaration in place this cell already opens and answers msg 227 - a second cell asserting the same thing would be a duplicate green, not evidence.",
    "hand": [
     [
      1901
@@ -86,49 +86,6 @@
    "allow_open_prompt": true
   },
   {
-   "name": "1901 Kuriboh :: PROBE :: the same attack with Kuriboh STILL IN HAND and no discard step, so the engine's own response question has something to ask about",
-   "note": "PROBE written 2026-12-13 to decide whether the Kuriboh cell can test the clause at all. The claim cell discards Kuriboh BEFORE the attack, through the harness's own `discard` primitive, and then takes the full 4500. If the engine's response question only opens while the card is still in hand at attack declaration, then the claim cell's order is what suppressed it and the harness discard primitive is not the route. This cell keeps the card in hand and does nothing but attack: a window opening here is the question the claim cell needs to answer.",
-   "hand": [
-    [
-     1901
-    ],
-    []
-   ],
-   "field": [
-    [],
-    [
-     {
-      "card": 3310,
-      "zone": 0
-     }
-    ]
-   ],
-   "act": {
-    "kind": "st_native",
-    "steps": [
-     {
-      "kind": "st_native",
-      "op": "next_turn",
-      "n": 1
-     },
-     {
-      "kind": "st_native",
-      "op": "attack",
-      "p": 1,
-      "z": 0,
-      "dz": 0,
-      "frames": 300
-     }
-    ]
-   },
-   "expect": {
-    "p0.lp": 8000
-   },
-   "answers": [
-    1
-   ]
-  },
-  {
    "name": "726 / 727 / 728 Manga Ryu-Ran / Toon Mermaid / Toon Summoned Skull (one cell) :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"(تُعامل هذه البطاقة دائماً كبطاقة «تون».) لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ ... ويجب أن تدفع 500 نقطة حياة لتعلن الهجوم بها.\"",
    "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_e.gd:794 `match effect_card_id(ix) & 0xffff:` with the arm at :798 `0x2d6, 0x2d7, 0x2d8, 0x2fe:` whose body is `if lp < 500: return 0`. That is the printed 500 LP attack cost as a REFUSAL gate inside the attack-legal check, and it is why the three cards are one cell: one shared arm. 0x2fe is the fourth member of the arm, a Toon outside this list. The arm proves the attack-cost clause only; the Special-Summon-only clause and the destroyed-with-Toon-World clause have no site in this arm and each need their own cell. Harness route: st_native `direct_attack` with p0.lp under 500. UNMEASURED.",
    "hand": [
@@ -173,7 +130,7 @@
   },
   {
    "name": "735 / 1170 Blast Sphere / Kiseitai (one cell) :: CLAIM (route gap named) :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"إذا هاجم خصمك هذه البطاقة وهي مقلوبة في وضعية الدفاع، فقبل حساب الضرر: جهّز هذه البطاقة بالوحش المهاجم. ... / عندما يهاجم وحش لخصمك هذه البطاقة وهي مقلوبة في وضع الدفاع، تصبح هذه البطاقة بطاقة سحر تجهيز مجهّزة للوحش المهاجم (ولا يُجرى حساب ضرر).\"",
-   "note": "Sites: duel/core/duel_port_f.gd:1332 `if id == 0x2df or id == 0x492:` and duel/core/duel_port_m.gd:1783 the same pair, one shared arm for both cards, which is why they are one cell. ROUTE GAP: the clause needs the opponent's attack declared INTO a face-down defender, and st_native has no attack-with-named-attacker op (see the 1901 note for the op list); the `field` declaration does not set face-down defense either. The act list is the setup only; this cell ships naming the missing instrument and CANNOT pass as written. HARNESS UPDATE: the attack half is now expressible - st_native `attack` with z/dz picks the attacker by ZONE, not by card id - but the clause needs the DEFENDER face-down in defense and no st_native op places a monster face-down (`set` is the S/T zone route). So this cell is still blocked on face-down monster placement, and that is the one thing it waits on.",
+   "note": "Sites: duel/core/duel_port_f.gd:1332 `if id == 0x2df or id == 0x492:` and duel/core/duel_port_m.gd:1783 the same pair, one shared arm for both cards, which is why they are one cell. ROUTE GAP: the clause needs the opponent's attack declared INTO a face-down defender, and st_native has no attack-with-named-attacker op (see the 1901 note for the op list); the `field` declaration does not set face-down defense either. The act list is the setup only; this cell ships naming the missing instrument and CANNOT pass as written. HARNESS UPDATE: the attack half is now expressible - st_native `attack` with z/dz picks the attacker by ZONE, not by card id - but the clause needs the DEFENDER face-down in defense and no st_native op places a monster face-down (`set` is the S/T zone route). So this cell is still blocked on face-down monster placement, and that is the one thing it waits on. THIS CELL RECORDS A ROUTE GAP AND TESTS NOTHING (ruling 2026-12-13): it has no act, so any expect it carried was a claim about the SETUP, not about the card - and the preflight said so twice: 'p0.field.count' is not a reader ('field' has no pile to read, write pN.field.<zone>'), and the card it named was in no declaration of the fixture, so the engine could not have put it there. Declaring the card to satisfy that would make the assertion true by construction. The expect is deleted; the description of the gap is the cell's whole content. MARKED record_only 2026-12-13: with the expect gone the preflight refused the cell PF27 (a cell that asserts nothing and carries no record marker), which is the guard doing its job. record_only plus record_reason is the shape that says 'this cell records, it does not test' - the same one the Dark Sage cell in this file already uses.",
    "hand": [
     [],
     []
@@ -192,9 +149,8 @@
      }
     ]
    ],
-   "expect": {
-    "p0.field.count": 1
-   }
+   "record_only": true,
+   "record_reason": "route gap, not a card test: 735 Blast Sphere and 1170 Kiseitai both equip themselves to an attacking monster from a face-down Defence Position, and this fixture has no act that drives that route. The cell records the gap so it is not re-proposed as a card claim; it asserts nothing and is counted as neither pass nor failure."
   },
   {
    "name": "1202 Dark Sage :: CLAIM (route gap named) :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"لا يمكن استدعاؤه بشكل عادي/مقلوب. يجب استدعاؤه أولا (من يدك أو مجموعتك) عن طريق التضحية بـ 1 \"ساحر الظلام\" فورا بعد تطبيق تأثير \"عراف الوقت\" ... عند استدعائه بشكل خاص بهذه الطريقة: أضف بطاقة سحر 1 من مجموعتك إلى يدك.\"",
