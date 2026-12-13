@@ -17782,15 +17782,15 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 				cnt["dstep"] = dstep + 1
 				print("  LIVE_CHOICE declare cycle: No (%d of %d) for '%s'" % [dstep + 1, want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
 				_live_seen.append("dialog#%d=No(cycle %d/%d)" % [ai + 1, dstep + 1, want_row])
-				_answer(duel, 1)
+				_answer(duel, 0)
 				return
 			_dq_spend(picks, "list_picks", _pl_lvl, "LIVE_CHOICE cycle")
-			_credit_declared("list_picks", _window_sig(duel, "list"))  # the declared row decided this cycling picker
+			_credit_declared("list_picks", _window_sig(duel, "dlg"))  # the declared row decided this cycling picker
 			cnt["dstep"] = 0
 			print("  LIVE_CHOICE declare Yes for row %d of '%s'" % [want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
 			_live_seen.append("dialog#%d=Yes(row %d)" % [ai + 1, want_row])
 			cnt["ai"] = ai + 1
-			_answer(duel, 0)
+			_answer(duel, 1)
 			return
 		# POP the entry we consume: the end-of-scenario _pump_choices reads the same array, so an answer the pump
 		# already used must not still look unused (that produced false PUMP GAPs on cells the pump had answered).
