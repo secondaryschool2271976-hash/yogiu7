@@ -2906,6 +2906,11 @@ func _draw_signature() -> String:
 	parts.append(str(_held_phase))
 	parts.append(str(_selected_trunk_id))
 	parts.append(str(_detail_card))
+	# El panel dibuja la cara desde _detail_flip.frame(): su id, su ancho y su alfa son parte
+	# de lo que _draw lee. Sin este termino el cambio de carta grande avanza su contador y nadie
+	# pide el fotograma, asi que la cara anterior se queda dibujada hasta el siguiente toque
+	# (medido 13 Dec: la cara nueva solo aparecia al segundo toque).
+	parts.append(str(_detail_flip.frame()))
 	parts.append(str(_detail.visible_characters))
 	parts.append(str(_view_query))
 	parts.append(str(_view_filter_key))

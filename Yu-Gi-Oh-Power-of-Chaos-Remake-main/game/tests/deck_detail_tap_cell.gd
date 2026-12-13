@@ -63,6 +63,26 @@ func _ready() -> void:
 	online = _arg("online", "false") == "true"
 	Assets.set_language("a")
 	Assets.lang = "a"
+	# FIXTURE, apagado por defecto y solo para una caja sin el pack de datos: sin coleccion la
+	# bolsa queda vacia y todas las armas de toque salen NOT RUN. Escribe la coleccion y el mazo,
+	# y el editor ademas autosalva al mover cartas, asi que EXIGE una partida de usar y tirar:
+	#   --fixture-cards=true --save=/tmp/cell-save
+	# Nunca se ejecuta contra una partida de verdad salvo que alguien pase la bandera a proposito.
+	if _arg("fixture-cards", "false") == "true":
+		print("DETAIL_TAP fixture-cards=true save_dir=%s (this run writes the save)" % Paths.save_dir)
+		for fixture_key in ["collection", "decks", "stats", "seen", "favorites"]:
+			if not (SaveData.data.get(fixture_key, null) is Dictionary):
+				SaveData.data[fixture_key] = {}
+		if SaveData.data["collection"].is_empty():
+			SaveData.unlock_all()
+		if (SaveData.data["decks"].get(game_id, {}) as Dictionary).is_empty():
+			var fixture_ids: Array = []
+			for card in CardDB.cards:
+				if fixture_ids.size() >= 40:
+					break
+				if CardDB.has_card_art(card) and int(card.get("pack", 0)) != 0:
+					fixture_ids.append(int(card["internal_id"]))
+			SaveData.data["decks"][game_id] = {"main": fixture_ids, "side": [], "fusion": []}
 	DisplayServer.window_set_size(Vector2i(800, 600))
 	get_tree().root.size = Vector2i(800, 600)
 	_run.call_deferred()
@@ -117,6 +137,7 @@ func _run() -> void:
 	await _arm_deck_card_drift()
 	await _arm_animating()
 	await _arm_tap_after_drop()
+	await _arm_drawn_face()
 	await _arm_empty()
 	await _arm_scroll()
 	await _arm_drag_out()
@@ -236,6 +257,122 @@ func _arm_tap_after_drop() -> void:
 		return
 	_check("a tap right after a drop shows the tapped card", after == want,
 		"panel %d, tapped %d" % [after, want])
+
+## LO QUE SE DIBUJA, no lo que el panel cree. Todas las demas armas leen _panel(), que es
+## _detail_card, y _show_detail escribe _detail_card en el acto: por eso un panel que no repinta
+## la cara pasaba 12/12 con el defecto delante. Esta arma mide el gesto que el jugador reporta:
+## un toque, esperar, y un segundo toque sobre la MISMA carta. Si la cara se pinto con el primer
+## toque, el segundo no cambia un pixel; si se quedo con la carta anterior, el segundo toque es
+## justo el que la hace aparecer. Necesita un fotograma de verdad: con --headless sale NOT RUN.
+func _arm_drawn_face() -> void:
+	if int(ed.call("_bag_rows")) <= 2:
+		print("DETAIL_TAP arm=drawn_face verdict=NOT RUN (no cards in the bag; needs the data pack, or --fixture-cards=true with a throwaway --save)")
+		return
+	var avoid := _row_id(0)
+	await _reset(avoid)
+	var row := 2
+	var want := _row_id(row)
+	var start: Vector2 = ed.call("_bag_center", row)
+	_touch(start, true)
+	_touch(start, false)
+	var sigs := {}
+	for i in 20:
+		await get_tree().process_frame
+		sigs[str(ed.get("_last_draw_signature"))] = true
+	await _wait_settled()
+	var drawn_before := _drawn_id()
+	var gen_before := Assets.card_face_generation()
+	var before := await _settled_crop()
+	if before == null:
+		print("DETAIL_TAP arm=drawn_face verdict=NOT RUN (no rendered frame; run with a display, not --headless)")
+		return
+	var control := await _big_card_crop()
+	var control_changed := _pixels_changed(before, control)
+	_touch(start, true)
+	_touch(start, false)
+	await _frames(4)
+	await _wait_settled()
+	var gen_after := Assets.card_face_generation()
+	var after := await _big_card_crop()
+	var changed := _pixels_changed(before, after)
+	print("DETAIL_TAP arm=drawn_face want=%d drawn_after_first_tap=%d drawn_after_second=%d repaint_signatures_seen=%d pixels_changed_by_second_tap=%d" % [
+		want, drawn_before, _drawn_id(), sigs.size(), changed])
+	print("DETAIL_TAP arm=drawn_face pre_tap_control_changed=%d (must be 0 for the tap to be the only variable)" % control_changed)
+	print("DETAIL_TAP arm=drawn_face face_generation %d -> %d" % [gen_before, gen_after])
+	_check("one tap paints the face, so a second tap changes nothing", changed == 0 and control_changed == 0,
+		"second tap changed %d pixels" % changed)
+
+
+## El recorte ya quieto: se compara consigo mismo cada 10 fotogramas hasta que no cambia, para
+## que la unica variable que quede sea el segundo toque y no una cara que seguia cargando.
+func _settled_crop() -> Image:
+	var last: Image = await _big_card_crop()
+	for i in 12:
+		await _frames(10)
+		var now: Image = await _big_card_crop()
+		if _pixels_changed(last, now) == 0:
+			return now
+		last = now
+	return last
+
+
+## Espera a que la pantalla se quede quieta: la firma del dibujado igual durante 10 fotogramas
+## seguidos. Sin esto la comparacion mide una cara que todavia estaba cargando.
+func _wait_settled(max_frames := 180) -> void:
+	var last := ""
+	var same := 0
+	for i in max_frames:
+		await get_tree().process_frame
+		var sig := str(ed.get("_last_draw_signature"))
+		if sig == last:
+			same += 1
+			if same >= 10:
+				return
+		else:
+			last = sig
+			same = 0
+
+
+## El id que el panel esta dibujando: el fotograma de _detail_flip, no _detail_card.
+func _drawn_id() -> int:
+	var flip = ed.get("_detail_flip")
+	if flip == null:
+		return -1
+	var visual: Dictionary = flip.frame()
+	return int(visual.get("id", -1))
+
+
+## El 60% inferior derecho de la carta grande del fotograma renderizado. La estrella de favoritos
+## vive en la esquina superior izquierda y el texto del panel queda debajo, asi que este recorte
+## solo puede cambiar si cambia la CARA dibujada.
+func _big_card_crop() -> Image:
+	await RenderingServer.frame_post_draw
+	var tex := get_viewport().get_texture()
+	var img: Image = tex.get_image() if tex != null else null
+	if img == null:
+		return null
+	var pos: Vector2 = ed.to_global(ed.get_script().get_script_constant_map()["BIG_CARD_POS"])
+	var at := Vector2i(int(pos.x + 0.35 * 200.0), int(pos.y + 0.35 * 290.0))
+	var size := Vector2i(int(0.6 * 200.0), int(0.6 * 290.0))
+	var rect := Rect2i(at, size).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if rect.size.x <= 0 or rect.size.y <= 0:
+		return null
+	return img.get_region(rect)
+
+
+## Cuantos pixeles cambiaron, o -1 si no hay dos recortes comparables.
+func _pixels_changed(a: Image, b: Image) -> int:
+	if a == null or b == null or a.get_size() != b.get_size():
+		return -1
+	var changed := 0
+	for y in a.get_height():
+		for x in a.get_width():
+			var p := a.get_pixel(x, y)
+			var q := b.get_pixel(x, y)
+			if absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.02:
+				changed += 1
+	return changed
+
 
 func _arm_empty() -> void:
 	var avoid := _row_id(0)
