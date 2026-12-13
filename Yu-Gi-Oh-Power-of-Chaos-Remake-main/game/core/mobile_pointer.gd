@@ -347,7 +347,8 @@ func _input(event: InputEvent) -> void:
 			_target = event.position
 			if _scroll_drag(_target): return
 			if _drag_starting: return
-			if _pressed_button == MOUSE_BUTTON_NONE and not PlatformInput._normal_duel_active() and _deck_touch and not _within_slop(_target):
+			if _pressed_button == MOUSE_BUTTON_NONE and not PlatformInput._normal_duel_active() and _deck_touch \
+					and not _within_slop(_target) and not _still_on_pressed_card(_target):
 				_begin_drag(_start)
 				return
 			if not PlatformInput._normal_duel_active() or Game.has_active_root_dialog():
@@ -1131,6 +1132,19 @@ func _scroll_control(node: Node, point: Vector2) -> Node:
 func _within_slop(point: Vector2) -> bool:
 	return (_scene_point(point) - _scene_point(_start)).length() < TAP_SLOP
 
+## True while the finger is still over the card it went down on. The deck editor's cards are
+## 50x72, so a thumb that drifts past TAP_SLOP is usually still on the same card and has nothing
+## to drag: the drag it used to start picked the card up and dropped it back where it started, so
+## the gesture selected nothing and showed nothing (measured 13 Dec 13:52 - a 20 px drift left the
+## detail panel on the previous card, no selection, and no list movement at all). A finger that
+## really leaves the card still starts the drag, and a scroll is decided before this is asked.
+func _still_on_pressed_card(point: Vector2) -> bool:
+	if not _deck_touch or not is_instance_valid(Game._screen) or not Game._screen.has_method("_hit_at"):
+		return false
+	var pressed: Dictionary = Game._screen._hit_at(_scene_point(_start))
+	var now: Dictionary = Game._screen._hit_at(_scene_point(point))
+	return not pressed.is_empty() and not now.is_empty() and int(pressed.get("key", 0)) == int(now.get("key", 0))
+
 ## Where a tap lands: the PRESS point, unless the gesture became a scroll. TAP_SLOP is not the test,
 ## because it is not the threshold that decides the gesture: a card in a duel ignores every move under
 ## 32 px (see the move handler), so a thumb that drifts between 16 and 32 px is still making a tap -
@@ -1139,6 +1153,12 @@ func _within_slop(point: Vector2) -> bool:
 func _tap_point() -> Vector2:
 	return _target if _scrolling else _start
 
+## True when this drag moved the list. A drag is a scroll only once the list has actually moved:
+## latching on distance alone declared a scroll at TAP_SLOP while the list only moves in 32 px
+## steps, so a finger that drifted between 16 and 31 px scrolled nothing AND had its tap thrown
+## away by the release (`if _scrolling: return`) - the gesture did nothing at all, which is what a
+## tap on a card looked like on a phone (measured 13 Dec 13:44: a 20 px drift left the detail panel
+## on the previous card, no selection, and the list unmoved).
 func _scroll_drag(point: Vector2) -> bool:
 	if _scroll_kind == "" or not is_instance_valid(_scroll_node): return false
 	var local := _scene_point(point)
@@ -1149,21 +1169,26 @@ func _scroll_drag(point: Vector2) -> bool:
 		if _scroll_kind == "bag" and absf(distance.x) > absf(distance.y):
 			_scroll_kind = ""
 			return false
-		_scrolling = true
-		_selected_card = ""
 		_scroll_axis = "x" if horizontal and absf(distance.x) > absf(distance.y) else "y"
-		_menu.hide()
-		_release()
 	var delta := _scroll_last - local
 	_scroll_last = local
+	var moved := false
 	match _scroll_kind:
 		"bar", "control":
 			_scroll_amount += delta.y
 			var pixels := int(_scroll_amount)
 			_scroll_amount -= pixels
-			if _scroll_kind == "bar": _scroll_node.set_value(_scroll_node.value + pixels)
-			else: _scroll_node.scroll_vertical += pixels
-		"text": _scroll_node._scroll_text(delta.y)
+			if _scroll_kind == "bar":
+				var was: float = _scroll_node.value
+				_scroll_node.set_value(_scroll_node.value + pixels)
+				moved = _scroll_node.value != was
+			else:
+				var was_row: int = _scroll_node.scroll_vertical
+				_scroll_node.scroll_vertical += pixels
+				moved = _scroll_node.scroll_vertical != was_row
+		"text":
+			_scroll_node._scroll_text(delta.y)
+			moved = true
 		_:
 			_scroll_amount += delta.x if _scroll_axis == "x" else delta.y
 			var pitch := 80.0 if _scroll_kind == "pages" else 32.0
@@ -1182,6 +1207,12 @@ func _scroll_drag(point: Vector2) -> bool:
 				else:
 					_scroll_node.row = clampi(_scroll_node.row + step, _scroll_node.row_min, _scroll_node.row_max)
 					_scroll_node.queue_redraw()
+				moved = true
+	if moved and not _scrolling:
+		_scrolling = true
+		_selected_card = ""
+		_menu.hide()
+		_release()
 	return true
 
 func _card_identity(point: Vector2) -> String:

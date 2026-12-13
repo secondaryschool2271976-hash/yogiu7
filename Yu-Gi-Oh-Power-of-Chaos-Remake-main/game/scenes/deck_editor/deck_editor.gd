@@ -911,8 +911,14 @@ func _on_add_card_pressed() -> void:
 	_deck_layer.queue_redraw()
 
 
+## 45a7d0 refuses input while a card is in flight (`_animating`), and that is right for a PRESS:
+## the drop target is still being decided. A tap is not a drop. Refusing it too made a tap that
+## landed while any card was still gliding disappear whole - no selection, no badge, no panel - and
+## the next tap, a moment later, worked (measured 13 Dec: panel unchanged and _selected_trunk_id
+## still -1). _hit_at already skips the cards that are mid-flight, so a tap on one of those finds
+## nothing and returns on its own.
 func handle_mobile_card_tap(local: Vector2) -> void:
-	if _modal != null or _animating or _replacement_phase != 0:
+	if _modal != null or _replacement_phase != 0:
 		return
 	var hit := _hit_at(local)
 	if hit.is_empty():

@@ -2,8 +2,15 @@ extends Node
 ## Gesture-intent proof for the card list touch path (core/mobile_pointer.gd) on real InputEventScreenTouch /
 ## InputEventScreenDrag events. Run:
 ##   xvfb-run -a godot --path game res://tests/tap_intent/tap_intent_test.tscn -- --mobile-controls=true
-## A press that stays inside the scroll slop selects the card under the PRESS. A press that moves past it scrolls
-## and selects nothing, wherever the finger ends. Exit code 1 on any failed check.
+## A press that does not move the list selects the card under the PRESS, wherever the finger ends; a press that
+## moves the list scrolls it and selects nothing. Exit code 1 on any failed check.
+##
+## CONTRACT CHANGED 13 Dec, arm 5, on the owner's decision: it used to assert that a 17 px move "selects
+## nothing", i.e. it wrote the pointer's TAP_SLOP boundary down as the gesture boundary. The list only moves in
+## 32 px steps, so between 16 and 31 px the list did not move AND the tap was thrown away - the gesture did
+## nothing at all, which is the deck-editor defect reported on 13 Dec (a tap on a card that only worked the
+## second time). Arm 5 now asserts that a drift inside the list's own step still taps; arm 3, a drag that does
+## move the list, is its control. Do not "restore" the old assertion: it is the defect written down as a rule.
 const Stub := preload("res://tests/tap_intent/deck_editor.gd")
 var _fails := 0
 var _stub: Node2D
@@ -114,10 +121,14 @@ func _run() -> void:
 	await _gesture([card_a, Vector2(740, 140), Vector2(740, 170), Vector2(740, 120), card_a])
 	_check("out-and-back drag selects nothing", _stub.taps.is_empty(), str(_stub.taps))
 
-	# 5. just past the slop (17 px): scrolls and selects nothing; just inside (15 px): taps.
+	# 5. a drift inside the list's own step (17 px, and 15 px): the list never moves, so the press is
+	#    still a tap on the card it went down on. The control for this arm is arm 3: a drift that DOES
+	#    move the list selects nothing. Before 13 Dec anything past TAP_SLOP counted as a scroll while
+	#    the list only moves in 32 px steps, so 16..31 px scrolled nothing AND selected nothing - the
+	#    tap disappeared with no feedback, which is what the user reported on the deck editor.
 	_reset()
 	await _gesture([card_a, Vector2(740, 117), Vector2(740, 117)])
-	_check("17 px move selects nothing", _stub.taps.is_empty(), str(_stub.taps))
+	_check("17 px move still taps (the list never moved)", _stub.taps.size() == 1, str(_stub.taps))
 	_reset()
 	await _gesture([card_a, Vector2(740, 115), Vector2(740, 115)])
 	_check("15 px move still taps", _stub.taps.size() == 1, str(_stub.taps))
