@@ -223,7 +223,6 @@ const OJAMA_IDS := [2999, 3015, 3095, 3177, 3178, 3179, 3180, 3181, 1924, 3252, 
 const UNION_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989]
 const DISCARD_COST_IDS := [2535, 2598, 2605, 2613, 2721, 2758, 2780, 2802, 2837, 2847, 2869, 2925, 2961, 3010, 3014, 3151, 3166]
 const FLIP_EFFECT_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098, 3259, 3945]
->>>>>>> 5275b3f4 (3945 Nobleman-Eater Bug: the flip destroys 2 monsters, and the cell that says so)
 const SPIRIT_IDS := [2675, 2700, 2701, 2703, 2730, 2732, 2733, 2735, 2763, 2767, 2768, 2885]
 const DARK_SCORPION_IDS := [2550, 2836, 2894, 3006, 3032, 3049, 3050, 3061]
 const NEPHTHYS_IDS := [2526, 2630]
@@ -4503,7 +4502,22 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 		res_a = 0
 	if def_cid == 2945:
 		res_d = 0
-	return _clock_tower_battle_damage(duel, atk_p, def_p, res_a, res_d)
+	var res: Vector2i = _clock_tower_battle_damage(duel, atk_p, def_p, res_a, res_d)
+	res_a = res.x
+	res_d = res.y
+	# Clock Tower Prison (3797) clause 2: the card protects its CONTROLLER, whichever side of the battle he is on,
+	# BERSERKER SOUL (3943) GATE INPUT. Its activation requirement is "when a monster you control inflicts 1500 or
+	# less damage to your opponent by a direct attack" - the damage that WAS inflicted, after every modifier above.
+	# battle_damage_to answers the PRE-damage prediction and is the wrong number to gate on, so the applied amount is
+	# recorded here, at the one function the battle path actually reaches (duel_port_m.gd:1378 and joey_port_t.gd:383).
+	# Read by the harness query keys pN.bdmg / pN.bdmgdirect.
+	if res_d > 0:
+		state(duel)["last_battle_damage"] = {"recv_p": def_p & 1, "atk_p": atk_p & 1, "atk_z": atk_z,
+				"amount": res_d, "direct": (def_z < 0 or def_z >= 5), "turn": turn_number(duel)}
+	elif res_a > 0:
+		state(duel)["last_battle_damage"] = {"recv_p": atk_p & 1, "atk_p": def_p & 1, "atk_z": def_z,
+				"amount": res_a, "direct": (def_z < 0 or def_z >= 5), "turn": turn_number(duel)}
+	return Vector2i(res_a, res_d)
 
 
 static var _core_ss_deferred := false

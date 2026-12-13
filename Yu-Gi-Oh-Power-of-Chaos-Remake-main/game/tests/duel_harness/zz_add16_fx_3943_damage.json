@@ -1,0 +1,128 @@
+{
+ "scenarios": [
+  {
+   "name": "FX3943-DMG: Avian 2555 (ATK 1000) attacks DIRECTLY for 1000. The applied battle damage recorded for p1 must be exactly 1000 and marked direct - the number Berserker Soul's activation requirement reads. LP 8000 -> 7000.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 1,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 16,
+     "len": 10
+    },
+    "list_ans": 0
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.lp": 7000,
+    "p1.bdmg": 1000,
+    "p1.bdmgdirect": 1
+   }
+  },
+  {
+   "name": "FX3943-DMG-NONDIRECT (control): the same Avian (ATK 1000) attacks Bubbleman 2556 (ATK 800) in ATTACK position, so the battle inflicts 200 damage on p1 but the attack is NOT direct. The recorded damage must be 200 with the direct flag 0 - a gate that read only the amount would offer Berserker Soul on this battle, which the printed requirement forbids.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 60,
+    "every": 1,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 16,
+     "len": 10
+    },
+    "list_ans": 0
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.lp": 7800,
+    "p1.bdmg": 200,
+    "p1.bdmgdirect": 0
+   }
+  }
+ ]
+}

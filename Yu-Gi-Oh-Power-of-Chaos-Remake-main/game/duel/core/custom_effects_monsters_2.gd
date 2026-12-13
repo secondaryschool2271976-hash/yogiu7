@@ -2614,7 +2614,6 @@ static func _squirmer_fiend_ctl(duel, p: int) -> bool:
 	return false
 
 
->>>>>>> 19482053 (3936 Gruesome Grave Squirmer: hand summon, optional destroy, GY revival)
 ## Nobleman-Eater Bug (3945): "FLIP: Destroy 2 monsters on the field." The candidates are offered opponent's
 ## monsters first, then the controller's other monsters, then this card itself last. The printed text does not
 ## exclude itself, but the first candidate is what a headless or CPU seat takes, and a flip that auto-destroys
@@ -2646,7 +2645,6 @@ static func _neb_step(duel, p: int, self_z: int, left: int) -> void:
 	var take: int = min(left, cands.size())
 	for k in take:
 		CustomDuelOps.destroy_zone(duel, int(cands[k]["p"]), int(cands[k]["z"]))
->>>>>>> 5275b3f4 (3945 Nobleman-Eater Bug: the flip destroys 2 monsters, and the cell that says so)
 
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:

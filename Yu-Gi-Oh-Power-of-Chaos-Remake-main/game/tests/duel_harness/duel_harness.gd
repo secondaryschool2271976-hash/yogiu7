@@ -15713,6 +15713,20 @@ func _query(duel, q: String) -> Variant:
 				return null
 			return _custom_prompt_opens
 		"lp": return CustomDuelOps.get_lp(duel, p)
+		# pN.bdmg / pN.bdmgdirect: the battle damage the LAST resolved battle actually inflicted on player N, and
+		# whether that battle was a direct attack. -1 when the last battle dealt N nothing. This is the number
+		# Berserker Soul's activation requirement reads (custom_duel_ops.gd battle_damage_final records it), and it
+		# is the applied amount, not battle_damage_to's pre-damage prediction.
+		"bdmg":
+			var bd: Dictionary = CustomDuelOps.state(duel).get("last_battle_damage", {})
+			if bd.is_empty() or int(bd.get("recv_p", -1)) != p:
+				return -1
+			return int(bd.get("amount", -1))
+		"bdmgdirect":
+			var bd2: Dictionary = CustomDuelOps.state(duel).get("last_battle_damage", {})
+			if bd2.is_empty() or int(bd2.get("recv_p", -1)) != p:
+				return -1
+			return 1 if bool(bd2.get("direct", false)) else 0
 		"isturn": return CustomDuelOps.turn_player(duel) == p
 		# "pN.phase" / "pN.turnno": the engine's current phase (bits 1-3 of the turn byte) and turn counter. The player in
 		# the prefix is ignored. Before these keys a cell could assert whose turn it was but never the phase, so a step that
@@ -15885,7 +15899,7 @@ func _query(duel, q: String) -> Variant:
 			var fi_z := int(parts[2])
 			var fi_idx: int = CustomDuelOps.zone_idx(duel, p, fi_z)
 			var fi_all: Dictionary = CustomDuelOps.state(duel).get("fused_ids", {})
-			var fi_key := CustomDuelOps.fusion_key(p, fi_z)
+			var fi_key = CustomDuelOps.fusion_key(p, fi_z)
 			if fi_idx == 0 or not fi_all.has(fi_key):
 				print("  FUSEDIDS p%d.z%d NO ENTRY -> -1" % [p, fi_z])
 				return -1
@@ -16414,7 +16428,7 @@ func _state(duel) -> String:
 		# print the player the fixture named or it disagrees with the verdict.
 		var rp: int = _rp(duel, p, "")
 		for z in 11:
-			var id := CustomDuelOps.zone_id(duel, rp, z)
+			var id = CustomDuelOps.zone_id(duel, rp, z)
 			if id != 0 and CustomDuelOps.zone_idx(duel, rp, z) != 0:
 				field[z] = "%d%s%s" % [id, "" if CustomDuelOps.is_face_up(duel, rp, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(duel, rp, z)) if z < 5 else ""]
 		var hand := _pile(duel, rp, 11)
