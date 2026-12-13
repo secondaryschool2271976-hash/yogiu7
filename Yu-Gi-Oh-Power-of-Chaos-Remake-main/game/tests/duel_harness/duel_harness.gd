@@ -6391,6 +6391,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
+	# ai_battle is NOT an attack driver: measured 2026-12-13 with net:true, it ran 58 s and moved the phase to 3
+	# with the board unchanged, so a cell that needs an attack declared through the engine must use st_native (or
+	# attack_declare), not ai_battle. This line exists because a cell was written on ai_battle and measured nothing.
 	if str(act.get("kind", "activate")) != "ai_battle":
 		for zf0 in act.get("zflag", []):
 			CustomDuelOps.zflags(eng, _rp(eng, int(zf0["p"]), "zflag"), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
