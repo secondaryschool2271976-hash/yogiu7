@@ -1,6 +1,60 @@
 {
  "scenarios": [
   {
+   "name": "E2660-4O-REVERSE-WITNESS: the PRE-FIX outcome in the opponent's End Phase must FAIL, and this cell is not a code mutation",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2621
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "card": 2660,
+    "loc": "field",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1
+     },
+     {
+      "op": "enter_phase",
+      "n": 5,
+      "frames": 120
+     },
+     {
+      "op": "pump",
+      "frames": 180
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0
+   },
+   "prompt_pick_any": true,
+   "list_picks": [
+    0
+   ],
+   "mutant": true,
+   "expect_fail": true,
+   "note": "NOT A CODE MUTATION. This is a reverse assertion: the same board, the same answer and the same opponent End Phase as E2660-4O, but it expects the PRE-FIX outcome - the S/T zone left empty because pl == turn_p gated clause 4 away. On the widened tree that expectation is false, so the cell fails, and its failing check is the witness that the widened gate is what produces the Set. If anyone reverts the widening this cell goes GREEN, which an expect_fail cell must never do, and the harness reports the witness as missing. `mutant: true` is declared in the harness's legal bool form, which means the cell's own act is the mutation; nothing in the product is patched by this cell. It runs FIRST in this file on purpose: a witness that runs after the cell it witnesses cannot be credited.",
+   "answers": [
+    1
+   ]
+  },
+  {
    "name": "E2660-4O clause 4 in the OPPONENT'S End Phase: 2660 Sets 2621 from the Deck",
    "field": [
     [
