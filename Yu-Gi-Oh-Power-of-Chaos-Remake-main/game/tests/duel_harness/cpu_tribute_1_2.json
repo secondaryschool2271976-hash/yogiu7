@@ -1,0 +1,20 @@
+{
+  "scenarios": [
+    {
+      "name": "CPU 1-TRIBUTE: a level-6 monster in the CPU's hand with one Tribute on its field reaches the summon decision and lands",
+      "field": [[{"card": 1, "zone": 0, "c": 1}], [{"card": 2, "zone": 0, "c": 0}]],
+      "hand": [[], [21]],
+      "act": {"kind": "auto_turn", "p": 1, "frames": 400},
+      "expect": {"p1.field.any:21": true, "p1.hand.has:21": false, "p1.grave.has:2": true},
+      "note": "COVERAGE THAT DID NOT EXIST: before this file, ZERO of the 1,719 fixtures put a level 5+ monster in the CPU's hand and drove the CPU, so a CPU Tribute Summon of one or two Tributes had no cell anywhere. DRIVER WARNING: ai_battle cannot drive the CPU's main phase - all 27 ai_battle cells in the corpus set bp:true and drive a battle - so this cell uses auto_turn p=1, which is the only driver that runs the CPU's own turn. Purpose is before/after equality, not a new claim: on b861312c the ATK gate passes this board (Tribute 1200 < incoming 2500), so the summon decision is reached on both trees and the two boards must match."
+    },
+    {
+      "name": "CPU 2-TRIBUTE: a level-7 monster in the CPU's hand with two Tributes on its field reaches the summon decision and lands",
+      "field": [[{"card": 1, "zone": 0, "c": 1}], [{"card": 2, "zone": 0, "c": 0}, {"card": 4, "zone": 1, "c": 0}]],
+      "hand": [[], [34]],
+      "act": {"kind": "auto_turn", "p": 1, "frames": 400},
+      "expect": {"p1.field.any:34": true, "p1.hand.has:34": false, "p1.grave.has:2": true, "p1.grave.has:4": true},
+      "note": "The two-Tribute half of the same coverage gap. Same driver, same reason. The old ATK gate passes this board too (highest Tribute ATK 1200 < incoming 2500), so the decision is reached on the baseline and the before/after boards are the measurement."
+    }
+  ]
+}
