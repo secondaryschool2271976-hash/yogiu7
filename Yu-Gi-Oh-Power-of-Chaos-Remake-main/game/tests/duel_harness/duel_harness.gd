@@ -10187,6 +10187,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_ans_consumed += 1
 				_answer(duel, jc_dv, "answers")
 		print("  JCMD drain %d q=%d lp0=%d lp1=%d" % [jc_drain, eng.m.u16(JoeyMem.QUEUE_COUNT), CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)])
+		# LET THE SCREEN SETTLE. A question DEFERRED behind the engine's own message is presented when that message
+		# closes, which happens after the command has finished - so a driver that stops at the command reports "never
+		# drawn" for a question that is merely later. `settle` frames are pumped through the adapter (the real tick)
+		# and any window that opens is answered from the same declared answers.
+		var jc_settle: int = int(act.get("settle", 0))
+		for _jc_s in jc_settle:
+			duel.frame()
+			if not duel.dialog_open.is_empty():
+				var jc_sv: int = int(act.get("dlg_ans", 1))
+				if typeof(jc_decl) == TYPE_ARRAY and not jc_decl.is_empty():
+					var _js_t: Dictionary = _dq_take(jc_decl, "answers", _dq_pick(sc, act, "answers")["lvl"], "JCMD")
+					if bool(_js_t["ok"]):
+						jc_sv = int(_js_t["val"])
+						_ans_consumed += 1
+				_answer(duel, jc_sv, "answers")
+		print("  JCMD settle %d frames dlg=%s lp0=%d lp1=%d" % [jc_settle, str(duel.dialog_open).substr(0, 60), CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return

@@ -1,0 +1,97 @@
+{
+ "note": "The WINDOW-LEVEL claim the deferral row needs, measured on the joey engine with the joey_cmd driver (the question opens on the first f5b9470 pass, so an armed engine dialog is still up when it fires - which the 14-frame battle table could never arrange). pN.prompt_opened counts CUSTOM (card) questions drawn for the cell, on the rising edge of the dialog. Cell 1: a SYNTHETIC engine dialog is up, so the question should be DEFERRED (Core) or DECLINED (joey, the defect). Cell 2: nothing armed, so the question is drawn. The board cannot tell the two worlds apart - ask_optional's fallback runs the caller's default when nobody could be asked - which is why this key exists.",
+ "scenarios": [
+  {
+   "name": "joey, 2660's question raised while a SYNTHETIC engine dialog is up: prompt_opened says whether it was drawn at all (0 = declined, the defect; 1 = deferred, the fix)",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2561,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_cmd",
+    "op": 49,
+    "arm_records": true,
+    "atk_p": 1,
+    "def_p": 0,
+    "az": 0,
+    "dz": 0,
+    "pre_pair": [
+     0,
+     2500
+    ],
+    "max_steps": 20,
+    "settle": 14
+   },
+   "inject_dialog": true,
+   "answers": [
+    0,
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.prompt_opened": 1
+   }
+  },
+  {
+   "name": "control: the same board with NO dialog armed - the question is drawn (prompt_opened 1), so cell 1's number is about the busy screen and not about the clause",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2561,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_cmd",
+    "op": 49,
+    "arm_records": true,
+    "atk_p": 1,
+    "def_p": 0,
+    "az": 0,
+    "dz": 0,
+    "pre_pair": [
+     0,
+     2500
+    ],
+    "max_steps": 20,
+    "settle": 14
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.prompt_opened": 1
+   }
+  }
+ ]
+}
