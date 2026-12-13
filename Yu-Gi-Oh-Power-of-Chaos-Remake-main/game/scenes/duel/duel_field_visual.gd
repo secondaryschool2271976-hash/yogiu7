@@ -251,6 +251,29 @@ static func _sprite(owner: Node2D, texture: Texture2D, factor: float, alpha: flo
 	owner.add_child(sprite)
 	return sprite
 
+## Native banner art is indexed by terrain; custom Fields can share that terrain without sharing a name.
+static func _draw_custom_banner(owner: Node2D, card_id: int, cosine: int, sine: int, alpha: float) -> void:
+	var title := CustomDuelOps.display_name(null, card_id)
+	if title.is_empty(): return
+	var banner := Label.new()
+	banner.text = title
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	banner.add_theme_font_override("font", Assets.ui_font(700))
+	banner.add_theme_font_size_override("font_size", 44)
+	banner.add_theme_color_override("font_color", Color("f7e5ff"))
+	banner.add_theme_color_override("font_outline_color", Color("52256f"))
+	banner.add_theme_constant_override("outline_size", 10)
+	owner.add_child(banner)
+	var size := banner.get_combined_minimum_size()
+	banner.size = size
+	banner.pivot_offset = size * 0.5
+	banner.position = Vector2(525, 300) - banner.pivot_offset
+	var fit := minf(1.0, 510.0 / maxf(size.x, 1.0))
+	banner.scale = Vector2((128 + ((-cosine * 64) >> 16)) / 128.0, sine / 65536.0) * fit
+	banner.modulate.a = clampf(alpha, 0, 1)
+
 static func render(owner: Node2D, event: Dictionary, frame: int) -> bool:
 	if event.get("mode", "") != "field_change": return false
 	var counter := frame * 8
@@ -273,13 +296,17 @@ static func render(owner: Node2D, event: Dictionary, frame: int) -> bool:
 				_add_material = CanvasItemMaterial.new()
 				_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 			sprite.material = _add_material
-	if id != 0 and counter >= 384 and counter < 640:
+	var field_card_id := int(event.get("field_card_id", -1))
+	if (id != 0 or field_card_id >= 0) and counter >= 384 and counter < 640:
 		var value := counter - 384
 		if value >= 64: value = 64 if value <= 192 else value - 128
 		var cosine := Math.cos_fx(value * 2)
 		var sine := Math.sin_fx(value * 2)
 		var alpha := sine >> 8
 		if alpha <= 0: return true
+		if field_card_id >= 0:
+			_draw_custom_banner(owner, field_card_id, cosine, sine, alpha / 256.0)
+			return true
 		var texture := banner_texture_for(game, id)
 		if texture == null: return true
 		var sprite := _sprite(owner, texture, 1, alpha / 256.0)

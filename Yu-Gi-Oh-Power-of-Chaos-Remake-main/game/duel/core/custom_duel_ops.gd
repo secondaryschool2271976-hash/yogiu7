@@ -3078,6 +3078,7 @@ static func refresh_field_terrain(duel) -> void:
 		return
 	var want := 0
 	var art := 0
+	var field_card_id := -1
 	var native_field := false
 	for fp in 2:
 		if not is_face_up(duel, fp, 10):
@@ -3085,6 +3086,7 @@ static func refresh_field_terrain(duel) -> void:
 		var fid := zone_id(duel, fp, 10)
 		if CUSTOM_FIELD_TERRAIN.has(fid):
 			want = int(CUSTOM_FIELD_TERRAIN[fid])
+			field_card_id = fid
 		elif fid < 2500:
 			native_field = true
 		if CUSTOM_ART_IDS.has(fid):
@@ -3094,17 +3096,24 @@ static func refresh_field_terrain(duel) -> void:
 	var st: Dictionary = state(duel)
 	var cur := int(st.get("custom_terrain", 0))
 	var cur_art := int(st.get("custom_art", 0))
-	if native_field or (want == cur and art == cur_art):
-		if native_field and (cur != 0 or cur_art != 0):
+	var cur_field_card_id := int(st.get("custom_field_card_id", -1))
+	if native_field or (want == cur and art == cur_art and field_card_id == cur_field_card_id):
+		if native_field and (cur != 0 or cur_art != 0 or cur_field_card_id >= 0):
 			st["custom_terrain"] = 0
 			st["custom_art"] = 0
+			st["custom_field_card_id"] = -1
 		return
 	st["custom_terrain"] = want
 	st["custom_art"] = art
+	st["custom_field_card_id"] = field_card_id
 	if not is_joey(duel):
 		var v: int = duel.m.u16(0xa133ec)
 		duel.m.set_u16(0xa133ec, v ^ (((v & 0xff) ^ want) & 0xf))
-	_present(duel, "cmd11", {"p": 0, "a": want | (art << 4)})
+	var change := {"p": 0, "a": want | (art << 4)}
+	# Snapshot the card with the transition: animation playback may run after the field changes again.
+	if field_card_id >= 0:
+		change["field_card_id"] = field_card_id
+	_present(duel, "cmd11", change)
 
 
 
