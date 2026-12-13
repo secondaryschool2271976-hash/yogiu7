@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "OFFER-PAIR-1 (negate lands): p0 controls Avian 2555 with Feather Wind (3283) SET. p1 activates Change of Heart (1027) from hand targeting Avian. Feather Wind is a genuine responder for this activation, the engine OFFERS it, accepting it (list row 0) negates the activation: Avian stays with p0, p1 never gains it, and the engine's own negate bit on chain entry 0 is set.",
+   "name": "OFFER-PAIR-1 (native chain offer, SET responder): p0 controls Avian 2555 face-up and Feather Wind 3283 SET. p1 hand-activates Change of Heart 1027. The engine offers the SET card and answering list row 0 chains it, which negates that activation: Avian stays with p0 and 1027 is placed in p1's S/T zone as a negated activation.",
    "field": [
     [
      {
@@ -52,8 +52,8 @@
     "p1.field.0": 0,
     "p1.field.5": 1027
    },
-   "red_witness": "OFFER-PAIR-2 in this same file: the same activation with no responder on p0's side, where Change of Heart DOES take Avian and 1027 DOES reach the GY. The pair is the measurement: the responder is the only difference.",
-   "note": "The negated Change of Heart is placed in p1's S/T zone as a negated activation - that is the DELTA this cell measures (it was empty before), together with Avian staying with p0. Without the responder (OFFER-PAIR-2) the card goes to the GY and Avian changes sides."
+   "red_witness": "OFFER-PAIR-2 in this same file: the same activation with no SET card on p0's side, where Change of Heart takes Avian and 1027 reaches the GY. The SET responder is the only difference.",
+   "note": "What this measures: the engine's own chain-offer route for a SET S/T card and the negate it produces. What it does NOT measure (three mutant controls, all still GREEN, recorded in notes/CHAIN-RESPONSE-HOOK-GROUNDING.md section 18): removing negate_chain_entry from the 3283 resolve branch, forcing 3283 can_activate to false, and instrumenting both branches - can_activate printed once, resolve printed zero times. The negate is engine-produced, not produced by Feather Wind's custom code. Do not cite this cell as proof that a custom can_activate gate is honored."
   },
   {
    "name": "OFFER-PAIR-2 (control, no responder): the same activation with NO Feather Wind on p0's side. Nothing can respond, Change of Heart takes Avian, and the negate bit on entry 0 is clear - the pair proves the difference above is the responder.",
@@ -99,7 +99,8 @@
     "p1.field.0": 2555,
     "p0.field.0": 0,
     "p1.grave.has:1027": true
-   }
+   },
+   "note": "Control for OFFER-PAIR-1: with no SET card on p0's side the engine offers nothing, Change of Heart resolves and takes Avian, and 1027 goes to the GY."
   }
  ]
 }
