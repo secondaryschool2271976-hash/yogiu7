@@ -973,6 +973,17 @@ prints its verdict, but its timing numbers are stamped `CONTENDED` (`== TIMING C
 ## Scenario JSON
 
 `hand`, `grave`, `deck_top`, `banish`, `fusion`: `[[player0 cards], [player1 cards]]`.
+
+THERE IS NO `extra` KEY. A card written under `extra` is never dealt anywhere: the harness does not read it, and the
+board print then shows `fusion=[]`. A Fusion Monster that Polymerization is meant to summon belongs in `fusion`.
+Measured 2026-12-13 on 1003 Polymerization, 2570 Wildheart + 2555 Avian face up, 3205 Wild Wingman (whose materials
+ARE those two): with `"extra": [[3205],[]]` the board printed `fusion=[]`, `ST_NATIVE hand_activate id=1003 mask=0x10`
+with NO activate bit, and the cell read exactly like a card that cannot be activated from hand - a card defect that
+does not exist. With `"fusion": [[3205],[]]` the same board printed `fusion=[3205]` and `mask=0x18`, bit 8 set.
+`expect_can` and a step's `can` read `CustomCardEffects.can_activate`, which is the CUSTOM-EFFECT predicate: for a
+native card that no custom family claims it returns false by construction, whatever the board. On that same board the
+engine's own hand check said the activation was legal. When a cell needs to assert legality, read the engine's hand
+mask (`expect_activate_bit`, bit 8) rather than `can`.
 `field`: `[[{"card":..,"zone":0,"c":0}], []]` (zone 0-4 monsters, 5-9 spells/traps, 10 field; `c` as in DuelScenario).
 Cards are numeric internal ids or the English name of an extra card (ids 2500+). Original cards need ids.
 `act`: `{"p":0,"card":..,"loc":"hand|field|st|grave|deck|banish","z":..,"kind":"activate|special_summon","ctx":{}}`.
