@@ -3108,7 +3108,7 @@ func _run() -> void:
 		return
 	_cell_budget_ms = int(_arg("cell-budget", "0")) * 1000
 	if _cell_budget_ms > 0:
-		print("== CELL BUDGET %dms per cell: a cell that never goes idle fails by name with its last state instead of eating the run timeout" % _cell_budget_ms)
+		print("== BUDGET %dms per cell: a cell that never goes idle fails by name with its last state instead of eating the run timeout" % _cell_budget_ms)
 	# An ABSENT --game= is not an error: corpus.sh and most invocations omit it, so it keeps the yugi default with a
 	# loud banner. Only a PRESENT but unusable value refuses: `--game=` (empty) or an id Game.GAMES does not know.
 	if _argv_seen.has("game") and not str(_arg("game", "")) in Game.GAMES:
@@ -4493,7 +4493,7 @@ func _run() -> void:
 		print("== NOT JUDGEABLE IN THIS SWEEP (wrong dialect: neither a pass nor a card finding - run these with --game=joey): %d cells :: %s" % [_wrong_dialect.size(), ", ".join(_wrong_dialect)])
 	_godot_guard_postflight()
 	print("== SPEED TOTAL cells=%d proc_boot=%dms create=%dms start=%dms apply=%dms setup_idle=%dms act=%dms total=%dms%s" % [int(_sp_tot["cells"]), _t_proc, int(_sp_tot["create"]), int(_sp_tot["start"]), int(_sp_tot["apply"]), int(_sp_tot["setup"]), int(_sp_tot["act"]), int(_sp_tot["total"]), (" | timing=CONTENDED" if _timing_contended else "")])
-	print("== CELL BUDGET over_budget=%d idle_calls=%d idle_frames=%d" % [_cells_over, _idle_calls, _idle_frames])
+	print("== BUDGET over_budget=%d idle_calls=%d idle_frames=%d" % [_cells_over, _idle_calls, _idle_frames])
 	if _sc_unmeasured_count > 0:
 		print("== UNMEASURED (not a pass, not a card finding; the per-cell line names the reason - an unanswered prompt, the instrument, the pack, or no delta): %d cell(s): %s" % [_sc_unmeasured_count, ", ".join(_unmeasured_cells)])
 	print("== HARNESS md5=%s lines=%d elapsed=%.1fs%s (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0, (" CONTENDED" if _timing_contended else "")])
