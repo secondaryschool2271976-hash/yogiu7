@@ -4384,3 +4384,24 @@ key work. What remains on that row is code: the gist sync comes out in the same 
 been written.
 
 NOTHING HERE IS STRUCK. Items 1 and 2 are the two a player can feel, and they are the pair a build should carry.
+
+## 11.169 19:10. CORRECTION: THE SEAT FIX IS IN 1.7.8, NOT IN 1.7.7 - AND THE RELEASE COMMIT BODY SAYS OTHERWISE.
+
+`git merge-base --is-ancestor 3e264cb0 7c4ba097` returns true, so the five-site pile-menu seat fix IS an ancestor of the
+tree 1.7.8 was cut on and 1.7.8 carries it. `git merge-base --is-ancestor 3e264cb0 15353acd` returns FALSE: 3e264cb0
+was committed 16:36:26 and 15353acd at 15:26:11, so 1.7.7 does NOT contain it, and the 1.7.8 tree's copy of
+duel_port_m.gd is the only one with `f5710d0(1 - p, 0, index)` at :1033 (the 1.7.7 tree still has the old
+`p == 0 and index != 0` gate).
+
+TWO PLACES I SAID THE OPPOSITE, and they are both mine:
+- the 1.7.8 release commit body (8390010c) lists the seat fix under "Already in 1.7.7 and NOT in this build's delta".
+  That is wrong and it cannot be amended, because amending a pushed commit needs a force-push. This entry is the
+  correction of record; the two lines that are right in that body stay right - the type 8/9 auto-end fix (bfcb2c6e)
+  and the card-face release (71a9206b) ARE in 1.7.7 and are not in 1.7.8's delta.
+- my 18:09 report to main repeated the same error in the same words.
+
+WHAT IS TRUE: 1.7.8 is the FIRST build that carries the seat fix, and it is the third player-feelable item in it,
+alongside the Joey deferral (1efdbe3f) and 2683's second clause (a3c5689d). The two symptoms it addresses are his own
+reports: the Extra Deck contact offer not appearing when the pile belongs to the player on the far side of the table,
+and the Graveyard menu row missing for that same seat. Proven with four cells on the real pack - both rows read
+mask=0x400 / 0x8 with cursor_action=11 / 4 at seat 0 AND seat 1, seat 0 unchanged - and NOT measured on his device.
