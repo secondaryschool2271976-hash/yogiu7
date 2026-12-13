@@ -60,7 +60,7 @@
    ]
   },
   {
-   "name": "1902 Scapegoat on the set+activate shape: four Sheep Tokens 1922",
+   "name": "1902 Scapegoat on the set+activate shape: four face-up Sheep Tokens in Defence Position (0 ATK / 0 DEF)",
    "hand": [
     [
      1902
@@ -92,14 +92,33 @@
      }
     ]
    },
-   "answers": [
-    1
-   ],
-   "list_picks": [
-    0
-   ],
-   "record_only": true,
-   "record_reason": "NO TOKEN CAN BE ASSERTED HERE: 1902 Scapegoat has no effect implementation in this port. The only places the id appears are the copy-limit rule at duel/core/duel_port_f.gd:643 and the same-name tables (joey_port_a.gd:18, joey_port_ze.gd:345); no branch in custom_effects_* spawns a Sheep Token. The four-token expectation this cell carried (1921/1922 in p0.field.0 and p0.field.3) was a claim about behaviour the port does not have, and PF20 refused the fixture for exactly that. Kept as the record of the gap rather than deleted: when Scapegoat is implemented this is the cell to turn back into a measurement."
+   "expect": {
+    "p0.isnamed.0.Sheep_Token": true,
+    "p0.up.0": true,
+    "p0.atkpos.0": false,
+    "p0.atk.0": 0,
+    "p0.def.0": 0,
+    "p0.level.0": 1,
+    "p0.isnamed.1.Sheep_Token": true,
+    "p0.up.1": true,
+    "p0.atkpos.1": false,
+    "p0.atk.1": 0,
+    "p0.def.1": 0,
+    "p0.level.1": 1,
+    "p0.isnamed.2.Sheep_Token": true,
+    "p0.up.2": true,
+    "p0.atkpos.2": false,
+    "p0.atk.2": 0,
+    "p0.def.2": 0,
+    "p0.level.2": 1,
+    "p0.isnamed.3.Sheep_Token": true,
+    "p0.up.3": true,
+    "p0.atkpos.3": false,
+    "p0.atk.3": 0,
+    "p0.def.3": 0,
+    "p0.level.3": 1,
+    "p0.field.4.present": false
+   }
   }
  ]
 }

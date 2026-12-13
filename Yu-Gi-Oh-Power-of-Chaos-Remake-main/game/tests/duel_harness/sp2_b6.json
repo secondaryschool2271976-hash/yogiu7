@@ -271,7 +271,7 @@
    ]
   },
   {
-   "name": "1902 Scapegoat: 4 Sheep Tokens 1921 on the field",
+   "name": "1902 Scapegoat: legacy hand_activate record (unmeasured)",
    "hand": [
     [
      1902
@@ -303,7 +303,7 @@
     0
    ],
    "record_only": true,
-   "record_reason": "NO TOKEN CAN BE ASSERTED HERE: 1902 Scapegoat has no effect implementation in this port. The only places the id appears are the copy-limit rule at duel/core/duel_port_f.gd:643 and the same-name tables (joey_port_a.gd:18, joey_port_ze.gd:345); no branch in custom_effects_* spawns a Sheep Token. The four-token expectation this cell carried (1921/1922 in p0.field.0 and p0.field.3) was a claim about behaviour the port does not have, and PF20 refused the fixture for exactly that. Kept as the record of the gap rather than deleted: when Scapegoat is implemented this is the cell to turn back into a measurement."
+   "record_reason": "Retired from token coverage: the old expectation named Kuriboh Token (1921), not Sheep Token (1922), and this legacy hand_activate route was not measured. Set+activate coverage is in sp2_b46.json; a hand-activation claim needs its own validated fixture."
   },
   {
    "name": "1213 Mystic Box: the opponent's monster is destroyed and my monster changes side",

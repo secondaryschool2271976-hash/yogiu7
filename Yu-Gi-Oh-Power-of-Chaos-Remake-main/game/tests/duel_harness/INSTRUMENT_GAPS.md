@@ -802,6 +802,8 @@ corpus walk moving by the wrong amount (5 cards credited, then 5, then 6; 7 reje
 what says whether an extension works; a green compile says only that it exists.** One site stays genuinely
 unattributed and is written down as such rather than forced into a region: `custom_card_effects.gd:1266`.
 
+On `3f58fbff` (2026-12-13), PF20 rejects numeric `field.<zone> == 1922` expectations for natively bound Scapegoat: its source scanner cannot follow the binary effect table to opcode `0xa5`. Use per-zone `isnamed.<zone>.Sheep_Token`, face/position and stat readers, with the board trace confirming the numeric ID (see `sp2_b46.json`).
+
 **4. A TURN STEP THAT EXPOSES A NEW PLAYER WHILE THE PREVIOUS PHASE IS STILL LIVE.** The 2526 owner-turn arm of
 `phoenix-delayed-b94` goes red: the opponent's Standby correctly leaves 2526 in the Graveyard, the driver then switches
 to the owner's turn **while the printed phase is still 2**, and 2526 revives during that turn step, before the next
