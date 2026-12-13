@@ -35,6 +35,15 @@ for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
         fusion_ids = set(int(x) for x in re.findall(r'^\s*(\d{1,4})\s*:', cf.group(1), re.M))
         fusion_new = len(fusion_ids - set(range(0))) - len(fusion_ids & ids) if False else len(fusion_ids - ids)
         ids |= fusion_ids
+    # HOOK_ONLY_IDS (2026-12-12): ids whose only arms are event hooks. The runtime's handles() reads this array, so a
+    # census that does not read it reports every hook-dispatched card as unimplemented - the exact defect this tool
+    # exists to catch, one level up. Parsed here so the tool and the runtime agree.
+    hk = re.search(r'const HOOK_ONLY_IDS\s*:\s*Array\[int\]\s*=\s*\[(.*?)\]', src, re.S)
+    hk_ids = set()
+    ids_only = set(ids)
+    if hk:
+        hk_ids = set(int(x) for x in re.findall(r'\b(\d{1,4})\b', re.sub(r'#[^\n]*', '', hk.group(1))))
+        ids |= hk_ids
     refs = set(int(x) for x in re.findall(r'cid == (\d{1,4})', src))
     refs.discard(0)   # a switch label 0 is a table index, not a card id
     for arr in re.findall(r'cid in \[([^\]]*)\]', src):
@@ -60,7 +69,7 @@ for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
             hooks |= named
     loss = sorted(set(routing) - (ids | extra))
     mods[name] = {'ids': ids, 'extra': extra, 'refs': refs, 'loss': loss, 'routing': routing, 'hooks': hooks,
-                  'ids_list': ids_list, 'fusion_new': fusion_new, 'fusion': len(fusion_ids)}
+                  'ids_list': ids_list, 'fusion_new': fusion_new, 'fusion': len(fusion_ids), 'hook_ids': hk_ids, 'ids_only': ids_only}
 
 
 allreach = set()
@@ -229,3 +238,33 @@ for a in sys.argv[1:]:
             tally[cls] = tally.get(cls, 0) + 1
             print(f"    {cid:5d}  {cls:13s} {ev[:190]}")
         print("counts: " + ', '.join(f"{k}={v}" for k, v in sorted(tally.items())))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# HOOK_ONLY_IDS DRIFT CHECK (2026-12-12). HOOK_ONLY_IDS is what makes handles() true for a card whose only arms are
+# event hooks. It is a hand-kept list, so it can drift from the code in two directions, and both are silent:
+#   MISSING  - a card is named in a hook of this module, is routable by nothing, and has no HOOK_ONLY_IDS entry:
+#              handles() says false and the census counts a working card as unimplemented (the defect of 2026-12-12,
+#              measured at 8 of 76 HERO cards).
+#   STALE    - a HOOK_ONLY_IDS entry names an id this module no longer touches in a hook (or now routes through IDS,
+#              which makes the entry redundant): handles() answers true for a card with no arm here.
+# This fails the run instead of printing a number, because a drift report that exits 0 is a report nobody acts on.
+drift = 0
+for name, d in mods.items():
+    # Only ids the ROUTER cannot reach anywhere need an entry: a card named in this module's hook but routed by
+    # another module's IDS is already handled, and ids below 2500 go through CustomCardEffects.overrides(), not here.
+    hook_only_here = (d['hooks'] - set(d['routing']) - d['ids_only'] - d['extra'])
+    missing = sorted((hook_only_here & set(nowhere) & set(range(2500, 4000))) - d['hook_ids'])
+    stale = sorted(d['hook_ids'] - hook_only_here)
+    if missing or stale:
+        drift += 1
+        print(f"HOOK_ONLY_IDS DRIFT in {name}:")
+        if missing:
+            print(f"    MISSING (named in a hook, no route, no HOOK_ONLY_IDS entry - handles() says false about a card that runs): {missing}")
+        if stale:
+            print(f"    STALE (in HOOK_ONLY_IDS, not hook-only here any more): {stale}")
+print(f"HOOK_ONLY_IDS drift: {drift} module(s)")
+if drift:
+    print("FAIL: handles() and the code disagree about at least one card. Fix the array, not the report.")
+    sys.exit(1)
+print("HOOK_ONLY_IDS ok: every hook-only id is registered and every entry is still hook-only.")

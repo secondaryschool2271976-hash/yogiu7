@@ -396,8 +396,25 @@ const VALKYRIE_MONSTER_IDS: Array[int] = [3903, 3904, 3905, 3906, 3907, 3908]
 const VALKYRIE_CARD_IDS: Array[int] = [3901, 3903, 3904, 3905, 3906, 3907, 3908, 3909]
 
 
+## Cards this module implements whose only arms are HOOKS (on_summon_or_flip, on_destroyed, on_battle_end,
+## on_damage_calc, on_fusion_summon, has_pierce), with no can_activate / resolve / can_special_summon /
+## can_normal_summon arm and therefore no IDS entry. handles() answered false about them, so the router skipped
+## the card AND every census built on handles() counted it as unimplemented while its hook ran.
+## MEASURED 2026-12-12 at main 42113bd, each GREEN in a cell that asserts a delta the act produced:
+##   3184 Darkbright     piercing battle damage        hero11_battle_three.json (+ control)
+##   3187 Shadow Mist    GY add on destroy and on send hero_3187_shadowmist.json (4 cells)
+##   3202 Inferno        +1000 in the Damage Step     hero11_battle_three.json (+ 2 controls)
+##   3235 Necroid Shaman destroy + revive to the opponent probe_clause_3235.json (+ 2 controls)
+##   3250 Great Tornado  halve all opponent monsters  hero11_3250_3267_fusion.json (+ control)
+##   3267 Gaia           halve one and gain it        hero11_3250_3267_fusion.json
+##   3269 Flash          pay four and recover a Spell hero35_flash_exact_grave.json (6 cells + control)
+## 3188 Rampart Blaster lives in custom_effects_monsters_1.gd's HOOK_ONLY_IDS (its arm is can_attack_defense).
+## Keep in step with tools/audit_custom_effects_ids.py: an id named in a non-routing function belongs here.
+const HOOK_ONLY_IDS: Array[int] = [3184, 3187, 3202, 3235, 3250, 3267, 3269]
+
+
 static func handles(cid: int) -> bool:
-	return cid in IDS or CONTACT_FUSION_RECIPES.has(cid)
+	return cid in IDS or cid in HOOK_ONLY_IDS or CONTACT_FUSION_RECIPES.has(cid)
 
 
 ## Black Metal Dragon / Red-Eyes Baby Dragon: equip the card in `loc`/`slot` (hand, GY or its own

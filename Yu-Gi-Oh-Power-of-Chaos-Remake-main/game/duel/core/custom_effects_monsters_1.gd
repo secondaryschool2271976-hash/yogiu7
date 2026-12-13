@@ -39,8 +39,17 @@ const MILLENNIUM_ST_MONSTERS := [2578, 2586, 2601, 2633, 2634]
 const UNION_MONSTERS_M1 := [2690, 2692]
 
 
+## Cards this module implements whose only arms are HOOKS (an event dispatch such as can_attack_defense),
+## with no can_activate / resolve / can_special_summon / can_normal_summon arm and therefore no IDS entry.
+## handles() answered false about them, so every census built on handles() counted them as unimplemented while
+## the hook ran. MEASURED 2026-12-12 at main 42113bd: 3188 Rampart Blaster is GREEN in hero_3188_defpos_damage.json
+## (DEF-position direct attack halves the damage) and handles() said false.
+## Keep in step with tools/audit_custom_effects_ids.py: an id named in a non-routing function belongs here.
+const HOOK_ONLY_IDS: Array[int] = [3188]
+
+
 static func handles(cid: int) -> bool:
-	return cid in IDS
+	return cid in IDS or cid in HOOK_ONLY_IDS
 
 
 static func is_spirit(cid: int) -> bool:
