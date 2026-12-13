@@ -3676,6 +3676,16 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		# still dies. Per-card on purpose, not a widening of the gate: it is this one card's rule.
 		if zone_id(duel, p, z) == 3078 and has_faceup_id(duel, p, 3063) and not is_skill_drain_active(duel):
 			return true
+		# Dark Magician the Dragon Knight (3931): "Your opponent cannot target Spells/Traps you control with card
+		# effects, also they cannot be destroyed by your opponent's card effects." This is the OPPONENT half only, so it
+		# needs the source's controller: the same native_src read the monster section makes further down is hoisted here
+		# because the S/T rules above return before reaching it. Without the controller test this would protect the
+		# controller's own Spell/Trap from their own effects, which the card does not print.
+		if has_faceup_id(duel, p, 3931):
+			var _dm_src: Variant = state(duel).get("native_src", null)
+			var _dm_src_p: int = int(_dm_src.get("p", -1)) if _dm_src is Dictionary else -1
+			if _dm_src_p == 1 - p:
+				return true
 		# Magic Reflector (2752): a Spell carrying the reflector counter is not destroyed; the counter is removed
 		# instead. destroy_zone has spent that counter since the rule was written; this gate never asked it, so a
 		# NATIVE destroyer (Heavy Storm 1061 through f54e250, and every other native Spell/Trap effect) destroyed a

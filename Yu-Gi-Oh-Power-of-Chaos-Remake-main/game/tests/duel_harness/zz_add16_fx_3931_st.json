@@ -1,0 +1,41 @@
+{
+ "scenarios": [
+  {
+   "name": "FX3931-ST-OPPONENT: 3931 Dark Magician the Dragon Knight is face up on p1's field, so p1's Spell/Trap cards cannot be destroyed by the OPPONENT's card effects. p0 activates Heavy Storm 1061, which destroys every Spell/Trap on the field. p0's own S/T dies (no protection for it) and p1's two S/T cards survive. The card that dies is the witness that the destroy landed in the same resolution",
+   "hand": [[1061], []],
+   "field": [
+    [{"card": 1004, "zone": 5, "c": 0}],
+    [{"card": 3931, "zone": 0, "c": 0}, {"card": 1004, "zone": 5, "c": 0}, {"card": 1003, "zone": 6, "c": 0}]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native", "card": 1061, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+    "steps": [{"op": "hand_activate", "card": 1061, "frames": 300}]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p1.field.5": 1004,
+    "p1.field.6": 1003,
+    "p0.grave.has:1061": true
+   }
+  },
+  {
+   "name": "FX3931-ST-OWN (control, the other half of the clause): the SAME act with 3931 face up on p0's OWN field. The protection is from the opponent's card effects only, so p0's own Heavy Storm destroys p0's own Spell/Trap. If the branch ignored the source's controller this cell would read p0.field.5 == 1004 and go RED",
+   "hand": [[1061], []],
+   "field": [
+    [{"card": 3931, "zone": 0, "c": 0}, {"card": 1004, "zone": 5, "c": 0}],
+    [{"card": 1004, "zone": 5, "c": 0}]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native", "card": 1061, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+    "steps": [{"op": "hand_activate", "card": 1061, "frames": 300}]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p1.field.5": 0,
+    "p0.grave.has:1061": true
+   }
+  }
+ ]
+}
