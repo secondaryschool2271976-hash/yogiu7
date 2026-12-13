@@ -120,12 +120,17 @@ const STATS_RIGHT_COLLAPSED := 74.0        # 44ce00: cache en680, x54 + cuatro g
 ## Filtros en el orden de la tira icon_syurui_? (TODOS, NORMAL, EFECTO, FUSION, CONJURO,
 ## TRAMPA, RITUAL) y su grupo de CardDB.
 const FILTERS := ["all", "normal", "effect", "fusion", "spell", "trap", "ritual"]
-## La estrella de favoritos va sobre la carta grande: esquina superior izquierda, 24x24.
-## La esquina la eligio el dueno de la pantalla con una captura y una flecha. Ademas, con la
-## interfaz en arabe la esquina superior izquierda es la que el ojo alcanza primero y la que el
-## marco de la carta deja libre (el nombre se lee desde la derecha).
+## La estrella de favoritos va sobre la carta grande, 24x24, en la esquina superior izquierda del
+## ARTE de la carta, no en la del marco exterior: el dueno lo corrigio con una captura en la que
+## marco en rojo el interior de la ilustracion (13 Dec 11:43). La esquina superior izquierda es
+## ademas la que el ojo alcanza primero con la interfaz en arabe, y el nombre se lee desde la
+## derecha, asi que ahi no tapa texto.
+## El desplazamiento esta en pixeles de la CARA de la carta (200x290, la misma medida a la que se
+## dibuja: no hay escala), medido sobre la cara arabe del pack: ahi el arte empieza en x=26, y=66.
+## En la cara original (escaneo distinto) el arte empieza unos 14 px mas a la derecha, y la
+## estrella cae igualmente dentro del arte.
 const FAV_STAR_SIZE := 24.0
-const FAV_STAR_INSET := Vector2(3, 3)
+const FAV_STAR_INSET := Vector2(24, 62)
 ## La estrella de favoritos es un solo Control para las dos listas de la casa (esta pantalla y el
 ## selector de mazos): un unico dibujo y un unico gesto.
 const FavStarLib = preload("res://core/favorite_star.gd")
