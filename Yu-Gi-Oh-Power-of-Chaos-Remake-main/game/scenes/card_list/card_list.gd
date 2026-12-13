@@ -649,7 +649,6 @@ func _build_search_bar() -> void:
 	_search_edit = LineEdit.new()
 	_search_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search_edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_search_edit.placeholder_text = "ابحث عن بطاقة..." if is_arabic else ("Buscar carta..." if Assets.lang == "s" else "Search card...")
 	_search_edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_arabic else HORIZONTAL_ALIGNMENT_LEFT
 	_search_edit.text_direction = Control.TEXT_DIRECTION_RTL if is_arabic else Control.TEXT_DIRECTION_AUTO
 	_search_edit.clear_button_enabled = false
@@ -704,6 +703,9 @@ func _build_search_bar() -> void:
 		_search_box.add_child(_search_ok)
 		_search_box.add_child(_search_clear)
 	add_child(_search_box)
+	# The placeholder is set after the field is in the tree: set at creation it costs ~70 ms of Arabic
+	# shaping on this field, set here it costs 0.09 ms. Measured 13 Dec on the card list (rig-notes).
+	_search_edit.placeholder_text = "ابحث عن بطاقة..." if is_arabic else ("Buscar carta..." if Assets.lang == "s" else "Search card...")
 
 	var popup_box := StyleBoxFlat.new()
 	popup_box.bg_color = Color(0.06, 0.08, 0.14, 0.96)
