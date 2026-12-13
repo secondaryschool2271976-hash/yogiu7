@@ -5,6 +5,13 @@ extends RefCounted
 const FusionExtra := preload("res://duel/core/custom_fusion_extra.gd")
 ## Faithful implementations for all 146 custom Spell cards (2507..3120) across Core and Joey.
 
+## 3937 Nightmare Pain searches "1 'Yubel', or 1 card that mentions it ... except Nightmare Pain". The name set alone
+## (3230-3234) is only the first half of the printed clause; a card whose TEXT names Yubel qualifies too. Derived by
+## reading every row's printed English text for the word Yubel (assets/cards/extra_cards.json, 2026-12-13), which is
+## what 2563 Neos Kluger and 3296 Neos Wiseman are here for: neither is named Yubel, both name it in their materials.
+## 3937 itself is excluded - the card prints "except 'Nightmare Pain'".
+const YUBEL_MENTION_IDS: Array[int] = [2563, 3230, 3231, 3232, 3233, 3234, 3296, 3935, 3936, 3939, 3940, 3941]
+
 const IDS: Array[int] = [
 	3937, # Nightmare Pain: Main Phase effect, destroy a DARK monster to add a Yubel card.
 	3938, # Opening of the Spirit Gates: activation search for the three Sacred Beasts.
@@ -716,7 +723,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 					break
 		if not np_dark:
 			return false
-		for np_y in [3230, 3231, 3232, 3233, 3234]:
+		for np_y in YUBEL_MENTION_IDS:
 			if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(np_y)) >= 0:
 				return true
 		return false
@@ -1276,7 +1283,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if np_h < 0:
 				return true
 			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, np_h, p, CustomDuelOps.LOC_GRAVE)
-		for np_y in [3230, 3231, 3232, 3233, 3234]:
+		for np_y in YUBEL_MENTION_IDS:
 			var np_di: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(np_y))
 			if np_di >= 0:
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, np_di)

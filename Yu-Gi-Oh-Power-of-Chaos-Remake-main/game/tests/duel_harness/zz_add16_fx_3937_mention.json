@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "FX3937-MENTION: Nightmare Pain destroys a DARK monster and adds 3936 Gruesome Grave Squirmer from the Deck - a card that is NOT named Yubel but whose text names it. The name-only search would find nothing and the Squirmer would stay in the Deck.",
+   "note": "Same route as the existing 3937 claim cell: 3937 face up in S/T zone 5, 123 Ancient Tool (DARK normal) at p0 z0, p16_steps with loc st and can:true as the gate. The only difference is WHICH card the Deck holds: 3936 mentions Yubel in its text and is not named Yubel.",
+   "field": [
+    [
+     {
+      "card": 3937,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 123,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3936
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3937,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3937,
+      "loc": "st",
+      "z": 5,
+      "can": true,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3936": true,
+    "p0.deck.has:3936": false,
+    "p0.grave.has:123": true
+   }
+  }
+ ]
+}
