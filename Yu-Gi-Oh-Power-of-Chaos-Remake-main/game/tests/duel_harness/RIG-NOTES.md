@@ -710,3 +710,23 @@ From the coverage lane, kept in its words: a guard that returns from the board c
 It is structural, not a fact about the face-state judge. Any board-check arm that returns on failure skips the act: the face-state arm (`board-not-loaded-face-state@15328`), the wrong-card and wrong-zone arms (`board-not-loaded-the-fixture-declares@13033`, `@13042`) and the preflight rejections are the same property one stage earlier. (The guard id strings carry the line they were raised from when they were added; the arms sit around `duel_harness.gd:15450-15565` today.)
 
 The family has two halves, and the second half says what to do about it: a RETURNING arm cannot be observed past - it ends the cell - while a PRINTING arm can be observed past but is ignored. The deck-cap overflow guard prints and continues (`duel_harness.gd:4783`, `harness-the-80-card-deck-cap`), so a cell runs on a deck it did not declare, and nothing reads the flag. A printing guard's flag is only worth having if something reads it.
+
+## 37. "first" is the opts bitfield, not a seat, and a census keyed on it counts the wrong cells (2026-12-13)
+
+`duel_harness.gd:4800` passes a scenario's `first` key to `start_normal` as its OPTIONS argument (`duel/core/duel.gd:77`: `decks, opts, rand_seed, mode`). It does not select who goes first, and it does not select who draws.
+
+The turn player is whoever draws the sixth card: a `hand` declaration is a deck-top DRAW ORDER, the first five are the opening hand and the sixth is the first draw (`duel/core/duel.gd:101-104`). So a declaration of six is exact for the player who draws and one over for the player who does not, and the only way to know which a cell is, is the dealt hand it prints - not a key in the fixture.
+
+- Measured: `ss_mrs_joey.json` "all st zones full cannot set" holds six cards after the deal whether five or six are declared, so its p0 is the player who draws the sixth. Six is the exact declaration there.
+- A census that reads `first` as a seat counted that cell as over-deal. Corrected corpus count: FIVE cells over the deal size, not six, and all five are fixed at `b0beff41`.
+- Third instance of one shape, with the fixture identity print and `expect_no_dialog`: a key whose NAME reads as one thing and whose USE is another, and a census that keys on the name reproduces the error instead of finding it. Read what the harness does with a key before counting cells by it.
+
+## 38. Reworking a cell whose expectation belongs to the opponent, not to the declaration (2026-12-13)
+
+`qp_draw_window.json` cell1b declared eight spells in the turn player's hand and expected 7000 LP. The deal supplies six, so the declared board was not the board it got - but the number was not the declaration's either, and the way to find that out was a run, not the fixture:
+
+1. Run the cell and find the frame where the number moves: p0 8000 -> 7000 at frame 145, during p1's turn.
+2. Find the cause at that frame, in the same log: p1's hand loses a Sangan by ENDSTATE, and Sangan is card 47 with 1000 ATK. p1 summons it and attacks directly.
+3. Check the sibling cell: the same drop happens in cell1, which declares a different hand, so it is a constant of the opponent's auto-play and has nothing to do with the spells under test.
+4. Only then move the declaration to the board the cell actually gets - six in hand, the two the deal left behind in `deck_top` - and leave the expectation untouched.
+5. Write into the cell what it does NOT prove: auto_turn activates none of the six, so no activation window is exercised. A cell whose own note says what it does not prove cannot be quoted for more than it did, and that note is worth more than the fix.
