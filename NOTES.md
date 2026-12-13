@@ -3841,3 +3841,50 @@ NEW, nothing he needs to read:
   field zone was ever occupied, and it throws SCRIPT ERROR on _hit_cards from _hand() at line 47 before the
   duel is up. It is a cell that cannot fail for the reason it claims, which is the same shape as the 3206
   cell that encoded a defect in its board.
+
+## 11.153 10:00. THE 1.6.9 LEDGER: SEVEN SHIPPED, ONE LANDED SINCE, FIVE QUEUED, AND THE FILE NEVER HAD A SECTION FOR 1.6.7 OR 1.6.8.
+
+BUILDS THIS FILE NEVER RECORDED: 1.6.7 (release f880aea3) and 1.6.8 (release c7492dc9) both went to him with no
+section here, so a reader scanning for what shipped stopped at 1.6.6. The 1.6.8 item that belongs in this file is
+5dc59686: the deck copy limit refuses the duel and names the card instead of pruning the deck. The rest of what
+those two builds carried is in git and is not reconstructed here.
+
+SHIPPED IN 1.6.9 (release commit 30e1fe5a), struck out of the open column with the build named. Artifact check,
+not the tree: PowerOfChaos-Android.apk, sha256 a4d374e94fcddc7e81693636b3fc761f0592decef7cc276c5fe3ffebe3137425,
+md5 c2968f481b7e42e44cf42017525597dd, 116,268,744 bytes, version code 97147663, build_version.txt
+1.6.9-˂Ħαdow-android, workflow run 49083003688, delivered on the latest-build tag.
+- ONLINE DECLINE, 87f3e92d: answering no to the online question blocks further challenges and turns his lamp red.
+  The relay autoDeploy is on, so this is live on the server as well as in the APK.
+- ONLINE CHAT PANEL / MOBILE KEYBOARD, a0ea41c7: verified from the artifact, not the tree. duel_chat_panel.gdc in
+  the 1.6.9 APK is 4c7671c14254b54d5342183a84c9ccc5. That is proven for 1.6.9 and for nothing else: the two
+  older values this file already carries (fd09c3fe for 1.6.3, f981843b for 1.6.5) do not match what was
+  extracted from those same two APKs (4bdfa795..., fce92270...), so "a third value" is measured on this build
+  and the older pair is still open. Do not quote the three-way comparison as settled until it is.
+- THE ARRAY FIX, 3cee95b7: the seven hook-only ids registered, so handles() stops denying cards that run.
+- IDENTITY PICKS, d0f63559: one owner for pick_ids and pick_names.
+- DRIVER LEVEL, cc6b62a4: the scripted attack driver resolves answers and list_picks against the act it drives.
+- CONTRACT C2, b212e3f4, and its amendment b861312c: a zone pick's index does not mean the zone, and its meaning
+  depends on the window shape it answered.
+- WITNESS LEDGER, 0dbc19fb: the batch-1 before-colour census, as two totals and never one.
+
+LANDED ON MAIN SINCE THE BUILD, AND NOT IN 1.6.9 - it needs a build of its own:
+- 22c29271, the Extra Deck reach resolver. It REPLACES the 146e1339 op outright, because that op had no click and
+  could never reach the pick arm. Measured on that tree: 2A unchanged, 2B flips 0x0/0 to 0x400/11 on the same
+  board with one declaration swapped, 3A the browser untouched, 3B the ASK control correctly still closed.
+- He will feel one thing from it: on a board where a Fusion can actually be summoned, tapping the Extra Deck now
+  offers the summon instead of opening the browser, the same precedence the Graveyard already has. That needs one
+  line in the release note of whichever build carries it, or he will read it as the browser having broken.
+
+QUEUED FOR THE NEXT BUILD, kept open:
+- cpu-tribute-judgement, landed on main as f8099b1b with its arms e5885a0f and its 1- and 2-Tribute cells
+  6cb162f4, and the rig note 40df3f70.
+- arabic-placeholder.
+- the instrument note.
+- the card-list prewarm, with its boot measurement before and after.
+- the extra-deck pick half, still being filtered.
+
+COUNTS: no harness count is recorded in this file, and none should be. Every aggregate cell count quoted today is
+an upper bound, not a count: each file that reached a trailer printed a line beginning "== CELL BUDGET", and a
+count of lines beginning "== CELL" took that line for a cell. aa82b32f renames both of those lines to "== BUDGET",
+and on the same two-scenario file the count falls from 3 to 2. Counts taken before that commit are upper bounds.
+Per-file assertion counts are not affected.
