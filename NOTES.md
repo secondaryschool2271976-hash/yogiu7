@@ -4299,3 +4299,33 @@ ALSO LOGGED, not mine to do: the peer series (32 commits, 18 rows, 16 measured) 
 main and green by 19:40, with 3952 Red-Eyes Dark Dragoon and 3935 Phantom of Yubel held back; and the census
 fixture trap is now register entry 68 - a fixture that embeds what it measures reports the past with full
 confidence (zz_all95.json returned the pre-cluster table exactly, 10 twins differing once rebuilt).
+
+## 11.166 17:20. THE FACE-HOLD FIX IS ALREADY IN 1.7.7 AS 71a9206b, AND ITS CELL IS GREEN ON THE LANDED TREE.
+
+face_hold_settled_frame.patch (md5 3757ddd7, from commit f48e6a11 in a sandbox with no push credential) does NOT
+APPLY and does not need to: `git apply --check` fails at autoload/card_db.gd:717 and at the test file's first line,
+because the change is already on main as 71a9206b "card_db: the anti-blank face hold is released after a settled
+frame, not at the top of a call" - 2 files, 247 insertions, 32 deletions, with _face_hold_defer_frame and
+face_hold_release_mode = "settled" in the file, and tests/card_db/face_hold_release_test.gd tracked. No hand-merge
+was attempted, per the rule that a hand-merge in a file drawn on every card in the collection is a blank face on a
+phone.
+
+ANCESTRY, BOTH WAYS: 71a9206b is an ancestor of main AND an ancestor of 15353acd, the tree 1.7.7 was cut from. So
+the leak fix SHIPPED IN 1.7.7 and the player already has it. Nothing rides tonight's build from this patch.
+
+THE CELL RUN ON THE LANDED TREE (mine, at e5c27cef, xvfb + opengl3, real pack), RESULT GREEN fails=0, EXIT 0, with
+both must-fail arms in the same run:
+  HOLD / WINDOW arms pass - 20 holds during the pending window, a spent frame keeps the held face 20 of 20
+    (budget=3 reads held_face=19 of 20 on one id, which is the partly-spent case the cell names).
+  RESIDENCY armed=200 armed_tex=32.88 -> passes=10 holds_after=0 tex_after=14.49, "the table is empty once a frame
+    settles".
+  MUST-FAIL, release off: armed=200 armed_tex=33.55 holds_after=200 tex_after=33.55 - every hold still there, and
+    MEMORY release_on=14.49 release_off=33.55 baseline=9.40.
+  MUST-FAIL, yesterday's per-call shape: budget=0 held_face=0 of 20, holds=0, and every id draws sig 200x290:6c87b400
+    - the same fallback signature measured at 12:57 - "the pending window draws the empty frame".
+So the fix's own guarantee is witnessed on main, and the shape it replaced is a switch the cell drives, which means
+that regression cannot return unnoticed.
+
+TWO SHAS, ONE CHANGE, FOR THE THIRD TIME TONIGHT: f48e6a11 in the lane's sandbox and 71a9206b on main are the same
+fix, and the patch was cut from the one that never got a credential. This is trap 67's fourth check doing its job
+in the field rather than in the abstract: when the shas differ, compare content before calling it a discrepancy.
