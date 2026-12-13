@@ -2690,3 +2690,28 @@ and main does not carry it either. A sweep struck 3208 as shipped on the ancestr
 commits after it that touch the same paths and read them for a revert, and finally read the shipped file for the
 change itself (the `best_val := 0` test, or the compiled `.gdc` delta between the two APKs). Three checks, cheapest
 last, and a line that only did the first is not evidence.
+
+**Fourth check, added 2026-12-13 after the same trap showed its other face.** When the shas DIFFER, compare the
+CONTENT before calling it a discrepancy: the same change can exist under two shas in two places, because a lane
+branch carries its own copy of what it later sent to main. `db1c51e9` on main and `37efc6f8` on the CPU lane's
+branch are one patch; a plain ancestry test says "not in this tree" and a plain content test says "present", and
+each is right about a different question. So the order is four checks, not three: ancestry, then commits on the
+same path read for a revert, then content in the shipped tree, and - when two shas claim the same change - content
+compared between them before anyone writes the word discrepancy.
+
+### 68. A fixture that embeds what it measures reports the past with full confidence
+
+**What it looks like.** A census fixture, `zz_all95.json`, carried copies of the cells it summarises instead of
+referencing them. After clusters 2-4 were applied, the re-run returned the OLD table exactly - every row identical,
+no error, no warning - because the file it read was a snapshot of the corpus taken before those clusters existed.
+Rebuilt from the live cells and diffed, 10 scenarios differed, all of them twins, exactly the ten that had been
+edited. The instrument had been reporting its own history as the present.
+
+**Why it is a trap.** An embedded copy is indistinguishable from a reference at run time. The run is green, the
+table is complete, and the only thing wrong is the date. Nothing in the output says "this was true three hours ago",
+so the reader has no signal to doubt it - which is worse than a refusal, because a refusal gets investigated.
+
+**Check.** For any fixture that summarises other cells, ask whether it reads them or contains them. If it contains
+them, it must be rebuilt from the live corpus in the same step that edits them, and the run should print the source
+list it read (count and mtimes) so a stale snapshot is visible rather than authoritative. A census that cannot say
+what it read is a census of its own past.
