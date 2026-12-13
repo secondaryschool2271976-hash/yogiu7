@@ -2589,7 +2589,10 @@ func _draw_deck_card(canvas: CanvasItem, e: Dictionary) -> void:
 		canvas.draw_texture(CardDB.card_texture(e["id"], true, true), -Vector2(CARD_W / 2, CARD_H / 2))
 		canvas.draw_set_transform(Vector2.ZERO)
 		return
-	canvas.draw_texture(CardDB.card_texture(e["id"], true, true), center - Vector2(CARD_W / 2, CARD_H / 2), _card_tint(e))
+	var tex: Texture2D = CardDB.card_texture(e["id"], true, true)
+	if Assets.card_defer_pending():
+		tex = Assets.texture("common/mini/card_ura.png")
+	canvas.draw_texture(tex, center - Vector2(CARD_W / 2, CARD_H / 2), _card_tint(e))
 	if _marks.has(e["key"]):
 		_draw_waku(canvas, center, 0, false, e["key"])
 	elif e["key"] == _held:
