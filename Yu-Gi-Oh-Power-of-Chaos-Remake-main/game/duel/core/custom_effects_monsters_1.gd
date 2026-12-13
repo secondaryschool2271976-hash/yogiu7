@@ -3037,9 +3037,33 @@ static func on_end_phase(duel, turn_p: int) -> void:
 							CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.FORBIDDEN_ONE_IDS, false, func(fi: int) -> void:
 								CustomDuelOps.add_from_pile_to_hand(duel, pl, CustomDuelOps.LOC_GRAVE, fi))
 					2660: # Unstoppable Exodia Incarnate: Set Exodd/Obliterate from Deck
-						CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2621, 2622, 2707], true, func(si: int) -> void:
-							if CustomDuelOps.free_st_zone(duel, pl) >= 0:
-								CustomDuelOps.set_st_from_pile(duel, pl, CustomDuelOps.LOC_DECK, si, pl, false), true)
+						# Printed (4): "Once per turn, during the End Phase: You CAN Set 1 ...". Two pieces of the printed
+						# text were missing: the "can" (the pass went straight to the card picker, so the player was never
+						# asked) and the once-per-turn slot (the pass keys its work on (turn_number, phase), so leaving and
+						# re-entering the End Phase in the same turn ran it a second time). Slot 5+z keeps this clause out
+						# of the keys clauses (2) and (3) already use on this card, which pass the zone itself as the slot.
+						var set_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2621, 2622, 2707]
+						if CustomDuelOps.can_opt(duel, pl, 2660, 5 + z) and CustomDuelOps.free_st_zone(duel, pl) >= 0 \
+								and not CustomDuelOps.matching_pile_indices(duel, pl, CustomDuelOps.LOC_DECK, set_pred).is_empty():
+							var set_do := func() -> void:
+								if CustomDuelOps.zone_id(duel, pl, z) != 2660 or not CustomDuelOps.can_opt(duel, pl, 2660, 5 + z):
+									return
+								CustomDuelOps.mark_opt(duel, pl, 2660, 5 + z)
+								CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_DECK, set_pred, true, func(si: int) -> void:
+									if CustomDuelOps.free_st_zone(duel, pl) >= 0:
+										CustomDuelOps.set_st_from_pile(duel, pl, CustomDuelOps.LOC_DECK, si, pl, false), true)
+							var set_text: String
+							if Assets.lang == "a":
+								set_text = "هل تريد وضع سحر/فخ \"إكسودو\" أو \"امحهم!!!\" من مجموعتك؟"
+							elif Assets.lang == "s":
+								set_text = "¿Poner 1 Carta Mágica/Trampa \"Exodd\" o \"Obliterate!!!\" de tu Deck?"
+							else:
+								set_text = "Set 1 \"Exodd\" or \"Obliterate!!!\" Spell/Trap from your Deck?"
+							# ask_optional queues the question when another window is up, and returns false when there is
+							# nobody to ask (CPU, net, replay, headless) - then the Set runs as it did before, so the
+							# computer's 2660 keeps working. Same shape as _evolve_optional in this file.
+							if not CustomDuelOps.ask_optional(duel, pl, set_text, set_do):
+								set_do.call()
 ## The flags this pass OWNS: the ones nothing else in the tree writes. Every pass clears them on the zone and the
 ## conditions below re-grant the ones that still hold, so a protection a card granted and then lost (a Field Spell
 ## destroyed, Skill Drain resolving) cannot outlive its source. A card's own identity is not at risk: its `if cid
