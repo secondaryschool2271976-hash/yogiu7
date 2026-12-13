@@ -848,8 +848,18 @@ func f56dde0(p: int) -> int:
 
 
 ## FUN_0056dc40: efectos continuos de las cartas 0x52 y 0x62 sobre banderas de monstruo.
+## LA CARTA 98 TIENE UNA TERCERA FRASE Y EL MOTOR NO LA CUMPLE. Su texto: si "Castle of Dark Illusions" no
+## esta en el campo, la subida de ATK/DEF desaparece y el efecto se reinicia. Con 0x52 fuera, esta funcion
+## sale por la primera linea, asi que el bit 12 (la subida fija de 100) no vuelve nunca a 1 y el contador de
+## los bits 2-5 (una fase de estancia por unidad, tope 4 en el brazo) no se pone nunca a 0: el Castillo sale
+## del campo, el jugador lo ve salir y el numero no se mueve, y si vuelve sigue contando desde donde estaba.
+## Se reinician las dos cosas y solo en las zonas que llevan 0x62, con el mismo predicado que el brazo de
+## ataque (duel_port_c.gd:721, effect_card_id == 0x62). El mismo campo de 4 bits lo leen los equipos 0x416 y
+## 0x424 sobre SU propia zona (duel_port_c.gd:619/621) y la capa custom (custom_duel_ops.gd:2251) sobre las
+## suyas: ninguna de esas zonas lleva 0x62, asi que no se tocan.
 func f56dc40(p: int) -> int:
 	if f543a30(1, 0x52) + f543a30(0, 0x52) <= 0:
+		_reset_0x62_without_castle()
 		return 0
 	for owner in 2:
 		for z in 5:
@@ -865,6 +875,24 @@ func f56dc40(p: int) -> int:
 				f54eed0(owner, index, z)
 				issue((owner << 15) | 0x8b, z, 1, 0)
 	return 0
+
+
+## Reinicio del efecto de la carta 98 mientras no hay ninguna 0x52 boca arriba: bit 12 a 1 (la subida fija
+## deja de estar establecida) y bits 2-5 a 0 (vuelven a estar disponibles las cuatro fases). Se aplica tambien
+## a una 0x62 boca abajo: sus bits no se leen mientras lo esta, y al volverla boca arriba el efecto empieza de
+## cero, que es lo que dice el texto. Sin escrituras cuando ya esta reiniciada, porque esto corre en cada
+## pasada de efectos continuos (f53b8b0).
+func _reset_0x62_without_castle() -> void:
+	for owner in 2:
+		for z in 5:
+			var a := DuelMem.zone(owner, z)
+			var index := m.u16(a) & 0xfff
+			if index == 0 or (effect_card_id(index) & 0xffff) != 0x62:
+				continue
+			var flags := m.u16(a + 6)
+			if (flags & 0x1000) != 0 and (flags & 0x3c) == 0:
+				continue
+			m.set_u16(a + 6, (flags | 0x1000) & ~0x3c)
 
 
 ## FUN_0056e0b0: aplica el coste por invocacion de la carta 0x436.
