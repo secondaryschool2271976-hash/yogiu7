@@ -4139,3 +4139,29 @@ STILL OPEN, NOT ON ANY LEDGER LINE AS SHIPPED:
 A RULE FROM THIS SWEEP, for the next reader: a line may only say "shipped in <build>" when the commit is shown to
 be an ancestor of that build's tree. In main and unshipped is a different sentence and it is the one that gets
 forgotten.
+
+## 11.161 16:12. CORRECTION TO 11.160: 3208 IS NOT IN 1.7.7, AND 3249'S CLAUSE-1 CELL IS REFUSED.
+
+11.160 struck 3208 Doom Overlord as shipped in 1.7.7. IT IS NOT SHIPPED AND IT IS NOT EVEN IN MAIN.
+The ancestry check is not enough on its own and this is the case that proves it: the patch commit 570e6100 IS an
+ancestor of 15353acd, and so is the REVERT of it, 6159a0b2 - so the net state of the build is that 3208's change is
+absent. `git merge-base --is-ancestor 6159a0b2 HEAD` is also true, so main today does not carry it either. 3208 is
+reverted, not shipped, and its cells are still the cell-side problem recorded in 11.158 (two cells that do not
+declare the answers their prompts need). Strike the 3208 line from 11.160; it was wrong.
+THE RULE THIS ADDS TO THE SWEEP: "is the patch commit an ancestor of the build" is necessary and not sufficient.
+Check for a REVERT of it on the same path before any line says shipped.
+
+3249 DUSK CROW IS SHIPPED IN 1.7.7 (df94a1fa is an ancestor of 15353acd and is in main), WITH ITS OWN CAVEAT ON THE
+SAME LINE, as instructed: "clause 2 slot fixed; clause 1 cell refused on a route question, open". hero19_3249.json's
+clause-1 cell is REFUSED on clean HEAD (R-UA, "special_summon returned zone -1 for card 3249 from 11 ... windows=0",
+so no window opened and it took the final return -1 path) and the patch does not change it. That -1 is a route
+question about that act kind, not about the card, and it is not explained yet.
+
+AND THE FIXTURE IN THE BUILD TREE IS NOT THE RECUT: hero19_3249.json at 15353acd carries four cells with
+`list_picks [0]` and NO `answers` array, which is the 2 GREEN + 2 REFUSED version, not the R-DU recut with
+answers [1] and list_picks [1,0]. So no line anywhere may say 3249 is proven by that file; what is proven is the
+hopt witness, zz_dusk_crow_3249_hopt.json (1 cell, 5 assertions, decl_unused 0, guards 0, green with a display).
+
+A SECOND RULE, the cousin of the md5 rule: a patch file existing on disk is not the patch being in a build, and a
+patch commit being an ancestor is not the change being in a build. Check the revert, and check the fixture that is
+actually in the tree rather than the one that was sent.
