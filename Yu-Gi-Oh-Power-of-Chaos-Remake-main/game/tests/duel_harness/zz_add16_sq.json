@@ -82,14 +82,14 @@
    "expect_fail": true
   },
   {
-   "name": "SQ4 GATE (RECORD ONLY): 3936 in hand with NO Fiend in control (3946 Spell Canceller, a Spellcaster) -> the effect is not offered",
+   "name": "SQ4 GATE (RECORD ONLY): 3936 in hand with NO Fiend in control (2555 Avian, a Spellcaster) -> the effect is not offered",
    "note": "The printed condition is 'if you control a Fiend monster'. 3946 is a Spellcaster, so the summon must be refused and the Squirmer must stay in the hand. Record-only: the claim is that nothing happened, and this file carries no mutation twin for it, so the run prints the board and the can_activate line and counts nothing.",
    "record_only": true,
    "record_reason": "the claim is that NOTHING happened and no mutation twin exists for this board in this file",
    "field": [
     [
      {
-      "card": 3946,
+      "card": 2555,
       "zone": 0,
       "c": 0
      }
