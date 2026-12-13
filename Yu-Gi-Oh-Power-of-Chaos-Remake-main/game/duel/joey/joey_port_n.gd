@@ -445,9 +445,13 @@ func f576360(p: int, z: int, deep: int, e: int) -> int:
 	# and "cannot be destroyed by effects" monsters: a Spell/Trap cause never marks them.
 	if ((f4025d0(e) & 0xffff) == 0x15 or (f4025d0(e) & 0xffff) == 0x16) and CustomDuelOps.native_effect_destroy_blocked(self, p, z, effect_card_id(e) & 0xffff):
 		return 0
-	# Return of the Dragon Lords (3137): a Dragon that would be destroyed by a card effect stays, the card is banished instead.
-	if CustomDuelOps.dragon_lords_replace(self, p, z):
-		return 0
+	# Return of the Dragon Lords (3137) USED TO BE REPLACED HERE, by calling CustomDuelOps.dragon_lords_replace and
+	# returning 0 to cancel the destruction. That is the card playing itself: the printed text says "you can", and a
+	# return value is not a question. It cannot be fixed at this line either, because optional_text answers later
+	# (ask_or_queue) and a `return 0` cannot wait for it - the same reason the Core pre-destroy ask in f54de00 was
+	# removed. The ask now rides the destroyed hook: joey_port_o.gd's f576960 reads the eligibility while the card is
+	# still in its zone, queues it, and process_pending_gy_banish drains it into after_destroy_asks once the card has
+	# landed (the shape the battle route already uses). Nothing here, so this primitive destroys what it is told to.
 	if (index & 0xffff) == 0:
 		return 0
 	var shift := (p << 4) & 0xffffffff

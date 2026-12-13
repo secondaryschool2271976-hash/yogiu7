@@ -8547,15 +8547,30 @@ static func process_pending_gy_banish(duel) -> void:
 	if state(duel).has("pending_battle_asks"):
 		var pbq: Array = state(duel).get("pending_battle_asks", [])
 		var pbkeep: Array = []
+		var pbrun: Array = []
 		for pb in pbq:
 			var pbp: int = int(pb[0])
 			var pbz: int = int(pb[1])
 			var pbc: int = int(pb[2])
 			if find_pile_index_by_id(duel, pbp, LOC_GRAVE, pbc) >= 0:
-				after_destroy_asks(duel, pbp, pbz, pbc, true)
+				pbrun.append(pb)
 			elif int(pb[3]) == turn_number(duel):
 				pbkeep.append(pb)
+		# THE QUEUE IS EMPTIED BEFORE THE ASKS RUN, not after. after_destroy_asks ends with a call to this same
+		# function, so with the entry still in the queue the nested drain found it again and asked a SECOND time for
+		# one destruction - measured 2026-12-13 on the Joey effect route, where the second window answered itself
+		# YES and undid the player's No. Draining first makes the re-entry see an empty queue.
 		state(duel)["pending_battle_asks"] = pbkeep
+		for pb2 in pbrun:
+			# WHICH ENTRIES CARRY AN ELIGIBILITY, and why the default is true: the battle route (custom_card_effects.gd,
+			# on_destroyed) pushes FOUR elements and has already stamped the eligibility itself, so true is its answer.
+			# The Joey effect route (joey_port_o.gd, f576960) pushes FIVE, the fifth being the gate read off the zone
+			# before the card left it - and there true would ask about every destroyed monster rather than only a
+			# Dragon, so a new caller must say which shape it writes instead of copying either one.
+			var pbelig: bool = true
+			if (pb2 as Array).size() > 4:
+				pbelig = bool(pb2[4])
+			after_destroy_asks(duel, int(pb2[0]), int(pb2[1]), int(pb2[2]), pbelig)
 	if not state(duel).has("pending_gy_banish"):
 		return
 	var pend: Array = state(duel).get("pending_gy_banish", [])

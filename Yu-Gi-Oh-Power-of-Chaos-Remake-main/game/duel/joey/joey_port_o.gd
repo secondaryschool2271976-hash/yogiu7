@@ -59,7 +59,14 @@ func f576960(info: int, mask: int, kind: int, flags: int) -> int:
 				var side := ((w >> 14) & 1) ^ (w & 1)
 				var raw_id := cards.id_of(m.u16(JoeyMem.zone(q, z)) & 0xfff) & 0xffff
 				var was_set_facedown: bool = z >= 5 and (m.u8(JoeyMem.zone(q, z) + JoeyMem.Z_FLAGS) & 2) == 0
+				# Return of the Dragon Lords (3137): the ELIGIBILITY is read HERE, while the card is still in its zone - the
+				# gate reads the monster's race off the zone, and by the time the destroyed hook runs the zone is empty. The
+				# question cannot be asked here (optional_text answers later, and this primitive answers by return value),
+				# so it is QUEUED and drained by process_pending_gy_banish once the card has landed in the Graveyard.
+				var dl_elig_j: bool = z < 5 and k == 0xe and CustomDuelOps.dragon_lords_pick(self, q, z) >= 0
 				if f576b30(q, z, k, (int(side != q) + flags) & 0xffffffff, m.u16(info)) != 0 and (k == 0xe or k == 0xf):
+					if dl_elig_j:
+						CustomDuelOps.state(self).get_or_add("pending_battle_asks", []).append([q & 1, z, raw_id, CustomDuelOps.turn_number(self), true])
 					CustomCardEffects.on_destroyed(self, q, raw_id, jb_by_battle, side != q, -1, z)
 					if k == 0xe:
 						CustomCardEffects.on_sent_to_gy(self, q, raw_id, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
