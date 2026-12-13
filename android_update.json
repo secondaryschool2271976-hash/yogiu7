@@ -1,7 +1,7 @@
 {
- "version": "1.8.6",
- "version_code": 97201882,
- "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.6.apk",
- "notes": "الوقفة القصيرة أول الدور بقت أخف بكتير: الكمبيوتر بقى يختار الاستدعاء على خطوات بدل ما يوقف الصورة كام مرة واحدة",
+ "version": "1.8.7",
+ "version_code": 97203564,
+ "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.7.apk",
+ "notes": "فتح المبارزة بقى أسرع بكتير: جدول الحوارات بيتجهز وانت في القائمة بدل ما يوقف الصورة لحظة ما تبدأ",
  "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
