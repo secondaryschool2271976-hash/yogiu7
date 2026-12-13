@@ -1071,7 +1071,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2798: # Trap of Board Eraser
 			CustomDuelOps.set_pflag_net(duel, p, "negate_next_effect_damage", true)
 			if CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0:
-				CustomDuelOps.discard_cost(duel, opp, func() -> void: pass)
+				# THE CARD THAT DEALT THE DAMAGE IS NOT A CARD TO DISCARD. A custom Spell resolves from the hand
+				# (duel_port_f.gd:236 resolves a hand activation with loc LOC_HAND) and Ookazi deals its damage
+				# without leaving it (custom_effects_spells.gd:2235), so at this instant the burn's own card is
+				# still in the opponent's hand and discard_cost offered it as the first candidate. Picking it moved
+				# the card that was already on its way out, the spell's own GY placement then found nothing to
+				# place, and the player discarded nothing at all. exclude_cid exists for exactly this shape and no
+				# caller passed it; this is the one that needs it.
+				var src_cid: int = int(ctx.get("src_cid", 0))
+				var src_p: int = int(ctx.get("src_p", -1))
+				var self_card: int = src_cid if (src_p == opp and src_cid > 0) else 0
+				CustomDuelOps.discard_cost(duel, opp, func() -> void: pass, 1, false, self_card)
 			return true
 		2802: # Raigeki Break
 			CustomDuelOps.discard_cost(duel, p, func() -> void:

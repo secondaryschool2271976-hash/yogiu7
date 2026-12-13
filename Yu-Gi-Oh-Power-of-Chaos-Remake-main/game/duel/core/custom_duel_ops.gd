@@ -602,8 +602,14 @@ static func set_lp(duel, p: int, value: int) -> void:
 ## flags below are read - so the trap sets its flag while the damage is still pending, and the flag is spent on the
 ## damage it was activated for. One trap answers one damage; a resolved trap goes to the GY here because this path
 ## has no engine chain entry to send it.
-static func _effect_damage_ctx(p: int, amount: int) -> Dictionary:
-	return {"event": "effect_damage_incoming", "recv_p": p, "dmg": amount, "is_trap": true}
+static func _effect_damage_ctx(duel, p: int, amount: int) -> Dictionary:
+	# WHO dealt it travels with the event: an answering trap may have to leave that card out of a choice it forces
+	# (2798 asks the opponent to discard, and the card that dealt this damage is still in that hand while it
+	# resolves). Read here, while the source is still live; by the time the trap resolves, its own resolve has
+	# already overwritten effect_source_id with itself.
+	var st: Dictionary = state(duel)
+	return {"event": "effect_damage_incoming", "recv_p": p, "dmg": amount, "is_trap": true,
+			"src_p": int(st.get("effect_source_p", -1)), "src_cid": int(st.get("effect_source_id", -1))}
 
 
 ## The card, if any, that offers itself for THIS damage: the first face-down S/T on the victim's field whose own gate
@@ -611,7 +617,7 @@ static func _effect_damage_ctx(p: int, amount: int) -> Dictionary:
 ## found, with no chain and no player choice, so any face-down custom S/T whose gate said yes played itself for its
 ## controller (2622 paid half its LP and went to the GY; 2652, whose gate is literally `return true`, did the same).
 static func _effect_damage_answer_zone(duel, p: int, amount: int) -> int:
-	var ctx: Dictionary = _effect_damage_ctx(p, amount)
+	var ctx: Dictionary = _effect_damage_ctx(duel, p, amount)
 	for z in range(5, 10):
 		var idx: int = zone_idx(duel, p, z)
 		if idx == 0 or is_face_up(duel, p, z):
@@ -657,7 +663,7 @@ static func _offer_effect_damage(duel, p: int, amount: int) -> bool:
 	var st = state(duel)
 	var idx: int = zone_idx(duel, p, z)
 	var cid: int = raw_id(duel, idx)
-	var ctx: Dictionary = _effect_damage_ctx(p, amount)
+	var ctx: Dictionary = _effect_damage_ctx(duel, p, amount)
 	st["in_damage_window"] = true
 	var yes := func() -> void:
 		CustomCardEffects.resolve_chain_link(duel, p, cid, LOC_FIELD_ST, z, ctx)

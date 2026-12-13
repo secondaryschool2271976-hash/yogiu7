@@ -1,0 +1,15 @@
+{
+ "scenarios": [
+  {
+   "name": "2798 Trap of Board Eraser: the forced discard must not be payable with the card that is mid-resolution - p0 activates Ookazi 2695 with 2697 also in hand, p1's set 2798 answers yes, the player picks row 0; 2697 must reach the GY",
+   "hand": [[2695, 2697], []],
+   "field": [[], [{"card": 2798, "zone": 5, "c": 1}]],
+   "act": {"kind": "activate", "p": 0, "card": 2695, "loc": "hand", "drive": 300},
+   "expect": {"p1.lp": 8000, "p0.grave.has:2697": true},
+   "answers": [1],
+   "hot_seat": true,
+   "declare_picks": [0]
+  }
+ ],
+ "note": "WITHOUT the fix the declare list is [Ookazi, 2697, ...]: row 0 is the spell being activated, which is still in the hand while it resolves (duel_port_f.gd:236 resolves a custom hand Spell from LOC_HAND; custom_effects_spells.gd:2235 Ookazi deals its damage without leaving the hand). The discard then moves Ookazi, the spell's own GY placement finds nothing, and 2697 stays in hand - red. WITH the fix 2695 is excluded from the candidates, row 0 is 2697, and 2697 is in the GY - green."
+}
