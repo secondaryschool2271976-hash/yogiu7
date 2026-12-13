@@ -3223,6 +3223,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 		return false
 	var cid = raw_id(duel, idx)
 	var was_monster: bool = is_monster(duel, idx)
+	var nt_was_up: int = 1 if is_face_up(duel, p, z) else 0 # 3941 Nightmare Throne clause 2 reads it before the removal
 	if is_joey(duel):
 		duel.f577b30(p, z)
 	else:
@@ -3255,6 +3256,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 		CustomEffectsTraps.on_monster_sent_to_gy(duel, p, cid, true)
 	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	CustomEffectsMonsters2.on_left_field(duel, p, cid)
+	CustomEffectsSpells.on_yubel_left_by_effect(duel, p, cid, z, nt_was_up) # 3941 Nightmare Throne clause 2
 	sync_visuals(duel)
 	return true
 
@@ -3998,6 +4000,9 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
+	# 3941 Nightmare Throne clause 2 needs the leaving card's face-up state, and this zone is cleared before the exit
+	# hooks run, so it is read here and handed to the hook.
+	var nt_was_up: int = 1 if is_face_up(duel, p, z) else 0
 	# The Seal of Orichalcos (3915): once per turn it cannot be destroyed by a card effect. Sits first because it is
 	# the card's own protection and it spends the turn's use; a battle destruction is not a card effect.
 	if not by_battle and orichalcos_destroy_protect(duel, p, z):
@@ -4240,6 +4245,13 @@ static func after_destroy_asks(duel, p: int, z: int, cid: int, dragon_lords_elig
 	process_pending_gy_banish(duel)
 	# Horus (3401..3404): a card you controlled left the field by an opponent's card effect.
 	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
+	# 3941 Nightmare Throne clause 2: "leaves the field by card effect". A battle destruction is not a card effect, so
+	# the by_battle arm is not this trigger's.
+	if not by_battle:
+		CustomEffectsSpells.on_yubel_left_by_effect(duel, p, cid, z, nt_was_up)
+	return true
+>>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
+>>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
 
 
 static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
@@ -4250,6 +4262,7 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 		return false
 	var left_idx: int = zone_idx(duel, p, z)
 	var left_cid: int = raw_id(duel, left_idx)
+	var nt_was_up: int = 1 if is_face_up(duel, p, z) else 0 # 3941 clause 2, read before the removal
 	note_banished(duel, p, zone_id(duel, p, z))
 	if is_joey(duel):
 		duel.f5778f0(p, z, 1 if face_down else 0)
@@ -4258,6 +4271,7 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 	clear_zone_state(duel, p, z)
 	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	CustomEffectsMonsters2.on_left_field(duel, p, left_cid)
+	CustomEffectsSpells.on_yubel_left_by_effect(duel, p, left_cid, z, nt_was_up) # 3941 Nightmare Throne clause 2
 	return true
 
 
@@ -4273,6 +4287,7 @@ static func bounce_zone(duel, p: int, z: int) -> bool:
 		return false
 	var left_idx: int = zone_idx(duel, p, z)
 	var left_cid: int = raw_id(duel, left_idx)
+	var nt_was_up: int = 1 if is_face_up(duel, p, z) else 0 # 3941 clause 2, read before the removal
 	if is_joey(duel):
 		duel.f5779d0(p, z, p, 0)
 	else:
@@ -4280,6 +4295,7 @@ static func bounce_zone(duel, p: int, z: int) -> bool:
 	clear_zone_state(duel, p, z)
 	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p, z)
 	CustomEffectsMonsters2.on_left_field(duel, p, left_cid)
+	CustomEffectsSpells.on_yubel_left_by_effect(duel, p, left_cid, z, nt_was_up) # 3941 Nightmare Throne clause 2
 	# Spring of Rebirth (2784): su controlador gana 500 cada vez que un monstruo vuelve a la mano.
 	for pl in 2:
 		if has_faceup_id(duel, pl, 2784):
@@ -4293,6 +4309,7 @@ static func spin_zone(duel, p: int, z: int, to_bottom := false) -> bool:
 	if idx == 0:
 		return false
 	var cid: int = raw_id(duel, idx)
+	var nt_was_up: int = 1 if is_face_up(duel, p, z) else 0 # 3941 clause 2, read before the engine moves the card
 	var entry_val: int = zone_entry(duel, p, z)
 	var owner: int = (entry_val >> 12) & 1
 	var dst_slot: int = 0 if to_bottom else pile_count(duel, owner, LOC_DECK)
@@ -4329,6 +4346,7 @@ static func spin_zone(duel, p: int, z: int, to_bottom := false) -> bool:
 		else:
 			duel.f54e510(p, z)
 	CustomEffectsMonsters2.on_left_field(duel, p, cid)
+	CustomEffectsSpells.on_yubel_left_by_effect(duel, p, cid, z, nt_was_up) # 3941 clause 2
 	clear_zone_state(duel, p, z)
 	sync_visuals(duel)
 	return true
@@ -4347,6 +4365,7 @@ static func spin_zone_top(duel, p: int, z: int) -> bool:
 	if idx == 0:
 		return false
 	var cid: int = raw_id(duel, idx)
+	var nt_was_up: int = 1 if is_face_up(duel, p, z) else 0 # 3941 clause 2, read before the engine moves the card
 	var entry_val: int = zone_entry(duel, p, z)
 	var owner: int = (entry_val >> 12) & 1
 	net_rep_send_move(duel, 8, p, 0, 0, owner, 0, false, cid, 0, z)
@@ -4366,6 +4385,7 @@ static func spin_zone_top(duel, p: int, z: int) -> bool:
 		_present(duel, "move", {"p": p, "card": cid, "from": (p & 1) | ((z & 0xf) << 1),
 			"to": (owner & 1) | ((LOC_DECK & 0xf) << 1), "reason": 0})
 	CustomEffectsMonsters2.on_left_field(duel, p, cid)
+	CustomEffectsSpells.on_yubel_left_by_effect(duel, p, cid, z, nt_was_up) # 3941 clause 2
 	clear_zone_state(duel, p, z)
 	sync_visuals(duel)
 	return true
@@ -4562,9 +4582,19 @@ static var _core_ss_deferred := false
 const NAMED_SS_BY := {3231: 3230, 3234: 3231}
 
 
-static func ss_route_ok(duel, cid: int) -> bool:
+static func ss_route_ok(duel, cid: int, ignoring := false, loc := -1) -> bool:
 	var src: int = int(NAMED_SS_BY.get(cid, 0))
 	if src == 0:
+		return true
+	# "IGNORING ITS SUMMONING CONDITIONS" REACHES THIS ROUTE, FROM THE HAND OR THE DECK ONLY. OCG rulings (September
+	# 2025 update, ygorganization.com/ocg-september-2025-rulings-update): an effect that ignores Summoning conditions
+	# may Special Summon a monster whose own text restricts how it must be Summoned - "even if a monster has text that
+	# restricts its Special Summoning methods, you can still Special Summon it ignoring that text". The same ruling
+	# keeps the public-pile limit: from the Graveyard, the banishment or a face-up Extra Deck the monster must have
+	# been properly Summoned first, so the refusal stands there. That is why this is gated on the pile and not on the
+	# flag alone. The flag comes only from special_summon_from_pile, the primitive a card's own "ignoring its Summoning
+	# conditions" text resolves through; 3230's and 3231's named routes are unchanged.
+	if ignoring and (loc == LOC_HAND or loc == LOC_DECK):
 		return true
 	return int(state(duel).get("yubel_ss_src", 0)) == src
 
@@ -4759,7 +4789,9 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	# ss_intrinsic_refuses one line up.
 	if cid in CustomCardEffects.TOON_WORLD_SUMMON_IDS and not ignore_conditions and not has_toon_world(duel, target_p):
 		return -1
-	if not ss_route_ok(duel, cid):
+	if not ss_route_ok(duel, cid, ignore_conditions, loc):
+>>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
+>>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
 		return -1
 	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers
 	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from the Extra Deck." The menu gate in

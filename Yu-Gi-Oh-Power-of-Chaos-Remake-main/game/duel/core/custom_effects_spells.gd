@@ -747,7 +747,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	if cid == 3941: # Nightmare Throne. can_activate ENDS in `return false`, so a card with a resolve branch and no
 		# branch here is never offered: the router asks, gets false, and the clause is unreachable. This is the line
 		# that made the first attempt read STEP can 3941 = false with the handler already written.
-		return true
+		# PRINTED clause 3: "You can only activate 1 'Nightmare Throne' per turn." Read as the player's limit for the
+		# turn, which is how the printed wording is applied to a name rather than to a copy, so the mark is keyed on the
+		# card id and the player, not on a zone. Slot 2 keeps it apart from slot 1 (clause 2's once-per-turn trigger)
+		# and from slot 0 (the activation's own resolution), so no two clauses can spend each other's mark.
+		return CustomDuelOps.can_hopt(duel, p, 3941, 2)
 	if cid == CustomDuelOps.ORICHALCOS_ID: # The Seal of Orichalcos: "You can only activate this card once per Duel."
 		return CustomDuelOps.can_opd(duel, p, CustomDuelOps.ORICHALCOS_ID)
 	if cid == 3274: # Rose Bud: needs a face-up Elemental HERO Knospe (3157) and a Poison Rose (3272) in hand or Deck
@@ -1333,30 +1337,42 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				break
 		return true
 	if cid == 3941: # Nightmare Throne (Field Spell): "When this card is activated: You can take 1 Fiend monster
-		# with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it." The clause is a CHOICE of two
-		# destinations and this handler takes the hand; the destroy branch is a NAMED GAP, because a seat that cannot
-		# be asked would otherwise have to guess which one the player wanted. The filter reads the PRINTED 0/0
-		# (base_atk/base_def), not the board values, because the card it is looking at is still in the Deck.
+		# with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it."
+		# THE TWO DESTINATIONS ARE A CHOICE, so both are offered and the player's answer decides. Declining both leaves
+		# the card in the Deck: the printed text is "you can take ... and either add it to your hand or destroy it", and
+		# a card nobody chose to take is not taken. The filter reads the PRINTED 0/0 (base_atk/base_def) and not the
+		# board values, because the card it is looking at is still in the Deck.
+		# NAMED GAP: "destroy it" sends a card that is still in the Deck to the Graveyard through move_pile_card, so no
+		# destroyed-in-the-Deck trigger fires. The destination is the printed one; the trigger is missing. The corpus has
+		# no such trigger today, and the cell for this branch asserts the destination only.
 		CustomDuelOps.mark_hopt(duel, p, 3941)
+		CustomDuelOps.mark_hopt(duel, p, 3941, 2) # clause 3: this turn's activation of the name is spent by resolving
 		var nt_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 3 \
 				and CustomDuelOps.base_atk(d, idx) == 0 and CustomDuelOps.base_def(d, idx) == 0
-		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, nt_flt, true) >= 0:
-			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, nt_flt, true, func(nt_i: int) -> void:
-				if nt_i < 0:
-					return
-				var nt_add := func() -> void:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, nt_i)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, nt_flt, true, func(nt_i: int) -> void:
+			if nt_i < 0:
+				return
+			var nt_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, nt_i)
+			if nt_idx == 0:
+				return
+			# Re-found by id inside each branch: a prompt sits between the pick and the destination, and a pile index
+			# taken before a question is a stale index after it.
+			var nt_id: int = CustomDuelOps.raw_id(duel, nt_idx)
+			var nt_add := func() -> void:
+				var ai: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, nt_id)
+				if ai >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ai)
 					CustomDuelOps.shuffle_deck(duel, p)
-				var nt_destroy := func() -> void:
-					# "destroy it": the chosen card is still in the Deck, so the destruction is a Deck -> GY move.
-					# NAMED GAP: this does not fire on_destroyed hooks, because nothing in the tree destroys a card
-					# out of a pile; a card that wants its destruction trigger from the Deck would not get one.
-					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, nt_i, p, CustomDuelOps.LOC_GRAVE)
-					CustomDuelOps.shuffle_deck(duel, p)
-				CustomDuelOps.optional_one_of(duel, p,
-					[CustomDuelOps.lang_text("أضفها إلى يدك", "Añádela a tu mano", "Add it to your hand"),
-					 CustomDuelOps.lang_text("دمّرها", "Destrúyela", "Destroy it")],
-					[nt_add, nt_destroy], 0))
+			var nt_destroy := func() -> void:
+				var di: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, nt_id)
+				if di >= 0:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, di, p, CustomDuelOps.LOC_GRAVE)
+			CustomDuelOps.optional_one_of(duel, p,
+				[CustomDuelOps.lang_text("عرش الكابوس: أضف البطاقة إلى يدك؟", "Trono de Pesadilla: ¿añadir la carta a tu mano?", "Nightmare Throne: add the card to your hand?"),
+				 CustomDuelOps.lang_text("عرش الكابوس: دمِّر البطاقة بدلا من ذلك؟", "Trono de Pesadilla: ¿destruir la carta en su lugar?", "Nightmare Throne: destroy the card instead?")],
+				[nt_add, nt_destroy], 0))
+>>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
+>>>>>>> 05635a33 (3941 Nightmare Throne: the printed add-or-destroy choice, the leave-the-field trigger, and the once-per-turn activation limit)
 		return true
 	if cid == 3909: # Valkyrie's Embrace: change 1 Attack Position "Valkyrie" you control to Defense Position, then banish 1 face-up monster the opponent controls
 		CustomDuelOps.mark_hopt(duel, p, 3909)
@@ -4889,3 +4905,96 @@ static func _dc_midnight_pred() -> Callable:
 			if CustomDuelOps.name_matches(d, idx, "destiny hero"):
 				return true
 		return CustomDuelOps.raw_id(d, idx) in DESTINY_HERO_MENTION_IDS
+
+
+# --- Nightmare Throne (3941) clause 2: the leave-the-field trigger ------------------------------------------------
+
+## 3941 Nightmare Throne, printed clause 2: "Once per turn, if a face-up "Yubel" monster(s) you control leaves the
+## field by card effect: You can add to your hand 1 "Yubel" monster from your Deck, GY, or banishment, whose original
+## Level is 1 higher or lower than 1 of those monsters, then you can Special Summon it, ignoring its Summoning
+## conditions."
+##
+## WHERE THIS IS CALLED FROM: the card-effect exit primitives that already tell CustomEffectsHorus - destroy_zone,
+## banish_zone, bounce_zone, spin_zone, spin_zone_top, send_zone_to_gy - plus CustomCardEffects.on_destroyed's
+## effect-destruction arm, guarded exactly the way Horus is so a destroy_zone call cannot open the trigger twice.
+## Tribute is deliberately NOT one of them: a Tribute is not a card effect.
+##
+## "YUBEL" IS THE ARCHETYPE BY PRINTED NAME: CustomDuelOps.name_matches(d, idx, "yubel"), the same test 3798 Dark City
+## at Midnight uses for "Destiny HERO", not a hand list. Read against the 917-row corpus, that predicate answers for the
+## six printed Yubel monsters in it: 3230 Yubel (L10), 3231 Yubel - Terror Incarnate (L11), 3232 Spirit of Yubel (L10),
+## 3233 Yubel - The Loving Defender Forever (L12), 3234 Yubel - The Ultimate Nightmare (L12), 3935 Phantom of Yubel
+## (L9). Nothing in the base range (ids below 1924) carries the name in this pack, and the base catalog file is not in
+## the pack, so the base range was not enumerated - a named limit, not a claim that it is empty.
+##
+## was_face_up: the primitives read the zone BEFORE the removal and pass 1/0, so a face-down Yubel does not trigger.
+## on_destroyed's arm cannot read it (the zone is already empty there) and passes -1, which lets the trigger fire; a
+## face-DOWN Yubel destroyed by the engine's own destroy primitive therefore triggers it. NAMED GAP, the same shape as
+## 3231's in custom_effects_monsters_2.gd, and the harness's destroy_zone route does not have it.
+static func on_yubel_left_by_effect(duel, p: int, left_cid: int, left_z: int, was_face_up := -1) -> void:
+	p &= 1
+	if was_face_up == 0:
+		return
+	if not CustomDuelOps.has_faceup_id(duel, p, 3941):
+		return # the Field Spell has to be face-up on the field when the monster leaves
+	var nt_li: int = CustomDuelOps.card_idx(duel, left_cid)
+	if nt_li == 0 or not CustomDuelOps.is_monster(duel, nt_li) or not CustomDuelOps.name_matches(duel, nt_li, "yubel"):
+		return
+	var nt_lv: int = CustomDuelOps.monster_level(duel, nt_li)
+	if nt_lv <= 0:
+		return
+	if not CustomDuelOps.can_hopt(duel, p, 3941, 1):
+		return
+	# The card to add: a "Yubel" monster whose PRINTED Level is exactly one higher or one lower than the monster that
+	# left, from the Deck, the Graveyard or the banishment. Level is read off the card table through the pile index,
+	# never off a board value, because the candidates are in piles.
+	var nt_hits: Array = []
+	for nt_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_BANISH]:
+		for nt_i in CustomDuelOps.pile_count(duel, p, nt_loc):
+			var nt_idx: int = CustomDuelOps.pile_idx(duel, p, nt_loc, nt_i)
+			if nt_idx == 0:
+				continue
+			if CustomDuelOps.is_monster(duel, nt_idx) and CustomDuelOps.name_matches(duel, nt_idx, "yubel") \
+					and absi(CustomDuelOps.monster_level(duel, nt_idx) - nt_lv) == 1:
+				nt_hits.append({"loc": nt_loc, "id": CustomDuelOps.raw_id(duel, nt_idx)})
+	if nt_hits.is_empty():
+		return
+	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
+		"عرش الكابوس: هل تريد إضافة وحش \"يوبيل\" مستواه أعلى أو أقل بـ 1 من مجموعتك أو مقبرتك أو المستبعد؟",
+		"Trono de Pesadilla: ¿añadir a tu mano 1 monstruo \"Yubel\" de Nivel 1 más o 1 menos?",
+		"Nightmare Throne: add 1 \"Yubel\" monster 1 Level higher or lower from your Deck, GY, or banishment?"),
+		func() -> void:
+			_nt_take_yubel(duel, p, nt_hits))
+
+
+## The accepted half of clause 2: take the card, then offer the Special Summon that the printed "then you can" makes a
+## second, separate choice. Nothing here runs if the card never reached the hand.
+static func _nt_take_yubel(duel, p: int, nt_hits: Array) -> void:
+	if not CustomDuelOps.can_hopt(duel, p, 3941, 1):
+		return
+	var nt_run := func(hit: Dictionary) -> void:
+		CustomDuelOps.mark_hopt(duel, p, 3941, 1)
+		var nt_loc: int = int(hit.get("loc", -1))
+		var nt_cid: int = int(hit.get("id", 0))
+		var nt_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, nt_loc, nt_cid)
+		if nt_i < 0:
+			return
+		CustomDuelOps.add_from_pile_to_hand(duel, p, nt_loc, nt_i)
+		if nt_loc == CustomDuelOps.LOC_DECK:
+			CustomDuelOps.shuffle_deck(duel, p)
+		CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
+			"عرش الكابوس: هل تريد استدعاء البطاقة استدعاء خاصا متجاهلا شروط استدعائها؟",
+			"Trono de Pesadilla: ¿Invocarla por Procedimiento Especial ignorando sus condiciones de Invocación?",
+			"Nightmare Throne: Special Summon it, ignoring its Summoning conditions?"),
+			func() -> void:
+				var nt_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, nt_cid)
+				if nt_hi >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, nt_hi, p, true, false, -1, true))
+	if nt_hits.size() == 1:
+		nt_run.call(nt_hits[0])
+		return
+	var nt_labels: Array = []
+	for nt_h in nt_hits:
+		nt_labels.append(CustomDuelOps.display_name(duel, int(nt_h["id"])))
+	CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر وحش \"يوبيل\"", "Elige el monstruo \"Yubel\"", "Choose the \"Yubel\" monster"), nt_labels, nt_hits.duplicate(), func(tok) -> void:
+		if tok is Dictionary:
+			nt_run.call(tok))

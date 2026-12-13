@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3941 Nightmare Throne CLAIM: face-up in the Field Zone, its activation takes a 0/0 Fiend from the Deck into the hand",
-   "note": "Route from the scenario lane's FIELD-SPELL-PATH note: the card is preplaced FACE UP in zone 10 and driven by p16_steps with loc fspell, which calls can_activate and resolve directly. can:true is the gate - it means the router reached this id's custom clause, so a green here is the handler working and not the fixture. Printed text (YGOPRODeck 93729896): 'When this card is activated: You can take 1 Fiend monster with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it.' 3936 Gruesome Grave Squirmer (Fiend, 0/0) is the only card in the Deck, so it is the only legal take. [integration 2026-12-12: the activation now offers the printed choice add-or-destroy, so this cell declares answers [1] - accept \"add it to your hand\". Before the destroy branch existed there was no prompt and the declaration was not needed.]",
+   "note": "Route from the scenario lane's FIELD-SPELL-PATH note: the card is preplaced FACE UP in zone 10 and driven by p16_steps with loc fspell, which calls can_activate and resolve directly. can:true is the gate - it means the router reached this id's custom clause, so a green here is the handler working and not the fixture. Printed text (YGOPRODeck 93729896): 'When this card is activated: You can take 1 Fiend monster with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it.' 3936 Gruesome Grave Squirmer (Fiend, 0/0) is the only card in the Deck, so it is the only legal take. [3941 lane 2026-12-13: the activation now offers the printed choice add-or-destroy, so this cell declares answers [1] - accept \"add it to your hand\". The RED TWIN declares none, because its Deck holds no legal 0/0 Fiend and no window opens there.]",
    "field": [
     [
      {
@@ -53,7 +53,7 @@
   },
   {
    "name": "3941 Nightmare Throne RED TWIN: the same activation claiming the non-Fiend WAS taken must go RED",
-   "note": "Red twin for the claim above, same board and same act with 81 Battle Ox (Beast-Warrior, 1700 ATK) in the Deck: it claims the non-Fiend reached the hand, which is the take the filter must refuse. It has to go RED for the cell above to be a reading of the clause rather than of the act. An unchanged-board control was tried first and the harness called it UNMEASURED, correctly: a claim that nothing happened needs a delta or a mutant, and a RED twin is the stronger form of the same statement. [integration 2026-12-12: the activation now offers the printed choice add-or-destroy, so this cell declares answers [1] - accept \"add it to your hand\". Before the destroy branch existed there was no prompt and the declaration was not needed.] [integration 2026-12-12: no answers declared on purpose - this board has no legal 0/0 Fiend, so no choice window opens, and a declared answer would be refused R-DU.]",
+   "note": "Red twin for the claim above, same board and same act with 81 Battle Ox (Beast-Warrior, 1700 ATK) in the Deck: it claims the non-Fiend reached the hand, which is the take the filter must refuse. It has to go RED for the cell above to be a reading of the clause rather than of the act. An unchanged-board control was tried first and the harness called it UNMEASURED, correctly: a claim that nothing happened needs a delta or a mutant, and a RED twin is the stronger form of the same statement.",
    "field": [
     [
      {

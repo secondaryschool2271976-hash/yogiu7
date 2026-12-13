@@ -1,0 +1,393 @@
+{
+ "scenarios": [
+  {
+   "name": "3941 Nightmare Throne CLAUSE 1 DESTROY: its activation takes the 0/0 Fiend (3936) from the Deck and the player answers DESTROY, so the card goes to the GY and never reaches the hand",
+   "note": "Printed: 'When this card is activated: You can take 1 Fiend monster with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it.' Route: preplaced face up in zone 10, p16_steps activate with loc fspell (the field-spell path the rest of this file uses). The two prompts are the printed choice, answered in order by the pump step: 0 declines 'add it to your hand', 1 accepts 'destroy it'. 3936 Gruesome Grave Squirmer is a Fiend 0/0 and the only card in the Deck, so it is the only legal take.",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3936
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3941,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3941,
+      "loc": "fspell",
+      "z": 10,
+      "can": true,
+      "frames": 150
+     },
+     {
+      "op": "pump",
+      "answers": [
+       0,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3936": true,
+    "p0.hand.has:3936": false,
+    "p0.deck.has:3936": false
+   }
+  },
+  {
+   "name": "3941 Nightmare Throne CLAUSE 1 DESTROY RED TWIN: the same board and the same answers claiming the card went to the HAND must go RED",
+   "note": "Same board and same two answers as the destroy claim, with the claim flipped to the hand. It is the discriminating pair for the destroy branch: a handler that ignores the player's answer (the old hand-only code) satisfies this claim and fails the one above.",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3936
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3941,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3941,
+      "loc": "fspell",
+      "z": 10,
+      "can": true,
+      "frames": 150
+     },
+     {
+      "op": "pump",
+      "answers": [
+       0,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3936": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3941 Nightmare Throne CLAUSE 2 DECK: a face-up Yubel (3234, L12) leaves the field by card effect, the Level-11 Yubel - Terror Incarnate (3231) is added from the Deck and then Special Summoned ignoring its Summoning conditions",
+   "note": "Printed clause 2: 'Once per turn, if a face-up \"Yubel\" monster(s) you control leaves the field by card effect: You can add to your hand 1 \"Yubel\" monster from your Deck, GY, or banishment, whose original Level is 1 higher or lower than 1 of those monsters, then you can Special Summon it, ignoring its Summoning conditions.' 3234 Yubel - The Ultimate Nightmare is Level 12, so the legal Levels are 11 and 13; 3231 is Level 11 and is the only Yubel in the Deck. 3231's own text is 'Must be Special Summoned by \"Yubel\", and cannot be Special Summoned by other ways', so the Special Summon half only lands if the card really ignores its Summoning conditions. 3234 was chosen as the monster that leaves because it has no leave-the-field trigger of its own, so the only window in this cell is 3941's; 3230 and 3232 both carry their own leave/destroy trigger and would have answered this cell's declared answers themselves (measured: the first draft of this cell did exactly that).",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3234,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3231
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3231": true,
+    "p0.hand.has:3231": false,
+    "p0.deck.has:3231": false,
+    "p0.grave.has:3234": true
+   }
+  },
+  {
+   "name": "3941 Nightmare Throne CLAUSE 2 GY: the same leave-the-field trigger takes the Level-11 Yubel from the GY, and declining the Special Summon leaves it in the hand",
+   "note": "The other pile and the other half of the printed 'then you can': the pump's answers accept the add and decline the Special Summon, so the card must end in the hand and nowhere else. Same board as the DECK cell otherwise.",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3234,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3231
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3231": true,
+    "p0.grave.has:3231": false,
+    "p0.field.any:3231": false
+   }
+  },
+  {
+   "name": "3941 Nightmare Throne CLAUSE 2 RED TWIN: with Nightmare Throne NOT on the field the same destroy and the same answers must not put the Yubel in the hand",
+   "note": "The subject removed: identical board, piles and answers, minus the card under test. A trigger that fires without the Field Spell face-up satisfies this claim and fails the two above. No answers are declared on purpose: no window may open, and a window that does open is refused by name instead of being answered by the engine.",
+   "field": [
+    [
+     {
+      "card": 3234,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3231
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3231": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3941 Nightmare Throne CLAUSE 2 FACE-DOWN TWIN: a face-DOWN Yubel destroyed by card effect must not trigger the clause, so the Level-11 Yubel stays where it is",
+   "note": "The printed trigger is 'if a FACE-UP \"Yubel\" monster(s) you control leaves the field'. 3234 is put face down in Defense Position by a position step with face_up=0: a field entry's c key does not make a card face down on this harness (measured - FIELD CHECK printed up=true for c=1). No answers are declared: no window may open here, and if one opens the run refuses the cell by name rather than answering for the player.",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3234,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3231
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "position",
+      "p": 0,
+      "z": 0,
+      "mode": 1,
+      "face_up": 0
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3231": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3941 Nightmare Throne CLAUSE 3: the card is activated once and takes the 0/0 Fiend, and a second activation of the same name in the same turn is refused at can_activate",
+   "note": "Printed clause 3: 'You can only activate 1 \"Nightmare Throne\" per turn.' Two activation steps on the same preplaced card: the first declares can=true and resolves (its clause 1 takes 3936 from the Deck, which is the change this cell asserts), the second declares can=false, a real check of can_activate and not a print.",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3936
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3941,
+      "loc": "fspell",
+      "z": 10,
+      "can": true,
+      "frames": 150
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "activate",
+      "card": 3941,
+      "loc": "fspell",
+      "z": 10,
+      "can": false,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3936": true,
+    "p0.field.10": 3941
+   }
+  }
+ ]
+}

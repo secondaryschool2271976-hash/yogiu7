@@ -1522,6 +1522,9 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 		var hz_owned: bool = hz_dm.size() == 2 and int(hz_dm[0]) == (p & 1) and CustomDuelOps.zone_id(duel, p, int(hz_dm[1])) == cid
 		if not hz_owned:
 			CustomEffectsHorus.on_left_field(duel, p, cid, opp_effect, CustomDuelOps.find_zone_of_id(duel, p, cid, true))
+			# 3941 Nightmare Throne clause 2, on the engine's own destroy route. The zone is already empty here, so the
+			# leaving card's face-up state is not knowable and -1 says so (named gap in the hook's header).
+			CustomEffectsSpells.on_yubel_left_by_effect(duel, p, cid, CustomDuelOps.find_zone_of_id(duel, p, cid, true), -1)
 	# Mound of the Bound Creator (2619): "When this card on the field is destroyed by card effect and sent to the GY:
 	# you can add 1 DIVINE monster from your Deck to your hand".
 	if cid == 2619 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
