@@ -4257,3 +4257,45 @@ ship" alone; both together, plus a revert check, do.
 
 THIRD_STATE IS STILL UNLANDED and its hunk is still stashed. Its gate fixtures refuse on both trees (11.163), so
 the next thing owed there is a fixture re-cut, not a run.
+
+## 11.165 17:12. HOURLY LEDGER: ONE STRUCK, ONE CORRECTION THAT MUST NOT BE READ AS UNLANDED.
+
+STRUCK AS SHIPPED: the click rig, e5c27cef - three new files under game/tests/nv_click/, tests-only, no player
+effect. It is struck WITH the honest half kept: the rig is UNEXERCISED on main, no run of it is recorded there, and
+its Necrovalley numbers (terrain 0 -> 22, art 0 -> 1, 46.17 mean absolute difference per channel) are the lane's,
+not this tree's.
+
+THE SEAT FIX IS THE ONLY PLAYER-FEELABLE THING BETWEEN 1.7.7 AND THE TIP: 3e264cb0, duel_port_m.gd, five sites, one
+rule, four cells green on the full pack, seat 0 unchanged on both rows. Everything else since 15353acd is harness,
+fixtures, docs or notes. Tonight's build is worth cutting for that one fix and must not be described as carrying
+more.
+
+TIMERCLAIM IS NOT UNLANDED - IT IS LANDED AND IT IS IN 1.7.7. bfcb2c6e, "online: close the type 8/9 window through
+the engine routine, measured in a duel". Ancestry checked the slow way, twice: an ancestor of main (e5c27cef at the
+time of the check) AND an ancestor of 15353acd, the tree 1.7.7 was cut from. Content checked after it, per trap 67:
+normal_duel.gd still reads `var who := int(_duel.m.u32(0xa161b0)) & 1` and `_duel.f578be0() if dtype == 8 else
+_duel.f56b290()`, and there is no `press := 0x200` in the branch. It shipped with its behavioural two-client cell
+type89_autoend_pair.gd and its source gate, and the commit body carries both caveats unsquashed (the 0xa161b0 seat
+read is a no-op at owner 0; 2e9983fe is not bundled).
+SO THE TWO PATCH FILES ARE REDUNDANT AND NEITHER WAS APPLIED: timerclaim-type89-autoend-rederived (md5 c6e60060)
+fails `git apply` because its content is already in - its gate is 72 lines and main's is 74, so main carries the
+later version - and land-timerclaim (md5 2170c7e9) is not the fix at all, it is the leftover LAND patch of a
+different branch carrying two test files, one of which (online_forfeit_claim_test.gd) is already tracked on main.
+THE MEASUREMENT ON THE LANDED TREE, mine: the source gate run at e5c27cef prints "== gate 5 cases, 0 failed", EXIT 0.
+The behavioural cell CANNOT run from this box - it needs a local relay at ws://127.0.0.1:8111 with host and guest
+roles, and no relay source exists anywhere in the tree, only the deployed service - so the row's behavioural
+evidence remains the lane's run on bfcb2c6e, and no relay will be written tonight to manufacture a green.
+
+THE CERT CHECK, PREPARED AND HELD FOR AFTER THE CUT BY ORDER. build-android.yml line 79 pins
+5e1946afaf90157db432e0733e9ae37f9d0424b112f52d03de66e889b992ee60; line 83 blanks it inside the `if ($secretB64)`
+branch, which disarms the throw at 152. The fix deletes the blanking and leaves a comment saying why it must never
+return. Patch /downloads/certcheck-pin-kept.patch, md5 3fac77d3b462ea2e4c551a688cc20b47, one file, +4/-1; reverted
+out of the worktree so it cannot ride the cut. Proof, executing the workflow's own guard expression with only the
+two PowerShell operators translated: pin==cert NO THROW; pin!=cert THROW "Unexpected APK signing certificate:
+b36af0a7... != 5e1946af..."; and with the old blanked pin NO THROW, the hole reproduced. Not a CI run - a CI proof
+costs a build and a reverted commit, and it was not spent on cut night.
+
+ALSO LOGGED, not mine to do: the peer series (32 commits, 18 rows, 16 measured) rides tonight's cut only if it is on
+main and green by 19:40, with 3952 Red-Eyes Dark Dragoon and 3935 Phantom of Yubel held back; and the census
+fixture trap is now register entry 68 - a fixture that embeds what it measures reports the past with full
+confidence (zz_all95.json returned the pre-cluster table exactly, 10 twins differing once rebuilt).
