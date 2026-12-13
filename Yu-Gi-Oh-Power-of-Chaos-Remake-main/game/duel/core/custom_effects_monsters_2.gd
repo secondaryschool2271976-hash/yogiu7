@@ -421,7 +421,7 @@ const VALKYRIE_CARD_IDS: Array[int] = [3901, 3903, 3904, 3905, 3906, 3907, 3908,
 ##   3269 Flash          pay four and recover a Spell hero35_flash_exact_grave.json (6 cells + control)
 ## 3188 Rampart Blaster lives in custom_effects_monsters_1.gd's HOOK_ONLY_IDS (its arm is can_attack_defense).
 ## Keep in step with tools/audit_custom_effects_ids.py: an id named in a non-routing function belongs here.
-const HOOK_ONLY_IDS: Array[int] = [3184, 3187, 3202, 3230, 3232, 3233, 3235, 3250, 3267, 3269, 3654, 3688]
+const HOOK_ONLY_IDS: Array[int] = [3184, 3187, 3202, 3230, 3232, 3233, 3235, 3250, 3267, 3269, 3654, 3688, 3934, 3951]
 
 
 static func handles(cid: int) -> bool:
