@@ -18,6 +18,8 @@ extends Node2D
 ## ordenados por CARD_Sort_<idioma>.bin (0x45e3a0); 50 por pagina en 10x5.
 
 const PER_PAGE := 50                 # 0x32
+var _narrow_query := ""
+var _narrow_filter_key := ""
 const COLS := 10
 const ROWS := 5
 const PITCH := Vector2i(0x37, 0x57)
@@ -207,11 +209,23 @@ func _mask(_all: bool) -> int:
 
 func _rebuild() -> void:
 	var mask := _mask(_all)
+	# Snapshot the previous result BEFORE _cards is cleared: the prefix shortcut below narrows from it.
+	var prev_cards: Array = _cards.duplicate()
 	_cards.clear()
 	_owned_count = 0
 	_total_all = 0
 	var packed := PackedInt64Array()
 	var raw: Array[Dictionary] = []
+	# Prefix shortcut (same shape as deck_editor.gd's _apply_view): when the new query only extends the
+	# previous one and the filters are unchanged, a card that was not in the previous result cannot match,
+	# so matches_filters and the sort rank are skipped for it. The counters above still run over the whole
+	# pool because they are query-independent. Measured 13 Dec.
+	var fkey := "%s|%s|%s|%s|%s" % [_filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race"), str(_all)]
+	var narrowed := _search_query != "" and _narrow_query != "" and fkey == _narrow_filter_key and _search_query.begins_with(_narrow_query)
+	var allow := {}
+	if narrowed:
+		for prev: Dictionary in prev_cards:
+			allow[int(prev.get("internal_id", 0))] = true
 	for card: Dictionary in CardDB.cards:
 		var idx := int(card.get("index", 0))
 		if not CardDB.is_holdable(card, game, SaveData.data.get("native_system", {})):
@@ -220,6 +234,8 @@ func _rebuild() -> void:
 			_total_all += 1
 			if _owned(card):
 				_owned_count += 1
+			if narrowed and not allow.has(int(card.get("internal_id", 0))):
+				continue
 			if not CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), "all", _filter_value("race")):
 				continue
 			var pos := raw.size()
@@ -231,6 +247,8 @@ func _rebuild() -> void:
 	for i in packed.size():
 		_cards[i] = raw[int(packed[i] & 0xFFFFF)]
 	_pages = maxi(1, (_cards.size() + PER_PAGE - 1) / PER_PAGE)
+	_narrow_query = _search_query
+	_narrow_filter_key = fkey
 
 
 func _key_of(card: Dictionary) -> int:
