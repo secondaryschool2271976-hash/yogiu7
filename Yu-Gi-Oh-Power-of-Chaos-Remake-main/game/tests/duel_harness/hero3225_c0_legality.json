@@ -1,0 +1,212 @@
+{
+ "scenarios": [
+  {
+   "name": "TWIN-3225 (expect_fail, must go RED on p0.fusion.has:3225): the legal pair 2570+2555 in hand with 3205 in the pile, asserting the CONTACT card is still in the pile - the key is live and can be false",
+   "hand": [
+    [
+     1003,
+     2570,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3205
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.fusion.has:3225": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "CONTROL 3225: the same board DOES fuse - Polymerization summons 3205 from the hand pair and it leaves the Extra Deck",
+   "hand": [
+    [
+     1003,
+     2570,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3205
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.fusion.has:3205": false,
+    "p0.field.any:3205": true
+   }
+  },
+  {
+   "name": "C0 3225 CLAIM: its contact materials sit in the HAND - Polymerization must not summon it; it stays in the Extra Deck and the board does not move",
+   "hand": [
+    [
+     1003,
+     2561,
+     3243,
+     3240
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3225
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.fusion.has:3225": true,
+    "p0.field.any:3225": false
+   },
+   "allow_static_expect": [
+    "p0.fusion.has:3225",
+    "p0.field.any:3225"
+   ],
+   "static_expect_mutant": "TWIN-3225 (expect_fail, must go RED on p0.fusion.has:3225): the legal pair 2570+2555 in hand with 3205 in the pile, asserting the CONTACT card is still in the pile - the key is live and can be false"
+  },
+  {
+   "name": "C0 3225 LEGAL ROUTE: with its materials face-up the Extra Deck pile offers the card's own contact summon (0x400)",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3240,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3225
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fmenu",
+    "p": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.validated": 1024
+   }
+  }
+ ]
+}
