@@ -5088,7 +5088,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# so `declared 3 live 6` is the normal case (measured on hero3213_route the first time this line ran).
 				# What the setup window can do is SPEND a card, so only a hand that SHRANK is a difference.
 				if _bgc < _bwc:
-					_bd_diffs.append("hand p%d declared %d live %d (cards left the hand)" % [_bp2, _bwc, _bgc])
+					_bd_diffs.append("hand p%d declared %d live %d (the deal stops at the dealt count, so the excess stayed in the deck)" % [_bp2, _bwc, _bgc])
 	if not _bd_diffs.is_empty():
 		print("  !! BOARD DIFFERS FROM DECLARATION AT SETUP '%s': %s" % [name, ", ".join(_bd_diffs)])
 	if sc.has("deck_only") or _deck40:
