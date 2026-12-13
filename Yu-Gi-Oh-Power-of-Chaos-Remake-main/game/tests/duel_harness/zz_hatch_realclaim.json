@@ -1,0 +1,97 @@
+{
+ "scenarios": [
+  {
+   "name": "HATCH WITH A REAL CLAIM (hatch open): 3209 Dreadnought Servant, answers [1] CONFIRMS the destroy window (consumed, the claim moves: 2697 destroyed, 1003 fetched), plus a STRAY second answers entry that no second window ever reads - the hatch must leave the earned GREEN green and print the unused declaration with its reason",
+   "note": "SECOND WITNESS FOR THE HATCH (2026-12-13). zz_unconsumable_answer's hatch cell sits on a no-delta board (nothing activates, expect_can false, every count zero), so it proves the hatch stops a refusal but not that the hatch leaves a real claim measured. Here the claim is the same one hero19_3209 earns: the confirmation window is answered by declaration, the board moves, and the assertions fail if the walk does not happen. The stray list_picks is the thing the hatch exists for - a declaration carried beside a real claim, unused, reason written. Requirement: GREEN, with the ALLOWED WITH A REASON line naming list_picks.",
+   "hand": [
+    [
+     3209
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2697,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3209,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "answers": [
+     1,
+     1
+    ]
+   },
+   "allow_open_prompt": true,
+   "allow_unconsumed": "answers carries a second entry as a leftover from the two-window route this cell used to drive; the effect now opens ONE confirmation window, so the second answer is never read - the claim this cell makes is that window, and it is declared first",
+   "expect": {
+    "p0.field.any:3209": true,
+    "p0.hand.has:3209": false,
+    "p0.hand.has:1003": true,
+    "p0.field.10": 0,
+    "p0.grave.has:2697": true
+   }
+  },
+  {
+   "name": "MIRROR, hatch closed: the SAME board, the SAME real claim, the SAME stray second answer, no allow_unconsumed - must be REFUSED for the unused declaration, so the pair shows the hatch and not a weakened rule is what lets the cell above keep its verdict",
+   "note": "Reverse control for the cell above. If this one is not refused, the refusal was removed rather than made opt-out-able.",
+   "hand": [
+    [
+     3209
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2697,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3209,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2,
+    "answers": [
+     1,
+     1
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.any:3209": true,
+    "p0.hand.has:3209": false,
+    "p0.hand.has:1003": true,
+    "p0.field.10": 0,
+    "p0.grave.has:2697": true
+   }
+  }
+ ]
+}
