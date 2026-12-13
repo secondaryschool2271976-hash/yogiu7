@@ -203,7 +203,9 @@ func f54e250(p: int, z: int, a3: int) -> int:
 	# "Unaffected by Spell effects" (Horus LV6, Kay'est): a native Spell must not destroy it.
 	if CustomDuelOps.native_spell_immune(self, p, z):
 		return 0
-	# Return of the Dragon Lords (3137): a Dragon that would be destroyed by a card effect stays, the card is banished instead.
+	# Destruction replacement (3295 Neos Fusion today - and NOT 3137 any more: Return of the Dragon Lords left
+	# destruction_replacement_picks when its "you can" started being ASKED, and it runs from after_destroy_asks
+	# through f54de00 instead. The line here used to name 3137 and had been wrong since that change).
 	if CustomDuelOps.replace_destruction(self, p, z):
 		return 0
 	var q := (p & 1) * PS

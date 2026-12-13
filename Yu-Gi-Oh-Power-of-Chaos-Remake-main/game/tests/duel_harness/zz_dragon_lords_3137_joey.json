@@ -1,0 +1,70 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 3137 card-effect: the replacement is APPLIED WITHOUT ASKING - no window opens, the Dragon is kept and 3137 is banished",
+   "hand": [
+    [
+     2508,
+     3137
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2508,
+     "zone": 0
+    }
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 3137
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2508,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335
+   },
+   "expect": {
+    "p0.field.0": 2508,
+    "p0.grave.has:3137": false,
+    "p0.banish.has:3137": true
+   },
+   "note": "JOEY ENGINE, MEASURED 2026-12-13: the card applies itself and NO WINDOW OPENS. The same board with 'answers': [0] declared is REFUSED R-UA - 'the cell declares 1 answer(s) and 0 pick(s) and opened NO window at all (windows=0)' - and its board is still field 2508 / banish 3137, i.e. the player's NO was never read. The cause is joey_port_n.gd:448 (card effect) and joey_port_t.gd:946 (battle), which call CustomDuelOps.dragon_lords_replace -> banish_to_replace SYNCHRONOUSLY inside the destroy primitive and return 0 to cancel the destruction. This cell asserts the outcome that exists today, not the printed one: it is the witness of the defect, and it goes RED the day the Joey route asks."
+  },
+  {
+   "name": "JOEY control 3137 card-effect with no 3137 in the GY: the Dragon is destroyed as normal",
+   "hand": [
+    [
+     2508
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2508,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2508,
+    "loc": "field",
+    "kind": "joey_native_destroy",
+    "z": 0,
+    "cause": 335
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2508": true
+   },
+   "note": "The control the cell above needs: without 3137 the same destruction kills the Dragon, so the green above comes from the replacement and not from the destroy never running."
+  }
+ ]
+}
