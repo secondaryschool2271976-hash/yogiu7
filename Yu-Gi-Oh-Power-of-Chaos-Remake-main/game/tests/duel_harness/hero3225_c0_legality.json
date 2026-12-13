@@ -51,9 +51,11 @@
     ]
    },
    "expect": {
-    "p0.fusion.has:3225": true
+    "p0.fusion.has:3225": true,
+    "p0.field.any:3225": false
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "note": " FULL COVERAGE (2026-12-13): declares p0.field.any:3225 at the claim's value as well as the fusion key, because the claim asserts both - on this twin's board the card IS summoned, so that read fails here too."
   },
   {
    "name": "CONTROL 3225: the same board DOES fuse - Polymerization summons 3205 from the hand pair and it leaves the Extra Deck",
