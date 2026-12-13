@@ -717,7 +717,7 @@ func _face_overlay(internal_id: int, tex: Texture2D, mini: bool) -> Texture2D:
 
 
 func card_texture(internal_id: int, mini := false, allow_defer := false) -> Texture2D:
-	_drop_face_holds_when_idle()
+	_queue_face_hold_sweep()
 	return _face_overlay(internal_id, _card_texture_raw(internal_id, mini, allow_defer), mini)
 
 
@@ -728,9 +728,47 @@ func card_texture(internal_id: int, mini := false, allow_defer := false) -> Text
 ## invalidate_card_face_cache(), y el techo del fondo es el mazo entero (2015 cartas).
 ## No se limita el numero de claves: el tamano ya lo limita el fondo, y un tope desalojaria
 ## justo la cara que una carga pendiente necesita.
-func _drop_face_holds_when_idle() -> void:
-	if not _last_good_face.is_empty() and not Assets.card_defer_pending():
-		_last_good_face.clear()
+##
+## El barrido no puede correr al principio de una llamada: `Assets.card_defer_pending()` habla de
+## la ULTIMA peticion, no del fotograma. Medido 2026-12-13 con el barrido por llamada: tras
+## cambiar de estilo, la primera cara del fotograma borraba las 20 retenciones y las 20 siguientes
+## dibujaban el marco vacio (las 20 con la misma firma) - justo el destello que la retencion evita,
+## y con el presupuesto del fotograma gastado le pasaba a toda cara despues de la octava. Por eso
+## el barrido se encola una vez por fotograma y corre al final, cuando ya se sabe si ese fotograma
+## dejo alguna carga pendiente.
+var _face_hold_sweep_frame := -1
+## Ultimo fotograma que dejo una carga diferida pendiente (lo pone _card_texture_raw).
+var _face_hold_defer_frame := -1
+## Sonda (la usa tests/card_db/face_hold_release_test.gd): "settled" es el barrido normal,
+## "on_call" reproduce el barrido por llamada para enseñar que rompe la garantia, y "off" deja
+## las retenciones puestas para el brazo rojo de memoria.
+var face_hold_release_mode := "settled"
+
+
+func _queue_face_hold_sweep() -> void:
+	if _last_good_face.is_empty():
+		return
+	if face_hold_release_mode == "off":
+		return
+	if face_hold_release_mode == "on_call":
+		if not Assets.card_defer_pending():
+			_last_good_face.clear()
+		return
+	var frame := Engine.get_process_frames()
+	if _face_hold_sweep_frame == frame:
+		return
+	_face_hold_sweep_frame = frame
+	_drop_face_holds_when_idle.call_deferred(frame)
+
+
+func _drop_face_holds_when_idle(frame: int) -> void:
+	if _last_good_face.is_empty():
+		return
+	# Un fotograma que tuvo que diferir una carga sigue dentro de la ventana que tapan las
+	# retenciones, aunque la ultima peticion de ese fotograma haya salido bien.
+	if _face_hold_defer_frame >= frame or Assets.card_defer_pending():
+		return
+	_last_good_face.clear()
 
 
 ## Ultima cara real ya cargada, por id y tamano ("<id>:<mini>"). Una carga diferida
@@ -784,6 +822,7 @@ func _card_texture_raw(internal_id: int, mini := false, allow_defer := false) ->
 		# Pendiente no es lo mismo que sin arte: si la carga solo espera turno, se sigue
 		# dibujando la cara anterior. El marco vacio queda para cuando no hay nada que dibujar.
 		if Assets.card_defer_pending():
+			_face_hold_defer_frame = Engine.get_process_frames()
 			var held: Variant = _last_good_face.get(face_key, null)
 			if held != null:
 				return held as Texture2D
