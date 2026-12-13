@@ -1,9 +1,7 @@
 {
-  "version": "1.7.7",
-  "version_code": 97168413,
-  "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.7.7.apk",
-  "notes": "1.7.7: a monster stops flipping between two cards that disagree about its position - that is the flicker you filmed, and it is measured in the duel harness rather than on your phone, so tell me if you still see it; The Unstoppable Exodia Incarnate's End Phase clause now works in your opponent's End Phase too; the favourites star now sits inside the card's artwork, where you marked it; Masked HERO Dusk Crow's second clause no longer shares its once-per-turn slot with the first, so its own printed line is playable; Tyrant Wing's boost lasts while it stays equipped; Blast with Chain destroys a card when it is itself destroyed; Doom Overlord's pickers wait for the next build; and the pick window still shows 11 rows with no next page - that is the next fix.",
-  "size": 127391118,
-  "sha256": "d6a7bf0bbbf4ec932fca037d69b8acda47d1fa380dd7f31122d45b98a40b9a2f",
-  "released": "2026-12-13"
+ "version": "1.7.8",
+ "version_code": 97179831,
+ "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.7.8.apk",
+ "notes": "إصلاح سؤال البطاقة في وضع جوي: السؤال كان يُجاب عن اللاعب تلقائيًا، الآن ينتظر ويُسأل\n2683 Winged Kuriboh LV6: شرط التضحية والتدمير والضرر يعمل الآن كما هو مطبوع",
+ "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
