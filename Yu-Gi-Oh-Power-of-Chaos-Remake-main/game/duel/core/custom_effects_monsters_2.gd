@@ -3456,16 +3456,19 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true, false)
 				CustomDuelOps.optional_effect(duel, p, 3088, dt_run)
 		3614: # Hero Kid: "When this card is Special Summoned: You can Special Summon any number of
-			# 'Hero Kid'(s) from your Deck." Every copy it summons is itself Special Summoned, so it raises
-			# this same hook and chains until the Deck holds no more - which is what "any number" means.
+			# 'Hero Kid'(s) from your Deck." "ANY NUMBER" IS THE PLAYER'S NUMBER, so this asks once PER COPY and
+			# summons at most one: the copy it summons is itself Special Summoned and raises this same hook, and
+			# its own window is the next question. That is what makes the count the player's.
+			# The loop that used to stand here summoned every remaining copy on ONE yes and never asked again
+			# (measured 2026-12-13: two copies in the Deck, answers [1,0], four Hero Kids on the field and the
+			# declared NO landing on a window that had nothing left to refuse). Gating that loop would not have
+			# been enough either: the copies it summoned re-raise this hook, so the count was produced twice.
 			if kind == "special":
 				var hk_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) == 3614
 				if CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, hk_pred, true) >= 0:
 					CustomDuelOps.optional_effect(duel, p, 3614, func() -> void:
-						while CustomDuelOps.free_monster_zone(duel, p) >= 0:
-							var hk_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3614)
-							if hk_i < 0:
-								break
+						var hk_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3614)
+						if hk_i >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, hk_i, p, true, false))
 		3089: # Stealth Bird: Flip Summon -> 1000 dmg
 			if kind == "flip_summon":
