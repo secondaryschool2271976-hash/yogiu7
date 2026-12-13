@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+  {
+   "name": "NET 2870 remote Turtle + Fatal Abacus 2769 face up here: the command is fed back into this engine and the burn still lands ONCE (p0 8000, p1 7500)",
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2870,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2870,
+    "zone": 0,
+    "sink": true,
+    "echo_command": true,
+    "by_battle": true,
+    "hook": "destroyed"
+   },
+   "expect": {
+    "p0.netreq": 1,
+    "p0.lp": 8000,
+    "p1.lp": 7500
+   },
+   "note": "2769 Fatal Abacus is face up on the RESOLVING side, so the resolver's own hook charges p1 500 for its destroyed 2870 - the burn that already worked and must not change. The command is then fed back into this engine, where it runs as the owner's machine would; if that re-run charges the burn again, p0 (the owner in that frame) drops to 7500 and this cell is red."
+  },
+  {
+   "name": "CONTROL: the double burn is absent - p0 does NOT reach 7500. If the via_command guard is removed this control goes BROKEN",
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2870,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2870,
+    "zone": 0,
+    "sink": true,
+    "echo_command": true,
+    "by_battle": true,
+    "hook": "destroyed"
+   },
+   "expect": {
+    "p0.lp": 7500
+   },
+   "expect_fail": true
+  }
+ ]
+}
