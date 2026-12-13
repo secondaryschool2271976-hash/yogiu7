@@ -4009,3 +4009,34 @@ Held, not landed, with the reason: wk6_2683 Winged Kuriboh LV6 (needs the player
 chain cells); the preload patch (needs a lane re-cut at title_screen.gd MAIN_ITEMS); the PC/mouse detail-click
 guard (the patch file never reached this box, so there is nothing to re-cut from); 3614 Hero Kid (same - the
 patch was named but never attached).
+
+## 11.157 15:00. THE FALSE QUIET, MEASURED PROPERLY, AND A CORRECTION TO MY OWN FIRST READING.
+
+A "NOT RUN" VERDICT IS NOT AUTOMATICALLY A FALSE QUIET: WHAT MATTERS IS THE EXIT CODE ON THAT PATH. Five test
+scenes in game/tests print a NOT RUN verdict. Reading the exit path of each, instead of grepping for the string:
+  favorites_cell.gd        NOT RUN -> get_tree().quit(1) at :126 and :135. CORRECT, already.
+  deck_pick_drag_probe.gd  NOT RUN -> get_tree().quit(1) at :40, :49, :56. CORRECT, already.
+  card_list_drag_probe.gd  NOT RUN at :90 prints and falls through; the final exit is
+                           quit(0 if drag_ok and tap_ok else 1) at :130. UNCHECKED - the not-run path's own exit
+                           code was never proven, and this line stays UNCHECKED until someone runs it.
+  deck_select_probe.gd     REAL FALSE QUIET. Every arm can print NOT RUN (:129, :152, :177, :194, :209, :212,
+                           :235) and the file still prints "DECK_SEL done" and calls quit(0) at :88. A run where
+                           the editor appeared and every arm bailed is a green exit with nothing measured.
+  deck_detail_tap_cell.gd  REAL FALSE QUIET, arm level. Arm NOT RUNs return instead of failing (:190, :230, :256
+                           and others) and the final exit is quit(1 if _fails > 0 else 0) at :147. A run where
+                           every arm bailed exits 0.
+THE FLAG THAT MAKES EACH OF THEM REAL, where one applies: -- --mobile-controls=true (all five, the common
+"no mobile pointer" branch); a display, not --headless, for deck_detail_tap_cell's drawn_face arm; the data pack
+for "no cards in the bag"; and a throwaway --save for --fixture-cards=true.
+
+CORRECTION, RECORDED BECAUSE IT WAS REPORTED WRONG FIRST: favourites_cell.tscn was reported up the line as
+printing NOT RUN and exiting 0. It exits 1, and the log line in the same report said exit=1. There is no
+five-scene family and the duel harness needs no contract change: it already separates the two, and
+fs_stop_arm_2697_stats.json demonstrates it ("EXIT 4 NOT MEASURED: failures=0 unmeasured=1 ... something to fix
+in the cell"). The open work is TWO files, deck_select_probe.gd:88 and deck_detail_tap_cell.gd:147, and it is a
+row of its own rather than a change to fold into a build.
+
+STATE: main c341b7e5, worktree clean of tracked changes. Landed this pass after 1.7.6 and therefore NOT in that
+artifact: stop arm (c95da0aa), 2660 End Phase seat (52df04d8), favourites star inside the artwork + the
+single-card render tool (11308080), the position mark for 2597/3037/3123 (979db722), and the 2660
+reverse-assertion witness (c341b7e5).
