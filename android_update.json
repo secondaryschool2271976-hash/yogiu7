@@ -1,7 +1,7 @@
 {
- "version": "1.8.7",
- "version_code": 97203564,
- "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.7.apk",
- "notes": "فتح المبارزة بقى أسرع بكتير: جدول الحوارات بيتجهز وانت في القائمة بدل ما يوقف الصورة لحظة ما تبدأ",
+ "version": "1.8.8",
+ "version_code": 97204636,
+ "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.8.apk",
+ "notes": "شاينينج نيوس وينجمان لما يتستدعى استدعاء خاص بيقدر يدمّر كروت الخصم بعدد الأتريبيوتس المختلفة اللي في الملعب",
  "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
