@@ -6,6 +6,7 @@ extends Node
 ##  - mode=storm: the same activation presented every frame (what an engine loop looks like downstream).
 ##  - mode=op1e:  the engine op 0x1e (highlight_card) is issued, to see what the engine itself presents.
 const Geometry = preload("res://scenes/duel/duel_geometry.gd")
+const BasicEffects = preload("res://scenes/duel/duel_basic_effects.gd")
 
 var data_dir := "/tmp/data"
 var out_dir := "/tmp/act"
@@ -14,6 +15,7 @@ var mode := "play"
 var cid := 2500
 var frames := 200
 var present_cid := 0
+var arm := "custom"
 var duel: Duel
 var pres: Node2D
 var vp: SubViewport
@@ -31,6 +33,7 @@ func _ready() -> void:
 		elif a.begins_with("--cid="): cid = int(a.substr(6))
 		elif a.begins_with("--frames="): frames = int(a.substr(9))
 		elif a.begins_with("--present_cid="): present_cid = int(a.substr(14))
+		elif a.begins_with("--arm="): arm = a.substr(6)
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Paths.data_dir = data_dir
 	Assets.reindex()
@@ -135,6 +138,20 @@ func _run() -> void:
 	print("ACTBASE zone2=%s crop=%s" % [str(pres.table.field[0][2]), str(_crop)])
 	var presented := 0
 	for f in range(frames):
+		if mode == "phantom" and f == 0:
+			# THE PHANTOM CELL. arm=custom calls the REAL producer (the first statement of
+			# CustomCardEffects._resolve_chain_link_inner presents the activation) and reads back what it sent;
+			# arm=native sends the shape duel_port_a.gd:740 sends, which is the control. Both go through the same
+			# consumer the duel scene uses, so the two lines differ only in the fields the producer chose.
+			var before := duel.events.size()
+			if arm == "custom":
+				CustomCardEffects.resolve_chain_link(duel, 0, cid, 0, 2)
+			else:
+				_present_activation()
+			presented += 1
+			for i in range(before, duel.events.size()):
+				if str(duel.events[i].get("kind", "")) == "card_effect":
+					_phantom_report(arm, duel.events[i])
 		if mode == "play" and f == 0:
 			_present_activation()
 			presented += 1
@@ -272,6 +289,20 @@ func _cpu_trace() -> void:
 	print("CPUDONE frames=%d events=%d running=%s queue=%d" % [frames, duel.events.size(), str(duel.is_running()), duel.m.u16(DuelMem.QUEUE_COUNT)])
 	for c in seen:
 		print("CPUCOUNT card=%d n=%d last_f=%d" % [c, seen[c], last[c]])
+
+## Prints what the producer sent and what the consumer makes of it. exists is not re-derived here: it is read
+## off the normalised event, where large_activation is exactly `not exists` (duel_basic_effects.gd:161).
+func _phantom_report(arm_name: String, e: Dictionary) -> void:
+	var sent := e.duplicate(true)
+	sent.erase("kind")
+	var ev: Dictionary = e.duplicate(true)
+	ev["mode"] = "card_effect"
+	var nd: Dictionary = BasicEffects.normalize(ev, duel)
+	var hide: Array = nd.get("hide", [])
+	print("PHANTOM arm=%s sent=%s" % [arm_name, str(sent)])
+	print("PHANTOMNORM arm=%s exists=%s large=%s center=%s frames=%s size=%s hide=%d" % [
+		arm_name, str(not bool(nd.get("large_activation", true))), str(nd.get("large_activation")),
+		str(nd.get("center")), str(nd.get("frames")), str(nd.get("effect_size")), hide.size()])
 
 func _present_activation() -> void:
 	CustomDuelOps._present(duel, "card_effect", {"p": 0, "loc": 0, "c": 2, "card": (cid if present_cid == 0 else present_cid), "flags": 2})

@@ -5161,7 +5161,11 @@ static func set_st_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, 
 		"to": (target_p & 1) | ((tz & 0xf) << 1) | (0x8000 if face_up else 0),
 		"reason": 0,
 	})
-	_present(duel, "card_effect" if face_up else "set", {"p": target_p, "zone": tz, "card": cid, "flags": 2 if face_up else 0})
+	# loc/c so the client can find the card where it actually is; "zone" alone made its card_effect arm search
+	# the hand (loc defaults to 11) and draw the not-found panel at (525,300). Same expression as
+	# duel_presentation.gd:937.
+	var _aloc2: int = 0 if tz < 5 else (5 if tz < 10 else 10)
+	_present(duel, "card_effect" if face_up else "set", {"p": target_p, "zone": tz, "card": cid, "flags": 2 if face_up else 0, "loc": _aloc2, "c": tz - _aloc2 if _aloc2 < 10 else 0})
 	sync_visuals(duel)
 	return tz
 
@@ -5246,7 +5250,8 @@ static func place_as_continuous_spell(duel, p: int, from_z: int, to_z := -1) -> 
 		"to": (p & 1) | ((st_z & 0xf) << 1) | 0x8000,
 		"reason": 0,
 	})
-	_present(duel, "card_effect", {"p": p, "zone": st_z, "card": cid, "flags": 2})
+	var _aloc3: int = 0 if st_z < 5 else (5 if st_z < 10 else 10)
+	_present(duel, "card_effect", {"p": p, "zone": st_z, "card": cid, "flags": 2, "loc": _aloc3, "c": st_z - _aloc3 if _aloc3 < 10 else 0})
 	sync_visuals(duel)
 	return st_z
 

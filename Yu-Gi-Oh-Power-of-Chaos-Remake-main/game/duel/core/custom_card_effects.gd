@@ -502,7 +502,14 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 		CustomDuelOps.net_sync_hand(duel, 1 - p, func() -> void: resolve_chain_link(duel, p, cid, loc, z, ctx_h))
 		return true
 	if z >= 0 and z <= 10:
-		CustomDuelOps._present(duel, "card_effect", {"p": p, "zone": z, "card": cid, "flags": 2})
+		# loc/c, not only zone: the client's card_effect arm reads loc and c (duel_presentation.gd:895 ->
+		# duel_basic_effects.gd:132), and its loc defaults to 11, the HAND. A custom activation presented with
+		# "zone" alone was therefore looked for in the hand, not found, and drawn as the large panel at the
+		# hardcoded (525,300) for 33 frames with the zone's own sprite still drawn underneath - the phantom
+		# activation reported on 10 Dec and again on 13 Dec. Same expression the client uses for its own
+		# sub-events (duel_presentation.gd:937): loc is the zone group, c the slot inside it.
+		var _aloc: int = 0 if z < 5 else (5 if z < 10 else 10)
+		CustomDuelOps._present(duel, "card_effect", {"p": p, "zone": z, "card": cid, "flags": 2, "loc": _aloc, "c": z - _aloc if _aloc < 10 else 0})
 	var handled = false
 	# Etiqueta de origen: destroy_zone la lee para las inmunidades a Magia/Trampa.
 	var st_src = CustomDuelOps.state(duel)
