@@ -1,7 +1,7 @@
 {
- "version": "1.8.3",
- "version_code": 97189047,
- "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.3.apk",
- "notes": "محرر المجموعة وقائمة الكروت: الصور بقت بتتحمّل قبل ما تترسم، فالكتابة في البحث بقت أسرع بكتير من غير ما تفضل تشوف ضهر الكارت",
+ "version": "1.8.4",
+ "version_code": 97189930,
+ "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.4.apk",
+ "notes": "ورق الإيد بقى بيتحرك بنعومة مع الحركة بدل ما ينط ويقف، بعد ما كان الرسم الخفيف بيجمّد الحركة",
  "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
