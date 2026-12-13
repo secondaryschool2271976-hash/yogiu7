@@ -677,7 +677,9 @@ func _build_static() -> void:
 ## el mismo que usa el duelo, asi que lo que se lee aqui es lo que se juega. El editor es el
 ## unico almacen del mazo offline: si no es valido, el duelo no empieza y se dice aqui.
 func _build_deck_source() -> void:
-	_deck_source.position = Vector2(216, 5)
+	# El texto arabe sube mas que el latino: con la caja en y=5 se le cortaba la parte de arriba en la
+	# pantalla, justo en el aviso que dice que carta se pasa del limite.
+	_deck_source.position = Vector2(216, 16)
 	_deck_source.size = Vector2(384, 20)
 	_deck_source.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_deck_source.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -691,12 +693,15 @@ func _build_deck_source() -> void:
 
 
 func _refresh_deck_source() -> void:
-	if _swap:
+	if _swap or _deck_source == null:
 		return
 	var active: Dictionary = SaveData.data.get("decks", {}).get(game, {})
-	var sel: Dictionary = NORMAL_DUEL.resolve_offline_player_deck(active)
+	var sel: Dictionary = NORMAL_DUEL.resolve_offline_player_deck(active, game)
 	if str(sel.get("kind", "")) == "active":
 		_deck_source.text = "مجموعتك النشطة" if Assets.lang == "a" else ("Tu mazo activo" if Assets.lang == "s" else "Active deck")
+	elif str(sel.get("kind", "")) == "copy_limit":
+		# El mazo no arranca por copias de mas: se dice la carta y por cuanto, no el tamano del mazo.
+		_deck_source.text = NORMAL_DUEL.deck_refusal_text(game, active, true)
 	else:
 		var n: int = active.get("main", []).size()
 		_deck_source.text = (("لا يمكن بدء المبارزة: المجموعة %d بطاقة (المطلوب 40 إلى 80)" % n) if Assets.lang == "a" else (("El duelo no puede empezar: el mazo tiene %d cartas (40 a 80)" % n) if Assets.lang == "s" else ("Duel can't start: deck has %d cards (40 to 80)" % n)))
@@ -2808,6 +2813,8 @@ func _autosave_deck() -> void:
 	SaveData.data.get_or_add("deck_drafts", {}).erase(_draft_key())
 	SaveData.save()
 	_dirty = false
+	# La linea del mazo dice si el duelo puede arrancar; al quitar la copia de mas tiene que decirlo ya.
+	_refresh_deck_source()
 
 
 ## Si la escena se cierra de golpe (p. ej. se acepta un desafio online) con un mazo aun no valido, la edicion se guarda como borrador

@@ -114,8 +114,14 @@ func _prepare_duel_decks(decks: Array[Dictionary]) -> Array[Dictionary]:
 	return decks
 
 ## Offline player deck source. The deck built in the deck editor is SaveData decks[game]; a ready-made
-## preset file may override it. Returns {deck, kind, path, error}; kind is "preset", "active" or "original".
-static func resolve_offline_player_deck(active: Dictionary) -> Dictionary:
+## preset file may override it. Returns {deck, kind, path, error}; kind is "preset", "active" or "original",
+## plus "copy_limit" when the saved deck holds more copies of a card than the native limit allows. A
+## copy-limit deck is refused, never pruned: SaveData keeps it exactly as the player left it.
+static func resolve_offline_player_deck(active: Dictionary, game := "") -> Dictionary:
+	if game != "":
+		var overruns: Array = SaveData.deck_copy_overruns(game, active)
+		if not overruns.is_empty():
+			return {"deck": {}, "kind": "copy_limit", "path": "", "error": "deck_copy_limit", "cards": overruns}
 	var size: int = active.get("main", []).size()
 	if size >= 40 and size <= 80:
 		return {"deck": {"main": PackedInt32Array(active.get("main", [])), "side": PackedInt32Array(active.get("side", [])),
@@ -123,12 +129,55 @@ static func resolve_offline_player_deck(active: Dictionary) -> Dictionary:
 	# The editor deck cannot be used: say so instead of silently duelling with the starter deck.
 	return {"deck": {}, "kind": "error", "path": "", "error": "deck_size_%d" % size}
 
+
+## The refusal shown when the saved deck holds more copies of a card than the native limit allows:
+## which card, how many copies, and the limit. "" when the deck is fine. `short` is the deck editor
+## header line; the long form is the dialog shown when the duel refuses to start.
+static func deck_refusal_text(game: String, active: Dictionary, short := false) -> String:
+	var overruns: Array = SaveData.deck_copy_overruns(game, active)
+	if overruns.is_empty():
+		return ""
+	var parts := PackedStringArray()
+	for entry: Dictionary in overruns:
+		var card_name := CardDB.name_of(int(entry.get("id", 0)))
+		var copies := int(entry.get("copies", 0))
+		var limit := int(entry.get("limit", 0))
+		if Assets.lang == "a":
+			parts.append("%s ×%d (الحد %d)" % [card_name, copies, limit])
+		elif Assets.lang == "s":
+			parts.append("%s ×%d (límite %d)" % [card_name, copies, limit])
+		else:
+			parts.append("%s ×%d (limit %d)" % [card_name, copies, limit])
+	var joined := ", ".join(parts)
+	if short:
+		if Assets.lang == "a":
+			return "لا يمكن بدء المبارزة: " + joined
+		elif Assets.lang == "s":
+			return "El duelo no puede empezar: " + joined
+		return "Duel can't start: " + joined
+	var lines := PackedStringArray()
+	if Assets.lang == "a":
+		lines.append("لا يمكن بدء المبارزة: في مجموعتك نسخ أكتر من الحد المسموح.")
+		for entry: Dictionary in overruns:
+			lines.append("• %s: %d نسخة، الحد %d" % [CardDB.name_of(int(entry.get("id", 0))), int(entry.get("copies", 0)), int(entry.get("limit", 0))])
+		lines.append("افتح محرر المجموعات، شيل النسخ الزيادة، وجرب تاني.")
+	elif Assets.lang == "s":
+		lines.append("El duelo no puede empezar: tu mazo tiene más copias de las que permite el límite.")
+		for entry: Dictionary in overruns:
+			lines.append("• %s: %d copias, el límite es %d" % [CardDB.name_of(int(entry.get("id", 0))), int(entry.get("copies", 0)), int(entry.get("limit", 0))])
+		lines.append("Abre el editor de mazos, quita las copias de más y vuelve a intentarlo.")
+	else:
+		lines.append("The duel can't start: your deck has more copies of a card than the limit allows.")
+		for entry: Dictionary in overruns:
+			lines.append("• %s: %d copies, the limit is %d" % [CardDB.name_of(int(entry.get("id", 0))), int(entry.get("copies", 0)), int(entry.get("limit", 0))])
+		lines.append("Open the Deck Editor, remove the extra copies, then try again.")
+	return "\n".join(lines)
+
 ## Deck problems stop the duel before it is built. Show a readable, wrapped dialog over the board and
 ## return to the title menu when it is dismissed; the scene is never left frozen with no duel running.
 ## n >= 0 is the current editor deck size; n == -1 means the original deck data is missing;
 ## n == -2 means both duel decks could not be prepared.
 func _deck_error_dialog(n: int) -> void:
-	set_process(false)
 	var text := ""
 	if n >= 0:
 		text = ("لا يمكن بدء المبارزة: مجموعتك في محرر المجموعات تحتاج من 40 إلى 80 بطاقة (الحالية %d).\nافتح محرر المجموعات، عدّل مجموعتك، ثم حاول مرة أخرى." % n) if Assets.lang == "a" else (("No se puede empezar el duelo: tu mazo del editor necesita entre 40 y 80 cartas (ahora %d).\nAbre el editor de mazos, ajústalo y vuelve a intentarlo." % n) if Assets.lang == "s" else ("The duel can't start: your deck in the Deck Editor needs 40 to 80 cards (currently %d).\nOpen the Deck Editor, fix your deck, then try again." % n))
@@ -136,6 +185,13 @@ func _deck_error_dialog(n: int) -> void:
 		text = ("لا يمكن بدء المبارزة: مجموعة اللعبة الأصلية لـ %s غير موجودة." % game) if Assets.lang == "a" else (("No se puede empezar el duelo: falta el mazo original de " + game + ".") if Assets.lang == "s" else ("The duel can't start: the original " + game + " deck data is missing."))
 	else:
 		text = "تعذر تجهيز مجموعتي المبارزة." if Assets.lang == "a" else ("No se pudieron preparar los dos mazos del duelo." if Assets.lang == "s" else "Could not prepare both duel decks.")
+	_show_deck_error_text(text)
+
+
+## Ready text for a deck that cannot start for a reason other than its size (a card over its copy
+## limit). Same panel, same way back to the title menu.
+func _show_deck_error_text(text: String) -> void:
+	set_process(false)
 	var ok_text := "حسناً" if Assets.lang == "a" else ("Aceptar" if Assets.lang == "s" else "OK")
 	var layer := CanvasLayer.new()
 	layer.layer = 200
@@ -298,7 +354,7 @@ func _ready() -> void:
 	var active: Dictionary = SaveData.data.get("decks", {}).get(game, {})
 	var is_lan_mode := Game.duel_mode == 3 and Lan.active()
 	# The offline player deck is always the deck built in the deck editor (SaveData decks[game]).
-	var sel := resolve_offline_player_deck(active)
+	var sel := resolve_offline_player_deck(active, game)
 	if sel["kind"] == "active":
 		decks[0] = sel["deck"]
 		_source = (("مجموعتك النشطة · الخصم: " + (Game.rival_deck.get_file() if rival is Dictionary else "المجموعة الأصلية")) if Assets.lang == "a" else (("Tu mazo activo · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "mazo original")) if Assets.lang == "s" else ("Active deck · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "original deck"))))
@@ -309,7 +365,10 @@ func _ready() -> void:
 	else:
 		# Offline: the editor deck is the only player deck, so an out-of-range one cannot start a duel.
 		# Say it in a readable dialog and go back to the menu instead of leaving a frozen board.
-		_deck_error_dialog(active.get("main", []).size())
+		if str(sel.get("kind", "")) == "copy_limit":
+			_show_deck_error_text(deck_refusal_text(game, active))
+		else:
+			_deck_error_dialog(active.get("main", []).size())
 		return
 	decks = _prepare_duel_decks(decks)
 	if decks.size() != 2:

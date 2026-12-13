@@ -481,6 +481,41 @@ func apply_deck_prune(game: String, pruned: Dictionary) -> bool:
 	return true
 
 
+## Copias por encima del limite nativo de un mazo guardado, sin tocar el mazo ni el guardado:
+## [{id, copies, limit}], vacio si el mazo cabe. Un grupo de COPY_VARIANTS comparte limite y se
+## cuenta junto, igual que lo cuenta NativeDeckImport.filter.
+func deck_copy_overruns(game: String, deck_data: Dictionary) -> Array:
+	if game not in GAMES:
+		return []
+	var native: Dictionary = data.get("native_system", {})
+	var counts := {}
+	for zone: String in ["main", "fusion", "side"]:
+		var list: Variant = deck_data.get(zone, [])
+		if not (list is Array) and not (list is PackedInt32Array):
+			continue
+		for raw: Variant in list:
+			var id := int(raw)
+			if id > 0:
+				counts[id] = int(counts.get(id, 0)) + 1
+	var out: Array = []
+	for raw_id: Variant in counts.keys():
+		var id := int(raw_id)
+		var copies := int(counts[id])
+		for group: Array in NativeCardLimits.COPY_VARIANTS:
+			if id not in group:
+				continue
+			for alias: int in group:
+				if alias != id:
+					copies += int(counts.get(alias, 0))
+			break
+		var limit := NativeCardLimits.copy_limit(game, id, native)
+		if copies > limit:
+			out.append({"id": id, "copies": copies, "limit": limit})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["copies"]) - int(a["limit"]) > int(b["copies"]) - int(b["limit"]))
+	return out
+
+
 ## Validar una vez por juego y sesion; abrir otra pantalla no vuelve a regalar cartas.
 func _ensure_startup_deck(game: String) -> bool:
 	if _startup_checked.has(game) or game not in GAMES or persistence_error != "":
@@ -528,6 +563,12 @@ func _ensure_startup_deck(game: String) -> bool:
 	var prev_fusion: Array = previous.get("fusion", [])
 	var prev_side: Array = previous.get("side", [])
 	if not prev_main.is_empty() or not prev_fusion.is_empty() or not prev_side.is_empty():
+		# Copias por encima del limite nativo: NO se poda. Podar aqui quitaba una carta del guardado
+		# antes de que el jugador la viera, y el aviso hablaba del tamano del mazo en vez de la carta.
+		# Se niega el arranque, el mazo se queda como estaba y deck_copy_overruns() dice cual es.
+		if not deck_copy_overruns(game, previous).is_empty():
+			_startup_checked[game] = true
+			return false
 		var native_ext: Dictionary = data.get("native_system", {})
 		var limit_fn := func(id: int) -> int: return NativeCardLimits.copy_limit(game, id, native_ext)
 		var ext_result: Dictionary = preload("res://core/native_deck_import.gd").filter(
