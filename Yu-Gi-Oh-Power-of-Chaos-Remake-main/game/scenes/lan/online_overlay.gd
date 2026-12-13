@@ -268,7 +268,7 @@ func _ready() -> void:
 	top_grid.add_child(url_lbl)
 
 	_name_input = LineEdit.new()
-	_name_input.max_length = PlayerName.MAX
+	PlayerName.enforce_live(_name_input)
 	_name_input.custom_minimum_size = Vector2(180, 36)
 	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_input.text = saved_name

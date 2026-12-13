@@ -1158,7 +1158,7 @@ func _build_login_panel(parent: Control) -> void:
 
 	_guest_name_input = LineEdit.new()
 	_guest_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_guest_name_input.max_length = PlayerName.MAX
+	PlayerName.enforce_live(_guest_name_input)
 	_guest_name_input.placeholder_text = _t("guest_hint")
 	var lan_cfg: Variant = SaveData.data.get("lan", {})
 	if lan_cfg is Dictionary:
@@ -1204,7 +1204,7 @@ func _build_login_panel(parent: Control) -> void:
 
 	_display_input = LineEdit.new()
 	_display_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_display_input.max_length = PlayerName.MAX
+	PlayerName.enforce_live(_display_input)
 	_display_input.placeholder_text = _t("disp_hint")
 	_style_input(_display_input)
 	_display_row.add_child(_display_input)
@@ -3277,7 +3277,7 @@ func _render_profile_contents() -> void:
 		hdr_v.add_child(rn_row)
 		var rn_edit := LineEdit.new()
 		rn_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rn_edit.max_length = PlayerName.MAX
+		PlayerName.enforce_live(rn_edit)
 		rn_edit.text = pname
 		_style_input(rn_edit)
 		rn_row.add_child(rn_edit)

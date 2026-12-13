@@ -22,7 +22,6 @@ const DIR := "joey/lan_duel/"
 ## 5dabb8: inicio de cada fotograma de switch.bmp (tira de 5) para el estado del interruptor.
 const SWITCH_FRAMES := [0, 36, 64, 88, 108]
 ## 44e900: el nombre admite hasta 0x14 caracteres.
-const MAX_NAME := PlayerName.MAX
 ## 5bdb40: pasos de la sincronia en los bits 0-2 de a58260.
 enum Sync { SEND_DECK, WAIT_DECK, SEED, DONE }
 ## El tema del dialogo trae la fuente de la app: la de por defecto no tiene glifos arabes.
@@ -163,7 +162,7 @@ func _setup_name() -> void:
 	_name.add_theme_color_override("font_color", Color.BLACK)
 	_name.add_theme_color_override("caret_color", Color.BLACK)
 	_name.add_theme_color_override("font_uneditable_color", Color.BLACK)
-	_name.max_length = MAX_NAME
+	PlayerName.enforce_live(_name)
 	_name.context_menu_enabled = false
 	_name.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
 	var at := _pos(4)
