@@ -67,14 +67,6 @@ var _edit: LineEdit
 var _toast: PanelContainer
 var _toast_label: Label
 var _toast_clock := 0.0
-## Veces que el panel pidio el teclado virtual y veces que lo cerro. En Android el teclado no sale
-## por dibujar el campo: sale porque el campo toma el foco (LineEdit, NOTIFICATION_FOCUS_ENTER) o
-## porque el motor le da un clic dentro (line_edit.cpp:613). Con el panel abierto y el foco en
-## ninguna parte no hay ninguna de las dos, y el jugador ve los mensajes, toca el cuadro y no pasa
-## nada. Se cuentan para que la celda pueda afirmar que el panel lo PIDIO (que el IME de un telefono
-## concreto lo levante no se puede medir aqui).
-var _keyboard_shown := 0
-var _keyboard_hidden := 0
 
 
 static func lang_text(ar: String, es: String, en: String) -> String:
@@ -244,9 +236,6 @@ func _build_panel() -> void:
 	edit.max_length = Lan.CHAT_MAX_LEN
 	edit.placeholder_text = lang_text("اكتب رسالة...", "Escribe un mensaje...", "Type a message...")
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# 27 px en el lienzo de 800x600 son ~36 px fisicos en un telefono de 1080 de ancho: un blanco
-	# pequeno para un dedo, y un toque que falla por poco no da ninguna senal (cae en el panel).
-	edit.custom_minimum_size = Vector2(0, 34)
 	edit.add_theme_font_override("font", Assets.ui_font(400))
 	edit.add_theme_font_size_override("font_size", 11)
 	edit.text_submitted.connect(func(_t: String) -> void: _send())
@@ -334,49 +323,6 @@ func _toggle() -> void:
 		_badge.visible = false
 		if _toast != null:
 			_toast.visible = false
-		_focus_box.call_deferred()
-	else:
-		# El teclado se queda encima del tablero y se come los toques del duelo: al cerrar se
-		# suelta el foco (que ya lo cierra solo) y se pide el cierre de forma explicita.
-		if _edit != null and _edit.has_focus():
-			_edit.release_focus()
-		_hide_keyboard()
-
-
-## El cuadro de escritura toma el foco al abrir el panel, que es lo unico que levanta el teclado
-## virtual. Diferido: el panel acaba de hacerse visible y sus contenedores aun no se han colocado.
-func _focus_box() -> void:
-	if not _open or _edit == null or not is_instance_valid(_edit):
-		return
-	_edit.grab_focus()
-	_edit.caret_column = _edit.text.length()
-	_show_keyboard()
-
-
-## Un LineEdit que ya tiene el foco no vuelve a pedir el teclado al recibir otro grab_focus, y en
-## Android el teclado no regresa solo: hay que pedirlo (mismo caso medido en
-## scenes/deck_editor/deck_code_dialog.gd:414). Sin esto, un jugador que oculta el teclado con el
-## gesto de atras y toca el cuadro otra vez se queda sin teclado y sin forma de escribir.
-func handle_touch(point: Vector2, pressed: bool) -> bool:
-	if not _open or _edit == null or not is_instance_valid(_edit):
-		return false
-	if not _edit.get_global_rect().has_point(point):
-		return false
-	if pressed:
-		_focus_box()
-	return true
-
-
-func _show_keyboard() -> void:
-	_keyboard_shown += 1
-	if DisplayServer.has_method("virtual_keyboard_show"):
-		DisplayServer.virtual_keyboard_show(_edit.text if _edit != null else "")
-
-
-func _hide_keyboard() -> void:
-	_keyboard_hidden += 1
-	if DisplayServer.has_method("virtual_keyboard_hide"):
-		DisplayServer.virtual_keyboard_hide()
 
 
 func _send() -> void:
