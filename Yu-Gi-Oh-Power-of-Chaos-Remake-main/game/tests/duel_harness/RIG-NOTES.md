@@ -757,3 +757,17 @@ The list window's `_draw` returns early until `_window_open` is true. A screensh
 - Anything that drives a list window waits 300 frames after it opens, not 30 and not 60.
 - `fusion_pick.json` waits 30 frames and has been silently wrong since it was written: it drives a window that is not open yet, so whatever it "measured" it measured on an empty frame.
 - Same shape as the SubViewport click note (entry 39): the rig's timing, not the game's behaviour. Do not file either as a card defect.
+
+## 42. An R-DU names which of two things happened; grep the log before calling it a defect (2026-12-13)
+
+`!! UNUSED DECLARATION (R-DU ...)` is one sentence for two different facts, and the difference is one line in the same log:
+
+- **The instrument refused a cell that DID answer a row window.** The log carries `CHOICE declare row=N of M` (or `LIVE_CHOICE declare picker: row N`). The row was applied to the window and the cell was then refused because the queue's used-count was put back to zero after the picker spent it: one declaration read by two bookkeepers inside `_pump_choices_once` - `_answer_open_picker` spends with `_dq_spend`, and the pump's own `ai`/`li` mirrors were written back over it at :16624-16625. Fixed by re-reading the queue into the mirrors at the picker branch; a second hunk removes that write-back and spends at the two places the pump applies a declared value itself. Measured before the fix: `hero97_vicious_claws.json` (act level) and 3618 clause 1 with `list_picks` at cell level both read R-DU with the row applied correctly, and `bf_3618_c2b.json` the same.
+- **The cell declared a window that never opens.** No such line. `ask_defer_2532.json` declared an act-level `list_picks: [0]` while the only window its board opens is a plain Yes/No answered by the live route, and the effect's card pick resolves with a single candidate (`choose_pile_then` takes it without asking). The refusal is CORRECT, and the repair is in the fixture: that declaration is gone as of this entry, and the cell reads GREEN with `asserted+8 decl_unused+0` on the unpatched tree.
+
+So: grep `CHOICE declare row=` in the same log before treating an R-DU as an instrument defect. One grep, two verdicts, and the wrong one costs a lane an hour rebuilding a card that works.
+
+## 43. Two ways a sweep counts itself wrong, both measured 2026-12-13 on the row-window sweep
+
+- **A file cut by the per-file cap is not a row.** `rc=124` means the timeout killed the run mid-file, so the cells it had not reached never ran; recording the file anyway marks it complete and the after-pass never re-runs it (measured: 29 of 32 "done" files were truncated, most contributing one cell of several). Retry `rc=124` files instead of recording them.
+- **`^== CELL ` matches the budget trailer.** `== CELL BUDGET over_budget=...` shares the prefix, so every file counted one cell more than it ran; count real cells as `^== CELL ` minus `^== CELL BUDGET`. Neither error changes a verdict colour, and both change the denominators a lane would quote.
