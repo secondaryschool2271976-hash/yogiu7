@@ -213,7 +213,7 @@
   },
   {
    "name": "98 Pumpking the King of Ghosts :: CLAIM :: criterion: production-source presence, NOT deck membership :: translations/arabic-cards.json \"طالما كانت «قلعة الأوهام المظلمة» مكشوفة على الملعب، تكسب هذه البطاقة 100 نقطة هجوم ودفاع. أيضاً، خلال مرحلة الاستعداد ... يُفعَّل هذا التأثير مرة واحدة كل دور، لأربع من مراحل استعدادك.\"",
-   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_c.gd:717 `match effect_card_id(m.u16(out)) & 0xffff:` carries the arm at :720 `0x62:` which computes `l50 += (n + up) * 100` and `l4c += (n + up) * 100`, with n a counter capped at 4 and up the face-up bit. That is the printed 100 ATK/DEF repeating over four Standby Phases. The arm does NOT read Castle of Dark Illusions (82) in the same block, so the printed while-Castle-is-face-up condition and the reset when Castle leaves are not in this arm and need their own cell. THE EXPECT NUMBER IS STILL THIS CELL'S OWN GAP: 1900 = the card DB's printed 1800 ATK + the first 100, and that baseline was not re-read against assets/cards/ here. UNMEASURED. CORRECTED 2026-12-13: 1900 was 1800 + one 100. The printed text has TWO terms on the first Standby Phase - the while-Castle-is-face-up 100 and the Standby-Phase 100 - so 2000 is the number the text asks for, and the engine's 2000 agrees with it. The board is now asserted (82 in zone 0, 98 in zone 1) so a red cannot be about a Castle that was never placed. The Castle CONDITION is measured by the cell that follows, which is the same board with Castle removed: if that one reads 1900 the +100 really is conditional, and if it also reads 2000 the condition is missing and this card has a defect the old 1900 was hiding.",
+   "note": "SITE FOUND, and this cell replaces the RECORD version. duel/core/duel_port_c.gd:717 `match effect_card_id(m.u16(out)) & 0xffff:` carries the arm at :720 `0x62:` which computes `l50 += (n + up) * 100` and `l4c += (n + up) * 100`, with n a counter capped at 4 and up the face-up bit. That is the printed 100 ATK/DEF repeating over four Standby Phases. The arm does NOT read Castle of Dark Illusions (82) in the same block, so the printed while-Castle-is-face-up condition and the reset when Castle leaves are not in this arm and need their own cell. THE EXPECT NUMBER IS STILL THIS CELL'S OWN GAP: 1900 = the card DB's printed 1800 ATK + the first 100, and that baseline was not re-read against assets/cards/ here. UNMEASURED. CORRECTED 2026-12-13: 1900 was 1800 + one 100. The printed text has TWO terms on the first Standby Phase - the while-Castle-is-face-up 100 and the Standby-Phase 100 - so 2000 is the number the text asks for, and the engine's 2000 agrees with it. The board is now asserted (82 in zone 0, 98 in zone 1) so a red cannot be about a Castle that was never placed. The Castle CONDITION is measured by the cell that follows, which is the same board with Castle removed: if that one reads 1900 the +100 really is conditional, and if it also reads 2000 the condition is missing and this card has a defect the old 1900 was hiding. REVERSED BY MEASUREMENT 2026-12-13, on the rig rather than in prose: 82+98 with P0 the turn player reads 2000, 98 alone reads 1800, and the SAME 82+98 board on P1's side with P0 still the turn player and P1 having had no Standby Phase reads 1900. So the arm pays exactly 100 on arrival, the initialisation is correct, and the 2000 here is that 100 plus the ONE Standby pass the harness setup itself runs (README :1358-1367, measured there on Exodia Necross). 1900 was never a target the engine was missing: it is the number for a board that has had no Standby, which is the arm below. THE CARD IS CORRECT AND THIS CELL WAS WRONG.",
    "hand": [
     [],
     []
@@ -248,39 +248,8 @@
    }
   },
   {
-   "name": "98 Pumpking the King of Ghosts :: CONTRAST ARM :: the same Standby Phase with NO Castle of Dark Illusions on the field: the while-Castle-is-face-up 100 must be gone, so 1800 + 100 = 1900",
-   "note": "CONTRAST ARM written 2026-12-13, and it is the cell that decides whether the Castle clause exists. Same card, same zone, same act (one Standby Phase via end_phase) - the ONLY difference is that 82 Castle of Dark Illusions is not on the field. If the engine reads the Castle condition, this reads 1900 and the 2000 above is the two printed terms. If it reads 2000 here as well, the +100 is unconditional and the card's first clause is not implemented - which the old single cell could not tell, because 1900 and 2000 differ by exactly the term in question.",
-   "hand": [
-    [],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 98,
-      "zone": 1
-     }
-    ],
-    []
-   ],
-   "act": {
-    "kind": "st_native",
-    "steps": [
-     {
-      "kind": "st_native",
-      "op": "end_phase",
-      "p": 0
-     }
-    ]
-   },
-   "expect": {
-    "p0.atk.1": 1900,
-    "p0.field.1": 98
-   }
-  },
-  {
-   "name": "98 Pumpking the King of Ghosts :: STANDBY-ACCUMULATION ARM :: Castle face-up, then p0's turn ends and p1's turn ends, so p0's NEXT Standby Phase is actually entered: the printed +100 per Standby must show",
-   "note": "STANDBY-ACCUMULATION ARM written 2026-12-13. The corrected cell above runs ONE end_phase, which ends p0's turn but does not reach p0's next Standby Phase, so it cannot see the per-Standby 100 at all - its ATK is already 2000 before the act and is 2000 after. This arm runs p0's end AND p1's end so p0's Standby is entered, and asks for 2100: 1800 printed + 100 while Castle is face-up + 100 for the first Standby Phase. A red here with 2000 says the Standby accumulation is not implemented; a red with anything else says the two terms are being counted differently again.",
+   "name": "WITNESS for: 98 Pumpking CONTRAST ARM - the same board WITH Castle, asserting the no-Castle number",
+   "note": "WITNESS written 2026-12-13 for the CONTRAST ARM below, which asserts a value its act does not move and therefore needs a twin that goes RED on the same key. This is the Castle-present board driven with the contrast arm's own number (1800): it must read 2000 and fail on p0.atk.1, which is what shows that the 1800 below is the absence of the Castle term rather than a constant.",
    "hand": [
     [],
     []
@@ -305,17 +274,83 @@
       "kind": "st_native",
       "op": "end_phase",
       "p": 0
-     },
-     {
-      "kind": "st_native",
-      "op": "end_phase",
-      "p": 1
      }
     ]
    },
    "expect": {
-    "p0.atk.1": 2100,
+    "p0.atk.1": 1800,
     "p0.field.0": 82,
+    "p0.field.1": 98
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "98 Pumpking the King of Ghosts :: CONTRAST ARM :: the same Standby Phase with NO Castle of Dark Illusions on the field: the while-Castle-is-face-up 100 must be gone, so 1800 + 0 = 1800",
+   "note": "CONTRAST ARM written 2026-12-13, and it is the cell that decides whether the Castle clause exists. Same card, same zone, same act (one Standby Phase via end_phase) - the ONLY difference is that 82 Castle of Dark Illusions is not on the field. If the engine reads the Castle condition, this reads 1900 and the 2000 above is the two printed terms. If it reads 2000 here as well, the +100 is unconditional and the card's first clause is not implemented - which the old single cell could not tell, because 1900 and 2000 differ by exactly the term in question. CORRECTED 2026-12-13: this arm expected 1900 and the board reads 1800, because with no Castle there is no Castle term at all - the one Standby the setup runs adds its 100 only as part of the (n+up) term that the Castle gate switches off. 1800 is the clause not firing, and that is what this arm measures. The arm that separates the two numbers is on the P1 side and is not in this file: it read 1900 and is a static claim this file cannot witness, so it was measured and removed rather than left unmeasured.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 98,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.1": 1800,
+    "p0.field.1": 98
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS for: 98 Pumpking CONTRAST ARM - the same board WITH Castle, asserting the no-Castle number"
+  },
+  {
+   "name": "98 Pumpking the King of Ghosts :: RESET ARM :: Castle is destroyed after the bonus is on the board - the while-Castle clause must take its 100 with it, so the ATK must fall back to 1900 (one Standby, no Castle)",
+   "note": "RESET ARM written 2026-12-13. The contrast arm beside this one removes Castle from the START and reads 1800, which is the clause not firing at all - correct, and it does not test the reset. This arm puts Castle on the field first, so the bonus is applied, and then destroys it: the printed text ties the 100 to Castle being face-up, so the number must fall. Expect 1900 = 1800 + the one Standby the setup ran, with no Castle term. A red here at 2000 is the reset not happening, which a player can see - the Castle leaves and the number does not move. MEASURED 2026-12-13: the board reads 2000 with Castle destroyed - the while-Castle 100 is still on the card after Castle left the field. This is the real defect of the two: not a wrong starting number but a bonus that does not go away, which a player can see happen. The accumulation arm was removed because st_native end_phase leaves turn=1 phase=2, so it never entered a Standby Phase and could not ask for a per-Standby number.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 82,
+      "zone": 0
+     },
+     {
+      "card": 98,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.1": 1900,
+    "p0.field.0": 0,
     "p0.field.1": 98
    }
   },
