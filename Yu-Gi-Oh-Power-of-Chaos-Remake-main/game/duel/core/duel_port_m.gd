@@ -1201,16 +1201,23 @@ func f571080(mask: int, index: int) -> int:
 	if m.u32(0xa161a8) == 5 and f551990(index) > 1 and (m.u32(0xa161a4) == 0 or hot_seat): return mask | f570e50(m.u32(0xa161a4), m.u32(0xa161ac), index)
 	return mask
 
-## Contact fusion from the Extra Deck pile: returns the CARD INDEX the pile menu means, or 0 when it offers
-## nothing. It answers through _m_extra_resolve, the same resolver f53a400 uses to perform the summon, so the
-## menu and the action cannot name different cards. The card still decides: can_special_summon with LOC_FUSION
-## is the only feasibility test, and this only answers whether the action may be offered.
+## Does the Extra Deck pile OFFER its contact-fusion action right now? True when the resolver names a card,
+## and true on EXTRA_PILE_ASK as well: there the pile does offer the summon and the CLICK is what asks which
+## card, so withholding the offer would leave the two-or-more case with nothing but the view-only list - the
+## hole this pair exists to close. One answer for the menu and the action, and it is the resolver's.
+func _m_pile_contact_offers(p: int) -> bool:
+	# -1 is the only "nothing feasible" answer. EXTRA_PILE_ASK (-2) is an offer: the pile can summon, and the
+	# click asks which card.
+	return _m_extra_resolve(p) != -1
+
+## Contact fusion from the Extra Deck pile: returns the CARD INDEX the pile menu means, or 0 when no single
+## card is named (nothing feasible, or EXTRA_PILE_ASK where the player picks in the window _m_extra_pick opens).
+## It answers through _m_extra_resolve, the same resolver f53a400 uses to perform the summon, so the menu and
+## the action cannot name different cards. The card still decides: can_special_summon with LOC_FUSION is the
+## only feasibility test.
 func _m_pile_contact_fusion(p: int) -> int:
 	var slot: int = _m_extra_resolve(p)
 	if slot < 0:
-		# EXTRA_PILE_ASK (two or more feasible and the hovered card is not one of them) stays CLOSED here
-		# until the mode-1 pile pick lands: offering an action that cannot name a card is worse than the
-		# view-only list this case has today.
 		return 0
 	return CustomDuelOps.pile_idx(self, p & 1, CustomDuelOps.LOC_FUSION, slot)
 
@@ -1240,7 +1247,7 @@ func f5710d0(opponent: int, mask: int, index: int) -> int:
 		var phase := (m.u8(0xa133f2) >> 1) & 7
 		# Contact fusion: the pile card offers its own Special Summon when the card's recipe is feasible.
 		# The card decides (can_special_summon with LOC_FUSION); this branch only offers the action.
-		if (phase == 2 or phase == 4) and _m_pile_contact_fusion(0) != 0:
+		if (phase == 2 or phase == 4) and _m_pile_contact_offers(0):
 			return mask | 0x400
 		if f543fc0() == 0x60b and (phase == 2 or phase == 4):
 			var e := m.local(20)

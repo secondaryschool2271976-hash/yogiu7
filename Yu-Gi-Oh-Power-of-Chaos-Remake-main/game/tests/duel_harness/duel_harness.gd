@@ -12125,6 +12125,37 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					for pm_z in 5:
 						if CustomDuelOps.zone_id(eng, spp, pm_z) != 0: pm_field += "%d " % CustomDuelOps.zone_id(eng, spp, pm_z)
 					print("  PILE_MENU click list_open=%s list_mode=%d list_rows=%d field=[%s]" % [str(pm_open), pm_mode, pm_rows, pm_field])
+					# "pick": the row a player taps in the window this click just opened, answered through the same helper
+					# every other declared list row goes through, so the pick is CREDITED to this cell and not to the port.
+					# Without it this op could only reach the window and never the summon behind it: a cell could assert the
+					# window's shape and nothing about what a pick does, which is the half the player actually touches. The
+					# field is printed AFTER the pick, so "what lands" sits on the same line as the row that chose it.
+					if stp.has("pick"):
+						var pm_row: int = int(stp["pick"])
+						# A MODE 0 WINDOW IS THE BROWSER, NOT A CHOICE. Picking a row in it would make the pile browser
+						# pickable, which is the change this lane refused on purpose: f571330 is shared with the chain
+						# response views. Only a mode 1 pick window can be answered here.
+						if not pm_open or pm_mode != 1:
+							print("  !! PILE_MENU pick=%d needs an open mode 1 pick window and this click left list_open=%s list_mode=%d, so nothing was picked" % [pm_row, str(pm_open), pm_mode])
+							_guard_raise("pile-menu-pick-no-window")
+							failures += 1
+						else:
+							var pm_rows_before: int = int(eng.f4073e0())
+							var pm_pick_card: int = int(eng.f4073f0(pm_row)) if pm_row >= 0 and pm_row < pm_rows_before else 0
+							# Logged while the window is still open, so the credit below names a window this cell had.
+							_log_prompt(duel, "list")
+							if not _answer_open_picker(duel, eng, {"list_picks": [pm_row]}, {}, "PILE_MENU pick"):
+								print("  !! PILE_MENU pick=%d: the open window could not be answered" % pm_row)
+								failures += 1
+							else:
+								if int(stp.get("settle", 0)) > 0:
+									_idle(duel, int(stp["settle"]))
+								duel.set_frame_input(0, 0, pm_hover, -1)
+								duel.frame()
+								var pm_field2 := ""
+								for pm_z2 in 5:
+									if CustomDuelOps.zone_id(eng, spp, pm_z2) != 0: pm_field2 += "%d " % CustomDuelOps.zone_id(eng, spp, pm_z2)
+								print("  PILE_MENU pick row=%d of %d card=%d list_open=%s field=[%s]" % [pm_row, pm_rows_before, pm_pick_card, str(not eng.list_open.is_empty()), pm_field2])
 				if stp.has("expect_cursor_action"):
 					_asserted += 1
 					_sc_checks += 1

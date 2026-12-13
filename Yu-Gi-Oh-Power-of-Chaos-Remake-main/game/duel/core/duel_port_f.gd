@@ -123,6 +123,27 @@ func _m_extra_act_slots(p: int) -> Array:
 ## the field, 2687, 2688, 2689 and 2691 are all feasible at the same moment.
 const EXTRA_PILE_ASK := -2
 
+## Summon the Extra Deck card in pile slot `slot` by its own effect (contact fusion), then end the card action.
+func _m_extra_summon_slot(p: int, slot: int) -> void:
+	var cid: int = cards.id_of(CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_FUSION, slot)) & 0xffff
+	CustomCardEffects.special_summon(self, p, cid, CustomDuelOps.LOC_FUSION, slot)
+	_f_card_action_finish()
+
+
+## The Extra Deck pick window, opened only when the resolver answers EXTRA_PILE_ASK, and carrying ONLY the feasible
+## slots. f407580 copies the whole pile into the list buffer for loc 0xc - it has no filter argument at all - so the
+## rows the window shows are the engine's own copy of every card in the pile, including cards whose summon is not
+## legal. Offering those puts an unsummonable card in front of the player as if it were an option, and what happens
+## if he picks one is defined nowhere. ask_pile_card is the one path that compacts that buffer to a filter and keeps
+## `keep` (row -> pile slot), which is the same machinery the Graveyard pick uses; it also owns the guards for CPU,
+## net, replay, headless and a busy screen. Nothing here touches f407580, which the Graveyard, deck and banish views
+## also call.
+func _m_extra_pick(p: int, slots: Array) -> bool:
+	var flt := func(_d, _idx, i) -> bool: return int(i) in slots
+	var done := func(slot: int) -> void:
+		_m_extra_summon_slot(p, slot if int(slot) in slots else int(slots[0]))
+	return CustomDuelOps.ask_pile_card(self, p, CustomDuelOps.LOC_FUSION, flt, done)
+
 func _m_extra_resolve(p: int) -> int:
 	var slots := _m_extra_act_slots(p)
 	if slots.is_empty():
@@ -305,9 +326,17 @@ func f53a400() -> int:
 				# WHICH card is _m_extra_resolve's answer, the same one the menu reads, so a pile whose feasible
 				# card is not the drawn top can still be summoned and the two can never name different cards.
 				var cf_slot: int = _m_extra_resolve(p)
+				if cf_slot == EXTRA_PILE_ASK:
+					# More than one feasible card and the hovered one is not among them: the player chooses, and he
+					# chooses from the feasible slots only. _m_extra_pick builds that list; if the window cannot open
+					# (CPU, net, replay, headless, another screen busy) the first feasible slot is taken, which is what
+					# this branch does when there is no one to ask.
+					var cf_slots := _m_extra_act_slots(p)
+					if not _m_extra_pick(p, cf_slots):
+						_m_extra_summon_slot(p, int(cf_slots[0]))
+					return 0
 				if cf_slot >= 0:
-					var cf_cid: int = cards.id_of(CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_FUSION, cf_slot)) & 0xffff
-					CustomCardEffects.special_summon(self, p, cf_cid, CustomDuelOps.LOC_FUSION, cf_slot)
+					_m_extra_summon_slot(p, cf_slot)
 				_f_card_action_finish()
 				return 0
 			return invoke_original(0x56e6e0, [1 if action == 10 else 0, 1])

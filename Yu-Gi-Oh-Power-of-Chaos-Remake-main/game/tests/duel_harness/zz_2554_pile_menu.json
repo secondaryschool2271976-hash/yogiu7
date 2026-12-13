@@ -45,7 +45,8 @@
      }
     ]
    },
-   "note": "THE CONTROL, and it is the screen he confirmed works: nothing in this Extra Deck is feasible (2554 needs a Level 10 Aqua 0 ATK on the field and 81 is a Level 7 Dragon; 3211 needs Neos plus its Neo-Spacians), so the pile is not eligible, the tap falls through f5713b0:1037 to f571330 and the browser opens. Mode 0 is the engine's view-only list and its rows are the whole pile in pile order, which is what he described. This arm exists so a green on the other three cannot be read while the browser was broken by the fix. On the reach+pick tree it must still read mode 0 with 2 rows."
+   "note": "THE CONTROL, and it is the screen he confirmed works: nothing in this Extra Deck is feasible (2554 needs a Level 10 Aqua 0 ATK on the field and 81 is a Level 7 Dragon; 3211 needs Neos plus its Neo-Spacians), so the pile is not eligible, the tap falls through f5713b0:1037 to f571330 and the browser opens. Mode 0 is the engine's view-only list and its rows are the whole pile in pile order, which is what he described. This arm exists so a green on the other three cannot be read while the browser was broken by the fix. On the reach+pick tree it must still read mode 0 with 2 rows. allow_open_prompt is declared because the open window IS what this arm asserts: the browser is a view-only list (mode 0) and nothing in the cell closes it, so without the declaration the instrument files an unanswered prompt it was never meant to answer.",
+   "allow_open_prompt": true
   },
   {
    "name": "M2554-3B OFFER four Fusion monsters feasible and the top one is not: the pile offers the summon and opens no list",
@@ -157,11 +158,13 @@
       "frames": 8,
       "click": true,
       "expect_list_mode": 1,
-      "expect_list_rows": 4
+      "expect_list_rows": 4,
+      "auto_answer": -1
      }
     ]
    },
-   "note": "THE PICK ARM, the one that separates 'a screen opens' from 'the effect-time pick works'. Mode 1 is the pick window and its rows are the four feasible cards, in pile order, which is the order the summon indexes. Nothing is summoned: the field print in the PILE_MENU click line must still show only 2686, 2690 and 2692. On the reach-only tree this arm reads list_mode -1 list_rows -1 (no window at all); on reach+pick it reads mode 1 with 4 rows."
+   "note": "THE PICK ARM, the one that separates 'a screen opens' from 'the effect-time pick works'. Mode 1 is the pick window and its rows are the FOUR FEASIBLE CARDS and nothing else: 2554 is in the pile on the same board precisely because it cannot be summoned, and a row for it would put the infeasible card back in front of the player as if it were an option. The rows are in pile order, which is the order the summon indexes through custom_pick['keep']. Nothing is summoned: the field print in the PILE_MENU click line must still show only 2686, 2690 and 2692. On the reach-only tree this arm reads list_mode -1 list_rows -1 (no window at all); on reach+pick with the engine's own whole-pile copy it reads mode 1 with 5 rows, which is the defect. auto_answer -1 is declared because the window has to OPEN: with the default the port answers for the player and there is nothing to assert. allow_open_prompt is declared because this arm stops AT the window by design - nothing picks a row - so the open window is the thing under test, not an unanswered question. 3E is the arm that closes it and needs no such declaration.",
+   "allow_open_prompt": true
   },
   {
    "name": "M2554-3D SUMMON his exact case end to end: Guardian Slime out, 2554 alone in the Extra Deck, tap and it lands",
@@ -210,6 +213,72 @@
     "p0.grave.has:2588": true
    },
    "note": "THE ARM THAT ANSWERS HIM. One card in the Extra Deck, one legal Tribute, no choice to make: the resolver takes the hovered slot, the tap summons, and the board moves - 2554 on the field and Guardian Slime in the Graveyard. This is the only arm here whose cell-level keys can move, so it is the one that cannot pass by accident. It is also the arm that would have been green before the fix (a one-card pile has no order to be wrong), which is why it does not stand alone: 2B is what proves the multi-card case, and 3C is what proves the pick."
+  },
+  {
+   "name": "M2554-3E PICK AND SUMMON: row 3 of the filtered window summons 2691, and not the card row 3 would name if the rows were pile positions",
+   "fusion": [
+    [
+     2554,
+     2687,
+     2688,
+     2689,
+     2691,
+     3211
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2686,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "pile_menu",
+      "loc": 12,
+      "frames": 8,
+      "click": true,
+      "pick": 3,
+      "settle": 400,
+      "auto_answer": -1,
+      "expect_list_mode": 1,
+      "expect_list_rows": 4
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2691": true,
+    "p0.field.any:2689": false
+   },
+   "note": "THE ARM THAT MEASURES WHAT A PICK DOES, which nothing else here did: 3D covers the one-card pile where no window opens, and 3C stops at the window and never taps a row, so the summon path after a pick was unmeasured. THE BOARD IS BUILT SO A ROW IS NOT A PILE SLOT: 2554 (bottom) and 3211 (top) are both infeasible, so the feasible slots are 1,2,3,4 while the window's rows are 0,1,2,3. The top is infeasible, so the resolver answers ASK and the window opens; the four rows are 2687, 2688, 2689, 2691 in that order. Picking ROW 3 must summon 2691, the card in pile slot 4. A window that indexes its rows as pile positions would summon 2689 instead (slot 3), so the two claims name different cards and the cell cannot pass by accident: 2691 present, 2689 absent. THE WINDOW CLOSING IS ALSO MEASURED HERE: this cell declares NO allow_open_prompt, so if the window stayed open after the pick the instrument would file PROMPT LEFT OPEN and the cell could not be green. That is the answer to the guard question 3A and 3C raised - they end open because nothing taps a row, not because the window does not close."
   }
  ]
 }
