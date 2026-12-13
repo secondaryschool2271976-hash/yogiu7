@@ -15474,6 +15474,9 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 			field_keys.append(k)
 	var hand_declared := 0
 	var hand_missing := 0
+	# WHICH declared hand cards are missing, by id (false-reds lane, 2026-12-13). The count alone cannot say, and
+	# the guard below needs the ids to name what the board is short of.
+	var hand_missing_ids: Array = []
 	# A declared hand card that the SAME fixture then places is legitimately gone from the hand: jst / jst_up /
 	# jfield / jplace / jgy all take the card OUT of the hand and put it on the field. Measured (CUT 12): a Field
 	# Spell declared in `hand` and placed with jst_up reads zone 10 correctly and the hand guard still called the
@@ -15503,6 +15506,8 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 				hand_declared += 1
 				if not held.has(_id(cid)):
 					hand_missing += 1
+					if not hand_missing_ids.has(_id(cid)):
+						hand_missing_ids.append(_id(cid))
 	if eng != duel:
 		# Load-time NOTE, not a state check: jfield/jplace/jgy place through the engine's side and the expect reader
 		# now applies the same flip, so the p in those keys is the player the expects read. A file written BEFORE
@@ -15648,9 +15653,17 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 						_guard_raise("board-not-loaded-face-state@15328")
 						failures += 1
 						return false
-	if hand_declared > 0 and hand_missing == hand_declared:
+	# EVERY DECLARED HAND CARD IS ACCOUNTED FOR, NOT JUST "SOME CARD IS LEFT" (false-reds lane, 2026-12-13). This
+	# guard asked `hand_missing == hand_declared`, i.e. "does the hand hold NONE of the declared cards", and a hand
+	# that holds two of three passed with the third silently absent. Measured on probe_ask_queue "ASK QUEUE
+	# discard_cost": it declares hand [[2568, 2555, 2566]], 2568 Thunder Giant is a FUSION and the load moves it to
+	# the Extra Deck, 2555 and 2566 stay, the guard did not fire (rc=0, no line), and the cell's own note says
+	# "hand row 1 = 2566 Spar" - true only because 2568 had left the hand. With 2568 present row 1 would be 2555, so
+	# the cell was written against a board it never had and nothing in the run said so. A wrong board that is silent
+	# is worse than one that refuses, which is why this now refuses and names the card.
+	if hand_declared > 0 and not hand_missing_ids.is_empty():
 		var h0: Array = _pile(eng, 0, 11)
-		print("  !! BOARD NOT LOADED: the fixture declares %d hand card(s) and the engine holds none of them (p0 hand=%s). Nothing below measures a card." % [hand_declared, str(h0.slice(0, 6))])
+		print("  !! BOARD NOT LOADED: the fixture declares %d hand card(s) and the engine does not hold %s (p0 hand=%s). A declared hand card the engine does not hold is a board the cell did not build, and the OTHER declared cards being present hides it. Nothing below measures a card." % [hand_declared, ("all %d of them" % hand_declared) if hand_missing == hand_declared else ("%d of them: %s" % [hand_missing_ids.size(), str(hand_missing_ids)]), str(h0.slice(0, 6))])
 		_guard_raise("board-not-loaded-the-fixture-declares@13042")
 		failures += 1
 		return false
