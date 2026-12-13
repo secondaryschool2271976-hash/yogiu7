@@ -1201,16 +1201,18 @@ func f571080(mask: int, index: int) -> int:
 	if m.u32(0xa161a8) == 5 and f551990(index) > 1 and (m.u32(0xa161a4) == 0 or hot_seat): return mask | f570e50(m.u32(0xa161a4), m.u32(0xa161ac), index)
 	return mask
 
-## Contact fusion from the Extra Deck pile: returns the hovered pile card's index when the card's
-## own can_special_summon says its recipe is feasible from LOC_FUSION, else 0. The card decides;
-## this only answers whether the action may be offered.
+## Contact fusion from the Extra Deck pile: returns the CARD INDEX the pile menu means, or 0 when it offers
+## nothing. It answers through _m_extra_resolve, the same resolver f53a400 uses to perform the summon, so the
+## menu and the action cannot name different cards. The card still decides: can_special_summon with LOC_FUSION
+## is the only feasibility test, and this only answers whether the action may be offered.
 func _m_pile_contact_fusion(p: int) -> int:
-	var cidx := _m_hover_index()
-	if cidx == 0: return 0
-	var raw_id := cards.id_of(cidx) & 0xffff
-	if not CustomCardEffects.handles(raw_id): return 0
-	if not CustomCardEffects.can_special_summon(self, p & 1, raw_id, CustomDuelOps.LOC_FUSION, 0): return 0
-	return cidx
+	var slot: int = _m_extra_resolve(p)
+	if slot < 0:
+		# EXTRA_PILE_ASK (two or more feasible and the hovered card is not one of them) stays CLOSED here
+		# until the mode-1 pile pick lands: offering an action that cannot name a card is worse than the
+		# view-only list this case has today.
+		return 0
+	return CustomDuelOps.pile_idx(self, p & 1, CustomDuelOps.LOC_FUSION, slot)
 
 func f5710d0(opponent: int, mask: int, index: int) -> int:
 	var loc := m.u32(0xa161a8)

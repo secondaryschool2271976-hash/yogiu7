@@ -11902,12 +11902,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					failures += 1
 				continue
 			elif sop == "pile_menu":
-				# THE CLIENT'S OWN MENU FOR A PILE, not a hand-written register. The hover this op feeds is the one
-				# replay_viewer.gd:1207 registers for a pile (loc, i = count-1) and the frames are the real engine loop,
-				# so f576e40 (human main phase) -> f571530 -> f571510 -> f5713b0 decides, exactly as it does for a
-				# player. This op writes NOTHING to 0xa1340a or 0xa13408: whatever it reads is what the client produced.
-				# It exists because the fmenu op sets 0xa161ac = 0, which on a multi-card pile asks about the BOTTOM
-				# card - a slot the player can never hover, since the client reports count-1.
+				# THE CLIENT'S OWN MENU FOR A PILE, not a hand-written register. The hover is the one
+				# replay_viewer.gd:1207 registers for a pile (loc, i = count-1) and the frames are the real engine
+				# loop, so f576e40 (human main phase) -> f571530 -> f571510 -> f5713b0 decides, exactly as it does
+				# for a player. This op writes NOTHING to 0xa1340a or 0xa13408: whatever it reads is what the
+				# client produced. It exists because the fmenu op sets 0xa161ac = 0, which on a multi-card pile
+				# asks about the BOTTOM card - a slot the player can never hover, since the client reports count-1.
+				# "click": true presses 0x200 for click_frames frames, the UI's own press: it runs f53a400 when an
+				# action was offered, and falls through to f571330 (the browser) when none was. "settle" runs that
+				# many idle frames after the press so a summon can land. list_mode separates the two lists: 0 is
+				# the pile browser (view only), 1 is a pick window, -1 means no window at all.
 				var pm_loc: int = int(stp.get("loc", 12))
 				_idle(duel, int(stp.get("idle", 400)))
 				var pm_n: int = int(CustomDuelOps.pile_count(eng, spp, pm_loc))
@@ -11925,24 +11929,56 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var pm_mask: int = eng.m.u16(0xa1340a)
 				var pm_bits: int = (eng.m.u32(0xa13408) >> 2) & 0xf
 				var pm_act: int = int(eng.cursor_action)
-				print("  PILE_MENU loc=%d i=%d of %d card=%d phase=%d turn_player=%d mask=0x%x action_bits=%d cursor_action=%d list_open=%s" % [pm_loc, pm_i, pm_n, int(pm_hover["card"]), (eng.m.u8(0xa133f2) >> 1) & 7, eng.m.u8(0xa133f2) & 1, pm_mask, pm_bits, pm_act, str(not eng.list_open.is_empty())])
+				var pm_open: bool = not eng.list_open.is_empty()
+				var pm_mode: int = int(eng.list_open.get("mode", -1)) if pm_open else -1
+				var pm_rows: int = int(eng.f4073e0()) if pm_open else -1
+				print("  PILE_MENU loc=%d i=%d of %d card=%d phase=%d turn_player=%d mask=0x%x action_bits=%d cursor_action=%d list_open=%s list_mode=%d list_rows=%d" % [pm_loc, pm_i, pm_n, int(pm_hover["card"]), (eng.m.u8(0xa133f2) >> 1) & 7, eng.m.u8(0xa133f2) & 1, pm_mask, pm_bits, pm_act, str(pm_open), pm_mode, pm_rows])
+				if bool(stp.get("click", false)):
+					for pm_c in int(stp.get("click_frames", 4)):
+						duel.set_frame_input(0x200, 0, pm_hover, -1)
+						duel.frame()
+					duel.set_frame_input(0, 0, pm_hover, -1)
+					duel.frame()
+					if int(stp.get("settle", 0)) > 0:
+						_idle(duel, int(stp["settle"]))
+						duel.set_frame_input(0, 0, pm_hover, -1)
+						duel.frame()
+					pm_open = not eng.list_open.is_empty()
+					pm_mode = int(eng.list_open.get("mode", -1)) if pm_open else -1
+					pm_rows = int(eng.f4073e0()) if pm_open else -1
+					var pm_field := ""
+					for pm_z in 5:
+						if CustomDuelOps.zone_id(eng, spp, pm_z) != 0: pm_field += "%d " % CustomDuelOps.zone_id(eng, spp, pm_z)
+					print("  PILE_MENU click list_open=%s list_mode=%d list_rows=%d field=[%s]" % [str(pm_open), pm_mode, pm_rows, pm_field])
 				if stp.has("expect_cursor_action"):
 					_asserted += 1
 					_sc_checks += 1
 					if int(stp["expect_cursor_action"]) != pm_act:
 						print("  !! PILE_MENU cursor_action %d, expected %d" % [pm_act, int(stp["expect_cursor_action"])])
 						failures += 1
-				if stp.has("mask_has"):
+				if stp.has("expect_mask_has"):
 					_asserted += 1
 					_sc_checks += 1
-					if (pm_mask & int(stp["mask_has"])) != int(stp["mask_has"]):
-						print("  !! PILE_MENU mask 0x%x is missing bits 0x%x" % [pm_mask, int(stp["mask_has"])])
+					if (pm_mask & int(stp["expect_mask_has"])) != int(stp["expect_mask_has"]):
+						print("  !! PILE_MENU mask 0x%x is missing bits 0x%x" % [pm_mask, int(stp["expect_mask_has"])])
 						failures += 1
-				if stp.has("mask_not"):
+				if stp.has("expect_mask_not"):
 					_asserted += 1
 					_sc_checks += 1
-					if (pm_mask & int(stp["mask_not"])) != 0:
-						print("  !! PILE_MENU mask 0x%x carries bits 0x%x, expected none" % [pm_mask, pm_mask & int(stp["mask_not"])])
+					if (pm_mask & int(stp["expect_mask_not"])) != 0:
+						print("  !! PILE_MENU mask 0x%x carries bits 0x%x, expected none" % [pm_mask, pm_mask & int(stp["expect_mask_not"])])
+						failures += 1
+				if stp.has("expect_list_mode"):
+					_asserted += 1
+					_sc_checks += 1
+					if int(stp["expect_list_mode"]) != pm_mode:
+						print("  !! PILE_MENU list_mode %d, expected %d (-1 = no window)" % [pm_mode, int(stp["expect_list_mode"])])
+						failures += 1
+				if stp.has("expect_list_rows"):
+					_asserted += 1
+					_sc_checks += 1
+					if int(stp["expect_list_rows"]) != pm_rows:
+						print("  !! PILE_MENU list_rows %d, expected %d" % [pm_rows, int(stp["expect_list_rows"])])
 						failures += 1
 				continue
 			elif sop == "next_turn":

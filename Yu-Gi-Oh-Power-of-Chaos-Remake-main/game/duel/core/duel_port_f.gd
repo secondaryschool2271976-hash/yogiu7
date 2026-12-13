@@ -97,6 +97,43 @@ func _m_gy_act_pick(p: int) -> int:
 	var slots := _m_gy_act_slots(p)
 	return int(slots[0]) if not slots.is_empty() else -1
 
+
+## Every Extra Deck card whose own summon is feasible right now, as pile slots, in pile order. The Graveyard
+## has been asked this way since the port began (_m_gy_act_slots above); the Extra Deck was asked only about the
+## card under the cursor, and a pile hover resolves to ONE slot (replay_viewer.gd:1207 registers i = count-1),
+## so every Fusion monster that was not the top card could never be offered. The card still decides:
+## can_special_summon with LOC_FUSION is the only feasibility test.
+func _m_extra_act_slots(p: int) -> Array:
+	var out := []
+	var n: int = CustomDuelOps.pile_count(self, p & 1, CustomDuelOps.LOC_FUSION)
+	for fi in range(n):
+		var f_idx: int = CustomDuelOps.pile_idx(self, p & 1, CustomDuelOps.LOC_FUSION, fi)
+		var f_cid: int = cards.id_of(f_idx) & 0xffff
+		if CustomCardEffects.handles(f_cid) and CustomCardEffects.can_special_summon(self, p & 1, f_cid, CustomDuelOps.LOC_FUSION, fi):
+			out.append(fi)
+	return out
+
+
+## The Extra Deck card the pile menu means, as a pile slot: the hovered card when it is feasible (today's
+## behaviour, kept), the only feasible card when exactly one exists (the reported defect, closed), or
+## EXTRA_PILE_ASK when two or more are feasible and the hovered card is not one of them, because then the
+## player has to choose. -1 means the pile offers nothing. THE ONE RESOLVER: the menu (f5710d0 loc 12 via
+## _m_pile_contact_fusion) and the summon (f53a400 action 10/11 loc 12) both read it, so they cannot name
+## different cards. Two eligible Extra Deck cards at once is real and printed: with 2686, 2690 and 2692 on
+## the field, 2687, 2688, 2689 and 2691 are all feasible at the same moment.
+const EXTRA_PILE_ASK := -2
+
+func _m_extra_resolve(p: int) -> int:
+	var slots := _m_extra_act_slots(p)
+	if slots.is_empty():
+		return -1
+	var hovered_slot: int = int(m.u32(0xa161ac))
+	if slots.has(hovered_slot):
+		return hovered_slot
+	if slots.size() == 1:
+		return int(slots[0])
+	return EXTRA_PILE_ASK
+
 ## Activate the Graveyard effect of the card in pile slot `gi`.
 func _m_gy_activate_slot(p: int, gi: int) -> void:
 	var gy_idx: int = CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_GRAVE, gi)
@@ -271,9 +308,12 @@ func f53a400() -> int:
 			if loc == 12:
 				# Contact fusion from the Extra Deck pile: the card's own effect performs the summon, and the
 				# action never falls through to the Tribute/Normal Summon state machine with a pile card.
-				var raw_cf := cards.id_of(index) & 0xffff
-				if CustomCardEffects.handles(raw_cf) and CustomCardEffects.can_special_summon(self, p, raw_cf, CustomDuelOps.LOC_FUSION, z):
-					CustomCardEffects.special_summon(self, p, raw_cf, CustomDuelOps.LOC_FUSION, z)
+				# WHICH card is _m_extra_resolve's answer, the same one the menu reads, so a pile whose feasible
+				# card is not the drawn top can still be summoned and the two can never name different cards.
+				var cf_slot: int = _m_extra_resolve(p)
+				if cf_slot >= 0:
+					var cf_cid: int = cards.id_of(CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_FUSION, cf_slot)) & 0xffff
+					CustomCardEffects.special_summon(self, p, cf_cid, CustomDuelOps.LOC_FUSION, cf_slot)
 				_f_card_action_finish()
 				return 0
 			return invoke_original(0x56e6e0, [1 if action == 10 else 0, 1])
