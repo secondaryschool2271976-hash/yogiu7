@@ -4799,8 +4799,9 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 							elif bb_nz >= 0:
 								# Destroyed by battle: the card is not in the GY yet, so the equip is finished when it gets there
 								CustomDuelOps.state(duel).get_or_add("bb_pending", {})[str(p)] = bb_nz)
-					# Same queued zone->GY race as 2870: the summoned Red-Eyes would be taken by it.
-					CustomDuelOps.defer_until_grave(duel, p, 3141, func() -> void: CustomDuelOps.optional_effect(duel, p, 3141, bb_summon))
+					# Same queued zone->GY race as 2870: the summoned Red-Eyes would be taken by it. Same shape as 2870 too:
+					# destroyed_optional keeps the wait on the owner's machine and sends the command from the resolver.
+					CustomDuelOps.destroyed_optional(duel, p, 3141, by_battle, bb_summon)
 		3133: # Red-Eyes Alternative Black Dragon: SS a Level 7 or lower Red-Eyes from the GY
 			if (by_battle or opp_effect) and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var alt_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7 and CustomDuelOps.raw_id(d, idx) != 3133 and CustomDuelOps.raw_id(d, idx) != 2627
@@ -4852,8 +4853,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 							if zi >= 0 and CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, zi, p, true, false) >= 0:
 								# A search from the Deck leaves the rest of the order known: shuffle like the other searches.
 								CustomDuelOps.shuffle_deck(duel, p))
-					# The destroyed card's own queued zone->GY move would take the summoned Zombie: wait until it is in the GY.
-					CustomDuelOps.defer_until_grave(duel, p, 2870, func() -> void: CustomDuelOps.optional_effect(duel, p, 2870, turtle_summon))
+					# The destroyed card's own queued zone->GY move would take the summoned Zombie: wait until it is in the GY (on the
+					# owner's machine, where that move happens). On the machine resolving a REMOTE Turtle the wait can never finish,
+					# so destroyed_optional asks now and the ask travels to the owner as a command.
+					CustomDuelOps.destroyed_optional(duel, p, 2870, by_battle, turtle_summon)
 		2877: # Kryuel: "toss a coin and call it. If you call it right, destroy 1 monster on your opponent's side"
 			if by_battle:
 				# The card's printed text asks the player to CALL the face, so the call window comes first
@@ -4876,8 +4879,9 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, ap_flt, true, func(si: int) -> void:
 							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si, p, false, true))
 					# The destroyed card's own zone->GY move is still queued here: summoning now would put the
-					# replacement in the zone that move is about to empty, and the move takes it to the GY.
-					CustomDuelOps.defer_until_grave(duel, p, 2903, func() -> void: CustomDuelOps.optional_effect(duel, p, 2903, ap_run))
+					# replacement in the zone that move is about to empty, and the move takes it to the GY. Same shape as 2870:
+					# destroyed_optional keeps the wait on the owner's machine and sends the command from the resolver.
+					CustomDuelOps.destroyed_optional(duel, p, 2903, by_battle, ap_run)
 		2931: # Pixie Knight: Spell from GY to top of Deck
 			if by_battle and not CustomDuelOps.is_necrovalley_active(duel):
 				# c35429292: the OPPONENT selects the Spell in the owner's GY.

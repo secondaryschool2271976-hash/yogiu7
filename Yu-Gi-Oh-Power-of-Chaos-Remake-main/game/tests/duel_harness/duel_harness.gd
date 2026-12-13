@@ -7025,6 +7025,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomEffectsMonsters1.on_destroyed(eng, p, int(act.get("card", 0)), true, false, -1)
 		else:
 			CustomEffectsMonsters2.on_destroyed(eng, p, int(act.get("card", 0)), true, false, -1)
+		# echo_command: the packets this machine just sent are fed back into the SAME engine, so a cell can measure what
+		# the OWNER's machine does with them (net_req_receive -> net_req_tick -> the command runs here). Without it a cell
+		# can only see the sender's half, which is how a double charge stays invisible to a one-engine corpus.
+		if bool(act.get("echo_command", false)) and _net_sink != null:
+			var echoed := 0
+			for pk in _net_sink.sent:
+				if pk.size() >= 2 and pk.decode_u16(0) == CustomDuelOps.NET_REQUEST_KIND:
+					CustomDuelOps.net_req_receive(eng, pk)
+					echoed += 1
+			print("  NET_DESTROYED echo_command fed=%d" % echoed)
 		_idle(duel, 4000)
 		CustomDuelOps.net_test_hook = Callable()
 		duel.net = null

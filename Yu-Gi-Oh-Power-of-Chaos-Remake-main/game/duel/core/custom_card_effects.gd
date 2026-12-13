@@ -1430,7 +1430,12 @@ static func on_banished(duel, p: int, cid: int, turn: int) -> void:
 	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 2533), dre_run)
 
 
-static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1, z := -1, destruction: Dictionary = {}) -> void:
+## via_command: this call is the OWNER's machine re-running the destroyed hook because the 0xf0c4 command told it to
+## (see CustomDuelOps._net_run_destroy_cmd). The EVENT-level hooks below already ran on the machine that resolved the
+## destruction, and the ones that mutate state replicate themselves (set_lp -> _net_send_lp), so running them again here
+## charges twice: Fatal Abacus 2769 and Coffin Seller 2860 would burn 1000 instead of 500. The command exists so the owner
+## can make its own choice, so on this path only the card's own clause dispatchers run.
+static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1, z := -1, destruction: Dictionary = {}, via_command := false) -> void:
 	if cid == 2787 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
 		CustomEffectsTraps.blast_with_chain_destroyed(duel, p, z)
 	# Field Spell destruction: one dispatcher, hung on the zone this hook was handed, so a Field Spell with a
@@ -1471,7 +1476,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	# also covers battle destruction. Core's battle path reaches only this hook (the effect-destruction
 	# path dispatches on_sent_to_gy separately), so the trap hook is called here for battle deaths.
 	# Joey already dispatches on_sent_to_gy for its battle deaths, so this stays Core-only.
-	if by_battle and not CustomDuelOps.is_joey(duel):
+	if by_battle and not CustomDuelOps.is_joey(duel) and not via_command:
 		CustomEffectsTraps.on_monster_sent_to_gy(duel, p, cid, true)
 	# Dark Ruler Ha Des (2744): un monstruo destruido en batalla por un Demonio del rival ve su
 	# efecto anulado, asi que no se dispara.
@@ -1489,7 +1494,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	# Measured 2026-12-12: 379 destroyed a Dragon with 3137 in the GY and nothing asked. The eligibility was stamped by
 	# battle_indestructible while the card was still on the field (the zone is empty here); the EXISTING
 	# after_destroy_asks_deferred flag keeps a battle that did come through destroy_zone from asking a second time.
-	if by_battle and not CustomDuelOps.is_joey(duel) and not bool(CustomDuelOps.state(duel).get("after_destroy_asks_deferred", false)):
+	if by_battle and not CustomDuelOps.is_joey(duel) and not via_command and not bool(CustomDuelOps.state(duel).get("after_destroy_asks_deferred", false)):
 		var bdl: Dictionary = CustomDuelOps.state(duel).get_or_add("battle_dl_elig", {})
 		for _bdl_k in bdl.keys():
 			var _bdl_parts: PackedStringArray = str(_bdl_k).split(":")

@@ -6096,6 +6096,12 @@ static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := 
 	var solo: bool = role == "solo"
 	var seq: int = 0 if solo else _net_next_seq(duel)
 	if role == "remote":
+		# Carta DESTRUIDA del rival con efecto opcional (2870, 2903, 3141): la eleccion es suya y la hace en su pantalla,
+		# asi que lo que viaja no es un si/no sino el comando "resuelve tu carta destruida". No se registra espera:
+		# nada vuelve, y esta maquina no mueve ninguna carta del rival.
+		var dc: Variant = extra.get("destroyed_card", null)
+		if dc is Dictionary and bool((dc as Dictionary).get("by_battle", false)):
+			return net_send_destroy_resolve(duel, p, int((dc as Dictionary).get("cid", 0)), true, int((dc as Dictionary).get("z", -1)))
 		if not net_send_request(duel, seq, text, extra):
 			return false
 		_net_register(duel, {"seq": seq, "kind": "opt", "yes": on_yes, "no": on_no, "extra": extra, "t0": Time.get_ticks_msec()})
@@ -7183,6 +7189,42 @@ static func net_send_request(duel, seq: int, text: String, extra: Dictionary) ->
 	return bool(t.send(packet))
 
 
+## COMANDO "resuelve tu carta destruida" (2870, 2903, 3141). Viaja como 0xf0c4 para que un cliente actual lo siga
+## leyendo como una peticion normal: el comando solo ANADE bytes al final, despues del byte opcional de cancelar, y un
+## receptor viejo deja de leer ahi. El marcador 0xC4 no se puede confundir con el 0x01 de "se puede cancelar".
+##   +0 0xC4 marcador, +1 version, +2 dueno (0/1 en el marco del emisor), +3..4 id de carta, +5 by_battle, +6 zona (0xff = no se sabe)
+const NET_DESTROY_CMD_MARKER := 0xC4
+const NET_DESTROY_CMD_VERSION := 1
+const NET_DESTROY_CMD_BYTES := 7
+
+
+static func net_send_destroy_resolve(duel, p: int, cid: int, by_battle: bool, z := -1) -> bool:
+	var t: Object = _net_transport(duel)
+	if t == null:
+		return false
+	var tb: PackedByteArray = effect_prompt(duel, cid).to_utf8_buffer()
+	var packet := PackedByteArray()
+	packet.resize(8)
+	packet.encode_u16(0, NET_REQUEST_KIND)
+	# Sin secuencia: el comando no lleva respuesta, asi que no hay nada que emparejar en net_wait. Modo vacio y sin
+	# opciones es lo que un receptor viejo entiende: un si/no con este texto, y los bytes de mas los ignora.
+	packet.encode_u16(2, 0)
+	packet.encode_u8(4, 0)
+	packet.encode_u8(5, 0)
+	packet.encode_u16(6, tb.size())
+	packet.append_array(tb)
+	var tr := PackedByteArray()
+	tr.resize(NET_DESTROY_CMD_BYTES)
+	tr[0] = NET_DESTROY_CMD_MARKER
+	tr[1] = NET_DESTROY_CMD_VERSION
+	tr[2] = p & 1
+	tr.encode_u16(3, cid & 0xffff)   # same little-endian layout the header uses (decode_u16 reads it back)
+	tr[5] = 1 if by_battle else 0
+	tr[6] = z if z >= 0 and z <= 254 else 0xff
+	packet.append_array(tr)
+	return bool(t.send(packet))
+
+
 static func net_req_receive(duel, packet: PackedByteArray) -> void:
 	if packet.size() < 8:
 		return
@@ -7204,7 +7246,14 @@ static func net_req_receive(duel, packet: PackedByteArray) -> void:
 		at += ol
 	# Trailer byte absent (old sender) = not cancelable, today's behaviour.
 	var cancelable: bool = mode_i == 3 and at < packet.size() and packet.decode_u8(at) == 1
-	q.append({"seq": seq, "mode": _NET_MODES[clampi(mode_i, 0, 3)], "text": text, "opts": opts, "cancel": cancelable})
+	if cancelable:
+		at += 1
+	# Comando "resuelve tu carta destruida": los bytes de mas que un receptor viejo ignora. Una peticion vieja (o
+	# normal) no lleva marcador, asi que no hay comando y todo sigue exactamente como antes.
+	var cmd: Dictionary = {}
+	if at + NET_DESTROY_CMD_BYTES <= packet.size() and packet.decode_u8(at) == NET_DESTROY_CMD_MARKER and packet.decode_u8(at + 1) == NET_DESTROY_CMD_VERSION:
+		cmd = {"owner": packet.decode_u8(at + 2), "cid": packet.decode_u16(at + 3), "by_battle": packet.decode_u8(at + 5) == 1, "z": packet.decode_u8(at + 6)}
+	q.append({"seq": seq, "mode": _NET_MODES[clampi(mode_i, 0, 3)], "text": text, "opts": opts, "cancel": cancelable, "cmd": cmd})
 
 
 ## Muestra al jugador local la peticion del rival cuando su pantalla esta libre y contesta con 0xf0c0.
@@ -7220,6 +7269,12 @@ static func net_req_tick(duel) -> void:
 	elif not (duel is Duel) or not duel.dialog_open.is_empty() or not duel.list_open.is_empty() or not duel._core_net_queue_idle():
 		return
 	var req: Dictionary = q.pop_front()
+	# COMANDO "resuelve tu carta destruida": no se contesta nada. Lo ejecuta esta maquina como su propia eleccion y
+	# sus movimientos viajan por 0xf0c2/0xf0c3 como cualquier otro movimiento suyo.
+	var cmd: Dictionary = req.get("cmd", {})
+	if not cmd.is_empty():
+		_net_run_destroy_cmd(duel, cmd)
+		return
 	var seq: int = int(req["seq"])
 	var holder: Array = [-1]
 	var extra := {}
@@ -7245,6 +7300,31 @@ static func net_req_tick(duel) -> void:
 	var local_p: int = int(duel.get("net_local_player")) if joey and duel.get("net_local_player") != null else 0
 	if not _ask_optional_ui(duel, local_p, str(req["text"]), yes, no, extra, true):
 		done.call(-1)
+
+
+## Ejecuta el comando en la maquina del dueno. El byte `owner` viaja en el marco del emisor (0 = el, 1 = su rival),
+## asi que aqui tiene que ser el jugador local: Core se ve siempre como p0 y Joey usa indices absolutos.
+## La clave de dedupe (dueno + carta + zona + turno) descarta un paquete repetido o reenviado, que es tambien el que
+## llegaria despues de que la ventana de respuesta se cerrase.
+static func _net_run_destroy_cmd(duel, cmd: Dictionary) -> void:
+	var owner: int = int(cmd.get("owner", -1)) & 1
+	var cid: int = int(cmd.get("cid", 0))
+	var by_battle: bool = bool(cmd.get("by_battle", false))
+	var z: int = int(cmd.get("z", 0xff))
+	var local_p: int = 0
+	if is_joey(duel) and duel.get("net_local_player") != null:
+		local_p = int(duel.get("net_local_player")) & 1
+	var owner_here: int = owner if is_joey(duel) else 1 - owner
+	if owner_here != local_p:
+		print("  !! NET DESTROY CMD owner=%d (sender frame) is p%d here, local player is p%d: dropped" % [owner, owner_here, local_p])
+		return
+	var key: String = "%d:%d:%d:%d" % [owner_here, cid, z, turn_number(duel)]
+	var seen: Dictionary = state(duel).get_or_add("net_destroy_cmd_done", {})
+	if seen.has(key):
+		print("  NET DESTROY CMD duplicate dropped key=%s" % key)
+		return
+	seen[key] = true
+	CustomCardEffects.on_destroyed(duel, owner_here, cid, by_battle, false, -1, -1, {}, true)
 
 
 static func net_scope_end(duel) -> void:
@@ -7387,9 +7467,24 @@ static func auto_declare_deck(duel, p: int) -> int:
 
 ## Efecto "puedes" sin pila de eleccion: al jugador local se le pregunta Si/No; en los demas
 ## casos (CPU, online, repeticion, headless) se ejecuta solo, como antes.
-static func optional_effect(duel, p: int, cid: int, body: Callable) -> void:
-	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, effect_prompt(duel, cid), body)):
+static func optional_effect(duel, p: int, cid: int, body: Callable, extra := {}) -> void:
+	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, effect_prompt(duel, cid), body, Callable(), extra)):
 		body.call()
+
+
+## "Puedes Invocar Especialmente..." de una carta DESTRUIDA (2870, 2903, 3141). La pregunta espera a que la carta
+## llegue al cementerio de su dueno porque el move zona->GY que la propia destruccion encola se llevaria al monstruo
+## que la respuesta invoca.
+## En la maquina del dueno esa espera es la correcta y no cambia. En la maquina que RESUELVE una carta del rival la
+## espera no puede terminar nunca: el move zona->GY lo hace la maquina del dueno y aqui la carta no llega al GY
+## (medido: la espera se agota a los 240 ticks y la pregunta se pierde; desviarla movio requests 0 -> 2). Asi que
+## aqui la pregunta se hace ya y viaja como comando al dueno, que la contesta en su pantalla y replica sus movimientos.
+static func destroyed_optional(duel, p: int, cid: int, by_battle: bool, body: Callable) -> void:
+	var meta := {"destroyed_card": {"cid": cid, "by_battle": by_battle, "z": find_zone_of_id(duel, p & 1, cid, true)}}
+	if net_remote_owner(duel, p):
+		optional_effect(duel, p, cid, body, meta)
+		return
+	defer_until_grave(duel, p, cid, func() -> void: optional_effect(duel, p, cid, body, meta))
 
 
 ## Igual, con un texto propio.

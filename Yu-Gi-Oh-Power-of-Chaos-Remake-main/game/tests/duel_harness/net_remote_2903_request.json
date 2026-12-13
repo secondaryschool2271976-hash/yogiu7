@@ -1,0 +1,63 @@
+{
+ "scenarios": [
+  {
+   "name": "NET 2903 Apprentice Magician, owner is the REMOTE player and the destroy resolves here: this machine sends the owner one command packet and does not summon on its own",
+   "field": [
+    [],
+    [
+     {
+      "card": 2903,
+      "zone": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2933
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2903,
+    "zone": 0,
+    "sink": true
+   },
+   "expect": {
+    "p0.netreq": 1,
+    "p1.field.1": 0
+   },
+   "note": "2903 shares defer_until_grave and the same branch shape with 2870, so it moves in the same pass. 2933 Old Vindictive Magician is the Deck candidate (Lv2 Spellcaster, the filter 2903 asks for), so a request can only be missing for the reason under test and not because the Deck offered nothing."
+  },
+  {
+   "name": "CONTROL: expecting no command packet (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 2903,
+      "zone": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2933
+     ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2903,
+    "zone": 0,
+    "sink": true
+   },
+   "expect": {
+    "p0.netreq": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}
