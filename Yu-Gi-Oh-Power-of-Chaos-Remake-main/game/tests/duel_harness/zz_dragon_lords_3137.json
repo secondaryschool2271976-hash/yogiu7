@@ -1,6 +1,48 @@
 {
  "scenarios": [
   {
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3137
+    ],
+    []
+   ],
+   "name": "MUTANT (must fail) 3137 card-effect, YES board: the PRE-FIX outcome asserted - the Dragon dies and 3137 stays in the Graveyard",
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3137": true,
+    "p0.grave.has:2508": true
+   },
+   "expect_fail": true,
+   "note": "The twin the YES cell needs. Same board, same act, same declared answer; the expectation is what the card did before it asked. It must be RED on every tree where the ask works. Measured 2026-12-13: RED (the Dragon is back on the field and 3137 has left the Graveyard), so the YES cell's green is a measurement of the ask and not of an automatic application."
+  },
+  {
    "name": "3137 Return of the Dragon Lords, answer YES: the destroyed Dragon is taken back out of the Graveyard and 3137 is banished instead",
    "lang": "e",
    "phase": 2,
@@ -42,6 +84,48 @@
    "note": "The card says 'you can', so it ASKS. Delta: the Dragon is back on the field and 3137 has left the Graveyard. Before this change the replacement was applied without asking, and the cell would have been green with no answer declared at all - that is the difference the question makes."
   },
   {
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3137
+    ],
+    []
+   ],
+   "name": "MUTANT (must fail) 3137 card-effect, NO board: the automatic outcome asserted - the Dragon is kept and 3137 banished even though the player said NO",
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p0.field.0": 2508,
+    "p0.grave.has:3137": false,
+    "p0.grave.has:2508": false
+   },
+   "expect_fail": true,
+   "note": "The arm that separates an ASK from an AUTOMATIC. A card that applies the replacement without asking produces exactly this board whatever the answer, so this twin is the only thing that can tell the two apart: it must be RED here. Measured 2026-12-13: RED - with the answer NO the Dragon is in the Graveyard and 3137 is still there."
+  },
+  {
    "name": "3137 CONTROL, answer NO: the choice is declined, so the Dragon stays in the Graveyard and 3137 stays where it is",
    "lang": "e",
    "phase": 2,
@@ -81,6 +165,157 @@
     "p0.grave.has:2508": true
    },
    "note": "The other half of the choice: declining leaves the destruction to happen. A card that could not be declined could not produce this cell."
+  },
+  {
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "name": "MUTANT (must fail) 3137 card-effect with NO 3137 in the GY: the replacement asserted - the Dragon kept",
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "expect": {
+    "p0.field.0": 2508
+   },
+   "expect_fail": true,
+   "note": "The control's twin: the same board with the card that does the replacing absent, and the outcome the replacement would produce asserted. It must be RED, and it is the line that says the control's green came from the missing 3137 and not from the destroy never running."
+  },
+  {
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "name": "CONTROL 3137 card-effect with NO 3137 in the GY: nothing replaces the destruction, so the Dragon is destroyed as normal",
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "custom_destroy": true
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2508": true
+   },
+   "note": "The replacement belongs to the card in the Graveyard, not to the destruction. No answer is declared because no window opens: a declaration here would be an unused one and the harness charges it."
+  },
+  {
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3137
+    ],
+    []
+   ],
+   "name": "3137 card-effect on the NATIVE route (f54e250, what a native Spell/Trap effect calls), answer YES: the Dragon is kept and 3137 is banished",
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 2508,
+    "p0.grave.has:3137": false,
+    "p0.grave.has:2508": false
+   },
+   "note": "The custom route (destroy_zone) and the native route are two different call sites; the ask lives in f54de00 for this one, put BEFORE the destroy commands are issued because the race is read off the zone. This cell is the card-effect destruction a real card performs."
+  },
+  {
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3137
+    ],
+    []
+   ],
+   "name": "MUTANT (must fail) 3137 card-effect on the NATIVE route: the PRE-FIX outcome asserted - the Dragon dies and 3137 stays",
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3137": true,
+    "p0.grave.has:2508": true
+   },
+   "expect_fail": true,
+   "note": "The native route's twin. Same board, same act, same answer, the pre-fix outcome asserted."
   }
  ]
 }

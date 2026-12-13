@@ -61,24 +61,18 @@ func f54dcf0(p: int, z: int) -> int:
 ## an "as if by battle" destruction, and cards gating on "not by_battle" fired when they should not.
 func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
 	# Asked while the card is still in its zone: the 3137 gate reads the monster's race off the zone, and by the time
-	# the asks run below the zone is empty.
+	# the asks run below the zone is empty. This read is the FIRST of the two moments; the question itself is put
+	# once, at the bottom of this function (CustomDuelOps.after_destroy_asks), which is the SECOND.
 	var dl_elig: bool = z < 5 and CustomDuelOps.dragon_lords_pick(self, p, z) >= 0
 	# Return of the Dragon Lords (3137): "If a Dragon monster(s) you control would be destroyed by battle or card
-	# effect, you can banish this card from your Graveyard instead." The question is put HERE, before the destroy
-	# commands are issued, because the card is still in its zone at this point (measured 2026-12-11: zone_idx is the
-	# card's own index and the Graveyard does not hold it yet) - asking after the destruction means asking about a card
-	# that is already gone, which is how the card ended up doing nothing at all. destroy_zone defers this to its own
-	# tail so the question is asked once per destruction.
-	if dl_elig and not bool(CustomDuelOps.state(self).get("after_destroy_asks_deferred", false)):
-		var dl_done := [false]
-		var dl_cid_now: int = CustomDuelOps.zone_id(self, p, z)
-		CustomDuelOps.optional_text(self, p, CustomDuelOps.lang_text("استبعاد \"عودة أسياد التنين\" من المقبرة بدل تدمير التنين؟", "¿Desterrar \"Retorno de los Señores Dragón\" del Cementerio en vez de destruir al Dragón?", "Banish \"Return of the Dragon Lords\" from your GY instead of destroying the Dragon?"), func() -> void:
-			var gi: int = CustomDuelOps.find_pile_index_by_id(self, p, CustomDuelOps.LOC_GRAVE, 3137)
-			if gi >= 0:
-				CustomDuelOps.banish_from_pile(self, p, CustomDuelOps.LOC_GRAVE, gi)
-				dl_done[0] = true)
-		if dl_done[0]:
-			return 0
+	# effect, you can banish this card from your Graveyard instead." THIS USED TO ASK HERE, before the destroy
+	# commands, on the argument that the card is still in its zone at this point. That argument was wrong twice over,
+	# measured 2026-12-13: optional_text is ASYNCHRONOUS whenever a human is present (ask_or_queue -> the body runs
+	# when the answer arrives), so the `return 0` that used to follow it could never fire for a real player, and the
+	# same destruction then asked AGAIN from after_destroy_asks at the bottom - two dialogs with the same literal for
+	# one destruction, and a YES that spent 3137 without keeping the Dragon. The ask now lives in exactly one place,
+	# after_destroy_asks, the same shape destroy_zone uses; what is read HERE is the eligibility, which is the only
+	# part that has to happen while the card is still in its zone.
 	var q := (p & 1) * PS
 	var zone := 0xa1195c + z * 0x94 + q
 	var ix := m.u16(zone) & 0xfff
