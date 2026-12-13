@@ -22,7 +22,7 @@ the mechanical half: what to write, and where each key is read.
       "act": {"kind": "activate", "card": 9999, "loc": "hand", "drive": 60},
       "expect": {"p0.lp": 8000},
       "expect_fail": true,
-      "note": "The twin the claim below needs. Same board, same act, the opposite expectation. It must be RED on every tree where the clause works, and the key it fails on must be a key the claim asserts (duel_harness.gd:3873-3882)."
+      "note": "The twin the claim below needs. Same board, same act, the opposite expectation. It must be RED on every tree where the clause works, and the key it fails on must be a key the claim asserts (duel_harness.gd:3885-3900)."
     },
     {
       "name": "<CARD id> <clause>: <the claim in one sentence, with the numbers in it>",
@@ -46,7 +46,7 @@ Three things the skeleton cannot do for you:
 
 - **Two legal candidates.** If the claim is that the player chose, the board must offer at least two, or
   three helpers take the only one silently and the declared row is never consumed (`custom_duel_ops.gd:7292`,
-  `:7684-7694`, `:7395-7399`). The exception is a `cancelable` ask, which still opens as a yes/no confirm.
+  `:7682-7692`, `:7402-7404`). The exception is a `cancelable` ask, which still opens as a yes/no confirm.
 - **A claim the act moves.** A cell whose every key already held before the act is a decoration; activate the
   card in the act rather than placing it in the fixture (README A6).
 - **A control that can fail differently.** If your control prints the same `!!` line as the claim, it is the
@@ -56,13 +56,13 @@ Three things the skeleton cannot do for you:
 
 | key | level | who reads it |
 | --- | --- | --- |
-| `drive` | `act` | the generic `activate` path only (`duel_harness.gd:13067`) |
-| `drive` | scenario, beside `act` | the `special_summon` branch only (`duel_harness.gd:12667`) |
+| `drive` | `act` | the generic `activate` path only (`duel_harness.gd:13119`) |
+| `drive` | scenario, beside `act` | the `special_summon` branch only (`duel_harness.gd:12719`) |
 | `answers`, `list_picks` | cell, act or step | the pump and the pre-scan; a window consumes one entry in the order it opens |
 | `expect_fail` | cell | marks a must-fail arm; a control that shares its claim's failure controls nothing |
-| `allow_static_expect` + `static_expect_mutant` | cell | the twin must exist, sit EARLIER in the same file, declare `expect_fail`, and fail on a key this cell asserts (`:2321-2365`, `:3866-3892`) |
+| `allow_static_expect` + `static_expect_mutant` | cell | the twin must exist, sit EARLIER in the same file, declare `expect_fail`, and fail on a key this cell asserts (`:2321-2368`, `:3900-3910`) |
 | `record_only` | cell | a note, never a claim; do not use it on a clause a player can see |
-| `deck_top` | cell | the LAST id written ends at pile index 0; a list row counts only the cards that pass the filter (`:5001-5023`, `custom_duel_ops.gd:7695-7713`) |
+| `deck_top` | cell | the LAST id written ends at pile index 0; a list row counts only the cards that pass the filter (`:5050-5072`, `custom_duel_ops.gd:7692-7712`) |
 | `note` | cell | say what the cell does NOT prove. A note that names its own limit is worth more than the fix |
 
 Anything not in `KNOWN_KEYS` (`duel_harness.gd:512`) is refused for the WHOLE file, not ignored for the one
