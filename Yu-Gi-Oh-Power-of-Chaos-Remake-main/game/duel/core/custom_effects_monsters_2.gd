@@ -4793,6 +4793,15 @@ static func on_left_field(duel, p: int, left_cid: int) -> void:
 		# zone already empty and the card still in transit, so a pile search here found nothing and the revived copy
 		# stayed in the Graveyard (measured: cell 3 of hero97_drawhand.json read grave.has:3709 true).
 		CustomDuelOps.set_pflag_net(duel, p & 1, "drawhand_revived", 0)
+	if left_cid == 3260:
+		# Elemental HERO Absolute Zero: "If this card leaves the field: Destroy all monsters your opponent
+		# controls." Mandatory, so no window; and it resolves after the card has left the field, so Skill Drain cannot
+		# negate it - the same reason the 3231 branch below carries no drain gate. EVERY monster the opponent controls
+		# goes, face-up or face-down, so the loop reads the zone index and not the position or the face-up flag.
+		var az_opp: int = (int(p) & 1) ^ 1
+		for az_z in 5:
+			if CustomDuelOps.zone_idx(duel, az_opp, az_z) != 0:
+				CustomDuelOps.destroy_zone(duel, az_opp, az_z)
 	if left_cid != 3231:
 		return
 	p &= 1

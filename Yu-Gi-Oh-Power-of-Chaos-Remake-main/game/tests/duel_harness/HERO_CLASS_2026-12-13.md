@@ -1,0 +1,116 @@
+# Elemental HERO class, card by card (2026-12-13, base main 69a50398 = 1.8.4)
+
+Written by the Elemental HERO lane. Every row is one of four things and says which:
+
+- **FIXED** - a clause was missing from the tree, a cell measured it RED first, an arm was added, the same cell now reads GREEN with a must-fail twin.
+- **READ** - the printed clauses were read against the code on this tree and every one of them has an arm. No cell was written by this lane; where a cell already exists the matrix `HERO32_MATRIX_INDEX.md` names it.
+- **GAP** - a printed clause has no arm, with the reason it was not written tonight.
+- **VANILLA** - no printed effect to measure.
+
+Instrument for every measurement below: base main 69a503984592cffcc6afe6695170dc3ed6de65f4, harness `duel_harness.gd` md5 ee1d9a3b710da18a7b62a6ffd27f37c6 @21,319 lines, Godot 4.7.2 stable (sha256 cadd3204...29e4), data pack md5 25c970ccefa30bb49e661e3e05916ecd, xvfb (not `--headless`), `--game=yugi`.
+
+## Fixed in this lane
+
+| card | clause | red before | green after | twin |
+|---|---|---|---|---|
+| 3260 Absolute Zero | "If this card leaves the field: Destroy all monsters your opponent controls." | 4 keys failed: both opponent monsters still on the field, neither in the GY (`hero3260_leavefield.json`) | GREEN asserted+5, rc 0 | the same effect-destruction on the same board with Mudballman 3146 leaving instead: the same key fails, declared `expect_fail` |
+| 3220 Shining Neos Wingman | "If this card destroys a monster by battle: Inflict damage to your opponent equal to that monster's original ATK." | p1.lp 5900 where the card prints 4900 (`hero3220_burn.json`) | GREEN asserted+4, p1.lp 4900 | the same attack with a plain 4500 attacker asserting the claim's own 4900: RED at 4500 |
+| 3262 Brave Neos | "When this card destroys an opponent's monster by battle: You can add 1 Spell/Trap from your Deck to your hand that specifically lists the card 'Elemental HERO Neos' in its text." | Neo Space 3292 stayed in the Deck (`hero3262_search.json`) | GREEN asserted+4, 3292 in hand and out of the Deck | (a) attacker swapped for 3220, asserting the add: RED; (b) A Legendary Ocean 2697 on top of the Deck, asserting it IS added: RED, so the clause is a filtered search and not a top-of-Deck take |
+
+The add set for 3262 is measured off the pool, not guessed: every row of `assets/cards/extra_cards.json` searched for "Elemental HERO Neos" (and the older "Elemental Hero Neos" spelling) gives nine Spells/Traps - 3186, 3287, 3290, 3292, 3294, 3295, 3297, 3311, 3314.
+
+## Gaps, with the reason each was not written
+
+| card | printed clause | what is missing |
+|---|---|---|
+| 3220 Shining Neos Wingman | "If this card is Special Summoned: You can destroy cards your opponent controls up to the number of different Attributes among the monsters on the field." | No arm. Needs a multi-target destroy capped by a live attribute count; bigger than the two arms added tonight. Not attempted. |
+| 3265 Divine Neos | "...and until the End Phase it also gains the banished monster's effects." | The +500 ATK half is implemented (custom_effects_monsters_2.gd, the 3265 arm). Grafting one card's effect list onto another card for a turn is a capability the tree does not have; nothing in `duel/core` copies an effect list between cards. |
+| 3271 Liquid Soldier | "If this card is used as Fusion Material for a 'HERO' monster, and sent to the GY or banished: You can draw 2 cards, then discard 1 card." | No arm in `CustomEffectsMonsters2.on_sent_to_gy`. The material record it would read exists - `_note_fusion_materials` writes `state["fused_ids"]` per fused zone - but nothing reads it for this card, and the ordering between the material hitting the GY and the fused zone being written was not measured. |
+| 3273 Solid Soldier | "If this card is sent from the Monster Zone to the GY by a Spell effect: You can target 1 'HERO' monster in your GY, except 'Elemental HERO Solid Soldier'; Special Summon it in Defense Position." | No arm. The cause signal exists (`state["resolving_card"]`, the reader 3905 uses to prove a Spell caused a summon) but no cell was built that drives a Spell-caused send of this card. |
+| 2562 Neos Alius | "While this card is a Normal Monster on the field, you can Normal Summon it to have it become an Effect Monster ... this card's name becomes 'Elemental HERO Neos'." | The tree has no Gemini mechanic at all (`grep -i gemini duel/core` finds only Toon Gemini Elf's name). Instead `extra_card_effects.gd:270` counts Alius as Neos unconditionally, which `neospace_3292_aura_probe.gd` already calls the Gemini simplification. The re-Normal-Summon is not measurable without the mechanic. |
+
+## Read card by card, clauses against code
+
+Each line names the clause arms found on this tree. A card here is "no missing clause found by reading", not "measured green": the cell column points at `HERO32_MATRIX_INDEX.md` where one exists.
+
+| card | printed clauses | arms found | cell |
+|---|---|---|---|
+| 2555 Avian | none | VANILLA | many |
+| 2556 Bubbleman | draw when it is the only card in hand | `custom_effects_monsters_1` (Bubbleman arm) | yes |
+| 2557 Burstinatrix | none | VANILLA | yes |
+| 2558 Clayman | none | VANILLA | yes |
+| 2559 Flame Wingman | battle-destroy burn = destroyed monster's ATK | `acid == 2559 or 2565 or 3281` | yes |
+| 2560 Infernal Rage | add a "Favorite" card; Tribute if fused with a Normal monster | two arms + the summon hook | yes (hero2560_favorite_location) |
+| 2561 Neos | none | VANILLA | yes |
+| 2563 Neos Kluger | pre-damage burn; SS Neos Wiseman | two burn arms; the Wiseman arm no-ops because 3296 is a different row (documented in the arm) | yes |
+| 2564 Neos Knight | half the Warrior material's ATK; second attack | `_note_fusion_materials` + the second-attack gate | yes |
+| 2565 Shining Flare Wingman | +300 per E-HERO in GY; battle-destroy burn | both arms | yes |
+| 2566 Sparkman | none | VANILLA | yes |
+| 2567 Tempest | send 1 card, protect 1 monster from battle destruction | `2567` arms in monsters_1 | yes (zz_bt_2567) |
+| 2568 Thunder Giant | discard 1, destroy a monster with lower original ATK | can_activate + resolve arms | yes |
+| 2569 Voltic Thunder | field nuke when behind on cards; Tribute | three arms | yes |
+| 2570 Wildheart | unaffected by Trap effects | the Trap-immunity reader | yes |
+| 3145 Steam Healer | battle-destroy gain LP = ATK | `acid == 3145` | yes |
+| 3146 Mudballman | none | VANILLA | yes |
+| 3147 Mariner | direct attack while a face-down S/T exists | `cid == 3147` | yes |
+| 3148 Phoenix Enforcer | cannot be destroyed by battle | `cid == 3148` | yes |
+| 3149 Bladedge | piercing | the piercing table | yes |
+| 3150 Wildedge | attack every monster once | `cid == 3150` + max_attacks | yes |
+| 3151 Plasma Vice | piercing; discard 1 destroy an Attack Position monster | piercing table + can_activate/resolve | yes |
+| 3152 Heat | +200 per E-HERO you control | the static ATK table | yes |
+| 3153 Lady Heat | End Phase 200 per face-up E-HERO | the End Phase arm | yes |
+| 3154 Woodsman | Standby add Polymerization from Deck or GY | the Standby arm | yes |
+| 3157 Knospe | +100/-100 per battle damage; cannot be attacked while another E-HERO; direct attack | three arms | yes |
+| 3158 Ocean | Standby return 1 HERO from field or GY | the Standby arm (both locations) | yes (5 GREEN tonight) |
+| 3159 Stratos | destroy S/T up to HERO count, or add 1 HERO | both options in one arm | yes |
+| 3166 Captain Gold | discard itself add Skyscraper; destroy itself without Skyscraper | hand ignition + continuous | yes |
+| 3174 Blazeman | add Polymerization; send an E-HERO from Deck and copy its stats | both arms | yes |
+| 3175 Necroshade | one Tribute-free Normal Summon of a Level 5+ E-HERO | the Tribute-waiver reader | yes |
+| 3182 Sunrise | +200 per attribute; SS add Miracle Fusion; negate | three arms | yes |
+| 3183 Wake Up Your Elemental HERO | +300 per material; multiple attacks; destroy+burn at battle end | four arms | yes |
+| 3184 Darkbright | piercing; DEF after the Damage Step; destroy on destruction | three arms | yes |
+| 3187 Shadow Mist | SS add a "Change" Quick-Play; sent to GY add a HERO | both arms | yes |
+| 3188 Rampart Blaster | attack in Defence with no opponent monsters, ATK halved | the gate + the damage arm | yes |
+| 3200 Escuridao | +100 per E-HERO in GY | static ATK arm; the fusion row exists (`extra_card_effects.gd:110`) | yes |
+| 3201 Voltic | battle damage SS a banished E-HERO | the battle-damage arm | yes |
+| 3202 Inferno | +1000 in the Damage Step vs WATER | both sides | yes |
+| 3203 Terra Firma | Tribute 1 E-HERO, gain its ATK | can_activate/resolve | yes |
+| 3204 The Shining | +300 per banished E-HERO; return up to 2 on leaving | static table + `on_sent_to_gy` | yes |
+| 3205 Wild Wingman | discard 1 destroy a S/T | can_activate/resolve | yes |
+| 3206 Neo Bubbleman | Nomi summon; name treated as Bubbleman; destroy the battled monster | three arms | yes (8 cells) |
+| 3210 Glow Neos | destroy 1 face-up card, then riders | can_activate/resolve + riders | yes |
+| 3211 Magma Neos | +400 per card on field; spin on EP return | static table + the EP rider | yes |
+| 3212 Spirit of Neos | shuffle itself, SS Neos | the ignition arm | yes |
+| 3213 Nova Master | draw on battle destroy | `acid == 3213` | yes |
+| 3214 Prisma | reveal a Fusion, send a named material, take its name | can_activate/resolve + the name reader | yes |
+| 3215 Grandmerge | ATK/DEF = combined Levels x 300; Tribute to SS an E-HERO Fusion | fusion hook + battle-end arm | yes (4 cells) |
+| 3216 Shining Phoenix Enforcer | +300 per E-HERO card in GY; cannot be destroyed by battle | static table + `cid == 3216` | yes |
+| 3221 Storm Neos | once per turn destroy all S/T | can_activate/resolve | yes |
+| 3222 Aqua Neos | discard 1, destroy a random card in the opponent's hand | can_activate/resolve | yes |
+| 3223 Dark Neos | negate 1 face-up Effect Monster | can_activate/resolve | yes |
+| 3224 Grand Neos | return 1 opponent monster to the hand | can_activate/resolve | yes |
+| 3225 Chaos Neos | coin toss 3: destroy their monsters / negate / return yours | the coin arm | yes |
+| 3226 Flare Neos | +400 per S/T on the field | static table | yes |
+| 3227 Honest Neos | discard: +2500 to a HERO; second effect | hand ignition + resolve | yes |
+| 3228 Marine Neos | once per turn destroy a random card in the opponent's hand | can_activate/resolve (`_destroy_random_from_hand`) | yes |
+| 3235 Necroid Shaman | on SS destroy 1 and revive 1 from their GY | the special-summon hook | yes |
+| 3250 Great Tornado | halve the ATK/DEF of every face-up opponent monster | the fusion-summon arm | yes |
+| 3251 Clay Guardian | other E-HEROes cannot be destroyed by battle or card effects | the continuous flag writer | yes (2 cells) |
+| 3261 Air Neos | ATK = LP difference; EP return | static table + the EP list | yes |
+| 3263 Core | double ATK on being targeted; EP destroy; Tribute to revive | four arms | yes |
+| 3264 Cosmo Neos | EP return + destroy all their cards | both arms | yes |
+| 3266 Electrum | attributes; shuffle banished on fusion summon; +300 per shared-attribute monster | both arms | yes |
+| 3267 Gaia | halve an opponent monster's ATK and gain it | the fusion-summon arm | yes |
+| 3268 Nebula Neos | EP return + banish face-down; draw + negate | both arms (the negate has a known stale-board race, todo-01M93NB6TQB2W826YTT9B6GWYD) | yes |
+| 3269 Flash | on battle destruction banish itself + 3 E-HEROes to add a Normal Spell | the destruction arm | yes |
+| 3270 Ice Edge | destroy a Set S/T on direct battle damage; discard for a direct attack | both arms | yes |
+| 3272 Poison Rose | +200/-200 per battle damage; opponent must attack it | the battle-damage arm + the attack-target gate | yes |
+| 3273 Solid Soldier | NS: SS a Level 4 or lower HERO; **clause 2 is a GAP above** | clause 1 arm only | yes (clause 1) |
+| 3281 Favorite HERO Shining Flare Wingman | +300 per HERO; burn on battle destroy | the shared burn arm + static table | yes |
+| 3293 Neo Space Connector | NS: SS a Neo-Spacian or Neos from hand or Deck; Tribute to add one | both arms | yes |
+
+## What this pass does NOT prove
+
+- "READ" is a reading result on one tree, not a measurement. A clause with an arm can still be wrong; only a cell that can fail says otherwise.
+- No card here was measured on Joey or Kaiba tonight. Every verdict above is `--game=yugi`; the only cross-engine HERO comparison on record is 3206, which agreed cell for cell between yugi and kaiba.
+- The 3262 cell's optional window is answered by the end-of-cell pump (`pump_at_end+1`), the same shape the Ocean cells carry: the board it asserts is read after that answer, so the add is measured, but the window being answered during the act is not.

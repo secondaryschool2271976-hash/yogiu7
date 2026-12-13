@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "3260 LEAVE-FIELD TWIN (must fail): the same effect-destruction on the same board with a plain Fusion (Mudballman 3146) in the zone, asserting the opponent's monsters reach the Graveyard",
+   "note": "The claim below says Absolute Zero 3260, leaving the field, destroys every monster the opponent controls. This twin keeps the board, the opponent's two monsters and the act and swaps only the card that leaves: 3146 Elemental HERO Mudballman prints no leave-the-field clause, so the opponent's Avian 2555 and Burstinatrix 2557 must stay on the field and the claim's key must FAIL here. Declared expect_fail because a twin that passed would mean the destruction is not the card's.",
+   "field": [
+    [
+     {
+      "card": 3146,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 3146,
+    "loc": "field"
+   },
+   "expect": {
+    "p1.grave.has:2555": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3260 LEAVE-FIELD CLAIM: Absolute Zero 3260 destroyed by a card effect destroys BOTH monsters the opponent controls on its way out",
+   "note": "Printed text (internal_id 3260): 'If this card leaves the field: Destroy all monsters your opponent controls.' Mandatory, so no window opens and no answer is declared. Board: 3260 alone on p0's field, Avian 2555 and Burstinatrix 2557 on p1's. The act is the harness's native_destroy on 3260 itself, which is an effect destruction (destroy_zone reads indest_effect when by_battle is false), so the card really leaves the field and the trigger has to fire from the exit hook. A tree without the clause leaves both opponent monsters on the field and the cell reads RED on both Grave reads - which is what it measured before the fix.",
+   "field": [
+    [
+     {
+      "card": 3260,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 3260,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.grave.has:3260": true,
+    "p1.grave.has:2555": true,
+    "p1.grave.has:2557": true,
+    "p1.field.any:2555": false,
+    "p1.field.any:2557": false
+   }
+  }
+ ]
+}
