@@ -29,6 +29,32 @@
    }
   },
   {
+   "name": "MUTANT (must fail): the same board as the next cell, claiming 2815 Molten Behemoth IS Special Summoned into zone 0",
+   "note": "The twin for the next cell's unchanged-board claim. Same hand, same act: 3707 with 2815, a Pyro whose printed name carries no HERO archetype. The clause must refuse, so zone 0 stays empty and this claim fails on p0.field.0 - that failure is the witness the next cell cites, and it is recorded only because a control that fails on the very key the claim rests on is itself the mutation witness (duel_harness.gd PF-STATIC-WITNESS). If this cell ever passes, the refusal it is supposed to demonstrate has changed.",
+   "hand": [
+    [
+     3707,
+     2815
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3707,
+    "loc": "hand",
+    "settle": true
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.field.0": 2815
+   }
+  },
+  {
    "name": "ALREADY-WORKING 3707: a non-HERO monster in the hand is not offered, so the activation is refused",
    "note": "Same card, same hand size, but the other monster is 2815 Molten Behemoth, a Pyro whose printed name carries none of the HERO archetype. If the filter were 'any monster' the activation would go through; the refusal is the measurement.",
    "hand": [
@@ -54,7 +80,60 @@
     "p0.field.0": 0,
     "p0.hand.has:3707": true,
     "p0.hand.has:2815": true
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT (must fail): the same board as the next cell, claiming 2815 Molten Behemoth IS Special Summoned into zone 0"
+  },
+  {
+   "name": "MUTANT (must fail): the same board as the next cell, claiming HERO's Bond 3171 IS Special Summoned into zone 0",
+   "note": "The twin for the trap cell. Same hand, same act: 3707 with 3171 HERO's Bond, a TRAP whose printed name carries the HERO word. The clause reads '1 HERO monster from your hand', so nothing may be summoned and this claim must fail on p0.field.0. Before the is_monster test in _fountain_hero_hand this cell would have PASSED, which is exactly the defect; after it, it fails and the next cell's unchanged board becomes a measurement instead of a setup assertion.",
+   "hand": [
+    [
+     3707,
+     3171
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3707,
+    "loc": "hand",
+    "settle": true
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.field.0": 3171
    }
+  },
+  {
+   "name": "3707 clause 1 with a HERO-NAMED TRAP in the hand: 'HERO's Bond' 3171 is not a HERO monster, so nothing may be summoned - the hand keeps both cards and the field stays empty",
+   "lang": "e",
+   "phase": 2,
+   "hand": [
+    [
+     3707,
+     3171
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3707,
+    "loc": "hand",
+    "settle": true
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3707": true,
+    "p0.hand.has:3171": true
+   },
+   "note": "The clause reads the bare \"hero\" arm of name_matches (custom_duel_ops.gd:2138, cid in HERO_IDS or MASKED_HERO_IDS or HERO_NAME_EXTRA_IDS) and HERO_IDS holds four non-monsters: 2646 Skyscraper 2 - Hero City, 3108 A Hero Emerges, 3171 HERO's Bond, 3691 Legacy of a HERO. _fountain_hero_hand (custom_effects_monsters_2.gd:751-755) filters by raw_id != 3707 and name_matches only - no is_monster test - and choose_pile_card scores a Spell +500 over a monster's +300, so a HERO-named Spell or Trap is a candidate the predicate accepts. The printed text says '1 HERO monster from your hand', so the correct outcome is that nothing is summoned. RED here means the predicate offered the Trap: the state on the failing line says whether it left the hand and where it went.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT (must fail): the same board as the next cell, claiming HERO's Bond 3171 IS Special Summoned into zone 0"
   }
  ]
 }

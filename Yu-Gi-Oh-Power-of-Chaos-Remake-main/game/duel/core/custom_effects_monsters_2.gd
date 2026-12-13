@@ -750,7 +750,7 @@ static func _ashened_pred(_p: int, _self_z: int) -> Callable:
 ## load-bearing rather than belt and braces. Masked HERO Fountain 3707 also joined MASKED_HERO_IDS on the same day.
 static func _fountain_hero_hand(duel, p: int) -> int:
 	var fh_pred := func(d, idx, _s) -> bool:
-		return idx != 0 and CustomDuelOps.raw_id(d, idx) != 3707 and CustomDuelOps.name_matches(d, idx, "hero")
+		return idx != 0 and CustomDuelOps.raw_id(d, idx) != 3707 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero")
 	return CustomDuelOps.choose_pile_card(duel, p & 1, CustomDuelOps.LOC_HAND, fh_pred, true)
 
 
