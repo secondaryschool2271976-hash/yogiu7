@@ -1,0 +1,23 @@
+# zz_guard_suite.expected - the suite's expected output, one fact per line.
+# Lines starting with # are comments and are stripped before the diff.
+# MEASURED on harness 58988d50c6aad238ae639d468a1ce11f (20,408 lines, main 4651154), pack card_id.bin md5
+# 00129527721aa4f71e1d8e5e519029f9. Re-baseline the harness= line on your tree if it differs; the rest should not.
+# GUARD-ACCT, and read this before you trust the line: on this tree that cell NO LONGER REACHES the accounting
+# charge. The custom_yes branch now credits the dialog (5fe891f), so the credit is filed, no "ANSWERS CREDIT WITH NO
+# WINDOW" is raised and the verdict is no longer classified RED (ACCOUNTING). What is left is the cell's own claim
+# (p0.grave.has:2532) failing because the Yes is now delivered. The accounting charge is therefore NOT exercised by
+# this suite on this tree; the cell has to be re-cut onto a route that still credits a window nobody opened (the
+# double-credit shape: declare_picks + dlg_ans on one declare dialog), which is unmeasured. Do not read this line as
+# "the charge still fires".
+arm1 rc=1
+arm1 harness=58988d50c6aad238ae639d468a1ce11f
+arm1 pack card_id.bin md5=00129527721aa4f71e1d8e5e519029f9
+cell GUARD-RUA REFUSED (R-UA
+cell GUARD-RDU REFUSED (R-DU
+cell GUARD-RAA REFUSED (R-AA
+cell GUARD-STATIC UNMEASURED (allow_static_expect with no mutation control
+cell GUARD-ACCT RED (failure_events+1
+arm1 refused_by_rule=R-AA:1,R-SENT:0,R-GA:0,R-DU:1,R-OP:0,R-KEY:0,R-UA:1,R-EK:0,R-AC:0
+arm2 rc=2
+arm2 headless_cells=3
+arm2 ran_cells=0
