@@ -1,0 +1,123 @@
+extends Node
+## The same tab taps as hub_tab_tap_probe, but on the REAL composition: the launcher owns the hub
+## layer, and the launcher's controls run their own _input before the hub sees the press. Prints,
+## per tab, what the launcher's control bar thinks is at that point (_hit) and whether it has been
+## told the hub is open (hub_open), then taps through the phone's touch path.
+##
+##   godot --path . --resolution 540x960 res://tests/hub_tab_tap_launcher_probe.tscn -- --physical=540x960
+
+var _physical := Vector2i(540, 960)
+var _menu: Node = null
+var _hub: Node = null
+var _mp: Node = null
+
+
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--physical="):
+			var p: PackedStringArray = arg.trim_prefix("--physical=").split("x")
+			_physical = Vector2i(int(p[0]), int(p[1]))
+	Assets.lang = "a"
+	Online.startup_prompt_dismissed = true
+	get_tree().root.content_scale_size = Vector2i(800, 600)
+	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	DisplayServer.window_set_size(_physical)
+	_menu = load("res://scenes/launcher/launcher.gd").new()
+	add_child(_menu)
+	_run.call_deferred()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _run() -> void:
+	await _frames(40)
+	_mp = load("res://core/mobile_pointer.gd").new()
+	get_tree().root.add_child(_mp)
+	Game._mobile_pointer = _mp
+	await _frames(4)
+
+	var footer: Variant = _menu.get("_release_footer")
+	if footer != null and footer._dialog.visible:
+		footer._dialog.hide()
+		await _frames(2)
+
+	Online.token = "probe-fake-session"
+	Online.player_id = "000000000"
+	Online.display_name = "PROBE"
+	_hub = _menu.get("_online_hub")
+	print("LAUNCHER hub_instance=%s is_logged_in=%s" % [str(_hub != null), str(Online.is_logged_in())])
+	if _hub == null:
+		get_tree().quit(1)
+		return
+	_hub.call("open_hub", "duel")
+	await _frames(20)
+
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var scale: float = float(_physical.x) / maxf(vp.x, 1.0)
+	print("PROBE physical=%dx%d logical=%s draw_scale=%.3f mode=%s panel_visible=%s" % [
+		_physical.x, _physical.y, str(vp), scale, str(_hub.get("_mode")),
+		str((_hub.get("_hub_panel") as Control).visible)])
+	var controls: Variant = _menu.get("_controls")
+	print("CONTROLS present=%s hub_open=%s check_rect=%s" % [
+		str(controls != null), str(controls.get("hub_open")), str(controls._check_rect())])
+
+	for tab in ["profile", "chat", "friends", "ranked", "players", "duel", "live", "settings"]:
+		var btns: Dictionary = _hub.get("_tab_btns")
+		if not btns.has(tab):
+			print("TAB %-9s !! missing" % tab)
+			continue
+		var b: Button = btns[tab]
+		var rect: Rect2 = b.get_global_rect()
+		var center: Vector2 = rect.get_center()
+		var launcher_hit: String = str(controls._hit(center))
+		var fired := [0]
+		var cb := func() -> void: fired[0] += 1
+		b.pressed.connect(cb)
+		var before: String = str(_hub.get("_hub_tab"))
+		var down := InputEventScreenTouch.new()
+		down.index = 0
+		down.pressed = true
+		down.position = center * scale
+		Input.parse_input_event(down)
+		await _frames(3)
+		var up := InputEventScreenTouch.new()
+		up.index = 0
+		up.pressed = false
+		up.position = center * scale
+		Input.parse_input_event(up)
+		await _frames(8)
+		print("TAB %-9s center=%s launcher_hit=[%s] fired=%d before=%s after=%s status=[%s]" % [
+			tab, str(center), launcher_hit, fired[0], before, str(_hub.get("_hub_tab")),
+			(_hub.get("_hub_status_label") as Label).text])
+		b.pressed.disconnect(cb)
+
+	# The whole-screen question the parent asked first: is anything full-rect drawn above the hub
+	# layer that would take the press? Report every Control that covers the canvas and is visible.
+	print("CANVAS %.0fx%.0f full-rect visible controls:" % [vp.x, vp.y])
+	_walk(get_tree().root, vp)
+
+	get_tree().quit(0)
+
+
+func _walk(node: Node, vp: Vector2) -> void:
+	for c in node.get_children():
+		if c is Control:
+			var ctl: Control = c
+			if ctl.is_visible_in_tree():
+				var r: Rect2 = ctl.get_global_rect()
+				if r.size.x >= vp.x - 2.0 and r.size.y >= vp.y - 2.0:
+					print("   %s (%s) filter=%d layer_parent=%s" % [
+						str(ctl.get_path()), ctl.get_class(), int(ctl.mouse_filter), str(_layer_of(ctl))])
+		_walk(c, vp)
+
+
+func _layer_of(n: Node) -> String:
+	var cur: Node = n
+	while cur != null:
+		if cur is CanvasLayer:
+			return "%s layer=%d" % [str(cur.name), int((cur as CanvasLayer).layer)]
+		cur = cur.get_parent()
+	return "viewport"

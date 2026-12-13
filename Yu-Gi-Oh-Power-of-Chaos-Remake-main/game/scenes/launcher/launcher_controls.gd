@@ -30,6 +30,14 @@ var check_hidden := false
 ## row, and this control's _input runs before the hub's, so without this flag a tab press in that
 ## band also opened the version dialog. The check belongs to the main screen only.
 var hub_open := false
+## True while the hub's FULL-SCREEN panel is the thing on the canvas (not the login or the edition
+## picker, which start below this bar and leave it visible and live). The hub panel is opaque and
+## covers the bottom of the screen, so these circles are drawn under it and cannot be seen, but this
+## control's _input runs before the hub layer's controls and took the press anyway: measured at the
+## phone canvas, a tap on the chat composer's "إرسال" button at (681,1375) is inside the Drive circle
+## at (699,1381) r=23, so the press opened the Drive dialog and the send never fired. Inert while the
+## hub is up, exactly like the update-check button (hub_open above).
+var hub_full := false
 
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 const _CardBackArt = preload("res://core/card_back_art.gd")
@@ -535,6 +543,8 @@ func _hit(pos: Vector2) -> String:
 			if _option_rect(row).has_point(pos):
 				return OPTION_KEYS[row]
 		return "panel" if _panel_rect().has_point(pos) else "outside"
+	if hub_full:
+		return ""
 	if pos.distance_to(_sound_center()) <= RADIUS:
 		return "sound"
 	if pos.distance_to(_settings_center()) <= RADIUS:

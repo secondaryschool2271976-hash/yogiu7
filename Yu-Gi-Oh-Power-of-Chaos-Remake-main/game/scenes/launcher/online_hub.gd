@@ -985,6 +985,11 @@ func _sync_launcher_update_button() -> void:
 	var controls: Variant = host.get("_controls")
 	if controls != null and "hub_open" in controls:
 		controls.hub_open = is_open()
+	# The circles in that bar are drawn UNDER this full-screen panel, so they must be inert while it
+	# is up, or they take a press meant for a control at the bottom of this screen. Only the hub
+	# panel is full screen: the login and picker panels start below the bar and leave it live.
+	if controls != null and "hub_full" in controls:
+		controls.hub_full = (_mode == "hub")
 
 
 func open_login(after_mode := "") -> void:
