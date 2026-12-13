@@ -479,6 +479,162 @@ function mergeDecks(existing, incoming) {
 // the caller's own position too).
 const RANKED_BOARD_SCAN = 1000;
 
+// --- stats merge -----------------------------------------------------------------------------
+// The bug this fixes: syncPlayerData writes `stats` wholesale, and the client never pulls the
+// account's stats back into a fresh local save. A reinstall therefore sends zeros and erased the
+// account's record on its first sync. Nothing in the merge below can lower a lifetime counter.
+//
+// Two kinds of field, and only two:
+//   * MONOTONE_STATS: lifetime counters. They only ever grow, so they merge by max. A device that
+//     never saw the account's history cannot lower them, and two devices that both played add up
+//     to the larger of the two instead of the newer one.
+//   * NON_MONOTONE_STATS: the numbers that legitimately fall (ranked points, a running streak) and
+//     one plain choice (last_game). These stay last-write-wins, guarded by a single signal: if the
+//     body carries a smaller collection than the account already holds, the device is behind and
+//     does not get to rewrite them. `reverted` is the one client allowed to shrink a collection, so
+//     it is exempt from the guard.
+// total_cards and unique_cards are derived from the merged collection by sanitizeStats and are
+// taken from it, never merged.
+const MONOTONE_STATS = ["wins", "losses", "draws", "monsters", "spells", "traps",
+  "r_wins", "r_losses", "r_draws", "best_streak",
+  "s_wins", "s_losses", "s_draws", "best_streak_sandbox"];
+const NON_MONOTONE_STATS = ["points", "points_sandbox", "streak", "streak_sandbox", "last_game"];
+
+/** A stored JSONB column, whichever way the store handed it back. */
+function asObject(raw) {
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+}
+
+/**
+ * True when the body's collection is a strict regression of the account's: fewer copies in total or
+ * fewer distinct cards. That is a reinstall, a second phone, or a save that never merged the
+ * account, and such a device must not rewrite the fields that can go down.
+ */
+function collectionLooksBehind(storedCollection, rawCollection) {
+  const stored = sanitizeCollection(asObject(storedCollection));
+  const raw = sanitizeCollection(asObject(rawCollection));
+  let storedTotal = 0;
+  let rawTotal = 0;
+  for (const n of Object.values(stored)) storedTotal += n;
+  for (const n of Object.values(raw)) rawTotal += n;
+  return rawTotal < storedTotal || Object.keys(raw).length < Object.keys(stored).length;
+}
+
+/** Per-game progress: `stats.games.<game>` carries the counters and the ladder of that title. */
+const PROGRESS_GAMES = ["yugi", "kaiba", "joey"];
+const PROGRESS_MAX_IDS = 5000;
+const PROGRESS_MAX_LEVELS = 200;
+const PROGRESS_MAX_IDS_PER_LEVEL = 500;
+
+function sanitizeLadder(raw) {
+  const src = asObject(raw);
+  if (Object.keys(src).length === 0) return null;
+  const level = Number.parseInt(String(src.level ?? 1), 10);
+  const out = { level: Number.isInteger(level) && level >= 1 && level <= 9999 ? level : 1, stages: {} };
+  const stages = asObject(src.stages);
+  let ids = 0;
+  let levels = 0;
+  for (const [key, list] of Object.entries(stages)) {
+    if (levels >= PROGRESS_MAX_LEVELS || ids >= PROGRESS_MAX_IDS) break;
+    const lv = Number.parseInt(key, 10);
+    if (!Number.isInteger(lv) || lv < 1 || lv > 9999 || !Array.isArray(list)) continue;
+    const clean = [];
+    for (const id of list) {
+      if (ids >= PROGRESS_MAX_IDS) break;
+      if (typeof id === "string" && id.length >= 1 && id.length <= 24) {
+        clean.push(id);
+        ids += 1;
+      }
+    }
+    if (clean.length) {
+      out.stages[String(lv)] = clean;
+      levels += 1;
+    }
+  }
+  return out;
+}
+
+function sanitizeProgress(raw) {
+  const src = asObject(raw);
+  const out = {};
+  for (const game of PROGRESS_GAMES) {
+    const row = asObject(src[game]);
+    if (Object.keys(row).length === 0) continue;
+    const clean = {};
+    for (const [k, v] of Object.entries(row)) {
+      if (k === "new_ladder") continue;
+      // Numbers and short strings only. Anything nested that is not the ladder has no known shape
+      // and is dropped rather than stored blind.
+      if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1000000) clean[k] = Math.floor(v);
+      else if (typeof v === "string" && v.length <= 64) clean[k] = v;
+    }
+    const ladder = sanitizeLadder(row.new_ladder);
+    if (ladder) clean.new_ladder = ladder;
+    if (Object.keys(clean).length) out[game] = clean;
+  }
+  return out;
+}
+
+/** Progress only grows: max per numeric leaf, union of stage ids, highest level wins. */
+function mergeProgress(storedRaw, incoming) {
+  const a = sanitizeProgress(storedRaw);
+  const b = sanitizeProgress(incoming);
+  const out = {};
+  for (const game of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const ra = a[game] || {};
+    const rb = b[game] || {};
+    const row = { ...ra };
+    for (const [k, v] of Object.entries(rb)) {
+      if (k === "new_ladder") continue;
+      if (typeof v === "number") row[k] = Math.max(Number(row[k] || 0), v);
+      else row[k] = v;
+    }
+    const la = ra.new_ladder;
+    const lb = rb.new_ladder;
+    if (la || lb) {
+      const level = Math.max(la ? la.level : 0, lb ? lb.level : 0) || 1;
+      const stages = {};
+      for (const src of [la, lb]) {
+        if (!src) continue;
+        for (const [key, list] of Object.entries(src.stages || {})) {
+          const set = new Set(stages[key] || []);
+          for (const id of list) set.add(id);
+          stages[key] = [...set].slice(0, PROGRESS_MAX_IDS_PER_LEVEL);
+        }
+      }
+      row.new_ladder = { level, stages };
+    }
+    if (Object.keys(row).length) out[game] = row;
+  }
+  return out;
+}
+
+/**
+ * The stored stats and the incoming ones, merged. `incoming` is already sanitized against the
+ * merged collection, so its derived fields are the ones to keep.
+ */
+function mergeStats(storedRaw, incoming, opts = {}) {
+  const stored = sanitizeStats(asObject(storedRaw), opts.storedCollection || {});
+  const out = { ...incoming };
+  for (const k of MONOTONE_STATS) out[k] = Math.max(Number(stored[k] || 0), Number(incoming[k] || 0));
+  // The revert is the one path that takes cards away, and these three counts describe the collection
+  // rather than a career: they follow the reverted list instead of keeping the pre-revert numbers.
+  if (opts.reverted) for (const k of ["monsters", "spells", "traps"]) out[k] = Number(incoming[k] || 0);
+  for (const k of NON_MONOTONE_STATS) {
+    if (opts.behind && !opts.reverted) out[k] = stored[k];
+  }
+  out.games = mergeProgress(asObject(storedRaw).games, incoming.games);
+  return out;
+}
+
 function sanitizeStats(raw, collection) {
   const nonNeg = (v) => {
     const n = Number.parseInt(String(v || 0), 10);
@@ -503,7 +659,10 @@ function sanitizeStats(raw, collection) {
     // => default.
     points: ranked.normalizePoints(s.points),
     points_sandbox: ranked.normalizePoints(s.points_sandbox),
-    ...ranked.sanitizeBoards(s)
+    ...ranked.sanitizeBoards(s),
+    // Per-game counters and the ladder (stats.<game>.new_ladder), which the flat fields above
+    // cannot carry. A client that sends none leaves the account's copy alone.
+    games: sanitizeProgress(s.games)
   };
 }
 
@@ -1162,7 +1321,7 @@ async function handleHttp(req, res) {
       writeJson(res, 200, {
         ok: true,
         service: "poc-online-relay",
-        version: "2.3.0",
+        version: "2.3.1",
         storage: store.kind,
         googleAuthEnabled: googleAuthEnabled(),
         giftCodesEnabled: true,
@@ -1779,7 +1938,19 @@ async function handleHttp(req, res) {
           return;
         }
       }
-      const stats = sanitizeStats(body.stats, collection);
+      // Merge against the account instead of replacing it. A body with no stats at all keeps the
+      // account's (recomputed against the merged collection); a body with stats is merged by the
+      // rules in mergeStats. Either way no lifetime counter can go down and a device that is behind
+      // cannot rewrite the fields that can.
+      const hasStats = body.stats !== undefined && body.stats !== null &&
+        typeof body.stats === "object" && !Array.isArray(body.stats);
+      const stats = hasStats
+        ? mergeStats(me.stats, sanitizeStats(body.stats, collection), {
+            behind: collectionLooksBehind(me.collection, body.collection),
+            reverted: body.reverted === true,
+            storedCollection: me.collection
+          })
+        : sanitizeStats(me.stats, collection);
       // Optional, new clients only: decks merge per deck by newest update; an old client sends none.
       const decks = body.decks !== undefined ? mergeDecks(me.decks, body.decks) : undefined;
       // Optional, new clients only: the unlock-all undo sends the flag down with the reverted list, so the
