@@ -1369,7 +1369,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, di, p, CustomDuelOps.LOC_GRAVE)
 			CustomDuelOps.optional_one_of(duel, p,
 				[CustomDuelOps.lang_text("عرش الكابوس: أضف البطاقة إلى يدك؟", "Trono de Pesadilla: ¿añadir la carta a tu mano?", "Nightmare Throne: add the card to your hand?"),
-				 CustomDuelOps.lang_text("عرش الكابوس: دمِّر البطاقة بدلا من ذلك؟", "Trono de Pesadilla: ¿destruir la carta en su lugar?", "Nightmare Throne: destroy the card instead?")],
+				CustomDuelOps.lang_text("عرش الكابوس: دمِّر البطاقة بدلا من ذلك؟", "Trono de Pesadilla: ¿destruir la carta en su lugar?", "Nightmare Throne: destroy the card instead?")],
 				[nt_add, nt_destroy], 0))
 		return true
 	if cid == 3909: # Valkyrie's Embrace: change 1 Attack Position "Valkyrie" you control to Defense Position, then banish 1 face-up monster the opponent controls

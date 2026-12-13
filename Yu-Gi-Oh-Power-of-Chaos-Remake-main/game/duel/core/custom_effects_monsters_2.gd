@@ -89,10 +89,10 @@ const IDS: Array[int] = [
 	3238, # Heroic Challenger - Clasp Sword: its summon trigger is gated on WHO summoned it, read from summon_source.
 	3945, # Nobleman-Eater Bug: FLIP, destroy 2 monsters on the field. Two picks, opponent's first.
 	3936, # Gruesome Grave Squirmer: hand Quick Effect Special Summon while you control a Fiend, then an
-	      # optional destroy of 1 "Yubel" or 1 monster that mentions it in your Monster Zone.
+	# optional destroy of 1 "Yubel" or 1 monster that mentions it in your Monster Zone.
 	3939, # Samsara D Lotus: Tribute itself to Special Summon a "Yubel" monster from the Deck, and the End Phase
-	      # return from the GY. The replacement clause (opponent's turn, a monster effect becomes "Destroy 1 Yubel") is
-	      # NOT claimed: it needs a shared effect-replacement hook that does not exist yet.
+	# return from the GY. The replacement clause (opponent's turn, a monster effect becomes "Destroy 1 Yubel") is
+	# NOT claimed: it needs a shared effect-replacement hook that does not exist yet.
 	3942, # Masked Dragon: destroyed by battle -> Special Summon a Dragon of 1500 or less ATK from the Deck.
 	3949, # King's Knight: Normal Summoned while you control Queen's Knight -> Special Summon Jack's Knight from the Deck.
 	3703, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
@@ -5520,7 +5520,7 @@ static func on_end_phase(duel, turn_p: int) -> void:
 		CustomDuelOps.ask_pick(duel, turn_p,
 				CustomDuelOps.lang_text("لوتس سمسارا المتجدد: إلى اليد أم استدعاء خاص؟", "Lotus Samsara: ¿a la mano o Invocación Especial?", "Samsara D Lotus: add it to your hand, or Special Summon it?"),
 				[CustomDuelOps.lang_text("أضفها إلى يدك", "Añadir a la mano", "Add it to your hand"),
-				 CustomDuelOps.lang_text("استدعها استدعاء خاصا", "Invocación Especial", "Special Summon it")],
+				CustomDuelOps.lang_text("استدعها استدعاء خاصا", "Invocación Especial", "Special Summon it")],
 				[0, 1], func(tok) -> void: lotus_take.call(int(tok)), 0, true)
 	# Copy bindings with the "end_phase" expiry stop here (3243 Dark Panther: "until the End Phase"). Both routes reach
 	# this hook - CustomCardEffects.on_phase_tick's PHASE_EP branch and the harness's st_native end_phase step - so the
