@@ -1,6 +1,42 @@
 {
  "scenarios": [
   {
+   "name": "WITNESS #0 (contrast board) for: HERO-3152 CLAIM: Heat 3152 reads 2200 ATK with two other Elemental HEROes beside it (printed 1600 + 3 x 200)",
+   "note": "WITNESS written for the static claim 'HERO-3152 CLAIM: Heat 3152 reads 2200 ATK with two other Elemental HEROes beside' below. Board and act are this file's own contrasting arm 'HERO-3152 CONTROL: the same Heat beside two non-HERO monsters reads 1800, so the'; the expect is the claim's own expect, unchanged, and expect_fail is set because on THIS board the claim must be false. This is the thing-under-test-removed control: the claim asserts a value the act does not move, and this cell drives the board where that value is different. It must go RED on the claim's own key, or the claim is not a measurement.",
+   "field": [
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2554,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3088,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3152,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 2200,
+    "p0.field.1": 2555
+   },
+   "expect_fail": true
+  },
+  {
    "name": "HERO-3152 CLAIM: Heat 3152 reads 2200 ATK with two other Elemental HEROes beside it (printed 1600 + 3 x 200)",
    "note": "Board: p0 zone 0 = 3152, zone 1 = 2555 Avian, zone 2 = 2557 Burstinatrix. Heat counts itself and the other two: 1600 + 3*200 = 2200. The act prints STATS id/atk/def/attr and the cell asserts the number. Control in this file: the same Heat with two NON-HERO monsters beside it reads 1800 (1600 + 1 x 200). STATIC CLAIM: the value is read, not changed by the act (the continuous pass that stamps it already ran in the setup), so the cell declares allow_static_expect; the control cell in this file is what shows the reader can answer the other way.",
    "field": [
@@ -34,7 +70,43 @@
     "p0.atk.0": 2200,
     "p0.field.1": 2555
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #0 (contrast board) for: HERO-3152 CLAIM: Heat 3152 reads 2200 ATK with two other Elemental HEROes beside it (printed 1600 + 3 x 200)"
+  },
+  {
+   "name": "WITNESS #1 (contrast board) for: HERO-3152 CONTROL: the same Heat beside two non-HERO monsters reads 1800, so the extra 400 counts Elemental HEROes",
+   "note": "WITNESS written for the static claim 'HERO-3152 CONTROL: the same Heat beside two non-HERO monsters reads 1800, so the' below. Board and act are this file's own contrasting arm 'HERO-3152 CLAIM: Heat 3152 reads 2200 ATK with two other Elemental HEROes beside'; the expect is the claim's own expect, unchanged, and expect_fail is set because on THIS board the claim must be false. This is the thing-under-test-removed control: the claim asserts a value the act does not move, and this cell drives the board where that value is different. It must go RED on the claim's own key, or the claim is not a measurement.",
+   "field": [
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3152,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "expect_fail": true
   },
   {
    "name": "HERO-3152 CONTROL: the same Heat beside two non-HERO monsters reads 1800, so the extra 400 counts Elemental HEROes",
@@ -69,7 +141,8 @@
    "expect": {
     "p0.atk.0": 1800
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #1 (contrast board) for: HERO-3152 CONTROL: the same Heat beside two non-HERO monsters reads 1800, so the extra 400 counts Elemental HEROes"
   }
  ]
 }

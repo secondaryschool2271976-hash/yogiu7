@@ -1,0 +1,16 @@
+{
+ "scenarios": [
+  {
+   "name": "REVERSE CONTROL for the custom_yes answer inversion: the GY question is answered YES from list_picks, and the card must leave the GY",
+   "note": "2532 Cyber Dragon Core asks a plain Yes/No from the GY ('Banish this card from your GY?'). This cell answers it through the pump's custom-dialog cycle branch, which reads its row from list_picks, and the claim only holds if YES was actually delivered: 2532 leaves the GY for the banish pile and Cyber Dragon 2531 arrives from the Deck. MEASURED on harness a1c8c642b9391ad311d2939da59b1d2e: the log prints LIVE_CHOICE declare Yes for row 0 of 'Banish this card from your GY?' and the board afterwards still holds 2532 in the GY - the branch calls _answer(duel, 0) for the Yes, and for a custom_yes dialog answer_dialog treats 1 as Yes (duel_base.gd:333-341). So this cell is RED before the fix on a claim that is true of the product, and GREEN after it. allow_open_prompt keeps R-AA/R-AC off the verdict so the claim is the only thing that decides the colour.",
+   "grave": [[2532], []],
+   "deck_top": [[2531], []],
+   "field": [[], [{"card": 2000, "zone": 0, "c": 0}]],
+   "phase": 2,
+   "allow_open_prompt": true,
+   "act": {"p": 0, "card": 2532, "loc": "grave", "kind": "activate", "block_screen": true, "ctx": {"pile_i": 0}, "list_picks": [0]},
+   "expect_can": true,
+   "expect": {"p0.banish.has:2532": true, "p0.grave.has:2532": false, "p0.field.0": 2531}
+  }
+ ]
+}

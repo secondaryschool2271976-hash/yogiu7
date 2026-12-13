@@ -1,0 +1,12 @@
+arm1 rc=1
+arm1 harness=a1c8c642b9391ad311d2939da59b1d2e
+arm1 pack card_id.bin md5=00129527721aa4f71e1d8e5e519029f9
+cell GUARD-RUA REFUSED (R-UA
+cell GUARD-RDU REFUSED (R-DU
+cell GUARD-RAA REFUSED (R-AA
+cell GUARD-STATIC UNMEASURED (allow_static_expect with no mutation control
+cell GUARD-ACCT RED (ACCOUNTING:
+arm1 refused_by_rule=R-AA:1,R-SENT:0,R-GA:0,R-DU:1,R-OP:0,R-KEY:0,R-UA:1,R-EK:0,R-AC:0
+arm2 rc=2
+arm2 headless_cells=3
+arm2 ran_cells=0

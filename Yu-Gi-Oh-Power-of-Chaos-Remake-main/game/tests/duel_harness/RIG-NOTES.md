@@ -771,3 +771,33 @@ So: grep `CHOICE declare row=` in the same log before treating an R-DU as an ins
 
 - **A file cut by the per-file cap is not a row.** `rc=124` means the timeout killed the run mid-file, so the cells it had not reached never ran; recording the file anyway marks it complete and the after-pass never re-runs it (measured: 29 of 32 "done" files were truncated, most contributing one cell of several). Retry `rc=124` files instead of recording them.
 - **`^== CELL ` matches the budget trailer.** `== CELL BUDGET over_budget=...` shares the prefix, so every file counted one cell more than it ran; count real cells as `^== CELL ` minus `^== CELL BUDGET`. Neither error changes a verdict colour, and both change the denominators a lane would quote.
+
+## 44. A witness must fail on the claim's own key, and a control cannot reach the guard at all (2026-12-13)
+
+Read out of the run-time guard while closing the allow_static_expect population, not assumed. The pre-flight
+(`PF-STATIC-WITNESS`, `duel_harness.gd:2321-2368`) is the weak half of the rule: it only asks that the named twin
+EXIST in the file, sit EARLIER, and declare `expect_fail`. The guard that decides the verdict asks three more things
+(`:3862-3885`), and all three must hold or the cell reads `STATIC EXPECT UNWITNESSED`:
+
+- the twin RAN earlier in this file (`_cell_mutant_red.get(_mut_twin, false)`, `:3867` - a twin that never executed
+  records nothing);
+- its own checks FAILED (`:3762`: a `mutant` cell must have applied a write, an `expect_fail` cell must have failed a
+  check of its own);
+- it failed ON A KEY THIS CLAIM ASSERTS (`_cell_mutant_keys` vs the claim's `expect` keys, `:3874-3882`).
+
+The third is the one that was assumed loosely for days. Its failure message says it exactly: "twin '<name>' went RED,
+but not on any key this cell asserts ... A witness that breaks the board in the wrong place is not a witness." A twin
+that reddens on a guard, a dialog or an unrelated key buys the claim nothing - the claim stays UNMEASURED with a
+better-sounding reason, which is the most expensive shape of all because it looks repaired.
+
+Second fact from the same read, and it closes six of the 179 by itself: a cell that declares `expect_fail` can never
+reach the NO-DELTA guard. `_no_delta_keys` is only appended when `not _in_control` (`:16969`) and `_in_control` is
+the cell's own `expect_fail` (`:3630`), so the guard's `_no_delta_keys.size() == _ex_n` test can never be satisfied on
+a control. `allow_static_expect` on a MUTANT or a control is therefore decoration, and a MUTANT that names the CONTROL
+below it as its witness is decoration pointing backwards.
+
+Measured when this was written: 25 witnesses written across 10 files, every one of them RED on its claim's own key,
+and every claim it witnesses GREEN with the `.. NO DELTA ... witnessed by mutation control` line. The method is in
+`WITNESS_LEDGER.md` beside this file.
+
+(Drafted as entry 42; renumbered to 44 when main landed its own 42 and 43 at `deaf1a0c`, so that no number a lane has already quoted moves.)

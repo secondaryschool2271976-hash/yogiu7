@@ -1,0 +1,98 @@
+{
+ "scenarios": [
+  {
+   "name": "2660-DIRECT BEFORE-ONLY (unfixed tree): the direct attack asks nothing and deals nothing (p1.lp 8000)",
+   "note": "Measured WITHOUT core_direct_attack_hook.patch: duel_port_f.gd's (flags & 4) != 0 branch writes the battle damage from the ATK and returns before on_damage_calc, so the clause never runs. One answer (the Battle Phase question), no card question. The opponent's field is empty, so nothing can attack during setup. lp is pinned because a direct attack has no board claim to make: the entry line must read lp0=6000 (measured for this board), the ATK is that number, and 8000 minus it is p1.lp.",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": -1,
+      "frames": 300,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 6000
+   },
+   "lp": [
+    6000,
+    8000
+   ],
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "2771-DIRECT BEFORE-ONLY (unfixed tree): Injection Fairy Lily's direct attack deals the printed 400 (p1.lp 7600)",
+   "note": "The same core hunk, second card: 2771's arm (custom_effects_monsters_1.gd:2489) has no def_z guard, so on a direct attack it was skipped for the same reason as 2660. One answer: the Battle Phase question. 2771 has no Standby clause, so nothing charges p0's LP before the battle and the numbers are exact without any Standby arithmetic.",
+   "field": [
+    [
+     {
+      "card": 2771,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": -1,
+      "frames": 300,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7600,
+    "p0.lp": 8000
+   },
+   "lp": [
+    8000,
+    8000
+   ],
+   "answers": [
+    0
+   ]
+  }
+ ]
+}

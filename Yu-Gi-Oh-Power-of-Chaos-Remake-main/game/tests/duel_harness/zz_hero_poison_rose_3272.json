@@ -69,9 +69,7 @@
     "p1.lp": 8000,
     "p0.lp": 8000
    },
-   "allow_static_expect": true,
-   "expect_fail": true,
-   "static_expect_mutant": "MUTANT for the CLAIM: the same board with p1 monster zone 0 cleared in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so Poison Rose is not there and the same declaration resolves - Bubbleman dies and p1.lp reads 7200"
+   "expect_fail": true
   },
   {
    "name": "CLAIM 3272 Poison Rose: with it face up on p1, p0 z0 Avian 2555 declaring on p1 z1 Bubbleman 2556 is refused - Bubbleman stands and no life moves",

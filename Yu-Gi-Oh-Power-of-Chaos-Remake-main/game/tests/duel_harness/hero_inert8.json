@@ -83,8 +83,6 @@
     ]
    },
    "expect_fail": true,
-   "allow_static_expect": true,
-   "static_expect_mutant": "3214 Prisma CONTROL: no Fusion Monster in the Extra Deck -> the effect is not offered",
    "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10557768, 1, \"set\", 1], [10560052, 4, \"set\", 2555]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ENCODING (measured): writing the printed id 2555 did nothing, because a grave entry holds the card's PACK INDEX and raw_id() maps index -> id. extra_cards.json gives internal_id 2555 -> index 1170 (the 'index' field of its row), so the write is 1170, not 2555. THIRD ADDRESS, AND THE ONE THAT IS READ RATHER THAN DERIVED: pile_addr (duel_prims.gd:130 f5419b0) maps loc 14 (LOC_GRAVE) to 0xa12238 + p*PS + i*4, so p0 grave slot 0 is 0xa12238 = 10560056. The two earlier writes used 10560052 (0xa12234), which is four bytes BEFORE the array - that is why both landed and changed nothing."
   },
   {
@@ -187,8 +185,6 @@
     ]
    },
    "expect_fail": true,
-   "allow_static_expect": true,
-   "static_expect_mutant": "3227 Honest Neos CONTROL: no HERO monster on the field -> the effect is not offered",
    "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10557768, 1, \"set\", 1], [10560052, 4, \"set\", 3227]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ENCODING (measured): a grave entry holds the card's PACK INDEX, not its printed id. extra_cards.json gives internal_id 3227 -> index 1827. THIRD ADDRESS, read from pile_addr (duel_prims.gd:130): loc 14 -> 0xa12238 + p*PS + i*4, p0 slot 0 = 10560056. The earlier writes at 10560052 were four bytes short of the array."
   },
   {
@@ -286,8 +282,6 @@
     ]
    },
    "expect_fail": true,
-   "allow_static_expect": true,
-   "static_expect_mutant": "3212 Spirit of Neos CONTROL: no Elemental HERO Normal Monster in the Deck -> the effect is not offered",
    "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and act as the control, plus ONE memory write: p0's monster zone 0 entry has its low 12 bits cleared, so the monster is no longer in the zone. The claim is the CONTROL's own claim (p0.field.0 == 3212) and it must fail because of the mutation - that is what registers this cell in _cell_mutant_red (duel_harness.gd:3021 requires a 'mutant' object) and what makes the control's static expectation a measurement instead of an assertion about its own setup. Address: DuelMem.zone(0,0) = PLAYER 0xa11944 + P_ZONES 0x18 = 10557788; the p1 equivalent 10561200 is the address bifrost_cells.json uses."
   },
   {
@@ -461,9 +455,7 @@
      ]
     ]
    },
-   "expect_fail": true,
-   "allow_static_expect": true,
-   "static_expect_mutant": "3296 Neos Wiseman CONTROL: Neos 2561 on the same hook with the same split-stat battled monster (Mystical Elf 1) -> no burn, no LP gain"
+   "expect_fail": true
   },
   {
    "name": "3296 Neos Wiseman CONTROL: Neos 2561 on the same hook with the same split-stat battled monster (Mystical Elf 1) -> no burn, no LP gain",

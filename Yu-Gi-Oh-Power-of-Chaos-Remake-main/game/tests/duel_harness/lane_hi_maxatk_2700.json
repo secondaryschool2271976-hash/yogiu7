@@ -1,6 +1,47 @@
 {
  "scenarios": [
   {
+   "name": "WITNESS #0 (contrast board) for: 2700 Asura Priest beside two opponent monsters: max_attacks reads 5 (the printed 'may attack each monster once')",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 40,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p0.maxatk.0": 5
+   },
+   "expect_fail": true,
+   "note": "WITNESS written for the static claim '2700 Asura Priest beside two opponent monsters: max_attacks reads 5 (the printed' below. Board and act are this file's own contrasting arm 'CONTROL same board with 40 Celtic Guardian in place of Asura Priest: max_attacks'; the expect is the claim's own expect, unchanged, and expect_fail is set because on THIS board the claim must be false. This is the thing-under-test-removed control: the claim asserts a value the act does not move, and this cell drives the board where that value is different. It must go RED on the claim's own key, or the claim is not a measurement."
+  },
+  {
    "name": "2700 Asura Priest beside two opponent monsters: max_attacks reads 5 (the printed 'may attack each monster once')",
    "hand": [
     [],
@@ -38,7 +79,49 @@
    "expect": {
     "p0.maxatk.0": 5
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #0 (contrast board) for: 2700 Asura Priest beside two opponent monsters: max_attacks reads 5 (the printed 'may attack each monster once')"
+  },
+  {
+   "name": "WITNESS #1 (contrast board) for: CONTROL same board with 40 Celtic Guardian in place of Asura Priest: max_attacks reads 1, so the 5 above is the card's",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2700,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2700,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p0.maxatk.0": 1
+   },
+   "expect_fail": true,
+   "note": "WITNESS written for the static claim 'CONTROL same board with 40 Celtic Guardian in place of Asura Priest: max_attacks' below. Board and act are this file's own contrasting arm '2700 Asura Priest beside two opponent monsters: max_attacks reads 5 (the printed'; the expect is the claim's own expect, unchanged, and expect_fail is set because on THIS board the claim must be false. This is the thing-under-test-removed control: the claim asserts a value the act does not move, and this cell drives the board where that value is different. It must go RED on the claim's own key, or the claim is not a measurement."
   },
   {
    "name": "CONTROL same board with 40 Celtic Guardian in place of Asura Priest: max_attacks reads 1, so the 5 above is the card's",
@@ -78,7 +161,8 @@
    "expect": {
     "p0.maxatk.0": 1
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #1 (contrast board) for: CONTROL same board with 40 Celtic Guardian in place of Asura Priest: max_attacks reads 1, so the 5 above is the card's"
   }
  ]
 }

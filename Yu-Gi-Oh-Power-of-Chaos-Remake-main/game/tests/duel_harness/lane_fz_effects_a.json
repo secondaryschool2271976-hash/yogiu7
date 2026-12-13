@@ -1,6 +1,43 @@
 {
  "scenarios": [
   {
+   "name": "WITNESS #0 (contrast board) for: 3292 Neo Space: Elemental HERO Neos 2561 reads 3000 (2500+500) in the damage window",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "note": "WITNESS written for the static claim '3292 Neo Space: Elemental HERO Neos 2561 reads 3000 (2500+500) in the damage win' below. Board and act are this file's own contrasting arm 'CONTROL 3292 absent: the same Neos reads 2500'; the expect is the claim's own expect, unchanged, and expect_fail is set because on THIS board the claim must be false. This is the thing-under-test-removed control: the claim asserts a value the act does not move, and this cell drives the board where that value is different. It must go RED on the claim's own key, or the claim is not a measurement.",
+   "expect_fail": true
+  },
+  {
    "name": "3292 Neo Space: Elemental HERO Neos 2561 reads 3000 (2500+500) in the damage window",
    "lang": "e",
    "field": [
@@ -40,7 +77,50 @@
     "p0.atk.0": 3000
    },
    "note": "Continuous +500 from the face-up Field Spell, read in the damage window.",
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #0 (contrast board) for: 3292 Neo Space: Elemental HERO Neos 2561 reads 3000 (2500+500) in the damage window"
+  },
+  {
+   "name": "WITNESS #1 (contrast board) for: CONTROL 3292 absent: the same Neos reads 2500",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3292,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "note": "WITNESS written for the static claim 'CONTROL 3292 absent: the same Neos reads 2500' below. Board and act are this file's own contrasting arm '3292 Neo Space: Elemental HERO Neos 2561 reads 3000 (2500+500) in the damage win'; the expect is the claim's own expect, unchanged, and expect_fail is set because on THIS board the claim must be false. This is the thing-under-test-removed control: the claim asserts a value the act does not move, and this cell drives the board where that value is different. It must go RED on the claim's own key, or the claim is not a measurement.",
+   "expect_fail": true
   },
   {
    "name": "CONTROL 3292 absent: the same Neos reads 2500",
@@ -77,7 +157,45 @@
     "p0.atk.0": 2500
    },
    "note": "Same board minus the Field Spell.",
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #1 (contrast board) for: CONTROL 3292 absent: the same Neos reads 2500"
+  },
+  {
+   "name": "WITNESS #2 (contrast board) for: 3915 The Seal of Orichalcos: Elemental HERO Neos 2561 reads 3000 (2500+500)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "note": "WITNESS written for the static claim '3915 The Seal of Orichalcos: Elemental HERO Neos 2561 reads 3000 (2500+500)' below. Board and act are this file's own contrasting arm 'CONTROL 3915 absent: the same Neos reads 2500'; the expect is the claim's own expect, unchanged, and expect_fail is set because on THIS board the claim must be false. This is the thing-under-test-removed control: the claim asserts a value the act does not move, and this cell drives the board where that value is different. It must go RED on the claim's own key, or the claim is not a measurement.",
+   "expect_fail": true
   },
   {
    "name": "3915 The Seal of Orichalcos: Elemental HERO Neos 2561 reads 3000 (2500+500)",
@@ -119,7 +237,50 @@
     "p0.atk.0": 3000
    },
    "note": "The Seal's +500 clause, read in the damage window.",
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #2 (contrast board) for: 3915 The Seal of Orichalcos: Elemental HERO Neos 2561 reads 3000 (2500+500)"
+  },
+  {
+   "name": "WITNESS #3 (contrast board) for: CONTROL 3915 absent: the same Neos reads 2500",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_calc",
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "note": "WITNESS written for the static claim 'CONTROL 3915 absent: the same Neos reads 2500' below. Board and act are this file's own contrasting arm '3915 The Seal of Orichalcos: Elemental HERO Neos 2561 reads 3000 (2500+500)'; the expect is the claim's own expect, unchanged, and expect_fail is set because on THIS board the claim must be false. This is the thing-under-test-removed control: the claim asserts a value the act does not move, and this cell drives the board where that value is different. It must go RED on the claim's own key, or the claim is not a measurement.",
+   "expect_fail": true
   },
   {
    "name": "CONTROL 3915 absent: the same Neos reads 2500",
@@ -156,7 +317,8 @@
     "p0.atk.0": 2500
    },
    "note": "Same board minus the Field Spell.",
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #3 (contrast board) for: CONTROL 3915 absent: the same Neos reads 2500"
   }
  ]
 }

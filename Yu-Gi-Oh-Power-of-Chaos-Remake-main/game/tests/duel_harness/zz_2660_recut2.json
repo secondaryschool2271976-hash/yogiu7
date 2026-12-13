@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "2660-DIRECT BEFORE-ONLY (unfixed tree): the direct attack asks nothing and deals nothing (p1.lp 8000) [lp 7000 kept, answers 0 for msg 8]",
+   "note": "Measured WITHOUT core_direct_attack_hook.patch: duel_port_f.gd's (flags & 4) != 0 branch writes the battle damage from the ATK and returns before on_damage_calc, so the clause never runs. One answer (the Battle Phase question), no card question. The opponent's field is empty, so nothing can attack during setup. lp is pinned because a direct attack has no board claim to make: the entry line must read lp0=6000 (measured for this board), the ATK is that number, and 8000 minus it is p1.lp. LP PIN: p0 is pinned at 7000, not 6000, because clause 5 charges 1000 during the setup turns - the run measured p0 at 6000 entering the act (LP-A/LP-B already carried this: 8000 reads 7000, 6000 reads 5000). The claim is still p0.lp 6000, and the gain the card asks about is 6000, which is why the direct attack deals 6000 and p1 ends at 2000. 0xe5 IS THE ANSWER THIS CELL NEEDS: msg 229 / type 3 is the engine's \"to Battle Phase?\" menu, opened on the first frame of the attack step by the main-phase handler. Measured: the value that lands the attack is 1, not 0 - the non-scripted branch's own comment at :11979 (\"0 = Battle; 1 = next\") is backwards for this route, and the box lane measured it (answers [1] lands the attack, answers [0] leaves p1 at 8000). It is the FIRST entry of `answers` because the scripted driver reads that array one window per frame, and 0xe5 opens before any direct-attack window.",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": -1,
+      "frames": 300,
+      "script_attack_windows": true,
+      "bp_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 6000
+   },
+   "lp": [
+    7000,
+    8000
+   ],
+   "answers": [
+    0
+   ]
+  }
+ ]
+}

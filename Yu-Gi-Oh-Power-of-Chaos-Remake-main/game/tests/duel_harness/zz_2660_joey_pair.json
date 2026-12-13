@@ -1,0 +1,179 @@
+{
+ "_note": "Three cells for joey_window_hold.patch. BEFORE-ONLY runs on the tree without the patch, AFTER-ONLY and the MUST-FAIL TWIN with it; all three need joey_multi_turn_each.patch (the instrument), which adds the turn_each key joey_multi now reads. Nothing here has been run: this box has no Godot binary and no data pack.",
+ "scenarios": [
+  {
+   "name": "2660-JOEY BATTLE-2 BEFORE-ONLY (unpatched Joey tree): the first battle's ask sets the window's asked flag for the rest of the duel, so the SECOND battle - a new turn, the latch free - never asks, never gains, and 2660 dies at 0 ATK",
+   "note": "2660 clause 2 on the JOEY engine: the second battle, not the first. BEFORE IS THE SECOND BATTLE, NOT THE FIRST, and that is the whole point of this file: on Joey the FIRST ask works (the user's own words are 'once yes and ten times no'), so a one-battle cell goes GREEN with the gain on the unpatched tree and buries the patch. The defect is that CustomDuelOps.damage_window_begin (custom_duel_ops.gd:789), the only writer that clears 'asked', was called by the Core port (duel_port_m.gd:1539) and never by Joey, so the first damage-step question a Joey duel asks sets 'asked' for the rest of that duel: damage_window_ask (:802) then returns false and damage_window_default (:829, 'not asked') returns false too, so every later damage-calculation arm is a silent no-op. 2660 is the ONLY card in the tree that calls damage_window_ask (custom_effects_monsters_1.gd:2464 and :2475) - the flag has exactly one owner, which is why this defect is confined to this card and no other card's cells are affected. WHY TWO BATTLES NEED TWO TURNS: the once-per-turn latch is keyed p:cid:zone and holds turn_number (custom_duel_ops.gd:2147; Joey turn_number = u16(0xa577f8), :336-339) and mark_opt runs only when the answer is YES (:2450), so the second battle in the same turn is latched out entirely and neither tree asks. The act therefore carries turn_each [1,2] - the per-battle turn write added to joey_multi by joey_multi_turn_each.patch, without which this file cannot run at all. NO DISPLAY NEEDED: on Joey the ask goes through _ask_optional_ui's is_joey branch (:5996-6002), which calls duel.custom_prompt and returns before the headless check, so prompt_pick installs the hook and these three cells run headless - unlike the Core cells. IF THE LOG DOES NOT MATCH: read the printed ATK at the start of battle 2. It should be 0. If the battle-1 gain did not revert, the battle-2 numbers move and the cell is a finding, not a failure - do not score it as one. RUN THIS ON THE TREE WITHOUT joey_window_hold.patch, WITH the harness patch. Battle 1: 2660 gains P0's LP 3000 and beats 81's 2400, so P1 takes 600. Battle 2 on turn 2: no ask, no gain, 0 ATK against 2400 - 2660 dies and P0 takes 2400.",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     81,
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "lp": [
+    3000,
+    8000
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "joey_multi",
+    "p": 0,
+    "card": 2660,
+    "loc": "field",
+    "az": 0,
+    "dzs": [
+     0,
+     1
+    ],
+    "frames": 240,
+    "turn_each": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 600,
+    "p1.lp": 7400,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "2660-JOEY BATTLE-2 AFTER-ONLY (patched Joey tree): damage_window_begin runs once per declaration, so the SECOND battle asks again, gains P0's LP 3000, beats 2400, and 2660 lives",
+   "note": "2660 clause 2 on the JOEY engine: the second battle, not the first. BEFORE IS THE SECOND BATTLE, NOT THE FIRST, and that is the whole point of this file: on Joey the FIRST ask works (the user's own words are 'once yes and ten times no'), so a one-battle cell goes GREEN with the gain on the unpatched tree and buries the patch. The defect is that CustomDuelOps.damage_window_begin (custom_duel_ops.gd:789), the only writer that clears 'asked', was called by the Core port (duel_port_m.gd:1539) and never by Joey, so the first damage-step question a Joey duel asks sets 'asked' for the rest of that duel: damage_window_ask (:802) then returns false and damage_window_default (:829, 'not asked') returns false too, so every later damage-calculation arm is a silent no-op. 2660 is the ONLY card in the tree that calls damage_window_ask (custom_effects_monsters_1.gd:2464 and :2475) - the flag has exactly one owner, which is why this defect is confined to this card and no other card's cells are affected. WHY TWO BATTLES NEED TWO TURNS: the once-per-turn latch is keyed p:cid:zone and holds turn_number (custom_duel_ops.gd:2147; Joey turn_number = u16(0xa577f8), :336-339) and mark_opt runs only when the answer is YES (:2450), so the second battle in the same turn is latched out entirely and neither tree asks. The act therefore carries turn_each [1,2] - the per-battle turn write added to joey_multi by joey_multi_turn_each.patch, without which this file cannot run at all. NO DISPLAY NEEDED: on Joey the ask goes through _ask_optional_ui's is_joey branch (:5996-6002), which calls duel.custom_prompt and returns before the headless check, so prompt_pick installs the hook and these three cells run headless - unlike the Core cells. IF THE LOG DOES NOT MATCH: read the printed ATK at the start of battle 2. It should be 0. If the battle-1 gain did not revert, the battle-2 numbers move and the cell is a finding, not a failure - do not score it as one. RUN THIS WITH joey_window_hold.patch AND the harness patch. The same board as BEFORE-ONLY; the only difference is which tree it runs on. Battle 1 is identical on both trees (P1 takes 600), so every number that moves here moves because of battle 2. p0.lp and p0.field.0 are NOT claimed: their values already hold before the act, and a key that never moves is UNMEASURED, not green.",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     81,
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "lp": [
+    3000,
+    8000
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "joey_multi",
+    "p": 0,
+    "card": 2660,
+    "loc": "field",
+    "az": 0,
+    "dzs": [
+     0,
+     1
+    ],
+    "frames": 240,
+    "turn_each": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "p1.lp": 6800,
+    "p1.field.0": 0,
+    "p1.field.1": 0
+   }
+  },
+  {
+   "name": "2660-JOEY BATTLE-2 MUST-FAIL TWIN (patched tree, the gain is smaller than the defender's ATK): the AFTER claims must break, which is what stops the pair being a green that proves nothing",
+   "note": "2660 clause 2 on the JOEY engine: the second battle, not the first. BEFORE IS THE SECOND BATTLE, NOT THE FIRST, and that is the whole point of this file: on Joey the FIRST ask works (the user's own words are 'once yes and ten times no'), so a one-battle cell goes GREEN with the gain on the unpatched tree and buries the patch. The defect is that CustomDuelOps.damage_window_begin (custom_duel_ops.gd:789), the only writer that clears 'asked', was called by the Core port (duel_port_m.gd:1539) and never by Joey, so the first damage-step question a Joey duel asks sets 'asked' for the rest of that duel: damage_window_ask (:802) then returns false and damage_window_default (:829, 'not asked') returns false too, so every later damage-calculation arm is a silent no-op. 2660 is the ONLY card in the tree that calls damage_window_ask (custom_effects_monsters_1.gd:2464 and :2475) - the flag has exactly one owner, which is why this defect is confined to this card and no other card's cells are affected. WHY TWO BATTLES NEED TWO TURNS: the once-per-turn latch is keyed p:cid:zone and holds turn_number (custom_duel_ops.gd:2147; Joey turn_number = u16(0xa577f8), :336-339) and mark_opt runs only when the answer is YES (:2450), so the second battle in the same turn is latched out entirely and neither tree asks. The act therefore carries turn_each [1,2] - the per-battle turn write added to joey_multi by joey_multi_turn_each.patch, without which this file cannot run at all. NO DISPLAY NEEDED: on Joey the ask goes through _ask_optional_ui's is_joey branch (:5996-6002), which calls duel.custom_prompt and returns before the headless check, so prompt_pick installs the hook and these three cells run headless - unlike the Core cells. IF THE LOG DOES NOT MATCH: read the printed ATK at the start of battle 2. It should be 0. If the battle-1 gain did not revert, the battle-2 numbers move and the cell is a finding, not a failure - do not score it as one. RUN THIS WITH joey_window_hold.patch AND the harness patch, and it MUST FAIL. The board is the AFTER board with one thing changed: P0's LP is 2000 instead of 3000, so the gain is 2000 and it cannot beat 81's 2400. Battle 1 uses a 0-ATK monster (3177) so that the smaller gain still clears it and the second battle still happens - a twin that kills 2660 in battle 1 would prove nothing about battle 2. On this board the ask DOES fire (that is the patch working) and 2660 still dies, so every AFTER claim is false: p0.field.0 ends 0, p0.lp ends 1600, p1.field.1 ends 81.",
+   "hand": [
+    [
+     2660,
+     3177
+    ],
+    [
+     81,
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 3177,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "lp": [
+    2000,
+    8000
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "expect_fail": true,
+   "act": {
+    "kind": "joey_multi",
+    "p": 0,
+    "card": 2660,
+    "loc": "field",
+    "az": 0,
+    "dzs": [
+     0,
+     1
+    ],
+    "frames": 240,
+    "turn_each": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2660,
+    "p0.lp": 2000,
+    "p1.field.1": 0
+   }
+  }
+ ]
+}

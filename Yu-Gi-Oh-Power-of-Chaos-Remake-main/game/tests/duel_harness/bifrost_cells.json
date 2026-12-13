@@ -171,9 +171,7 @@
    "expect": {
     "p0.atk.0": 2300
    },
-   "allow_static_expect": true,
-   "expect_fail": true,
-   "static_expect_mutant": "BF-A-CONTROL MUTANT: p1's monster zone 0 emptied in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so Brunhilde loses her own continuous 500 and must read her printed 1800 instead of the 2300 BF-A-CONTROL claims"
+   "expect_fail": true
   },
   {
    "name": "BF-A-CONTROL: the same card and the same board with nothing banished -> Brunhilde reads her printed 1800, so the gain in BF-A comes from the clause and not from the activation.",

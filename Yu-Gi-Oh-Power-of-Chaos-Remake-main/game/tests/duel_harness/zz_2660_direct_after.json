@@ -1,0 +1,99 @@
+{
+ "scenarios": [
+  {
+   "name": "2660-DIRECT AFTER-ONLY (patched tree): the hook runs on the direct attack, the window is answered YES, and the attack deals his LP (p1.lp 2000)",
+   "note": "Measured WITH core_direct_attack_hook.patch. Two answers now: the Battle Phase question, then the card's question, because the hook is reached and the arm asks. The 0xdf Attack-directly window does NOT open on this op (measured: one of three declared answers was consumed when three were offered), so it takes no answer.",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": -1,
+      "frames": 300,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 2000,
+    "p0.lp": 6000
+   },
+   "lp": [
+    6000,
+    8000
+   ],
+   "answers": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "2771-DIRECT AFTER-ONLY (patched tree): Injection Fairy Lily pays 2000 and the direct attack deals 3400 (p1.lp 4600, p0.lp 6000)",
+   "note": "Measured WITH the patch. The arm pays and boosts without a prompt of its own, so the answer count is unchanged from the before cell - only the expectation moves, which is what makes this pair a measurement of the fix rather than of the fixture.",
+   "field": [
+    [
+     {
+      "card": 2771,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "z": 0,
+      "dz": -1,
+      "frames": 300,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 4600,
+    "p0.lp": 6000
+   },
+   "lp": [
+    8000,
+    8000
+   ],
+   "answers": [
+    0
+   ]
+  }
+ ]
+}
