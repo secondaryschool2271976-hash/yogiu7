@@ -985,3 +985,40 @@ cannot.
 **THE COST, stated because it is the reason this is an entry:** one lane spent five attempts and one commit message
 claimed a red arm this instrument never produced, and both were discovered by re-running the deletion on a clean tree
 rather than by reading the code.
+
+**10. A FUSION MONSTER DECLARED IN THE MAIN DECK IS MOVED TO THE EXTRA DECK AT LOAD, SO THE FIXTURE'S HAND IS NOT THE BOARD.**
+Read at main `a0ea41c` (2026-12-13), Godot 4.7.2, pack md5 `25c970ccefa30bb49e661e3e05916ecd`; first measured at `42113bd8`.
+
+Reproduction, one cell, no act:
+`{"hand": [[3280], []], "field": [[], []], "act": {"kind": "hold"}, "expect": {"p0.fusion.has:3280": true}}`
+prints `before: P0 ... hand=[2521, 2521, 2522, 2521, 2521] field={  } gy=[] banish=[] fusion=[3280] ...`.
+The declared hand card is not in the hand at all; it is in the Extra Deck and the hand holds five fillers. Inside a larger
+fixture: `hand [[1003, 3280, 2566]]` reads back `hand=[1003, 2566, 2522, 2521, 2522] fusion=[3281, 3280]`.
+
+WHY IT MATTERS MORE THAN ONE CARD: any cell that declares a Fusion Monster in `hand`, `deck_top` or `deck_only` is
+measuring a board it did not declare, and every expect on that card then reads a real red for a board that never
+existed. The 3281 Polymerization attempt withdrawn for "the engine left 2566 in zone 0" is exactly this: 3280 was never
+in the hand, Polymerization had no legal material for 3281 (`f563e50` -> `f563c20` scans FIELD then HAND), no target was
+offered, and the material picks landed on the leftover hand cards. The fusion route was never at fault.
+
+NOT REFUSED YET, and the reason is measured: 21 corpus files declare a Fusion Monster in hand/deck_top/banish, and a
+blanket refusal would refuse all 21 before anyone has read which of them depend on the card being there. The audit is
+the next step; until it is done, a fusion cell's `hand` declaration is a lead, not a fact, and the `before:` line is
+the only place that says what the board really was.
+
+**11. A REPEAT-A-CHOICE EFFECT IS MEASURABLE, AND `allow_open_prompt` IS WHAT BREAKS THE ACCOUNTING.**
+Read at main `a0ea41c`, 2026-12-13. This row replaces an earlier version of itself that called the multi-window case a
+harness gap. It is not one: a cell CAN declare a sequence of list windows, one entry per window, in order.
+
+3281 clause 1 asks the player to choose five GY cards, so the arm opens five pile windows (9 rows, 8, 7, 6, 5) after the
+fusion target window. `hero3281_clause1_extra_deck.json` declares `list_picks: [0,0,0,0,0,0]` - one row per window, the
+fusion target first - and every window is answered by a declared row: `PUMP ANSWERS list#1=row0/1 | dialog#1=1 | list#2=row0/9
+| list#3=row0/8 | list#4=row0/7 | list#5=row0/6 | list#6=row0/5`, no R-DU, claim GREEN on yugi and kaiba.
+
+WHAT WENT WRONG THE FIRST TIME: the same cell with `allow_open_prompt: true` printed `ANSWERS CREDIT WITH NO WINDOW ...
+windows=0, sigs=[]` and `ANSWERS UNACCOUNTED ... 7 declared answer(s) landed as 11 credit(s)`, and the charge made the
+cell red. The cause is in `_credit_declared` (`duel_harness.gd:13219`): the live-window filing that records "this
+signature was open when the pump answered it" is skipped when `_sc_allow_open` is set. The pump loop calls `duel.frame()`
+without yielding, so `_process` never files the window either, and a cell that answers several windows with
+`allow_open_prompt` declared is charged for every one of them. `allow_open_prompt` is for a window left open at the end
+of a cell; declaring it on a cell that answers its own windows is what disables the record of them.

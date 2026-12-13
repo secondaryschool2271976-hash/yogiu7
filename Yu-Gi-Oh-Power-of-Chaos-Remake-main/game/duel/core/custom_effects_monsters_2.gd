@@ -174,8 +174,11 @@ const IDS: Array[int] = [
 	3270,
 	3229,
 	3924, 3925, 3926, 3927, 3928, 3929, 3930, # the seven Crystal Beasts (rows added 2026-12-11); each clause is below
-	3280]  # Favorite HERO Flame Wingman (2026-12-12): its clause is in on_attack_declare, and the entry is what
+	3280,  # Favorite HERO Flame Wingman (2026-12-12): its clause is in on_attack_declare, and the entry is what
 	# makes the router and modify_continuous accept the card at all.
+	3281]  # Favorite HERO Shining Flare Wingman (2026-12-12): clause 1 is the Extra Deck Special Summon trigger in
+	# on_summon_or_flip below and clause 2 is the battle burn in CustomEffectsMonsters1.on_battle_end. The entry is
+	# what makes handles() true, which is what the battle hook and modify_continuous read.
 
 ## Favorite HERO Flame Wingman, added 2026-12-12. It was in the pool with NO effect code at all: its only sites in
 ## the tree were the fusion-recipe table (extra_card_effects.gd:95-96) and name lists, so it printed a clause and had no
@@ -2453,6 +2456,37 @@ static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
 			FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], CustomDuelOps.LOC_GRAVE)
 
 
+## How many MONSTERS p holds in the GY. 3281's clause counts monsters, not cards: a GY full of Spells pays nothing.
+static func _gy_monster_count(duel, p: int) -> int:
+	var n: int = 0
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_GRAVE):
+		if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_GRAVE, i)):
+			n += 1
+	return n
+
+
+## 3281 clause 1, the shuffle half: "shuffle 5 monsters from your GY into the Deck". WHICH five is the player's
+## choice, so the card asks five times, one card at a time, and never picks for the player; each answer moves the
+## card and the Deck is shuffled once at the end (a shuffle per card would be the same Deck, five times over).
+## `left` is how many picks remain; `done` runs after the fifth card is in the Deck.
+## A pick that comes back -1 (no legal candidate left) ends the shuffle short instead of choosing a card the player
+## did not name; the gate above counts five monsters, so on a legal board this arm is not reached with fewer.
+static func _3281_shuffle_gy(duel, p: int, left: int, done: Callable) -> void:
+	p &= 1
+	if left <= 0:
+		CustomDuelOps.shuffle_deck(duel, p)
+		done.call()
+		return
+	var pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx)
+	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, pred, true, func(gi: int) -> void:
+		if gi < 0:
+			CustomDuelOps.shuffle_deck(duel, p)
+			done.call()
+			return
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, CustomDuelOps.LOC_DECK)
+		_3281_shuffle_gy(duel, p, left - 1, done))
+
+
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
 	p &= 1
 	# Crystal Beast Sapphire Pegasus (3925): "When this card is Summoned: You can place 1 'Crystal Beast' monster from
@@ -2607,6 +2641,34 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		CustomDuelOps.optional_effect(duel, p, 3628, func() -> void:
 			CustomDuelOps.set_pflag_net(duel, p, "disk_cmd_used", true)
 			CustomDuelOps.draw(duel, p, 2))
+	if cid == 3281 and kind == "special" \
+			and int(CustomDuelOps.state(duel).get("ss_src_loc", -1)) == CustomDuelOps.LOC_FUSION \
+			and not CustomDuelOps.is_skill_drain_active(duel) \
+			and CustomDuelOps.can_hopt(duel, p, 3281) \
+			and _gy_monster_count(duel, p) >= 5 \
+			and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) >= 2:
+		# Favorite HERO Shining Flare Wingman clause 1: "If this card is Special Summoned from the Extra Deck: You
+		# can shuffle 5 monsters from your GY into the Deck, then draw 2 cards, and if you do, this card gains 1000
+		# ATK. You can only use this effect of 'Favorite HERO Shining Flare Wingman' once per turn."
+		# ss_src_loc == LOC_FUSION is the Extra Deck source, the same read 3256 and 3628 use for their own "from the
+		# Extra Deck" / "from the GY" gates: it is written per summon by special_summon_from_pile and by the engine's
+		# own summon path (duel_port_a.gd:684), so a revival from the GY reads 14 and does not fire this arm. The
+		# engine's bit-14 record (is_fusion_summon) is NOT used here: it means "properly summoned", it persists after
+		# the card leaves the field, and custom_card_effects.gd:890-915 already records that it is stamped by routes
+		# that fused nothing.
+		# WHICH five is the player's choice, so it is asked five times (see _3281_shuffle_gy). The whole clause is
+		# declined by a "no" and nothing is spent: the hopt mark is inside the body.
+		# Gate: five MONSTERS in the GY (the printed count) and two cards left in the Deck to draw. A board that cannot
+		# pay is not offered the question at all rather than offered and then half-resolved.
+		var wf_z: int = z
+		CustomDuelOps.optional_effect(duel, p, 3281, func() -> void:
+			CustomDuelOps.mark_hopt(duel, p, 3281)
+			_3281_shuffle_gy(duel, p, 5, func() -> void:
+				CustomDuelOps.draw(duel, p, 2)
+				# The +1000 belongs to the card that was summoned. The answer can arrive a frame after the trigger
+				# asked, so the zone is re-read instead of trusting the captured one.
+				if CustomDuelOps.zone_id(duel, p, wf_z) == 3281:
+					CustomDuelOps.add_stat_mod(duel, p, wf_z, 1000, 0, false)))
 	# Valkyrie Erda's GATE ("Special Summoned by the effect of a 'Valkyrie' card") is NOT written here. Measured on
 	# 2026-12-09: inside a chained summon - Monster Reborn revives Sigrun, Sigrun's trigger summons Erda - the
 	# hook-time read answers state=id cid=1008, the OUTER resolving card, so a gate read from summon_source at this

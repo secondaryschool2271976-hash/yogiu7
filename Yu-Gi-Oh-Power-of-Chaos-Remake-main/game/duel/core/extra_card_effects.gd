@@ -93,7 +93,15 @@ const EXTRA_FUSION_RECIPES := {
 	# materials with Polymerization was offered no target at all. Measured 2026-12-11: the list window never offered
 	# 3280 and the first material stayed on the field.
 	3280: [2555, 2557], # Elemental HERO Flame Wingman: "Elemental HERO Avian" + "Elemental HERO Burstinatrix"
-	3281: [3280, 2566], # Elemental HERO Shining Flare Wingman: "Elemental HERO Flame Wingman" + "Elemental HERO Sparkman"
+	# 3281 FAVORITE HERO Shining Flare Wingman prints "1 Fusion Monster + 1 face-up monster on the field" - NOT the
+	# Flame Wingman + Sparkman pair this row names. The row is a NARROWED instance of the printed requirement and it is
+	# also LOOSER in one direction: 2566 can come from the HAND here, while the text says the second material is face-up
+	# ON THE FIELD. Named, not fixed (2026-12-12): the mechanism to express it already exists - spec_match receives
+	# `on_field` and uses it for 2561 Neos - so the shape is a token for "a Fusion Monster" plus a token that returns 0
+	# when `on_field` is false, with the row becoming [SPEC_FUSION, SPEC_ANY_FIELD]. Until then, a 3281 summoned from any
+	# pair other than 3280 + 2566 is unsummonable, and a 3281 summoned with 2566 from the hand is doing something the
+	# printed text does not allow.
+	3281: [3280, 2566], # Favorite HERO Shining Flare Wingman (row narrowed; see the note above)
 	3213: [SPEC_HERO, SPEC_FIRE], # Elemental HERO Nova Master: "1 \"Elemental HERO\" monster + 1 FIRE monster"
 	# 3200 and 3204 are the DARK and LIGHT members of the same printed shape 3213 (FIRE), 3250 (WIND), 3267 (EARTH)
 	# and 3260 (WATER) already have rows for. Both were unsummonable by any route: no row in EXTRA_FUSION_RECIPES,

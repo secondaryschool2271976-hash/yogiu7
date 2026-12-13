@@ -2617,7 +2617,10 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		if acid == 2544 or acid == 2710: # Dark Magician of Chaos / Lesser Fiend -> banish destroyed monster
 			if dcid > 0:
 				CustomDuelOps.banish_destroyed_from_gy(duel, def_p, dcid)
-		if acid == 2559 or acid == 2565: # Flame Wingman / Shining Flare Wingman burn = destroyed ATK
+		if acid == 2559 or acid == 2565 or acid == 3281: # Flame Wingman / Shining Flare Wingman / Favorite HERO Shining Flare Wingman burn = destroyed ATK
+			# 3281's printed clause 2 is "If this card destroys a monster by battle: Inflict damage to your opponent
+			# equal to that monster's original ATK." Same shape as 2565's, and the same arm: base_atk reads the
+			# destroyed monster's own original ATK, which is what the text asks for (not its ATK at destruction).
 			var dmg = CustomDuelOps.base_atk(duel, def_idx)
 			CustomDuelOps.damage(duel, def_p, dmg, false)
 		if acid == 2589: # Hamon: 1000 dmg
