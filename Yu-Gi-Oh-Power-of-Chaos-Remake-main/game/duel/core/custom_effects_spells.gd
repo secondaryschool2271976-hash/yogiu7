@@ -2183,6 +2183,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					break
 			if ez >= 0:
 				CustomDuelOps.set_zflag_net(duel, p, ez, "pierce", true)
+				# COST BEFORE TARGET, closed 2026-12-13. The paid half and the sweep of both back rows used to run before
+				# the equip loop knew whether there was a "Forbidden One" monster to equip at all, and the loop's first
+				# break is exactly that case - so one activation could take half the player's LP and every other Spell and
+				# Trap on both sides in exchange for an equip count of zero. The equip draws only from the hand and the
+				# Deck (the loop below), so those are the two piles the gate reads; a Forbidden One that is only on the
+				# field cannot be equipped and does not open the clause. The pierce grant above is a separate printed
+				# bullet and is not gated by this.
+				if _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.FORBIDDEN_ONE_IDS) < 0 \
+						and _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.FORBIDDEN_ONE_IDS) < 0:
+					return true
 				CustomDuelOps.pay_half_lp(duel, p)
 				for pl in 2:
 					for sz in range(5, 10):
@@ -2206,6 +2216,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						eq_cnt += 1
 				CustomDuelOps.add_stat_mod(duel, p, ez, eq_cnt * 2000, 0, false)
 				CustomDuelOps.set_pflag_net(duel, p, "locked_st_until_ep", t)
+				# Printed: "also you cannot activate other cards' effects for the rest of this turn". locked_st_until_ep
+				# only reaches the Spell and Trap can_activate gates, so on its own it left every MONSTER effect
+				# activatable; this flag is the one CustomCardEffects.can_activate reads for every card the custom layer
+				# gates. Both are set: the S/T gates keep their own reader, and the audit line that said nothing set the
+				# lock at all was wrong about the S/T half (docs/custom-cards-audit.md, corrected with this change).
+				CustomDuelOps.set_pflag_net(duel, p, "no_other_effects_turn", t)
 			return true
 		2645, 2646: # Skyscraper / Skyscraper 2 - Hero City
 			if cid == 2646 and CustomDuelOps.can_opt(duel, p, 2646, z) and CustomDuelOps.free_monster_zone(duel, p) >= 0:

@@ -412,6 +412,13 @@ const SUMMON_RESPONSE_MONSTER_IDS: Array = []
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
 	cid = CustomLegendary.copied_effect_cid(duel, p, cid, loc, z)
+	# 2622 Obliterate!!! Blaze: "also you cannot activate other cards' effects for the rest of this turn". 2622 is
+	# exempt because the effect it grants to the Exodia monster IS this card's effect and the printed restriction is on
+	# OTHER cards. This sits above every family dispatch so it covers monsters, Spells, Traps, hand and GY effects alike;
+	# the S/T-only flag locked_st_until_ep that the same resolve writes is still read by the two S/T gates, so nothing
+	# that already relied on it changes.
+	if cid != 2622 and CustomDuelOps.other_effects_locked(duel, p):
+		return false
 	if (loc == CustomDuelOps.LOC_FIELD_ST or loc == CustomDuelOps.LOC_FIELD_SPELL) and z >= 5 and z <= 10 \
 			and CustomDuelOps.is_face_up(duel, p, z):
 		if cid in PASSIVE_FACEUP_IDS:

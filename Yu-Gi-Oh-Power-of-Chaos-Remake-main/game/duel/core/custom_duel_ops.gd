@@ -6235,7 +6235,10 @@ static func _ask_optional_ui(duel, p: int, text: String, on_yes: Callable, on_no
 			str(int(duel.game_mode)) if (duel is Duel) else "n/a",
 			str(int(duel.auto_answer)) if (duel is Duel) else "n/a",
 			str(duel.get("hot_seat")), DisplayServer.get_name(),
-			str(not duel.dialog_open.is_empty() or not duel.list_open.is_empty()), text.substr(0, 70)])
+			# (duel is Duel) guard: the Joey engine (NativeSessionEngine) has no dialog_open/list_open, so the bare
+			# read threw "Invalid access to property or key 'dialog_open'" and killed the whole ask, which then looked
+			# exactly like "the prompt never fired" on every Joey route. Guarded 2026-12-13.
+			str((duel is Duel) and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty())), text.substr(0, 70)])
 	if is_joey(duel):
 		var hook: Callable = duel.custom_prompt
 		if hook.is_valid():
@@ -6400,7 +6403,7 @@ const NET_ORDER_KIND := 0xf0c3
 
 ## Flags written by an effect that only the owner's machine resolves (op 13 = per-zone, op 14 = per-player in 0xf0c2).
 ## The key travels as an index into this list; append new keys at the END so both builds agree.
-const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "only_xyz_attack_turn", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "multi_atk_n", "multi_atk_n_turn", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned", "battle_lo", "ojama_lock", "ancient_chant_ra_buff_turn"]
+const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "only_xyz_attack_turn", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "multi_atk_n", "multi_atk_n_turn", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned", "battle_lo", "ojama_lock", "ancient_chant_ra_buff_turn", "no_other_effects_turn"]
 
 
 ## Flag replication, NAME form (op 23). The key travels as text and the value as JSON, so any flag an effect
@@ -8760,6 +8763,13 @@ static func activation_locked(duel, p: int) -> bool:
 static func response_locked(duel, p: int) -> bool:
 	var pf: Dictionary = pflags(duel, p & 1)
 	return int(pf.get("response_lock_turn", -1)) == turn_number(duel)
+
+## 2622 Obliterate!!! Blaze: "also you cannot activate other cards' effects for the rest of this turn". The flag is
+## written by that card's own resolve and expires with the turn counter, like locked_st_until_ep. locked_st_until_ep
+## alone only reaches the Spell and Trap can_activate gates; this one is read by CustomCardEffects.can_activate, which
+## is the gate every custom card and effect goes through, monster effects included.
+static func other_effects_locked(duel, p: int) -> bool:
+	return int(pflags(duel, p & 1).get("no_other_effects_turn", -1)) == turn_number(duel)
 
 
 static func total_field_cards(duel, p: int) -> int:

@@ -58,9 +58,16 @@ Why: there is no per-turn activation counter for a player, only per-card "once p
 
 ### 2622 Obliterate!!! Blaze
 Text: "...also you cannot activate other cards' effects for the rest of this turn."
-Done: paying half the LP, destroying the Spell/Trap Zones, equipping five "Forbidden One" monsters at
-2000 ATK each, and the piercing damage. Missing: the no-other-effects lock for the rest of the turn.
-Why: same reason as Soul Crossing - no per-turn activation counter exists.
+Done: paying half the LP (only when there is a "Forbidden One" in the hand or Deck to equip - the cost used
+to be paid before that was known), destroying the Spell/Trap Zones, equipping five "Forbidden One" monsters
+at 2000 ATK each, the piercing damage, and the no-other-effects lock for the rest of the turn.
+Corrected 2026-12-13: this entry used to say nothing set the lock and that no per-turn activation counter
+existed. Both halves were wrong. The resolve has always written locked_st_until_ep (custom_effects_spells.gd:2053)
+and both the Spell and the Trap can_activate read it (:696, :160), so S/T activations were already blocked;
+what was missing was every MONSTER effect, because that flag never reached the shared custom gate. The resolve
+now also writes no_other_effects_turn and CustomCardEffects.can_activate (:397) reads it, so the lock covers
+every card the custom layer gates. A per-turn counter does exist for the Soul Crossing shape too
+(CustomDuelOps.activation_locked, :8459), so the "no counter exists" reason above is stale as well.
 
 ### 2608 Millennium Ankh
 Text: "After activation, shuffle this card into the Deck instead of sending it to the GY."

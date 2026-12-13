@@ -1,0 +1,39 @@
+{
+ "note": "2622 Obliterate!!! Blaze, printed: 'You can pay half your LP; destroy as many cards in the Spell & Trap Zones as possible, then equip 5 \"Forbidden One\" monsters from your hand and/or Deck to this card as Equip Spells that each give it 2000 ATK, also you cannot activate other cards' effects for the rest of this turn.' The cost and the destruction used to run before the equip loop knew whether there was anything to equip, so one activation could take half the LP and every other Spell and Trap on both sides for an equip count of zero. The trigger route is the one zz_2622_window.json already measured: p1 activates Ookazi (2695), the effect damage opens p0's Set 2622, and the offer is answered YES. No 'Forbidden One' id (16-20) is in p0's hand, Deck or field in the two arms that must not pay; the 40-card filler deck is built on 2521/2522 only.",
+ "scenarios": [
+  {
+   "name": "2622 COST MUTANT (must fail): with no Forbidden One to equip, the activation still pays half the LP and sweeps both back rows",
+   "hot_seat": true,
+   "hand": [[], [2695]],
+   "field": [[{"card": 2657, "zone": 0, "c": 0}, {"card": 2622, "zone": 5, "c": 1}, {"card": 2621, "zone": 6, "c": 1}], []],
+   "first": 1,
+   "answers": [1, 1, 0, 0],
+   "act": {"kind": "activate", "p": 1, "card": 2695, "loc": "hand"},
+   "expect": {"p0.lp": 3200},
+   "expect_fail": true,
+   "note": "The twin the claim below needs, and the shape the tree had before this change: half of p0's remaining 7200 after Ookazi's 800, with nothing to show for it. RED wherever the cost is gated on availability."
+  },
+  {
+   "name": "2622 COST: with no Forbidden One in hand or Deck the activation pays nothing and destroys nothing",
+   "hot_seat": true,
+   "hand": [[], [2695]],
+   "field": [[{"card": 2657, "zone": 0, "c": 0}, {"card": 2622, "zone": 5, "c": 1}, {"card": 2621, "zone": 6, "c": 1}], []],
+   "first": 1,
+   "answers": [1, 1, 0, 0],
+   "act": {"kind": "activate", "p": 1, "card": 2695, "loc": "hand"},
+   "expect": {"p0.lp": 7200, "p0.field.6": 2621, "p0.grave.has:2622": true},
+   "note": "Ookazi's 800 still lands (7200), the half is not paid, 2622 stays Set in its own zone and the second back-row card 2621 survives. The offer is answered YES on both trees, so the only difference between this cell and its twin is what the resolve does after the answer. What it does not prove: that the effect is not OFFERED - the can_activate gate still says yes for this board, so the window opens and the resolve declines; gating the offer as well would leave a declared YES answer unconsumed and the harness refuses a cell whose declaration no window took (R-DU), which is a property of the instrument, not of the card."
+  },
+  {
+   "name": "2622 COST CONTROL: with one Forbidden One in hand the same activation still pays half and equips it for 2000",
+   "hot_seat": true,
+   "hand": [[16], [2695]],
+   "field": [[{"card": 2657, "zone": 0, "c": 0}, {"card": 2622, "zone": 5, "c": 1}, {"card": 2621, "zone": 6, "c": 1}], []],
+   "first": 1,
+   "answers": [1, 1],
+   "act": {"kind": "activate", "p": 1, "card": 2695, "loc": "hand"},
+   "expect": {"p0.lp": 3200, "p0.atk.0": 2000, "p0.grave.has:2621": true},
+   "note": "The control the claim needs: the same board and the same answer with ONE Forbidden One in hand, so the paid half and the ATK gain are still the card's behaviour and the claim above is not a card that stopped working. 2660 prints 0 ATK, so 2000 is the equipped piece's own 2000 and nothing else; 2621 in zone 6 is destroyed as printed. Green on both sides of the change."
+  }
+ ]
+}
