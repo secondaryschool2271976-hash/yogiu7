@@ -1,0 +1,297 @@
+{
+ "_note": "p0 DRIVER PROBE: can the human side (p0) declare an attack through the ENGINE'S OWN flow, opening a real response window in which a CPU-held set trap is picked by the CPU's own scan (duel_port_l.gd:1200 CPU_TRAP_PICK)? The act is st_native with a next_turn step (f571d30: no Battle Phase on turn 0) then op attack / p_attack with cpu:false (duel_harness.gd:12278 at harness aa0cd1e4, :12369 at 9e4069fe). DO NOT use attack_declare for this: it calls CustomCardEffects.on_attack_declare and returns, with no frame and no Battle Phase, so no response window ever opens and a set trap cannot answer - that is the act that produced byte-identical boards on five cells. allow_open_prompt IS REQUIRED: after the attack resolves the engine raises its own message box (dlg msg 229, type 3, literal empty) and nothing inside the act can answer it, so the cell is refused R-AA for a window it had no means to answer even when the board is right. The precedent is cpu_trap_best.json and cpu_sample39.json. A declared dlg_ans alone does NOT satisfy it - measured: answers=[1] and dlg_ans=1 both came back 'declared answers=1, consumed dlg=0'.",
+ "scenarios": [
+  {
+   "name": "P0DRV A control (must fail): Draining Shield claim's numbers on the same board with NO trap set - nothing negates the attack, so no LP is gained and nothing reaches the CPU's graveyard",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 10400,
+    "p1.grave.has:2553": true
+   },
+   "expect_fail": true,
+   "note": "The twin cell A needs. Same board minus the set card, same act, same expect. If this ever passes, cell A's green is about the board and not about 2553.",
+   "allow_open_prompt": true
+  },
+  {
+   "name": "P0DRV A 2553 Draining Shield: p0 declares the attack through the engine's own Battle Phase and the CPU picks its set trap in the response window - the attack is negated and p0 gains 2400 LP",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2553,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 10400,
+    "p1.grave.has:2553": true,
+    "p0.grave.has:81": false
+   },
+   "note": "The claim: 81 (ATK 2400) attacks 3136; 2553 is set in the CPU's zone 5 and the CPU's own scan picks it (CPU_TRAP_PICK in the log), so the attack is negated and the controller gains the attacker's ATK. The attacker survives - Draining Shield negates the attack, it does not destroy the monster - which is what separates this card from 2631.",
+   "allow_open_prompt": true
+  },
+  {
+   "name": "P0DRV B control (must fail): Sakuretsu Armor claim's numbers on the same board with NO trap set - the attacker survives",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p1.grave.has:2631": true
+   },
+   "expect_fail": true,
+   "note": "The twin cell B needs: the same expect with the subject removed.",
+   "allow_open_prompt": true
+  },
+  {
+   "name": "P0DRV B 2631 Sakuretsu Armor: the CPU picks its set trap in the window p0's own attack declaration opened, destroys the attacker and sends the trap itself to its graveyard",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2631,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p1.grave.has:2631": true,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   },
+   "note": "The second claim, on the same driver: a different trap in the same window must produce a different board, so a green here is attributable to the card and not to the window.",
+   "allow_open_prompt": true
+  },
+  {
+   "name": "P0DRV C 2631 p_attack: the same board and the same window, with the attack declared from the INPUT (cursor + click+confirm) instead of the act's register writes - the route a player takes",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2631,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p1.grave.has:2631": true
+   },
+   "note": "p_attack writes none of 0xa13408/0f/10/04: the field-menu action is picked out of the mask by f53a1a0 and f571530 calls f53a400 action 2 (duel_harness.gd:12420-12430). Cell B is its negative control by construction: if p_attack goes red where attack is green, the difference is the declaration route, not the card.",
+   "allow_open_prompt": true
+  },
+  {
+   "name": "P0DRV D summon: p0 Normal Summons 3136 from the hand through the engine's own action dispatch (core_hand_action action 0), the path INSTRUMENT_GAPS #14 names as the player route",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3136
+    ],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3136,
+    "loc": "hand",
+    "action": 0
+   },
+   "expect": {
+    "p0.field.0": 3136,
+    "p0.field.any:3136": true
+   },
+   "allow_open_prompt": true,
+   "note": "Answers the second half of the same question: the p0 side can also summon through a real action dispatch (CMENU mask 0x11, normal=true; CACT action=0), not only attack. 81 was tried first and refused with mask 0x0 because it is a level-7 monster with no Tribute - that is the card, not the route."
+  }
+ ]
+}
