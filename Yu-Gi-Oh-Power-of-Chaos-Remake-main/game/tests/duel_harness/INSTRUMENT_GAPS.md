@@ -1001,10 +1001,24 @@ existed. The 3281 Polymerization attempt withdrawn for "the engine left 2566 in 
 in the hand, Polymerization had no legal material for 3281 (`f563e50` -> `f563c20` scans FIELD then HAND), no target was
 offered, and the material picks landed on the leftover hand cards. The fusion route was never at fault.
 
-NOT REFUSED YET, and the reason is measured: 21 corpus files declare a Fusion Monster in hand/deck_top/banish, and a
-blanket refusal would refuse all 21 before anyone has read which of them depend on the card being there. The audit is
-the next step; until it is done, a fusion cell's `hand` declaration is a lead, not a fact, and the `before:` line is
-the only place that says what the board really was.
+**UPDATE 2026-12-13 (false-reds lane): IT IS REFUSED NOW, AND THE COUNT IS 35 CELLS IN 21 FILES.** The `_board_guard`
+refuses the cell before the act with `!! BOARD NOT LOADED: the fixture declares N hand card(s) and the engine holds
+none of them`, verdict `REFUSED (R-GA: guards=1 arms=0)`, `refused_dropped+3`. Measured on a two-cell probe
+(`zz_falsered_probe_a.json` FR-1/FR-2, harness md5 `1b0351b7f19b0a7e606341949338897f` at 8e82bf21, full pack): the
+`before:` line prints `fusion=[3280]` and the hand holds five fillers, and both cells - the one asserting the hand and
+the one asserting the Extra Deck - are refused before anything is measured. So the sentence that follows is history,
+kept because it says why the refusal was not written blind.
+
+THE AUDIT IS DONE, and it is a worklist, not a verdict: 35 corpus cells across 21 files declare an id whose
+`card_shape` is `fusion` in `hand`/`deck_top`/`deck_only`/`hand_exact`/`banish` (37 counting the two probe cells; a
+heuristic id set that also catches other Extra Deck shapes gives 37/22, and `card_shape == "fusion"` is the precise
+filter - 102 ids in `extra_cards.json`). FOUR of the 35 are `expect_fail` cells and are not to be edited by this lane
+while the expect_fail-passes-green question is open. The cells split into two classes and only one of them was ever
+broken: a cell that wants the card AVAILABLE (a material in hand, a target) had a board that never existed and its
+expects were reading a real red for the wrong board; a cell that names a Fusion Monster as a DECOY ("a Fusion in the
+Deck must not be searched", `mil2633_deck_search`, `rota2725_deck_search`, `ojama_match`) has a claim that goes
+VACUOUS instead - the deck no longer holds it, so "must not be addable" is true for a reason the cell did not build.
+The second class is the more dangerous one and it is a false GREEN, not a red.
 
 **11. A REPEAT-A-CHOICE EFFECT IS MEASURABLE, AND `allow_open_prompt` IS WHAT BREAKS THE ACCOUNTING.**
 Read at main `a0ea41c`, 2026-12-13. This row replaces an earlier version of itself that called the multi-window case a
