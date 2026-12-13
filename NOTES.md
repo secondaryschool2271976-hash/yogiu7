@@ -3803,8 +3803,12 @@ revert of 30f4f780, 4a901f2d release 1.6.6. Version code 97137269, sha256 920a2e
 1.6.6-ʂĦαdow-android read from build_version.txt inside the APK.
 
 THE PROOF THAT THE BUILD CARRIES THE OLD CHAT IS A HASH, NOT A CLAIM: duel_chat_panel.gdc in 1.6.6 is
-byte-identical to 1.6.3's (fd09c3fe) and 1.6.5's is f981843b. The panel code is exactly the code from
-before the change, not a hand-revert that reads like one. Same method shows the deck fix is in this
+reported byte-identical to 1.6.3's, and 1.6.5's differs from it. [CORRECTED IN 11.153. The two values quoted
+here were fd09c3fe and f981843b. They were a summary passed along from another lane, not a measurement, and
+they are wrong. Re-read off the APKs on 13 Dec at the same entry, assets/scenes/duel/duel_chat_panel.gdc:
+1.6.3 is 4bdfa7958c92efa9b740f015c16e6efe, 1.6.5 is fce922705bd55573cc1404331ddc0f05. 1.6.6 itself was NOT
+re-read, so "byte-identical to 1.6.3" is still the lane's report and needs the same re-read before anyone
+quotes it as the code being exactly what it was before the change.] Same method shows the deck fix is in this
 build and no earlier one: mobile_pointer.gdc is aa8ea504 in both 1.6.3 and 1.6.5 and f2f9d6d8 in 1.6.6.
 
 THE CHECK THAT DOES NOT WORK, written down so nobody rebuilds it: grepping identifiers out of a .gdc
@@ -3855,11 +3859,13 @@ md5 c2968f481b7e42e44cf42017525597dd, 116,268,744 bytes, version code 97147663, 
 1.6.9-˂Ħαdow-android, workflow run 49083003688, delivered on the latest-build tag.
 - ONLINE DECLINE, 87f3e92d: answering no to the online question blocks further challenges and turns his lamp red.
   The relay autoDeploy is on, so this is live on the server as well as in the APK.
-- ONLINE CHAT PANEL / MOBILE KEYBOARD, a0ea41c7: verified from the artifact, not the tree. duel_chat_panel.gdc in
-  the 1.6.9 APK is 4c7671c14254b54d5342183a84c9ccc5. That is proven for 1.6.9 and for nothing else: the two
-  older values this file already carries (fd09c3fe for 1.6.3, f981843b for 1.6.5) do not match what was
-  extracted from those same two APKs (4bdfa795..., fce92270...), so "a third value" is measured on this build
-  and the older pair is still open. Do not quote the three-way comparison as settled until it is.
+- ONLINE CHAT PANEL / MOBILE KEYBOARD, a0ea41c7: verified from the artifact, not the tree. duel_chat_panel.gdc
+  in the 1.6.9 APK is 4c7671c14254b54d5342183a84c9ccc5, read off the delivered APK; that file is not kept
+  locally, so re-reading it means re-downloading 1.6.9. All three values are now measurements at the same
+  entry, assets/scenes/duel/duel_chat_panel.gdc: 1.6.3 4bdfa7958c92efa9b740f015c16e6efe, 1.6.5
+  fce922705bd55573cc1404331ddc0f05, 1.6.9 4c7671c1. So 1.6.9 IS a third value and the panel changed again
+  after 1.6.5. The pair this file carried before, fd09c3fe and f981843b, was a summary rather than a
+  measurement and is corrected where it appears in 11.152.
 - THE ARRAY FIX, 3cee95b7: the seven hook-only ids registered, so handles() stops denying cards that run.
 - IDENTITY PICKS, d0f63559: one owner for pick_ids and pick_names.
 - DRIVER LEVEL, cc6b62a4: the scripted attack driver resolves answers and list_picks against the act it drives.
@@ -3878,13 +3884,17 @@ LANDED ON MAIN SINCE THE BUILD, AND NOT IN 1.6.9 - it needs a build of its own:
 QUEUED FOR THE NEXT BUILD, kept open:
 - cpu-tribute-judgement, landed on main as f8099b1b with its arms e5885a0f and its 1- and 2-Tribute cells
   6cb162f4, and the rig note 40df3f70.
-- arabic-placeholder.
-- the instrument note.
+- arabic-placeholder, landed on main as 1b1bb9b2: the deck editor only, the card list was not measured.
+- the instrument note, landed on main as b0e7f6c4: rig-notes/2026-12-13-probe-must-subtract-itself.md.
 - the card-list prewarm, with its boot measurement before and after.
 - the extra-deck pick half, still being filtered.
 
 COUNTS: no harness count is recorded in this file, and none should be. Every aggregate cell count quoted today is
-an upper bound, not a count: each file that reached a trailer printed a line beginning "== CELL BUDGET", and a
-count of lines beginning "== CELL" took that line for a cell. aa82b32f renames both of those lines to "== BUDGET",
-and on the same two-scenario file the count falls from 3 to 2. Counts taken before that commit are upper bounds.
-Per-file assertion counts are not affected.
+an upper bound, not a count, because a cell count is taken from lines beginning "== CELL" and TWO lines in the
+harness carried that prefix without being cells: the per-cell budget announcement at duel_harness.gd:3111 and the
+end-of-run trailer at :4496. aa82b32f renames both to "== BUDGET". Measured on one identical file rather than by
+reading the code: cpu_tribute_1_2.json has two cells, and it printed 3 lines beginning "== CELL" before the rename
+and 2 after. WHAT THAT MEASUREMENT DOES NOT SHOW: whether the :3111 announcement fires once per cell. It did not
+fire in that run at all, so "one phantom per cell plus one per file" is not measured here; on this file the
+inflation was one line for the whole file. Counts taken before aa82b32f are upper bounds either way. Per-file
+assertion counts are unaffected.
