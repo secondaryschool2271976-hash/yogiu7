@@ -2715,3 +2715,21 @@ so the reader has no signal to doubt it - which is worse than a refusal, because
 them, it must be rebuilt from the live corpus in the same step that edits them, and the run should print the source
 list it read (count and mtimes) so a stale snapshot is visible rather than authoritative. A census that cannot say
 what it read is a census of its own past.
+
+### 69. A synthetic dialog and a card question sharing one answers array get the same window answered twice
+
+**What it looks like.** A cell arms `inject_dialog` and also declares an answer for the card's own question in the
+same array. The run prints both landed credits - `answers->dlg:msg=-1/type=-1` and
+`answers->dlg:msg=-1/type=1/q=...` - and then still raises `dialog opened with no declared answer left; answered 1
+(the scalar) by default`. The window was answered once from the array and once from the scalar default, and the cell
+is refused R-DU with one unused declaration. It reproduces on `joey_battle` and it is not the card.
+
+**Why it is a trap.** It only appears when a synthetic dialog and a card question are in the same array, which is the
+exact shape any deferral cell needs - so the next person to write one hits it on their first run and reads the R-DU
+refusal as their own mistake. The accounting is the defect, not the fixture: when a declaration exists for that
+window, the answer must be taken from the array and the scalar default must not fire.
+
+**Check.** Until the fix lands as its own commit (take from the array, do not fall back to the scalar when a
+declaration exists for that window), a deferral cell must either arm `inject_dialog` with no card-question answer in
+the same array, or expect R-DU and say so in the cell. A refusal here is the harness's, and the commit that added
+`joey_cmd` carries this line so the next reader does not have to rediscover it.

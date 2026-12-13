@@ -4329,3 +4329,26 @@ that regression cannot return unnoticed.
 TWO SHAS, ONE CHANGE, FOR THE THIRD TIME TONIGHT: f48e6a11 in the lane's sandbox and 71a9206b on main are the same
 fix, and the patch was cut from the one that never got a credential. This is trap 67's fourth check doing its job
 in the field rather than in the abstract: when the shas differ, compare content before calling it a discrepancy.
+
+## 11.167 17:47. joey_cmd LANDED AS 2b3cf5c4, WITH A CAVEAT IT EXPOSES AND DOES NOT FIX.
+
+2b3cf5c4 - the joey-only `joey_cmd` act: one native command by opcode, records armed with f5b7c50(0) (the same
+snapshot the 0x30 command takes), a `pre_pair` for the damage pair the command reads at its top, then the queue it
+emits drained. One file, +100, harness-only, post-image md5 7db6ac510c534ac61346849398ebea6d @21,240 lines, and the
+trailer of a run on that tree prints HARNESS md5=7db6ac51. Loads and reaches a cell: zz_2554_seat1, 1 executed, 0
+failed, EXIT 0. It exists because st_native is a Core-memory act the harness refuses on --game=joey by name (R-EK),
+so the Pumpking 98 row could not be measured at all.
+
+THE CAVEAT IT EXPOSES, reported by the lane that wrote it and NOT fixed here: with inject_dialog armed, a cell that
+also declares an answer for the card's own question in the same array gets the same window answered twice - the
+array credit lands, then the scalar default answers again ("dialog opened with no declared answer left; answered 1
+(the scalar) by default") - and the cell is refused R-DU for the unused declaration. It only shows when a synthetic
+dialog and a card question share one answers array, which is exactly the shape a deferral cell needs, so the next
+person hits it first run. The fix is small (take from the array, do not fall back to the scalar when a declaration
+exists for that window) and the lane is cutting it as its own patch; it must NOT be hand-rolled into joey_cmd.
+Written up as trap register entry 69 so the next reader does not read the refusal as their own mistake.
+
+ALSO CARRIED, from the same lane and still true: there is no reader in _query for the 0xa57850 / 0xa57860 record
+pair, so a 0x31 cell can drive the command but cannot claim what it did. Main has since decided that reader is NOT
+to be built until f413ba0 is ported - a number no player can observe and nothing acts on is a decoration with a
+green on it.
