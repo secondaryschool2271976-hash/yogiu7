@@ -48,7 +48,18 @@
     "frames": 2
    },
    "expect": {
-    "p0.atk.0": 1500
+    "p0.atk.0": 1500,
+    "p0.def.0": 1600,
+    "p0.level.0": 4,
+    "p0.race.0": 15,
+    "p0.atk.1": 1900,
+    "p0.def.1": 1000,
+    "p0.level.1": 5,
+    "p0.race.1": 15,
+    "p0.atk.2": 1600,
+    "p0.def.2": 1400,
+    "p0.level.2": 4,
+    "p0.race.2": 15
    },
    "expect_fail": true
   },
