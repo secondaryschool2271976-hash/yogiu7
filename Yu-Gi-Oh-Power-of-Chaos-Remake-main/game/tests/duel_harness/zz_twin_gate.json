@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "TWIN MUTANT: the same board with p0's monster zone 0 emptied in memory (DuelMem.zone(0,0)=10557788, low 12 bits), so the static claim below must go RED",
+   "note": "[integration 2026-12-13: expect_fail declared because THIS harness counts a plain mutant cell's red as a failed judged claim; the standalone harness the fixture came from now records it as a witness without the declaration. Dialect difference, not a behaviour difference.]",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.field.0": 3230
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "TWIN STATIC: p0's monster zone 0 holds 3230 and the act changes nothing, so the claim is static - it may only count as a measurement because the mutation control above went red on the same key",
+   "note": "The instrument rule: a static expectation is only a measurement when a mutation on the same board turns it red. This cell declares allow_static_expect and names the twin. Before the fix it was UNMEASURED even though the twin ran first and failed on p0.field.0, because a mutant that is not also an expect_fail cell was never recorded.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "TWIN MUTANT: the same board with p0's monster zone 0 emptied in memory (DuelMem.zone(0,0)=10557788, low 12 bits), so the static claim below must go RED",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.field.0": 3230
+   }
+  }
+ ]
+}
