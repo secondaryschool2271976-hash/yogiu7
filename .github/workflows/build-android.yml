@@ -71,12 +71,14 @@ jobs:
           }
           [IO.File]::WriteAllText($path, $text)
       - name: Self-test the signing pin check
-        # DISABLED 2026-12-13 15:26, inside the 1.7.7 release window: it failed on the runner (step 9 of run 49115155067,
-        # before any APK existed) and a failing test-of-the-test must never hold a release. The pin comparison itself is
-        # unchanged and still runs in the build step below; only this self-test is skipped. Re-enable with its own
-        # commit once the script has been run against a PowerShell on a real box - it was written without one.
-        if: false
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/signing_pin.ps1 -SelfTest
+        # RE-ENABLED 2026-12-13. It was disabled in the 1.7.7 release window because run 49115155067 failed here
+        # before any APK existed. The actual error, from that run's step 9 log, was:
+        #   "The argument 'tools/signing_pin.ps1' to the -File parameter does not exist. Provide the path to an
+        #    existing '.ps1' file as an argument to the -File parameter."
+        # So the script was fine and the RELATIVE PATH was not: `powershell -File tools/signing_pin.ps1` resolved
+        # against a working directory that was not the checkout root. It now uses the absolute workspace path, the
+        # same form the build step's dot-source already used successfully in that very run.
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File "$env:GITHUB_WORKSPACE\tools\signing_pin.ps1" -SelfTest
       - name: Build Android APK
         env:
           ALLOW_SIGNING_KEY_OVERRIDE: ${{ vars.ALLOW_SIGNING_KEY_OVERRIDE }}
