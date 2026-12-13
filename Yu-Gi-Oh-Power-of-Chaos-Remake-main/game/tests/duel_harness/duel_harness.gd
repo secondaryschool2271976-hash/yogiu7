@@ -203,6 +203,14 @@ var _sc_refused_ua: String = ""
 ## could read GREEN on a choice it never made - the exact "measures nothing and goes green" class. It is a refusal
 ## now, in the same voice as R-AA/R-DU/R-UA, with `allow_port_answered` (a written reason) as the only exemption.
 var _sc_refused_ac: String = ""
+## ACCOUNTING vs CARD (2026-12-13). A charge raised because the harness could not FILE a window the cell demonstrably
+## answered is not a statement about the card. Four cards tonight (3201, 3209, 3256 and a deck-search window) went RED
+## with their assertions holding, because a credit that named a window the registry had not filed was charged
+## "ANSWERS CREDIT WITH NO WINDOW" - and `allow_open_prompt: true` made that certain, since the filing step itself was
+## gated on that flag. A false red on a card a player reported is the most expensive wrong answer the instrument can
+## give, so such a charge is counted here and the verdict line says so in its own words.
+var _c_accounting: int = 0
+var _red_accounting_cells: Array = []
 ## R-OP (parent ruling 2026-12-10): an st_native step whose op does not exist ran nothing, so the act stopped
 ## there and the cell is refused. It used to raise a guard and CONTINUE to the next step, so the act drove
 ## whatever state the previous step left and the cell still got a verdict - a 3188 cell whose "position" step
@@ -3576,6 +3584,7 @@ func _run() -> void:
 		_sc_refused_decl = ""
 		_sc_refused_ua = ""
 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
+		_c_accounting = 0
 		_sc_refused_key = ""
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
@@ -4008,13 +4017,19 @@ func _run() -> void:
 			var _orphan: Array = []
 			for _cr in _credit_log:
 				var _cs: String = str((_cr as Dictionary).get("sig", ""))
-				if not _win_sigs.has(_cs):
+				# A SIGNATURE SEEN LIVE IS A WINDOW THIS CELL HAD (2026-12-13). `_sig_live_seen` records the fact that
+				# this signature was open on the duel at the instant the pump answered it; the registry can miss it
+				# because the pump calls duel.frame() without yielding to the scene tree, so _process never files it.
+				# Charging a credit the instrument WATCHED land is the false red this entry exists to stop.
+				if not _win_sigs.has(_cs) and not _sig_live_seen.has(_cs):
 					_orphan.append("%s->%s" % [str((_cr as Dictionary).get("key", "")), _cs])
 			if not _orphan.is_empty():
 				failures += 1
+				_c_accounting += 1
 				print("  !! ANSWERS CREDIT WITH NO WINDOW in '%s': %s landed on a window this cell never opened (windows=%d, sigs=%s) - the value was applied to something this cell cannot name, so it is not a decision it measured" % [_sc_cur, str(_orphan), _win_n, str(_win_sigs)])
-			if _cred_any > _win_n:
+			if _cred_any > maxi(_win_n, _sig_live_seen.size()):
 				failures += 1
+				_c_accounting += 1
 				# THE NAME SAYS WHAT HAPPENED. It used to read "ANSWERS IMPOSSIBLE" over a cell whose every choice was
 				# answered and whose board was exactly its claim (3903 SEC-A), and a charge whose name is a lie about the
 				# tree is how a working card gets parked for a week. The count is unchanged: credits that name no window
@@ -4251,6 +4266,14 @@ func _run() -> void:
 			_cell_verdict = ("UNMEASURED (%s - not a pass, not a card finding)" % _sc_unmeasured) if (_sc_unmeasured_instrument or _sc_unmeasured_nodelta) else ("UNMEASURED (the engine asked and nobody answered: %s - not a pass, not a card finding)" % _sc_unmeasured)
 		elif _ua_here > 0:
 			_cell_verdict = "NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)"
+		elif _cell_red and _c_accounting > 0 and _c_accounting >= (failures - fail_before):
+			# A RED THAT IS ONLY BOOKKEEPING (2026-12-13). Every failure event in this cell was a charge for a window
+			# the harness could not file - not a claim that failed. The two sentences are different and the corpus could
+			# not tell them apart, which is how four cards looked broken tonight while their own assertions held. The
+			# cell is still RED (nothing failed is nothing proved), and the reason is in the line a lane reads.
+			_cell_verdict = "RED (ACCOUNTING: %d charge(s) for a window this cell answered but the harness could not file - no claim failed; read the credit lines above, not the card)" % _c_accounting
+			if not _red_accounting_cells.has(_sc_name):
+				_red_accounting_cells.append(_sc_name)
 		elif _cell_red:
 			_cell_verdict = "RED"
 		_verdict_names[_sc_name] = true
@@ -4501,6 +4524,8 @@ func _run() -> void:
 		print("== UNASSERTED (executed, NOT a PASS): ", un)
 	if not _refused_cells.is_empty():
 		print("== REFUSED cells=%d (a third outcome: neither pass nor fail, nothing charged; reasons above)" % _refused_cells.size())
+	if not _red_accounting_cells.is_empty():
+		print("== RED (ACCOUNTING) cells=%d: every failure event in these was a charge for a window the harness could not file, so the red says nothing about the card: %s" % [_red_accounting_cells.size(), ", ".join(_red_accounting_cells)])
 	var _rec_names: Array = _record_cells.keys()
 	_rec_names.sort()
 	for _rn in _rec_names:
@@ -13276,7 +13301,11 @@ func _credit_declared(key: String, sig: String = "") -> void:
 	# THE CONDITION THAT KEEPS THE CHARGE ALIVE: a signature is filed here ONLY when it equals a window open on _cur at
 	# this instant. A credit naming a stale or invented signature files nothing and is still charged - that is the
 	# reverse control (a cell whose window never opens must still be charged).
-	if not _sc_allow_open and sig != "unknown" and not sig.ends_with(":none") and _cur != null:
+	# FILING IS EVIDENCE, NOT A VERDICT (2026-12-13). This used to be gated on `not _sc_allow_open`, so a cell that
+	# declared `allow_open_prompt: true` filed NO credit as live - and then every credit it made was an orphan and was
+	# charged. The flag means "the open window is the thing under test", never "the windows this cell answered do not
+	# exist". Filing happens for every credit; the ACCUSATION paths keep reading `_sc_allow_open`.
+	if sig != "unknown" and not sig.ends_with(":none") and _cur != null:
 		# A SIGNATURE OBSERVED LIVE IS A WINDOW THIS CELL HAD. This records the FACT (this signature was open on the
 		# duel when the pump answered it) and does not touch the window list here: the list is reconciled at cell end
 		# by count, per signature. Filing here and deduping there was the first version and it filed one window twice,
