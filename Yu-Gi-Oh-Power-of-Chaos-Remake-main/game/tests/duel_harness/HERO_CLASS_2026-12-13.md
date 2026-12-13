@@ -70,7 +70,7 @@ Each line names the clause arms found on this tree. A card here is "no missing c
 | 3183 Wake Up Your Elemental HERO | +300 per material; multiple attacks; destroy+burn at battle end | four arms | yes |
 | 3184 Darkbright | piercing; DEF after the Damage Step; destroy on destruction | three arms | yes |
 | 3187 Shadow Mist | SS add a "Change" Quick-Play; sent to GY add a HERO | both arms | yes |
-| 3188 Rampart Blaster | attack in Defence with no opponent monsters, ATK halved | the gate + the damage arm | yes |
+| 3188 Rampart Blaster | attack in Defence with no opponent monsters, ATK halved | the gate + the damage arm | **MEASURED 2026-12-13**: `probe_clause_3188_red.json` 3 cells GREEN (gate true with an empty opponent field; false with an opponent monster; false for Mudballman 3146) and `hero_3188_defpos_damage.json` 4 cells GREEN (Defence attack halves to 1000, Attack position does not, plus the 3248 no-regression witness), rc 0 on both. |
 | 3200 Escuridao | +100 per E-HERO in GY | static ATK arm; the fusion row exists (`extra_card_effects.gd:110`) | yes |
 | 3201 Voltic | battle damage SS a banished E-HERO | the battle-damage arm | yes |
 | 3202 Inferno | +1000 in the Damage Step vs WATER | both sides | yes |
@@ -84,7 +84,7 @@ Each line names the clause arms found on this tree. A card here is "no missing c
 | 3213 Nova Master | draw on battle destroy | `acid == 3213` | yes |
 | 3214 Prisma | reveal a Fusion, send a named material, take its name | can_activate/resolve + the name reader | yes |
 | 3215 Grandmerge | ATK/DEF = combined Levels x 300; Tribute to SS an E-HERO Fusion | fusion hook + battle-end arm | yes (4 cells) |
-| 3216 Shining Phoenix Enforcer | +300 per E-HERO card in GY; cannot be destroyed by battle | static table + `cid == 3216` | yes |
+| 3216 Shining Phoenix Enforcer | +300 per E-HERO card in GY; cannot be destroyed by battle | static table + `cid == 3216` | **MEASURED 2026-12-13**: battle clause by `hero3216_battle.json` (2 cells GREEN, rc 0: attacked by 4500, survives, not in the GY, controller takes the 2000; twin with Mudballman 3146 destroyed, declared expect_fail, RED). ATK clause by `lane_hero3545_atk.json` per the HERO32 matrix. |
 | 3221 Storm Neos | once per turn destroy all S/T | can_activate/resolve | yes |
 | 3222 Aqua Neos | discard 1, destroy a random card in the opponent's hand | can_activate/resolve | yes |
 | 3223 Dark Neos | negate 1 face-up Effect Monster | can_activate/resolve | yes |
@@ -99,7 +99,7 @@ Each line names the clause arms found on this tree. A card here is "no missing c
 | 3261 Air Neos | ATK = LP difference; EP return | static table + the EP list | yes |
 | 3263 Core | double ATK on being targeted; EP destroy; Tribute to revive | four arms | yes |
 | 3264 Cosmo Neos | EP return + destroy all their cards | both arms | yes |
-| 3266 Electrum | attributes; shuffle banished on fusion summon; +300 per shared-attribute monster | both arms | yes |
+| 3266 Electrum | attributes; shuffle banished on fusion summon; +300 per shared-attribute monster | both arms | ATK clause **MEASURED 2026-12-13** by `lane_hero2534_a.json` (2 cells GREEN, rc 0: a WIND monster sent to the GY takes the +300 with it, 3200 -> 2900, and a DARK monster control leaves 2900 both ways). The banish-shuffle clause is **NOT MEASURABLE on this tree**: it needs a Fusion Summon of a 4-material monster, and the native Polymerization route cannot complete one - `extra_card_effects.gd:134-136` says the native engine handles at most 3 slots and the rest are paid by CustomFusionN, which the harness's native route does not drive. The pre-existing `poly_hero_measure_b.json` KNOWN-BAD cell still reads RED at 1.8.4 for that reason, and a hand-route cell I built read the same. Route limitation, not a card finding. |
 | 3267 Gaia | halve an opponent monster's ATK and gain it | the fusion-summon arm | yes |
 | 3268 Nebula Neos | EP return + banish face-down; draw + negate | both arms (the negate has a known stale-board race, todo-01M93NB6TQB2W826YTT9B6GWYD) | yes |
 | 3269 Flash | on battle destruction banish itself + 3 E-HEROes to add a Normal Spell | the destruction arm | yes |

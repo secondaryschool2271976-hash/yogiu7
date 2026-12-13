@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "name": "3216 BATTLE TWIN (must fail): the same attack with a plain Fusion (Mudballman 3146, ATK 1900) in the defending zone, asserting the claim's own 'not destroyed' key",
+   "note": "The claim below says Shining Phoenix Enforcer 3216 is not destroyed by battle. This twin keeps the attacker (2620 Neo Blue-Eyes Ultimate Dragon, 4500), the board shape and the act, and swaps only the defender for 3146 Elemental HERO Mudballman (ATK 1900, no protection printed): it IS destroyed, so the claim's key must FAIL here. Declared expect_fail because a twin that passed would mean the survival does not depend on the card.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3146,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3146": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3216 CLAUSE 3 CLAIM: Shining Phoenix Enforcer 3216 (ATK 2500, empty Graveyard) is attacked by 2620 (4500), stays on the field, and its controller takes the 2000 of battle damage",
+   "note": "Printed text (internal_id 3216): 'This card cannot be destroyed by battle.' Board: 2620 Neo Blue-Eyes Ultimate Dragon (4500) attacking by input into 3216 alone in p1 zone 0, with p1's Graveyard empty so 3216's +300-per-Elemental-HERO-in-GY clause adds nothing and it reads its printed 2500. 'Cannot be destroyed by battle' does not stop battle damage, so the assertion is the pair: 3216 survives on the field and NOT in the Graveyard, and p1 goes 8000 -> 6000 (4500 - 2500). The surviving 2620 is asserted so the cell cannot pass on an attack that never resolved.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3216,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "auto_answer": -1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:3216": true,
+    "p1.grave.has:3216": false,
+    "p1.lp": 6000,
+    "p0.field.any:2620": true
+   }
+  }
+ ]
+}
