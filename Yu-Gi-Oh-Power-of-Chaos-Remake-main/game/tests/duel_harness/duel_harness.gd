@@ -18019,6 +18019,8 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 ## Separate, opt-in native attack driver. It applies the declared choice at the live window and records the same
 ## ordered consumption read by the verdict. It does not use or change the end-of-cell fallback.
 func _script_attack_window(duel, sc: Dictionary, stp: Dictionary = {}) -> void:
+	# THE ACT THIS DRIVER IS DRIVING, resolved once for both queues below (2026-12-13).
+	var _sa_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	if not duel.dialog_open.is_empty():
 		# THE PHASE MENU IS ANSWERED BY bp_ans, the way the non-scripted branch answers it (the p_attack
 		# branch, `if stp.has("bp_ans")`). Without this the scripted route had no way to answer 0xe5 at
@@ -18032,8 +18034,15 @@ func _script_attack_window(duel, sc: Dictionary, stp: Dictionary = {}) -> void:
 			print("  NATIVE ATTACK SCRIPT phase menu ", _window_sig(duel, "dlg"), " bp_ans=", int(stp["bp_ans"]))
 			_answer(duel, int(stp["bp_ans"]), "bp_ans")
 			return
-		var _sa_lvl_a: String = _dq_lvl(sc, sc, "answers")
-		var answers: Array = sc.get("answers", []) if _sa_lvl_a == "cell" else (sc.get("act", {}) as Dictionary).get("answers", [])
+		# THE LEVEL IS RESOLVED AGAINST THE ACT THIS DRIVER IS DRIVING, not against the cell twice (2026-12-13).
+		# `_dq_lvl(sc, sc, ...)` could only ever answer "act": its act argument WAS the cell, which has the key, so
+		# the read below went to sc["act"]["answers"] - absent for a cell that declares its answers at scenario
+		# level. The driver then took an EMPTY array and reported every window as "undeclared", and the cell was
+		# refused R-DU for a declaration it had written correctly. Measured on the seven hero35_flash_exact_grave
+		# arms: msg=229 gaps before, R-DU after, with the answers sitting in the cell the whole time.
+		# BOTH LEVELS ARE HONOURED: act-level wins when both are present, which is what _dq_lvl's act_first means.
+		var _sa_lvl_a: String = _dq_lvl(sc, _sa_act, "answers")
+		var answers: Array = _sa_act.get("answers", []) if _sa_lvl_a == "act" else (sc.get("answers", []) if typeof(sc.get("answers")) == TYPE_ARRAY else [])
 		var _sa_t: Dictionary = _dq_take(answers, "answers", _sa_lvl_a, "NATIVE ATTACK SCRIPT")
 		if not bool(_sa_t["ok"]):
 			_pump_gap(sc, "native attack opened an undeclared dialog " + _window_sig(duel, "dlg") + " :: " + _dq_shape_hint("answers"))
@@ -18043,8 +18052,9 @@ func _script_attack_window(duel, sc: Dictionary, stp: Dictionary = {}) -> void:
 		print("  NATIVE ATTACK SCRIPT dialog ", _window_sig(duel, "dlg"), " answer=", answer)
 		_answer(duel, answer, "answers")
 		return
-	var _sa_lvl_p: String = _dq_lvl(sc, sc, "list_picks")
-	var picks: Array = sc.get("list_picks", []) if _sa_lvl_p == "cell" else (sc.get("act", {}) as Dictionary).get("list_picks", [])
+	# The same level bug on the list queue, fixed the same way: the driver was reading sc["act"]["list_picks"].
+	var _sa_lvl_p: String = _dq_lvl(sc, _sa_act, "list_picks")
+	var picks: Array = _sa_act.get("list_picks", []) if _sa_lvl_p == "act" else (sc.get("list_picks", []) if typeof(sc.get("list_picks")) == TYPE_ARRAY else [])
 	var _sp_t: Dictionary = _dq_take(picks, "list_picks", _sa_lvl_p, "NATIVE ATTACK SCRIPT")
 	if not bool(_sp_t["ok"]):
 		_pump_gap(sc, "native attack opened an undeclared list " + _window_sig(duel, "list") + " :: " + _dq_shape_hint("list_picks"))
