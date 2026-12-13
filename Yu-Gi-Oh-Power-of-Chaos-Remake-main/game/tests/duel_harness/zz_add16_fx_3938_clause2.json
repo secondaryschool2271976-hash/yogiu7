@@ -1,0 +1,16 @@
+{
+ "scenarios": [
+  {
+   "name": "FX3938-CLAUSE2: Opening of the Spirit Gates face up in the S/T zone, one card in hand, 3936 Gruesome Grave Squirmer (Fiend, 0/0) in the GY. The printed ignition discards 1 card and Special Summons the Fiend from the GY.",
+   "field": [[{"card": 3938, "zone": 5, "c": 0}], []],
+   "hand": [[1003], []],
+   "deck_top": [[], []],
+   "grave": [[3936], []],
+   "phase": 2,
+   "act": {"p": 0, "card": 3938, "loc": "field", "kind": "p16_steps", "steps": [
+     {"op": "activate", "card": 3938, "loc": "st", "z": 5, "can": true, "frames": 150}
+   ]},
+   "expect": {"p0.field.any:3936": true, "p0.grave.has:3936": false, "p0.hand.has:1003": false, "p0.grave.has:1003": true}
+  }
+ ]
+}

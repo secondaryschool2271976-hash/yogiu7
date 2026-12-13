@@ -727,8 +727,22 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(np_y)) >= 0:
 				return true
 		return false
-	if cid == 3938: # Opening of the Spirit Gates. Same shape as 3941: can_activate ends in `return false`, so
-		# without this line the card is never offered and the activation clause is unreachable.
+	if cid == 3938: # Opening of the Spirit Gates. can_activate ENDS in `return false`, so without a branch here the
+		# card is never offered at all. TWO clauses share this id and the ZONE is what separates them: played from the
+		# HAND it is the printed "When this card is activated" search, which is unconditional; face up in the S/T zone
+		# it is clause 2, "Once per turn: You can discard 1 card; Special Summon 1 Fiend monster with 0 ATK/DEF from
+		# your GY" - which needs its own once-per-turn slot, a card to discard and a legal target in the GY.
+		if loc == CustomDuelOps.LOC_FIELD_ST:
+			if not CustomDuelOps.can_hopt(duel, p, 3938, 1):
+				return false
+			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) < 1:
+				return false
+			for sg_g in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+				var sg_gi: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, sg_g)
+				if sg_gi != 0 and CustomDuelOps.is_monster(duel, sg_gi) and CustomDuelOps.monster_race(duel, sg_gi) == 3 \
+						and CustomDuelOps.base_atk(duel, sg_gi) == 0 and CustomDuelOps.base_def(duel, sg_gi) == 0:
+					return true
+			return false
 		return true
 	if cid == 3941: # Nightmare Throne. can_activate ENDS in `return false`, so a card with a resolve branch and no
 		# branch here is never offered: the router asks, gets false, and the clause is unreachable. This is the line
@@ -1289,6 +1303,20 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, np_di)
 				CustomDuelOps.shuffle_deck(duel, p)
 				break
+		return true
+	if cid == 3938 and loc == CustomDuelOps.LOC_FIELD_ST: # clause 2, the face-up ignition
+		CustomDuelOps.mark_hopt(duel, p, 3938, 1)
+		var sg_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND,
+				func(_d, idx, _i): return idx != 0, true)
+		if sg_di < 0:
+			return true
+		CustomDuelOps.discard_hand_slot(duel, p, sg_di, 1)
+		var sg_pred := func(_d, idx, _i) -> bool:
+			return idx != 0 and CustomDuelOps.is_monster(_d, idx) and CustomDuelOps.monster_race(_d, idx) == 3 \
+					and CustomDuelOps.base_atk(_d, idx) == 0 and CustomDuelOps.base_def(_d, idx) == 0
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, sg_pred, true, func(sg_i: int) -> void:
+			if sg_i >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, sg_i, p, true, false))
 		return true
 	if cid == 3938: # Opening of the Spirit Gates (Continuous Spell): "When this card is activated: Add 1 'Uria,
 		# Lord of Searing Flames', 'Hamon, Lord of Striking Thunder', or 'Raviel, Lord of Phantasms', OR 1 monster that

@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3938 Opening of the Spirit Gates CLAIM: its activation adds a Sacred Beast from the Deck to the hand",
-   "note": "Printed text (YGOPRODeck 80312545): 'When this card is activated: Add 1 Uria, Lord of Searing Flames, Hamon, Lord of Striking Thunder, or Raviel, Lord of Phantasms, OR 1 monster that specifically lists any of those cards in its text, from your Deck to your hand.' This cell covers the three named cards only; the lists-them half is a named gap. The card is preplaced face up in S/T zone 5 and driven by p16_steps with loc st, which calls can_activate and resolve directly - can:true is the gate that the router reached this clause. Deck holds 2677 Uria.",
+   "note": "Printed text (YGOPRODeck 80312545): 'When this card is activated: Add 1 Uria, Lord of Searing Flames, Hamon, Lord of Striking Thunder, or Raviel, Lord of Phantasms, OR 1 monster that specifically lists any of those cards in its text, from your Deck to your hand.' This cell covers the three named cards only; the lists-them half is a named gap. The card is preplaced face up in S/T zone 5 and driven by p16_steps with loc st, which calls can_activate and resolve directly - can:true is the gate that the router reached this clause. Deck holds 2677 Uria. [integration 2026-12-13: activated with loc hand, because that is what \"when this card is activated\" means - a face-up card in the S/T zone is clause 2, the discard-and-revive ignition.]",
    "field": [
     [
      {
@@ -36,7 +36,7 @@
      {
       "op": "activate",
       "card": 3938,
-      "loc": "st",
+      "loc": "hand",
       "z": 5,
       "can": true,
       "frames": 150
@@ -50,7 +50,7 @@
   },
   {
    "name": "3938 Opening of the Spirit Gates RED TWIN: the same activation claiming a non-Sacred-Beast was taken must go RED",
-   "note": "Red twin: same board and act, but the Deck holds 81 Battle Ox instead, and the claim is that it reached the hand. It must go RED, which is what makes the take above a reading of the search and not of the act.",
+   "note": "Red twin: same board and act, but the Deck holds 81 Battle Ox instead, and the claim is that it reached the hand. It must go RED, which is what makes the take above a reading of the search and not of the act. [integration 2026-12-13: activated with loc hand, because that is what \"when this card is activated\" means - a face-up card in the S/T zone is clause 2, the discard-and-revive ignition.]",
    "field": [
     [
      {
@@ -84,7 +84,7 @@
      {
       "op": "activate",
       "card": 3938,
-      "loc": "st",
+      "loc": "hand",
       "z": 5,
       "can": true,
       "frames": 150
