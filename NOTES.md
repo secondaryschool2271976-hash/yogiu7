@@ -4195,3 +4195,35 @@ A BOX NOTE, because it cost three runs and looked exactly like a hanging fixture
 `Yu-Gi-Oh-Power-of-Chaos-Remake-main/game`, NOT the repo subdirectory above it. `--path .` from the subdirectory
 finds no project, prints the banner and sits there with no cell line and no SCRIPT ERROR until it is killed, which
 reads like a hang in the fixture. Run from `game/`.
+
+## 11.163 16:44. THE THIRD_STATE GATE CANNOT CLEAR IT: THE GATE FIXTURES MEASURE NOTHING, ON BOTH TREES.
+
+Chunks 3, 4 and 5 of fd_optional_batch1_joey (cells 5-10, split two per chunk) and brunhilde_cells.json were run
+on the third_state tree (duel_harness.gd md5 d95db1db81bda9b59887e3b6c2a5f5a7, 21,360 lines) with the real pack.
+
+CHUNKS 3, 4, 5 - every claim cell REFUSED [R-GA]: "a guard fired and not one assertion was checked, so every guard
+in this cell belongs to an arm that never ran" (guards=1 arms=0). Every control cell NOT JUDGEABLE: "wrong dialect
+for this sweep". Each chunk: declared=2 executed=2, 0 failed, EXIT 1.
+AND THAT IS NOT THE PATCH. The same two chunks were re-run on the PRE-PATCH harness (third_state stashed,
+duel_harness.gd md5 df137aa4adb2a129cab680036db075ac) and the output is IDENTICAL - same R-GA refusal, same
+"wrong dialect" control, same EXIT 1, cell for cell. So the refusal is a property of the fixtures, not of
+third_state, and the gate as constituted cannot decide the patch either way. Chunks 1 and 2 already had this shape
+(UNMEASURED claim cell, control as designed, identical on both trees).
+
+BRUNHILDE - 7 cells, 0 failed, 6 GREEN (BH-A, BH-A-CONTROL, BH-B, BH-B-CONTROL, BH-C and the mutant control) and
+ONE REFUSED [R-AC]: BH-C-CONTROL "declares no answer anywhere in itself (no answers, list_picks, declare_picks,
+pick_ids, pile_picks or prompt_p...)" - a static check on the cell's own text, so the harness cannot be the cause
+and no pre-patch comparison is needed to say so. EXIT 1 from the refusal alone, "refused=1, judged claims
+failed=0".
+
+SO third_state STAYS UNLANDED. The gate was to be chunks 3-5 and brunhilde clean; three of the four are refusals
+and the fourth carries one. What is needed before it can land is a RE-CUT of the gate fixtures - chunks 3-5 with
+their guards in an arm that runs and their controls in this sweep's dialect, and BH-C-CONTROL declaring the NO it
+is named for - not another run of the same files.
+
+CPU QUICK-PLAY, ANSWERED FROM THE REPO: it LANDED as db1c51e9 ("cpu: a Quick-Play is worth 1 only when there is a
+chain or it is the opponent's turn"), 3 files, custom_card_effects.gd +20/-3, duel_port_o.gd 2 lines and the new
+cpu_spell_bars.json 193 lines - the same shape as the patch that was forwarded. It is an ancestor of main and of
+1.7.7's tree, nothing after it touches those lines in a reverting way, and duel_port_o.gd at 15353acd still reads
+`var best_val := 0`. It is ALREADY STRUCK in the ledger at the 1.7.6 line (custom_card_effects.gdc 218,580 ->
+219,444), so there is no new row to add: the patch did not go missing, it shipped a build ago.
