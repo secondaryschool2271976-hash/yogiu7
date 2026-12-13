@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "3513 Tyrant Wing KNOWN-RED: the +400 must not outlive the card that granted it - it does, and this cell is the record of that gap",
+   "name": "3513 Tyrant Wing: its boost ends when the equipped Trap is destroyed, even during the same turn",
    "lang": "e",
    "hand": [
     [
@@ -45,7 +45,9 @@
       "ui_ans": 0,
       "expect": {
        "p0.field.5": 3513,
-       "p0.atk.0": 3400
+       "p0.atk.0": 3400,
+       "p0.up.5": true,
+       "p0.def.0": 2900
       }
      },
      {
@@ -60,13 +62,13 @@
     ]
    },
    "expect": {
-    "p0.atk.0": 3000
+    "p0.atk.0": 3000,
+    "p0.def.0": 2500
    },
-   "expect_fail": true,
-   "note": "MEASURED RED 2026-12-12 on the equip-trap patch (bwc3513, until_ep false->true): after the Trap is destroyed the equipped Dragon still reads 3400. The card prints 'while equipped', and neither duration primitive expresses that: until_ep=false wrote a per-zone accumulator that nothing can remove, and until_ep=true bounds the buff to the turn instead of to the card. This cell asserts the card's real text and is marked expect_fail because the engine does not meet it yet; the equip-scoped duration primitive is a separate pass and this cell is what it has to turn green. It is NOT a witness that the patch is wrong - the patch removed the permanent accumulator, which is why the buff now ends with the turn (see the next two arms)."
+   "note": "Check the boost before and immediately after Trap destruction without a turn advance. The old turn-bounded boost survived the destruction."
   },
   {
-   "name": "3513 Tyrant Wing: the +400 ends with the TURN - one turn after the activation the Dragon is back to 3000 and the Trap is still equipped",
+   "name": "3513 Tyrant Wing: its boost survives turn advance while the Trap stays equipped",
    "lang": "e",
    "hand": [
     [
@@ -110,7 +112,9 @@
       "ui_ans": 0,
       "expect": {
        "p0.field.5": 3513,
-       "p0.atk.0": 3400
+       "p0.atk.0": 3400,
+       "p0.up.5": true,
+       "p0.def.0": 2900
       }
      },
      {
@@ -119,18 +123,21 @@
       "phase": 2,
       "expect": {
        "p0.field.5": 3513,
-       "p0.atk.0": 3000
+       "p0.atk.0": 3400,
+       "p0.up.5": true,
+       "p0.def.0": 2900
       }
      }
     ]
    },
    "expect": {
-    "p0.atk.0": 3000
+    "p0.atk.0": 3400,
+    "p0.def.0": 2900
    },
-   "note": "THE ARM FOR THE until_ep false->true CHANGE. add_stat_mod(..., false) wrote perm_atk, a per-zone accumulator with no source record and no expiry; the patch writes temp_atk, whose [delta, turn] entry stops applying once the turn number passes. This cell proves the difference the change makes: on the pre-fix tree the same four steps leave the Dragon at 3400 after the turn advance (measured, see the report), because the permanent accumulator never expires. The equip link and the card are still in zone 5, so nothing else in the board can explain the drop."
+   "note": "Old until_ep behavior expired the boost on turn advance, even with the Trap still equipped. The same board must retain the boost until the link breaks."
   },
   {
-   "name": "3513 CONTROL: the same board and activation with NO turn advance - the Dragon is still 3400, so the drop in the arm above is the turn, not the activation failing",
+   "name": "3513 Tyrant Wing control: boost immediately after activation",
    "lang": "e",
    "hand": [
     [
@@ -174,15 +181,18 @@
       "ui_ans": 0,
       "expect": {
        "p0.field.5": 3513,
-       "p0.atk.0": 3400
+       "p0.atk.0": 3400,
+       "p0.up.5": true,
+       "p0.def.0": 2900
       }
      }
     ]
    },
    "expect": {
-    "p0.atk.0": 3400
+    "p0.atk.0": 3400,
+    "p0.def.0": 2900
    },
-   "note": "Control for the arm above: identical setup, the activation step is the last one. If the 3000 in that arm came from the activation never having granted the buff, this control would read 3000 too; it reads 3400, so the buff was there and the turn took it away."
+   "note": "The same initial equip, without turn advance or destruction."
   }
  ]
 }

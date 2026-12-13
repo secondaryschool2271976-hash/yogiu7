@@ -29,11 +29,422 @@
     "rz": 5
    },
    "allow_open_prompt": true,
-   "note": "RED before the fix (measured 2026-12-12: zone 5 reads id=0 after 60 frames and Gradius stays at 1200 - the card equips and leaves inside the same activation), GREEN after (zone 5 reads 2787 face up, flags+6=0x2, atk 1200 -> 1700). Clause 3 of the card (destroy another face-up card when the equipped monster is destroyed by an effect) is NOT covered here and is its own item.",
+   "note": "RED before the fix (measured 2026-12-12: zone 5 reads id=0 after 60 frames and Gradius stays at 1200 - the card equips and leaves inside the same activation), GREEN after (zone 5 reads 2787 face up, flags+6=0x2, atk 1200 -> 1700). The destruction trigger is measured by the other cells in this file. The old silent observation was about the equipped monster being destroyed, which is not this card’s trigger. The earlier clause claim is retired. The printed trigger is destruction of Blast itself by a card effect while equipped, not destruction of the host.",
    "expect": {
     "p0.atk.0": 1700,
     "p0.field.5": 2787
    }
+  },
+  {
+   "name": "2787 Blast with Chain: Heavy Storm destroys the equipped Trap; its trigger can target an opponent’s face-down monster",
+   "lang": "e",
+   "hand": [
+    [
+     2787,
+     1061
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2787,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.field.5": 2787,
+       "p0.up.5": true,
+       "p0.atk.0": 1700,
+       "p1.field.0": 81,
+       "p1.up.0": false,
+       "p0.equip_link.5": 2787,
+       "p0.equip_link_tgt.5": 0
+      }
+     },
+     {
+      "op": "diag_equip",
+      "p": 0,
+      "frames": 5
+     },
+     {
+      "op": "hand_activate",
+      "p": 0,
+      "card": 1061,
+      "phase": 2,
+      "frames": 120,
+      "auto_answer": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.atk.0": 1200,
+    "p1.field.0": 0,
+    "p1.grave.has:81": true
+   },
+   "note": "Printed trigger is effect destruction of the equipped Trap itself. Gradius at 1700 and a live equip link precede Heavy Storm; Gradius surviving at 1200 proves Heavy Storm removed the equip and not the host. The set opponent monster is legal. Known separate gap: if destruction is redirected to banishment (Banisher of the Light), Core duel_port_e.gd:113–140 skips on_destroyed. Pre-equipped probe: Blast was banished but no target was destroyed. Ordinary banishment uses the same on_banished event and cannot be used in its place."
+  },
+  {
+   "name": "2787 Blast with Chain control: sending the equipped Trap without destroying it does not trigger",
+   "lang": "e",
+   "hand": [
+    [
+     2787
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2787,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.field.5": 2787,
+       "p0.up.5": true,
+       "p0.atk.0": 1700,
+       "p1.field.0": 81,
+       "p1.up.0": false,
+       "p0.equip_link.5": 2787,
+       "p0.equip_link_tgt.5": 0
+      }
+     },
+     {
+      "op": "diag_equip",
+      "p": 0,
+      "frames": 5
+     },
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 5,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.0": 1339,
+    "p1.field.0": 81,
+    "p0.atk.0": 1200,
+    "p1.grave.has:81": false
+   },
+   "note": "The opponent’s set monster must stay on the field."
+  },
+  {
+   "name": "2787 Blast with Chain control: destroying its host does not trigger",
+   "lang": "e",
+   "hand": [
+    [
+     2787
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2787,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.field.5": 2787,
+       "p0.up.5": true,
+       "p0.atk.0": 1700,
+       "p1.field.0": 81,
+       "p1.up.0": false,
+       "p0.equip_link.5": 2787,
+       "p0.equip_link_tgt.5": 0
+      }
+     },
+     {
+      "op": "diag_equip",
+      "p": 0,
+      "frames": 5
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.0": 0,
+    "p1.field.0": 81,
+    "p1.grave.has:81": false
+   },
+   "note": "The opponent’s set monster must stay on the field."
+  },
+  {
+   "name": "2787 Blast with Chain control: destroying the Set Trap before it equips does not trigger",
+   "lang": "e",
+   "hand": [
+    [
+     2787
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2787,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.0": 1339,
+    "p1.field.0": 81,
+    "p1.grave.has:81": false,
+    "p0.grave.has:2787": true
+   },
+   "note": "The opponent’s set monster must stay on the field."
+  },
+  {
+   "name": "2787 Blast with Chain: on a 14-target board, pick your side then a target the shared picker omitted",
+   "lang": "e",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1339,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 4,
+      "c": 0
+     },
+     {
+      "card": 2787,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1094,
+      "zone": 6,
+      "c": 1
+     },
+     {
+      "card": 1061,
+      "zone": 7,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1339,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 4,
+      "c": 0
+     },
+     {
+      "card": 1094,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1061,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 5,
+    "card": 2787,
+    "loc": "st",
+    "auto_answer": -1,
+    "list_picks": [
+     1,
+     4
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.grave.has:2787": true,
+    "p0.field.7": 0,
+    "p0.grave.has:1061": true,
+    "p1.field.6": 1061,
+    "p0.atk.0": 1200
+   },
+   "note": "The two side-specific lists are a local workaround: the shared picker silently drops targets after 11, but one side has at most 11 zones. The field is assembled with a pre-existing equip to isolate the destroyed effect and its targeting. Uses the native destruction act; its declared picks are read by the end-of-cell pump before final board assertions."
   }
  ]
 }

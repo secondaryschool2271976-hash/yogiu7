@@ -1431,6 +1431,8 @@ static func on_banished(duel, p: int, cid: int, turn: int) -> void:
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1, z := -1, destruction: Dictionary = {}) -> void:
+	if cid == 2787 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
+		CustomEffectsTraps.blast_with_chain_destroyed(duel, p, z)
 	# Field Spell destruction: one dispatcher, hung on the zone this hook was handed, so a Field Spell with a
 	# "if this card is destroyed" clause does not need a destruction path of its own. z is -1 for every caller
 	# that does not pass a zone, and a Field Spell can only be destroyed from the Field Zone, so nothing else
@@ -2089,7 +2091,10 @@ static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) 
 			if int(entry[1]) >= t:
 				df += int(entry[0])
 
-	return Vector2i(maxi(0, atk), maxi(0, df))
+	# Tyrant Wing is an Equip Trap, not a turn modifier. Read each live equip source on both engines and peers.
+	# In particular, neither temp_* nor perm_* is changed, and replacing the Trap does not inherit a boost.
+	var tw_bonus: int = CustomEffectsTraps.tyrant_wing_equip_bonus(duel, p, z)
+	return Vector2i(maxi(0, atk + tw_bonus), maxi(0, df + tw_bonus))
 
 
 static func _expire_temp_stats(st: Dictionary, t: int) -> void:

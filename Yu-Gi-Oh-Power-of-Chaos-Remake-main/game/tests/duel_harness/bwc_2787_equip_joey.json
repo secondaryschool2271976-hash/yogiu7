@@ -1,0 +1,129 @@
+{
+ "scenarios": [
+  {
+   "name": "Joey 2787 direct: native effect destruction with pre-existing equip",
+   "lang": "e",
+   "hand": [
+    [
+     1339,
+     2787
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "card": 1339,
+     "zone": 0,
+     "p": 0,
+     "down": false
+    },
+    {
+     "card": 81,
+     "zone": 0,
+     "p": 1,
+     "down": true
+    }
+   ],
+   "jst_up": [
+    {
+     "card": 2787,
+     "zone": 5,
+     "p": 0,
+     "down": false
+    }
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "dbg_eng": true,
+   "act": {
+    "kind": "joey_native_destroy",
+    "p": 0,
+    "card": 2787,
+    "z": 5,
+    "cause": 1079,
+    "cause_p": 1,
+    "loc": "st",
+    "list_picks": [
+     0
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.grave.has:2787": true,
+    "p1.field.0": 0,
+    "p1.grave.has:81": true,
+    "p0.field.0": 1339,
+    "p0.atk.0": 1200
+   },
+   "note": "Pick the opposing set monster from the mandatory target list. This act enters the real Joey destruction primitive, not the card’s activation."
+  },
+  {
+   "name": "Joey 2787 host: native effect destruction with pre-existing equip",
+   "lang": "e",
+   "hand": [
+    [
+     1339,
+     2787
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "card": 1339,
+     "zone": 0,
+     "p": 0,
+     "down": false
+    },
+    {
+     "card": 81,
+     "zone": 0,
+     "p": 1,
+     "down": true
+    }
+   ],
+   "jst_up": [
+    {
+     "card": 2787,
+     "zone": 5,
+     "p": 0,
+     "down": false
+    }
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "dbg_eng": true,
+   "act": {
+    "kind": "joey_native_destroy",
+    "p": 0,
+    "card": 1339,
+    "z": 0,
+    "cause": 335,
+    "cause_p": 1,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.grave.has:2787": true,
+    "p1.field.0": 81,
+    "p1.grave.has:81": false,
+    "p0.field.0": 0
+   }
+  }
+ ],
+ "_note": "Joey only (--game=joey). The fixtures start pre-equipped to isolate the native effect-destruction route; they do not claim to exercise native equip activation."
+}

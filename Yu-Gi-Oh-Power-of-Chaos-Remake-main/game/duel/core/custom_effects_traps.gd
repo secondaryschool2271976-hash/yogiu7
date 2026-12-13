@@ -515,11 +515,6 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					var tz: int = int(pick["z"])
 					CustomDuelOps.link_equip(duel, p, tw_z, tp, tz)
 					CustomDuelOps.apply_equip_flags(duel, 3513, tp, tz)
-					# until_ep TRUE, not false: false writes a per-ZONE accumulator with no source record, so the
-					# +400/+400 outlives the card that granted it and nothing can remove it (see the 32-site note).
-					# The card's real duration is "while equipped", which this primitive cannot express; until_ep is
-					# the bounded answer and the equip-scoped one is a separate pass.
-					CustomDuelOps.add_stat_mod(duel, tp, tz, 400, 400, true)
 					CustomDuelOps.defer_until_grave(duel, p, 3513, func() -> void:
 						var rz: int = CustomDuelOps.restore_equip_trap(duel, p, tw_z, 3513)
 						if rz >= 0:
@@ -1010,6 +1005,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
 			return true
 		2787: # Blast with Chain
+			if bool(ctx.get("equipped_destroyed_by_effect", false)):
+				_blast_with_chain_pick(duel, p)
+				return true
 			# The engine sends the activated Trap to the Graveyard on the activation frame, so the equip has to be
 			# given a zone that holds the card again before it is linked (see restore_equip_trap).
 			var bwc_z: int = CustomDuelOps.restore_equip_trap(duel, p, z, 2787)
@@ -1884,6 +1882,89 @@ static func _has_equipped_union(duel, p: int) -> bool:
 		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.UNION_IDS:
 			return true
 	return false
+
+
+## Only the exact destroyed copy can trigger. Core reports destruction while the card and equip link are
+## still on the board. The engine also removes equips when their host is destroyed: that is not a card effect.
+static func blast_with_chain_destroyed(duel, p: int, z: int) -> void:
+	if z < 5 or z >= 10 or not CustomDuelOps.is_face_up(duel, p, z):
+		return
+	var st: Dictionary = CustomDuelOps.state(duel)
+	var link: Dictionary = st["equip_links"].get("%d:%d" % [p, z], {})
+	if int(link.get("card_id", 0)) != 2787:
+		return
+	var tp: int = int(link.get("target_p", -1))
+	var tz: int = int(link.get("target_z", -1))
+	if tp < 0 or tz < 0 or tz >= 5 or CustomDuelOps.zone_idx(duel, tp, tz) == 0:
+		return
+	if st.get("destroying_monster_zone", []) == [tp, tz]:
+		return
+	if not CustomDuelOps.is_joey(duel) and (duel.m.u16(DuelMem.zone(tp, tz) + 0x90) & 4) != 0:
+		return
+	# Resolve when the removal queue is clear, not inside the destroying effect or with Blast still targetable.
+	var trigger := func() -> void:
+		CustomCardEffects.resolve_chain_link(duel, p, 2787, CustomDuelOps.LOC_GRAVE, -1, {"equipped_destroyed_by_effect": true})
+	if CustomDuelOps.is_joey(duel):
+		CustomDuelOps.after_queue(duel, trigger)
+	else:
+		var pending: Array = duel.get_meta("after_queue_core", [])
+		pending.append(trigger)
+		duel.set_meta("after_queue_core", pending)
+
+
+static func _blast_with_chain_pick(duel, p: int) -> void:
+	var legal := func(d, pl: int, z: int, _idx: int) -> bool:
+		if CustomDuelOps.zone_untargetable_for(d, p, pl, z):
+			return false
+		if pl != p and z < 5:
+			var armor: int = CustomDuelOps.metalsilver_target_zone(d, pl)
+			var slime: int = CustomDuelOps._god_slime_zone(d, pl)
+			return (armor < 0 or z == armor) and (slime < 0 or z == slime) and not CustomEffectsHorus.shielded(d, pl, z)
+		return pl == p or not CustomEffectsHorus.shielded(d, pl, z)
+	var targets := CustomDuelOps.collect_matching_zones(duel, legal)
+	var choose_side := func(side: int) -> void:
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx) -> bool:
+			return (side < 0 or pl == side) and legal.call(d, pl, zz, idx), true, side != p, func(pick: Dictionary) -> void:
+				var pl: int = int(pick["p"])
+				var zz: int = int(pick["z"])
+				if CustomDuelOps.zone_idx(duel, pl, zz) != int(pick["idx"]):
+					return
+				var st: Dictionary = CustomDuelOps.state(duel)
+				var prev: bool = bool(st.get("effect_targeted", false))
+				st["effect_targeted"] = true
+				CustomDuelOps.destroy_zone(duel, pl, zz)
+				st["effect_targeted"] = prev,
+			CustomDuelOps.lang_text("متفجرات بسلاسل: اختر بطاقة لتدميرها", "Estallido en Cadena: elige una carta para destruir", "Blast with Chain: choose a card to destroy"))
+	var rival: bool = targets.any(func(t: Dictionary) -> bool: return int(t["p"]) != p)
+	if not rival:
+		choose_side.call(p)
+	elif targets.size() > 11 and CustomDuelOps.seat_is_human(duel, p):
+		# Local workaround for the shared 11-row candidate collection cap. Each side fits in its own list.
+		var title: String = CustomDuelOps.lang_text("متفجرات بسلاسل: اختر جانب الملعب", "Estallido en Cadena: elige un lado del Campo", "Blast with Chain: choose a side of the field")
+		var labels: Array = [CustomDuelOps.lang_text("ملعب الخصم", "Campo del adversario", "Opponent's field"), CustomDuelOps.lang_text("ملعبك", "Tu Campo", "Your field")]
+		if not CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+			return CustomDuelOps.ask_pick(duel, p, title, labels, [1 - p, p], choose_side)):
+			choose_side.call(1 - p)
+	else:
+		choose_side.call(-1)
+
+
+## 3513 only: each face-up copy contributes exactly while its own equip link is live.
+static func tyrant_wing_equip_bonus(duel, p: int, z: int) -> int:
+	if z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+		return 0
+	var bonus: int = 0
+	var links: Dictionary = CustomDuelOps.state(duel)["equip_links"]
+	for key in links:
+		var link: Dictionary = links[key]
+		if int(link.get("card_id", 0)) != 3513 or int(link.get("target_p", -1)) != p or int(link.get("target_z", -1)) != z:
+			continue
+		var source: PackedStringArray = str(key).split(":")
+		var sp: int = int(source[0])
+		var sz: int = int(source[1])
+		if CustomDuelOps.zone_id(duel, sp, sz) == 3513 and CustomDuelOps.is_face_up(duel, sp, sz):
+			bonus += 400
+	return bonus
 
 
 ## Face-up Dragon monsters (Type 1) on either field, for Tyrant Wing (3513).

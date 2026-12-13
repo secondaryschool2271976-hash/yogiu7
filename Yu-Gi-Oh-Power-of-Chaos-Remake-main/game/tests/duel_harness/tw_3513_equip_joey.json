@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "Joey 3513 duration: native effect destruction with pre-existing equip",
+   "lang": "e",
+   "hand": [
+    [
+     2000,
+     3513
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "card": 2000,
+     "zone": 0,
+     "p": 0,
+     "down": false
+    },
+    {
+     "card": 81,
+     "zone": 0,
+     "p": 1,
+     "down": true
+    }
+   ],
+   "jst_up": [
+    {
+     "card": 3513,
+     "zone": 5,
+     "p": 0,
+     "down": false
+    }
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "dbg_eng": true,
+   "act": {
+    "kind": "joey_native_destroy",
+    "p": 0,
+    "card": 3513,
+    "z": 5,
+    "cause": 1079,
+    "cause_p": 1,
+    "loc": "st"
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.grave.has:3513": true,
+    "p1.field.0": 81,
+    "p1.grave.has:81": false,
+    "p0.field.0": 2000,
+    "p0.atk.0": 3000,
+    "p0.def.0": 2500
+   }
+  }
+ ],
+ "_note": "Joey only (--game=joey). The fixtures start pre-equipped to isolate the native effect-destruction route; they do not claim to exercise native equip activation."
+}
