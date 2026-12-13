@@ -1,0 +1,115 @@
+{
+ "scenarios": [
+  {
+   "name": "FX3931-NAME-A: 3931 Dark Magician the Dragon Knight is face up on the field, so its printed name becomes 'Dark Magician'. Polymerization 1003 fuses it, picked in its own zone, with 171 Armaill in the hand, into 3932 Dark Cavalry. A card that were still named Dark Magician the Dragon Knight could not feed this fusion",
+   "hand": [
+    [
+     1003,
+     171
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3932
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3931,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3932,
+    "p0.grave.has:3931": true
+   }
+  },
+  {
+   "name": "FX3931-NAME-B (control): the SAME board with 3931 face up on the field and the SAME act, but 9 Blackland Fire Dragon in the hand instead of a Warrior. 3932 needs a Warrior, so nothing may be summoned even though the first material is legal by name. One card differs from A",
+   "hand": [
+    [
+     1003,
+     9
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3932
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3931,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": []
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3931,
+    "p0.grave.has:1003": true
+   }
+  }
+ ]
+}

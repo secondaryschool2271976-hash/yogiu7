@@ -327,9 +327,13 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_WARRIOR:
 		return 1 if ((prop >> 20) & 0x1f) == 15 and not (raw_id in GOD_STANDIN_IDS) else 0
 	if spec == SPEC_DARK_MAGICIAN:
-		return 1 if raw_id in DARK_MAGICIAN_IDS else 0
+		# 3931 Dark Magician the Dragon Knight's name becomes "Dark Magician" while on the field, so it satisfies this
+		# token there. The qualifier is the card's: it does NOT satisfy it in the hand, which is why on_field is part of
+		# the test rather than the id being added to the list. Its GY half is not expressible here (this predicate sees a
+		# card and whether it is on the field, not which pile it sits in) and no fusion material is drawn from a GY anyway.
+		return 1 if raw_id in DARK_MAGICIAN_IDS or (raw_id == 3931 and on_field) else 0
 	if spec == SPEC_DARK_MAGICIAN_OR_GIRL:
-		return 1 if raw_id in DARK_MAGICIAN_IDS or raw_id == 759 else 0
+		return 1 if raw_id in DARK_MAGICIAN_IDS or raw_id == 759 or (raw_id == 3931 and on_field) else 0
 	if spec == SPEC_SPELLCASTER:
 		return 1 if ((prop >> 20) & 0x1f) == 18 and not (raw_id in GOD_STANDIN_IDS) else 0
 	if spec == SPEC_REDEYES_OR_DRAGON_EFFECT:

@@ -2119,6 +2119,29 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 				if zone_idx(duel, _nb_p, _nb_z) == idx and is_face_up(duel, _nb_p, _nb_z):
 					cid = 2556
 					break
+	# Dark Magician the Dragon Knight (3931): "This card's name becomes 'Dark Magician' while on the field or in the GY."
+	# The same continuous shape as 3206 above, extended to the GY because this card prints that position and 3206 does not,
+	# and gated the same way because it is the card's own effect. It resolves to 34, the printing every "Dark Magician"
+	# lookup in this file already reads; 2034 and 1210 print the same name but 34 is the one the table treats as canonical.
+	if cid == 3931 and not is_skill_drain_active(duel):
+		var _dm_here := false
+		for _dm_p in 2:
+			for _dm_z in 5:
+				if zone_idx(duel, _dm_p, _dm_z) == idx and is_face_up(duel, _dm_p, _dm_z):
+					_dm_here = true
+					break
+			if _dm_here:
+				break
+		if not _dm_here:
+			for _dm_p in 2:
+				for _dm_i in pile_count(duel, _dm_p, LOC_GRAVE):
+					if pile_idx(duel, _dm_p, LOC_GRAVE, _dm_i) == idx:
+						_dm_here = true
+						break
+				if _dm_here:
+					break
+		if _dm_here:
+			cid = 34
 	# A COPY BINDING (Hermos 3502, Dark Panther 3243): "this card's name becomes that card's name" for the duration. A
 	# live copy therefore outranks name_ov and the printed id, because a temporary transformation replaces the name
 	# outright while it is active; name_ov is a standing "always treated as" identity and resumes when the copy
