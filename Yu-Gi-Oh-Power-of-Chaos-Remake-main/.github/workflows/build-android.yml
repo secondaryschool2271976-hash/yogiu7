@@ -80,7 +80,10 @@ jobs:
           $secretB64 = if ($env:ANDROID_KEYSTORE_BASE64) { $env:ANDROID_KEYSTORE_BASE64 } else { $env:ANDROID_SIGNING_KEYSTORE }
           if ($secretB64) {
             [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($secretB64))
-            $expectedSha = ''
+            # DO NOT blank $expectedSha here. This branch used to set it to '' and the throw below is
+            # guarded by `$expectedSha -and ...`, so a secret-signed build with a DIFFERENT key would
+            # have shipped green and broken every tester at once. The pin above is the expectation no
+            # matter which keystore signed the APK; a wrong key must fail the build loudly instead.
           } else {
             $b64 = (
               'MIIKrgIBAzCCCmQGCSqGSIb3DQEHAaCCClUEggpRMIIKTTCCBJIGCSqGSIb3DQEHBqCCBIMwggR/',
