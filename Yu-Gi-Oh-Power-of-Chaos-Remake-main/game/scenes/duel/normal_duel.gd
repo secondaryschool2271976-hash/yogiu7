@@ -638,7 +638,10 @@ func _process(_delta: float) -> void:
 			steps = 1
 		else:
 			return
-	if _online_resp_auto_decline and (_duel.m.u16(0xa133f2) & 1) != 0:
+	# El aviso de respuesta sin contestar se rechaza solo: en el turno del rival a los 25 s, y en MI
+	# turno tambien (el reloj del aviso, no el de turno: OnlineTurnTimer). Solo cuando la ventana
+	# abierta es el aviso; una decision propia no llega aqui con el flag puesto.
+	if _online_resp_auto_decline:
 		_press_bits = 0
 		_online_step_auto_end(steps, true)
 		return
@@ -1535,6 +1538,21 @@ func _is_local_prompt_open(turn_owner: int) -> bool:
 	return false
 
 
+## La ventana abierta es una DECISION PROPIA (descartar cartas, materiales de ritual), no el aviso
+## de respuesta que pide el rival. Se lee con la misma taxonomia que ya usa _online_step_auto_end:
+## los selectores de descarte y estrellas (tipos 8 y 9) y cualquier lista son decisiones; el resto
+## de ventanas y la peticion de respuesta del motor son el aviso. El rechazo automatico de mi turno
+## es solo para el aviso: una decision propia conserva su tiempo entero (OnlineTurnTimer.step,
+## `prompt_is_own_decision`).
+func _is_own_decision_open() -> bool:
+	if not _duel.list_open.is_empty():
+		return true
+	if _duel.dialog_open.is_empty():
+		return false
+	var dtype: int = int(_duel.dialog_open.get("type", 0))
+	return dtype == 8 or dtype == 9
+
+
 func _is_action_menu_open() -> bool:
 	if _duel is JoeyPresentationAdapter:
 		var adapter := _duel as JoeyPresentationAdapter
@@ -1573,7 +1591,7 @@ func _step_online_timer(delta: float, presenting: bool) -> void:
 	_online_exec_seen = _duel.executed
 	var was_auto_ending := _online_auto_ending
 	_online_timer.step(delta, turn_owner, _is_local_prompt_open(turn_owner), net_waiting,
-			presenting, start_shaded, progressed)
+			presenting, start_shaded, progressed, _is_own_decision_open())
 	_online_turn_owner = _online_timer.turn_owner
 	_online_turn_left = _online_timer.turn_left
 	_online_opp_left = _online_timer.opponent_turn_left

@@ -4,8 +4,14 @@ class_name OnlineTurnTimer
 ##
 ## Reglas:
 ##   - Quien tiene el turno dispone de TURN_LIMIT_SEC; al llegar a 0 su lado cierra el turno solo.
-##   - Mientras el rival tiene el turno y yo tengo una ventana abierta (respuesta a una carta,
-##     cadena), se responde "No" sola a los RESPONSE_LIMIT_SEC: nadie retiene al otro.
+##   - Con una ventana abierta (respuesta a una carta, cadena, aviso propio) se responde "No" sola
+##     a los RESPONSE_LIMIT_SEC, en MI turno y en el del rival: nadie retiene al otro.
+##   - El rechazo automatico de MI turno es solo para el AVISO DE RESPUESTA que pide el rival (la
+##     cadena, la carta, el objetivo). Una decision propia (descartar cartas, materiales de ritual)
+##     no se rechaza sola ni se le toca el reloj: conserva su tiempo entero. El aviso abierto en MI
+##     turno tampoco gasta mi reloj de turno mientras espera ese rechazo; pasada la ventana el reloj
+##     vuelve a correr, para que un aviso que el rechazo no consigue cerrar siga teniendo salida
+##     (must_concede) en vez de congelar la partida.
 ##   - El reloj del rival se cuenta tambien en mi lado, pero agotar el tiempo de un turno solo
 ##     CIERRA ESE TURNO (lo hace su maquina); nunca pierde el duelo.
 ##   - `opponent_stalled` (derrota por abandono) solo si de verdad no llega nada del rival: STALL_SEC
@@ -136,8 +142,12 @@ func reset_turn(owner: int) -> void:
 
 ## `progressed`: llego un paquete del rival o el motor avanzo desde el paso anterior. Reinicia
 ## las esperas para no dar por colgado a un rival que si esta jugando.
+## `prompt_is_own_decision`: la ventana abierta es una decision propia (descartar una carta,
+## materiales de ritual), no el aviso de respuesta de la red. Por defecto se asume aviso, que es lo
+## que mide tests/online_prompt_own_turn_test.gd; la escena pasa el valor real.
 func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
-		presenting: bool, start_shaded: bool, progressed: bool) -> void:
+		presenting: bool, start_shaded: bool, progressed: bool,
+		prompt_is_own_decision: bool = false) -> void:
 	if owner != turn_owner:
 		var was_mine := turn_owner == 0
 		var acted := not auto_ending
@@ -156,8 +166,9 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 	# Presentacion y cartel inicial congelan los relojes, como antes del cambio.
 	if start_shaded or presenting:
 		return
-	# La ventana abierta en el turno del rival no tiene otro reloj: cuenta la suya. En mi turno la
-	# cubre el reloj de turno con must_concede(), asi que aqui no se cuenta dos veces.
+	# La ventana abierta en el turno del rival no tiene otro reloj: cuenta la suya (la gracia larga
+	# que concede el duelo). En mi turno el reloj de turno no la cubre: la contesta sola
+	# RESPONSE_LIMIT_SEC mas abajo, sin gastar el reloj de turno.
 	if turn_owner == 1 and local_prompt_open:
 		prompt_elapsed += delta
 		if prompt_elapsed >= PROMPT_GRACE_SEC:
@@ -174,11 +185,30 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 			opponent_turn_left = maxf(0.0, opponent_turn_left - delta)
 			stall_elapsed += delta
 	else:
-		response_wait = 0.0
+		# MI turno. Solo el AVISO DE RESPUESTA se contesta solo aqui: si sigue abierto a los
+		# RESPONSE_LIMIT_SEC se rechaza, igual que en el turno del rival. Antes response_wait se ponia
+		# a cero en esta rama, asi que un aviso en mi turno no tenia reloj propio y el unico desenlace
+		# era mi reloj de turno a cero (TURN_LIMIT_SEC): el aviso se comia el turno y el rival
+		# reclamaba antes de que la partida lo resolviera.
+		# Una decision propia (descartar cartas, materiales de ritual) no entra aqui: no se rechaza
+		# sola ni se le congela el reloj, conserva su tiempo entero como antes.
+		var notice_open: bool = local_prompt_open and not prompt_is_own_decision
+		if notice_open:
+			response_wait += delta
+			if response_wait >= RESPONSE_LIMIT_SEC:
+				auto_decline = true
+		else:
+			response_wait = 0.0
+		# El aviso espera su rechazo automatico: mientras lo espera no gasta mi reloj de turno.
+		var prompt_holds_clock: bool = notice_open and response_wait < RESPONSE_LIMIT_SEC
 		if net_waiting and not local_prompt_open and not auto_ending:
 			# Espero su respuesta (cadena o carta): mi reloj no corre, pero la espera se cuenta.
 			paused = true
 			wait_stuck += delta
+		elif prompt_holds_clock:
+			# Sin `paused`: no espero al rival, espero el rechazo automatico de mi propio aviso. La
+			# espera tampoco cuenta como rival colgado (wait_stuck): el que no juega soy yo.
+			wait_stuck = 0.0
 		else:
 			wait_stuck = 0.0
 			turn_left = maxf(0.0, turn_left - delta)
