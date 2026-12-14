@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "3218 Evil HERO Adusted Gold CLAIM: the OR's second half reaches Evil HERO Infernal Rider 3219, whose own text lists Dark Fusion twice.",
+   "note": "Printed text of 3218: 'add 1 \"Dark Fusion\", or 1 card that specifically lists \"Dark Fusion\" in its text, from your Deck to your hand, except \"Evil HERO Adusted Gold\"'. 3219's text names Dark Fusion twice ('add 1 \"Dark Fusion\" from your Deck or GY to your hand'; 'you can Fusion Summon monsters that must be Special Summoned with \"Dark Fusion\"'), so it is a legal target by the printed rule. The Deck holds only 3219, so the search is forced: the cell cannot pass by finding something else. Asserted: 3219 in the hand, out of the Deck, Adusted Gold in the GY (the discard is the cost). This cell read RED before 3219 was added to DARK_FUSION_LISTERS_M1 - both on expect_can (the refusal check at custom_effects_monsters_1.gd:840 uses the same filter) and on the add itself.",
+   "hand": [
+    [
+     3218
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3219
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3218,
+    "loc": "hand",
+    "p": 0,
+    "frames": 250
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3219": true,
+    "p0.deck.has:3219": false,
+    "p0.grave.has:3218": true
+   }
+  }
+ ]
+}

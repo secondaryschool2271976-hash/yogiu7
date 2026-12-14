@@ -2695,8 +2695,10 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		if acid == 2589: # Hamon: 1000 dmg
 			CustomDuelOps.damage(duel, def_p, 1000, false)
 		if acid == 2611: # Millennium Scorpion: +500 ATK each time it destroys an opponent's monster by battle, which
-			# is the number our pack prints for it in both languages (common/db/cards.json index 1226, internal_id
-			# 2611: "this card gains 500 ATK" / "تكسب هذه البطاقة 500 نقطة هجوم"). This arm adds the pack's number.
+			# is the number our pack prints for it in both languages (assets/cards/extra_cards.json index 1226,
+			# internal_id 2611: "this card gains 500 ATK" / "تكسب هذه البطاقة 500 نقطة هجوم", the Arabic read out of
+			# translations/arabic-cards.json under key 2611). common/db/cards.json holds 1,114 rows and has no index
+			# 1226, so citing that file here was wrong until 2026-12-14; the number itself was right all along.
 			# It added 300 between 54d2c73b and here, on a claim that the pack printed 300; the pack does not.
 			CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 500, 0, false)
 		if acid == 2574 and CustomDuelOps.monster_attr(duel, def_idx) == 2 and CustomDuelOps.monster_race(duel, def_idx) == 3:
@@ -3462,11 +3464,20 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 
 
 ## Evil HERO Adusted Gold (3218): "1 \"Dark Fusion\", or 1 card that specifically lists \"Dark Fusion\" in its text,
-## from your Deck to your hand, except \"Evil HERO Adusted Gold\"." The set is measured, not guessed: searching every
-## row of assets/cards/extra_cards.json for the printed phrase \"Dark Fusion\" returns exactly Dark Fusion itself (3700),
-## Dark Calling (3699), the four Evil HERO fusions whose text says they must be Special Summoned with it (3653, 3618,
-## 3617, 3666) and 3695 Evil HERO Dead-End Prison. 3218 is excluded by id because the card cannot add itself.
-const DARK_FUSION_LISTERS_M1 := [3700, 3699, 3653, 3618, 3617, 3666, 3695]
+## from your Deck to your hand, except \"Evil HERO Adusted Gold\"." The set is measured: searching every row of
+## assets/cards/extra_cards.json for the printed phrase "Dark Fusion" returns 3699 Dark Calling, the four Evil HERO
+## fusions whose text says they must be Special Summoned with it (3653, 3618, 3617, 3666), 3695 Evil HERO Dead-End
+## Prison and 3219 Evil HERO Infernal Rider ("add 1 \"Dark Fusion\" from your Deck or GY to your hand"; "monsters that
+## must be Special Summoned with \"Dark Fusion\""). 3700 Dark Fusion is in this list because it IS the card, not because
+## a search finds its own name in its own text - 3700's text does not contain the phrase. 3218 is excluded by id
+## because the card cannot add itself.
+## 3219 WAS MISSING until 2026-12-14, and the miss was player-facing: the filter below is both the refusal check
+## (custom_effects_monsters_1.gd:840) and the add (:1073), so a player holding Adusted Gold with Infernal Rider in the
+## Deck got a search that silently could not find it. zz_adusted_3218_infernal_3219.json read RED on that, on
+## expect_can and on the add, and reads GREEN with 3219 in the list. The same constant is the tree's reading of "a
+## monster that mentions Dark Fusion" for Vicious Claws 3618 (custom_effects_monsters_2.gd:4937), so adding 3219 also
+## lets a GY Infernal Rider satisfy that clause - intended, since 3219's text names Dark Fusion twice.
+const DARK_FUSION_LISTERS_M1 := [3700, 3699, 3653, 3618, 3617, 3666, 3695, 3219]
 
 static func _is_dark_fusion_lister_idx(duel, idx: int) -> bool:
 	return CustomDuelOps.raw_id(duel, idx) in DARK_FUSION_LISTERS_M1
@@ -3654,9 +3665,10 @@ static func check_win(duel) -> int:
 ## your GY, other than "Destiny HERO - Denier"". Denier itself is in the GY when this is asked, so the GY scan
 ## skips the card's own pile index, and any other copy of Denier is skipped by id because 3207 is not in the
 ## archetype list. A Destiny HERO on the field satisfies it on its own.
-## Destiny HERO - Doom Overlord (3208) clause 2. The two cards it fetches are named, not numbered: neither has a row in
-## either pool today, so an id would be a number this file invented. The day they land, the name test is what finds
-## them and nothing here has to change.
+## Destiny HERO - Doom Overlord (3208) clause 2. The two cards it fetches are named, not numbered. They DO have rows -
+## Clock Tower Prison is 3797 and Dark City at Midnight is 3798 - so the name test is not a stand-in for a missing row
+## (this note claimed neither had a row in either pool until 2026-12-14, and that was false). It is kept because the
+## printed text names them, which is also why nothing here has to move when an id does.
 static func _is_destiny_hero_idx(duel, idx: int) -> bool:
 	return CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.name_matches(duel, idx, "destiny hero")
 
