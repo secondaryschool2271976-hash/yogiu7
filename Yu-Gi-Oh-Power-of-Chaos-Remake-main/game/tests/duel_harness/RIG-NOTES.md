@@ -518,6 +518,8 @@ Compile Error: Failed to compile depended scripts   (replay_viewer.gd -> normal_
 
 `--headless --import` does **not** fix it: it returns 0 and the same test still prints nothing. What fixes it is one editor pass in the tree:
 
+**2026-12-14, correction with a scope, not a retraction.** Measured on a clean worktree at cefa9ff with no `.godot` at all: `--headless --path game --import` returns 0 in 39-40s, writes a 26,125-byte `.godot/global_script_class_cache.cfg`, and that tree then runs a harness cell normally - `core_resp.json`, declared=1 executed=1 in 12s, with `PACK card_id.bin md5=00129527721aa4f71e1d8e5e519029f9` on the log's first lines. So on the HARNESS SCENE route the import pass is enough, and a CI job that imports with `--headless --import` (`.github/workflows/harness-delta.yml`) is sound. What this note measured is the `--script` route, where the same command returns 0 and the test still prints nothing; that half was NOT re-tested on 2026-12-14 and this correction does not cover it. Read the note as: a `--script` test still needs one editor pass; the harness scene needs only the import.
+
 ```
 xvfb-run -a godot --path game --editor --quit        # once per fresh worktree, before any --script test
 ```
@@ -868,6 +870,107 @@ with a harness primitive beforehand, and not to declare an answer for every wind
 
 Same shape as the net_destroyed route trap in the README: a window raised inside an act is not a window a declaration can
 reach. The difference here is that the answer is a hatch plus one declaration, not abandoning the route.
+## 47. The denominator is the driver's own `== CELLS declared=`, and the `== CELL ` prefix has not always meant a cell (2026-12-13)
+
+Before commit aa82b32f (2026-12-13 09:59:57 +0200, "harness: the budget lines stop calling themselves cells") the
+driver printed two budget lines that began with the literal prefix `== CELL `:
+
+- `== CELL BUDGET %dms per cell: ...` once at run start
+- `== CELL BUDGET over_budget=%d idle_calls=%d idle_frames=%d` once at run end
+
+A census that counts cells by grepping `^== CELL ` charges those as cells, one per run for the run-end line alone. That
+is the whole of the 16/48 versus 16/50 reconciliation: sixteen verdicts either way, 48 is the declared count and 50 is a
+line count carrying two phantom budget lines. Across the 41 pre-fix logs held on 2026-12-13 there are 16 such phantom
+lines. The format survives only in logs written before 09:59 today; the current driver has exactly one `== CELL `
+emitter (the verdict line) and `== CELLS declared=` at the trailer.
+
+**THE RULE, for every count and every table: the denominator is the driver's own `== CELLS declared=` on that same
+log, and a cell counts once only when a verdict line `== CELL '<name>' <VERDICT>` matches that declaration. Any other
+line sharing the `== CELL ` prefix is not a cell, and a log whose verdict lines do not match its declared count is not
+counted at all.**
+
+**AND ITS OTHER HALF: rc=124, or a log with no `== CELLS declared=` line, is NOT A MEASUREMENT.** Its cells are "did
+not run" and its denominator never comes from how many verdict lines happened to print before the kill. Measured the
+same day: `_cen_3227_3203_fix.json` and `probe_neospacian_3241_3246_3244.json` both declare six cells and both complete
+6/6 GREEN rc=0 in 53s on harness 92597d376951 with `BUDGET over_budget=0`; at a 50s wrapper cap the same runs return
+rc=124 with five of six verdicts and no trailer. The reported "4 -> 5 cells run to run" was that cap, not the fixtures.
+Size the cap above the measured per-cell cost (SPEED TOTAL 45.5s and 46.3s for these two), never near it.
+
+## 48. Seat swap matrix, 2026-12-13: three cards across four dialects, and the joey seat cannot build an S/T board
+
+Harness 83c30e18 (fix12) for the matrix rows below; the joey 2615 row was re-measured on 92597d376951 and reads the
+same shape. Fixtures: `ancient_chant_location_2507.json` (1 cell), `millennium_revelation_location_2610.json` (1 cell),
+`miracle_fusion_material_selection_2615.json` (6 cells).
+
+| fixture | yugi (base) | hot_seat | kaiba | joey |
+| --- | --- | --- | --- | --- |
+| 2507 Ancient Chant, location pick | 1 GREEN | 1 GREEN | 1 GREEN | 1 GREEN |
+| 2610 Millennium Revelation, location pick | 1 GREEN | 1 GREEN | 1 GREEN | **1 REFUSED (R-DU)** |
+| 2615 Miracle Fusion materials | 6 GREEN | 6 GREEN | 6 GREEN | **3 RED, then the run cannot complete** |
+
+**2610 on joey is a refusal, not a card finding.** The cell declares `confirm_answers`; on the joey dialect no window
+consumed it, so R-DU fires with "a declared choice no window consumed - the cell gets no verdict". The same fixture
+greens on the three core-shaped seats. A card that works in three dialects and refuses in the fourth is a dialect
+question first.
+
+**2615 on joey is three REDs and then a run that does not finish.** The first three cells read RED after the setup
+guards `field-entry-lost-at-setup-s` (three times) and `harness-s-has-d-s-t` (once), and the log carries the adapter's
+own warning that the joey native engine applies only hand and LP from the scenario and ignores field. So the S/T entries
+the fixture declares never reach the board, the cells measure a board they did not declare, and the fourth cell
+(Necrovalley) does not complete inside an 85s cap: rc=124, no trailer, three of six cells with verdicts.
+
+**Do not read the joey 2615 REDs as a card defect and do not read the missing three cells as passes.** The honest
+statement is: 3 of 6 cells measured and all three RED for a setup reason, 3 of 6 not measured, on a seat whose adapter
+cannot place S/T. Making that seat usable is a rig change (adapter applies field entries, or the harness refuses a
+fixture whose S/T the seat cannot place, at preflight, by name).
+
+## 49. A print that never fires is a result; the Joey step word returns to 0x100 by construction; and the fix commit can be its own witness (2026-12-13)
+
+**A PRINT THAT NEVER FIRES IS A RESULT, NOT A FAILED RUN.** Two prints placed on the two mechanisms that can put the Joey
+battle machine back at its declaration both stayed silent on a board that resolves: that rules out BOTH mechanisms at
+once, which is stronger evidence than a green that confirms one. Write the negative result down as a result.
+
+**THE STEP WORD.** `_JT_STEP` (0xa577fc) is a u16 whose HIGH byte is 0x100 and whose LOW byte is the sub-step;
+`_jt_next()` and `_jt_step()` write the low byte and the dispatch is `match m.u8(_JT_STEP)`, i.e. on the low byte. At low
+byte 0 (the declaration) `f5a1f30` returns **0 on every path** - the Mirror Force Dragon gate, a refusing
+`on_attack_declare`, a live `attack_decision_hold`, and the normal advance tail `_jt_next(); return 0` - and returns 1
+only for a refused declaration. **The return value never distinguishes "held" from "advanced".** A lane that reads a 0 as
+"nothing happened" is reading it wrong; the step byte is the only thing that says which happened.
+`_jt_replay()` and `_jt_cancel()` both do `m.set_u16(_JT_STEP, m.u16(_JT_STEP) & 0xff00)`, which clears the low byte and
+keeps the high one: that IS a return to 0x100, and case 0 is the declaration. Anything that calls replay re-enters the
+declaration by construction.
+
+**THE DECISION KEY IS WHERE THE CORE AND JOEY DIFFER.** The Joey port calls
+`attack_decision_begin(self, "%d:%d:%d:%d" % [p, _jt_atk(), other, _jt_def()])`, and `_jt_def()` reads bits 11-13 of
+0xa57840 - the register the redirect writes - so a pass that moves the dz presents a NEW key next tick, `w.clear()` wipes
+the decision, the ask fires again, and the step stays 0. The Core builds the same key from `flags >> 11 & 7` read once at
+dispatch entry and applies the redirect from `attack_decision_take`'s return instead of rewriting the register the key is
+built from. That is why "arm only when the answer is outstanding" fixed the Core and could not be sufficient on Joey.
+This is a statement about where the key comes from. The older "the engine rewrites its own dz" model is retired.
+
+**MEASURED 2026-12-13 (harness 92597d376951, tree 196c1c49, --game=joey):** `joey_2713_redirect_resolves.json` GREEN
+(declared=1 executed=1); `hero8_2713_patrician_battle.json`'s Patrician arm was a RECORD cell and the control GREEN;
+0 decision-key resets and 0 replays in either log; the pair register shows the write landing and sticking (B=0x19 ->
+B=0x819, dz zone 1). The Joey stall of 2026-12-09 is closed by 23f85fd2 (2026-12-11), which added that fixture.
+
+**WHEN THE FIX COMMIT SHIPS ITS OWN WITNESS AND THAT WITNESS PASSES TODAY, THE COMMIT BOUNDARY IS THE BEFORE AND AFTER.**
+No re-run at the old tree is needed to call a defect closed, and a re-run on a tree the harness generation no longer
+matches is a weaker pairing than a dated single-purpose commit plus its own passing fixture.
+
+**AND A RECORD CELL THAT DESCRIBES A CLOSED GAP MUST BE RETIRED, NOT LEFT IN PLACE.** `hero8_2713_patrician_battle.json`'s
+Patrician arm was retired on 2026-12-13 for exactly that reason, with the history and the replacing fixture named in the
+file's `_note`; re-cutting it as an asserting cell would have duplicated `joey_2713_redirect_resolves.json`, and two cells
+asserting one thing is how a corpus looks bigger than it is.
+
+**THE EFFECT-TIME PICK CLASS, 2026-12-13 (same day, same tree).** `lane_trap_pick_2957_2824_3042.json` (six cells, two arms
+per card): 6 of 6 GREEN, fixture md5 3b4deed5. Each card opens a pile window (`PROMPT pile mode=` then a `PICK_ID pile row
+N for card X` line), the declared id is consumed, and the driver's PICK_IDS UNUSED guard stays silent; the two arms assert
+opposite states so an auto-picking engine would fail arm A. The notes in that file used to assert the pre-b5108512 defect
+(a silent `_find_in_gy` scan) and now state what the cells measure instead. The no-declaration arms are separate files and
+show the two configurations: with the harness default `auto_answer=0` no window opens and the scoring pick lands
+(808 / 2855 / 3048); with `act.auto_answer=-1` (note: inside the act, not at scenario level, for st_native) all three open
+the window and it stays open at cell end with nothing summoned - `!! PROMPT LEFT OPEN at scenario end`. So the card asks
+when the engine believes a human is present, and the silent pick is the "nobody to ask" branch, not the card choosing.
 
 ## 50. One ordered plan across channels, a per-open signature, and a drain inside the act (2026-12-13)
 

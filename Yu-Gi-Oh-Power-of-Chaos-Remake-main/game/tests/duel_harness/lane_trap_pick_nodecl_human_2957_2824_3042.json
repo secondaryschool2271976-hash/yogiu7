@@ -1,0 +1,144 @@
+{
+ "scenarios": [
+  {
+   "name": "2957 Miracle Restoring NO-DECLARATION ARM, LOCAL-HUMAN CONFIG (auto_answer=-1): same board, nobody declares a pick, so whatever comes out is the engine's own choice",
+   "note": "OBSERVATION ARM, 2026-12-13, second configuration: identical to the no-declaration arm but with auto_answer=-1, so _local_human_awaiting_pick has no reason to refuse and the engine must put the pile question to a local player. Still nothing is declared: no pick_ids, no answers, no list_picks. This arm asks whether a window OPENS when the game believes a human is there, which is the only configuration that speaks to \"the game chooses instead of me\".",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2957,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2707,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     34,
+     808
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2957,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "counters": [
+     {
+      "p": 0,
+      "z": 6,
+      "kind": "spell",
+      "n": 2
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.0": 34,
+    "p0.grave.has:808": true
+   }
+  },
+  {
+   "name": "2824 Rite of Spirit NO-DECLARATION ARM, LOCAL-HUMAN CONFIG (auto_answer=-1): same board, nobody declares a pick, so whatever comes out is the engine's own choice",
+   "note": "OBSERVATION ARM, 2026-12-13, second configuration: identical to the no-declaration arm but with auto_answer=-1, so _local_human_awaiting_pick has no reason to refuse and the engine must put the pile question to a local player. Still nothing is declared: no pick_ids, no answers, no list_picks. This arm asks whether a window OPENS when the game believes a human is there, which is the only configuration that speaks to \"the game chooses instead of me\".",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2855,
+     2848
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2824,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.0": 2848,
+    "p0.grave.has:2855": true
+   }
+  },
+  {
+   "name": "3042 Archfiend's Roar NO-DECLARATION ARM, LOCAL-HUMAN CONFIG (auto_answer=-1): same board, nobody declares a pick, so whatever comes out is the engine's own choice",
+   "note": "OBSERVATION ARM, 2026-12-13, second configuration: identical to the no-declaration arm but with auto_answer=-1, so _local_human_awaiting_pick has no reason to refuse and the engine must put the pile question to a local player. Still nothing is declared: no pick_ids, no answers, no list_picks. This arm asks whether a window OPENS when the game believes a human is there, which is the only configuration that speaks to \"the game chooses instead of me\".",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3042,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3048,
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3042,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.0": 3022,
+    "p0.lp": 7500,
+    "p0.grave.has:3048": true
+   }
+  }
+ ]
+}

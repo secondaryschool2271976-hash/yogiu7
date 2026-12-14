@@ -1,0 +1,141 @@
+{
+ "scenarios": [
+  {
+   "name": "2957 Miracle Restoring NO-DECLARATION ARM: same board, nobody declares a pick, so whatever comes out is the engine's own choice",
+   "note": "OBSERVATION ARM, 2026-12-13: identical board to arm A with every declaration stripped (no pick_ids, no pick_ids_route, no answers, no list_picks, no pile_picks), so no test hook is installed and nothing answers a window. It asks one question: does the card open a picker at all when nobody has declared, and if it does, which candidate does the engine take. The expect block is arm A's honoured-choice expectation and is deliberately NOT the claim under test here - a RED on it means the engine took the other candidate, a GREEN means it took arm A's candidate, and either verdict is read together with the log line for whether a window opened.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2957,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2707,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     34,
+     808
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2957,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ],
+    "counters": [
+     {
+      "p": 0,
+      "z": 6,
+      "kind": "spell",
+      "n": 2
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 34,
+    "p0.grave.has:808": true
+   }
+  },
+  {
+   "name": "2824 Rite of Spirit NO-DECLARATION ARM: same board, nobody declares a pick, so whatever comes out is the engine's own choice",
+   "note": "OBSERVATION ARM, 2026-12-13: identical board to arm A with every declaration stripped (no pick_ids, no pick_ids_route, no answers, no list_picks, no pile_picks), so no test hook is installed and nothing answers a window. It asks one question: does the card open a picker at all when nobody has declared, and if it does, which candidate does the engine take. The expect block is arm A's honoured-choice expectation and is deliberately NOT the claim under test here - a RED on it means the engine took the other candidate, a GREEN means it took arm A's candidate, and either verdict is read together with the log line for whether a window opened.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2855,
+     2848
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2824,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2848,
+    "p0.grave.has:2855": true
+   }
+  },
+  {
+   "name": "3042 Archfiend's Roar NO-DECLARATION ARM: same board, nobody declares a pick, so whatever comes out is the engine's own choice",
+   "note": "OBSERVATION ARM, 2026-12-13: identical board to arm A with every declaration stripped (no pick_ids, no pick_ids_route, no answers, no list_picks, no pile_picks), so no test hook is installed and nothing answers a window. It asks one question: does the card open a picker at all when nobody has declared, and if it does, which candidate does the engine take. The expect block is arm A's honoured-choice expectation and is deliberately NOT the claim under test here - a RED on it means the engine took the other candidate, a GREEN means it took arm A's candidate, and either verdict is read together with the log line for whether a window opened.",
+   "lang": "e",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3042,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3048,
+     3022
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3042,
+    "loc": "st",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 300,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3022,
+    "p0.lp": 7500,
+    "p0.grave.has:3048": true
+   }
+  }
+ ]
+}

@@ -1134,6 +1134,30 @@ came back 1 GREEN in 20 seconds: shorter run, asserted+0, failure_events+2, no h
 change that cannot alter a verdict. A shorter run with fewer assertions is the same signature as the
 un-imported-worktree problem above, and it produces exactly the false regression a lane will spend an hour
 chasing. Re-run once before believing a cold red.
+## Gap 32 - one refused cell, two rule ids: the reason lines name R-DU and the verdict and the census say R-UA (2026-12-13)
+
+Measured on `hero_3269_flash.json`, harness 92597d376951, tree 196c1c49, log /tmp/scan/W_hero_3269_flash.log.
+
+The same cell (`3269 Flash: destroyed by battle -> banish itself and 3 Elemental HEROes from the GY, add 1 Normal Spell
+from the GY`) prints all of the following in one run:
+
+- two `!! UNUSED DECLARATION (R-DU: refused, the cell gets no verdict)` lines, one for its answer and one for its picks
+- two `== R-DU REFUSED (a declared choice no window consumed - the cell gets no verdict)` lines
+- the verdict line itself as `REFUSED (R-UA: the cell declares 1 answer(s) and 4 pick(s) and opened NO window ...)`
+- a census line reading `refused_by_rule=R-AA:0,R-SENT:0,R-GA:0,R-DU:0,...R-UA:1,...`
+
+So a lane that greps the reason lines reports this cell as R-DU and a lane that reads the census reports it as R-UA, and
+both are reading the same log correctly. One condition - a cell declared choices and no window ever opened to consume
+them - is being reported under two ids, one of which the census says did not fire.
+
+**The rule: a refusal's rule id must be the same string in the reason line, the verdict line and the census line, and a
+census that reports a rule id at zero while a reason line carries it is wrong before the conclusion is.** Until the ids
+are unified, any count that groups refusals by rule id must be taken from the census line only, and the reason lines are
+evidence for the human-readable reason and not for the id.
+
+Found while writing the refusal reasons into the coverage count, so the 17-refused figure reported on 2026-12-13 groups
+by the census line (R-DU 2, R-UA 3, R-GA 12) and states that the 3269 cell carries R-DU reason lines under an R-UA
+verdict.
 
 ## THREE INSTRUMENT SHAPES, NAMED (ported 2026-12-14)
 

@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "2957 Miracle Restoring, arm A: two legal targets in the GY and the player names DARK MAGICIAN, the one the silent scan does not take",
-   "note": "PRINTED: remove 2 Spell Counters from your field, then target 1 Dark Magician or Buster Blader in your GY; Special Summon that target. Two legal targets, so the text requires the player to choose. THIS CELL ASSERTS THE CHOICE, NOT THE OUTCOME: pick_ids names the card by id and the harness resolves it to the row of the window's own options, so the cell can only pass if a picker window opened, offered both candidates (the pile or list prompt it names the card in) and consumed the named pick. Today the resolution takes the target with _find_in_gy, a silent score scan that never asks, so the declared pick is never taken: the cell reds on PICK_IDS UNUSED - the engine answered its own choice - and not on which monster came out. The board expect is the honoured-choice half: 34 must be the one Special Summoned. Two Spell Counters sit on the face-up Spell in z6 and 2957 is Set in z5.",
+   "note": "PRINTED: remove 2 Spell Counters from your field, then target 1 \"Dark Magician\" or \"Buster Blader\" in your GY; Special Summon that target. Two legal targets, so the text requires the player to choose. FIXED AT b5108512 (2026-12-11, \"traps: 2824, 2957 and 3042 ask which target to take instead of picking one\"): the resolution used to take the target with a silent score scan (_find_in_gy / _find_archetype_in_gy) and this cell used to red on PICK_IDS UNUSED. That defect is gone from the engine. WHAT THIS CELL MEASURES NOW: the card opens a pile window (the log prints `PROMPT pile mode=` and then a `PICK_ID pile row N for card X` line), the declared id is consumed by that window, and the driver's \"PICK_IDS UNUSED ... the cell measured the engine's own choice\" guard stays silent. The two arms of this card assert OPPOSITE game states, so an engine that auto-picked would fail exactly one arm and it would be arm A, the arm that names the candidate the silent scan does not take. Measured 2026-12-13 on harness 92597d376951, tree 196c1c49: 6 of 6 GREEN, declared=6 executed=6, fixture md5 0416f311.",
    "lang": "e",
    "phase": 2,
    "field": [
@@ -60,7 +60,7 @@
   },
   {
    "name": "2957 Miracle Restoring, arm B: same board and the player names BUSTER BLADER, the candidate the scan already takes",
-   "note": "The pair separates two different fixes, not two ways of passing. Arm B greens the moment a picker window opens at all, because the pick it names is the one a silent scan would also produce: it measures the WINDOW. Arm A can only green when the answer is honoured: it measures the CHOICE. A code that opens the window and ignores the answer is green on B and red on A, which is the whole reason both exist. Both arms carry the same expect_prompt_options, so a window that offers only one candidate reds both.",
+   "note": "PRINTED: same card, the other candidate named. FIXED AT b5108512 (2026-12-11, \"traps: 2824, 2957 and 3042 ask which target to take instead of picking one\"): the resolution used to take the target with a silent score scan (_find_in_gy / _find_archetype_in_gy) and this cell used to red on PICK_IDS UNUSED. That defect is gone from the engine. WHAT THIS CELL MEASURES NOW: the card opens a pile window (the log prints `PROMPT pile mode=` and then a `PICK_ID pile row N for card X` line), the declared id is consumed by that window, and the driver's \"PICK_IDS UNUSED ... the cell measured the engine's own choice\" guard stays silent. The two arms of this card assert OPPOSITE game states, so an engine that auto-picked would fail exactly one arm and it would be arm A, the arm that names the candidate the silent scan does not take. Measured 2026-12-13 on harness 92597d376951, tree 196c1c49: 6 of 6 GREEN, declared=6 executed=6, fixture md5 0416f311.",
    "lang": "e",
    "phase": 2,
    "field": [
@@ -118,7 +118,7 @@
   },
   {
    "name": "2824 Rite of Spirit, arm A: two Gravekeeper's in the GY and the player names CURSE, the one the scan does not take",
-   "note": "PRINTED: target 1 Gravekeeper's monster in your GY; Special Summon that target, and this card's activation and effect are unaffected by Necrovalley. Two legal targets, so the choice is the player's. The resolution takes it with _find_in_gy, a silent score scan that prefers Chief, so today no window opens and the declared pick is never consumed: PICK_IDS UNUSED, not a wrong monster. The board expect is the honoured-choice half: Curse must be the one Special Summoned.",
+   "note": "PRINTED: target 1 \"Gravekeeper's\" monster in your GY; Special Summon that target, and this card's activation and effect are unaffected by Necrovalley. Two legal targets, so the choice is the player's. FIXED AT b5108512 (2026-12-11, \"traps: 2824, 2957 and 3042 ask which target to take instead of picking one\"): the resolution used to take the target with a silent score scan (_find_in_gy / _find_archetype_in_gy) and this cell used to red on PICK_IDS UNUSED. That defect is gone from the engine. WHAT THIS CELL MEASURES NOW: the card opens a pile window (the log prints `PROMPT pile mode=` and then a `PICK_ID pile row N for card X` line), the declared id is consumed by that window, and the driver's \"PICK_IDS UNUSED ... the cell measured the engine's own choice\" guard stays silent. The two arms of this card assert OPPOSITE game states, so an engine that auto-picked would fail exactly one arm and it would be arm A, the arm that names the candidate the silent scan does not take. Measured 2026-12-13 on harness 92597d376951, tree 196c1c49: 6 of 6 GREEN, declared=6 executed=6, fixture md5 0416f311.",
    "lang": "e",
    "phase": 2,
    "field": [
@@ -163,7 +163,7 @@
   },
   {
    "name": "2824 Rite of Spirit, arm B: same board and the player names CHIEF, the candidate the scan already takes",
-   "note": "The WINDOW half of the pair: green as soon as a picker window opens with both candidates, whatever the code then does with the answer. Red today for the same reason as arm A, and the red names the missing window.",
+   "note": "PRINTED: same card, the other candidate named. FIXED AT b5108512 (2026-12-11, \"traps: 2824, 2957 and 3042 ask which target to take instead of picking one\"): the resolution used to take the target with a silent score scan (_find_in_gy / _find_archetype_in_gy) and this cell used to red on PICK_IDS UNUSED. That defect is gone from the engine. WHAT THIS CELL MEASURES NOW: the card opens a pile window (the log prints `PROMPT pile mode=` and then a `PICK_ID pile row N for card X` line), the declared id is consumed by that window, and the driver's \"PICK_IDS UNUSED ... the cell measured the engine's own choice\" guard stays silent. The two arms of this card assert OPPOSITE game states, so an engine that auto-picked would fail exactly one arm and it would be arm A, the arm that names the candidate the silent scan does not take. Measured 2026-12-13 on harness 92597d376951, tree 196c1c49: 6 of 6 GREEN, declared=6 executed=6, fixture md5 0416f311.",
    "lang": "e",
    "phase": 2,
    "field": [
@@ -208,7 +208,7 @@
   },
   {
    "name": "3042 Archfiend's Roar, arm A: two Archfiends in the GY and the player names DARKBISHOP, the one the scan does not take",
-   "note": "PRINTED: pay 500 Life Points, then target 1 Archfiend monster in your GY; Special Summon that target, but it cannot be Tributed, also it is destroyed during the End Phase. The resolution takes it with _find_archetype_in_gy, a silent score scan that prefers Skull Archfiend of Lightning, so no window opens and the declared pick is never consumed: PICK_IDS UNUSED. p0.lp 7500 is the cost, not the effect, and is asserted in both arms: it must not move with the choice.",
+   "note": "PRINTED: pay 500 Life Points, then target 1 \"Archfiend\" monster in your GY; Special Summon that target, but it cannot be Tributed, also it is destroyed during the End Phase. Two legal targets. p0.lp 7500 is the cost, not the effect, and is asserted in both arms: it must not move with the choice. FIXED AT b5108512 (2026-12-11, \"traps: 2824, 2957 and 3042 ask which target to take instead of picking one\"): the resolution used to take the target with a silent score scan (_find_in_gy / _find_archetype_in_gy) and this cell used to red on PICK_IDS UNUSED. That defect is gone from the engine. WHAT THIS CELL MEASURES NOW: the card opens a pile window (the log prints `PROMPT pile mode=` and then a `PICK_ID pile row N for card X` line), the declared id is consumed by that window, and the driver's \"PICK_IDS UNUSED ... the cell measured the engine's own choice\" guard stays silent. The two arms of this card assert OPPOSITE game states, so an engine that auto-picked would fail exactly one arm and it would be arm A, the arm that names the candidate the silent scan does not take. Measured 2026-12-13 on harness 92597d376951, tree 196c1c49: 6 of 6 GREEN, declared=6 executed=6, fixture md5 0416f311.",
    "lang": "e",
    "phase": 2,
    "field": [
@@ -254,7 +254,7 @@
   },
   {
    "name": "3042 Archfiend's Roar, arm B: same board and the player names SKULL ARCHFIEND OF LIGHTNING, the candidate the scan already takes",
-   "note": "The WINDOW half of the pair, with the cost asserted on both arms so a red can never be the 500 LP.",
+   "note": "PRINTED: same card, the other candidate named. FIXED AT b5108512 (2026-12-11, \"traps: 2824, 2957 and 3042 ask which target to take instead of picking one\"): the resolution used to take the target with a silent score scan (_find_in_gy / _find_archetype_in_gy) and this cell used to red on PICK_IDS UNUSED. That defect is gone from the engine. WHAT THIS CELL MEASURES NOW: the card opens a pile window (the log prints `PROMPT pile mode=` and then a `PICK_ID pile row N for card X` line), the declared id is consumed by that window, and the driver's \"PICK_IDS UNUSED ... the cell measured the engine's own choice\" guard stays silent. The two arms of this card assert OPPOSITE game states, so an engine that auto-picked would fail exactly one arm and it would be arm A, the arm that names the candidate the silent scan does not take. Measured 2026-12-13 on harness 92597d376951, tree 196c1c49: 6 of 6 GREEN, declared=6 executed=6, fixture md5 0416f311.",
    "lang": "e",
    "phase": 2,
    "field": [
