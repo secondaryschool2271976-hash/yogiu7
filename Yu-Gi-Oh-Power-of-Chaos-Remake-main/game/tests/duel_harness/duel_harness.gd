@@ -175,6 +175,11 @@ var _sc_unmeasured: String = ""
 # HARD REFUSAL (parent ruling 2026-12-10): a window the ENGINE answered because the cell declared an answer and
 # did not consume it is not a measurement. Non-empty = this cell is REFUSED under rule R-AA, whatever colour it earned.
 var _sc_refused_aa: String = ""       # non-empty: the cell ended with the engine's question unanswered, so it is UNMEASURED
+## R-KC (2026-12-14): a joey_hand_action declared a kind_code the engine's own hand menu does not offer for that
+## card on that board. The direct call bypasses the menu and falls through f59df40 state 0 into the monster branch,
+## which is how a Normal Spell ended up face-up in a monster zone (joey_flute6 cell 5). A choice the menu never offers
+## is not a player's, so the cell is refused rather than run - same family as R-AA/R-DU.
+var _sc_refused_kc: String = ""
 ## R-SENT (2026-12-10): a p16_steps "sent" step declares the zone the card was sent FROM. If that zone does not hold
 ## the card on the board the cell built, the board is one the product cannot make: the trigger is called for a card that
 ## was never there, and a green on it proves the handler runs when the event arrives and nothing about the card. Refused,
@@ -3814,6 +3819,7 @@ func _run() -> void:
 		var fail_before := failures - _uk_fail - _nh_fail
 		_sc_unmeasured = ""
 		_sc_refused_aa = ""
+		_sc_refused_kc = ""
 		_sc_refused_sent = ""
 		_sc_refused_guard = ""
 		_sc_refused_decl = ""
@@ -4644,6 +4650,10 @@ func _run() -> void:
 			_refused_cells[_sc_name] = "R-UA :: %s" % _sc_refused_ua
 		if _sc_refused_key != "":
 			_refused_cells[_sc_name] = "R-KEY :: %s" % _sc_refused_key
+		if _sc_refused_kc != "":
+			# R-KC: the declared hand action is not one the engine's own menu offers for that card. Registered in the
+			# same voice as R-AA/R-DU/R-UA: == REFUSED cells=N and the exit code see it, nothing charged.
+			_refused_cells[_sc_name] = "R-KC :: %s" % _sc_refused_kc
 		# ONE CELL, ONE BUCKET (measured 2026-12-10). The refusal blocks above used to bucket "refused" and then fall
 		# straight through into this chain, so every refused cell was bucketed a SECOND time - SEC-B, SEC-B-CONTROL,
 		# ojama 3181, ACCT-CHARGE and ERA-A-CONTROL all printed "DOUBLE BUCKET ... 'refused' ... again as 'passed'".
@@ -4756,6 +4766,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-OP: %s - neither a pass nor a card finding)" % _sc_refused_op
 		elif _sc_refused_key != "":
 			_cell_verdict = "REFUSED (R-KEY: %s - neither a pass nor a card finding)" % _sc_refused_key
+		elif _sc_refused_kc != "":
+			_cell_verdict = "REFUSED (R-KC: %s - neither a pass nor a card finding)" % _sc_refused_kc
 		elif _sc_refused_ac != "":
 			_cell_verdict = "REFUSED (R-AC: %s - the cell measured the port's choice, not a player's)" % _sc_refused_ac
 		elif _setup_here:
@@ -5115,12 +5127,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0}
+	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
@@ -9525,6 +9537,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u8(0xa57809, 0)
 		if bool(act.get("cpu", false)):
 			eng.m.set_u8(JoeyMem.MODE, eng.m.u8(JoeyMem.MODE) | 0x6)
+		# R-KC: THE DECLARED KIND MUST BE ONE THE ENGINE'S OWN MENU OFFERS FOR THIS CARD. Measured 2026-12-14 on the
+		# Flute route: with no Lord of D. the engine's menu (f5a02a0) offers only 0x10 (set), and a cell that writes
+		# kind_code 3 (activate) by hand instead falls through f59df40 state 0 into its `level <= 4` branch, which
+		# takes its destination from f56a030 (first free MONSTER zone) and leaves a Normal Spell face-up in monster
+		# zone 0. The same act through the menu lands the card in the S/T zone on both boards (p_jst probes,
+		# FLUTE_SPELL_MONSTER_ZONE_WRITE_SITE.md). Gated here rather than in f59df40 because the destination branch
+		# is shared with every Normal Summon. Scope: the Spell/Trap class and the two codes measured (3 = activate,
+		# 4 = set); a monster kind is not gated because its mask mapping was not measured.
+		var kc_gate: int = int(act.get("kind_code", 10))
+		if kc_gate in [3, 4] and (eng.f4025d0(eidx4) & 0xffff) == 22:
+			var kc_mask: int = eng.f5a02a0(eidx4, ep4, pi4)
+			var kc_need: int = 0x08 if kc_gate == 3 else 0x10
+			if (kc_mask & kc_need) == 0:
+				_sc_refused_kc = "joey_hand_action declares kind_code %d (%s) for card %d, and the engine's own hand menu does not offer that action on this board (f5a02a0 mask=0x%x, needs 0x%x). A direct call would fall through f59df40 state 0 into the monster branch and put the card where no legal board can hold it, so nothing ran" % [kc_gate, "activate" if kc_gate == 3 else "set", CustomDuelOps.raw_id(eng, eidx4), kc_mask, kc_need]
+				print("== REFUSED [R-KC] %s :: %s" % [_sc_cur, _sc_refused_kc])
+				_sc_ok = true
+				return
 		eng.recorded.clear()
 		print("  HANDACT ep=%d idx=%d id=%d lvl=%d kind_code=%d" % [ep4, eidx4, CustomDuelOps.raw_id(eng, eidx4), eng.f4026c0(eidx4) & 0xffff, int(act.get("kind_code", 10))])
 		if eng.has_method("_ju_god_ns_active"):
