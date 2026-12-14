@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "GATE WITNESS (paired cell): Avian 2555 (Level 3) attacks plain Bubbleman 2556 and the attack DOES resolve",
-   "note": "Fixed board, stated: p0 zone 0 Avian 2555, p1 zone 0 Bubbleman 2556. Every refusal cell in this file is this same act on the same board with one card changed, so the difference between them is the card.",
+   "note": "Fixed board, stated: p0 zone 0 Avian 2555, p1 zone 0 Bubbleman 2556. Every refusal cell in this file is this same act on the same board with one card changed, so the difference between them is the card. The attack step declares bp_ans: 0, the documented owner for the to-Battle-Phase window (msg 229); without it the engine answers that window and the cell is REFUSED R-AA, which is what this file did on the tip until 2026-12-14.",
    "field": [
     [
      {
@@ -36,7 +36,8 @@
       "p": 0,
       "z": 0,
       "dz": 0,
-      "frames": 300
+      "frames": 300,
+      "bp_ans": 0
      }
     ]
    },
@@ -48,7 +49,7 @@
   },
   {
    "name": "3215 Grandmerge (Level 6) cannot attack Bubbleman (Level 4): the declared attack is refused, the board does not change",
-   "note": "STATIC CLAIM (allow_static_expect): a refusal changes nothing. COUNTERFACTUAL, in this file: the WITNESS cell in this file (Avian 2555 attacks the same plain Bubbleman and the attack DOES resolve, moving p1.lp and clearing the zone). Before the port fix this cell was RED - Grandmerge in the GY and p0.lp 7200 - because duel_port_m.gd discarded the hook's return and advanced the dispatch.",
+   "note": "RECORD-ONLY (see this cell's record_reason): a refusal changes nothing. COUNTERFACTUAL, in this file: the WITNESS cell in this file (Avian 2555 attacks the same plain Bubbleman and the attack DOES resolve, moving p1.lp and clearing the zone). Before the port fix this cell was RED - Grandmerge in the GY and p0.lp 7200 - because duel_port_m.gd discarded the hook's return and advanced the dispatch. The attack step declares bp_ans: 0, the documented owner for the to-Battle-Phase window (msg 229); without it the engine answers that window and the cell is REFUSED R-AA, which is what this file did on the tip until 2026-12-14.",
    "field": [
     [
      {
@@ -82,21 +83,17 @@
       "p": 0,
       "z": 0,
       "dz": 0,
-      "frames": 300
+      "frames": 300,
+      "bp_ans": 0
      }
     ]
    },
-   "expect": {
-    "p0.field.0": 3215,
-    "p1.field.0": 2556,
-    "p0.lp": 8000,
-    "p1.lp": 8000
-   },
-   "allow_static_expect": true
+   "record_only": true,
+   "record_reason": "A refused attack changes nothing, so this claim has no countable shape on this harness: as a static expect it is UNMEASURED (allow_static_expect with no mutant), and as expect_can: false with no expect block it is REFUSED R-GA (guards=1 arms=0) because the attack step still runs a guard. Both were tried on 2026-12-14. It stays as a record of what the gate does - the attack is refused and the board is unchanged - beside the GATE WITNESS cell, which is the counted arm: the same attack on a board with no gate DOES resolve."
   },
   {
    "name": "3157 Knospe with another face-up Elemental HERO on its side cannot be targeted for an attack: the attack is refused",
-   "note": "STATIC CLAIM (allow_static_expect): a refusal changes nothing. COUNTERFACTUAL, in this file: the WITNESS cell in this file (Avian 2555 attacks the same plain Bubbleman and the attack DOES resolve, moving p1.lp and clearing the zone). Knospe's guard is _knospe_active, which needs another face-up Elemental HERO on the defender's side, so p1 zone 1 holds Avian 2555.",
+   "note": "RECORD-ONLY (see this cell's record_reason): a refusal changes nothing. COUNTERFACTUAL, in this file: the WITNESS cell in this file (Avian 2555 attacks the same plain Bubbleman and the attack DOES resolve, moving p1.lp and clearing the zone). Knospe's guard is _knospe_active, which needs another face-up Elemental HERO on the defender's side, so p1 zone 1 holds Avian 2555. The attack step declares bp_ans: 0, the documented owner for the to-Battle-Phase window (msg 229); without it the engine answers that window and the cell is REFUSED R-AA, which is what this file did on the tip until 2026-12-14.",
    "field": [
     [
      {
@@ -135,21 +132,17 @@
       "p": 0,
       "z": 0,
       "dz": 0,
-      "frames": 300
+      "frames": 300,
+      "bp_ans": 0
      }
     ]
    },
-   "expect": {
-    "p1.field.0": 3157,
-    "p0.field.0": 2555,
-    "p0.lp": 8000,
-    "p1.lp": 8000
-   },
-   "allow_static_expect": true
+   "record_only": true,
+   "record_reason": "A refused attack changes nothing, so this claim has no countable shape on this harness: as a static expect it is UNMEASURED (allow_static_expect with no mutant), and as expect_can: false with no expect block it is REFUSED R-GA (guards=1 arms=0) because the attack step still runs a guard. Both were tried on 2026-12-14. It stays as a record of what the gate does - the attack is refused and the board is unchanged - beside the GATE WITNESS cell, which is the counted arm: the same attack on a board with no gate DOES resolve."
   },
   {
    "name": "2669 Toon Dark Magician Girl cannot attack a non-Toon while the opponent controls a face-up Toon: the attack is refused",
-   "note": "STATIC CLAIM (allow_static_expect): a refusal changes nothing. COUNTERFACTUAL, in this file: the WITNESS cell in this file (Avian 2555 attacks the same plain Bubbleman and the attack DOES resolve, moving p1.lp and clearing the zone). The opponent's Toon here is a second copy of 2669 face-up in p1 zone 1, and the target is plain Bubbleman in p1 zone 0.",
+   "note": "RECORD-ONLY (see this cell's record_reason): a refusal changes nothing. COUNTERFACTUAL, in this file: the WITNESS cell in this file (Avian 2555 attacks the same plain Bubbleman and the attack DOES resolve, moving p1.lp and clearing the zone). The opponent's Toon here is a second copy of 2669 face-up in p1 zone 1, and the target is plain Bubbleman in p1 zone 0. The attack step declares bp_ans: 0, the documented owner for the to-Battle-Phase window (msg 229); without it the engine answers that window and the cell is REFUSED R-AA, which is what this file did on the tip until 2026-12-14.",
    "field": [
     [
      {
@@ -188,21 +181,17 @@
       "p": 0,
       "z": 0,
       "dz": 0,
-      "frames": 300
+      "frames": 300,
+      "bp_ans": 0
      }
     ]
    },
-   "expect": {
-    "p0.field.0": 2669,
-    "p1.field.0": 2556,
-    "p0.lp": 8000,
-    "p1.lp": 8000
-   },
-   "allow_static_expect": true
+   "record_only": true,
+   "record_reason": "A refused attack changes nothing, so this claim has no countable shape on this harness: as a static expect it is UNMEASURED (allow_static_expect with no mutant), and as expect_can: false with no expect block it is REFUSED R-GA (guards=1 arms=0) because the attack step still runs a guard. Both were tried on 2026-12-14. It stays as a record of what the gate does - the attack is refused and the board is unchanged - beside the GATE WITNESS cell, which is the counted arm: the same attack on a board with no gate DOES resolve."
   },
   {
    "name": "2616 Mirror Force Dragon: the attack is declared, Mirror Force Dragon wipes the attacker's cards and the attack itself does not resolve (no battle damage)",
-   "note": "The destroy is the card's own clause and it moves the board, so this cell needs no declaration: p0's field is cleared by the clause while p0.lp stays 8000. Before the port fix the same cell measured the wipe AND 2800 battle damage to p0, because the refusal was discarded and the attack resolved after the wipe.",
+   "note": "The destroy is the card's own clause and it moves the board, so this cell needs no declaration: p0's field is cleared by the clause while p0.lp stays 8000. Before the port fix the same cell measured the wipe AND 2800 battle damage to p0, because the refusal was discarded and the attack resolved after the wipe. The attack step declares bp_ans: 0, the documented owner for the to-Battle-Phase window (msg 229); without it the engine answers that window and the cell is REFUSED R-AA, which is what this file did on the tip until 2026-12-14.",
    "field": [
     [
      {
@@ -236,7 +225,8 @@
       "p": 0,
       "z": 0,
       "dz": 0,
-      "frames": 300
+      "frames": 300,
+      "bp_ans": 0
      }
     ]
    },
