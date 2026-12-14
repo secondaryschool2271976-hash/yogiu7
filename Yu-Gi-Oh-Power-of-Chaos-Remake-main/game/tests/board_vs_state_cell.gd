@@ -1011,6 +1011,7 @@ func _run() -> void:
 	_hand_behind_arm()
 	_special_face_arm()
 	_turn_frames_arm()
+	_stuck_flight_arm()
 	_set_face_arm()
 	_pack_miss_arm()
 	_wrong_play_arm()
@@ -1293,3 +1294,63 @@ func _turn_frames_arm() -> void:
 	print("TURNFRAMES banner_steps=%d expected=%d" % [banner_steps, 96])
 	_check("TURNFRAMES the banner spends two 60 Hz steps per native tick and not more", banner_ok,
 		"banner_steps=%d" % banner_steps)
+## STUCKFLIGHT: the one shape that can keep a stale image on the board for good.
+## `_resync_idle_field` returns early and RESETS `_field_mismatch_ticks` while `table.objects_busy()`
+## is true (duel_presentation.gd:2103-2106), and `objects_busy()` counts every card with `moving` set
+## in the field, the hand AND every pile flight (duel_card_table.gd:50-56). The cleaner that exists to
+## break that state, `_clear_stuck_pile_flights` (:2036), runs before the busy return - but it only
+## erases `inflight` entries for LOC_GRAVE and LOC_BANISH (:2041). A flight stuck on any other pile
+## keeps `objects_busy()` true forever, the cleaner never touches it, and the field heal below the
+## return never runs again. Three runs of the same removal: no stuck flight, one stuck on the
+## Graveyard, one stuck on the Deck.
+var _stuck_deck_board := 0
+
+
+func _stuck_run(stuck_loc: int) -> int:
+	var doomed := 2620
+	var zone := 4
+	for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH, DuelMem.LOC_DECK, DuelMem.LOC_FUSION]:
+		_viewer._visual.table.inflight[0].erase(pl)
+	_duel.m.set_u16(DuelMem.zone(0, zone), _duel.f401ad0(doomed) & 0xfff)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0x02)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	var drawn_before := _board_id(0, zone)
+	if stuck_loc >= 0:
+		_viewer._visual.table.place(0, stuck_loc, 0,
+			{"card": doomed, "face": true, "defense": false, "owner": 0, "moving": true})
+	var busy: bool = _viewer._visual.table.objects_busy()
+	_duel.m.set_u16(DuelMem.zone(0, zone), 0)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0)
+	var healed := -1
+	print("  STUCKFLIGHT begin stuck_loc=%d busy=%s" % [stuck_loc, str(busy)])
+	for n in 120:
+		_frame()
+		if _board_id(0, zone) < 0 and healed < 0: healed = n + 1
+	print("  STUCKFLIGHT stuck_loc=%d drawn_before=%d busy_after_place=%s healed_at=%s board_now=%d" % [
+		stuck_loc, drawn_before, str(busy), str(healed), _board_id(0, zone)])
+	if stuck_loc == DuelMem.LOC_DECK: _stuck_deck_board = _board_id(0, zone)
+	return healed
+
+
+func _stuck_flight_arm() -> void:
+	var quiet := _stuck_run(-1)
+	var grave := _stuck_run(DuelMem.LOC_GRAVE)
+	var deck := _stuck_run(DuelMem.LOC_DECK)
+	for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH, DuelMem.LOC_DECK, DuelMem.LOC_FUSION]:
+		_viewer._visual.table.inflight[0].erase(pl)
+	print("STUCKFLIGHT quiet=%s grave=%s deck=%s (window 120 advances = 2s at 60fps)" % [
+		str(quiet), str(grave), str(deck)])
+	_check("STUCKFLIGHT a removal heals in the debounce window when nothing is stuck",
+		quiet > 0 and quiet <= 95, "quiet=%s" % str(quiet))
+	_check("STUCKFLIGHT a flight stuck on the Graveyard is cleared by the cleaner, so the removal still heals",
+		grave > 0 and grave <= 95, "grave=%s" % str(grave))
+	# RED without the fix in duel_presentation.gd: the cleaner used to cover only LOC_GRAVE and
+	# LOC_BANISH, so a flight stuck on the Deck held objects_busy() true and this read -1 (never).
+	_check("STUCKFLIGHT a flight stuck on the Deck no longer keeps the stale image on the board",
+		deck > 0 and deck <= 95, "deck=%s (never healed in the window before the fix)" % str(deck))
+	# The second half of the same fact: not only does the board heal, it is not still drawing the
+	# card memory dropped when the window ends. Before the fix this printed 2620.
+	_check("STUCKFLIGHT the card memory no longer holds is not still drawn at the end of the window",
+		_stuck_deck_board < 0, "board still draws %d" % _stuck_deck_board)
