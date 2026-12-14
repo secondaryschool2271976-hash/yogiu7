@@ -4888,3 +4888,28 @@ Worth a line and not a row because it is a READING rule, and it would have caugh
 anyone measured them. What good looks like, in the same paragraph: `hero_audit_3260_absolutezero.json` came back
 4 of 4 GREEN with a claim, a CONTROL and two contrast WITNESS cells. The difference between that file and the two
 refused ones is not luck - its cells name what they test.
+
+## `undecl_credit=1` CAN MEAN "THE COUNTER CANNOT SEE THE DECLARATION" (2026-12-14)
+
+Twenty minutes went into this tonight on the two God stand-in controls, and the next reader should not pay it again.
+
+`undecl_credit` counts a cell with `declared_any_key=0` and `credited_any_key>0` (duel_harness.gd:4399). The two
+populations are counted by two different rules inside `_declared_any_key` (:15127):
+
+- `answers`, `list_picks`, `declare_picks`, `pick_ids` - counted at scenario, act AND step level;
+- the ten dialog keys (`dlg_ans`, `dlg_answer`, `list_ans`, `answer`, `confirm_answers`, `prompt_pick`,
+  `prompt_picks`, `pile_picks`, `net_picks`, `bp_ans`, :15162) - counted only with `if sc.has(k) or a.has(k)`.
+
+So a cell that declares its dialog answers on its STEPS reads `declared_any_key=0` while `_credit_declared` credits
+it, and the trailer calls that undeclared credit. Measured on `zz_god_standin_dragon.json` and
+`zz_god_standin_spellcaster.json`: both controls carry `"dlg_ans": 1, "list_ans": 0` on `act.steps[0]`, the credits
+land as `dlg_ans->dlg:msg=91/type=0#1` and siblings, and the trailer still prints `undecl_credit=1` for each file.
+Nothing was wrong with the cells.
+
+It is the same defect the comment above that loop already describes fixing once - "STEPS DECLARE TOO ... read a cell
+that declares every answer on its steps as 0 declared" - fixed for four families and not for the ten.
+
+**SO READ THE ANSWERS LINE AND THE ACT'S STEPS BEFORE BELIEVING `undecl_credit=1`.** The fix, not yet made, is to
+check each `steps` entry for those ten keys in the second loop too; it moves a corpus-wide number, so it needs a
+full-corpus run before and after, not a quiet edit. A counter that cannot see a declaration it consumed makes
+honest cells read as dishonest, and the figure it prints has been in trailers all day as noise.
