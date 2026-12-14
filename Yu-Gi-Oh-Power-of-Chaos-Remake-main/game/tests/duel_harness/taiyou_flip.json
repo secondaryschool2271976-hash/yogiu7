@@ -1,0 +1,204 @@
+{
+ "scenarios": [
+  {
+   "name": "2830 CONTROL (must fail): the flipped card is a vanilla, so the flip lands and nothing is destroyed",
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.up.0": true,
+    "p0.field.0": 0
+   },
+   "expect_fail": true,
+   "note": "Same board and same act as the claim below with only the face-down card changed. 37 has no FLIP effect, so p0.field.0 stays 2907. This arm must be RED: it is what proves the claim measures the FLIP effect and not the flip."
+  },
+  {
+   "name": "2830 Book of Taiyou: flips p1 face-down 500 Man-Eater Bug face-up attack and its FLIP effect destroys p0 2907",
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.up.0": true,
+    "p1.atkpos.0": true,
+    "p0.field.0": 0,
+    "p0.grave.has:2907": true
+   },
+   "note": "The user's report, on his own card: 500 is his face-down FLIP monster. p1.up.0 and p1.atkpos.0 alone pass on a tree where the effect is dead, so the keys that carry the claim are p0.field.0 and p0.grave.has:2907."
+  },
+  {
+   "name": "2830 CONTROL custom arm (must fail): vanilla 37 flipped, p0 takes no damage",
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830,
+     2901,
+     2902
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.up.0": true,
+    "p0.lp": 7200
+   },
+   "expect_fail": true,
+   "note": "Must-fail twin for the 2960 cell below: same board, same act, same hand, only the face-down card changed. Nothing burns, so p0.lp stays 8000 and this arm is RED."
+  },
+  {
+   "name": "2830 Book of Taiyou: flips p1 face-down 2960 Des Koala and its custom FLIP arm burns p0 for 400 per card in hand",
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2960,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830,
+     2901,
+     2902
+    ],
+    []
+   ],
+   "expect_can": true,
+   "expect": {
+    "p1.up.0": true,
+    "p0.lp": 5600
+   },
+   "note": "The custom-arm half of the mechanism: 500's FLIP is the engine's own row, 2960's lives in custom_effects_monsters_2.on_summon_or_flip, and change_position dispatches them on different lines. 400 x 6 = 2400, and p0 holds 6 cards when the FLIP resolves because 2830 is still in hand (it reaches the GY after the spell resolves). answers[1] is the chain-response window the flip effect opens; it is consumed at the end-of-cell pump, so this cell measures the aftermath of the act rather than the act's own return. The must-fail twin above has the same board and hand with a vanilla face-down and stays at 8000.",
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "2830 with 1048 Stern Mystic: the cards it reveals are NOT flipped by a FLIP effect (printed exclusion)",
+   "field": [
+    [
+     {
+      "card": 500,
+      "zone": 1,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1048,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate",
+    "list_picks": [
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.up.0": true,
+    "p0.field.1": 500,
+    "p0.up.1": false
+   },
+   "note": "Guard, not a claim. 1048 prints \"Reveal all face-down cards on the field (Flip Effects are not activated), then return them to their original positions\". list_picks [1] is the opponent's 1048: row 0 is p0's own face-down 500. If 1048's reveal ever stops passing flip_effects=false, 500 destroys 2907 and p0.field.1 reads 0."
+  }
+ ]
+}

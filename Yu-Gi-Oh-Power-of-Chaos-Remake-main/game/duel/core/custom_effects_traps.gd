@@ -1344,7 +1344,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2955: # Amazoness Archers
 			for zz in 5:
 				if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
-					CustomDuelOps.change_position(duel, opp, zz, 0, 1)
+					# Printed: "Change all monsters your opponent currently controls to face-up Attack Position (Flip effects
+					# are not activated)". The exclusion is the print, so the flip must not raise a FLIP event.
+					CustomDuelOps.change_position(duel, opp, zz, 0, 1, false)
 					CustomDuelOps.add_stat_mod(duel, opp, zz, -500, 0, false)
 					CustomDuelOps.set_zflag_net(duel, opp, zz, "must_attack_turn", t)
 			return true

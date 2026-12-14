@@ -2030,8 +2030,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							continue
 						revealed_1048.append([fp, fz])
 						if fz < 5:
-							# A face-down monster stays in Defense Position, it only turns face-up.
-							CustomDuelOps.change_position(duel, fp, fz, 1, 1)
+							# A face-down monster stays in Defense Position, it only turns face-up. flip_effects=false is the
+							# printed "(Flip Effects are not activated)", not an optimisation: change_position now raises the FLIP
+							# event on a face-down -> face-up flip, and this card's whole point is that it does not.
+							CustomDuelOps.change_position(duel, fp, fz, 1, 1, false)
 						else:
 							# Spell/Trap zones: change_position only handles monsters, so set the face-up flag here.
 							var faddr: int = CustomDuelOps.zone_addr(duel, fp, fz)
@@ -2110,7 +2112,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					# The Beetle itself is already face-up when its own FLIP resolves; skip it if the picker offers it.
 					if bp == (p & 1) and bz == z:
 						return
-					CustomDuelOps.change_position(duel, bp, bz, 1, 1)
+					# flip_effects=false: the monster this card reveals is destroyed by the same effect, so its FLIP effect
+					# never activates. The print has no "Flip Effects are not activated" line - the destroy is what silences
+					# it. This is the behaviour the card had before change_position raised a FLIP event, kept deliberately.
+					CustomDuelOps.change_position(duel, bp, bz, 1, 1, false)
 					var bidx: int = CustomDuelOps.zone_idx(duel, bp, bz)
 					if CustomDuelOps.is_effect_monster(duel, bidx):
 						CustomDuelOps.destroy_zone(duel, bp, bz)

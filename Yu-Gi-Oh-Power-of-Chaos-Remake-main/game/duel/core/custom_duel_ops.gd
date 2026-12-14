@@ -5489,6 +5489,24 @@ static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1, f
 	# Joey no replica nada, asi que la posicion final se envia tal cual (op 11).
 	if was_up != now_up or was_def != now_def:
 		_net_send_pos(duel, p, z, next & 3)
+	# A FLIP raised by a CARD EFFECT must raise the same event the battle route and the flip summon raise. Before this
+	# dispatch existed this function only wrote the face-up bit and presented the "flip" visual, and the engine's own
+	# flip machinery (f54d420) registers a flip effect ONLY while the card is still face-down - so the bit written
+	# above made both of its branches false and neither ran: the native chain link for a base-pack row and the custom
+	# hook for a 2500+ card. Book of Taiyou (2830) turned a face-down 500 Man-Eater Bug face-up Attack Position and its
+	# FLIP effect never resolved (measured 2026-12-14, zz_taiyou_flip.json RED before this block, GREEN after it).
+	# The conditions are f54d420's own: the f541d10 row test, the Skill Drain pair and the handles() gate, so a flip
+	# the engine negates is not resurrected here. flip_effects stays the switch for a card that flips monsters face up
+	# "but their Flip Effects are not activated".
+	if was_up == false and now_up and flip_effects and z >= 0 and z < 5:
+		var flip_idx: int = zone_idx(duel, p, z)
+		var flip_id: int = zone_id(duel, p, z)
+		if flip_idx != 0 and flip_id > 0:
+			if not is_joey(duel) and duel.f541d10(flip_id, 0) != 0 \
+					and duel.f542f30(0, 0x5fa) == 0 and duel.f542f30(1, 0x5fa) == 0:
+				duel.f53baa0(((((z & 0x1f) | (p << 15) | 0x1440) << 16) | flip_idx) & 0xffffffff, 0)
+			if CustomCardEffects.handles(flip_id):
+				CustomCardEffects.on_summon_or_flip(duel, p, z, flip_id, "flipped")
 	sync_visuals(duel)
 
 
