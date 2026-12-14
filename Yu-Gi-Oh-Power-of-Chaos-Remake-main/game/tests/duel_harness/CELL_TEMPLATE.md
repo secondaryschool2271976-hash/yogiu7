@@ -208,3 +208,20 @@ The third adds a second rule: when a file has TWO windows, the label for the sec
 still offered after the first pick is spent. The order of the declarations is part of the setup, not decoration.
 
 Same family as the filler-deck trap and the empty-expect control: something that reads as a cell that ran.
+
+## The placement helpers write the ENGINE side, and the reader flips back - so fixture p0 IS expect p0
+
+Measured on 2026-12-14: "jfield 2616 -> engine p1 zone 0" and "jfield 5 -> engine p1 zone 1". The placement
+helpers write the engine side (1-p) and the reader flips back, so a cell that reasons about the RAW ENGINE FIELD
+will assert the mirror image and read RED as if it were a card finding - which is exactly what `mfd_book_joey` did:
+"expected p0.field.0 == 0, got 2616" while it had just placed 2616 on p0.
+
+The rule: **WRITE THE EXPECT FROM THE PLAYER YOU PLACED IT ON, NOT FROM THE ENGINE FIELD YOU SAW IN A LOG.** If a
+cell's expect contradicts its own placement, the cell is wrong before the card is.
+
+Same family as the filler deck and the padded hand, with one difference worth naming: those two are about CONTENT
+the fixture adds, and this one is about a COORDINATE the fixture flips. Same outcome - a red that is not a card
+defect.
+
+The four outcome classes, so a reader knows which one they are looking at: **RIGHT-SIDE GREEN, WRONG-SIDE RED,
+DEAD CONTROL, CLAIM-SHAPE.** `mfd` was WRONG-SIDE.

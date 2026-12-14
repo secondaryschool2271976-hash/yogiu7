@@ -171,10 +171,10 @@
     "loc": "hand"
    },
    "expect": {
-    "p0.field.0": 0,
-    "p0.field.1": 0,
-    "p1.field.0": 2616,
-    "p1.field.1": 5
+    "p0.field.0": 2616,
+    "p0.field.1": 5,
+    "p1.field.0": 0,
+    "p1.field.1": 0
    },
    "fusion": [
     [
@@ -184,7 +184,8 @@
    ],
    "answers": [
     1
-   ]
+   ],
+   "note": "MIGRATED 2026-12-14: the expects were keyed to the players the pre-flip reader used. Measured on 90795a0f: jfield p0 lands on the engine side 1-p and the reader flips back, so fixture p0 IS expect p0; after the act the board is p0 zone0=2616 (face-down), zone1=5, and p1 empty (both of its 5s and the played 2520 are in its grave). Only which player each key names changed."
   }
  ]
 }
