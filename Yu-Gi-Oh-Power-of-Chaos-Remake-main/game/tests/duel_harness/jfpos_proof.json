@@ -1,0 +1,86 @@
+{
+ "scenarios": [
+  {
+   "name": "JFPOS PROOF (joey keys): 2554 in FACE-UP DEFENCE (pos:def) attacked by 81 (2400) - DEF 3000 holds, nothing dies and NO damage is dealt -> p1.lp 8000, both monsters on the field. This cell is the proof the new pos key writes a real defence position: the same board without it goes RED on the same keys",
+   "hand": [
+    [
+     81
+    ],
+    [
+     2554
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2554,
+     "zone": 0,
+     "pos": "def"
+    }
+   ],
+   "act": {
+    "kind": "joey_battle",
+    "p": 1,
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "dlg": true,
+    "dlg_ans": 1,
+    "turn_hi": 2,
+    "ui_target": true
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:2554": true,
+    "p0.field.any:81": true
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "JFPOS TWIN (must fail): the SAME board with no pos key - 2554 sits in attack position, 81 dies and its controller takes 600 -> p1.lp 7400. Must go RED on p1.lp == 8000 if the pos key is what moves the number"
+  },
+  {
+   "name": "JFPOS TWIN (must fail): the SAME board with no pos key - 2554 sits in attack position, 81 dies and its controller takes 600 -> p1.lp 7400. Must go RED on p1.lp == 8000 if the pos key is what moves the number",
+   "hand": [
+    [
+     81
+    ],
+    [
+     2554
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2554,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_battle",
+    "p": 1,
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "dlg": true,
+    "dlg_ans": 1,
+    "turn_hi": 2,
+    "ui_target": true
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:2554": true
+   },
+   "expect_fail": true,
+   "mutant": true
+  }
+ ]
+}

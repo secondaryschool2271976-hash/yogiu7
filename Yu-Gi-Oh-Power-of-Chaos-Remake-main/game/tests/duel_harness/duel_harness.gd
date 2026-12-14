@@ -5808,7 +5808,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u8(ja + 6, (eng.m.u8(ja + 6) & ~3) | 2)
 			if jf.get("down", false):
 				eng.m.set_u8(ja + 6, eng.m.u8(ja + 6) & ~2)  # "down": the Joey monster starts face-down (flip tests)
-			print("  jfield %s -> engine p%d zone %d +6=0x%x +7=0x%x up=%s (declared down=%s)" % [str(jf["card"]), jp, jz, eng.m.u8(ja + 6), eng.m.u8(ja + 7), str(CustomDuelOps.is_face_up(eng, jp, jz)), str(bool(jf.get("down", false)))])
+			# "pos": "def" puts the monster FACE-UP IN DEFENCE POSITION. Bits 0-1 of +6 are the position: bit 1
+			# (0x2) is face-up and bit 0 (0x1) is defence, which is exactly what CustomDuelOps.is_face_up and
+			# is_atk_pos read (custom_duel_ops.gd:1807-1816). Before this option a jfield board could only be
+			# face-up attack (+6=0x2) or face-down, so every clause needing a face-up defence monster on the
+			# joey route was unmeasurable - 2588 Guardian Slime clause 2 is the first one that hit it.
+			if str(jf.get("pos", "")) == "def":
+				eng.m.set_u8(ja + 6, (eng.m.u8(ja + 6) & ~3) | 3)
+			print("  jfield %s -> engine p%d zone %d +6=0x%x +7=0x%x up=%s (declared down=%s pos=%s atk_pos=%s)" % [str(jf["card"]), jp, jz, eng.m.u8(ja + 6), eng.m.u8(ja + 7), str(CustomDuelOps.is_face_up(eng, jp, jz)), str(bool(jf.get("down", false))), str(jf.get("pos", "")), str(CustomDuelOps.is_atk_pos(eng, jp, jz))])
 		for jp2 in sc.get("jplace", []):
 			var pp2: int = 1 - int(jp2.get("p", 0))
 			var zz2: int = CustomDuelOps.special_summon_by_id(eng, pp2, _id(jp2["card"]), -1, -1, true, false, int(jp2.get("zone", -1)))
