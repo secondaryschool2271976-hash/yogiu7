@@ -37,6 +37,10 @@ var reason := ""
 var manifest: Dictionary = {}
 var patch_dir := DEFAULT_PATCH_DIR
 var grace_seconds := DEFAULT_GRACE_SECONDS
+## Se apaga con --no-patch-update, y en las pruebas que no quieren red.
+var update_enabled := true
+var _dialog: Control
+var _dialog_shown := false
 
 
 ## EL MONTAJE VA EN _init, NO EN _ready. Medido 2026-12-14: con el montaje en _ready el parche
@@ -50,13 +54,19 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	# Nada que hacer: el montaje ya ocurrio en _init. El vigilante se arma dentro de _mount()
-	# porque necesita get_tree(), que en _init todavia no existe.
-	pass
+	# El montaje ya ocurrio en _init. El vigilante se arma dentro de _mount() porque necesita
+	# get_tree(), que en _init todavia no existe.
+	#
+	# La comprobacion de actualizacion cuelga de aqui y NO de _confirm_boot: la confirmacion solo
+	# existe cuando hay un parche montado (sin parche _mount() vuelve antes de armar el vigilante),
+	# asi que colgarla de ahi dejaba el primer parche sin quien lo pidiera. Va en diferido para
+	# que el primer frame del launcher no espere a la red.
+	call_deferred("_begin_update")
 
 
 func _mount() -> void:
 	grace_seconds = float(_arg("--patch-grace=", str(DEFAULT_GRACE_SECONDS)))
+	update_enabled = not OS.get_cmdline_user_args().has("--no-patch-update")
 	var pck_path := patch_dir.path_join("current.pck")
 	var man_path := patch_dir.path_join("current.json")
 	if not FileAccess.file_exists(man_path):
@@ -144,6 +154,52 @@ func _on_node_added(node: Node) -> void:
 			return
 
 
+## El flujo de actualizacion se lanza en diferido desde _ready: el arranque no espera a la red ni
+## un frame, y el jugador puede saltarlo o seguir jugando mientras baja.
+func _begin_update() -> void:
+	if not update_enabled:
+		return
+	if not is_instance_valid(PatchFetch):
+		return
+	_dialog = load("res://scenes/launcher/update_dialog.gd").new()
+	# Un Control nace visible: sin esto el jugador ve un dialogo vacio antes de que haya nada
+	# que contar.
+	_dialog.visible = false
+	get_tree().root.add_child.call_deferred(_dialog)
+	_dialog.skip_pressed.connect(_on_skip)
+	PatchFetch.progress.connect(_on_progress)
+	PatchFetch.finished.connect(_on_finished)
+	PatchFetch.run()
+
+
+func _on_progress(done: int, total: int) -> void:
+	if not is_instance_valid(_dialog):
+		return
+	if not _dialog_shown:
+		# El dialogo aparece solo cuando hay algo que contar: sin red, sin manifiesto, con el
+		# parche ya instalado o sin nota de release, el jugador no ve nada y el juego sigue.
+		var notes := str(PatchFetch.manifest.get("notes", "")).strip_edges()
+		if notes == "":
+			return
+		_dialog.present(notes, total)
+		_dialog.visible = true
+		_dialog_shown = true
+		print("PATCHBOOT dialog_shown total=%d notes=%s" % [total, notes])
+	_dialog.set_progress(done, "جارٍ تنزيل التحديث الموقّع والتحقق منه...")
+
+
+func _on_skip() -> void:
+	PatchFetch.cancel()
+	if is_instance_valid(_dialog):
+		_dialog.visible = false
+
+
+func _on_finished(ok: bool, reason: String) -> void:
+	if is_instance_valid(_dialog):
+		_dialog.visible = false
+	print("PATCHBOOT update_finished ok=%s reason=%s" % [str(ok), reason])
+
+
 func _confirm_boot(by: String) -> void:
 	if not mounted:
 		return
@@ -154,7 +210,7 @@ func _confirm_boot(by: String) -> void:
 	state["boot_confirmed"] = true
 	state["confirmed_by"] = by
 	_write_json(patch_dir.path_join("state.json"), state)
-	print("PATCHBOOT boot_confirmed by=%s" % by)
+	print("PATCHBOOT boot_confirmed by=%s at_ms=%d" % [by, Time.get_ticks_msec()])
 
 
 ## Los mismos bytes que firma tools/patch/make_patch.py: una linea por campo, en este orden. No es

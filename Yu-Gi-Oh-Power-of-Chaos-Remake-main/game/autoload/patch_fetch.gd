@@ -34,6 +34,7 @@ var _http: HTTPRequest
 var _total := 0
 var _done := 0
 var _restarts := 0
+var _cancelled := false
 
 
 func _ready() -> void:
@@ -45,9 +46,28 @@ func _ready() -> void:
 	add_child(_http)
 
 
+## El jugador pulso "skip": se deja de bajar y no se instala nada. El juego sigue con el build base.
+func cancel() -> void:
+	_cancelled = true
+
+
+## Lo que hay instalado ahora mismo, leido del disco. Sin esto `installed_version` se quedaba en 0
+## en cada arranque y el juego volvia a bajar el mismo parche que ya tenia.
+func _read_installed_version() -> int:
+	var man := patch_dir.path_join("current.json")
+	if not FileAccess.file_exists(man):
+		return 0
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(man))
+	if not (parsed is Dictionary):
+		return 0
+	return int(parsed.get("patch_version", 0))
+
+
 ## Punto de entrada. Devuelve cuando termina, con `state` en ready o error.
 func run() -> void:
 	state = "manifest"
+	_cancelled = false
+	installed_version = _read_installed_version()
 	if not await _load_manifest():
 		return
 	var want := int(manifest.get("patch_version", 0))
@@ -115,6 +135,10 @@ func _download() -> bool:
 	if index > 0:
 		print("PATCHFETCH resume from=%d chunk=%d" % [have, index])
 	while index < chunks.size():
+		if _cancelled:
+			_clear_tmp()
+			_finish(false, "cancelled_by_player")
+			return false
 		var chunk: Dictionary = chunks[index]
 		var start := int(chunk.get("offset", index * CHUNK))
 		var size := int(chunk.get("size", CHUNK))
