@@ -4790,3 +4790,21 @@ five days. Any per-cell timing comparison must hold the pool fixed or name the p
 
 **PLAN-QUEUE LANE CLOSED:** its census is complete with zero truncated batches, and its cost attribution ends
 here.
+
+## A BUILD CUT IS TWO STEPS: the APK and the feed entry, together
+
+The in-app download/verify/install path is landed, and it DEGRADES TO THE BROWSER whenever the feed has no `sha256`
+and `size` for the asset. So a build cut from this tip ships the capability and does not use it - and nobody
+notices, because the browser fallback looks like normal behaviour.
+
+**So the cut is two steps, in this order, every time:**
+1. the APK from the release commit, verified from the artifact as usual;
+2. `tools/publish_update_feed.py` run against the `update-feed` branch with that APK's `version_code`, `sha256` and
+   `size` in the entry.
+
+`publish_update_feed.py` already refuses an entry that lacks `version`, `version_code` or `sha256`, and it writes
+the Arabic note that tells the reader those two fields are what the app reads on every open. The trap is not the
+script - it is cutting without running it.
+
+Same class as holding the feed at 1.9.8 while 1.9.9 is unconfirmed: an artifact and its metadata have to move
+together or the feature is silently off. Recorded here rather than carried in anyone's head.
