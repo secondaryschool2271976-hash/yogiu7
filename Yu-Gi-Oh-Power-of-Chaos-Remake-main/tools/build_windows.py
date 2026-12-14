@@ -58,6 +58,20 @@ DEV_ONLY = (
     # tree names zz_hh - and the publish policy refuses every path under a scenarios directory,
     # so this entry cannot put anything into a build.
     "game/scenarios/zz_hh.json",
+    # 2026-12-14: the eight that blocked every Windows build from main. All are dev-only and NONE is
+    # read by game or launcher code - measured with prepare_public.allowed(), which returns False for
+    # every one of them, so they were already outside the snapshot and this adds a label without
+    # removing any content from any build. Two workflows (they run on a runner, never in the game),
+    # four internal docs (no game or launcher code reads docs/), a translator's notes file sitting
+    # beside a shipped card table, and one build-time script.
+    ".github/workflows/data-gates.yml",
+    ".github/workflows/static-suite.yml",
+    "docs/harness-trap-register.md",
+    "docs/lane-traps-2-2026-12-09.md",
+    "docs/lane-wk6-2683-second-clause-2026-12-13.md",
+    "docs/rig-notes/2026-12-14-declaration-channels.md",
+    "game/translations/arabic-cards.notes.md",
+    "tools/corpus_walk.py",
 )
 
 
