@@ -12,7 +12,7 @@ func setup(value: Layout) -> void:
 	bg = Assets.texture("joey/title/" + layout.resource(5))
 	logo = Assets.texture("joey/title/" + layout.resource(6))
 	bands_material = ShaderMaterial.new()
-	bands_material.shader = preload("res://scenes/title/joey_title_bands.gdshader")
+	bands_material.shader = load("res://scenes/title/joey_title_bands.gdshader")
 	bands_material.set_shader_parameter("layer1", Assets.texture("joey/title/" + layout.resource(22)))
 	bands_material.set_shader_parameter("layer2", Assets.texture("joey/title/" + layout.resource(25)))
 	bands_material.set_shader_parameter("mask_image", Assets.texture("joey/title/" + layout.resource(23)))

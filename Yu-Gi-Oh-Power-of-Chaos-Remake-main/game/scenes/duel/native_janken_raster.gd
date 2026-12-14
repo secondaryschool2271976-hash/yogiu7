@@ -7,12 +7,16 @@ const HALF := 524288
 const CACHE_LIMIT := 192
 static var _cache: Dictionary = {}
 static var _order: Array = []
-const RASTER_SHADER := preload("res://shaders/native_janken_raster.gdshader")
+static var _raster_shader: Shader
+static func raster_shader() -> Shader:
+	if _raster_shader == null:
+		_raster_shader = load("res://shaders/native_janken_raster.gdshader")
+	return _raster_shader
 
 static func begin(canvas: CanvasItem) -> void:
 	if not canvas.has_meta("native_raster_material"):
 		var material := ShaderMaterial.new()
-		material.shader = RASTER_SHADER
+		material.shader = raster_shader()
 		canvas.material = material
 		canvas.set_meta("native_raster_material", material)
 	canvas.set_meta("native_raster_rows", PackedFloat32Array())

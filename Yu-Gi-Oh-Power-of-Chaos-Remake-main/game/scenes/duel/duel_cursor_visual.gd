@@ -149,7 +149,7 @@ func click(pos: Vector2 = pointer_position, from_input := false) -> void:
 	copy.show_behind_parent = true
 	sprite.add_child(copy)
 	var material := ShaderMaterial.new()
-	material.shader = preload("res://scenes/duel/cursor_wave.gdshader")
+	material.shader = load("res://scenes/duel/cursor_wave.gdshader")
 	sprite.material = material
 	sprite.position = pos
 	add_child(sprite)

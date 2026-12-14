@@ -7,7 +7,11 @@ extends KonamiSurface
 
 const Basic := preload("res://scenes/duel/duel_basic_effects.gd")
 const Geometry := preload("res://scenes/duel/duel_geometry.gd")
-const ADD := preload("res://scenes/konami/konami_add.gdshader")
+static var _add: Shader
+static func add() -> Shader:
+	if _add == null:
+		_add = load("res://scenes/konami/konami_add.gdshader")
+	return _add
 
 var owner: Node2D
 var event: Dictionary
@@ -68,7 +72,7 @@ func _exact_add(item: CanvasItem, level: int) -> void:
 	if item == null:
 		return
 	var material := ShaderMaterial.new()
-	material.shader = ADD
+	material.shader = add()
 	material.set_shader_parameter("level", level)
 	material.set_shader_parameter("key_transparent", true)
 	item.material = material

@@ -2,7 +2,14 @@ extends Control
 ## Static picker, one resident animation, and one sound entry point. Transport stays in duel_chat_panel.
 
 const ASSET_DIR := "res://assets/duel_emotes/"
-const THUMBNAILS := preload("res://assets/duel_emotes/thumbnails.png")
+static var _thumbnails: Texture2D
+## load(), not preload(): a preload of a non-script resource fails to resolve when this script is
+## compiled by a --script run or a late scene load, and the engine reports it as "Could not preload
+## resource file", which reads like a missing asset. See tests/launcher/challenge_toast_reach_cell.gd.
+static func thumbnails() -> Texture2D:
+	if _thumbnails == null:
+		_thumbnails = load("res://assets/duel_emotes/thumbnails.png")
+	return _thumbnails
 # Original 24 fps frame counts in sticker-01..31 order. The baked atlas keeps 0,2,4,...
 const SOURCE_FRAMES := [57, 60, 60, 60, 60, 42, 60, 58, 58, 60, 60, 60, 60, 57, 58, 55,
 	60, 60, 60, 46, 57, 60, 60, 59, 57, 60, 58, 60, 60, 56, 59]
@@ -171,7 +178,7 @@ func _build_picker() -> void:
 		grid.add_child(tile)
 		_tiles.append(tile)
 		var thumb := AtlasTexture.new()
-		thumb.atlas = THUMBNAILS
+		thumb.atlas = thumbnails()
 		thumb.region = Rect2(i % 8 * 64, (i >> 3) * 64, 64, 64)
 		thumb.filter_clip = true
 		var image := TextureRect.new()

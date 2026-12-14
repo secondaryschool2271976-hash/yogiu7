@@ -180,7 +180,7 @@ func _ready() -> void:
 		_puzzle.texture = Assets.texture("yugi/title/" + _layout.resource(puz))
 		_puzzle.position = Vector2(_layout.position(puz))
 		var puzzle_material := ShaderMaterial.new()
-		puzzle_material.shader = preload("res://scenes/title/yugi_title_puzzle.gdshader")
+		puzzle_material.shader = load("res://scenes/title/yugi_title_puzzle.gdshader")
 		puzzle_material.set_shader_parameter("background_image", Assets.texture("yugi/title/title2g.bmp"))
 		puzzle_material.set_shader_parameter("origin", Vector2i(_puzzle.position))
 		_puzzle.material = puzzle_material

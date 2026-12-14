@@ -1,6 +1,10 @@
 extends RefCounted
 ## Jo4246f0: copia central del destino y dos bordes de32filas (+8 por fila).
-const SHADER := preload("res://scenes/duel/duel_start_shade.gdshader")
+static var _shader: Shader
+static func shader() -> Shader:
+	if _shader == null:
+		_shader = load("res://scenes/duel/duel_start_shade.gdshader")
+	return _shader
 static func weight(y: int, progress: int, height := 600) -> int:
 	if progress >= 256: return 256
 	if progress < 0: return 0

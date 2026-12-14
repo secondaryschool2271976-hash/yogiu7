@@ -149,7 +149,7 @@ func _ready() -> void:
 		logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		if logo.texture != null:
 			var outline := ShaderMaterial.new()
-			outline.shader = preload("res://scenes/launcher/logo_outline.gdshader")
+			outline.shader = load("res://scenes/launcher/logo_outline.gdshader")
 			logo.material = outline
 		var size := logo.texture.get_size() if logo.texture != null else SLOT
 		_fit.append(minf(SLOT.x / size.x, SLOT.y / size.y))

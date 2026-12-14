@@ -2746,7 +2746,7 @@ func _render() -> void:
 		shade.size = Vector2(800, 600)
 		shade.color = Color(0, 0, 0, 0.5 * shade_progress / 256.0)
 		if start_shade_draw:
-			_start_shade_material.shader = StartShade.SHADER
+			_start_shade_material.shader = StartShade.shader()
 			_start_shade_material.set_shader_parameter("progress", shade_progress)
 			shade.material = _start_shade_material
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE

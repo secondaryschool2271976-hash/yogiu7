@@ -34,7 +34,7 @@ func _ready() -> void:
 	add_child(_background)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shade.visible = false
-	_shade_material.shader = preload("res://scenes/duel/duel_start_shade.gd").SHADER
+	_shade_material.shader = load("res://scenes/duel/duel_start_shade.gd").shader()
 	add_child(_shade)
 	_container.mouse_filter = Control.MOUSE_FILTER_PASS
 	_container.stretch = false
