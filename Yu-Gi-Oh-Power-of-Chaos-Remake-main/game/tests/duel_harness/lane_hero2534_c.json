@@ -2,6 +2,87 @@
  "_lane": "hero 25-34, lane file C: the two field ignitions - 3265 Divine Neos (banish 1 Neos/Neo Space/Neo-Spacian/HERO from the GY: +500 ATK) and 3205 Wild Wingman (discard 1: destroy 1 Spell/Trap on the field).",
  "scenarios": [
   {
+   "name": "MUTANT 3265 GATE: the same board with a Neos name in the Graveyard, so the gate opens - must go RED",
+   "note": "The witness the gate cell needs. Same card, same zone, same act: the Graveyard holds 2555, a Neos name, instead of the non-Neos 2554, so the cost can be paid and the ignition runs. The gate cell's keys are asserted about this board (ATK 2500, zone 0 holds 3265) and the ATK one fails at 3000, so this cell goes RED by design. expect_can carries the gate's own observable: the card IS offered here, so the false reading fails too.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3265,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3265,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.0": 3265,
+    "p0.atk.0": 2500
+   },
+   "expect_fail": true,
+   "expect_can": false
+  },
+  {
+   "name": "MUTANT 3205 GATE: the claim's own board with a set Trap on the field, so the gate opens - must go RED",
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3205,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3205,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 220
+   },
+   "prompt_pick": "Sacred Phoenix of Nephthys",
+   "prompt_picks": [
+    "Sacred Phoenix of Nephthys"
+   ],
+   "expect": {
+    "p0.hand.has:2630": true,
+    "p0.field.0": 3205
+   },
+   "note": "The witness the gate cell needs. This is the claim's own board - the hand card 2630 and the opponent's set Trap in zone 5 - with the gate cell's keys asserted about it: 2630 is still in the hand and 3205 is still on the field. The discard cost is paid, so the hand key fails, and the card IS offered here, so expect_can false fails too. RED by design. A copy on purpose: the gate's own board has no S/T anywhere, so a twin built from it could not open the gate and would pass while witnessing nothing.",
+   "expect_fail": true,
+   "expect_can": false
+  },
+  {
    "name": "3265 Divine Neos: the ignition banishes 2555 Avian from the GY and the card gains 500 (2500 -> 3000); the other monster on the field (2554, 3000) is untouched",
    "hand": [
     [],
@@ -73,10 +154,12 @@
    },
    "expect_can": false,
    "expect": {
-    "p0.grave.has:2554": true
+    "p0.field.0": 3265,
+    "p0.atk.0": 2500
    },
-   "note": "The cost predicate is _is_neos_name over the GY. This cell reads the gate, not a delta; if the instrument marks it UNMEASURED that is the gate's shape and not a card finding.",
-   "allow_static_expect": true
+   "note": "The cost predicate is _is_neos_name over the GY. The old key was grave.has:2554 - a board reading that holds before the act and can never be false while the gate is shut, so it could not be witnessed. The keys are now what the ignition would move if it ran, plus the positive half that places the card: the ATK stays at 2500 and zone 0 still holds 3265.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 3265 GATE: the same board with a Neos name in the Graveyard, so the gate opens - must go RED"
   },
   {
    "name": "3205 Wild Wingman: discard Sacred Phoenix (2630) and destroy the opponent's set Trap Hole (1002) in the S/T row",
@@ -190,10 +273,12 @@
    },
    "expect_can": false,
    "expect": {
-    "p0.hand.has:2630": true
+    "p0.hand.has:2630": true,
+    "p0.field.0": 3205
    },
-   "note": "The gate is 'a hand card AND a face-up S/T zone'. This is the S/T half; the hand half is covered by the discard in cell 3.",
-   "allow_static_expect": true
+   "note": "The gate is 'a hand card AND a face-up S/T zone'. This is the S/T half; the hand half is covered by the discard in cell 3. p0.field.0 is the positive half, so the cell places the card it names.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 3205 GATE: the claim's own board with a set Trap on the field, so the gate opens - must go RED"
   }
  ]
 }
