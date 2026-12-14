@@ -1575,7 +1575,16 @@ func advance(delta: float) -> void:
 			active["frames"] = frame
 		for i in range(overlays.size() - 1, -1, -1):
 			overlays[i]["frame"] += 1
-			if overlays[i]["frame"] >= overlays[i]["event"]["native_lifetime"]: overlays.remove_at(i)
+			# La caducidad tiene que ser TOTAL: si el evento no trae `native_lifetime`, indexarlo a pelo
+			# lanza "Invalid access of property or key 'native_lifetime'" ANTES del remove_at, asi que la
+			# entrada no se quita nunca y el error se repite en cada avance. Un overlay que se queda deja
+			# `hides()` cierto para sus zonas para siempre, y una carta que memory y la mesa si tienen no
+			# se dibuja nunca mas. Medido en tests/board_vs_state_cell (OVERLAYSURVIVE): con la clave el
+			# overlay se quita en el avance 16; sin ella seguia puesto tras 60 avances con un error por
+			# avance. El defecto usa `frames` (el overlay de :1624 copia un evento que ya lo trae) y 0
+			# como ultimo recurso, que lo quita en el primer avance en vez de dejarlo para siempre.
+			var life: int = int(overlays[i]["event"].get("native_lifetime", overlays[i]["event"].get("frames", 0)))
+			if overlays[i]["frame"] >= life: overlays.remove_at(i)
 		if active.is_empty(): continue
 		if start_shade_moving: continue
 		if frame == 0 and game in ["yugi", "kaiba"] and active.get("mode", "") == "banner" and int(active.get("op", 0)) == 0x14:
