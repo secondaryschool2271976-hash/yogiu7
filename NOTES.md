@@ -4405,3 +4405,27 @@ alongside the Joey deferral (1efdbe3f) and 2683's second clause (a3c5689d). The 
 reports: the Extra Deck contact offer not appearing when the pile belongs to the player on the far side of the table,
 and the Graveyard menu row missing for that same seat. Proven with four cells on the real pack - both rows read
 mask=0x400 / 0x8 with cursor_action=11 / 4 at seat 0 AND seat 1, seat 0 unchanged - and NOT measured on his device.
+
+## 11.170 05:20. LEDGER PASS: 1.8.9 STAGED, THE GREEN MARK REVERTED, THE REST HARNESS-ONLY.
+
+1. CUT AND STAGED, NOT YET DELIVERED - 1.8.9, release commit 9454f6c9, code 97213298, sha256 90a18241c1a4d68466c33da1d1dfa9e16dd73fc427d0cbe67115c37b0ad8801f, size 127,649,166, cert 5e1946af
+(same cert as 1.8.5 through 1.8.8). Feed commit 596f1387 serves it; versioned assets are 1.8.5 through 1.8.9. Out at 09:00 under anchor 121808284. TWO THINGS A PLAYER FEELS, both proved by hashing the compiled
+.gdc out of the APK against 1.8.8:
+   - 3159 Stratos, two defects in one card (a8b20e6d). Its search and its destroy cap filtered through ELEMENTAL_HERO_IDS while the card prints "HERO": HERO_IDS holds 121 ids, 44 of them HERO but not Elemental
+     HERO (Vision HERO Vyon 3612, Destiny HERO - Plasma, Masked HERO Dian), so those could not be added and did not count toward the cap. And the destroy loop re-read the board after each destroy_zone, so with
+     two Elemental HEROs beside him the printed cap of two destroyed ONE. Both measured: 5 cells rc 0, the search cell green with Vyon added and the cap-2 cell green with both set cards gone.
+   - The detail panel box height (004a7340). The box reserved LINE (13 px) per wrapped line while the font advances 21 px at FONT_SIZE, so every line was 8 px short and a long Arabic entry ran onto the box's
+     bottom border and behind the OK button. Measured on the longest sentence in the table (id 4206, 6 wrapped lines): _text_height 78 -> 126, box 156 -> 195, the last line now reads in full above the button.
+2. BUILT, MEASURED, REVERTED - THE EXTRA DECK GREEN MARK (b4fe4e02, second pass 2fe9948c, reverted in def23c0f). DO NOT REBUILD IT WITH THIS IDIOM. It drew the pile's own card back again, ADD-blended and tinted
+green, to say "something in here can be summoned". On the frame it is a slightly lighter, slightly warmer card back: measured over the 66x88 crop, ON (0.580, 0.532, 0.329) against OFF (0.559, 0.490, 0.319),
+a +0.042 lift in green. Additive green over a bright brown back lifts every channel, so it cannot read as green whatever the alpha - 0.18 to 0.45 was already the second attempt, and z_index 1 and the card
+back itself were already in place. It also cost an additive 50x72 redraw every frame on a pile that is on screen in every duel. If an indicator is ever wanted it has to be a discrete element, not a wash over
+art, and that is a design question rather than a fix. WHAT DID LAND AND STAYS: Duel.extra_deck_summonable (the state reader, cells 3F and 3G assert it: true with Guardian Slime 2588 out, false on the same turn
+2554 leaves, false with nothing to fuse with), the extra_mark op, and the shot op with its crop-origin fix (a centred Sprite2D's get_rect() starts at -size/2; taking only its size put every crop 25x36 px off the
+sprite it aimed at). The PICKER half is separate and did land earlier as 68e27339 and shipped in 1.8.7 - the pile menu still offers the summon.
+3. HARNESS ONLY, IN NO BUILD, NOTHING A PLAYER FEELS - 3202 Inferno (Damage Step +1000 against WATER, twin against EARTH Clayman) and 3272 Poison Rose (battle-damage ATK/DEF gain, twin with no damage), plus the
+rest of tonight's HERO corpus work: 2567 Tempest's card -> stamp link, 3203 Terra Firma's four cells (ATK clause, its twin, and the fusion arrival with its own twin), 3174 Blazeman's once-per-turn mutant/claim/
+witness trio, 2556 Bubbleman's one-card Special Summon with a hand-of-two twin, 3166 Captain Gold's discard-to-search with a refusal witness, 3235 Necroid Shaman's two code-chosen picks recorded as declared
+findings (the fix is written and deliberately NOT shipped: the summon hook has no local human to ask, so it would change CPU behaviour with nothing able to witness it), and the matrix rows for all of them.
+
+NOTHING IS STRUCK. Nothing has shipped to him since 1.8.8; 1.8.9 is the next thing he receives.
