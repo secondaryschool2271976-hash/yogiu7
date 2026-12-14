@@ -74,7 +74,7 @@ Each line names the clause arms found on this tree. A card here is "no missing c
 | 3146 Mudballman | none | VANILLA | yes |
 | 3147 Mariner | direct attack while a face-down S/T exists | `cid == 3147` | yes |
 | 3148 Phoenix Enforcer | cannot be destroyed by battle | `cid == 3148` | yes |
-| 3149 Bladedge | piercing | the piercing table | yes |
+| 3149 Bladedge | If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent. | the pierce arm | **MEASURED 2026-12-14**: CLAIM (2600 ATK into face-up Defence 3088, p1 8000 -> 6600), CONTROL (Avian 2555, same defender, no LP move) and a new TWIN that flips one fact, the defender's battle position, and fails on the claim's own LP key (6600 vs 6500). The three cells also now declare `bp_ans: 0` on their attack step: the 'to Battle Phase?' window (msg 229) was being answered by the engine, so the whole file was REFUSED R-AA on the tip and this card had no verdict at all. rc=0 after the fix. |
 | 3150 Wildedge | attack every monster once | `cid == 3150` + max_attacks | yes |
 | 3151 Plasma Vice | piercing; discard 1 destroy an Attack Position monster | piercing table + can_activate/resolve | yes |
 | 3152 Heat | +200 per E-HERO you control | the static ATK table | yes |
