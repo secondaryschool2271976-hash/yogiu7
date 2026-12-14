@@ -1,0 +1,26 @@
+{
+ "file": "audit_2796_dtribe.json",
+ "scenarios": [
+  {
+   "name": "PROBE 2796 (deliberate red, reads the Warrior's race on the board before any act)",
+   "field": [[{"card": 808, "zone": 0, "c": 0}, {"card": 2796, "zone": 6, "c": 0}], []],
+   "expect": {"p0.race.0": 999},
+   "lang": "e"
+  },
+  {
+   "name": "MUTANT 2796 (the same board, the trap NOT activated: the Dragon race must not appear, so this cell must go RED)",
+   "field": [[{"card": 808, "zone": 0, "c": 0}, {"card": 2796, "zone": 6, "c": 0}], []],
+   "expect": {"p0.race.0": 1},
+   "expect_fail": true,
+   "mutant": true,
+   "lang": "e"
+  },
+  {
+   "name": "AUDIT 2796 D. Tribe: activating it makes the controller's Warrior a Dragon until the End Phase",
+   "field": [[{"card": 808, "zone": 0, "c": 0}, {"card": 2796, "zone": 6, "c": 0}], []],
+   "act": {"p": 0, "card": 2796, "loc": "st", "z": 6, "kind": "activate"},
+   "expect": {"p0.race.0": 1},
+   "lang": "e"
+  }
+ ]
+}

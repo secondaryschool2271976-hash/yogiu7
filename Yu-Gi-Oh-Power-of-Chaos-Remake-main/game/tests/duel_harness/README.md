@@ -698,6 +698,69 @@ a run whose card file did not compile (see INSTRUMENT_GAPS 25), so what it measu
 The withdrawn rule is kept here on purpose: a conclusion drawn from an instrument that later changed has to be
 re-tested, not inherited.
 
+## THE STATIC-CLAIM CENSUS: 175 of 263 static claims are not witnessed (2026-12-14)
+
+A static claim (a cell whose every `expect` already held before the act) is only a measurement when
+`allow_static_expect` is declared AND a `static_expect_mutant` names a twin that went RED. Measured over the whole corpus
+on 2026-12-14 at cefa9ff:
+
+    263 static claims
+      139 assert ONE key      75 declare a mutant      64 declare NONE
+      124 assert TWO OR MORE  44 declare a mutant      80 declare NONE
+        of those 44: 13 COVER every asserted key, 26 are PARTIAL, 5 are PROSE naming no key at all
+    WITNESSED 88 of 263.  NOT WITNESSED 175 of 263.
+
+(An earlier figure of 169 in this lane's own report was wrong - it was derived from buckets already counted instead of
+from the rows. The row count is the thing that cannot be derived.)
+
+**THE RULE: a static claim asserts ONE key, the discriminating one, and its twin asserts that same key and fails.**
+A mutant that witnesses one key of five is not a partial pass, it is a MISSING WITNESS WEARING A DECLARATION, and it is
+worse than no mutant at all: the no-mutant cells are countable and these inflate a number that looked audited.
+
+**THE TWO SEVERITIES ARE NOT THE SAME AND MUST NOT BE ADDED TOGETHER IN ONE LINE.** The 64 single-key claims with no
+mutant are claims with no witness: bad, countable, fixed by writing one twin. The 26 PARTIAL multi-key claims are worse,
+because they read as witnessed. Fix the partials first.
+
+**THE WORKED EXAMPLE, copied from `drain_3243_treated_as.json` TA-D NAME** (five keys, and it shows the failure and the
+fix in one cell): its first mutant empties ONE zone of five and witnesses one key - the partial shape. Its second,
+`TA-D MUTANT 2 (board)`, empties zones 0, 1 and 2 and places the genuine card in zones 3 and 4, "so all five name
+readings flip" - the covering shape. A future author copying the second mutant gets a witness; copying the first gets a
+declaration that looks like one.
+
+**THE 13 THAT COVER, as the standard:** `_cen_3251effectprot.json` (3251 protection), `drain_3243_treated_as.json` TA-A
+AURA and TA-D NAME, `drain_rmw_mutant_form.json` (310 and 3275), `fusion_gate_mask.json`, `hero3174_hopt.json`,
+`hero8_3247_nephthys.json` (CONTROL), `lane_heroes12_2570.json`, `mischief_cells.json`, both `oc_727_toon_world.json`
+cells, and `tap_2626_slime_mustfail.json`.
+
+**FIRST SEVEN FIXES, the same shape repeated (seven files, not eight - the lane listed eight, the corpus holds seven):** `hero3210_c0_legality.json`, `hero3222_c0_legality.json`,
+`hero3223_c0_legality.json`, `hero3224_c0_legality.json`, `hero3225_c0_legality.json`, `hero3264_c0_legality.json`,
+`hero3268_c0_legality.json` - each asserts two keys and its twin names only `p0.fusion.has:<id>`, one of the two. One
+sitting fixes all seven, and their twins are already written: they need the second key named, not a new twin invented.
+
+The full per-cell read of all 44 mutant-bearing claims, and the register of the 80 no-mutant cells, are in this lane's
+audit notes; the census above is the part that belongs in the record.
+
+### A continuous trap whose resolve branch is a bare `return true` is NOT a stub (2026-12-14)
+
+2734 Bad Reaction to Simochi, 2745 Dragon's Rage, 2769 Fatal Abacus and 2860 Coffin Seller all share one branch in
+`custom_effects_traps.gd` (`2734, 2745, 2769, 2860:` -> `return true`), and reading it alone says the card does nothing.
+It does nothing AT RESOLUTION, because each is a continuous trap read where the condition fires:
+2734 at `custom_duel_ops.gd:1155` (`has_faceup_id(duel, opp, 2734)` inside the LP-gain path), 2745 at
+`custom_card_effects.gd:1965` (a Dragon attacking gets pierce while the trap is face-up), and 2769/2860 at
+`custom_card_effects.gd:3294` (a monster reaching the GY burns its owner).
+
+**So the cell asserts the STANDING effect on a later event, never a resolve delta.** A resolve-delta cell on any of the
+four reads as a dead card, and the report that follows from it is a false card defect. The same shape will recur: before
+calling a card unimplemented, grep the id across `duel/core/` - a bare `return true` branch plus a `has_faceup_id` read
+somewhere else is a continuous effect, not a hole.
+
+### `allow_open_prompt` is a tell worth grepping for on its own (2026-12-14)
+
+29 cells declare it, and each one is the author saying the prompt the cell answers may never be consumed. That is an
+honest declaration where the route genuinely may not prompt, and it is also where a cell stops measuring anything: with
+no prompt consumed the answers are ignored and the cell passes on its board alone. Grep `allow_open_prompt` when auditing
+a route's pick coverage; the cells that carry it are the ones to read first.
+
 ## A TIMEOUT IS NOT A RED, AND A MISSING VERDICT IS NOT A FAILURE (2026-12-09)
 
 A per-file timeout is the absence of an ending, not a verdict. The harness already says so: a cell that blows
