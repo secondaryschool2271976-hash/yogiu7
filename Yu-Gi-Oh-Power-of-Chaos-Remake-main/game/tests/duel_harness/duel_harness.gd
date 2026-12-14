@@ -21427,6 +21427,21 @@ func _shot_frame(name: String, pile_crop: bool) -> void:
 	# body and its one call site await it so the frame is taken at this step and not later.
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
+	# MARK, RE-COUNTED AT THE MOMENT OF CAPTURE. The first count is taken before the awaits, so it can only say the
+	# sprite was created; if the live redraw frees the board's children across those frames, the frame is captured
+	# with no mark in it and every crop comes out identical to the frame without one. This prints the sprite's own
+	# state beside the re-count, so "cleared across the awaits" and "draws nothing" can be told apart from the run.
+	var mark_n2 := 0
+	if board_node != null and is_instance_valid(board_node):
+		for _c2 in board_node.get_children():
+			if _c2 is Sprite2D and (_c2 as Sprite2D).material != null:
+				var mc2: Color = (_c2 as Sprite2D).modulate
+				if mc2.g > 0.9 and mc2.r < 0.5 and mc2.b < 0.6:
+					mark_n2 += 1
+					var sp2 := _c2 as Sprite2D
+					print("  MARK_AT_CAPTURE %s n=%d idx=%d modulate=%s alpha=%.3f z=%d visible=%s pos=%s rect=%s region=%s tex=%s" % [name, mark_n2, int(sp2.get_index()), str(sp2.modulate), float(sp2.modulate.a), int(sp2.z_index), str(sp2.visible), str(sp2.global_position), str(sp2.get_rect().size), str(sp2.region_rect), ("%dx%d" % [sp2.texture.get_width(), sp2.texture.get_height()]) if sp2.texture != null else "null"])
+	if mark_n2 == 0:
+		print("  MARK_AT_CAPTURE %s n=0: the sprite counted before the awaits is NOT in the board at capture time" % name)
 	var img: Image = _shot_vp.get_texture().get_image()
 	if img == null or img.get_width() <= 0:
 		print("  !! SHOT %s: the viewport produced no image" % name)
