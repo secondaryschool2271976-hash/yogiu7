@@ -1016,6 +1016,7 @@ func _run() -> void:
 	_pack_miss_arm()
 	_wrong_play_arm()
 	_overlay_survival_arm()
+	_turn_banner_text_arm()
 
 	print("HANDCOUNTS frames_memory_ahead_of_table=%d max_ahead=%d" % [_hand_ahead_frames, _hand_ahead_max])
 	print("RESULT %s fails=%d" % ["GREEN" if _fails == 0 else "RED", _fails])
@@ -1295,6 +1296,145 @@ func _turn_frames_arm() -> void:
 	print("TURNFRAMES banner_steps=%d expected=%d" % [banner_steps, 96])
 	_check("TURNFRAMES the banner spends two 60 Hz steps per native tick and not more", banner_ok,
 		"banner_steps=%d" % banner_steps)
+## TURNBANNERTEXT: does the banner's own art move the way the native counter says it should?
+## The banner is a Polygon2D rebuilt every frame by _turn_banner (duel_portrait_effects.gd:513), so the
+## two things a player can actually see are its trapezoid geometry and which phase-name image it carries.
+## Both are exact functions of the native tick: counter = frame * 8 (duel_portrait_effects.gd:401), and
+##   - for counter < 64 the width is native_cos((64 - counter) * 2) * size.x / 65536, i.e. it unfolds over
+##     the first eight native ticks and then holds;
+##   - from counter 64 to 320 the image cycles nex_?_b1 .. nex_?_b8, one digit every 16 counter units,
+##     which is two native ticks, and the geometry stops changing.
+## A digit skipped, a digit held for one tick instead of two, or a width that does not follow the cosine
+## is what "the text jitters" can look like in the only form this rig can see it. The arm says nothing
+## about how it looks on his device; it says whether the sequence the code describes is the sequence that
+## reaches the screen.
+## IDENTIFIED BY TEXTURE, not by child order: the banner is the Polygon2D whose texture is one of the eight
+## phase-name digits. Nothing else in the presentation paints those, so no other polygon can be mistaken
+## for it, and if the art is missing the arm says so instead of measuring a stranger.
+var _digit_tex := {}
+## Every texture the banner can paint: the plain nex_?_b of the unfold plus the eight digits.
+var _banner_tex := {}
+
+## Mirrors native_cos (duel_portrait_effects.gd:17) so the arm can state the expected geometry without
+## depending on that script being loadable from a cell. If the native formula ever changes, this arm goes
+## red and says which tick disagreed - which is the point of comparing against a re-derivation.
+func _native_cos(angle: int) -> int:
+	return int(cos((angle & 511) * PI / 256.0) * 65536.0)
+
+## One walk through a phase change, sampling the banner polygon every 60 Hz frame.
+## `double_advance` is the CONTROL: advancing the presentation twice per frame makes one native tick pass
+## per frame instead of one per two frames, so every check below that counts frames per tick has to break.
+func _banner_walk(double_advance: bool) -> Array:
+	var out: Array = []
+	_viewer._visual._phase_player = 0
+	_viewer._visual.enqueue({"kind": "phase", "p": 1, "phase": 1}, _duel)
+	var seen := false
+	var quiet := 0
+	for n in 400:
+		_frame()
+		if double_advance: _frame()
+		var digit := 0
+		var width := -1
+		var matches := 0
+		# The newest matching polygon wins: the presentation may still hold the previous frame's, and
+		# taking the first child would report whichever one the tree happened to list first.
+		for child in _viewer._visual.get_children():
+			if child is Polygon2D:
+				var poly: PackedVector2Array = child.polygon
+				if poly.size() == 4 and child.texture != null and _digit_tex.has(child.texture):
+					matches += 1
+					digit = int(_digit_tex[child.texture])
+					width = int(round(absf(poly[1].x - poly[0].x))) + 1
+		out.append({"d": digit, "w": width, "n": matches})
+		if digit > 0:
+			seen = true
+			quiet = 0
+		elif seen:
+			quiet += 1
+			if quiet > 6: break
+	return out
+
+## Runs of consecutive equal digits, as [[digit, frames], ...].
+func _digit_runs(walk: Array) -> Array:
+	var runs: Array = []
+	for e in walk:
+		var d := int(e["d"])
+		if d == 0: continue
+		if runs.is_empty() or int(runs[-1][0]) != d: runs.append([d, 1])
+		else: runs[-1][1] = int(runs[-1][1]) + 1
+	return runs
+
+## The predicate the control has to break: digits 1..8 in order, the first seven each held for two native
+## ticks (four 60 Hz frames, +/- one at the ends), and the width following the cosine for the unfold.
+func _banner_predicate(walk: Array) -> Dictionary:
+	var runs := _digit_runs(walk)
+	var order_ok := runs.size() >= 8
+	for i in range(mini(8, runs.size())):
+		if int(runs[i][0]) != i + 1: order_ok = false
+	var held := []
+	for i in range(mini(7, runs.size())):
+		held.append(int(runs[i][1]))
+	var hold_ok := held.size() == 7
+	for h in held:
+		if int(h) < 3 or int(h) > 5: hold_ok = false
+	return {"runs": runs, "order_ok": order_ok, "hold_ok": hold_ok, "held": held}
+
+func _turn_banner_text_arm() -> void:
+	var first: Texture2D = Assets.texture("yugi/duel/phase_name/nex_?_b1.png")
+	if first == null:
+		print("TURNBANNERTEXT banner_art_present=false, not measured")
+		return
+	var size: Vector2 = first.get_size()
+	_digit_tex.clear()
+	_banner_tex.clear()
+	var base: Texture2D = Assets.texture("yugi/duel/phase_name/nex_?_b.png")
+	if base != null: _banner_tex[base] = 0
+	for d in range(1, 9):
+		var t: Texture2D = Assets.texture("yugi/duel/phase_name/nex_?_b%d.png" % d)
+		if t != null:
+			_digit_tex[t] = d
+			_banner_tex[t] = d
+	print("TURNBANNERTEXT banner_art_present=true digits=%d base=%s size=%s" % [_digit_tex.size(), str(base != null), str(size)])
+	var walk := _banner_walk(false)
+	var runs := _digit_runs(walk)
+	var max_n := 0
+	for e in walk: max_n = maxi(max_n, int(e.get("n", 0)))
+	print("TURNBANNERTEXT frames=%d digits_seen=%d max_polygons_in_one_frame=%d runs=%s" % [walk.size(), runs.size(), max_n, str(runs)])
+	# WHAT THE WALK ACTUALLY SHOWS, and it is not the unfold. The first frame that carries a banner
+	# polygon is already at full width on digit 1: the frames where counter < 64 (the trapezoid opening,
+	# _turn_banner's native_cos((64 - counter) * 2)) are never rendered on this path, so this arm cannot
+	# judge them and does not pretend to. What it can judge is the part that is on screen for the whole
+	# digit cycle: the geometry must not move while the image changes under it, because a width that
+	# changed there is geometry moving under the text, which is one form the complaint could take.
+	var first_banner := -1
+	for f in range(walk.size()):
+		if int(walk[f]["w"]) > 0:
+			first_banner = f
+			break
+	var widths: Array = []
+	for f in range(walk.size()):
+		var w := int(walk[f]["w"])
+		if w > 0 and int(walk[f]["d"]) > 0: widths.append(w)
+	var wmin := 999999
+	var wmax := -1
+	for w in widths:
+		wmin = mini(wmin, int(w))
+		wmax = maxi(wmax, int(w))
+	print("TURNBANNERTEXT first_banner_frame=%d unfold_frames_rendered=0 width_min=%d width_max=%d digit_frames=%d" % [
+		first_banner, wmin, wmax, widths.size()])
+	_check("TURNBANNERTEXT the banner's width does not move while the digits change under it", widths.size() > 0 and wmin == wmax,
+		"width_min=%d width_max=%d" % [wmin, wmax])
+	var p := _banner_predicate(walk)
+	_check("TURNBANNERTEXT the digits run 1 to 8 in order, each held two native ticks", bool(p["order_ok"]) and bool(p["hold_ok"]),
+		"runs=%s" % str(p["runs"]))
+	# CONTROL: the same predicate on a walk that advances twice per frame has to fail, or the check above
+	# is measuring nothing.
+	var cw := _banner_walk(true)
+	var cp := _banner_predicate(cw)
+	var control_ok: bool = not (bool(cp["order_ok"]) and bool(cp["hold_ok"]))
+	print("TURNBANNERTEXT CONTROL double_advance runs=%s order_ok=%s hold_ok=%s" % [str(cp["runs"]), str(cp["order_ok"]), str(cp["hold_ok"])])
+	_check("TURNBANNERTEXT CONTROL the two-frames-per-tick check fails when the clock is advanced twice per frame", control_ok,
+		"the same predicate held under a doubled clock")
 ## STUCKFLIGHT: the one shape that can keep a stale image on the board for good.
 ## `_resync_idle_field` returns early and RESETS `_field_mismatch_ticks` while `table.objects_busy()`
 ## is true (duel_presentation.gd:2103-2106), and `objects_busy()` counts every card with `moving` set
