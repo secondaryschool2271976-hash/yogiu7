@@ -23,6 +23,20 @@
 # SCOPE: only cells that declare an answer or a pick are swept - that is the whole population the changed
 #   accounting can reach (see RIG-NOTES section 50). The other cells have no code path in common with the patch.
 
+# SCOPE OF THIS WORKFLOW, DECIDED 2026-12-14 AND NOT UP FOR RE-LITIGATION: it is a SCAFFOLD. It applies the
+#   patch to a second tree, proves the two trees differ in exactly one file, imports both, and builds the batch
+#   files. It does NOT run the corpus. The sweep runs on a provisioned box, which is how every lane measures
+#   cells. Reason: the corpus needs the data pack, the data pack must not be public, and shipping it to a public
+#   runner (or carrying an encrypted secret artifact for a harness convenience) is a standing liability for
+#   something the boxes already do.
+#
+#   THE TRAP THIS RECORDS (run 49270657875, green, measured nothing): run_batches.py:55 invokes the harness with
+#   "--data=" + tree, where tree is the REPO ROOT and not a data pack. On a provisioned box the same run needs
+#   --data=/tmp/data_full/data. On a runner there is no pack at all, so every side burns its 600 s ceiling,
+#   prints no cell lines, and the step still exits 0. Both tsv files came out at zero bytes and the delta step
+#   reported comparable=0 identical=0 changed=0 as success. delta_guard.py now refuses an empty base, and the
+#   "delta guard control" step proves that refusal on every run.
+
 name: harness delta
 on:
   workflow_dispatch:
@@ -33,6 +47,9 @@ on:
       budget_hours:
         description: wall-clock budget for the sweep
         default: "12"
+      sweep:
+        description: run the corpus sweep (needs a data pack; on a runner this measures nothing)
+        default: "no"
 
 jobs:
   delta:
@@ -74,37 +91,38 @@ jobs:
         run: python3 tools/harness_delta/build_batches.py
 
       - name: sweep (serial; the harness refuses to run beside another Godot)
+        if: inputs.sweep == 'yes'
         run: |
           export GODOT="$HOME/godot/Godot_v4.7.2-stable_linux.x86_64"
           export BASE_TREE=/tmp/base PATCHED_TREE=/tmp/patched
           xvfb-run -a python3 tools/harness_delta/run_batches.py $(( ${{ inputs.budget_hours }} * 3600 ))
 
       - name: delta
-        if: always()
+        if: inputs.sweep == 'yes'
+        run: python3 tools/harness_delta/delta_guard.py /tmp/delta/base.tsv /tmp/delta/patched.tsv
+
+      - name: delta guard control (an empty tsv must fail)
         run: |
-          python3 - <<'PY'
-          import os
-          def load(p):
-              d = {}
-              if os.path.exists(p):
-                  for line in open(p, encoding="utf-8"):
-                      f = line.rstrip("\n").split("\t")
-                      if len(f) >= 4:
-                          d[f[1]] = tuple(f[2:])
-              return d
-          b, p = load("/tmp/delta/base.tsv"), load("/tmp/delta/patched.tsv")
-          common = [k for k in b if k in p]
-          changed = [(k, b[k], p[k]) for k in common if b[k] != p[k]]
-          print("comparable=%d identical=%d changed=%d" % (len(common), len(common) - len(changed), len(changed)))
-          for k, x, y in changed:
-              print("CHANGED\t%s\t%s -> %s" % (k, x, y))
-          # A DELTA OVER A SHRINKING POPULATION IS NOT A DELTA: every base cell must have a patched verdict.
-          missing = [k for k in b if k not in p]
-          if missing:
-              print("!! UNPAIRED: %d base cell(s) have no patched verdict, so the identical count is over a smaller "
-                    "population than the one measured: %s" % (len(missing), ", ".join(missing[:10])))
-              raise SystemExit(1)
-          PY
+          set -e
+          mkdir -p /tmp/ctrl
+          : > /tmp/ctrl/base.tsv
+          : > /tmp/ctrl/patched.tsv
+          set +e
+          python3 tools/harness_delta/delta_guard.py /tmp/ctrl/base.tsv /tmp/ctrl/patched.tsv
+          rc=$?
+          set -e
+          echo "control exit=$rc (must be 1)"
+          test "$rc" -eq 1
+
+      - name: scaffold verdict
+        if: inputs.sweep != 'yes'
+        run: |
+          set -e
+          n=$(ls /tmp/delta/batches/*.json | wc -l)
+          echo "batches built: $n"
+          test "$n" -gt 0
+          echo "SCAFFOLD OK: $n batches built from the declaring-cell population, and the two trees differ in exactly one file."
+          echo "The corpus sweep is NOT run here - see the header. Run it on a provisioned box."
 
       - uses: actions/upload-artifact@v4
         if: always()
