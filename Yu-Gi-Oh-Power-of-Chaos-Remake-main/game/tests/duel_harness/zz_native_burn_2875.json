@@ -1,0 +1,43 @@
+{
+  "scenarios": [
+    {
+      "name": "2875 NATIVE BURN: Hinotama 343 resolves through the ENGINE's own effect function at p0, who has Barrel Behind the Door SET - the trap must be OFFERED, negate/redirect the 500 and be spent",
+      "hand": [
+        [],
+        [
+          343
+        ]
+      ],
+      "field": [
+        [
+          {
+            "card": 2875,
+            "zone": 5,
+            "c": 1
+          }
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p15_native_effect",
+        "p": 1,
+        "ctx": {
+          "pile_i": 0
+        },
+        "drive": 300
+      },
+      "hot_seat": true,
+      "expect": {
+        "p0.lp": 8000,
+        "p0.grave.has:2875": true,
+        "p0.st.has:2875": false
+      },
+      "note": "The claim is the offer itself: a native burn never reaches CustomDuelOps.damage, so the window at _effect_damage_answer_zone is never opened for it and a SET 2875 cannot answer. RED today by construction: the arm asserts what the card's printed text promises, so the red names the gap instead of restating it. The declared yes is what the ENGINE's own response prompt (msg 189) consumes at cell end; it is declared so the native resolution completes instead of stopping on that prompt, and the pump-at-end guard records that the answer was spent there and not by any custom window. KNOWN-RED (2026-12-14): landed with expect_fail so the defect is recorded and cannot silently disappear; the fix lane removes this key in the same commit as the fix, and until then the cell passing is itself a RED (_broken).",
+      "answers": [
+        1
+      ],
+      "expect_fail": true
+    }
+  ],
+  "note": "native-burn offer cell (2875)"
+}

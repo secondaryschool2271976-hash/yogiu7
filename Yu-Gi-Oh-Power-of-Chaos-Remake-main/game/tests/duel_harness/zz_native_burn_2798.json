@@ -1,0 +1,43 @@
+{
+  "scenarios": [
+    {
+      "name": "2798 NATIVE BURN (second arm): Hinotama 343 resolves through the ENGINE's own effect function at p0, who has Trap of Board Eraser SET - the trap must be OFFERED, negate the 500 and be spent",
+      "hand": [
+        [],
+        [
+          343
+        ]
+      ],
+      "field": [
+        [
+          {
+            "card": 2798,
+            "zone": 5,
+            "c": 1
+          }
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p15_native_effect",
+        "p": 1,
+        "ctx": {
+          "pile_i": 0
+        },
+        "drive": 300
+      },
+      "hot_seat": true,
+      "answers": [
+        1
+      ],
+      "expect": {
+        "p0.lp": 8000,
+        "p0.grave.has:2798": true,
+        "p0.st.has:2798": false
+      },
+      "note": "Second arm for the same row. A native burn never reaches CustomDuelOps.damage, so the effect-damage surface is never entered. RED today by construction; the arm asserts what the card promises so the red names the gap. The declared yes is what the ENGINE's own response prompt (msg 189) consumes at cell end, so the native resolution completes instead of stopping on it. KNOWN-RED (2026-12-14): the same defect as 2875 on a second card, landed the same way - expect_fail records it, and the fix lane removes this key in the same commit as the fix.",
+      "expect_fail": true
+    }
+  ],
+  "note": "2798 second arm for the native-burn row, alone: the pair file also carried a refused probe, and a probe that reads UNMEASURED must not land beside a defect record."
+}
