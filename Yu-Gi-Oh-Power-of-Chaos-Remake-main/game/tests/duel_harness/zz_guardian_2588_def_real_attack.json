@@ -1,0 +1,121 @@
+{
+  "scenarios": [
+    {
+      "name": "T2588-DEF MUTANT: same real attack with card in ATK position",
+      "field": [
+        [
+          {
+            "card": 47,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2588,
+            "zone": 0,
+            "c": 1
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "p_attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 400,
+            "script_attack_windows": true
+          }
+        ]
+      },
+      "expect": {
+        "p1.field.any:2588": true,
+        "p1.grave.has:2588": false
+      },
+      "lang": "e",
+      "hot_seat": true,
+      "note": "Must-fail static witness: same face-up Slime, same real 1000 ATK attack and same [0,1] answers as the positive cell, but the fixture mutation changes only its position byte from face-up DEF to face-up ATK before the act. The survival claim must fail; this tests the attack outcome as well as both claim readers. Fixture-only mutant, not a product edit.",
+      "answers": [
+        0,
+        1
+      ],
+      "mutant": {
+        "mem_ops": [
+          [
+            10561206,
+            1,
+            "set",
+            0
+          ]
+        ]
+      },
+      "expect_fail": true
+    },
+    {
+      "name": "Guardian Slime 2588 DEF claim: real 1000 ATK attack, YES to gain, survives",
+      "field": [
+        [
+          {
+            "card": 47,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2588,
+            "zone": 0,
+            "c": 1
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "next_turn",
+            "n": 1
+          },
+          {
+            "op": "p_attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 400,
+            "script_attack_windows": true
+          }
+        ]
+      },
+      "expect": {
+        "p1.field.any:2588": true,
+        "p1.grave.has:2588": false
+      },
+      "lang": "e",
+      "hot_seat": true,
+      "note": "The original one-scenario claim was UNMEASURED because both expectations already held before the act. This positive cell preserves its board, attack, answer order and expectations exactly; the prior must-fail witness differs only in the slime position.",
+      "answers": [
+        0,
+        1
+      ],
+      "allow_static_expect": true,
+      "static_expect_mutant": "T2588-DEF MUTANT: same real attack with card in ATK position"
+    }
+  ]
+}

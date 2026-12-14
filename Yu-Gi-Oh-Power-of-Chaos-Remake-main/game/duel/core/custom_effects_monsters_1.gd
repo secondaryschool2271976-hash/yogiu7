@@ -2571,13 +2571,21 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 			if CustomDuelOps.can_hopt(duel, def_p, 2588, 1):
 				CustomDuelOps.mark_hopt(duel, def_p, 2588, 1)
 				CustomDuelOps.add_battle_def(duel, def_p, def_z, CustomDuelOps.eff_atk(duel, atk_p, atk_z))
-		CustomDuelOps.optional_effect(duel, def_p, 2588, gs_run1)
+		var gs_text1: String = CustomDuelOps.effect_prompt(duel, 2588)
+		if CustomDuelOps.damage_window_ask(duel, def_p, gs_text1, gs_run1):
+			pass
+		elif CustomDuelOps.damage_window_default(duel):
+			gs_run1.call()
 	if acid == 2588 and def_z >= 0 and CustomDuelOps.can_hopt(duel, atk_p, 2588, 1):
 		var gs_run2 := func() -> void:
 			if CustomDuelOps.can_hopt(duel, atk_p, 2588, 1):
 				CustomDuelOps.mark_hopt(duel, atk_p, 2588, 1)
 				CustomDuelOps.add_battle_def(duel, atk_p, atk_z, CustomDuelOps.eff_atk(duel, def_p, def_z))
-		CustomDuelOps.optional_effect(duel, atk_p, 2588, gs_run2)
+		var gs_text2: String = CustomDuelOps.effect_prompt(duel, 2588)
+		if CustomDuelOps.damage_window_ask(duel, atk_p, gs_text2, gs_run2):
+			pass
+		elif CustomDuelOps.damage_window_default(duel):
+			gs_run2.call()
 
 
 static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: int, is_direct: bool) -> void:
