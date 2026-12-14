@@ -1,6 +1,6 @@
 # Corpus audit: cells whose asserts cannot fail, ranked worst first
 
-Tree: /tmp/recut, corpus-843 at 28564250. Harness md5 33ebfc16b9450625255bc5cd84bf14ed, 14,331 lines. Method: **comment, not code** (a static read of the fixture JSON; no run). Nothing in the tree changed.
+Tree: /tmp/recut, corpus-843 at 28564250. Harness md5 33ebfc16b9450625255bc5cd84bf14ed, 14,331 lines. **Branch note (2026-12-14):** `corpus-843` is not a head on origin either - origin carries `corpus-repair-1-2` and `corpus-repair-3`. It was a lane-local branch; `28564250` is what identifies the tree. Method: **comment, not code** (a static read of the fixture JSON; no run). Nothing in the tree changed.
 
 ## Known stale rows (2026-12-09)
 

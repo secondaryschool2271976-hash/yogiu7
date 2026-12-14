@@ -1,6 +1,7 @@
 # Lang-pin pass: state, method, and where to resume (2026-12-08 03:02 EET)
 
 Branch: `corpus-repair-3-pf08pf13`, head `e36c904b`, base `5d37d639` (the setup clear).
+**Branch note (2026-12-14):** `corpus-repair-3-pf08pf13` is not a head on origin - origin carries `corpus-repair-1-2` and `corpus-repair-3`. It was a lane-local branch, so the name resolves for nobody who clones this repo; the commit ids below are what identify the tree.
 Harness: `a81aaa88`, 12939 lines. Display for every measurement below: HEADLESS.
 
 ## The class and the filter
