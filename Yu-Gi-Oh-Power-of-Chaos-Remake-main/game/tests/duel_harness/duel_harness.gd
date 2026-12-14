@@ -21357,6 +21357,11 @@ var _shot_viewer: Node2D
 var _shot_pres: Node2D
 var _shot_eng: Object
 var _shot_dir := "/tmp/shots"
+## The rect of the last mark sprite this run drew, in viewport pixels, and the shot it came from. Every crop is
+## taken on this rect so a frame WITH the mark and a frame WITHOUT it are the same window on the same pile and
+## can differ only by the glow. Never reset per cell: the OFF shot in a cell needs the ON shot's rect.
+var _shot_mark_rect := Rect2()
+var _shot_mark_rect_from := ""
 
 func _shot_world(eng) -> bool:
 	if eng == null:
@@ -21403,6 +21408,17 @@ func _shot_frame(name: String, pile_crop: bool) -> void:
 				var mc: Color = (_c as Sprite2D).modulate
 				if mc.g > 0.9 and mc.r < 0.5 and mc.b < 0.6:
 					mark_n += 1
+					# AIM THE CROP FROM THE MARK ITSELF, NEVER FROM A CONSTANT RECT. A hardcoded rect was over a
+					# monster zone, so it photographed the summon instead of the pile and two crops of two different
+					# states came out byte-identical. The sprite the mark added is the only thing this crop is about,
+					# so its own rect is the rect, grown by a few pixels of context.
+					if _shot_mark_rect.size == Vector2.ZERO:
+						var ms := _c as Sprite2D
+						# get_rect() is the sprite's own footprint whatever it draws from: the region of the atlas
+						# when region_enabled, the whole texture otherwise. region_rect alone is (0,0) on a
+						# non-region sprite and gave a 16x16 crop that photographed nothing.
+						_shot_mark_rect = Rect2(ms.global_position, ms.get_rect().size).grow(8.0)
+						_shot_mark_rect_from = name
 	# THE FRAME HAS TO BE DRAWN BEFORE IT CAN BE READ, AND force_draw DOES NOT DRAW A SUBVIEWPORT. Measured on a
 	# 64x64 SubViewport holding a red ColorRect: get_image() straight after force_draw(false) AND after
 	# force_draw(true) both returned the clear colour (0.298, 0.298, 0.298), while one awaited frame_post_draw
@@ -21434,11 +21450,13 @@ func _shot_frame(name: String, pile_crop: bool) -> void:
 	if mark_n == 0:
 		print("  !! SHOT %s drew NO green mark on the board: either the Extra Deck is not summonable at this step (read the EXTRA_MARK line above) or this box cannot draw it - check that %s/duel/card/deck.png resolves, because the mark is the pile's own art drawn again" % [name, str(_arg("game", "yugi"))])
 	if pile_crop:
-		var c: Vector2 = DuelGeometry.location(0, DuelMem.LOC_FUSION)
-		var r := Rect2i(Vector2i(c - Vector2(60, 80)), Vector2i(120, 160))
-		r = r.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
-		if r.size.x > 0 and r.size.y > 0:
-			var crop: Image = img.get_region(r)
-			var cp := _shot_dir.path_join(name + "_pile.png")
-			crop.save_png(cp)
-			print("  SHOT %s pile crop %s -> %s" % [name, str(r), cp])
+		if _shot_mark_rect.size == Vector2.ZERO:
+			print("  !! SHOT %s: no mark rect is known - no frame in this run has drawn the mark - so no crop was saved rather than a crop of somewhere else" % name)
+		else:
+			var r := Rect2i(Vector2i(_shot_mark_rect.position), Vector2i(_shot_mark_rect.size))
+			r = r.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+			if r.size.x > 0 and r.size.y > 0:
+				var crop: Image = img.get_region(r)
+				var cp := _shot_dir.path_join(name + "_pile.png")
+				crop.save_png(cp)
+				print("  SHOT %s mark crop %s (aimed at the mark sprite from '%s') -> %s" % [name, str(r), _shot_mark_rect_from, cp])
