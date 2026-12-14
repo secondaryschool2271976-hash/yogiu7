@@ -1,0 +1,45 @@
+{
+ "_note": "Elemental HERO Tempest 2567, printed (stored English): 'You can send 1 other card you control to the GY, then target 1 monster you control; while this card is face-up on the field, that monster cannot be destroyed by battle.' The class already had the two halves measured SEPARATELY and never the link between them: zz_designation_2567_cost.json measures the cost (81 sent to the GY) and zz_bt_2567.json measures the protection READER by SEEDING the tempest_prot_by flag by hand. What was missing is the card's own effect stamping that flag on the target it chose. These two cells measure that link, so the chain is card -> stamp -> survival instead of a seeded flag.",
+ "scenarios": [
+  {
+   "name": "2567 STAMP CLAIM: Tempest's own effect sends the only other card I control (Mudballman 3146) to the GY and stamps the protection on the target it chose (itself, zone 0)",
+   "note": "Two cards on my side is exactly what can_activate asks for (custom_effects_monsters_1.gd:924, total_field_cards >= 2). One candidate for the cost and one for the target, so no prompt opens and the effect is the only thing moving the board. The expect on the flag is the link the class never had: the resolve (custom_effects_monsters_1.gd:1348-1358) calls set_zflag_net(..., 'tempest_prot_by', zone_idx of the Tempest that did the targeting; measured 1182 on this board) on the picked target zone.",
+   "phase": 2,
+   "field": [
+    [
+     {"card": 2567, "zone": 0, "c": 0},
+     {"card": 3146, "zone": 1, "c": 0}
+    ],
+    [
+     {"card": 379, "zone": 0, "c": 0}
+    ]
+   ],
+   "act": {"p": 0, "card": 2567, "loc": "field", "z": 0, "kind": "activate", "frames": 150, "zflags": true},
+   "expect": {
+    "p0.grave.has:3146": true,
+    "p0.field.any:3146": false,
+    "p0.flag.0.tempest_prot_by": 1182
+   }
+  },
+  {
+   "name": "2567 STAMP TWIN (must fail): Tempest alone on my side, so the cost cannot be paid and nothing is sent or stamped - the claim's own keys fail",
+   "note": "Same card, same zone, same op, and the one fact flipped is the second card the cost needs. can_activate requires total_field_cards >= 2 (custom_effects_monsters_1.gd:924), so the effect is not offered: Mudballman is not in the GY, it was never on the field, and no flag is stamped. Declared expect_fail. This is what proves the GY entry and the stamp come from the effect and not from the board being loaded.",
+   "phase": 2,
+   "field": [
+    [
+     {"card": 2567, "zone": 0, "c": 0}
+    ],
+    [
+     {"card": 379, "zone": 0, "c": 0}
+    ]
+   ],
+   "act": {"p": 0, "card": 2567, "loc": "field", "z": 0, "kind": "activate", "frames": 150, "zflags": true},
+   "expect": {
+    "p0.grave.has:3146": true,
+    "p0.field.any:3146": false,
+    "p0.flag.0.tempest_prot_by": 1182
+   },
+   "expect_fail": true
+  }
+ ]
+}
