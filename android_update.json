@@ -1,7 +1,7 @@
 {
- "version": "1.8.9",
- "version_code": 97213298,
- "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.8.9.apk",
- "notes": "صندوق الحوار بقى بيتوسّع على قد الكلام، فالجملة الطويلة مبقتش تتقطع تحت زر OK. وستراتوس (3159) بقى يدوّر ويهدّ على كلمة «بطل» اللي مكتوبة على الكارت، وتدميره بقى بيوصل 2 زي ما مكتوب.",
- "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
+  "version": "1.8.10-ʂĦαdow-android",
+  "version_code": 97226508,
+  "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-Android.apk",
+  "notes": "الخصم الآلي لم يعد يلعب أوراق سحر من سرعة 1 في دورك؛ كانت بوابة الأهلية تفحص سرعة السحر فقط عند وجود تشين\nصندوق الحوار في المبارزة لم يعد يعيد رسم نفسه في كل إطار عندما لا يتغير شيء\nMasked HERO Fountain: البند الثاني أصبح ينزل Mask Change من الحزمة أو المقبرة عندما تُرسل إليها بتأثير بطاقة",
+  "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
