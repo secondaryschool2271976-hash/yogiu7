@@ -639,10 +639,36 @@ func _open_card_back() -> void:
 
 func _availability_label() -> String:
 	if Assets.lang == "a":
-		return "أونلاين: نعم" if Online.play_online_this_session else "أونلاين: لا"
+		return "هتلعب أونلاين: نعم" if Online.play_online_this_session else "هتلعب أونلاين: لا"
 	if Assets.lang == "s":
-		return "Online: Sí" if Online.play_online_this_session else "Online: No"
-	return "Online: Yes" if Online.play_online_this_session else "Online: No"
+		return "¿Juegas online?: Sí" if Online.play_online_this_session else "¿Juegas online?: No"
+	if Assets.lang == "g":
+		return "Online spielen: Ja" if Online.play_online_this_session else "Online spielen: Nein"
+	if Assets.lang == "j":
+		return "オンラインでプレイ: はい" if Online.play_online_this_session else "オンラインでプレイ: いいえ"
+	return "Play online: Yes" if Online.play_online_this_session else "Play online: No"
+
+
+## Same look as the phone's toggle: a filled green box when he said yes, a filled red one when he
+## said no, white bold word on it. It replaces the green/red TEXT this button used to wear - the
+## owner asked for the phone's change on the PC as well (2026-12-14).
+func _style_availability(on: bool) -> void:
+	var fill := Color(0.06, 0.56, 0.36) if on else Color(0.52, 0.10, 0.13)
+	var hover := Color(0.10, 0.68, 0.44) if on else Color(0.64, 0.14, 0.17)
+	var down := Color(0.04, 0.40, 0.26) if on else Color(0.40, 0.07, 0.10)
+	for state: String in ["normal", "hover", "pressed"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = fill if state == "normal" else (hover if state == "hover" else down)
+		box.border_color = Color(0.85, 0.72, 0.38)
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(8)
+		box.content_margin_left = 10
+		box.content_margin_right = 10
+		box.content_margin_top = 6
+		box.content_margin_bottom = 6
+		_online_availability_button.add_theme_stylebox_override(state, box)
+	for ink: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_online_availability_button.add_theme_color_override(ink, Color.WHITE)
 
 
 func _toggle_online_availability() -> void:
@@ -655,7 +681,7 @@ func _refresh_online_button() -> void:
 	if is_instance_valid(_online_availability_button):
 		_online_availability_button.text = _availability_label()
 		var available: bool = Online.play_online_this_session
-		_online_availability_button.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60) if available else Color(1.0, 0.48, 0.48))
+		_style_availability(available)
 		if is_instance_valid(_online_state_dot):
 			var dot_style_now := StyleBoxFlat.new()
 			dot_style_now.bg_color = Color(0.45, 1.0, 0.60) if available else Color(1.0, 0.34, 0.34)
@@ -935,14 +961,23 @@ func _layout() -> void:
 	# El ancho del boton sale del texto medido: con clip_text la caja se encogia a 24 px
 	# y quedaba como un hueco vacio al lado de "ISO / ...".
 	var online_text_w := _text_width(_online_button.text, _online_button.get_theme_font_size("font_size"))
-	var availability_w: float = clampf(_text_width(_online_availability_button.text, _online_availability_button.get_theme_font_size("font_size")) + 22.0, 120.0, 152.0)
+	var availability_w: float = clampf(_text_width(_online_availability_button.text, _online_availability_button.get_theme_font_size("font_size")) + 22.0, 120.0, 180.0)
 	var online_w: float = clampf(online_text_w + 22.0, 120.0, minf(224.0, maxf(120.0, max_online_w - availability_w - 8.0)))
 	_online_button.clip_text = false
 	_online_button.size = Vector2(online_w, 32)
 	_online_button.position = Vector2(left_x, 12)
+	# The toggle follows the chip's REAL right edge (his call, 2026-12-14: it may move with the name),
+	# 8 px after it, which is this bar's own spacing. Measuring the real edge matters here: the chip's
+	# minimum width can exceed the width computed above by a few px, and a toggle placed from the
+	# computed number then touched the chip's border instead of clearing it.
+	var chip_end: float = _online_button.position.x + _online_button.size.x
 	_online_availability_button.clip_text = false
 	_online_availability_button.size = Vector2(availability_w, 32)
-	_online_availability_button.position = Vector2(left_x + online_w + 8.0, 12)
+	_online_availability_button.position = Vector2(chip_end + 8.0, 12)
+	if _online_availability_button.position.x + availability_w > right_limit:
+		# Clamped before the language selector, never under it.
+		availability_w = maxf(right_limit - _online_availability_button.position.x, 96.0)
+		_online_availability_button.size = Vector2(availability_w, 32)
 
 	if not import_mode:
 		_layout_lower_stack(_origin.y + logo_y + 106.0)

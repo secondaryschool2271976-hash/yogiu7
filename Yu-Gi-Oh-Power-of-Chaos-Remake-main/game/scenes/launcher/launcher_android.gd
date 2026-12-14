@@ -290,28 +290,34 @@ func _layout() -> void:
 	_language.size = Vector2(lang_w, 36)
 	_language.position = Vector2(_screen.x - lang_w - 16.0, 13)
 	var right_limit: float = _language.position.x - 10.0
-	# The bar reserves the room a 12-letter name needs (PlayerName.MAX) and puts the online toggle
-	# AFTER that room rather than against the text, so the toggle does not slide when the name is
-	# shorter. It is measured from the same font, size and separators the chip draws with, plus the
-	# chip's own 12 px content margins on each side, so it can never be narrower than the chip.
-	var slot: float = _name_slot()
-	var toggle_w: float = clampf(_play_online_button.get_combined_minimum_size().x, 96.0, 260.0)
-	var toggle_x: float = bar_left + slot + 10.0
-	if toggle_x + toggle_w > right_limit:
-		toggle_w = maxf(right_limit - toggle_x, 72.0)
-	var room: float = maxf(right_limit - (toggle_x + toggle_w) - 10.0, 40.0)
-	var resume_min: float = clampf(_resume_button.get_combined_minimum_size().x, 110.0, 230.0)
-	var resume_w := 230.0
-	if online_w + 10.0 + resume_w > room:
-		# Primero se aprieta el de reanudar hasta su minimo...
-		resume_w = clampf(room - online_w - 10.0, resume_min, 230.0)
-	if online_w + 10.0 + resume_w > room:
-		# ...y si aun asi no cabe, se aparta: la barra no se pisa a si misma y el boton que
-		# cuenta (Online / Sign In) se queda.
-		resume_w = 0.0
+	# The chip goes first, and the toggle follows its REAL right edge, 10 px after it, so the toggle
+	# moves with the name instead of standing at the 12-letter slot (his call, 2026-12-14: he would
+	# rather it track the name than keep a fixed place with a gap). The bar is laid out left to right
+	# in every language - the avatar and the wordmark hold the left end, the language selector the
+	# right end - and the chip's text is right aligned inside it, so "after the name" is the same
+	# side on screen in Arabic and in Spanish/English/German/Japanese.
 	_online_button.clip_text = online_w < online_min - 0.5
 	_online_button.size = Vector2(online_w, 36)
 	_online_button.position = Vector2(bar_left, 13)
+	var toggle_w: float = clampf(_play_online_button.get_combined_minimum_size().x, 96.0, 260.0)
+	var toggle_x: float = _online_button.position.x + _online_button.size.x + 10.0
+	if toggle_x + toggle_w > right_limit:
+		# The chip keeps its own clamp (ONLINE_CHIP_MAX) and the TOGGLE is what gives way: it
+		# shrinks to the room left before the language selector, and if even its minimum does not
+		# fit it moves back, so it never runs under the selector.
+		toggle_w = maxf(right_limit - toggle_x, 72.0)
+	if toggle_x + toggle_w > right_limit:
+		toggle_x = maxf(right_limit - toggle_w, bar_left)
+	var room: float = maxf(right_limit - (toggle_x + toggle_w) - 10.0, 40.0)
+	var resume_min: float = clampf(_resume_button.get_combined_minimum_size().x, 110.0, 230.0)
+	var resume_w := 230.0
+	if resume_w > room:
+		# Primero se aprieta el de reanudar hasta su minimo...
+		resume_w = clampf(room, resume_min, 230.0)
+	if resume_w > room:
+		# ...y si aun asi no cabe, se aparta: la barra no se pisa a si misma y el boton que
+		# cuenta (Online / Sign In) se queda.
+		resume_w = 0.0
 	_play_online_button.clip_text = toggle_w < _play_online_button.get_combined_minimum_size().x - 0.5
 	_play_online_button.size = Vector2(toggle_w, 36)
 	_play_online_button.position = Vector2(toggle_x, 13)
@@ -612,25 +618,6 @@ func _setup_online_controls() -> void:
 	if is_instance_valid(Online) and not Online.session_changed.is_connected(_refresh_online_controls):
 		Online.session_changed.connect(_refresh_online_controls)
 	_refresh_online_controls()
-
-
-## The name the bar has to clear before the online toggle. The account name is capped at
-## PlayerName.MAX = 12 letters, so the room reserved for it is the width of a 12-letter name plus the
-## chip's own separators, id and badge. Both scripts are measured because a Latin name is wider per
-## letter than an Arabic one and the reserved room must fit either.
-const NAME_SLOT_SAMPLES := ["عبدالرحمن عاط", "MMMMMMMMMMMM"]
-
-
-## Width the bar reserves for the account chip: a 12-letter name, the dot, the id and the widest
-## badge, at the chip's own font and size, plus the chip's 12 px content margins on each side. It is
-## clamped to the chip's own ceiling (ONLINE_CHIP_MAX): the chip clips there rather than growing, so
-## reserving past it would only leave a hole between a short name and the toggle.
-func _name_slot() -> float:
-	var widest := 0.0
-	for sample: String in NAME_SLOT_SAMPLES:
-		var probe := "● %s · #000000 (9)" % sample
-		widest = maxf(widest, _font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
-	return minf(widest + 24.0, ONLINE_CHIP_MAX)
 
 
 ## Green when he said yes, red when he said no. The word on the button is the state, so a colour

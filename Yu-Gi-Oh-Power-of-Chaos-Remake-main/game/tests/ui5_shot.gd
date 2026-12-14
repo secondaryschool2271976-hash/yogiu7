@@ -17,6 +17,8 @@ var _size := Vector2i(1148, 537)
 var _lang := "a"
 var _name := "عبدالرحمن عاط"
 var _which := "menu"
+## "phone" loads launcher_android.gd, "desktop" loads launcher.gd: the two bars are different code.
+var _screen_kind := "phone"
 var _online := ""
 var _avatar_base := ""
 var _wait := 4.0
@@ -39,6 +41,8 @@ func _ready() -> void:
 			_name = arg.trim_prefix("--name=")
 		elif arg.begins_with("--which="):
 			_which = arg.trim_prefix("--which=")
+		elif arg.begins_with("--screen="):
+			_screen_kind = arg.trim_prefix("--screen=")
 		elif arg.begins_with("--online="):
 			_online = arg.trim_prefix("--online=")
 		elif arg.begins_with("--avatar-base="):
@@ -56,11 +60,15 @@ func _ready() -> void:
 	if _size != Vector2i.ZERO:
 		DisplayServer.window_set_size(_size)
 		get_tree().root.size = _size
-	_menu = load("res://scenes/launcher/launcher_android.gd").new()
+	_menu = load("res://scenes/launcher/launcher_android.gd" if _screen_kind == "phone" else "res://scenes/launcher/launcher.gd").new()
 	add_child(_menu)
 	if _online != "":
 		Online.set_online_available(_online == "on")
-		_menu.call("_refresh_online_controls")
+		# The two bars refresh their online chrome through different functions.
+		if _menu.has_method("_refresh_online_controls"):
+			_menu.call("_refresh_online_controls")
+		elif _menu.has_method("_refresh_online_button"):
+			_menu.call("_refresh_online_button")
 
 
 func _frames(n: int) -> void:
@@ -96,6 +104,8 @@ func _process(delta: float) -> void:
 	if bar != null:
 		print("SHOT chip pos=%s size=%s text=%s" % [str(bar.position), str(bar.size), bar.text])
 	var toggle: Control = _menu.get("_play_online_button")
+	if toggle == null:
+		toggle = _menu.get("_online_availability_button")
 	if toggle != null:
 		print("SHOT toggle pos=%s size=%s text=%s visible=%s" % [str(toggle.position), str(toggle.size), toggle.text, str(toggle.visible)])
 	var bell: Control = _menu.get("_bell")
