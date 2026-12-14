@@ -15,6 +15,22 @@ WHY THIS EXISTS, in two facts measured on 2026-12-14 (tree affd3de, Godot 4.7.2 
    no cascade behind it, and duel_mem.gd initialized at 80 instead. The engine was pulled by a
    launcher screen that had been behind it in the order all along.
 
+RED ON MAIN, WITH ITS REASON WRITTEN DOWN (2026-12-14). This gate fails on main since 78cd8414, the
+staples landing, and it is an ADDITION, not a dead route:
+
+    BOOTDUELREACH FAIL new=1 reachable=96 baseline=95 latent=148
+    NEW res://duel/core/custom_effects_staples.gd via res://duel/core/custom_card_effects.gd:20
+
+custom_card_effects.gd routes to CustomEffectsStaples at 14 sites across 3 files (custom_card_effects.gd
+10, duel_port_h.gd, joey_port_y.gd), so the module genuinely compiles at boot and the cost is real. The
+line this gate names is only the FIRST of the fourteen: making :20 lazy alone would leave thirteen static
+references pulling the same file and the gate would name the next one. The fix is ONE lazy accessor used
+at all fourteen sites, in one commit, proven by this gate passing with the baseline UNCHANGED at 95 and
+the staples cells (3970/3972/3973/3975/3976/3977, the hand-trap pair) still green - a lazy reference that
+stops the boot compile and also stops the effects is worse than the red.
+
+The baseline is NOT widened to match: the number moving up is the thing this gate exists to catch.
+
 So cutting one edge does not fix this and cannot be verified by cutting one edge. What can be verified
 is that the set does not GROW. This gate commits today's reachable set as a baseline and fails on any
 addition, printing the new path with the file and line that reaches it, so the next lane sees a line
