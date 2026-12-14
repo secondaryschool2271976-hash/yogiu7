@@ -1,0 +1,75 @@
+{
+ "_note": "THE EP ENTRIES GUARD'S OWN CONTROL (2026-12-14). af659ac1 added the guard so a cell can never pass on a number tuned to whatever the act happened to deliver; the fix to the act's window must not make it dead. Neither cell here is a card claim - both are instrument cells, and both must read RED with the guard's own line.",
+ "scenarios": [
+  {
+   "name": "GUARD CONTROL A: the same one-entry board declaring ep_entries 2 - the act delivers 1 and the guard must charge the mismatch",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0,
+    "ep_entries": 2
+   },
+   "expect": {
+    "p1.lp": 7600
+   },
+   "note": "The board and the claim are the probe's cell 1, which is GREEN at ep_entries 1. Declaring 2 must turn that green RED on the guard alone."
+  },
+  {
+   "name": "GUARD CONTROL B: the same one-entry board declaring ep_entries 0 - the act delivers its own call and the guard must charge the delivery it was not told about",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0,
+    "ep_entries": 0
+   },
+   "expect": {
+    "p1.lp": 7600
+   },
+   "note": "The other direction of the same comparison: the act always delivers its own call, so a declaration below it must fail. Together with CONTROL A this covers both sides of the != the guard charges. (A third arm, a window that genuinely runs into a second EP entry, is not reachable from a cell any more: the act now ends its window when the phase it delivered in ends, which is the fix itself. Before the fix the same board read produced=3.)"
+  }
+ ]
+}

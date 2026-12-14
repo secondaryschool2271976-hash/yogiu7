@@ -6516,16 +6516,35 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomCardEffects.on_phase_tick(duel, ep_p, CustomDuelOps.PHASE_EP)
 		# Sample the phase every frame while the act idles, so every entry into EP the engine makes on its own is counted
 		# rather than inferred. _idle(duel, 1) in a loop is the same 400 frames the act used to take in one call.
+		# THE WINDOW ENDS WHEN THE END PHASE THE TICK WAS DELIVERED IN ENDS (2026-12-14). The act delivers ONE entry - the
+		# call above - and the frames after it exist only to let that entry resolve. Bounding them by the frame count
+		# alone let the engine run on past the phase: measured on the 3153 probe, the phase byte leaves EP at frame 42 of
+		# the 400, and every frame after that belongs to the next turn, where the engine enters EP again and the hook
+		# ticks a second and third time (produced=3 against declared=1, p1.lp 5600 against 7600, and a filler card SET
+		# into p1's back row so p1.field.5 read 2521). So the loop stops the moment the phase it delivered the tick in
+		# has been left. A further entry into EP BEFORE that is a real extra entry: the loop stops there as well and the
+		# EP ENTRIES guard below charges it, so the guard still fires on a genuine mismatch.
 		var ep_prev_sample: int = int(CustomDuelOps.phase(duel))
 		var ep_entries_seen: int = 0
+		var ep_frames_used: int = 0
+		var ep_stop: String = "frame cap"
 		for _ep_f in 400:
 			_idle(duel, 1)
+			ep_frames_used += 1
 			var ep_ph_s: int = int(CustomDuelOps.phase(duel))
 			if ep_ph_s == CustomDuelOps.PHASE_EP and ep_prev_sample != CustomDuelOps.PHASE_EP:
 				ep_entries_seen += 1
+				ep_prev_sample = ep_ph_s
+				if ep_entries_seen + 1 > ep_declared:
+					ep_stop = "a further EP entry (entry %d) with %d declared" % [ep_entries_seen + 1, ep_declared]
+					break
+				continue
 			ep_prev_sample = ep_ph_s
+			if ep_phase_at_tick == CustomDuelOps.PHASE_EP and ep_ph_s != CustomDuelOps.PHASE_EP:
+				ep_stop = "left EP at frame %d" % ep_frames_used
+				break
 		var ep_produced: int = ep_entries_seen + 1
-		print("  EP ENTRIES declared=%d produced=%d (the act's own call 1 + %d further entries into the End Phase observed in the idle frames)" % [ep_declared, ep_produced, ep_entries_seen])
+		print("  EP ENTRIES declared=%d produced=%d frames=%d stop=%s (the act's own call 1 + %d further entries into the End Phase observed while the tick resolved)" % [ep_declared, ep_produced, ep_frames_used, ep_stop, ep_entries_seen])
 		# A question the tick raised is answered through the same pump every other act uses, so a cell can declare its
 		# answer instead of ending on PROMPT LEFT OPEN. The queue size before and after is the trace: a busy dialog
 		# means the card's ask returned false and NO question was ever raised, which looks identical on the board to a
