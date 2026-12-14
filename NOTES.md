@@ -4,6 +4,16 @@
 
 **RULE (ledger):** a line saying "shipped in <build>" is true only until the next build can take it back out. When a build reverts something already struck as shipped, the strike is removed in place - not corrected by a newer line further down - because the next reader scans for what shipped and stops at the first hit. Second time this file has gone stale in the direction of "it works".
 
+### Challenge lane (2026-12-14) — the decline ladder and the ban
+
+**INVARIANT (CODE-READ — do not "fix" this):** `ChallengePenalty.RemoteBackend.verdict(now)` is `banned = cachedBanUntil > now`. It is a comparison against a cached timestamp, which is why a ban ends by the clock with no message and no round trip, and why the decline count only matters at the next counted decline, when the relay answers authoritatively. Turning that timestamp into a boolean would leave a player who stays connected through the expiry refusing challenges until something re-sent the state - silently, with nothing in a log to show it. If a later lane wants a boolean there, it is wrong.
+
+- Patches 0001-0006 are with ship and none of them is pushed from this lane: 0001 pause marker, 0002 toast over a running duel, 0003 decline ladder + count gate, 0004 online row in the hub's settings tab, 0005 relay columns/endpoint/refusal, 0006 client RemoteBackend. Order matters: 0002-0006 need 0001, and 0006 goes last.
+- `ChallengePenalty.ENFORCEMENT` stays `"local"` until 0005 is deployed in the same window. A client on `"relay"` talking to a relay that does not answer `challenge_decline` stops banning anyone, silently. Until the flip, the ladder's texts say "from the server" and that sentence is aspirational - the ban is a file on the device, and a reinstall lifts it.
+- **UNMEASURED on a device:** accepting a challenge on top of a running offline duel, the return to the paused duel afterwards, and that a decline made mid-offline-duel does NOT move the counter. Cells prove the input layer and the gate; nothing here has been on a phone.
+- **UNMEASURED on Postgres:** 0005's three `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` and `setChallengeState`. Every relay test runs the JSON store.
+- A refusal while a ban is running shows the same step text the player wrote. A different line for it is a new string from him, not a code change.
+
 ### 1. إصلاحات اللعب ضد الكمبيوتر (أولوية صاحب الشغل)
 
 **اللي اتصلح واتشحن في 1.5.2:** `26f4f1c4` — ثابت السؤال الاختياري اتشال. `f53e180` بقى يمشي على نفس ليستة المرشحين، يحتفظ باللي المسار الأصلي هيستدعيه فعلاً، ويرد 0 لما مفيش. خلية `oc_1520_cpu_revive` أحمر قبل وأخضر بعد. **MEASURED GREEN.**
