@@ -100,6 +100,19 @@ Four steps, in this order.
    machine without the game data, so it is its own commit that can be dropped without losing the
    faces.
 
+### The release gate, in plain words
+
+**This rollout is approved and unmeasured.** Nothing here may ship on the strength of this document.
+Deleting `arabic_cards.zip` removes the only fallback, so before the APK that does it goes anywhere,
+`tests/card_faces_check.gd` must run GREEN ON A TREE WITH THE REAL GAME DATA: `failed=0` across all
+2,005 stems, with both the big 200x290 and the mini 50x72 face decoded for each one. That probe has
+never run - it was written on a machine that has no copy of the game's data - so `failed=0` is an
+unproven expectation today, not a result.
+
+The probe is the ship lane's to run on its rig. Until it is green, the state of this work is
+"written and measured as far as a sandbox allows", and a release built from it would be a release
+where a blank card is the failure the owner finds first.
+
 One consequence to say out loud rather than discover later: **splitting the faces out as a patch
 costs 25,142,336 bytes** (2,005 added files, measured), so it must travel in a full APK, never as a
 patch. A patch cannot delete the archive either. Both facts point at the same release.
