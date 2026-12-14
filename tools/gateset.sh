@@ -54,6 +54,19 @@ if [ "$boot_script_errors" != "0" ] || [ "$boot_parse_errors" != "0" ]; then
   exit 1
 fi
 echo "BOOT rc=$rc script_errors=$boot_script_errors parse_errors=$boot_parse_errors" | tee -a "$OUT/timings.txt"
+# BOOTDUELREACH is a RATCHET, not a wall: the tree already compiles part of the duel engine at boot
+# (95 scripts, 471.5 MB of static memory on 2026-12-14) and a gate that fails on that would be
+# allowlisted within a day. It fails only when the set GROWS, and it prints the file and line that
+# reaches each new path. Cutting one edge does not fix this - measured: six cuts, four zeroes, and the
+# cascade moved into a launcher screen - so the baseline only ever ratchets DOWN via --update.
+python3 "$GAME/tools/boot_duel_reach.py" --selftest > "$OUT/bootduelreach.log" 2>&1
+selftest_rc=$?
+python3 "$GAME/tools/boot_duel_reach.py" >> "$OUT/bootduelreach.log" 2>&1
+rc=$?
+[ $rc -ne 0 ] && RED+=(BOOTDUELREACH)
+[ $selftest_rc -ne 0 ] && RED+=(BOOTDUELREACH)
+echo "BOOTDUELREACH rc=$rc selftest=$selftest_rc $(grep -E 'BOOTDUELREACH (OK|FAIL|VOID)' "$OUT/bootduelreach.log" | tail -1)" | tee -a "$OUT/timings.txt"
+if [ $rc -ne 0 ]; then grep -E '^  NEW ' "$OUT/bootduelreach.log" | sed 's/^/BOOTDUELREACH /' | tee -a "$OUT/timings.txt"; fi
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(CELLS)
 echo "CELLS rc=$rc $(grep -E '== CHUNK' "$OUT/cells.log" | tail -1)" | tee -a "$OUT/timings.txt"

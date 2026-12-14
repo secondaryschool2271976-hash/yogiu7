@@ -39,3 +39,13 @@ jobs:
       # PYTHONPATH=tools is load-bearing: the suite imports the tools package by name.
       - name: ygojson and extra effects
         run: PYTHONPATH=tools python3 -m unittest discover -s tools/tests -p test_ygojson_and_extra_effects.py -v
+      # The duel engine must not become more reachable from boot than it already is. This is a ratchet,
+      # not a wall: the tree compiles 95 duel scripts at boot today (471.5 MB of Godot static memory,
+      # measured 2026-12-14) and a gate that failed on that would be allowlisted within a day, so the
+      # baseline is committed and only an ADDITION fails. Cutting one edge does not fix it - six cuts
+      # measured, four of them worth zero, and the cascade moved into a launcher screen - so the
+      # baseline ratchets down with --update and never up. No Godot binary needed.
+      - name: Boot duel reach (ratchet)
+        run: |
+          python3 game/tools/boot_duel_reach.py --selftest
+          python3 game/tools/boot_duel_reach.py

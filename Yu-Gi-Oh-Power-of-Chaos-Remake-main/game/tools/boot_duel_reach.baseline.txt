@@ -1,0 +1,114 @@
+# BOOTDUELREACH baseline: the scripts under res://duel/ and res://scenes/duel/ that boot
+# compiles today. The gate fails when this set GROWS; --update rewrites it after a real cut.
+#
+# WHY THE BASELINE IS NOT EMPTY, and why cutting one edge does not fix it (measured 2026-12-14,
+# tree affd3de, Godot 4.7.2 md5 41cc7569):
+#
+#   six cuts, four zeroes. deck_editor.gd:4 const preload(normal_duel.gd) = 8.5 MB / 48
+#   resources of 471.5 MB. duel_resume.gd stubbed = 187 MB at real boot. The cursor widget's
+#   DuelGeometry reference, the mailbox's DuelMem typing, lan.gd's PublicViewFeed typing and
+#   all twenty DuelResume call sites were each ZERO.
+#
+#   and the cascade MOVES. With all twenty DuelResume sites lazy - online_service 2, game 9,
+#   cloud_sync 8, launcher 1, launcher_android 1 - real boot read 471.7 MB / 243 resources,
+#   identical to baseline: online_service then initialized at 28 resources with no cascade
+#   behind it and duel_mem initialized at 80 instead, pulled by a launcher screen that had been
+#   behind it in the order all along. A cut is only a fix when this set SHRINKS.
+#
+# Read a failing line as: this file:line compiles a duel script at boot that nothing used to
+# compile. Move that reference behind the code that needs it, then --update the baseline down.
+res://duel/core/card_tables.gd
+res://duel/core/cpu_policy.gd
+res://duel/core/custom_card_effects.gd
+res://duel/core/custom_duel_ops.gd
+res://duel/core/custom_effects_hero_removal.gd
+res://duel/core/custom_effects_horus.gd
+res://duel/core/custom_effects_monsters_1.gd
+res://duel/core/custom_effects_monsters_2.gd
+res://duel/core/custom_effects_spells.gd
+res://duel/core/custom_effects_traps.gd
+res://duel/core/custom_fusion_extra.gd
+res://duel/core/custom_fusion_n.gd
+res://duel/core/custom_legendary.gd
+res://duel/core/custom_ojama.gd
+res://duel/core/duel.gd
+res://duel/core/duel_base.gd
+res://duel/core/duel_cmds.gd
+res://duel/core/duel_cpu_policy.gd
+res://duel/core/duel_decl.gd
+res://duel/core/duel_mem.gd
+res://duel/core/duel_port_a.gd
+res://duel/core/duel_port_b.gd
+res://duel/core/duel_port_c.gd
+res://duel/core/duel_port_d.gd
+res://duel/core/duel_port_e.gd
+res://duel/core/duel_port_f.gd
+res://duel/core/duel_port_g.gd
+res://duel/core/duel_port_h.gd
+res://duel/core/duel_port_i.gd
+res://duel/core/duel_port_j.gd
+res://duel/core/duel_port_k.gd
+res://duel/core/duel_port_l.gd
+res://duel/core/duel_port_m.gd
+res://duel/core/duel_port_n.gd
+res://duel/core/duel_port_o.gd
+res://duel/core/duel_prims.gd
+res://duel/core/extra_card_effects.gd
+res://duel/core/msvc_rand.gd
+res://duel/core/public_view_feed.gd
+res://duel/core/ydr.gd
+res://duel/joey/joey_base.gd
+res://duel/joey/joey_decl.gd
+res://duel/joey/joey_engine.gd
+res://duel/joey/joey_flute.gd
+res://duel/joey/joey_frontier.gd
+res://duel/joey/joey_mem.gd
+res://duel/joey/joey_port_a.gd
+res://duel/joey/joey_port_b.gd
+res://duel/joey/joey_port_c.gd
+res://duel/joey/joey_port_d.gd
+res://duel/joey/joey_port_e.gd
+res://duel/joey/joey_port_f.gd
+res://duel/joey/joey_port_g.gd
+res://duel/joey/joey_port_h.gd
+res://duel/joey/joey_port_i.gd
+res://duel/joey/joey_port_j.gd
+res://duel/joey/joey_port_k.gd
+res://duel/joey/joey_port_l.gd
+res://duel/joey/joey_port_m.gd
+res://duel/joey/joey_port_n.gd
+res://duel/joey/joey_port_o.gd
+res://duel/joey/joey_port_p.gd
+res://duel/joey/joey_port_q.gd
+res://duel/joey/joey_port_r.gd
+res://duel/joey/joey_port_s.gd
+res://duel/joey/joey_port_t.gd
+res://duel/joey/joey_port_u.gd
+res://duel/joey/joey_port_v.gd
+res://duel/joey/joey_port_w.gd
+res://duel/joey/joey_port_y.gd
+res://duel/joey/joey_port_z.gd
+res://duel/joey/joey_port_za.gd
+res://duel/joey/joey_port_zb.gd
+res://duel/joey/joey_port_zc.gd
+res://duel/joey/joey_port_zd.gd
+res://duel/joey/joey_port_ze.gd
+res://duel/joey/joey_port_zf.gd
+res://duel/joey/joey_port_zg.gd
+res://duel/joey/joey_port_zh.gd
+res://duel/joey/joey_port_zi.gd
+res://duel/joey/joey_port_zj.gd
+res://duel/joey/joey_port_zk.gd
+res://duel/joey/joey_port_zl.gd
+res://duel/joey/joey_port_zm.gd
+res://duel/joey/joey_port_zn.gd
+res://duel/joey/joey_port_zo.gd
+res://duel/joey/joey_port_zp.gd
+res://duel/joey/joey_port_zq.gd
+res://duel/joey/joey_port_zr.gd
+res://duel/joey/joey_port_zs.gd
+res://duel/joey/joey_replay_engine.gd
+res://scenes/duel/duel_geometry.gd
+res://scenes/duel/duel_visual_math.gd
+res://scenes/duel/joey_presentation_adapter.gd
+res://scenes/duel/rival_deck_choice.gd
