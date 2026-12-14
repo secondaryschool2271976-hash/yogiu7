@@ -117,3 +117,15 @@ same key and fails.** If a claim needs three keys, it wants three claims or one 
 - **A one-candidate board never opens the pick window.** 2635/2639 ate a Tribute and summoned nothing whenever
   two or more candidates existed, and every cell in the corpus had a one-candidate board - so the defect was
   invisible for as long as it existed. Build the two-candidate board.
+
+## Naming a zone in a pick
+
+Zone-pick labels read `Zone N (<occupant>)`, with the literal word `empty` for an unoccupied zone, plus a
+terminal row that ends the list. Name the zone by NUMBER in the assertion, and declare one `prompt_picks` entry
+per window the engine opens - see the under-declared-answers rule above, which is the same mistake in a
+different place.
+
+A continuous trap whose resolve branch is a bare `return true` is not a stub: assert the standing effect on a
+LATER event rather than a resolve delta, and grep the card id across `duel/core` for a `has_faceup_id` read
+before calling the card unimplemented. The four cards and the three read sites are named in the README
+(2734 at custom_duel_ops.gd:1155, 2745 at custom_card_effects.gd:1965, 2769/2860 at custom_card_effects.gd:3294).

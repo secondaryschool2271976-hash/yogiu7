@@ -1095,3 +1095,13 @@ same six-cell file (`lane_trap_pick_2957_2824_3042.json`) was killed again at a 
 (rc=124, no verdict, nothing claimed from it). When a call is killed at the ceiling the run produced NO result,
 which is not the same as a red: nothing was measured. Either raise the ceiling to the formula or run the cells
 one at a time with `--only`, and never quote a killed run as evidence in either direction.
+
+## 57. The harness --path must be the directory that HOLDS project.godot
+
+The run command's `--path` has to be `.../Yu-Gi-Oh-Power-of-Chaos-Remake-main/game`, the directory containing
+`project.godot`, and the scene is named after it (`res://tests/duel_harness/duel_harness.tscn`).
+
+With `--path` one level up, Godot boots, prints its banner and the ALSA fallback, and then sits with no
+`== FILE START` until the timeout - no error, no message, nothing that names the mistake. The "fixture ABSENT"
+refusal only appears once the path is right, so a wrong path and a missing fixture look like the same hang from
+the outside. Two runs were lost to this on 2026-12-14.
