@@ -42,7 +42,8 @@ DEFAULT_REPO = "secondaryschool2271976-hash/yogiu7"
 DEFAULT_TAG = "latest-build"
 FEED_BRANCH = "update-feed"
 FEED_PATH = "android_update.json"
-APK_ASSET = "PowerOfChaos-Android.apk"
+APK_ASSET = "PowerOfChaos-Android.apk"   # the rolling name; NEVER named by a feed entry
+VERSIONED_APK_PREFIX = "PowerOfChaos-v"
 RELEASE_JSON_ASSET = "ANDROID_RELEASE.json"
 EDIT_HINT = (
     "عدّل version و version_code و url و notes هنا فقط. لا حاجة لبناء جديد: "
@@ -63,6 +64,70 @@ def get(url: str, token: str | None = None, timeout: int = 60) -> bytes:
 
 def release_asset_url(repo: str, tag: str, asset: str) -> str:
     return f"https://github.com/{repo}/releases/download/{tag}/{asset}"
+
+
+def list_release_assets(repo: str, tag: str, token: str | None = None) -> list[dict]:
+    body = get(f"https://api.github.com/repos/{repo}/releases/tags/{tag}", token)
+    return json.loads(body.decode("utf-8")).get("assets", [])
+
+
+def stream_sha256(url: str) -> tuple[str, int]:
+    digest = hashlib.sha256()
+    size = 0
+    with urllib.request.urlopen(urllib.request.Request(url), timeout=300) as response:
+        if response.status != 200:
+            raise SystemExit(f"{url} answered HTTP {response.status}")
+        while True:
+            chunk = response.read(1 << 20)
+            if not chunk:
+                break
+            digest.update(chunk)
+            size += len(chunk)
+    return digest.hexdigest(), size
+
+
+def pick_versioned_apk(repo: str, tag: str, release: dict, token: str | None = None) -> tuple[str, str]:
+    """The asset NAME and URL a feed entry must point at: version-named AND byte-identical to the release.
+
+    A feed entry must never name the rolling asset. The rolling name is overwritten by the next build, so an
+    entry that names it keeps declaring one version while serving another - which is exactly how a held entry
+    handed out an unapproved build. The name is never derived from release["version"]: that string carries the
+    suffix, and the suffix is not ours to parse. The bytes decide.
+    """
+    want = str(release.get("sha256", "")).strip().lower()
+    assets = list_release_assets(repo, tag, token)
+    candidates = [a for a in assets
+                  if str(a.get("name", "")).startswith(VERSIONED_APK_PREFIX) and str(a.get("name", "")).endswith(".apk")]
+    if not candidates:
+        raise SystemExit(
+            "REFUSING TO PUBLISH: the release has no %s*.apk asset, so there is no version-named file to point the "
+            "feed at. The feed must never name the rolling %s. Publish a build first (the Android workflow writes "
+            "both names)." % (VERSIONED_APK_PREFIX, APK_ASSET))
+    matches = []
+    for a in candidates:
+        name = str(a.get("name"))
+        url = release_asset_url(repo, tag, name)
+        # GitHub's own digest is the hash of the stored bytes, so it settles a candidate
+        # without pulling 127 MB per old build; only an asset without one is downloaded.
+        digest = str(a.get("digest") or "").lower()
+        if digest.startswith("sha256:"):
+            sha, size = digest[len("sha256:"):], int(a.get("size", 0))
+        else:
+            try:
+                sha, size = stream_sha256(url)
+            except Exception as error:  # noqa: BLE001 - reported, not swallowed
+                print(f"  skip {name}: {error}")
+                continue
+        if sha == want:
+            matches.append((name, url, size))
+    if len(matches) != 1:
+        listed = ", ".join("%s (%d bytes)" % (a.get("name"), int(a.get("size", 0))) for a in candidates)
+        raise SystemExit(
+            "REFUSING TO PUBLISH: %d version-named APK(s) match the release's sha256 %s; exactly one must. "
+            "Assets on the release: %s. Nothing was written. Fix the release (or the release JSON) and re-run - "
+            "there is no fallback to the rolling name, because a fallback would hand out whatever the last build "
+            "left there." % (len(matches), want, listed))
+    return matches[0][0], matches[0][1]
 
 
 def read_release(repo: str, tag: str, path: pathlib.Path | None = None) -> dict:
@@ -196,7 +261,11 @@ def main() -> int:
     args = parser.parse_args()
 
     release = read_release(args.repo, args.release_tag, args.release_json)
-    apk_url = release_asset_url(args.repo, args.release_tag, APK_ASSET)
+    token_hint = None
+    if args.token_file is not None:
+        token_hint = args.token_file.read_text(encoding="utf-8").strip()
+    apk_asset, apk_url = pick_versioned_apk(args.repo, args.release_tag, release, token_hint)
+    print(f"feed will name: {apk_asset} (version-named, bytes matched to the release sha256)")
     notes = read_notes(args.notes_file)
     if not notes:
         raise SystemExit(f"notes file {args.notes_file} is empty")
