@@ -191,6 +191,11 @@ func take(duel: Duel, p: int, loc: int, i: int, expect_card: int = -1) -> Dictio
 			for j in hand[p].size():
 				if int(hand[p][j].get("card", -1)) == expect_card:
 					return hand[p].pop_at(j)
+			# La carta que el movimiento nombra no esta en la mano: no se satisface el movimiento
+			# sacando la que ocupe el hueco. Se devuelve vacio, como la ruta del campo (:179-180), y
+			# quien llama vuela la carta que el evento nombra desde su propia reserva
+			# (duel_presentation.gd:1779-1784 ya lo hace con un objeto vacio).
+			return {}
 		return hand[p].pop_at(i)
 	if loc in PILES:
 		var pile: Dictionary = piles[p][loc]
