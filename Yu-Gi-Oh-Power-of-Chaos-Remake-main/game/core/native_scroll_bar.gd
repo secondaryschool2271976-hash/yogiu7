@@ -77,6 +77,17 @@ func knob_offset() -> int:
 	if _held == 3: return _drag_pixels
 	return (maximum / 2 + (track - _knob) * value) / maximum
 
+## Rectangulo que responde al puntero, en coordenadas locales: el mismo que prueba _hit().
+## La barra solo entiende eventos de raton, y en el movil no hay raton: el puntero de movil
+## pregunta por este rectangulo para saber que un dedo posado aqui es un arrastre del boton.
+func hit_rect() -> Rect2:
+	return Rect2(Vector2.ZERO, Vector2(_thickness if _thickness >= 0 else _button, track + 2 * _button))
+
+## Recorrido del boton en pixeles: lo que el pulgar viaja de arriba a abajo. Es el divisor que
+## convierte un desplazamiento del dedo en desplazamiento del valor.
+func thumb_span() -> int:
+	return maxi(1, track - _knob)
+
 func _hit(local: Vector2) -> int:
 	if maximum == 0 or local.x < 0 or local.x >= (_thickness if _thickness >= 0 else _button) or local.y < 0 or local.y >= track + 2 * _button: return 0
 	if local.y < _button: return -1

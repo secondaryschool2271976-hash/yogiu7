@@ -37,6 +37,8 @@ var _scroll_node: Node
 var _scrolling := false
 var _scroll_last := Vector2.ZERO
 var _scroll_amount := 0.0
+var _scroll_value_f := 0.0
+var _scroll_armed := false
 var _busy_lock_elapsed := 0.0
 var _finger_idle_elapsed := 0.0
 const JOEY_VIEW_PILE_ACTION := 1 << 12
@@ -1081,7 +1083,9 @@ func _scroll_candidate(point: Vector2) -> void:
 	_scroll_node = null
 	_scrolling = false
 	_scroll_amount = 0.0
+	_scroll_value_f = 0.0
 	_scroll_axis = ""
+	_scroll_armed = false
 	if Game.has_active_root_dialog():
 		_scroll_last = point
 		_scroll_node = _scroll_control(get_tree().root, point)
@@ -1107,7 +1111,15 @@ func _scroll_candidate(point: Vector2) -> void:
 				_scroll_kind = "files"
 				_scroll_node = scene._modal
 			return
-		if local.x < 224 and local.y >= 370 and is_instance_valid(scene._detail_scroll):
+		# La barra de la bolsa va ANTES que la bolsa porque esta dentro de su zona (x 777 sobre
+		# ZONE_BAG_X 680): sin esta rama el dedo sobre la barra se tomaba por un arrastre de la
+		# lista, que anda a 32 px por fila, y el boton no se movia nunca - que es exactamente lo
+		# que se ve como "la barra no responde al arrastre". El rectangulo crece 10 px porque el
+		# nativo mide 13-16 px de ancho y eso no se acierta con un dedo.
+		if is_instance_valid(scene._trunk_bar) and scene._trunk_bar.hit_rect().grow(10.0).has_point(local - scene._trunk_bar.position):
+			_scroll_kind = "trunkbar"
+			_scroll_node = scene._trunk_bar
+		elif local.x < 224 and local.y >= 370 and is_instance_valid(scene._detail_scroll):
 			_scroll_kind = "bar"
 			_scroll_node = scene._detail_scroll
 		elif not scene._swap and scene._zone_at(local) == scene.BAG and scene._button_at(local) == "":
@@ -1196,6 +1208,26 @@ func _scroll_drag(point: Vector2) -> bool:
 	_scroll_last = local
 	var moved := false
 	match _scroll_kind:
+		"trunkbar":
+			# El pulgar sigue al dedo: un pixel de dedo, un pixel de boton, y el valor recorre lo
+			# mismo que el boton. El primer evento solo arma el arrastre: entre la pulsacion y el
+			# primer movimiento fuera del umbral hay TAP_SLOP pixeles que no son intencion de mover
+			# nada, y sumarlos daba un salto de decenas de filas al empezar.
+			if not _scroll_armed:
+				_scroll_armed = true
+				_scroll_last = local
+				return true
+			_scroll_amount += delta.y
+			var bar_px := int(_scroll_amount)
+			_scroll_amount -= bar_px
+			if bar_px != 0:
+				var span := float(_scroll_node.thumb_span())
+				_scroll_value_f += -float(bar_px) * float(_scroll_node.maximum) / span
+				var wanted := int(round(_scroll_value_f))
+				var before: int = _scroll_node.value
+				_scroll_node.set_value(wanted)
+				_scroll_value_f += float(_scroll_node.value - wanted)
+				moved = _scroll_node.value != before
 		"bar", "control":
 			_scroll_amount += delta.y
 			var pixels := int(_scroll_amount)

@@ -17,8 +17,13 @@ var _sort_properties := PackedByteArray()
 ##   derecha no se mueve (captura: x = 769 plegada); el boton de ventana alterna;
 ## - mazo principal, Side y Fusion: geometria de Y44b3e0 (DECK_ZONES); con 40 cartas, 4 filas
 ##   de 10 desde (262, 23) con paso 39 y 95; Side en y = 413 y Fusion en y = 520;
-## - bolsa (44b8c0/455720): miniatura en (687 + DAT_005af83c, 39 + 56 r), dibujada al 70 %
-##   (35x50) anclada arriba a la izquierda; 10 filas visibles;
+## - bolsa (44b8c0/455720): miniatura en (687 + DAT_005af83c, 39 + 76 r) anclada arriba a la
+##   izquierda; 7 filas visibles. DESVIO DELIBERADO del original: el nativo dibuja la miniatura
+##   al 70 % de la casilla (35x50) y muestra 10 filas. El dueno pidio ver las cartas mas grandes
+##   porque tiene la vista corta (14 Dec 21:15), y 50x72 es el mayor tamano que cabe en la
+##   columna de la bolsa sin mover el marco de mapa de bits ni la columna de cifras; con 72 de
+##   alto el paso sube a 76 y solo caben 7 filas. Si alguien "restaura" el 70 %, devuelve el
+##   defecto que el dueno reporto;
 ## - contadores centrados en las casillas de cada fondo (COUNTER_CENTERS), en el orden
 ##   normal, efecto, magia, trampa, ritual, total, Side y Fusion. Las tapas de color de cada tubo
 ##   (kbtn_*) filtran la bolsa por ese tipo; la del total (f_all) quita el filtro;
@@ -108,13 +113,14 @@ const FILTER_BUTTON_POS := {
 	"joey": [Vector2(628,9), Vector2(653,9), Vector2(678,9), Vector2(703,9), Vector2(653,21), Vector2(678,21), Vector2(703,21)],
 }
 
-## 44b8c0/455720: fila r de la bolsa con centro (687 + W/2, 39 + 56 r + H/2) relativo a
-## DAT_005af83c; se dibuja y se choca al 70 % desde la esquina superior izquierda (44c6a0).
+## 44b8c0/455720: fila r de la bolsa con centro (687 + W/2, 39 + 76 r + H/2) relativo a
+## DAT_005af83c; la miniatura ocupa la casilla entera (44c6a0 chocaba al 70 % porque el nativo
+## dibujaba al 70 %; ahora el arte y la caja de choque son el mismo rectangulo).
 const BAG_X := 687
 const BAG_Y := 39
-const TRUNK_PITCH := 56
-const TRUNK_ROWS := 10
-const THUMB := Vector2(35, 50)
+const TRUNK_PITCH := 76
+const TRUNK_ROWS := 7
+const THUMB := Vector2(50, 72)
 const STATS_RIGHT_COLLAPSED := 74.0        # 44ce00: cache en680, x54 + cuatro glifos6.
 
 ## Filtros en el orden de la tira icon_syurui_? (TODOS, NORMAL, EFECTO, FUSION, CONJURO,
@@ -2242,7 +2248,9 @@ func _bag_center(row: int) -> Vector2:
 	return origin + Vector2(_bag_shift() + CARD_W / 2, row * _trunk_pitch() + CARD_H / 2)
 
 func _trunk_pitch() -> int:
-	return 55 if game == "joey" else TRUNK_PITCH
+	# Joey usaba 55 (su kaban es 1 px mas corto). Con la miniatura a 72 de alto las dos tienen
+	# que ser la misma: el icono de limite y la fila dibujan con este numero.
+	return TRUNK_PITCH
 
 
 func _trunk_pos(row: int) -> Vector2:
@@ -2253,7 +2261,7 @@ func _trunk_pos(row: int) -> Vector2:
 func _hit_box(z: int, center: Vector2) -> Rect2:
 	var corner := center - Vector2(CARD_W / 2, CARD_H / 2)
 	if z == BAG:
-		return Rect2(corner, Vector2(CARD_W * 7 / 10, CARD_H * 7 / 10))
+		return Rect2(corner, THUMB)
 	return Rect2(corner, Vector2(CARD_W, CARD_H))
 
 
@@ -2732,8 +2740,10 @@ func _draw_trunk(dragged: Array) -> void:
 		if _bag_progress != 0:
 			_draw_trunk_details(card, pos)
 		elif str(card.get("category", "")) == "monster":
-			_font_stats.draw_right(self, str(int(card.get("atk", 0))), Vector2(kx + STATS_RIGHT_COLLAPSED, 51 + row * _trunk_pitch()))
-			_font_stats.draw_right(self, str(int(card.get("defense", 0))), Vector2(kx + STATS_RIGHT_COLLAPSED, (67 if game == "joey" else 68) + row * _trunk_pitch()))
+			# Centradas en el arte (39 + 36 = 75 en yugi/kaiba, 40 + 36 = 76 en joey), 16 px
+			# entre las dos, que es la separacion que ya tenian.
+			_font_stats.draw_right(self, str(int(card.get("atk", 0))), Vector2(kx + STATS_RIGHT_COLLAPSED, (68 if game == "joey" else 67) + row * _trunk_pitch()))
+			_font_stats.draw_right(self, str(int(card.get("defense", 0))), Vector2(kx + STATS_RIGHT_COLLAPSED, (84 if game == "joey" else 83) + row * _trunk_pitch()))
 		if not SaveData.is_seen(id) and new_tex != null:
 			var state: Dictionary = _new_rows.get(row, {"frame": 0, "alpha": 0})
 			var src := Rect2(0, int(state.frame) * new_h, new_tex.get_width(), new_h)
@@ -2752,13 +2762,15 @@ func _draw_trunk_details(card: Dictionary, thumb_pos: Vector2) -> void:
 	var name_size := 14 if game == "joey" else 13
 	var name_color: Color = TRUNK_NAME_COLOR[game]
 	if game == "joey": name_color = Color8(244,0,0) if _copy_limit(int(card.get("internal_id", 0))) == 0 else Color8(255,218,71)
-	draw_string(_trunk_name_font, Vector2(cache_x + 52, row_y + 48 + _trunk_name_font.get_ascent(name_size)), str(CardDB.text(card, "names")),
-			HORIZONTAL_ALIGNMENT_LEFT, 138 if game == "joey" else 130, name_size, name_color)
+	# La columna de texto empieza 15 px mas a la derecha porque el arte crecio 15 (35 -> 50), y el
+	# ancho baja otros 15 para que el nombre siga terminando donde terminaba (762 en yugi/kaiba).
+	draw_string(_trunk_name_font, Vector2(cache_x + 67, row_y + 48 + _trunk_name_font.get_ascent(name_size)), str(CardDB.text(card, "names")),
+			HORIZONTAL_ALIGNMENT_LEFT, 122 if game == "joey" else 115, name_size, name_color)
 	var number_y := row_y + (67 if game == "joey" else 68)
 	if str(card.get("category", "")) == "monster":
-		_font_stats.draw_right(self, str(int(card.get("atk", 0))), Vector2(cache_x + 75, number_y))
-		_font_stats.draw(self, "/", Vector2(cache_x + 75, number_y))
-		_font_stats.draw_right(self, str(int(card.get("defense", 0))), Vector2(cache_x + 105, number_y))
+		_font_stats.draw_right(self, str(int(card.get("atk", 0))), Vector2(cache_x + 90, number_y))
+		_font_stats.draw(self, "/", Vector2(cache_x + 90, number_y))
+		_font_stats.draw_right(self, str(int(card.get("defense", 0))), Vector2(cache_x + 120, number_y))
 	_draw_trunk_icons(self,card,thumb_pos)
 
 
@@ -2775,13 +2787,14 @@ func _trunk_icon_ops(card: Dictionary, thumb_pos: Vector2) -> Array[Dictionary]:
 	var attribute := 9 if kind == 21 else 8 if kind == 22 else prop >> 29
 	var subtype := (prop >> 17) & 7 if kind in [21,22] else 0
 	var origin := Vector2(_kaban_x()-4, thumb_pos.y-(40 if game == "joey" else 39))
-	result.append({"font":7,"index":attribute-1,"pitch":16,"position":origin+Vector2(113 if game == "joey" else 111,66)})
+	# +15 en x: la miniatura pasa de 35 a 50 de ancho (misma razon que la columna del nombre).
+	result.append({"font":7,"index":attribute-1,"pitch":16,"position":origin+Vector2(129 if game == "joey" else 127,66)})
 	if kind > 0 and kind < 21:
-		result.append({"font":8,"index":kind-1,"pitch":16,"position":origin+Vector2(129 if game == "joey" else 128,66)})
-		result.append({"font":-1,"index":0,"pitch":19,"position":origin+Vector2(151 if game == "joey" else 148,66)})
-		result.append({"font":6,"index":((prop >> 25)&15)-1,"pitch":14 if game == "yugi" else 11,"position":origin+Vector2(169 if game == "joey" else 167,68 if game == "yugi" else 70)})
+		result.append({"font":8,"index":kind-1,"pitch":16,"position":origin+Vector2(145 if game == "joey" else 143,66)})
+		result.append({"font":-1,"index":0,"pitch":19,"position":origin+Vector2(161 if game == "joey" else 159,66)})
+		result.append({"font":6,"index":((prop >> 25)&15)-1,"pitch":14 if game == "yugi" else 11,"position":origin+Vector2(178,68 if game == "yugi" else 70)})
 	elif subtype > 0:
-		result.append({"font":9,"index":subtype-1,"pitch":16,"position":origin+Vector2(129 if game == "joey" else 128,66)})
+		result.append({"font":9,"index":subtype-1,"pitch":16,"position":origin+Vector2(145 if game == "joey" else 143,66)})
 	return result
 
 
@@ -2807,7 +2820,7 @@ func _trunk_limit_icons() -> Array[Dictionary]:
 		if limit == MAX_COPIES:
 			continue
 		icons.append({"row": row, "id": id,
-			"rect": Rect2(690 + _bag_shift(), 38 + row * 55, 16, 16),
+			"rect": Rect2(690 + _bag_shift(), 38 + row * _trunk_pitch(), 16, 16),
 			"src": Rect2(limit * 16, 0, 16, 16)})
 	return icons
 
