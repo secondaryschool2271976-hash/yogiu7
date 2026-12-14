@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "E2660-1 his clause: 2660 in Attack, p1's 4500 ATK monster attacks it, the damage-calculation question is answered YES - 2660's ATK becomes p0's LP",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 600,
+      "dlg_ans": [
+       1
+      ],
+      "auto_answer": -1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.lp": 5500,
+    "p0.field.any:2660": true
+   },
+   "note": "Printed text, from assets/cards/extra_cards.json: 'Once per turn, if this card battles, during damage calculation: You can make this card gain ATK equal to your LP.' 2660 is 0/0, so the attacker only takes damage if the gain applies. MEASURED: the question is asked inside the attack (the log prints 'CUSTOM YES/NO answered 1 ... (Make this card gain ATK equal to your LP?)'), 2660 attacks as 7000 and p1 drops 8000 -> 5500, which is 8000 - (7000 - 4500). p0's 7000 is NOT this clause: it is the cell setup's own Standby pass (see exodia_2660_standby.json E2660-4). If the gain did not apply, p0 would take 4500 and p1 would stay at 8000."
+  },
+  {
+   "name": "E2660-2 THE SETUP BASELINE, declared: 2660 on p0's field, one turn passes, no battle - p0's 7000 here is the cell setup's Standby pass and not a phase the act reaches",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "note": "This cell does not test the card. It fixes the baseline every 2660 cell in this file starts from, so a reader cannot mistake p0's 7000 for the ATK clause or for a misphased standby trigger. The isolation that proves it is the setup's (not the card's) is exodia_2660_standby.json E2660-4, which has no act at all.",
+   "record_only": true,
+   "record_reason": "Fixes the baseline: the cell setup's own Standby pass is what puts p0 at 7000, so this cell cannot have a delta. The judged cell in this file is E2660-1."
+  },
+  {
+   "name": "E2660-3 THE CONTROL THAT SEPARATES THE 1000 FROM THE CARD: same one turn step, Blue-Eyes (81) on p0's field instead of 2660",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     }
+    ]
+   },
+   "note": "With no 2660 on the field the same step costs p0 nothing: 8000. So the 1000 in E2660-1 and E2660-2 is 2660's, paid by the cell setup's Standby pass.",
+   "record_only": true,
+   "record_reason": "The control: Blue-Eyes on p0's field reads a clean 8000 under the same step, which is what separates the 1000 from the card. It is a baseline, not a judged claim."
+  }
+ ]
+}

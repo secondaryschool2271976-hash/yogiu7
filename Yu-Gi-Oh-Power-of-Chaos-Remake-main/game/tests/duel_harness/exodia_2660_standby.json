@@ -1,0 +1,98 @@
+{
+ "game": "yugi",
+ "scenarios": [
+  {
+   "name": "E2660-4 NO ACTION AT ALL: 2660 face-up on p0's field, no steps - does the cell setup itself pay the Standby-Phase 1000? (8000 = no, 7000 = yes)",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 0
+     }
+    ]
+   },
+   "note": "THE SETUP PASS, ISOLATED. The only step is a zero-iteration turn step, so nothing but the cell setup can touch LP, and p0 reads 7000: the harness's setup runs one Standby pass and 2660 pays its 1000 there. This is why every 2660 cell starts at 7000 and why that number is an instrument baseline, not the card misbehaving.",
+   "record_only": true,
+   "record_reason": "The isolation that explains every 2660 baseline: with no act at all p0 still reads 7000, so the setup's Standby pass paid the 1000. No delta is possible by construction."
+  },
+  {
+   "name": "E2660-5 THE CARD'S OWN STANDBY: one real Standby-Phase pass for p0 (the controller), 2660 face-up - its printed text says lose 1000 LP here",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.lp": 6000
+   },
+   "note": "Printed: 'Once per turn, during your Standby Phase: Lose 1000 LP.' MEASURED 6000 = the setup pass's 1000 plus this pass's 1000, so the card does pay in the phase its text names. The payment site, custom_effects_monsters_1.gd:3017-3019, carries no can_opt/mark_opt gate and so pays on every pass; a real turn has one standby phase, so that is not reachable in play."
+  },
+  {
+   "name": "E2660-6 THE OPPONENT'S STANDBY: one real Standby-Phase pass for p1, 2660 face-up on p0's field - p0 must NOT pay",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "note": "MEASURED 7000 = the setup pass only. A Standby pass for p1 costs p0 nothing, so the card does not pay in the opponent's Standby Phase.",
+   "record_only": true,
+   "record_reason": "Absence: a Standby pass for p1 leaves p0 at the 7000 setup baseline, so the card does not pay in the opponent's Standby Phase. An absence has no delta."
+  },
+  {
+   "name": "E2660-7 CONTROL FOR THE SETUP PASS: 2660 face-up on p1's field, no steps - if the setup pass pays it, p1 reads 7000",
+   "field": [
+    [],
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 0
+     }
+    ]
+   },
+   "note": "2660 face-up on p1's field, no act: p1 reads 8000, so the setup pass pays only the seat it sets up.",
+   "record_only": true,
+   "record_reason": "The other seat: 2660 on p1's field with no act reads 8000, so the setup pass pays only the seat it sets up."
+  }
+ ]
+}
