@@ -166,9 +166,24 @@ static func cpu_value(duel, p: int, raw_id: int, loc: int, _ctx: Dictionary) -> 
 	# governed a behaviour that does not occur and neither could be witnessed. Unwitnessed branches are worse than
 	# absent ones - a later reader trusts them.
 	if sub == 5: # quick-play: worth it only with something to respond to, or on the opponent's turn
-		if int(duel.m.u16(0xa15fc2)) != 0:
-			return 1
-		return 1 if (int(duel.m.u16(0xa133f2)) & 1) != (p & 1) else 0
+		# THE OPPONENT'S-TURN HALF IS GONE (2026-12-14). It returned 1 whenever the turn player was not the
+		# card's owner, which is true on EVERY opponent turn whether or not anything has happened, and that is how
+		# the CPU came to cast Book of Moon into a quiet board on the human's turn.
+		# THREE THINGS THIS CHANGE DOES AND DOES NOT DO, all measured:
+		#  (1) It removes the quiet-board cast. Cell QP A asserts the cast happens: GREEN on the unpatched tree,
+		#      RED with this line. That is the fix working.
+		#  (2) The CPU still does not answer a summon, a set, or a main-phase play with a Quick-Play. Measured
+		#      before the change: the summon arm (core_summon then a pressed CPU window) reads RED on the
+		#      unpatched tree, so no existing capability is lost - the capability was never there.
+		#  (3) NO CELL IN THE CORPUS SHOWS THE CPU CASTING A QUICK-PLAY AT ALL after this line. The chain arm
+		#      (a chain built by the human, the CPU holding 2520) reads RED on BOTH trees. Its caveat: that chain
+		#      is built on the human's turn and the driver presses the human's phase panel, so the CPU may never
+		#      have been given a decision frame there - the red says 'not in this window', not 'never'. A reader
+		#      who sees only (1) and (2) will assume a legitimate response is being preserved. It is not shown.
+		# 0xa15fc2 is the pending-chain counter: links are appended with it at duel_port_b.gd:214 and it is
+		# zeroed when they transfer to the active list at duel_port_f.gd:1089, so nonzero means a response window
+		# is open and zero means resolving, where casting is wrong.
+		return 1 if int(duel.m.u16(0xa15fc2)) != 0 else 0
 	return 1
 
 
