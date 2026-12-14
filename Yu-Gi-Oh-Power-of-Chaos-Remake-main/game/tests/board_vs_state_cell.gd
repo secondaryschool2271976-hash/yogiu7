@@ -1009,6 +1009,7 @@ func _run() -> void:
 	_destroy_arm()
 	_destroy_break_arm()
 	_hand_behind_arm()
+	_special_face_arm()
 	_set_face_arm()
 	_pack_miss_arm()
 	_wrong_play_arm()
@@ -1164,3 +1165,63 @@ func _hand_behind_arm() -> void:
 	_check("HANDBEHIND a table that lags memory still draws every card it holds", drawn_min >= 3 and empty_frames == 0,
 		"drawn_min=%d empty_frames=%d" % [drawn_min, empty_frames])
 	_check("HANDBEHIND the cards it holds are drawn with their own faces", wrong_face == 0, "%d card(s) with the wrong face" % wrong_face)
+
+
+## SPECIALFACE: the special summon, which is the other path a card reaches the field by. His report for
+## this class was a card showing as another card. The face here is set in two places and neither reads
+## the visual table: duel_basic_effects.gd:66 builds the white row-split flash from
+## CardDB.card_texture(d.get("card", 0), true) and duel_presentation.gd:2258-2264 takes the object from
+## the origin pile and then OVERWRITES its card with event["card"]. So the arm drives the port's own
+## dictionary (duel_port_a.gd:685) and checks both: the flash is his card's art, and the zone draws his
+## card and nothing else.
+func _special_face_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var revived := 2620
+	var zone := 2
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 0)
+	# Two cards in the Graveyard with the revived one on top, and the destination zone empty.
+	_duel.m.set_u8(pl0 + DuelMem.P_GRAVE_N, 2)
+	_duel.m.set_u16(pl0 + DuelMem.P_GRAVE, _duel.f401ad0(CARD_ID) & 0xfff)
+	_duel.m.set_u16(pl0 + DuelMem.P_GRAVE + 4, _duel.f401ad0(revived) & 0xfff)
+	_duel.m.set_u16(DuelMem.zone(0, zone), 0)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 20: _frame()
+	# duel_port_a.gd:685: a = dst<<12 | face<<8 | defense<<9 | index<<4 | source loc. Face up, from GY.
+	var a: int = (zone << 12) | 0x100 | (1 << 4) | DuelMem.LOC_GRAVE
+	_viewer._visual.enqueue({"kind": "special_summon", "mode": "special", "p": 0, "card": revived,
+		"from": DuelMem.LOC_GRAVE, "index": 1, "zone": zone, "a": a}, _duel)
+	var flash_ok := false
+	var flash_seen := false
+	var wrong_zone := 0
+	var first_wrong := ""
+	var placed_at := -1
+	var wrong_flash := 0
+	var flash_checked := 0
+	var his: Image = CardDB.card_texture(revived, true).get_image()
+	var other: Image = CardDB.card_texture(CARD_ID, true).get_image()
+	var generated: Image = CardDB.card_texture(0, true).get_image()
+	for n in 400:
+		_frame()
+		var act: Dictionary = _viewer._visual.active
+		if act.get("special_texture", null) != null:
+			var d_his := _img_diff(act["special_texture"], his)
+			if d_his >= 0.0:
+				flash_checked += 1
+				if d_his < 2.0: flash_ok = true
+				elif _img_diff(act["special_texture"], other) >= 0.0 or _img_diff(act["special_texture"], generated) >= 0.0:
+					wrong_flash += 1
+			flash_seen = true
+		var drawn := _board_id(0, zone)
+		if drawn == revived and placed_at < 0: placed_at = n + 1
+		if drawn >= 0 and drawn != revived:
+			wrong_zone += 1
+			if first_wrong == "": first_wrong = "frame %d zone=%d" % [n + 1, drawn]
+		if n > 8 and act.is_empty() and _viewer._visual.pending.is_empty(): break
+	print("SPECIALFACE revived=%d flash_seen=%s flash_is_his_card=%s flash_frames_checked=%d wrong_flash=%d placed_at_frame=%s wrong_zone_frames=%d first=%s" % [
+		revived, str(flash_seen), str(flash_ok), flash_checked, wrong_flash, str(placed_at), wrong_zone, first_wrong])
+	_check("SPECIALFACE the summon flash draws HIS card's art", flash_seen and flash_ok and wrong_flash == 0,
+		"seen=%s his=%s wrong=%d" % [str(flash_seen), str(flash_ok), wrong_flash])
+	_check("SPECIALFACE the special summon puts his card in the zone and never another card there",
+		placed_at > 0 and wrong_zone == 0, "placed_at=%s wrong_zone_frames=%d %s" % [str(placed_at), wrong_zone, first_wrong])
