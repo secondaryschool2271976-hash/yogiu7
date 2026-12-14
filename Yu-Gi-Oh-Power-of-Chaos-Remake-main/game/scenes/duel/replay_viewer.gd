@@ -18,6 +18,8 @@ const DETAIL_COLORS := {
 }
 const CARD_SIZE := DuelGeometry.FIELD_SIZE
 const JoeyPile = preload("res://scenes/duel/joey_pile.gd")
+## The green dot on the Extra Deck pile and on the card that has the route (see extra_mark.gd).
+const ExtraMark = preload("res://scenes/duel/extra_mark.gd")
 const HAND_SIZE := DuelGeometry.HAND_SIZE
 const PHASE_NAMES := ["dr", "st", "m1", "ba", "m2", "en"]
 const PHASES := ["Robo", "Espera", "Principal 1", "Batalla", "Principal 2", "Final"]
@@ -1219,6 +1221,11 @@ func _redraw(light := false) -> void:
 			var fusion_top = _pile_position(p, DuelMem.LOC_FUSION, int(fusion["count"]))
 			_pile_top_card(p, DuelMem.LOC_FUSION, fusion, fusion_top)
 			_register_card(fusion_top, CARD_SIZE, p, 12, int(fusion["count"]) - 1, int(fusion["top"]), p == 0)
+			# THE GREEN MARK ON THE SUMMON PILE (2026-12-14). Same resolver the pile menu offers from, gated on the
+			# Main phases exactly as the offer is (extra_mark.gd offers()), so the dot cannot be lit while the tap
+			# would open nothing. Only the local seat's pile: the opponent's Extra Deck is not this player's to tap.
+			if (p == 0 or bool(_duel.hot_seat)) and ExtraMark.offers(_duel, p):
+				_board.add_child(ExtraMark.sprite(fusion_top + Vector2(CARD_SIZE.x * 0.5 - 9.0, -CARD_SIZE.y * 0.5 + 9.0)))
 		var deck: Dictionary = table.piles[p][DuelMem.LOC_DECK]
 		var deck_height := DuelCardTable.ClassicPile.visible_count(deck)
 		if deck_height > 0:

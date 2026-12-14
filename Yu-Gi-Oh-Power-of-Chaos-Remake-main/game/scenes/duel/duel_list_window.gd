@@ -15,6 +15,9 @@ extends Node2D
 
 ## Centro inicial de la ventana (in_ECX[7] = 0x20d, in_ECX[8] = 300 en 0x42e820).
 const START := Vector2i(0x20d, 300)
+## The green dot on an Extra Deck row that can be summoned right now: the same dot, colour and size the
+## board's pile carries (extra_mark.gd).
+const ExtraMark := preload("res://scenes/duel/extra_mark.gd")
 ## Carta pequena del tablero (0x5af730/0x5af734).
 const CARD := Vector2i(50, 72)
 ## Separacion entre las cinco cartas visibles (FUN_0042d760: (i - 2) * 0x40).
@@ -68,6 +71,11 @@ var marks := 0
 var key_slot := 0
 ## +0x208: mas de cinco entradas (barra de desplazamiento e imagen/linea 2 del txt).
 var has_scroll := false
+## THE GREEN DOT, per row. Card indices of this Extra Deck that can be Special Summoned right now, read once
+## per open list: the engine is stopped while the window exists (Duel.list_open), so the answer cannot change
+## under it. Every other list leaves the dictionary empty and nothing is drawn.
+var _extra_marked := {}
+var _extra_read := false
 ## Lineas del txt: y del centro de las cartas (sin y con barra) y de la barra, relativas al
 ## borde superior de la ventana.
 var card_y: Array[int] = [89, 81]
@@ -676,6 +684,8 @@ func _draw() -> void:
 			_number(0, 11, at.x - 3, y, ((prop >> 9) & 0x1ff) * 10)
 			_number(0, 11, at.x + 0x1b, y, (prop & 0x1ff) * 10)
 		_draw_card(ix, at)
+		if _extra_has_mark(ix):
+			_draw_extra_mark(at)
 
 
 const ICONS := ["list_hand", "list_deck", "list_grave", "list_fusion", "list_exception",
@@ -704,6 +714,26 @@ func _draw_card(ix: int, at: Vector2i) -> void:
 	var tex := _card_tex(ix)
 	if tex != null:
 		draw_texture_rect(tex, Rect2(at - CARD / 2, CARD), false)
+
+
+## Is this row one the resolver names? Only the Extra Deck has the mark, and only for a card the same list
+## the pile menu offers from would summon (DuelPortF.extra_deck_feasible). A view-only list and a filtered
+## pick window both answer it the same way: the dot is on the card, not on the window.
+func _extra_has_mark(ix: int) -> bool:
+	if loc != DuelMem.LOC_FUSION or ix == 0:
+		return false
+	if not _extra_read:
+		_extra_read = true
+		for idx in duel.extra_deck_feasible(p):
+			_extra_marked[int(idx)] = true
+	return _extra_marked.has(ix)
+
+
+## The dot, at the card's top-right corner, the same place it sits on the pile.
+func _draw_extra_mark(at: Vector2i) -> void:
+	var c := Vector2(at) + Vector2(CARD.x * 0.5 - 9.0, -CARD.y * 0.5 + 9.0)
+	draw_circle(c, ExtraMark.RADIUS + 1.5, ExtraMark.EDGE)
+	draw_circle(c, ExtraMark.RADIUS, ExtraMark.GREEN)
 
 
 ## Parpadeo de la carta elegida (+0x18 = 1): bit 5 del contador +0x1c.

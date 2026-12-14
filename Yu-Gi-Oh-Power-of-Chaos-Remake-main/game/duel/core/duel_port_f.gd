@@ -121,6 +121,17 @@ func extra_deck_summonable(p: int) -> bool:
 	return not _m_extra_act_slots(p & 1).is_empty()
 
 
+## The card INDICES in the Extra Deck that can be Special Summoned right now, in pile order. A projection of
+## the same list extra_deck_summonable answers from, exposed so a card ROW can be marked rather than the pile:
+## a row carries the card index (duel_list_window f4073f0), not a pile slot, and a filtered pick window does
+## not keep the pile's order. Nothing here decides feasibility; _m_extra_act_slots does.
+func extra_deck_feasible(p: int) -> Array:
+	var out := []
+	for slot in _m_extra_act_slots(p & 1):
+		out.append(CustomDuelOps.pile_idx(self, p & 1, CustomDuelOps.LOC_FUSION, int(slot)))
+	return out
+
+
 ## The Extra Deck card the pile menu means, as a pile slot: the hovered card when it is feasible (today's
 ## behaviour, kept), the only feasible card when exactly one exists (the reported defect, closed), or
 ## EXTRA_PILE_ASK when two or more are feasible and the hovered card is not one of them, because then the
