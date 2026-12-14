@@ -1,0 +1,141 @@
+{
+ "_note": "Elemental HERO Blazeman 3174, third printed line - the shared once-per-turn across its two effects. The other two lines are measured in hero3174_blazeman.json.",
+ "scenarios": [
+  {
+   "name": "3174 BLAZEMAN ONCE-PER-TURN MUTANT (must fail, first in file): the same board with the flag seeded for a PAST turn, asserting the static claim's own keys",
+   "note": "Printed (3174, stored English), third line: 'You can only use 1 \"Elemental HERO Blazeman\" effect per turn, and only once that turn.' Both of the card's effects read the same per-player flag `blazeman_turn` (custom_effects_monsters_2.gd:3151 for the summon trigger, :1369 for the ignition), so using either closes the other for the turn. The gate is measured from the blocked side with `set_pflags`, which is the state the card is in after its other effect was used. Cells in this file run on turn 1. This is the witness the static claim below needs: same board, same act, same keys, and the one fact flipped is the turn the flag names - so the search fires and both keys must FAIL. Declared expect_fail + mutant. It runs first because a static expectation is only a measurement when a mutation on the same board turns it red earlier in the file.",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "blazeman_turn": 0
+    },
+    {}
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": false,
+    "p0.deck.has:1003": true
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "3174 BLAZEMAN SHARED ONCE-PER-TURN: with the flag set for THIS turn the summon-trigger search is NOT offered - Polymerization stays in the Deck",
+   "note": "Printed (3174, stored English), third line: 'You can only use 1 \"Elemental HERO Blazeman\" effect per turn, and only once that turn.' Both of the card's effects read the same per-player flag `blazeman_turn` (custom_effects_monsters_2.gd:3151 for the summon trigger, :1369 for the ignition), so using either closes the other for the turn. The gate is measured from the blocked side with `set_pflags`, which is the state the card is in after its other effect was used. Cells in this file run on turn 1. Nothing should reach the hand, and the mutant above is what makes that a measurement rather than the board restating itself.",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "blazeman_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.hand.has:1003": false,
+    "p0.deck.has:1003": true
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3174 BLAZEMAN ONCE-PER-TURN MUTANT (must fail, first in file): the same board with the flag seeded for a PAST turn, asserting the static claim's own keys"
+  },
+  {
+   "name": "3174 BLAZEMAN ONCE-PER-TURN WITNESS: the same board with NO flag seeded - the search fires, so the two cells above measure the once-per-turn line and not the summon route",
+   "note": "Same card, same zone, same act, same deck top; the one fact removed is the seeded flag. 1003 must reach the hand, so the search works and the claim above is about the gate.",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true,
+    "p0.deck.has:1003": false
+   }
+  }
+ ]
+}
