@@ -4439,3 +4439,15 @@ THE RULE, for whoever reads this next: when a multi-file patch stops on one hunk
 FIXED IN d70004f6: both cells landed in the order the matrix reads them, gate then rider, md untouched and proved so - blob `bc9d7ae4` byte-identical before and after. Ran on this tree: hero3205_gate 2 scenarios 0 failed EXIT 0, hero3228_rider 2 scenarios 0 failed EXIT 0, refused_by_rule all zero on both. The rows are now backed by cells that exist and pass.
 
 SAME CLASS OF GAP, STILL OPEN: the 3235 fix is written and deliberately not shipped (nothing can witness it), and the 2660 cell was REFUSED by the lane as R-AA rather than left standing - both correct, both recorded so a later reader does not read them as oversight.
+
+## 11.172 05:53. THE LEDGER AND THE TREE DISAGREE IN TWO DIRECTIONS, AND TONIGHT BOTH HAPPENED.
+
+Write these as a pair, because they are one failure with two faces: the docs claiming a measurement the tree does not have. Which way round it happens decides who gets hurt.
+
+FIRST DIRECTION, A CELL THAT DOES NOT EXIST: `hero3205_gate.json` and `hero3228_rider.json` were named twice each in this matrix and existed nowhere - not tracked, not in `git log --all`, not on disk. Both arrived inside patches whose doc hunk failed on the md pre-image, and the stop was reported while the cell halves were left unlanded. FIXED in d70004f6 (landed with `git apply --include`, md blob byte-identical bc9d7ae4 before and after, both files 2 scenarios 0 failed EXIT 0). A STOPPED PATCH IS NOT A LANDED ONE.
+
+SECOND DIRECTION, A CELL THAT EXISTS AND IS RED UNDER A ROW THAT SAYS YES: 3153 Lady Heat, 3264 Cosmo Neos and 3268 Nebula Neos all read "yes" while their cells had been red since af659ac1 - the End Phase act's single 400-frame idle became a per-frame loop, the engine takes two more End Phases inside the window, and `probe_ep_tick.json` reads "EP ENTRIES declared=1 produced=3" with LP 5600 / 7200 / 6800 where the cells assert 7600 / 8000 / 7800. 3206 Neo Bubbleman's NAME clause read like coverage while `hero_3206_skilldrain_name_witness.json` returns REFUSED R-GA (guards=1 arms=0). CORRECTED in a8911a05, and both verdicts re-run on that tip before the commit.
+
+WHY THE SECOND IS WORSE: a missing cell leaves a reader with nothing to check, so he goes looking. A stale yes leaves a cell sitting right there that he trusts without opening, and it is red. The green row is the reason he never opens it.
+
+RULE FOR THE NEXT PERSON: verify the row against the cell, not the cell's existence, and not the row's confidence. A row that reads red is a claim too - run it before writing it down.
