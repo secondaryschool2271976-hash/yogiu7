@@ -4559,6 +4559,9 @@ The in-app download takes effect from the build AFTER 1.9.1, because 1.9.1 is th
 
 THE .gdc PROOF, and the shape to keep: update_feed.gdc DIFFERS (29,412 B) and release_footer.gdc DIFFERS (41,376 B) against 1.8.10, duel_decl.gdc is BYTE-IDENTICAL (never touched in either build), and duel_port_h.gdc is BYTE-IDENTICAL having DIFFERED between 1.8.9 and 1.8.10. Two controls, and the second is the strong one: a file that changed last time and did not change this time reads as unchanged, which "a new build exists" cannot fake.
 
+1.9.2, run 49228532801, head 0e9d7409, counter 57 -> 58: v1.9.2-ʂĦαdow-android, code 97230312, 127,657,358 bytes, sha256 261a519a9cc00b8689cc8d772ccbd2ee96c135ca0372a52b23683dbd66bdd19b. Carries the 2611 fix (c687161d): the arm adds the pack's 500 again, and hero_2611_scorpion_atk.json is GREEN at 2000 -> 2500 and RED at 2300 with 300 put back. .gdc: custom_effects_monsters_1 DIFFERS, and update_feed / release_footer / duel_decl are all byte-identical - the two that moved in 1.9.1 as controls, plus the standing one.
+SIZE DID NOT MOVE AND THAT PROVES NOTHING EITHER WAY: 1.9.2 is 127,657,358 bytes, exactly 1.9.1's size, with a different sha256. Every build from 1.8.1 to 1.8.9 was one of two sizes, and now two builds in a row share a size and differ in content. Size is not a signal in either direction; the sha256 and the .gdc list are.
+
 THE UPDATE DOWNLOAD CELL, four scenarios: clean 3 ranges / install=1 / sha_ok=true; cut 4 requests, the second range repeated then continued from 2,097,152 and not 0; poison 6 requests, three then the same three from 0; unverifiable 0 apk_requests, 1 browser hand-off, detail=feed_has_no_sha256. What it does NOT prove: the installer is injected, so it shows only that a verified file is handed over, not that Android opens it on a device.
 
 THREE HARNESS PATCHES, 550c477f, cab254c7, f3c8a0b4, and the walk before/after on a clean tree:
