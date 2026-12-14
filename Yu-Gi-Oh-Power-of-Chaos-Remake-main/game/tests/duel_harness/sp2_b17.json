@@ -166,9 +166,10 @@
      {
       "op": "activate",
       "z": 5,
-      "pick_loc": 0,
+      "pick_loc": 5,
       "pick_i": 0,
-      "frames": 300
+      "frames": 300,
+      "pick_p": 1
      }
     ]
    },
@@ -177,7 +178,8 @@
    },
    "answers": [
     1
-   ]
+   ],
+   "note": "AIM FIXED 2026-12-14: the designate click was pick_loc 0 - p0's OWN monster zone - so this cell never designated p1's S/T and its red was about the click, not the card. Now pick_p 1, pick_loc 5, pick_i 0: the shape sp2_b16.json's Spiritualism cell went green with."
   }
  ]
 }

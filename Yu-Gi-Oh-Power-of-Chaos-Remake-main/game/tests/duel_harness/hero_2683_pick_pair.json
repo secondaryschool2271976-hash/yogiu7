@@ -1,5 +1,5 @@
 {
- "_note": "2683 Winged Kuriboh LV6 cost pick, two candidates, one declared row per cell. Measured 2026-12-14 on harness with the pick_yes key applied. The 'SPECIAL SUMMON DID NOT HAPPEN' print in cells 1 and 2 is the deferred-cost return (-1) and is expected on this card: the handler returns -1 because the pick comes back later, and the tail finishes the summon after the pick; the field assertions prove the summon landed. A third cell with pick_yes:0 was measured and removed rather than shipped: it is read (the pick was declined instead of taken) but a declined MANDATORY pick re-asks and the cell ends PROMPT LEFT OPEN, which the harness scores CONTROL BROKEN, so it is not a clean expect_fail twin. The evidence that pick_yes is consumed is that difference, not a control cell.",
+ "_note": "2683 Winged Kuriboh LV6 cost pick, two candidates, one declared row per cell. Measured 2026-12-14 on harness with the pick_yes key applied. The 'SPECIAL SUMMON DID NOT HAPPEN' print in cells 1 and 2 is the deferred-cost return (-1) and is expected on this card: the handler returns -1 because the pick comes back later, and the tail finishes the summon after the pick; the field assertions prove the summon landed. A third cell with pick_yes:0 was measured and removed rather than shipped: it is read (the pick was declined instead of taken) but a declined MANDATORY pick re-asks and the cell ends PROMPT LEFT OPEN, which the harness scores CONTROL BROKEN, so it is not a clean expect_fail twin. The evidence that pick_yes is consumed is that difference, not a control cell. AMENDED 2026-12-14: the two empty-zone asserts are now <key>.present (p0.field.0.present / p0.field.1.present) instead of p0.field.N:0. A zone read of 0 is also a card id, so the old form printed ambiguous_zero=2 and pf21_unattributable_pairs=2; the claim is unchanged (the zone is empty) and .present answers it without the ambiguity. Same pair, same board, same claims.",
  "scenarios": [
   {
    "name": "2683 WINGED KURIBOH LV6 cost pick row 0: the FIRST Winged Kuriboh is banished, the second stays",
@@ -42,9 +42,9 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.field.0": 0,
     "p0.field.1": 2681,
-    "p0.field.any:2683": true
+    "p0.field.any:2683": true,
+    "p0.field.0.present": false
    }
   },
   {
@@ -89,8 +89,8 @@
    "expect_can": true,
    "expect": {
     "p0.field.0": 2681,
-    "p0.field.1": 0,
-    "p0.field.any:2683": true
+    "p0.field.any:2683": true,
+    "p0.field.1.present": false
    }
   }
  ]

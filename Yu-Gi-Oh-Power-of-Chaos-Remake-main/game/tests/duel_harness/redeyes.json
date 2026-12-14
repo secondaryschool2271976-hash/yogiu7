@@ -237,9 +237,7 @@
             "expect": {
                 "p0.field.0": 81
             },
-            "list_picks": [
-                0
-            ]
+            "note": "R-DU FIX 2026-12-14: this cell declared list_picks[0] and no list window ever opens - the card's target is a designate click, and with one legal target the engine resolves it without asking. The act was never refused (can_activate=true, resolved=true, the card did what the name says), so the declaration was the only thing wrong: removed. Measured on this tip."
         },
         {
             "name": "Black Dragon's Chick: on field, B. Dragon in hand",
@@ -299,9 +297,11 @@
                 "z": 0
             },
             "expect_can": true,
-            "list_picks": [
-                0
-            ]
+            "note": "R-DU FIX 2026-12-14: this cell declared list_picks[0] and no list window ever opens - the card's target is a designate click, and with one legal target the engine resolves it without asking. The act was never refused (can_activate=true, resolved=true, the card did what the name says), so the declaration was the only thing wrong: removed. Measured on this tip. This cell also had NO expect at all (only expect_can), so it could not have measured anything even had it run: it now asserts the tribute's own cost (3138 in the GY) and the Red-Eyes it brings out of the Deck (81 somewhere on p0's field - the engine puts it in zone 1 because zone 0 held the tribute).",
+            "expect": {
+                "p0.grave.has:3138": true,
+                "p0.field.any:81": true
+            }
         },
         {
             "name": "Black Stone of Legend: from GY, shuffle Red-Eyes back, add itself",
@@ -325,9 +325,7 @@
             "expect": {
                 "p0.hand.has:3138": true
             },
-            "list_picks": [
-                0
-            ]
+            "note": "R-DU FIX 2026-12-14: this cell declared list_picks[0] and no list window ever opens - the card's target is a designate click, and with one legal target the engine resolves it without asking. The act was never refused (can_activate=true, resolved=true, the card did what the name says), so the declaration was the only thing wrong: removed. Measured on this tip."
         },
         {
             "name": "Black Meteor Dragon: SS from hand sending Lv5+ Normal (Dark Magician)",
