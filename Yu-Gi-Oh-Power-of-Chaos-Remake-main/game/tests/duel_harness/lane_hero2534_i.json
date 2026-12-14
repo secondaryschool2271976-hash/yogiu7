@@ -87,8 +87,52 @@
     "p1.field.any:2555": true,
     "p1.lp": 8000
    },
-   "note": "Control for the cell above: one card changed, the attacker. 3263 has no after-damage-calculation clause, so the opponent keeps 8000 LP. allow_static_expect is declared because the claim IS that nothing changed (the harness refuses an unchanged value otherwise, and that refusal is right: without it the cell would assert its own setup).",
-   "allow_static_expect": true
+   "note": "Control for the claim above: one card changed, the attacker. 3263 has no after-damage-calculation clause, so the opponent keeps 8000 LP. This cell is UNMEASURED on purpose: it asserts only values the act does not change, and the harness refuses to count a static claim without a mutant that went RED earlier in the file. The measurable witness for the claim is the TWIN below, which flips the one fact the burn depends on (the battled monster's original ATK) and therefore moves a key the claim asserts."
+  },
+  {
+   "name": "3183 Wake Up TWIN (must fail): the same attacker and the same hook against a monster whose ORIGINAL ATK is 600, so the destroy still happens but the burn is 600 and the claim's 7000 cannot hold",
+   "note": "One fact flipped from the CLAIM: the battled monster (Avian 2555, original ATK 1000 -> card 33, original ATK 600). Same card, same board shape, same p16_steps act with def_destroyed false. Both keys are the claim's own: the monster is destroyed either way, and `p1.lp` 7000 fails because the printed burn is equal to the original ATK of the monster that was destroyed, not a fixed number. Declared expect_fail. This is the witness the file was missing: the 3263 control beside it asserts only values the act does not change, so the run marks it unmeasured.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3183,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "enter_phase",
+      "n": 3
+     },
+     {
+      "op": "battleend",
+      "dz": 0,
+      "frames": 60,
+      "def_destroyed": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:33": true,
+    "p1.lp": 7000
+   },
+   "expect_fail": true
   }
  ]
 }
