@@ -1,0 +1,229 @@
+{
+ "_note": "2802 Raigeki Break payload pair. Measured 2026-12-14: cap 11 -> 11 rows (7 opponent's + 4 own, Heavy Storm and both own Gradius dropped); cap raised -> 14 rows. Both cells need the picker payload key expect_prompt_rows.",
+ "scenarios": [
+  {
+   "name": "2802 Raigeki Break: 14 eligible cards on the field -> the picker must carry 14 rows, including the three the cap drops",
+   "note": "The payload read: the window is a declare_mode list, so declare_options IS what the picker draws. 14 cards are legal targets (7 each side, 2802 itself excluded). The three own cards the cap drops are named in `has`, so this cell is RED at cap 11 and GREEN with the cap raised. This is the row that makes the cap raise measurable.",
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1339,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 4,
+      "c": 0
+     },
+     {
+      "card": 2802,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1094,
+      "zone": 6,
+      "c": 0
+     },
+     {
+      "card": 1061,
+      "zone": 7,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 1
+     },
+     {
+      "card": 1339,
+      "zone": 3,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 4,
+      "c": 1
+     },
+     {
+      "card": 1094,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1061,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     47,
+     81
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2802,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "pick_ids_route": "list",
+   "prompt_pick_any": true,
+   "expect_prompt_rows": [
+    {
+     "text": "Choose the target",
+     "count": 14,
+     "has": [
+      "Heavy Storm (yours)",
+      "Gradius (yours)"
+     ],
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "2802 CONTROL at the cap: the same board read as 11 rows with the three own cards absent (the must-fail)",
+   "note": "Identical board and act; the assertion is the cap-11 shape. On a raised cap this cell must go RED (14 offered, 11 expected), which is what proves the pair measures the cap and not the board.",
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1339,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 4,
+      "c": 0
+     },
+     {
+      "card": 2802,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1094,
+      "zone": 6,
+      "c": 0
+     },
+     {
+      "card": 1061,
+      "zone": 7,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 1
+     },
+     {
+      "card": 1339,
+      "zone": 3,
+      "c": 1
+     },
+     {
+      "card": 81,
+      "zone": 4,
+      "c": 1
+     },
+     {
+      "card": 1094,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1061,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     47,
+     81
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2802,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate"
+   },
+   "pick_ids_route": "list",
+   "prompt_pick_any": true,
+   "expect_prompt_rows": [
+    {
+     "text": "Choose the target",
+     "count": 11,
+     "has": [],
+     "missing": [
+      "Heavy Storm (yours)",
+      "Gradius (yours)"
+     ]
+    }
+   ]
+  }
+ ]
+}

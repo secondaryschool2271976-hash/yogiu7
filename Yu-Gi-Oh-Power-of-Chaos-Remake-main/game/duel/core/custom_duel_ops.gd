@@ -5966,7 +5966,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	st_czt["_czt_scan"] = true
 	var cands: Array = []
 	var excluded: Array = []
-	while cands.size() < 11:
+	while true:
 		var ex: Array = excluded
 		var wrapped := func(d, pl, z, idx) -> bool:
 			# Qebehsenuef (3404): this turn the opponent cannot target the controller's "Horus" monsters with card effects.
