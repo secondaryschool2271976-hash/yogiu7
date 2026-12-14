@@ -201,8 +201,27 @@ Measured against a local server, 2026-12-14 (patch 878,440 bytes, 4 chunks):
 | server ignores Range | chunk got 200, fell back to a full download, installed |
 | corrupt bytes on the wire | chunk hash failed, full download, whole-file hash failed, one restart, refused, nothing installed |
 
-`raw.githubusercontent` itself has not been exercised: the fallback exists because it is the
-documented risk, not because it was observed there.
+**The writer is a hand append, and that matters.** `HTTPRequest.download_file` truncates its target
+file instead of appending (measured by another lane on 2026-12-14: a 500-byte file, then
+`Range: bytes=0-2047` through `download_file`, ended at exactly 2048 bytes with the 500 gone). A
+resume built on `download_file` would look like a resume - right final bytes, right request count -
+while re-downloading everything from zero. This fetch never uses it: `_get_bytes()` issues
+`HTTPRequest.request()` with a `Range` header and `_append()` writes with `FileAccess` +
+`seek_end()` + `store_buffer()`. The test now asserts bytes served by the server, not requests:
+resuming an 878,440-byte patch from a 524,288-byte partial served **354,152 bytes** (878,440 -
+524,288) in 2 requests, and the installed file has the same sha256 as a fresh download. A truncating
+writer would have served 878,440. Do not "simplify" that writer to `download_file`.
+
+**Range survives the release redirect on the real host.** Measured by another lane on Godot 4.7.2
+against `github.com/.../releases/download/latest-build/...`: `RESULT_SUCCESS`, HTTP 206, 1024 bytes,
+`accept-ranges: bytes`, `content-range: bytes 0-1023/127649166`. The header is carried across the
+302 - and the redirect target is signed and expires in about an hour. So a resuming client must
+re-request the **stable** `github.com` URL on every attempt and never cache the resolved target; this
+fetch always uses `manifest.patch_url`, which is the stable URL, so a resume an hour later is still
+valid.
+
+`raw.githubusercontent` itself has not been exercised by this pipeline: the fallback exists because
+it is the documented risk, not because it was observed there.
 
 ### Card art is a separate decision
 
@@ -323,6 +342,14 @@ Nothing breaks and nothing needs a support call. The refusal is one log line and
 
 The player is always on a working game: a refused, missing or quarantined patch all boot the base
 build, and the offline path depends on nothing in this pipeline.
+
+**The gate that matters is the one before the hand-off, not the one after it.** Android's installer
+refuses a truncated APK, and nothing upstream of the installer checks the bytes: a cut download
+surfaces as "the game lands broken and will not install", not as a download error. That is why the
+whole-file sha256 runs before anything is installed, and why it stays even as the per-chunk
+verification gets better: a per-chunk hash cannot catch a whole-file-level defect - right bytes,
+wrong build. The whole-file hash plus the `base_apk_version` gate are what catch that, and both run
+before the patch is ever mounted.
 
 ## Rolling back a bad patch release
 
