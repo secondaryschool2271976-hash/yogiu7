@@ -1800,6 +1800,17 @@ func _begin_objects() -> void:
 		# la carta real movida es la indicada por active["card"].
 		if src[1] in DuelCardTable.PILES and not int(active.get("card", -1)) in [-1, 0xffff]:
 			obj["card"] = int(active["card"])
+		# Una carta que sale de la MANO: el objeto del hueco de la mesa puede ser otra carta, porque la
+		# mano de la mesa puede ir en otro orden que la memoria (el mismo desajuste que repara :1643).
+		# Manda la carta que el motor ya dejo en la zona de destino. Medido en tests/board_vs_state_cell
+		# (WRONGPLAY): la zona dibujaba 2555 con 2620 en memoria durante 19 fotogramas, hasta que la
+		# reparacion del campo la cambiaba. Solo la mano: en un movimiento de zona la mesa puede ir por
+		# delante de la memoria y no hay nada que corregir.
+		if int(src[1]) == DuelMem.LOC_HAND and int(dst[1]) < 11 and _duel_ref != null and int(obj.get("card", -1)) >= 0:
+			var dst_z: int = mini(int(dst[1]) + int(dst[2]), 10) if int(dst[1]) in [0, 5] else int(dst[1])
+			var mem_dst := DuelCardTable.memory_zone(_duel_ref, int(dst[0]) & 1, dst_z)
+			if not mem_dst.is_empty() and int(mem_dst["card"]) != int(obj["card"]):
+				obj["card"] = int(mem_dst["card"])
 		active["card"] = int(obj["card"])
 		var dst_loc: int = dst[1]
 		if dst_loc in DuelCardTable.PILES and int(obj["card"]) >= 0x780 and int(obj["card"]) < 2000:

@@ -667,6 +667,189 @@ func _whole_hand_arm() -> void:
 		recovered_at > 0, "empty for %d frames of 120" % empty_frames)
 
 
+## DESTROY: his second symptom - a card disappears during a destruction and then suddenly shows up in
+## the graveyard. A field card goes to the GY through the presentation's own move, and every frame we
+## ask where the card is DRAWN: in its field zone, in the GY pile, or nowhere. "Nowhere" frames are the
+## gap he describes; the pile following memory only when no flight is inflight for it is the suspect
+## (duel_presentation.gd:1990-2005, _follow_piles skips while table.inflight has the pile).
+func _destroy_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var doomed := 2620
+	var zone := 2
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 0)
+	_duel.m.set_u8(pl0 + DuelMem.P_GRAVE_N, 0)
+	_duel.m.set_u16(DuelMem.zone(0, zone), _duel.f401ad0(doomed) & 0xfff)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0x02)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	# memory after the destruction: zone empty, the card on top of the grave.
+	_duel.m.set_u16(DuelMem.zone(0, zone), 0)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0)
+	_duel.m.set_u8(pl0 + DuelMem.P_GRAVE_N, 1)
+	_duel.m.set_u16(pl0 + DuelMem.P_GRAVE, _duel.f401ad0(doomed) & 0xfff)
+	var from_word: int = (zone << 5) | (0 << 1)
+	var to_word: int = (0 << 5) | (DuelMem.LOC_GRAVE << 1) | 0x8000
+	_viewer._visual.enqueue({"kind": "move", "from": from_word, "to": to_word, "card": doomed}, _duel)
+	var nowhere_frames := 0
+	var first := ""
+	var trace := []
+	for n in 200:
+		_frame()
+		var on_field := _board_id(0, zone)
+		var in_grave := -1
+		for c in _viewer._hit_cards:
+			if int(c["p"]) == 0 and int(c["loc"]) == DuelMem.LOC_GRAVE: in_grave = int(c["id"])
+		var act: Dictionary = _viewer._visual.active
+		var flying: bool = not act.is_empty() and int(act.get("card", -1)) == doomed
+		if on_field != doomed and in_grave != doomed and not flying:
+			nowhere_frames += 1
+			if first == "": first = "frame %d field=%d grave=%d active=%s" % [n + 1, on_field, in_grave, str(act.get("mode", ""))]
+		if n < 24: trace.append("%d:f%d/g%d%s" % [n + 1, on_field, in_grave, "F" if flying else ""])
+		if n > 5 and act.is_empty() and _viewer._visual.pending.is_empty(): break
+	print("DESTROY doomed=%d nowhere_frames=%d first=%s" % [doomed, nowhere_frames, first])
+	print("DESTROY trace %s" % " ".join(trace))
+	_check("DESTROY the card is never drawn nowhere: it is on the field, in the air, or in the grave", nowhere_frames == 0, first)
+
+
+## SETFACE: the same play as SUMMONFACE but face-down, which is the branch that queues a SECOND event
+## (duel_presentation.gd:826-834 duplicates the move and turns it into mode "set"). Checks every frame
+## that the flight and the zone carry the card the play named, and that the card is not drawn face up.
+func _set_face_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var hand_ids := [2555, 2620, 3251]
+	var played := 3251
+	var zone := 4
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+	for i in hand_ids.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
+	_duel.m.set_u16(DuelMem.zone(0, zone), 0)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 2)
+	_duel.m.set_u16(DuelMem.zone(0, zone), _duel.f401ad0(played) & 0xfff)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0x00)
+	var b := (2 << 4)
+	_viewer._visual.enqueue({"kind": "hand_to_monster", "p": 0, "b": b, "zone": zone,
+		"center": DuelGeometry.zone(0, zone)}, _duel)
+	var flight_wrong := 0
+	var zone_wrong := 0
+	var face_up_frames := 0
+	var first := ""
+	for n in 240:
+		_frame()
+		var act: Dictionary = _viewer._visual.active
+		if not act.is_empty() and act.has("card") and int(act["card"]) != played:
+			flight_wrong += 1
+			if first == "": first = "frame %d flight card %d" % [n + 1, int(act["card"])]
+		var zobj: Dictionary = _viewer._visual.table.field[0][zone]
+		if not zobj.is_empty() and int(zobj.get("card", -1)) != played:
+			zone_wrong += 1
+			if first == "": first = "frame %d zone card %d" % [n + 1, int(zobj.get("card", -1))]
+		if not zobj.is_empty() and bool(zobj.get("face", true)) and act.is_empty():
+			face_up_frames += 1
+		if n > 5 and act.is_empty() and _viewer._visual.pending.is_empty(): break
+	print("SETFACE played=%d flight_wrong=%d zone_wrong=%d face_up_frames=%d drawn_at_zone=%d first=%s" % [played, flight_wrong, zone_wrong, face_up_frames, _board_id(0, zone), first])
+	_check("SETFACE no frame flies or holds a different card", flight_wrong == 0 and zone_wrong == 0, first)
+	_check("SETFACE a set card is not left face up", face_up_frames == 0, str(face_up_frames))
+
+
+## PACKMISS: a card id the pack does not hold. Is the stand-in a WRONG FACE (another card's art) or an
+## ABSENCE (a blank frame)? Those are different defects and only one of them is "drawn as another card".
+func _pack_miss_arm() -> void:
+	# Id 0 is the "resolves to nothing" case (the sentinel row): by_id(0) is empty and the draw falls
+	# back to a generated frame. Probing 9000-9200 found no unpacked id, so this is the one we have.
+	var bad := 0
+	var known := 2555
+	var t_bad: Texture2D = CardDB.card_texture(bad, false)
+	var t_bad2: Texture2D = CardDB.card_texture(1, false)
+	var t_known: Texture2D = CardDB.card_texture(known, false)
+	var t_bad_mini: Texture2D = CardDB.card_texture(bad, true)
+	var t_known_mini: Texture2D = CardDB.card_texture(known, true)
+	print("PACKMISS bad_id=%d resolves_to_index=%d by_id_empty=%s" % [bad, _duel.f401ad0(bad), str(CardDB.by_id(bad).is_empty())])
+	print("PACKMISS textures bad_null=%s bad_same_as_known=%s bad_same_as_other_bad=%s mini_bad_same_as_known=%s" % [
+		str(t_bad == null), str(t_bad != null and t_bad == t_known), str(t_bad != null and t_bad2 != null and t_bad == t_bad2),
+		str(t_bad_mini != null and t_bad_mini == t_known_mini)])
+	# And the same card drawn on the board, to see what a player would see.
+	_duel.m.set_u8(DuelMem.pl(0) + DuelMem.P_HAND_N, 0)
+	_duel.m.set_u16(DuelMem.zone(0, 1), bad & 0xfff)
+	_duel.m.set_u8(DuelMem.zone(0, 1) + 6, 0x02)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 10: _frame()
+	print("PACKMISS on_board zone1_drawn=%d" % _board_id(0, 1))
+	_check("PACKMISS an id the pack does not hold does not draw another card's face",
+		not (t_bad != null and t_bad == t_known), "bad texture equals the known card's texture")
+
+
+## WRONGPLAY: his first symptom - a card he plays shows as ANOTHER card for a few seconds and then
+## goes back. A summon takes its object from the TABLE's hand slot; when the table's hand order differs
+## from memory's (the state the row work is about), slot i holds another card, the flight and the zone
+## carry it, and the field repair later rewrites the zone from memory - which is the "goes back".
+func _wrong_play_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var table_order := [2555, 2620, 3251]
+	var wanted := 2620
+	var zone := 5
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, table_order.size())
+	for i in table_order.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(table_order[i])) & 0xfff)
+	_duel.m.set_u16(DuelMem.zone(0, zone), 0)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	# memory: the new order with the played card first, out of the hand, into the zone
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 2)
+	_duel.m.set_u16(pl0 + DuelMem.P_HAND + 0 * 4, _duel.f401ad0(2555) & 0xfff)
+	_duel.m.set_u16(pl0 + DuelMem.P_HAND + 1 * 4, _duel.f401ad0(3251) & 0xfff)
+	_duel.m.set_u16(DuelMem.zone(0, zone), _duel.f401ad0(wanted) & 0xfff)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0x02)
+	var b := (0 << 4) | 0x100
+	_viewer._visual.enqueue({"kind": "hand_to_monster", "p": 0, "b": b, "zone": zone,
+		"center": DuelGeometry.zone(0, zone)}, _duel)
+	var wrong_zone_frames := 0
+	var corrected_at := -1
+	var first := ""
+	for n in 240:
+		_frame()
+		var zobj: Dictionary = _viewer._visual.table.field[0][zone]
+		var zcard: int = int(zobj.get("card", -1)) if not zobj.is_empty() else -1
+		if zcard >= 0 and zcard != wanted:
+			wrong_zone_frames += 1
+			if first == "": first = "frame %d zone card %d (wanted %d)" % [n + 1, zcard, wanted]
+		elif zcard == wanted and corrected_at < 0 and n > 0:
+			corrected_at = n + 1
+		if n > 5 and _viewer._visual.active.is_empty() and _viewer._visual.pending.is_empty() and corrected_at > 0:
+			break
+	print("WRONGPLAY wanted=%d wrong_zone_frames=%d corrected_at=%s first=%s" % [wanted, wrong_zone_frames, str(corrected_at), first])
+	_check("WRONGPLAY the zone never shows a card other than the one memory played there", wrong_zone_frames == 0, first)
+
+
+
+## HANDMISS: the named card is NOT in the hand at all. take() must not satisfy the move by popping
+## whatever sits at the slot the event carried: the honest answer is an empty result and an untouched
+## hand, because a silent wrong pop is the exact defect this file exists for. The field path answers
+## {} for a mismatch; this asks the hand path for the same answer when there is no card to find.
+func _handmiss_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var hand_ids := [2555, 2620, 3251]
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+	for i in hand_ids.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
+	_viewer._visual.table.sync_from_memory(_duel)
+	var before: Array = []
+	for obj: Dictionary in _viewer._visual.table.hand[0]: before.append(int(obj["card"]))
+	var got: Dictionary = _viewer._visual.table.take(_duel, 0, DuelMem.LOC_HAND, 1, 2556)
+	var after: Array = []
+	for obj: Dictionary in _viewer._visual.table.hand[0]: after.append(int(obj["card"]))
+	print("HANDMISS hand_before=%s take(slot 1, expect 2556 which is not in hand)=%s hand_after=%s" % [str(before), str(got), str(after)])
+	_check("HANDMISS a move naming a card that is not in the hand takes nothing and returns empty",
+		got.is_empty() and after == before, "got %s, hand %s -> %s" % [str(got), str(before), str(after)])
+
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -748,7 +931,7 @@ func _run() -> void:
 	print("REMOVE stale_frames=%d healed_at_frame=%s first=%s" % [stale_frames, str(healed_at), first])
 	_check("REMOVE the board stops drawing a card memory no longer holds", healed_at >= 0,
 		"still drawing after %d frames" % WATCH_FRAMES)
-	_check("REMOVE the stale window is short at rest", stale_frames <= 60, "%d frames" % stale_frames)
+	_check("REMOVE the stale window is short at rest [SHIPPED MUST-FAIL WITNESS - this one is meant to be RED: it is this file's control, and making it green is not a fix]", stale_frames <= 60, "%d frames" % stale_frames)
 
 	# CLEAN: at rest, no zone is left where the board and the table disagree.
 	var disagreements := 0
@@ -802,6 +985,7 @@ func _run() -> void:
 	_flight_arm("FLIGHT2", 2)
 	_handmove_arm()
 	_thunder_arm()
+	_handmiss_arm()
 	_empty_row_arm()
 	_thunder_gap_arm()
 	_hand_hole_arm()
@@ -809,6 +993,10 @@ func _run() -> void:
 	_stale_row_arm()
 	_summon_face_arm()
 	_whole_hand_arm()
+	_destroy_arm()
+	_set_face_arm()
+	_pack_miss_arm()
+	_wrong_play_arm()
 
 	print("RESULT %s fails=%d" % ["GREEN" if _fails == 0 else "RED", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
