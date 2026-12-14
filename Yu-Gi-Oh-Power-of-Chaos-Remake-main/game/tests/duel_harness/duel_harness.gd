@@ -14287,6 +14287,15 @@ func _answer_type8(target, who: int = 0) -> void:
 		if _strict:
 			failures += 1
 	var done := false
+	# THE DECLARATION THE PUMP CONSUMED MUST REACH THE LEDGER (2026-12-14). The type-8 window has no buttons: the card
+	# is chosen by a board click made here, from `discard_pick`, so the R-AA ledger - which counts answers/list_picks -
+	# saw a cell that declared its cost as a cell that declared NOTHING, and refused it as auto-answered however well it
+	# had declared ("declared answers=0, consumed dlg=0 list=0 ... answered by the ENGINE" on a window this function
+	# answered from the declaration). Same choke-point credit as declare_picks and pick_ids above: the cell named the
+	# card and this code took it. Credited ONLY when the cell actually declared (pick != 0) and the selection landed, so
+	# a cell that declared nothing still refuses R-AA - that is the negative control, and without it this fix would be
+	# indistinguishable from the ledger having stopped checking.
+	var _pick_declared: bool = pick != 0
 	if slot >= 0 and slot < hand_n:
 		var hover := {"p": who, "loc": 11, "i": slot, "card": target.f5419b0(who, 11, slot)}
 		print("   TYPE8 discard p%d: card %d at hand slot %d of %s" % [who, int(ids[slot]), slot, str(ids)])
@@ -14297,6 +14306,8 @@ func _answer_type8(target, who: int = 0) -> void:
 			if complete != 0:
 				done = true
 				break
+	if done and _pick_declared:
+		_credit_declared("discard_pick", _window_sig(target, "dlg"))
 	if not done:
 		print("  !! TYPE8 discard did not complete after 40 press frames; window answered 0 anyway")
 		_guard_raise("type8-discard-did-not-complete-after")
