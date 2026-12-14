@@ -1,0 +1,80 @@
+{
+ "_note": "Elemental HERO Air Neos 3261: the contact-fusion summon, which no cell covered. The ATK = LP difference clause is measured in hero_cont.json and lane_hero2534_a.json; the End Phase return is parked with the End Phase act.",
+ "scenarios": [
+  {
+   "name": "3261 AIR NEOS CONTACT FUSION CLAIM: Neos 2561 and Air Hummingbird 3242 on my field are returned to the Deck and Air Neos arrives from the Extra Deck",
+   "note": "Printed (3261 Air Neos): '\"Elemental Hero Neos\" + \"Neo-Spacian Air Hummingbird\" / This card can only be Special Summoned from your Extra Deck by returning the above cards you control to the Deck. (You do not use \"Polymerization\".)' The recipe is CONTACT_FUSION_RECIPES at custom_effects_monsters_2.gd:248, `3261: [[2561, 2562], [3242]]` - slot 1 is Neos (2562 Neos Alius also counts, per the table's own comment) and slot 2 is Air Hummingbird 3242. No cell in the tree exercised it: hero19_a.json has the same route for 3210, 3222, 3223, 3224, 3225 and 3228 and skips 3261, so a wrong recipe entry here or a route that accepted any Neos Fusion would pass everything there is. Keys are deltas: the Fusion arrives on the field from the Extra Deck and both materials leave the field for the DECK, not the Graveyard.",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3242,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3261,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.any:3261": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3242": false,
+    "p0.deck.has:2561": true,
+    "p0.deck.has:3242": true
+   },
+   "fusion": [
+    [
+     3261
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3261 AIR NEOS CONTACT FUSION TWIN (must fail): the same route with Dark Panther 3243 where the Hummingbird should be, so Air Neos must not arrive",
+   "note": "Same board shape, same act, same Extra Deck; the one fact flipped is the second material (3242 Air Hummingbird -> 3243 Dark Panther, which is Dark Neos 3223's material and not Air Neos'). The claim's own arrival key must fail. Declared expect_fail. This is what makes the claim a recipe check rather than proof that the route summons whatever card it is handed - hero19_b.json has that control for 3210 only.",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3261,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.any:3261": true
+   },
+   "expect_fail": true,
+   "fusion": [
+    [
+     3261
+    ],
+    []
+   ]
+  }
+ ]
+}
