@@ -4585,3 +4585,31 @@ TRAP, and it cost a minute: this repo TRACKS 286 zz_* fixture files, so `rm -f g
 4. AT NATIVE SEAT 1 WITHOUT hot_seat, A LEGAL EXTRA DECK SUMMON PRODUCES NOTHING AT ALL. f571330 has its own seat test (loc in [12,13] and p != 0 and f583e00(index) == 0 -> return 0) and refuses before it draws, so the tap neither offers nor falls back to the browser. With hot_seat on, the same board summons. local_native_player = is_host means the online guest is native seat 1, so this may be a guest who cannot special summon from the Extra Deck online - unproven, and the lane is checking it on the real two-process rig rather than the simulated seat.
 
 1 and 4 are open; 4 may be a harness artifact. Neither belongs in a note to the player until it is measured.
+
+## 11.178 10:30. THE 1.9.3 AND 1.9.4 STRIKE-OUT, AND THREE OPEN LINES FOR THE NEXT READER.
+
+Two builds went out this morning and nothing was struck for either of them. This entry is that pass. It is also the first time these eight commits appear in this file at all: grepping NOTES.md for their shas and for `3219` returns nothing, so there was no open line here to strike in place - the rows they close live in the corpus and in the todo list, not in this log. Said plainly so nobody reads this entry as a correction of an earlier one.
+
+Each was checked as an ancestor before being struck, not taken from a report: the five 1.9.3 commits are ancestors of `26844fff`, and the three 1.9.4 commits are ancestors of `21e02668` and NOT of `26844fff`, so each one is in exactly the build named beside it.
+
+**STRUCK AS SHIPPED IN 1.9.3** (run `49237298486`, head `26844fff`, counter 59, code `97234112`):
+
+- `15bf258f` + `61c0e335` + `e903f43d` - the hand repair, three commits and one fix: the hand insert cannot overcount, the row reads memory's own count, and `take()` returns {} when the card is absent.
+- `e0dc3aa0` - the green mark on the summon pile and on the card row.
+- `425bb418` - 3218 can add 3219. The cell is the RED-to-GREEN pair; 3219 was missing from DARK_FUSION_LISTERS_M1, which is the filter the search runs through, so the card was unreachable.
+
+**STRUCK AS SHIPPED IN 1.9.4** (run `49241649623`, head `21e02668`, counter 60, code `97235885`):
+
+- `f015fd11` - 2588 Guardian Slime's DEF gain lands before the damage comparison, not after it.
+- `da3899cd` - a card leaving the hand takes its face from memory instead of from the table's hand slot.
+- `ef859804` - the hand DRAW loop is bounded by the table's hand, so `_redraw` stops throwing on the hand path. Measured before the fix: 7 index errors per run, 0 after.
+
+**NOT STRUCK, and the reason is the kind of commit each one is.** `d10d5572`, `6cb42f24` and `1d2dd934` are records - message-only, or this file's own text - and a record is not a change a build can carry. `a9325902` (the SPECIALFACE arm) and `21e02668` (the release commit itself) are cell arms and build machinery: they ride builds, they are not things a player receives.
+
+**LANDED SINCE 1.9.4, IN NO BUILD.** `0a2349e3` the TURNFRAMES arm, `91499dcb` the stuck-flight cleaner widened to every pile, `baef3a3a` the STUCKFLIGHT arm that measures it, `dca46515` the spd1_coverage re-cut. None of it is in a build and none of it may be described to him as shipped. On the fix, the standing statement is the lane's own: it is a mechanism that produces a permanent stale image, measured and fixed, with NO route found from a player action to it - his Guardian Slime and his blank panels remain unexplained by it.
+
+**NEW OPEN LINES.**
+
+1. THE TURN TRANSITION, MEASURED, AND THE JITTER STILL UNMEASURED. From the TURNFRAMES arm on `0a2349e3`: a phase change by the other player queues `next_turn` for 95 steps against a declared 48, then a wait of 32 against 16, then the phase plate 30 against 16 - 190 steps and 3.17 s end to end at 60 fps. The banner lands on 95 steps against an expected 96, so the counters are not stretching. The plate declares 16 frames while `duel_portrait_effects.gd:147` derives 32, so it runs at HALF the length its own code claims: the transition is shorter than its derivation, not longer. THERE IS NO BASELINE ANYWHERE IN THIS REPO for what this used to take, so 3.17 s is a number, not a complaint, and it cannot be called slow or correct from inside the harness. The jitter half is not measured at all: `banner_art_present=false`, `_turn_banner` returns early at `duel_portrait_effects.gd:515`, and the banner and phase-name art live outside `res://` by design (`autoload/assets.gd:2`), so there are no glyphs on screen for the harness to measure. Measuring it needs a data root carrying the bust_up banner art, or a capture from his device.
+2. ONE FIELD CARRIES TWO DURATIONS. `duel_presentation.gd:700` sets `native_lifetime = frames` while `frames` is still the 32 (40 in battle) from `duel_portrait_effects.gd:147`, and `:703` then sets `frames = 24/16` (with a -1 for joey and kaiba). The 16 is the wait that blocks the queue; the 32 is how long the plate keeps drawing after it. This is a NAMING row, not a defect - recorded so the next reader does not delete the 32 as dead code.
+3. "THE SHIPPING HARNESS" MUST NAME ITS REF. The figure `076656a6` / 14,336 lines appears in these notes and matches no live ref - it is not an object in the repo at all. Today `tests/duel_harness/duel_harness.gd` is `519868af4de3d9a31b477901a9b81cce` / 21,628 lines at main, and `3f29005bb0963558b7c32c1699f9b813` / 15,614 lines at `origin/build-135` (`ba3f02e09d074df990025bf7ebd1ac3b4c32c30e`). Two different programs with two different line counts, both real, and any sentence that says "the harness" without a ref can be read as either.
