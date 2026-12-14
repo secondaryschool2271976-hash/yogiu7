@@ -4524,3 +4524,30 @@ HARNESS INSTRUMENT WORK AND THE EXTRA DECK MARK CHAIN, all harness:
 - b4fe4e02, 3505afdb, 8f329b23, 8e7965f0, a30bb943, 2fe9948c, def23c0f - the Extra Deck green mark: built, shot-op'd, cropped, re-counted, redrawn, and REVERTED. It was never published and it must not be rebuilt with that idiom.
 
 LEDGER: 373024b4, 9c89263a, 301d6d80 and 91718910 are the 11.170 to 11.173 entries themselves.
+
+## 11.175 07:42. 1.8.10 IS SHIPPED. THE THREE ITEMS 11.173 LISTED ARE DONE, AND THE SET-PATH ROW IS IN.
+
+THE BUILD. Run 49220415296, head 4523c62e, conclusion success. Read out of the artifact, not off the log: v1.8.10-ʂĦαdow-android, version code 97226508, 127,653,262 bytes, sha256 4e3b9bd0b204d062678ec125ffa3e1041e07e5909f8819e4b1e37afb4bbcd0d8, package com.powerofchaos.arabic.edition, cert 5e1946afaf90157db432e0733e9ae37f9d0424b112f52d03de66e889b992ee60. Counter 55 -> 56, and --write does NOT touch build_counter.txt, so the counter is written by hand and --check is what proves the three copies agree.
+
+THE THREE PLAYER-FACING ITEMS FROM 11.173, NOW SHIPPED IN 1.8.10:
+- The CPU no longer plays a speed-1 Spell on the player's turn (fe922176). DONE in 1.8.10.
+- The duel dialog box repaints only when something it draws has moved, 120 redraws over 120 frames -> 0 (518f7167). DONE in 1.8.10.
+- 3707 Masked HERO Fountain clause 2 Sets a Mask Change from the Deck or GY when it is sent there by a card effect (5e01e113 + 2c11f6cc). DONE in 1.8.10.
+NOT in 1.8.10 and still open: the two stability defects from his 06:48 report, the text jitter between turns and the summon-time image glitch. They belong to the duel-stability lane. The build must not be described as a stability fix.
+
+PROOF THE BUILD CARRIES THEM, and this is the shape to use from now on: the compiled .gdc out of each APK, 1.8.9 (sha 90a18241) against 1.8.10. duel_port_h.gdc DIFFERS (147,196 B vs 146,624), duel_dialog_window.gdc DIFFERS (108,408 vs 106,660), custom_effects_monsters_2.gdc DIFFERS (657,016 vs 653,776), and duel_decl.gdc is BYTE-IDENTICAL as the control. Without the control, "differs" only proves it is not the last build.
+
+THE PRE-FLIGHT THAT GOES WITH IT, my own walk on 4523c62e: files=1664 cells=6205 rejects=0, record=327, skipped_files=3, and the walk exits 0 end to end for the first time tonight. Getting it there took four fixture fixes, none of which was a card defect:
+- PF24 (sp2_b16, sp2_b6): two Spiritualism cells asserted p1.hand.has:2521 and 2521 is a filler the opening draw puts in every hand, so the read was true before the act. b16's cell also had its designate click on pick_loc 0, p0's OWN monster zone, so it never designated the opponent's card at all. Re-pointed at card 300 with pick_p 1 / pick_loc 5, GREEN. b6's hand_activate twin DELETED: sp2_b7's twin on that route is REFUSED R-DU, so re-pointing would only have bought a red that blames the route.
+- The finding that goes with it, and it is the strongest instance of why the audit row exists: THERE WAS NO GREEN MEASUREMENT OF SPIRITUALISM'S RETURN ANYWHERE ON THIS TIP BEFORE THAT COMMIT. sp2_b7 refused R-DU, sp2_b17 was red for the same aim bug, and now b16 is the only cell that shows the card works.
+- sp2_b17: the same aim bug, fixed the same way, GREEN.
+- redeyes.json, three cells REFUSED R-DU: NOT a board that could not activate, whatever the "act REFUSED (can_activate=false)" line said - that line is printed by the file's designed negative controls. All three said can_activate=true, resolved=true, and did what their names say; the only wrong thing was a declared list_picks with no list window to consume it. Removed; the second Black Stone cell also had no expect at all, so it could not have measured anything even had it run, and now asserts the tribute's cost and the Red-Eyes it fetches. 16/16 GREEN, EXIT 0.
+
+THE SET-PATH ROW. A Trap from the CPU's hand is SET at state=8 turn=0 tp=1, bit8=0 (the SET arm of 0xc5), cmd_c=0, zone_b=5, and steps 0..4 agree. Measured, not quoted: setpath_one.json with CPU_DIAG=1 on ef6ca1d5 prints
+
+  C5 p=1 card=2521 zone_b=5 bit8=0 cmd_c=0 state=8 turn=0 tp=1 step=0   (steps 1..4 identical)
+
+and the same fixture without CPU_DIAG prints no C5 line and still exits 0, so the instrument is proven both ways. THE PRINT IS CPU_DIAG-GATED: it lives at the top of f405950 (game/duel/core/duel_cmds.gd), 7 lines, inert unless CPU_DIAG=1. It is the only funnel that can say which window set a card, because the set path never goes through present(). Before ef6ca1d5 the five lines were quoted from a print the lane kept uncommitted in its own worktree; that is why a grep of main found no print site, and the row cites the board until the print existed and the print now.
+setpath_six.json is on main as the six-trap version of the same measurement, with setup_consumes naming the Trap each cell's setup pass spends - without it all six refuse R-GA "board-not-loaded-the-fixture-declares", because the setup sets the declared hand card into the S/T zone before the hand check runs.
+
+THE FEED. update-feed head 2d6378d4 carries version 1.8.10-ʂĦαdow-android, version_code 97226508, url .../latest-build/PowerOfChaos-Android.apk, and the three approved note lines. The raw URL the game fetches still served 1.8.9 at 07:43 - the branch-name ref is cached at the edge even though the same file fetched at the commit SHA serves 1.8.10. An install on 1.8.10 is offered nothing wrong (97226508 is newer than the cached 97213298); an install on 1.8.9 does not see the notice until the edge refreshes. Watch the raw URL; do not confirm the flip from the publish script's own read.
