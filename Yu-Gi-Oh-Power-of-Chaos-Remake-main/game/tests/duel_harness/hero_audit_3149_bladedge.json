@@ -36,7 +36,8 @@
       "p": 0,
       "z": 0,
       "dz": 0,
-      "frames": 300
+      "frames": 300,
+      "bp_ans": 0
      }
     ]
    },
@@ -81,7 +82,8 @@
       "p": 0,
       "z": 0,
       "dz": 0,
-      "frames": 300
+      "frames": 300,
+      "bp_ans": 0
      }
     ]
    },
@@ -91,6 +93,53 @@
     "p0.field.0": 2555
    },
    "allow_static_expect": true
+  },
+  {
+   "name": "HERO-3149 TWIN (must fail): the same Bladedge, the same defender 3088, the same attack, but the defender is in ATTACK position - no Defence Position monster, so the claim's LP number cannot hold",
+   "note": "One fact flipped from the CLAIM: the defender's battle position (c:1 face-up Defence -> c:0 face-up Attack). Same attacker, same act, same two next_turn steps, and the key asserted is the claim's own p1.lp 6600. If the pierce were implemented as 'Bladedge deals its damage whatever the position', this twin would be green at 6600 and the claim would prove nothing. Declared expect_fail. The `bp_ans: 0` on the attack step is the harness's documented owner for the 'to Battle Phase?' window (msg 229); without it the engine answers that window and the cell is refused R-AA.",
+   "field": [
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6600
+   },
+   "expect_fail": true
   }
- ]
+ ],
+ "_note": "Bladedge 3149 piercing. The claim and the twin now declare `bp_ans: 0` on their attack step: without it the 'to Battle Phase?' window (msg 229) is answered by the engine and all three cells are REFUSED R-AA, which is what this file did on the tip before 2026-12-14."
 }
