@@ -6,8 +6,6 @@ const RewardModals := preload("res://scenes/launcher/reward_modals.gd")
 const CardBackModal := preload("res://scenes/launcher/card_back_modal.gd")
 const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
 const ProfilePanel := preload("res://scenes/launcher/profile_panel.gd")
-const NotificationBell := preload("res://scenes/launcher/notification_bell.gd")
-const NotificationsModal := preload("res://scenes/launcher/notifications_modal.gd")
 const DESIGN := Vector2(800, 600)
 const SLOT := Vector2(225, 150)          # caja en la que se encaja cada logo
 const SLOT_GAP := 25.0
@@ -85,8 +83,6 @@ var _ydc_export_button := Button.new()
 var _card_test_button := Button.new()
 var _online_hub: CanvasLayer = null
 var _avatar: Button = null
-var _bell: NotificationBell = null
-var _notifications: NotificationsModal = null
 var _profile_panel: CanvasLayer = null
 var _reward_modals: CanvasLayer = null
 var _card_back_modal: CanvasLayer = null
@@ -120,9 +116,6 @@ func _exit_tree() -> void:
 	if _card_back_modal != null and is_instance_valid(_card_back_modal):
 		_card_back_modal.queue_free()
 		_card_back_modal = null
-	if _notifications != null and is_instance_valid(_notifications):
-		_notifications.queue_free()
-		_notifications = null
 
 
 func _ready() -> void:
@@ -166,7 +159,6 @@ func _ready() -> void:
 	_setup_resume_button()
 	_setup_online_controls()
 	_setup_profile_avatar()
-	_setup_notification_bell()
 	_setup_reward_controls()
 	CloudSync.save_replaced.connect(_refresh_resume_button)
 	_layout()
@@ -244,12 +236,6 @@ func _layout() -> void:
 		_avatar.visible = DisplayServer.get_name() != "headless"
 		_avatar.size = Vector2(AVATAR_BOX, AVATAR_BOX)
 		_avatar.position = Vector2(AVATAR_X, AVATAR_Y)
-	if _bell != null:
-		# Same row as the update pill, opposite end; and off entirely on the short screens where
-		# that row does not exist (the pill hides there for the same reason).
-		_bell.visible = DisplayServer.get_name() != "headless" and _screen.y >= CHECK_MIN_H
-		_bell.size = BELL_SIZE
-		_bell.position = Vector2(BELL_X, CHECK_TOP)
 	var x := _screen.x / 2.0 - (SLOT.x + SLOT_GAP)
 	for logo in _logos:
 		logo.position = Vector2(x, _origin.y + LOGO_Y)
@@ -341,10 +327,6 @@ const CHECK_TOP := 58.0
 ## Por debajo de este alto no hay fila libre para el boton (barra 62, titulo dibujado hasta 96,
 ## subtitulo hasta 100, primera fila del dock en 128) y se apaga en vez de tapar el titulo.
 const CHECK_MIN_H := 480.0
-## The bell takes the left end of that same row - the only empty band under the bar - at the pill's
-## own height, and 44 wide so the touch box is finger sized on the phone.
-const BELL_X := 16.0
-const BELL_SIZE := Vector2(44.0, 34.0)
 
 
 ## Boton ONLINE grande: el tamano va en custom_minimum_size para que reset_size() (al cambiar
@@ -767,43 +749,6 @@ func _refresh_avatar() -> void:
 	var pid: String = Online.player_id if is_instance_valid(Online) and Online.is_logged_in() else ""
 	_avatar.load_profile(pid)
 	_avatar.tooltip_text = {"a": "الملف الشخصي", "s": "Perfil"}.get(Assets.lang, "Profile")
-
-
-## The bell in the second row and the panel behind it. Same shape as the avatar's profile panel: a
-## Control in the bar, a CanvasLayer built on the first press, and one signal that keeps the dot true.
-func _setup_notification_bell() -> void:
-	_bell = NotificationBell.new()
-	_bell.visible = DisplayServer.get_name() != "headless"
-	_bell.tooltip_text = {"a": "الإشعارات", "s": "Notificaciones"}.get(Assets.lang, "Notifications")
-	_bell.pressed.connect(_open_notifications)
-	add_child(_bell)
-	Notifications.changed.connect(_refresh_bell)
-	_refresh_bell()
-
-
-func _refresh_bell() -> void:
-	if _bell == null or not is_instance_valid(_bell):
-		return
-	_bell.set_unseen(Notifications.unseen_count())
-
-
-func _open_notifications() -> void:
-	if _leaving:
-		return
-	var modal := _ensure_notifications()
-	if modal != null:
-		modal.open_modal()
-
-
-func _ensure_notifications() -> NotificationsModal:
-	if _notifications != null and is_instance_valid(_notifications):
-		return _notifications
-	if DisplayServer.get_name() == "headless":
-		return null
-	_notifications = NotificationsModal.new()
-	_notifications.closed.connect(_refresh_bell)
-	add_child(_notifications)
-	return _notifications
 
 
 func _open_profile() -> void:
