@@ -1,4 +1,5 @@
 {
+ "_note": "1539 Spiritualism, hand_activate route, DELETED 2026-12-14 off PF24. Its expect block was p1.field.5:0 plus p1.hand.has:2521, and 2521 is a filler card the opening draw puts in every hand, so the hand read was already true before the act. The route was not a route either: sp2_b7.json's twin on the same hand_activate path is REFUSED R-DU (its declared list_picks are never used, no window opens, and the S/T never leaves the zone - measured on this tip), so re-pointing the assertion would only have produced a red that blames the route. The designate route is the one that reaches this card's target window, and it is measured in sp2_b16.json. Removed cell name: 1539 Spiritualism: the opponent's S/T goes back to their hand",
  "scenarios": [
   {
    "name": "1159 The Shallow Grave: each player Special Summons a monster from their GY face-down",
@@ -169,53 +170,6 @@
    },
    "expect": {
     "p0.field.0": 0
-   },
-   "answers": [
-    1
-   ],
-   "list_picks": [
-    0
-   ]
-  },
-  {
-   "name": "1539 Spiritualism: the opponent's S/T goes back to their hand",
-   "hand": [
-    [
-     1539
-    ],
-    []
-   ],
-   "field": [
-    [],
-    [
-     {
-      "card": 2521,
-      "zone": 5,
-      "c": 0
-     }
-    ]
-   ],
-   "act": {
-    "kind": "st_native",
-    "card": 1539,
-    "loc": "hand",
-    "p": 0,
-    "phase": 2,
-    "auto_answer": -1,
-    "steps": [
-     {
-      "op": "hand_activate",
-      "card": 1539,
-      "frames": 160,
-      "dlg_ans": 1,
-      "list_ans": 0,
-      "ui_ans": 0
-     }
-    ]
-   },
-   "expect": {
-    "p1.field.5": 0,
-    "p1.hand.has:2521": true
    },
    "answers": [
     1

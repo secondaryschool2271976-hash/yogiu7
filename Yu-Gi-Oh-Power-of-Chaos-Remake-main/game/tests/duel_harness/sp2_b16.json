@@ -1,4 +1,5 @@
 {
+ "_note": "1539 Spiritualism, designate route, re-pointed 2026-12-14 off PF24. The cell asserted p1.hand.has:2521, and 2521 is one of the harness's 40 filler cards that the opening draw puts in every hand, so the read was already true before the act and the cell could not witness a card. Two changes, not one: the target is now card 300 (a real face-up S/T) and the designate click aims at p1's S/T slot (pick_p 1, pick_loc 5), because the previous click was pick_loc 0 - p0's OWN monster zone - so the cell never designated the opponent's card in the first place, whatever it asserted.",
  "scenarios": [
   {
    "name": "1451 Offerings to the Doomed: designate p1 monster 81 -> destroyed, answers=[1]",
@@ -175,7 +176,7 @@
    ]
   },
   {
-   "name": "1539 Spiritualism: designate p1 S/T 2521 -> returned to p1 hand, answers=[1]",
+   "name": "1539 Spiritualism: designate p1's face-up S/T 300 -> returned to p1's hand",
    "hand": [
     [
      1539
@@ -199,7 +200,7 @@
       "c": 0
      },
      {
-      "card": 2521,
+      "card": 300,
       "zone": 5,
       "c": 0
      }
@@ -224,14 +225,16 @@
      {
       "op": "activate",
       "z": 5,
-      "pick_loc": 0,
+      "pick_loc": 5,
       "pick_i": 0,
-      "frames": 300
+      "frames": 300,
+      "pick_p": 1
      }
     ]
    },
    "expect": {
-    "p1.hand.has:2521": true
+    "p1.field.5": 0,
+    "p1.hand.has:300": true
    },
    "answers": [
     1
