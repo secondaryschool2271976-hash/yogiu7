@@ -1,17 +1,94 @@
-{"scenarios":[
- {"name":"2570 Elemental HERO Wildheart is not destroyed by a Trap-sourced effect, while a plain Elemental HERO is (pair across two cells)",
-  "note":"Printed text: 'Unaffected by Trap effects.' The gate is CustomDuelOps.wildheart_trap_immune (custom_duel_ops.gd:6644), which answers only while state.effect_source == 'trap' - so a bare destroy call would measure nothing. Act kind prot sets effect_source from act.src and then calls destroy_zone on (tp,tz), printing 'PROT destroy src=trap ... -> destroyed=false'. The claim is deliberately 'nothing changed', so it is declared allow_static_expect; its meaning is the PAIR with the control cell beside it, which reads destroyed=true on the same act with a non-Wildheart HERO in the zone (the same construction the 2645 no-bonus control uses).",
-  "field":[[{"card":2570,"zone":0,"c":0}],[]],
-  "hand":[[],[]],
-  "act":{"kind":"prot","p":0,"tp":0,"tz":0,"src":"trap"},
-  "allow_static_expect":true,
-  "expect":{"p0.field.0":2570,"p0.grave.has:2570":false}
- },
- {"name":"CONTROL 2570: 2555 Avian in the same zone is destroyed by the same Trap-sourced effect",
-  "note":"Same act, same src, a card that does not print the immunity. It must die, or the cell above is measuring the act and not the card.",
-  "field":[[{"card":2555,"zone":0,"c":0}],[]],
-  "hand":[[],[]],
-  "act":{"kind":"prot","p":0,"tp":0,"tz":0,"src":"trap"},
-  "expect":{"p0.grave.has:2555":true,"p0.field.0":0}
- }
-]}
+{
+ "scenarios": [
+  {
+   "name": "MUTANT 2570: the same Trap-sourced destroy asserting that a card WITHOUT the clause survived - must go RED",
+   "note": "The witness the claim needs. Same act, same src=trap, a card that does not print 'Unaffected by Trap effects' (2555 Avian), and the claim's own key asserted about it: p0.field.0 must still read 2555. The destroy lands, so that key fails and this cell goes RED by design - which is what proves the claim's green is the immunity and not the act.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "trap"
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:2570": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2570 Elemental HERO Wildheart is not destroyed by a Trap-sourced effect, while a plain Elemental HERO is (pair across two cells)",
+   "note": "Printed text: 'Unaffected by Trap effects.' The gate is CustomDuelOps.wildheart_trap_immune (custom_duel_ops.gd:6644), which answers only while state.effect_source == 'trap' - so a bare destroy call would measure nothing. Act kind prot sets effect_source from act.src and then calls destroy_zone on (tp,tz), printing 'PROT destroy src=trap ... -> destroyed=false'. The claim is deliberately 'nothing changed', so it is declared allow_static_expect; its meaning is the PAIR with the control cell beside it, which reads destroyed=true on the same act with a non-Wildheart HERO in the zone (the same construction the 2645 no-bonus control uses).",
+   "field": [
+    [
+     {
+      "card": 2570,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "trap"
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.field.0": 2570,
+    "p0.grave.has:2570": false
+   },
+   "static_expect_mutant": "MUTANT 2570: the same Trap-sourced destroy asserting that a card WITHOUT the clause survived - must go RED"
+  },
+  {
+   "name": "CONTROL 2570: 2555 Avian in the same zone is destroyed by the same Trap-sourced effect",
+   "note": "The other half of the clause, kept as a measured delta: 2555 is not in the Wildheart immunity, so the same Trap-sourced destroy lands and the GY gains the card.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "trap"
+   },
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

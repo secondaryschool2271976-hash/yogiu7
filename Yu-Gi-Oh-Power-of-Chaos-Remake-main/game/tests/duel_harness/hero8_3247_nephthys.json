@@ -89,6 +89,46 @@
    ]
   },
   {
+   "name": "MUTANT 3247 CONTROL: the same claim with TWO Tributes on the field - must go RED",
+   "note": "The witness the one-Tribute control needs. Same card, same activation, one thing changed: a second monster sits in zone 1, so the Tribute cost can be paid. The control's own keys are asserted about this board (Phoenix stays in hand, 3247 stays in the field), and the activation goes through, so those keys fail and this cell goes RED by design.",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2630
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.hand.has:2630": true,
+    "p0.grave.has:3247": false,
+    "p0.field.0": 3247,
+    "p0.field.2": 0,
+    "p0.deck.count": 36
+   },
+   "expect_fail": true
+  },
+  {
    "name": "3247 CONTROL: only ONE Tribute available (3247 alone): cannot activate, Phoenix stays in hand, nothing tributed",
    "field": [
     [
@@ -122,7 +162,8 @@
     "p0.field.2": 0,
     "p0.deck.count": 36
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 3247 CONTROL: the same claim with TWO Tributes on the field - must go RED"
   },
   {
    "name": "3247 C1: THREE monsters, the player's pick is row 0: that monster (2555, zone 2) is Tributed, 37 stays",
