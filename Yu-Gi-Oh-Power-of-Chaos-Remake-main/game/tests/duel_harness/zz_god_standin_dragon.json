@@ -1,0 +1,228 @@
+{
+ "note": "God stand-ins, DRAGON family (2026-12-14 16:10): 2580 Five-Headed Dragon, claim + control + mutant.",
+ "scenarios": [
+  {
+   "name": "GOD-DRAGON MUTANT",
+   "note": "The mutant. Same board as the claim (four Dragons plus 2501), but the expect is the fusion that must NOT happen. It has to read RED; if it reads GREEN, the claim above is passing for a reason the board cannot see.",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2508,
+     2509,
+     2909,
+     2711,
+     2501
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2580
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 55,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 70,
+        "loc": 11,
+        "i": 2
+       },
+       {
+        "f": 85,
+        "loc": 11,
+        "i": 3
+       },
+       {
+        "f": 100,
+        "loc": 11,
+        "i": 4
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2580
+   }
+  },
+  {
+   "name": "GOD-DRAGON CLAIM",
+   "note": "The Dragon family, which had no cell. 2501 The Winged Dragon of Ra is stored as race 1 (Dragon) because the engine has no spec token for Divine 24, and 2580's recipe is five Dragons. The board offers four genuine Dragons (2506, 2508, 2509, 2909) plus 2501 as the fifth; the spec path must refuse 2501 and the fusion must NOT happen. GREEN means the board ends with no 2580 on the field. allow_static_expect is declared because the claim is an ABSENCE: the fusion that must not happen leaves the board as it was, so the cell cannot show a change. Its witness is the MUTANT in this same file, which asserts the fusion on the same board and reads RED.",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2508,
+     2509,
+     2909,
+     2711,
+     2501
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2580
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 55,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 70,
+        "loc": 11,
+        "i": 2
+       },
+       {
+        "f": 85,
+        "loc": 11,
+        "i": 3
+       },
+       {
+        "f": 100,
+        "loc": 11,
+        "i": 4
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.field.any:2580": false
+   }
+  },
+  {
+   "name": "GOD-DRAGON CONTROL",
+   "note": "The control that makes the claim mean something: the same board with 2711 Luster Dragon #2 in place of the God. If this does not fuse, the claim above proves nothing about the God - it would only prove the board cannot fuse at all.",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2508,
+     2509,
+     2909,
+     2711,
+     2510
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2580
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 55,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 70,
+        "loc": 11,
+        "i": 2
+       },
+       {
+        "f": 85,
+        "loc": 11,
+        "i": 3
+       },
+       {
+        "f": 100,
+        "loc": 11,
+        "i": 4
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2580
+   }
+  }
+ ]
+}

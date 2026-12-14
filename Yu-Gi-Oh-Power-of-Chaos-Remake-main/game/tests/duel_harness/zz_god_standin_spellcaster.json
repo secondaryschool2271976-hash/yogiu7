@@ -1,0 +1,180 @@
+{
+ "note": "God stand-ins, SPELLCASTER family (2026-12-14 16:12): 3934 The Dark Magicians, mutant + claim + control.",
+ "scenarios": [
+  {
+   "name": "GOD-SPELLCASTER MUTANT",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     34,
+     2523
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3934
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3934
+   },
+   "note": "The mutant: the claim's own board expected to FUSE. 2523 Brain Controller is stored as a Spellcaster (race 18) because the engine has no token for Divine 24, and 3934 The Dark Magicians asks for Dark Magician (34) plus one Spellcaster. It must read RED; if it reads GREEN the claim beside it is passing for a reason the board cannot see.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "GOD-SPELLCASTER CLAIM",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     34,
+     2523
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3934
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true,
+    "p0.field.any:3934": false
+   },
+   "note": "The Spellcaster family, which had no cell: 2523 Brain Controller must be REFUSED as the Spellcaster material for 3934. The cell asserts the card was SPENT (Polymerization in the GY) as well as the absence of 3934, so it measures a change rather than a static board - the first cut asserted only the absence and the harness refused it as a claim already true at setup.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "GOD-SPELLCASTER CONTROL",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     34,
+     2524
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3934
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3934
+   },
+   "note": "The control: the same board with a genuine Spellcaster, 2524 Breaker the Magical Warrior, which must fuse into 3934. Without it the claim above would only prove the board cannot fuse."
+  }
+ ]
+}
