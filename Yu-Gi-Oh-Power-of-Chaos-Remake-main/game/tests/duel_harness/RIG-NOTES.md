@@ -1190,3 +1190,39 @@ test nothing; this one is a RED that tests nothing. It is the more dangerous of 
 tests nothing invites the question of what it measured, while a red that names a card reads like work that was done,
 and gets written down as a defect in the card. Same rule for both: ask what the cell ADDRESSED before believing what
 it says about it.
+
+## 62. THE NET ROUTE'S ANSWER ACCOUNTING, AND WHAT HOOK-ANSWERED MEANS (2026-12-14, measured)
+
+A NET CELL ANSWERS THROUGH A HOOK, NOT THROUGH THE PUMP. `_net_arm` (duel_harness.gd, the function that installs the
+recording transport) sets `game_mode = GAME_NETWORK`, installs the sink, and installs `CustomDuelOps.net_test_hook`. Every
+question the ENGINE asks arrives at that hook and is printed:
+
+    NET HOOK #1 kind=opt  text=Activate the effect of Neo Space Connector? -> yes=true
+    NET HOOK #2 kind=opt  text=Choose options=["Hand", "Deck"] -> yes=true val=0
+    NET HOOK #3 kind=opt  text=Choose a card options=["Neo-Spacian Aqua Dolphin", ...] -> yes=true val=1
+    NET HOOK #4 kind=opt  text=Summon Neo-Spacian Air Hummingbird? Yes = confirm, No = change pile -> yes=true
+
+The cell answers them from `net_picks`, matched by `has:` text (and optionally `kind`), one entry per question in order.
+The OTHER key, `net_answers`, answers a PEER REQUEST in the `ai_battle` + `"net": true` drive (one array per request,
+default [1, 0] = yes, option 0). They are different queues and a cell can need either.
+
+**HOOK-ANSWERED MEANS THE ENGINE ASKED AND THE HOOK ANSWERED FROM A DECLARED MATCH. IT DOES NOT MEAN THE ANSWER CHANGED
+ANYTHING.** What the answer did is the cell's own `expect`, never the label. Read the label as "this cell's questions were
+real and were answered", not as "this cell measured a card".
+
+THE COUNTER ONLY COUNTS A MATCHED PICK. In `_net_answer` the increment sits on the branch that RETURNS a scripted pick;
+a `kind` mismatch breaks to the default, a `has:` mismatch skips the entry, and the default return counts nothing. So a
+cell whose picks match no question has hook_answered = 0 and stays in the synthetic remainder - it cannot read measured
+by accident.
+
+BEFORE AND AFTER (nsc3293_net, four cells, same fixture, only the harness changed):
+    before (harness md5 751b2fd71be8603fcc7bfa607f0960bd): every ANSWERS line read consumed=0, and the trailer called all
+      four cells "SYNTHETIC QUESTION ... the ANSWER came from the fixture ... cannot prove the card asks";
+    after  (harness md5 57dab951f267517e0fae49e29be6852b): hook_answered=4 / 2 / 7 / 3 per cell beside consumed=0, the
+      trailer prints "== HOOK-ANSWERED 4 cell(s) ... (hook_answered=N)" and no synthetic line, and the verdicts are
+      UNCHANGED (NET A/B/C GREEN, NET D UNMEASURED).
+A mixed run (one net cell plus one prompt_picks cell) prints both lines with counts that match their own lists:
+HOOK-ANSWERED 1 cell(s) ... (hook_answered=4) and SYNTHETIC QUESTION 1 cell(s). The synthetic line's count, its list and
+its "(+N more)" tail all come from the same remainder array; they were three different arrays before this change.
+
+The two md5s above are the pair the change was measured with. On main today the harness hashes 4910939a9d721ae051d8281dd2eb4b87, because net_trap and the NET ACT-END histogram landed after it; the counters and the verdicts are the part that does not move.
