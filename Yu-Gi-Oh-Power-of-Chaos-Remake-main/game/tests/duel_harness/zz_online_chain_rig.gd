@@ -92,6 +92,9 @@ func _run() -> void:
 	await get_tree().process_frame
 	if data != "":
 		Paths.data_dir = data
+	print("RIG prewarm begin t=%d" % Time.get_ticks_msec())
+	var _warm: GDScript = load("res://scenes/duel/normal_duel.gd")
+	print("RIG prewarm end t=%d ok=%s" % [Time.get_ticks_msec(), str(_warm != null)])
 	if role == "host":
 		var err: int = Lan.host_online(relay, "Host", game, "competitive")
 		_log("host_online err=%d" % err)
@@ -104,7 +107,7 @@ func _run() -> void:
 		f.close()
 	else:
 		var t0 := Time.get_ticks_msec()
-		while not FileAccess.file_exists(codefile) and Time.get_ticks_msec() - t0 < 30000:
+		while not FileAccess.file_exists(codefile) and Time.get_ticks_msec() - t0 < 90000:
 			await get_tree().create_timer(0.2).timeout
 		var code := FileAccess.get_file_as_string(codefile).strip_edges()
 		var err: int = Lan.join_online(relay, code, "Guest", game, "competitive")
