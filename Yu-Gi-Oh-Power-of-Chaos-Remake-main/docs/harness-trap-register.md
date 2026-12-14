@@ -2883,3 +2883,35 @@ legacy keys. Before such a rule refuses anything, re-read the print with this in
 **Check.** For any credit line, name the KEY. If the key is `dlg_ans` or `list_ans`, the value was spent by a legacy
 route that answers every open window, and the fixture's `answers`/`list_picks` declarations may still be untouched -
 which the `consumed=` field and an R-DU refusal will say outright.
+
+### 73. `jfield`/`jst`/`jst_up` PLACE a card; they do not make its effect ACTIVE
+
+The harness's own placement log for a face-up continuous Spell reads `+6=0x2` (face-up only), while the engine writes `zone+6 = 0x1200`. So a board built that way holds a card that is there, can be destroyed, and pays nothing. Measured: Pumpking 98 read 1800 with the pair up and 2000 only once the Castle was activated through the engine. Any cell whose subject needs a face-up S/T to be PAYING must cast it, not place it.
+
+### 74. `pre_act` is a millisecond timestamp, not a hook
+
+`:6144` writes `Time.get_ticks_msec()` immediately before the act dispatches, and `:15596` reads it only to compute the `act=` figure in the SPEED line. A plausible name was mistaken for a mechanism by two lanes in one hour. A step carrying it would do nothing.
+
+### 75. The static-witness guard accepts a twin that was REFUSED
+
+A refused cell can still have its own checks fail - the board never loaded - and `got_check > 0` then records it as a witness with exactly the keys that failed *because* it was refused. So any refused mutant earlier in a file is a free witness for every later static claim. The preflight checks DECLARATION; the run-time guard checks that it RAN; the refused cell slips between them.
+
+### 76. Id 81 is Red-Eyes B. Dragon
+
+A "two non-Dragon cards" board built from a Dragon reads the printed value and looks like a bug. It cost a lane, a wrong instruction and two runs. Check an id against `translations/arabic-cards.json` before deciding what a number means.
+
+### 77. A killed run leaves a live Godot and every following run refuses
+
+Two PIDs survived one killed run; the next runs then refused in a way that reads like a harness defect and is not one. `pkill` first, then measure.
+
+### 78. Three declaration faults that read like card failures
+
+PF20 (an expect naming a card no declaration mentions can only fail), R-AC (a cell that opens a window with no declared answer is refused) and R-DU (a declared answer where the engine answered itself, e.g. a one-candidate picker). All three are the FIXTURE's fault and none of them is a verdict about a card.
+
+### 79. The picker cap was UNMEASURABLE, not UNMEASURED
+
+The count assertion that would have shown it did not exist until 2026-12-14. The distinction belongs here as its own line, because it is the difference between "we never checked" and "there was no way to check" - and only the second one is an instrument gap.
+
+### 80. Boot memory: six cuts, four zeroes, and the cascade moves rather than leaving
+
+`deck_editor.gd:4` was -48 resources / -8.5 MB; stubbing `core/duel_resume.gd` was -100 resources / -187 MB at real boot; the mailbox's DuelMem typing, `lan.gd`'s PublicViewFeed typing and all twenty DuelResume call sites were each ZERO. With every DuelResume site lazy, real boot was identical at 471.7 MB / 243 - `online_service` then initialized at 28 resources and `duel_mem` at 80, so the cascade moved into a launcher screen. Do not quote frame-0 static memory as a ramp either: it read 461.0 MB at 27 resources and 578.8 at 80 against 471.6 at frame 1, because compile buffers are in flight. The ratchet for this is `game/tools/boot_duel_reach.py`.
