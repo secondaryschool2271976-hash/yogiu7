@@ -317,6 +317,9 @@ var _declared_mode_str: String = ""   # the key families this cell declared, wit
 var _ans_consumed: int = 0
 # COUNT ONLY: cells that declared an answer or a pick and whose run consumed none of it.
 var _unconsumed_decl_cells: Array = []
+## Cells that credited a value under a key the cell never declared. Counted in the trailer, NOT charged: the
+## class is measured before anyone decides whether it is a failure (parent ruling 2026-12-14).
+var _undecl_credit_cells: Array = []
 # A DECLARED CHOICE NO WINDOW TOOK IS AN OUTCOME, NOT A FAILURE (2026-12-09). guard_failures made it a red,
 # so three cells today that proved their point read as broken in three different lanes. It is counted here,
 # named on its own line, and charged to the cell only under --strict.
@@ -1052,6 +1055,7 @@ var _pf21_warn_keys: int = 0
 # whose value is not an id). They are never compared, so the guard is silent on them - and its silence was being read as
 # agreement. Counted and dumped, never refused: a count claim is legitimate, it just cannot be checked this way.
 var _pf21_unattr_keys: int = 0
+var _pf21_seen_keys: int = 0   # every claim key the wrong-player extractor ran on, attributable or not
 # KEYED ON file::cell, NOT ON THE CELL NAME. 218 cell names in this corpus are carried by two or more files, so a
 # name-keyed container silently merges them: measured 2026-12-06, 920 claims resolve to 561 file::cell pairs but only
 # 532 distinct name strings - 29 real cells invisible in the only number the counter publishes. Both numbers print now,
@@ -2593,6 +2597,11 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 			continue
 		var p: int = int(ks.substr(1, 1))
 		var rest: String = ks.substr(3)
+		# HOW MANY CLAIMS THE GUARD ACTUALLY COMPARED (parent ruling 2026-12-14). Without this, a run where the
+		# extractor attributed NOTHING printed "pf21_warn=0", which reads as "no wrong-player claims found" when it
+		# means "nothing was compared": 13 of 13 pairs unattributable and 0 warnings is a vacuous zero, and a
+		# vacuous zero in the one line people read is the shape this pass exists to kill.
+		_pf21_seen_keys += 1
 		var id: int = -1
 		var hi: int = rest.find(".has:")
 		if hi > 0:
@@ -3333,12 +3342,23 @@ func _run() -> void:
 	var _file_counts: Dictionary = {}
 	var parsed: Variant = null
 	if _paths.size() <= 1:
-		parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var _raw1: String = FileAccess.get_file_as_string(path)
+		if _raw1 == "":
+			printerr("!! FIXTURE REFUSED: %s is ABSENT - there is no file at that path, so nothing was read. This is not a malformed fixture; check the name." % path)
+		parsed = JSON.parse_string(_raw1)
 	else:
 		var _merged: Dictionary = {"scenarios": []}
 		var _all_ok := true
 		for _p in _paths:
-			var _one: Variant = JSON.parse_string(FileAccess.get_file_as_string(_p))
+			var _raw: String = FileAccess.get_file_as_string(_p)
+			# AN ABSENT FILE IS NOT A MALFORMED ONE (measured 2026-12-14). A path with nothing at it parsed as empty,
+			# and the refusal sentence below said "has no scenarios array - expected the top-level key", which sends a
+			# lane to repair a fixture that is simply not there. Say absent, in the refusal line itself.
+			if _raw == "":
+				printerr("!! FIXTURE REFUSED: %s is ABSENT - there is no file at that path, so nothing was read. This is not a malformed fixture; check the name." % _p)
+				_all_ok = false
+				break
+			var _one: Variant = JSON.parse_string(_raw)
 			if not (_one is Dictionary) or not ((_one as Dictionary).get("scenarios") is Array):
 				printerr("!! FIXTURE REFUSED: %s has no scenarios array - expected the top-level key \"scenarios\", found %s" % [_p, str((_one as Dictionary).keys()) if _one is Dictionary else str(typeof(_one))])
 				_all_ok = false
@@ -4321,12 +4341,45 @@ func _run() -> void:
 			# past on the cells they trust most. The fact is kept, the alarm marker is not: allowed cells print it
 			# lowercase with the reason, so a grep for the marker still means "nobody said this was intended".
 			var _uc_ok: String = str(sc.get("allow_unconsumed", "")).strip_edges()
+			# THE MARKER READS THE CREDIT LEDGER (parent order 2026-12-14). `consumed` counts declarations APPLIED to a
+			# window and is not the signal (the comment above this line says so in this file): on an attack window the pump answers with
+			# bp_ans, which credits, while `_ans_consumed` stays 0 - so six cells printed "<<< DECLARED AND NEVER READ"
+			# about an answer the engine had just read. A credit pays for the marker only under a key THIS CELL declared:
+			# a list_ans credit does not answer for a dlg_ans declaration, or the marker would go quiet on the cells it
+			# is for. Measured on patrician_2713_cpu_attack and hero11_3704_bp: declared_any_key=1 credited_any_key=1,
+			# credit bp_ans->dlg:msg=229/type=3, marker gone; the same cells printed the marker before this line.
+			var _decl_keys: Array = _declared_key_names(sc)
+			var _cred_hit: bool = false
+			for _cr0 in _credit_log:
+				if _decl_keys.has(str((_cr0 as Dictionary).get("key", ""))):
+					_cred_hit = true
+					break
+			# A SENTENCE THAT IS FALSE ON TWO CELLS TEACHES A READER TO IGNORE IT (parent ruling 2026-12-14). Two cells in
+			# the 16-cell proof declared nothing at all (declared_any_key=0) and still credited a value the harness supplied
+			# (end_ans->dlg:msg=230/type=1), and the old suffix told the reader a declaration had never been read when there
+			# was no declaration. Say what happened instead, and name the key that landed: the fact is kept, the false claim
+			# is not made. The alarm marker still means exactly one thing - a declaration this cell wrote that nothing read.
+			var _suffix: String = ""
+			if _ans_consumed > 0 or _cred_hit:
+				_suffix = ""
+			elif _declared_any_key_n == 0 and _cred_any > 0:
+				_suffix = "  (credited under a key the cell never declared: %s)" % str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]]))
+			elif _uc_ok != "":
+				_suffix = "  (declared and never read, allowed: %s)" % _uc_ok
+			else:
+				_suffix = "  <<< DECLARED AND NEVER READ"
+			# COUNTED, NOT CHARGED (parent ruling 2026-12-14). A credit under a key the cell never declared is a real gap -
+			# the value was applied and the cell did not ask for it - but charging it would be a new failure class with an
+			# unknown blast radius. The trailer prints the count even at zero, so the size of the class is a number before
+			# anyone decides what to do about it.
+			if _declared_any_key_n == 0 and _cred_any > 0:
+				_undecl_credit_cells.append(_sc_cur)
 			# A HOOK CELL THAT OPENED NO WINDOW SAYS SO IN ONE SENTENCE: "declared list_picks but windows=0,
 			# hook=prompt_pick" is the whole trap, readable without knowing it.
 			var _hook_note: String = ""
 			if _hook_here != "":
 				_hook_note = " hook=%s%s" % [_hook_here, (" :: DECLARED BUT windows=0 - the hook pins the prompt, so no dialog window was opened for the harness and this declaration could not have answered anything" if _win_n == 0 and _declared_any_key_n > 0 else "")]
-			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else ("  (declared and never read, allowed: %s)" % _uc_ok if _uc_ok != "" else "  <<< DECLARED AND NEVER READ"), _hook_note])
+			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), _suffix, _hook_note])
 			# THE ANSWERS TRAILER NAMES THE WINDOW EACH ANSWER WAS SPENT ON, in the order they were spent, with the
 			# dialog's message id and the pack's sentence for it. A cell whose declarations landed on engine dialogs
 			# says so here instead of looking like a card that ignored a NO.
@@ -4947,7 +5000,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
@@ -14888,6 +14941,33 @@ func _declared_modes(sc: Dictionary) -> String:
 	return "+".join(parts)
 
 
+## THE KEY NAMES a cell declared, in the same population `_declared_any_key` counts. The ANSWERS marker needs the
+## names and not just the count: a credit under a key the cell never declared says nothing about whether the cell's own
+## declaration was read, so a count-only test silences the marker on exactly the cells it should charge.
+func _declared_key_names(sc: Dictionary) -> Array:
+	var a: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	var out: Array = []
+	for k in ["answers", "list_picks", "declare_picks", "pick_ids"]:
+		var v: Variant = sc.get(k, a.get(k, []))
+		if (typeof(v) == TYPE_ARRAY and not (v as Array).is_empty()) or (typeof(v) != TYPE_ARRAY and v != null):
+			out.append(k)
+	var _steps: Array = a.get("steps", []) if typeof(a.get("steps")) == TYPE_ARRAY else []
+	for _stp in _steps:
+		if typeof(_stp) != TYPE_DICTIONARY:
+			continue
+		for k in ["answers", "list_picks", "declare_picks", "pick_ids"]:
+			var sv: Variant = (_stp as Dictionary).get(k, null)
+			if (typeof(sv) == TYPE_ARRAY and not (sv as Array).is_empty()) or (typeof(sv) != TYPE_ARRAY and sv != null):
+				if not out.has(k):
+					out.append(k)
+		if (_stp as Dictionary).has("bp_ans") and not out.has("bp_ans"):
+			out.append("bp_ans")
+	for k in ["dlg_ans", "dlg_answer", "list_ans", "answer", "confirm_answers", "prompt_pick", "prompt_picks", "pile_picks", "net_picks", "bp_ans"]:
+		if (sc.has(k) or a.has(k)) and not out.has(k):
+			out.append(k)
+	return out
+
+
 func _declared_any_key(sc: Dictionary) -> int:
 	# HOW MANY DECLARATIONS A CELL MADE, over every key family a declared answer can arrive in. `_ans_declared` (:4167)
 	# counts the `answers` array ONLY, while _credit_declared credits six families - so the old line compared a one-key
@@ -14914,7 +14994,16 @@ func _declared_any_key(sc: Dictionary) -> int:
 				n += (sv as Array).size()
 			elif sv != null:
 				n += 1
-	for k in ["dlg_ans", "dlg_answer", "list_ans", "answer", "confirm_answers", "prompt_pick", "prompt_picks", "pile_picks", "net_picks"]:
+		# A STEP-LEVEL SCALAR DECLARES TOO. Every bp_ans cell in the corpus writes it on its step (measured
+		# 2026-12-14: cpu_battle_p1_decides, patrician_2713_cpu_attack and hero11_3704_bp are all six step-level),
+		# so counting it only at cell/act level would have left every one of them reading "declared 0".
+		if (_stp as Dictionary).has("bp_ans"):
+			n += 1
+	# bp_ans IS A DECLARATION AND WAS NOT COUNTED (measured 2026-12-14). It is credited at three sites and the
+	# ANSWERS line printed "declared_any_key=0 credited_any_key=1" - arithmetic that cannot be true - on every
+	# attack-window cell in the corpus. bp_ans is the key that answers the "to Battle Phase?" window
+	# (dlg:msg=229/type=3), so it is the attack window's own declaration.
+	for k in ["dlg_ans", "dlg_answer", "list_ans", "answer", "confirm_answers", "prompt_pick", "prompt_picks", "pile_picks", "net_picks", "bp_ans"]:
 		if sc.has(k) or a.has(k):
 			n += 1
 	return n
