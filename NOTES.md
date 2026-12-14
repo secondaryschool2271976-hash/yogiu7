@@ -4708,3 +4708,56 @@ that ADDS a file fails that step before any sweep - a new file prints `Only in /
 to MODIFY exactly one existing file. The first sweep therefore runs a comment-only probe on the driver
 (`tools/harness_delta/payload-probe-comment.patch`, `3aff81da`), which cannot move a verdict and leaves the cell
 population identical on both sides.
+
+## 14:26 pass: 1.9.9 struck out, and the hour's findings
+
+**1.9.9 SHIPPED AND VERIFIED FROM THE ARTIFACT.** Release `1d898a81`, versionCode **97252118**, 127,723,994 bytes,
+sha256 `8c86a11a248f91b9500458ddf156e8ec2db31fe624c289136d379c8ce6d439da`, cert `5E:19:46:...:EE:60` - the same
+key as 1.9.6 through 1.9.8. The content control that makes it a verification and not a download:
+`custom_effects_monsters_1.gdc` is `656792ae` in 1.9.8 and `955a7474` in 1.9.9, so the fix below is compiled into
+the APK, while `custom_effects_traps.gdc` is `371d92bc` in both because that file did not change.
+
+- `6dca17ed` **Silent Swordsman and Silent Magician now summon after the Tribute is picked.** His own reported
+  bug: he Tributes a Warrior or Spellcaster, the Tribute is taken, the card leaves his hand and the monster never
+  arrives. It fires only when the pick window opens - two or more legal Tributes - which is why every
+  one-candidate cell in the corpus missed it. Proven by two regression cells that are RED on the unfixed arm.
+- `31ff047b` **PatchBoot**, the patch pipeline's autoload. Carries an UNTESTED first device boot: the base boot
+  measured rc=0 headless on desktop only. If 1.9.9 does not boot, this commit is the revert and the pipeline
+  waits. The update feed stays at 1.9.8 until the user confirms 1.9.9 boots.
+
+**HARNESS-ONLY, not things he can feel:** the six HERO twin patches (`2a8435cc`, `75c1c1be`, `336cccc0`,
+`d207ff55`, `1ee5514b`, `4368a1f1`), the R-KC guard (`52be0f8c`), the zone-pick refusal (`ab26955d`), hero 3293 A
+(`e7d87ee0`), the 3154/3158 fix with its duplicate witness file deleted (`31be3a89`), RIG-NOTES 58-59
+(`31039dd2`), the PUMP GAP section (`dd2a7220`), the README speed fix (`d95cf8bf`), and the eight CELL_TEMPLATE
+rules.
+
+**LANDED AFTER 1.9.9, GOING IN THE NEXT BUILD, both player-facing:**
+- `8eec408e` his five launcher UI changes - the online toggle, the notifications row, the two YDB buttons gone,
+  two backup pills, and real avatars on the players list. Every row used to read avatar 0 because the list drew
+  a preset index that lives on the OWNER's device and the relay never carries it; it now uses avatarUrl, so a
+  locally picked picture still never travels and only a Google picture shows.
+- `3bd84dfd` the tribute mark resolves its location. Hand marks were drawn in the top-left corner because
+  `_new_sacrifice` called `zone(p, z)`, the FIELD-slot function: 11+ is the hand, column 6 is out of range, the
+  vector comes back zero. Field zone 2 is unchanged at (525,352); hand zone 11 goes from (0,0) to (319,584).
+  The type-2 FUSION MATERIAL mark has a different key and centre path and is NOT covered - unmeasured, not fixed.
+
+**THE HOUR'S FINDINGS, results only.**
+- **175 of 263 static claims are unwitnessed**: 64 single-key with no mutant at all, 80 multi-key with none, 26
+  with a mutant that witnesses only some keys, 5 with a mutant naming no key. Only 13 of 44 multi-key mutants
+  cover what they assert. The earlier figure of 169 was WRONG - derived from buckets, not counted from rows.
+- **Three EXIT-4 false-green triggers**, one silent failure mode: a witness LATER in the file than its claim, a
+  witness naming the wrong key, a witness covering only some keys. Each returns "NOT MEASURED", never red.
+- **The under-declared-claim class**: a cell that declares fewer answers than the engine opens windows is not a
+  card finding and not a gap - the cell is describing a board the engine did not build. 3158 was a missing PICK,
+  not a missing answer: the second window was a picker answering itself 0.
+- **47 "deleted" fixtures were a backwards git range.** A lane diffed `af8d83ec..0c31b39` where `0c31b39` is 134
+  commits EARLIER, so today's commits read as deletions. Nothing is missing: 1,896 harness files at `af8d83ec`,
+  1,905 now, set difference empty.
+- **The merged `--scenarios` form is all-or-nothing** and every entry needs a full `res://` path; one bare name
+  refuses the whole batch (264 files, zero cells) and reads like a crash.
+- **100 cells have no twin at all** after the batching artefacts were removed - the number the census section
+  and this pass agree on.
+
+**WITHDRAWN AND NOT TO BE QUOTED AS CURRENT:** the counts 812, 169 and 77% are withdrawn - the first two were
+derived from buckets or from a moving tree, and the third was never a measured population. Every count in this
+entry comes from a named commit.
