@@ -834,6 +834,11 @@ const STEP_OP_KEYS := {
 	"probe": [],
 	"counter": ["kind", "n"],
 	"attack": ["bp_ans", "dlg_ans", "dz", "frames", "mask_has", "p", "settle", "ui_ans", "z"],
+	# ADDED 2026-12-14. panel_cpu, end_turn and next_turn are st_native ops that read dlg_ans, and none of
+	# them was in this table, so nothing could name them. The keys listed are the ones each branch actually reads from stp.
+	"panel_cpu": ["dlg_ans", "frames", "plates"],
+	"end_turn": ["dlg", "dlg_ans", "frames"],
+	"next_turn": ["dlg", "dlg_ans", "frames", "n", "phase"],
 }
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
@@ -12129,6 +12134,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  DEF_POS p=%d z=%d flags=0x%x (bit0=1 defence, bit1=1 face-up, both written directly)" % [int(_dpd.get("p", p)), int(_dpd.get("z", 0)), eng.m.u16(_dpz + 6)])
 		for stp in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			var sop: String = str(stp["op"])
+			# THE PER-OP MAP NOW SPEAKS ON THIS CHAIN (2026-12-14). _check_step_op_keys was called only from the
+			# p16_steps loop (:10871), so every st_native step - where panel_cpu, end_turn and next_turn live - was never
+			# checked against it: an op absent from the table read as coverage that did not exist. Print only, like the table.
+			_check_step_op_keys(stp, sop, str(name))
 			# A PICK ON AN OP THAT NEVER READS PICKS (2026-12-11). Checked at the step PROLOGUE, not after the frame loop,
 			# because the op that never reaches the pick loop is also the op that leaves the step body before the loop
 			# ends - a post-loop check never runs for exactly the case it is meant to catch (measured: a pick on
