@@ -1,0 +1,116 @@
+# Harness verdict delta: base tree vs patched tree, two-sided, whole declaring-cell corpus.
+#
+# WHAT IT DOES
+#   builds TWO trees from the same commit - one pristine, one with the harness patch applied - imports both
+#   with Godot, then runs the same merged batches of declaring cells on both and writes base.tsv / patched.tsv.
+#   A cell's row is: batch, cell name, verdict, refusal rule, failure_events, asserted, decl_unused,
+#   pump_at_end, wrong_window. The delta is a join on cell name; an empty join difference means no verdict moved.
+#
+# WHY BATCHES
+#   Per-cell cost is 8-10 s (setup dominates), so the corpus is merged into name-unique batches to pay the
+#   engine boot once per batch instead of once per file. Both sides get the SAME batch files, so the
+#   comparison is like for like. The instrument refuses to run beside another Godot process (GODOT-GUARD),
+#   which is why this job is one serial job and not a matrix.
+#
+# WHAT A HUMAN TYPES
+#   1. push a branch with this file, the patch, and the two scripts under tools/harness_delta/
+#      (build_batches.py, run_batches.py - they take BASE_TREE / PATCHED_TREE / GODOT from the environment)
+#   2. Actions -> "harness delta" -> Run workflow, with `patch` = the patch path (default
+#      tools/harness_delta/plan-queue-2026-12-13.patch) and `budget_hours` = 12 (default; the declaring
+#      population is ~8.2 h of serial Godot on a 2-core runner)
+#   3. download the `delta` artifact and read base.tsv / patched.tsv (and the joined delta printed at the end)
+#
+# SCOPE: only cells that declare an answer or a pick are swept - that is the whole population the changed
+#   accounting can reach (see RIG-NOTES section 50). The other cells have no code path in common with the patch.
+
+name: harness delta
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: patch file to apply to the patched tree
+        default: tools/harness_delta/plan-queue-2026-12-13.patch
+      budget_hours:
+        description: wall-clock budget for the sweep
+        default: "12"
+
+jobs:
+  delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 780
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Godot 4.7.2
+        run: |
+          mkdir -p "$HOME/godot"
+          curl -sL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/g.zip -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.7.2-stable_linux.x86_64"
+          "$HOME/godot/Godot_v4.7.2-stable_linux.x86_64" --version
+
+      - name: two trees
+        run: |
+          set -e
+          cp -a "$GITHUB_WORKSPACE" /tmp/base
+          cp -a "$GITHUB_WORKSPACE" /tmp/patched
+          cd /tmp/patched
+          git apply --verbose "$GITHUB_WORKSPACE/${{ inputs.patch }}"
+          # the two trees must differ in exactly one file, or the delta is about something else
+          diff -rq /tmp/base /tmp/patched | tee /tmp/tree-diff.txt
+          test "$(grep -c '^Files' /tmp/tree-diff.txt)" -eq 1
+
+      - name: import both trees
+        run: |
+          set -e
+          for t in /tmp/base /tmp/patched; do
+            "$HOME/godot/Godot_v4.7.2-stable_linux.x86_64" --headless --path "$t/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game" --import > "$t/import.log" 2>&1
+            test -s "$t/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/.godot/global_script_class_cache.cfg"
+          done
+
+      - name: build batches
+        run: python3 tools/harness_delta/build_batches.py
+
+      - name: sweep (serial; the harness refuses to run beside another Godot)
+        run: |
+          export GODOT="$HOME/godot/Godot_v4.7.2-stable_linux.x86_64"
+          export BASE_TREE=/tmp/base PATCHED_TREE=/tmp/patched
+          xvfb-run -a python3 tools/harness_delta/run_batches.py $(( ${{ inputs.budget_hours }} * 3600 ))
+
+      - name: delta
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os
+          def load(p):
+              d = {}
+              if os.path.exists(p):
+                  for line in open(p, encoding="utf-8"):
+                      f = line.rstrip("\n").split("\t")
+                      if len(f) >= 4:
+                          d[f[1]] = tuple(f[2:])
+              return d
+          b, p = load("/tmp/delta/base.tsv"), load("/tmp/delta/patched.tsv")
+          common = [k for k in b if k in p]
+          changed = [(k, b[k], p[k]) for k in common if b[k] != p[k]]
+          print("comparable=%d identical=%d changed=%d" % (len(common), len(common) - len(changed), len(changed)))
+          for k, x, y in changed:
+              print("CHANGED\t%s\t%s -> %s" % (k, x, y))
+          # A DELTA OVER A SHRINKING POPULATION IS NOT A DELTA: every base cell must have a patched verdict.
+          missing = [k for k in b if k not in p]
+          if missing:
+              print("!! UNPAIRED: %d base cell(s) have no patched verdict, so the identical count is over a smaller "
+                    "population than the one measured: %s" % (len(missing), ", ".join(missing[:10])))
+              raise SystemExit(1)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: delta
+          path: |
+            /tmp/delta/base.tsv
+            /tmp/delta/patched.tsv
+            /tmp/delta/batches/

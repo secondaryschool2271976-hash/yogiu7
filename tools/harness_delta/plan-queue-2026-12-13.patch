@@ -1,0 +1,978 @@
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/RIG-NOTES.md b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/RIG-NOTES.md
+index ad713e9..2b58ad1 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/RIG-NOTES.md
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/RIG-NOTES.md
+@@ -867,3 +867,52 @@ with a harness primitive beforehand, and not to declare an answer for every wind
+ 
+ Same shape as the net_destroyed route trap in the README: a window raised inside an act is not a window a declaration can
+ reach. The difference here is that the answer is a hatch plus one declaration, not abandoning the route.
++
++## 50. One ordered plan across channels, a per-open signature, and a drain inside the act (2026-12-13)
++
++**The instrument could not express a card that asks twice in one act.** Two facts, both code reads, both measured:
++(1) the declaration queue ordered declarations WITHIN one channel - answers had a cursor, list_picks had a cursor,
++nothing recorded which came first - so a dialog-then-list sequence had no shape a cell could write; (2) every window
++of a kind shared one signature (`dlg:msg=-1/type=1`, `list:loc=-1/mode=1`), so the second window of the same kind
++was not addressable and its credit could not be matched to it.
++
++**What changed** (harness only, `duel_harness.gd`, no game/ file touched):
++- `plan`: one ordered array of declarations across channels. `[{"ch":"answers","v":1},{"ch":"list_picks","v":0}]`
++  is a dialog then a list, in that order. A window whose declaration is not next is LEFT OPEN and refused by name
++  (R-PW), never answered 0 by a default. A plan and the legacy arrays together are refused (R-PD); a plan entry that
++  names no channel is refused (R-PF). Legacy cells are untouched: every plan rule is gated on `_plan_on`.
++- Per-open signature: `dlg:msg=-1/type=1#3`, `list:loc=-1/mode=1#2`. The ordinal is assigned where the harness first
++  sees a window and is kept while that same window object is open, so the second identical question is #2 and a plan
++  entry can name it (`"win": 3`). Credit filing now uses the entry's own stamp, which removed the "windows=0,
++  sigs=[]" false accusation on windows answered inside a `duel.frame()` loop.
++- Drain: at the end of every act (`_check_expect`), a plan cell's remaining windows are answered as they open, with
++  the same settle the pump op uses (`run_until_idle` + frames), and the engine's queued `optional_prompts` are
++  drained while nothing is open. That is what stops the end-of-cell pump from answering a card's second question
++  after the act and charging "WINDOW ANSWERED AT CELL END".
++
++**The three named cells, run on harness ee1d9a3b + this patch, tree bdd121a (X11/xvfb, `--data=/tmp/y7`):**
++- `zz_dusk_crow_3249_hopt.json` GREEN, asserted+5, `DRAIN plan: answered=2, consumed 2 of 2`, PUMP ANSWERS
++  `dialog#1=1 (Activate the effect of Masked HERO Dusk Crow?) | list#1=row0/2`. The dialog and the pile list are
++  two windows of two kinds in one act, answered in the order the plan declared. Deck order had to be declared
++  `[3625, 3256]` for row 0 to be 3256: the list draws the deck top reversed, and `[3256, 3625]` made row 0 = 3625
++  (RED on two expects, correctly).
++- `lane_fz_3797_dreadmaster_chain.json` cell 1 GREEN, `DRAIN plan: answered=2, consumed 2 of 2` with
++  `plan [list_picks 0, answers 1]`: the declare picker (row 0 of Drilldark/Celestial) and the second GY pick
++  (the custom "Choose a Destiny HERO monster in your GY" dialog) are answered inside the act, and the board is
++  the full chain (Avian destroyed, both DESTINY HERO monsters back, Dreadmaster 3200). The old shape could not
++  express it: 2 of 3 declared list_picks never used, WINDOW ANSWERED AT CELL END.
++- `hero19_3249.json` cell 1 (clause 1) STILL REFUSED, and it is NOT a declaration-model problem. With
++  `act.auto_answer=-1` and `plan [list_picks 0]`, `special_summon` returns zone -1 and opens NO window:
++  `!! SPECIAL SUMMON DID NOT HAPPEN ... zone -1`, `DRAIN plan: answered=0, consumed 0 of 1 ... 96 frame(s)`,
++  R-DU. The card's cost pick (`choose_pile_then` -> `ask_pick` with one candidate and cancel_none) resolves
++  silently on this route - the same card summoned and banished 2555 in `zz_dusk_crow` with no window either - so
++  the act route, not the queue, is what cannot express it. The clause is still measured as a BOARD (the summon
++  happens, the HERO is banished) and as a pick it is unmeasurable until `special_summon` opens the cost window.
++  `hero19_3249.json` cell 3 (clause 2) is the same shape one level down: its deck holds ONE Masked HERO, so
++  `choose_pile_then` has nothing to ask and the list window never opens (`DRAIN ... consumed 1 of 2`, R-DU).
++  With two Masked HEROs in the deck the same sequence is green - that is what `zz_dusk_crow` measures.
++
++**No-delta and vacuous-green rules are untouched**: a plan cell's expects go through the same `_no_delta_keys`
++path, and R-DU now also fires on a plan entry no window took (the pump that used to report leftovers returns early
++in plan mode, so the report was moved to `_check_expect` on the cell dict, once per cell - reporting at every step
++boundary refused a cell whose later step was about to consume the declaration).
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+index 8af23f1..ccf968e 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+@@ -234,6 +234,32 @@ const KINDS_JOEY_ONLY := ["joey_ai", "joey_battle", "joey_cmd", "joey_chain_ctx"
+ const KINDS_CORE_ONLY := ["st_native"]
+ ## ONE ORDERED DECLARATION QUEUE (2026-12-12). See _dq_take and the block above _pump_gap.
+ var _dq: Array = []
++
++## ONE ORDERED PLAN ACROSS CHANNELS (2026-12-13). `_dq` orders declarations WITHIN one channel: answers has its own
++## cursor, list_picks its own, and nothing records which of them comes first. A card whose prompts span two kinds in
++## one act (an engine dialog, then a declare picker, then a pile list - 3249; a custom window, then a native Yes/No,
++## then a second GY pick - 3916) therefore had no shape a cell could write: the second channel's declaration was
++## either spent by the wrong window or reported unused, and there was no third outcome. `plan` is ONE array of
++## declarations in the order the windows open, each naming its channel, so a window asks "is the next declaration
++## mine?" instead of "is there one in my channel?". Opt-in per cell: a cell that declares `plan` gets this model and
++## the drain below; a cell that does not keeps every rule it had, so no existing verdict moves.
++var _plan_on: bool = false
++var _plan: Array = []
++var _plan_i: int = 0
++var _plan_wrong: int = 0
++var _plan_drain_answered: int = 0
++## PER-OPEN SIGNATURE (2026-12-13). Every window is stamped with an ordinal the moment the harness first sees it, and
++## the ordinal is part of its signature: dlg:msg=-1/type=1#3, list:loc=-1/mode=1#2. Two windows of one kind are two
++## windows, and a declaration can name the one it means (`"win": 3`). The ordinal is per OPEN, not per literal: the
++## same question asked twice is #2 and #3, which is what makes the second one addressable at all.
++var _win_open_n: int = 0
++var _win_ref: Variant = null
++var _win_sig_cur: String = ""
++var _win_ord_cur: int = -1
++var _win_logged: bool = false
++var _win_last_closed: String = ""
++var _win_last_closed_shape: String = ""
++var _sc_refused_pw: String = ""
+ var _sc_unmeasured_count: int = 0
+ var _sc_unmeasured_instrument: bool = false
+ ## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
+@@ -511,7 +537,7 @@ func _seed_known_keys() -> void:
+ 	for _m in _re.search_all(_txt):
+ 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
+ 
+-const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
++const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+ ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
+ ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
+ ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
+@@ -3721,6 +3747,17 @@ func _run() -> void:
+ 		_sc_refused_decl = ""
+ 		_sc_refused_ua = ""
+ 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
++		_sc_refused_pw = ""
++		_win_open_n = 0
++		_win_ref = null
++		_win_sig_cur = ""
++		_win_ord_cur = -1
++		_win_logged = false
++		_win_last_closed = ""
++		_win_last_closed_shape = ""
++		_list_edge_logged = false
++		_dlg_edge_logged = false
++		_cur_open_oi = -1
+ 		_c_accounting = 0
+ 		_sc_refused_key = ""
+ 		_sc_unmeasured_instrument = false
+@@ -4257,7 +4294,7 @@ func _run() -> void:
+ 		# whatever route it takes. Measured 2026-12-09: the route-local flag never fired on a st_native hand_activate
+ 		# cell that declares dlg_ans only, which is exactly the class the spells-1 lane reported.
+ 		var _ai_declared := false
+-		if sc.has("answers") or sc.has("list_picks") or sc.has("declare_picks") or sc.has("pick_ids"):
++		if sc.has("answers") or sc.has("list_picks") or sc.has("declare_picks") or sc.has("pick_ids") or sc.has("plan"):
+ 			_ai_declared = true
+ 		var _ai_act: Variant = sc.get("act", null)
+ 		if typeof(_ai_act) == TYPE_DICTIONARY:
+@@ -4394,6 +4431,11 @@ func _run() -> void:
+ 			# R-DU: the cell declared a choice and its scenario consumed none of it. Registered here, in the same
+ 			# voice as R-AA/R-SENT/R-GA, so == REFUSED cells=N and the exit code see it without a second mechanism.
+ 			_refused_cells[_sc_name] = "R-DU :: %s" % _sc_refused_decl
++		if _sc_refused_pw != "":
++			# R-PW / R-PD / R-PF: the plan could not be read (R-PF), the cell declared a plan and the old arrays
++			# together (R-PD), or the act opened a window the plan does not name (R-PW). Registered in the same voice
++			# as R-DU: nothing is charged and the cell gets no verdict.
++			_refused_cells[_sc_name] = "R-PW :: %s" % _sc_refused_pw
+ 		if _sc_refused_op != "":
+ 			# R-OP: an st_native step named an op that does not exist, so nothing ran and the act stopped. Registered
+ 			# in the same voice as R-DU/R-AA/R-SENT/R-GA: == REFUSED cells=N and the exit code see it, nothing charged.
+@@ -4471,6 +4513,8 @@ func _run() -> void:
+ 			_cell_verdict = "REFUSED (R-GA: %s - neither a pass nor a card finding)" % _sc_refused_guard
+ 		elif _sc_refused_decl != "":
+ 			_cell_verdict = "REFUSED (R-DU: %s - a declared choice no window consumed, so the cell measured nothing about it)" % _sc_refused_decl
++		elif _sc_refused_pw != "":
++			_cell_verdict = "REFUSED (R-PW: %s - the act's windows are not the ones this cell declared, so nothing it asserts was measured)" % _sc_refused_pw
+ 		elif _sc_refused_op != "":
+ 			_cell_verdict = "REFUSED (R-OP: %s - neither a pass nor a card finding)" % _sc_refused_op
+ 		elif _sc_refused_key != "":
+@@ -5722,7 +5766,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 	var _sup_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+ 	var _sup_a: Array = sc.get("answers", _sup_act.get("answers", []))
+ 	_ans_declared = _sup_a.size()
+-	_declared_any_key_n = _declared_any_key(sc)   # before the pump drains the arrays it spends
++	# A PLAN IS A DECLARATION TOO (2026-12-13): the census lines count what the cell declared, and a plan entry is one
++	# declaration whichever channel it names. Without this a plan cell printed declared_any_key=0 beside five answers.
++	var _plan_n_decl: int = 0
++	var _plan_n_ans: int = 0
++	if typeof(sc.get("plan", null)) == TYPE_ARRAY:
++		for _pe in (sc["plan"] as Array):
++			var _pn: Dictionary = _plan_norm(_pe)
++			if _pn.is_empty():
++				continue
++			_plan_n_decl += 1
++			if str(_pn["ch"]) == "answers":
++				_plan_n_ans += 1
++	_ans_declared = _sup_a.size() + _plan_n_ans
++	_declared_any_key_n = _declared_any_key(sc) + _plan_n_decl   # before the pump drains the arrays it spends
+ 	_declared_mode_str = _declared_modes(sc)
+ 	var _sup_lp: Array = sc.get("list_picks", _sup_act.get("list_picks", []))
+ 	var _sup_dp: Array = sc.get("declare_picks", _sup_act.get("declare_picks", []))
+@@ -8774,7 +8831,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 				print("  ZONEBYTES p%d z%d +6=0x%x +7=0x%x id=%d" % [bzp, bzz, eng.m.u8(bza + 6), eng.m.u8(bza + 7), eng.m.u16(bza) & 0xfff])
+ 			# Core pick injection: answer the native Tribute question (answer lands in 0xa16178 like FUN_00540d80), then
+ 			# point at each Tribute and click, re-entering f53a400 (state machine f56e6e0, step 0xa1340d) once per frame.
+-			if act.has("picks") or act.has("dlg_answer"):
++			# A CELL WITH A PLAN DRIVES ITS PROMPTS THROUGH THE DRAIN, NOT THROUGH THIS ACT'S OWN ANSWER LOOP (2026-12-13).
++			# This loop answers the first dialog it meets from act.dlg_answer and then re-enters the state machine; a plan
++			# cell's windows are answered in order by _drain_plan, after the act, so the two never race for one window.
++			if (act.has("picks") or act.has("dlg_answer")) and not _plan_on:
+ 				var answered := false
+ 				var pi := 0
+ 				var hold_left := 0
+@@ -11105,7 +11165,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 					for _pf in 8:
+ 						duel.frame()
+ 					var _used_before: int = _dq_used_total("answers") + _dq_used_total("list_picks")
+-					_pump_choices(duel, psc)
++					if _plan_on:
++						_drain_plan(duel, psc)
++					else:
++						_pump_choices(duel, psc)
+ 					var _used_after: int = _dq_used_total("answers") + _dq_used_total("list_picks")
+ 					if _used_after == _used_before:
+ 						# A ROUND THAT CONSUMES NOTHING IS NOT THE END OF THE QUEUE (2026-12-13). The window after a
+@@ -13286,6 +13349,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		return
+ 
+ 	if str(act.get("kind", "activate")) == "special_summon":
++		# A COST PICK IS A PLAYER'S QUESTION (2026-12-13). special_summon for a card whose cost is a pick (3249: banish a
++		# HERO from the GY) opens a window and returns -1 while it is open; with the engine's auto-answer on, that window
++		# is answered by the engine itself and no player ever sees it. Every other act that drives a prompt reads this
++		# key; this one did not, so a cell could not ask for the window it declares.
++		if act.has("auto_answer"):
++			duel.auto_answer = int(act["auto_answer"])
++			print("  SPECIAL_SUMMON auto_answer=%d (the cost pick opens for the cell to answer)" % duel.auto_answer)
+ 		var slot: int = int(ctx.get("pile_i", z))
+ 		# Diagnostico opcional: que pila y hueco recibe el handler, y que ve por cada hueco del Cementerio.
+ 		if bool(sc.get("probe_piles", false)):
+@@ -13317,7 +13387,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			# 'AD10W SS banish LV3+LV7', zone -1, GREEN, asserted+3, no refusal line anywhere. This is a PRINT: no
+ 			# guard, no verdict, no change to the return value, so every cell's result is exactly what it was.
+ 			if zone < 0:
+-				print("  !! SPECIAL SUMMON DID NOT HAPPEN: special_summon returned zone %d for card %d from %s, so the board is unchanged and a claim that it is unchanged is satisfied without the summon" % [zone, cid, str(loc)])
++				# A SUMMON THAT RUNS INSIDE ITS OWN COST PICK RETURNS -1 WHILE THE WINDOW IS OPEN (3249: the banish is the
++				# cost, so special_summon returns -1 and the summon happens in the pick's callback). With a plan the drain
++				# answers that window inside the act and the board is read after it, so -1 here is the deferred shape and not
++				# a summon that did not happen. Without a plan every word of the old line still stands.
++				if _plan_on and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty()):
++					print("  .. SPECIAL SUMMON DEFERRED to the window it opened: special_summon returned zone -1 for card %d from %s with a prompt open (%s), and the plan's drain answers it before the board is read" % [cid, str(loc), _window_sig(duel, "dlg" if not duel.dialog_open.is_empty() else "list")])
++				else:
++					print("  !! SPECIAL SUMMON DID NOT HAPPEN: special_summon returned zone %d for card %d from %s, so the board is unchanged and a claim that it is unchanged is satisfied without the summon" % [zone, cid, str(loc)])
+ 			for _k in int(sc.get("settle", 0)):
+ 				duel.frame()
+ 			print("  z0 flags=", CustomDuelOps.zone_entry(eng, p, 0) != 0 and eng.m.u8(CustomDuelOps.zone_addr(eng, p, 0) + 6), " atk_pos=", CustomDuelOps.is_atk_pos(eng, p, 0), " face_up=", CustomDuelOps.is_face_up(eng, p, 0))
+@@ -13921,18 +13998,56 @@ func _sig_tok(t: String, oi: int = -1) -> String:
+ 	var _o: int = oi if oi >= 0 else _same_literal_opens(t)
+ 	return "/q=%d.%d#%d" % [t.length(), t.hash(), _o]
+ 
+-func _window_sig(target, shape: String) -> String:
++
++## PER-OPEN STAMPING (2026-12-13). The ordinal is assigned where the harness FIRST sees a window (the rising edge in
++## _process, or the log/credit site that answers one inside a frame loop where _process never runs), and it is kept
++## for as long as that same window object is open. Identity, not text: the engine builds a fresh dialog_open per
++## question, so the second "Choose a Destiny HERO monster in your GY" is #2 even though it reads exactly like #1.
++func _win_obj(target, shape: String) -> Variant:
+ 	if target == null:
+-		return "%s:unknown" % shape
++		return null
++	var v: Variant = target.get("dialog_open") if shape == "dlg" else target.get("list_open")
++	if typeof(v) != TYPE_DICTIONARY or (v as Dictionary).is_empty():
++		return null
++	return v
++
++
++func _win_stamp(target, shape: String) -> Dictionary:
++	var o: Variant = _win_obj(target, shape)
++	if o == null:
++		return {"sig": "%s:none" % shape, "ord": -1, "new": false}
++	if _win_ref != null and is_same(_win_ref, o) and _win_sig_cur != "":
++		return {"sig": _win_sig_cur, "ord": _win_ord_cur, "new": false}
++	_win_open_n += 1
++	_win_ord_cur = _win_open_n
++	var _base: String = ""
+ 	if shape == "dlg":
+-		var dv: Variant = target.get("dialog_open")
+-		if typeof(dv) == TYPE_DICTIONARY and not (dv as Dictionary).is_empty():
+-			return "dlg:msg=%d/type=%d%s" % [int((dv as Dictionary).get("msg", -1)), int((dv as Dictionary).get("type", -1)), _sig_tok(str((dv as Dictionary).get("literal", "")), _cur_open_oi)]
+-		return "dlg:none"
+-	var lv: Variant = target.get("list_open")
+-	if typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty():
+-		return "list:loc=%d/mode=%d" % [int((lv as Dictionary).get("loc", -1)), int((lv as Dictionary).get("mode", -1))]
+-	return "list:none"
++		var d: Dictionary = o
++		_base = "dlg:msg=%d/type=%d%s" % [int(d.get("msg", -1)), int(d.get("type", -1)), _sig_tok(str(d.get("literal", "")), -1)]
++	else:
++		var l: Dictionary = o
++		_base = "list:loc=%d/mode=%d" % [int(l.get("loc", -1)), int(l.get("mode", -1))]
++	_win_ref = o
++	_win_sig_cur = "%s#%d" % [_base, _win_ord_cur]
++	_win_logged = false
++	return {"sig": _win_sig_cur, "ord": _win_ord_cur, "new": true}
++
++
++## Called wherever a window is answered or closed, so the next open gets its own ordinal even when the engine reuses
++## the same dictionary object.
++func _win_closed() -> void:
++	if _win_sig_cur != "":
++		_win_last_closed = _win_sig_cur
++		_win_last_closed_shape = "dlg" if _win_sig_cur.begins_with("dlg:") else "list"
++	_win_ref = null
++	_win_sig_cur = ""
++	_win_ord_cur = -1
++	_win_logged = false
++
++
++func _window_sig(target, shape: String) -> String:
++	var st: Dictionary = _win_stamp(target, shape)
++	return str(st["sig"])
+ 
+ 
+ const CREDIT_ROW_DLG_KEYS := ["pick_ids", "declare_picks"]   # keys that pick a ROW of a declare dialog: dlg counter
+@@ -13990,10 +14105,17 @@ func _credit_declared(key: String, sig: String = "") -> void:
+ 		# names the same window the credit names. An invented or stale signature matches no record and is still
+ 		# charged - that is the reverse control, and it is why this is not a blanket amnesty.
+ 		var _filed: bool = (_live == sig)
++		# THE WINDOW THIS CREDIT BELONGS TO WAS ANSWERED A MOMENT AGO. A declare route credits AFTER _answer closed the
++		# dialog, so the live read sees dlg:none; the stamp of the window just closed is the same signature the credit
++		# carries, and equality (not "whatever was last") is what files it.
++		if not _filed and _win_last_closed != "" and _win_last_closed == sig:
++			_filed = true
+ 		if not _filed and _live.ends_with(":none") and not _prompt_log.is_empty():
+ 			var _pr: Dictionary = _prompt_log.back()
+ 			var _rsig: String = ""
+-			if str(_pr.get("k", "")) == "dlg":
++			if str(_pr.get("sig", "")) != "":
++				_rsig = str(_pr["sig"])
++			elif str(_pr.get("k", "")) == "dlg":
+ 				_rsig = "dlg:msg=%d/type=%d%s" % [int(_pr.get("msg", -1)), int(_pr.get("type", -1)), _sig_tok(str(_pr.get("text", "")), int(_pr.get("oi", -1)))]
+ 			elif str(_pr.get("k", "")) == "list":
+ 				_rsig = "list:loc=%d/mode=%d" % [int(_pr.get("loc", -1)), int(_pr.get("mode", -1))]
+@@ -14100,6 +14222,8 @@ func _answer(target, v: int, src: String = "") -> void:
+ 	_log_prompt(target, "dlg")
+ 	_dlg_seen += 1
+ 	target.answer_dialog(v)
++	# THE OPEN IS OVER: the next window gets its own ordinal (per-open signature, 2026-12-13).
++	_win_closed()
+ 
+ 
+ 
+@@ -14120,6 +14244,7 @@ func _answer_type8(target, who: int = 0) -> void:
+ 		_log_prompt(target, "dlg")
+ 		_dlg_seen += 1
+ 		target.answer_dialog(0)
++		_win_closed()
+ 		return
+ 	var hand_n: int = CustomDuelOps.pile_count(target, who, 11)
+ 	for i in hand_n:
+@@ -14357,7 +14482,11 @@ func _note_prompt(kind: String) -> void:
+ 	var _sig: String = ""
+ 	if not _prompt_log.is_empty():
+ 		var _sp: Dictionary = _prompt_log.back()
+-		if str(_sp.get("k", "")) == "dlg":
++		# THE ENTRY'S OWN STAMP IS THE SIGNATURE (2026-12-13): the ordinal was assigned where the window was first
++		# seen, and reconstructing it here from the literal's count is what made two windows of one kind share a name.
++		if str(_sp.get("sig", "")) != "":
++			_sig = str(_sp["sig"])
++		elif str(_sp.get("k", "")) == "dlg":
+ 			_sig = "dlg:msg=%d/type=%d%s" % [int(_sp.get("msg", -1)), int(_sp.get("type", -1)), _sig_tok(str(_sp.get("text", "")), int(_sp.get("oi", -1)))]
+ 		else:
+ 			_sig = "list:loc=%d/mode=%d" % [int(_sp.get("loc", -1)), int(_sp.get("mode", -1))]
+@@ -14371,6 +14500,8 @@ func _note_prompt(kind: String) -> void:
+ func _declared_modes(sc: Dictionary) -> String:
+ 	var a: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+ 	var parts: Array = []
++	if typeof(sc.get("plan", null)) == TYPE_ARRAY and not (sc["plan"] as Array).is_empty():
++		parts.append("scenario:plan(%d)" % (sc["plan"] as Array).size())
+ 	for k in ["answers", "dlg_ans", "dlg_answer", "answer", "list_picks", "list_ans", "declare_picks", "pick_ids"]:
+ 		var v: Variant = sc.get(k, a.get(k, null))
+ 		if v == null:
+@@ -14506,6 +14637,7 @@ func _resolve_accusations(duel = null) -> void:
+ 	_accuse_pending.clear()
+ 
+ 
++
+ func _log_prompt(target, kind: String) -> void:
+ 	if target == null:
+ 		return
+@@ -14514,14 +14646,18 @@ func _log_prompt(target, kind: String) -> void:
+ 		if typeof(dv) == TYPE_DICTIONARY and not (dv as Dictionary).is_empty():
+ 			var d: Dictionary = dv
+ 			var _lit: String = str(d.get("literal", ""))
+-			_prompt_log.append({"k": "dlg", "msg": int(d.get("msg", -1)), "type": int(d.get("type", -1)), "text": _lit, "oi": _same_literal_opens(_lit)})
++			var _st: Dictionary = _win_stamp(target, "dlg")
++			_prompt_log.append({"k": "dlg", "msg": int(d.get("msg", -1)), "type": int(d.get("type", -1)), "text": _lit, "oi": int(_st["ord"]), "sig": str(_st["sig"]), "ord": int(_st["ord"])})
++			_win_logged = true
+ 	else:
+ 		var lv: Variant = target.get("list_open")
+ 		if typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty():
+ 			if _list_edge_logged:
+ 				return   # _process already logged this open window on its rising edge; never log one window twice
+ 			var l: Dictionary = lv
+-			_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1))})
++			var _st2: Dictionary = _win_stamp(target, "list")
++			_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1)), "sig": str(_st2["sig"]), "ord": int(_st2["ord"])})
++			_win_logged = true
+ 	_note_prompt(kind)
+ 
+ 
+@@ -14529,6 +14665,7 @@ func _log_prompt(target, kind: String) -> void:
+ ## later closes it. _log_prompt("list") at the pump/auto sites stays as the fallback for a window that opens and is
+ ## closed inside one frame (never seen here) and skips a window this watcher already logged.
+ var _list_edge_logged := false
++
+ func _process(_dt: float) -> void:
+ 	var c = _cur
+ 	if c == null or (typeof(c) == TYPE_OBJECT and not is_instance_valid(c)):
+@@ -14541,7 +14678,9 @@ func _process(_dt: float) -> void:
+ 	if open_now and not _list_edge_logged:
+ 		_list_edge_logged = true
+ 		var l: Dictionary = lv
+-		_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1))})
++		var _lst: Dictionary = _win_stamp(c, "list")
++		_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1)), "sig": str(_lst["sig"]), "ord": int(_lst["ord"])})
++		_win_logged = true
+ 		_note_prompt("list")
+ 	elif not open_now:
+ 		_list_edge_logged = false
+@@ -14549,7 +14688,8 @@ func _process(_dt: float) -> void:
+ 	var dopen_now: bool = typeof(dv2) == TYPE_DICTIONARY and not (dv2 as Dictionary).is_empty()
+ 	if dopen_now and not _dlg_edge_logged:
+ 		_dlg_edge_logged = true
+-		_cur_open_oi = _same_literal_opens(str((dv2 as Dictionary).get("literal", "")))
++		var _dst: Dictionary = _win_stamp(c, "dlg")
++		_cur_open_oi = int(_dst["ord"])
+ 		# A DIALOG CARRYING custom_yes IS A CARD'S OWN QUESTION, not the engine's message. The helper dedupes against
+ 		# the same window being answered inside one frame and counted again by _answer.
+ 		_count_custom_prompt(c)
+@@ -16917,6 +17057,237 @@ func _hold_screen(ui, sc: Dictionary, was_dialog: bool) -> bool:
+ ## unused, because that report is true. Measured: all 6 cell+step cells in the corpus (hero97_drawhand x2,
+ ## probe_horus_lv4_lv8 x2, probe_horus_lv6_skilldrain x2) declare EQUAL copies, so none of them is a cell
+ ## contradicting itself; the harness was losing a declaration that was stated twice.
++
++## ===== THE ORDERED PLAN (2026-12-13) ==================================================================
++## A plan entry is one declaration, in the order the cell expects its windows:
++##   {"ch": "answers",    "v": 1}                 a dialog answered 1
++##   {"ch": "list_picks", "v": 0}                 a list (or declare dialog) row 0
++##   {"ch": "answers",    "v": 1, "win": 3}       the same, but only if the window that opens is #3
++## A bare one-key dictionary ({"answers": 1}) is the same thing. The channel names are the ones this file already
++## spends: answers, list_picks, declare_picks, pick_ids, pick_names, pile_picks.
++const PLAN_CHANNELS := ["answers", "list_picks", "declare_picks", "pick_ids", "pick_names", "pile_picks", "prompt_picks", "prompt_pick_any", "net_picks"]
++
++
++func _plan_norm(entry: Variant) -> Dictionary:
++	if typeof(entry) != TYPE_DICTIONARY:
++		return {}
++	var e: Dictionary = entry
++	var ch: String = str(e.get("ch", ""))
++	var v: Variant = e.get("v", null)
++	if ch == "":
++		# ONE-KEY SHORTHAND: {"answers": 1}
++		for k in e.keys():
++			if str(k) in PLAN_CHANNELS:
++				if ch != "":
++					return {}   # two channels in one entry: not a declaration, a typo
++				ch = str(k)
++				v = e[k]
++	if ch == "" or not (ch in PLAN_CHANNELS) or v == null:
++		return {}
++	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
++		return {}
++	return {"ch": ch, "v": int(v), "win": int(e.get("win", -1)), "at": 0}
++
++
++## Read once per cell, before any consumer runs (called from _dq_reset). The plan's declarations are ALSO registered
++## into the per-channel records, so _dq_left/_dq_total/_dq_report_leftovers keep working unchanged and a plan entry
++## that no window took is still reported as an unused declaration, by channel, with the cell's own total.
++func _plan_reset(sc: Dictionary) -> void:
++	_plan.clear()
++	_plan_i = 0
++	_plan_wrong = 0
++	_plan_drain_answered = 0
++	var _act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
++	var _src: Variant = sc.get("plan", null)
++	if _src == null and typeof(_act.get("plan", null)) == TYPE_ARRAY:
++		_src = _act["plan"]
++	_plan_on = typeof(_src) == TYPE_ARRAY and not (_src as Array).is_empty()
++	if not _plan_on:
++		return
++	var _bad: Array = []
++	var _i: int = 0
++	for _e in (_src as Array):
++		var _n: Dictionary = _plan_norm(_e)
++		if _n.is_empty():
++			_bad.append("#%d %s" % [_i + 1, str(_e)])
++		else:
++			_n["at"] = _i
++			_plan.append(_n)
++		_i += 1
++	if not _bad.is_empty():
++		print("  !! PLAN ENTRY REFUSED (R-PF): %d entry(s) name no channel this file spends (%s); the plan is not read and this cell is refused, because a plan half-understood is a different plan" % [_bad.size(), str(_bad)])
++		_sc_refused_pw = "the cell's plan has %d entry(s) that name no declaration channel: %s" % [_bad.size(), str(_bad)]
++		_plan.clear()
++		_plan_on = false
++		return
++	# ONE CHANNEL ARRAY PER RECORD, in plan order: the per-channel reports (unused declarations, the trailer's
++	# decl_unused count) read the same records they always read.
++	var _by_ch: Dictionary = {}
++	for _p in _plan:
++		var _c: String = str(_p["ch"])
++		if not _by_ch.has(_c):
++			_by_ch[_c] = []
++		(_by_ch[_c] as Array).append(int(_p["v"]))
++	for _c2 in _by_ch.keys():
++		_dq.append({"ch": str(_c2), "lvl": "plan", "arr": _by_ch[_c2], "total": (_by_ch[_c2] as Array).size(), "used": 0, "takers": []})
++	print("== PLAN %d declaration(s) in one ordered queue across channels: %s :: a cell with a plan is answered by the drain at the end of its act, and its legacy answer arrays are not read" % [_plan.size(), str(_plan.map(func(p): return "%s=%d%s" % [str(p["ch"]), int(p["v"]), ("@win%d" % int(p["win"]) if int(p["win"]) >= 0 else "")]))])
++	# A PLAN AND THE OLD ARRAYS TOGETHER IS A CELL CONTRADICTING ITSELF: one of the two would be silently ignored, and
++	# which one depends on the reader. Refused by name instead (R-PD).
++	for _lk in ["answers", "list_picks", "declare_picks", "pick_ids", "pile_picks"]:
++		if typeof(sc.get(_lk, null)) == TYPE_ARRAY and not (sc[_lk] as Array).is_empty():
++			_sc_refused_pw = "the cell declares a plan AND the legacy array %s (%s); one of the two would be ignored, so nothing is measured" % [_lk, str(sc[_lk])]
++			print("== REFUSED [R-PD] %s :: %s" % [_sc_cur, _sc_refused_pw])
++			return
++		if typeof(_act.get(_lk, null)) == TYPE_ARRAY and not (_act[_lk] as Array).is_empty():
++			_sc_refused_pw = "the cell's act declares a plan AND the legacy array %s (%s); one of the two would be ignored, so nothing is measured" % [_lk, str(_act[_lk])]
++			print("== REFUSED [R-PD] %s :: %s" % [_sc_cur, _sc_refused_pw])
++			return
++
++
++## The next declaration overall, without spending it. Empty when the plan is exhausted or refused.
++func _plan_head() -> Dictionary:
++	if not _plan_on or _plan_i >= _plan.size():
++		return {}
++	return _plan[_plan_i]
++
++
++## Why a window cannot take the head: "channel" (the next declaration is for another kind of window), "ordinal"
++## (it names a different open), "empty" (nothing left).
++func _plan_take(ch: String) -> Dictionary:
++	var _h: Dictionary = _plan_head()
++	if _h.is_empty():
++		return {"ok": false, "why": "empty", "val": null, "i": _plan_i}
++	if str(_h["ch"]) != ch:
++		return {"ok": false, "why": "channel", "val": null, "i": _plan_i, "head": _h}
++	if int(_h["win"]) >= 0 and int(_h["win"]) != _win_ord_cur:
++		return {"ok": false, "why": "ordinal", "val": null, "i": _plan_i, "head": _h}
++	_plan_i += 1
++	for _r in _dq:
++		var _rec: Dictionary = _r
++		if str(_rec["ch"]) == ch and str(_rec["lvl"]) == "plan":
++			_rec["used"] = int(_rec["used"]) + 1
++			break
++	return {"ok": true, "why": "", "val": int(_h["v"]), "i": _plan_i - 1}
++
++
++func _plan_left(ch: String) -> int:
++	var _n: int = 0
++	for _j in range(_plan_i, _plan.size()):
++		if str((_plan[_j] as Dictionary)["ch"]) == ch:
++			_n += 1
++	return _n
++
++
++func _plan_used_total(ch: String) -> int:
++	var _n: int = 0
++	for _r in _dq:
++		var _rec: Dictionary = _r
++		if str(_rec["ch"]) == ch and str(_rec["lvl"]) == "plan":
++			_n += int(_rec["used"])
++	return _n
++
++
++## CAN THIS WINDOW TAKE THE HEAD? Asked before answering, so a window whose declaration is not next is LEFT OPEN and
++## named, instead of being answered 0 by a default nobody declared.
++func _plan_window_declared(duel, shape: String) -> bool:
++	var _h: Dictionary = _plan_head()
++	if _h.is_empty():
++		return false
++	if int(_h["win"]) >= 0:
++		var _st: Dictionary = _win_stamp(duel, shape)
++		if int(_st["ord"]) != int(_h["win"]):
++			return false
++	var _ch: String = str(_h["ch"])
++	if shape == "dlg":
++		var _d: Dictionary = duel.dialog_open
++		if _d.has("declare_holder") and (_d.has("declare_options") or not str(_d.get("declare_mode", "")).is_empty()):
++			return _ch in ["list_picks", "declare_picks", "pick_ids", "pick_names", "answers"]
++		return _ch in ["answers", "list_picks"]
++	return _ch in ["list_picks", "pile_picks"]
++
++
++## A WINDOW THAT IS NOT THE ONE THE PLAN NAMES IS A REFUSAL, NOT A GUESS. The two directions (the plan expected a
++## dialog and a list opened; the plan named window 3 and window 2 opened) are one fact: the act's window order is not
++## the order the cell declared, so nothing it asserts afterwards was measured.
++func _plan_wrong_window(duel, sc: Dictionary) -> void:
++	var _h: Dictionary = _plan_head()
++	if _h.is_empty() or _sc_refused_pw != "":
++		return
++	var _shape: String = "dlg" if not duel.dialog_open.is_empty() else "list"
++	var _st: Dictionary = _win_stamp(duel, _shape)
++	var _why: String = ""
++	if int(_h["win"]) >= 0 and int(_st["ord"]) != int(_h["win"]):
++		_why = "the plan's next declaration (#%d, %s=%d) names window %d, and the window that opened is #%d %s" % [int(_h["at"]) + 1, str(_h["ch"]), int(_h["v"]), int(_h["win"]), int(_st["ord"]), str(_st["sig"])]
++	else:
++		_why = "the plan's next declaration (#%d) is %s=%d, and the window that opened is a %s (%s) - the plan says these windows come in a different order, so this cell cannot express this card's sequence" % [int(_h["at"]) + 1, str(_h["ch"]), int(_h["v"]), ("dialog" if _shape == "dlg" else "list"), str(_st["sig"])]
++	_plan_wrong += 1
++	_c_wrong_window += 1
++	_sc_refused_pw = _why
++	print("== REFUSED [R-PW] %s :: WRONG WINDOW :: %s" % [_sc_cur, _why])
++
++
++## THE DRAIN (2026-12-13). A card that asks twice inside one act opens its second window after the first callback
++## returns, often several frames later and sometimes inside the engine's own settle - after the act's step loop has
++## already ended. Until this existed the only consumer left was the end-of-cell pump, which answers it AFTER the act
++## and is charged for it ("WINDOW ANSWERED AT CELL END"), so the act measured the cell's aftermath. The drain runs at
++## the end of every act (the _check_expect funnel), answers each window from the plan as it opens, and stops when the
++## plan is spent or the engine has been quiet for a few frames. Bounded by `drain_frames` (default 900) and by the
++## cell budget, and it only runs for a cell that declared a plan.
++
++func _drain_plan(duel, sc: Dictionary) -> void:
++	if not _plan_on or _sc_refused_pw != "":
++		return
++	if _plan_i >= _plan.size():
++		return
++	var _act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
++	var _rounds: int = int(sc.get("drain_rounds", 120))
++	var _quiet_rounds: int = int(sc.get("drain_quiet_rounds", 12))
++	var _cnt: Dictionary = {}
++	var _quiet: int = 0
++	var _answered: int = 0
++	var _frames: int = 0
++	# THE SAME SETTLE THE PUMP OP USES: run_until_idle first (the engine's own queue), then a handful of frames for the
++	# scene callbacks. A single duel.frame() per round does not resolve a chain link, so the second window of a card
++	# that asks twice opened after the drain had already given up.
++	for _r in _rounds:
++		if _budget_hit():
++			print("  !! DRAIN stopped by the cell budget at round %d of %d" % [_r, _rounds])
++			break
++		if duel.has_method("run_until_idle"):
++			_idle(duel, 4000)
++		for _f in 8:
++			duel.frame()
++		_frames += 8
++		var _open: bool = not duel.dialog_open.is_empty() or not duel.list_open.is_empty()
++		if _open:
++			_quiet = 0
++			var _before: int = _plan_i
++			_pump_live(duel, _act, sc, _cnt)
++			if _plan_i > _before:
++				_answered += 1
++				continue
++			if not duel.dialog_open.is_empty() or not duel.list_open.is_empty():
++				_plan_wrong_window(duel, sc)
++				break
++			continue
++		# A PROMPT QUEUED BY THE ENGINE IS NOT AN OPEN WINDOW (2026-12-13). ask_optional's busy branch parks the question in
++		# state["optional_prompts"] and only a screen closing its dialog/list drains it; the harness closes the window
++		# itself, so nothing ever called list_gone/dialog_gone and the second question of a card that asks twice stayed
++		# parked while the drain waited for a window. _pump_live drains the queue when IT is called, and it is only called
++		# while a window is open - so the queue is drained here, every round, exactly as a real screen does.
++		if duel.dialog_open.is_empty() and duel.list_open.is_empty() and duel.has_method("_drain_optional_prompts"):
++			var _opq: Array = CustomDuelOps.state(duel).get("optional_prompts", [])
++			if not _opq.is_empty():
++				print("  DRAIN drain optional_prompts (%d queued)" % _opq.size())
++				duel._drain_optional_prompts()
++				continue
++		_quiet += 1
++		if _quiet >= _quiet_rounds:
++			break
++	_plan_drain_answered += _answered
++	print("  DRAIN plan: answered=%d, consumed %d of %d declaration(s), %d frame(s)%s" % [_answered, _plan_i, _plan.size(), _frames, "" if _plan_i >= _plan.size() else " - declarations left, and the windows they name never opened"])
++
++
+ func _dq_find(arr: Array, ch: String) -> int:
+ 	for _i in _dq.size():
+ 		var _r: Dictionary = _dq[_i]
+@@ -16939,21 +17310,38 @@ func _dq_rec(arr: Array, ch: String, lvl: String = "?") -> Dictionary:
+ 	return _dq[_dq_reg(arr, ch, lvl)]
+ 
+ 
++
+ func _dq_total(arr: Array, ch: String, lvl: String = "?") -> int:
++	if _plan_on:
++		var _n: int = 0
++		for _j in _plan.size():
++			if str((_plan[_j] as Dictionary)["ch"]) == ch:
++				_n += 1
++		return _n
+ 	return int(_dq_rec(arr, ch, lvl)["total"])
+ 
+ 
+ func _dq_used(arr: Array, ch: String, lvl: String = "?") -> int:
++	if _plan_on:
++		return _plan_used_total(ch)
+ 	return int(_dq_rec(arr, ch, lvl)["used"])
+ 
+ 
+ func _dq_left(arr: Array, ch: String, lvl: String = "?") -> int:
++	if _plan_on:
++		return _plan_left(ch)
+ 	return maxi(0, _dq_total(arr, ch, lvl) - _dq_used(arr, ch, lvl))
+ 
+ 
+ ## The next entry WITHOUT spending it: the one place a consumer may look at a declaration twice (a cycling picker
+ ## walks to a row with No answers before the Yes that takes it).
++
+ func _dq_peek(arr: Array, ch: String, lvl: String = "?") -> Dictionary:
++	if _plan_on:
++		var _h: Dictionary = _plan_head()
++		if _h.is_empty() or str(_h["ch"]) != ch or (int(_h["win"]) >= 0 and int(_h["win"]) != _win_ord_cur):
++			return {"ok": false, "val": null, "i": _plan_i}
++		return {"ok": true, "val": int(_h["v"]), "i": _plan_i}
+ 	var _r := _dq_rec(arr, ch, lvl)
+ 	var _i := int(_r["used"])
+ 	if _i >= int(_r["total"]):
+@@ -16962,7 +17350,19 @@ func _dq_peek(arr: Array, ch: String, lvl: String = "?") -> Dictionary:
+ 
+ 
+ ## Spend the next entry. `who` names the route that took it, so the log can say which consumer answered the window.
++
+ func _dq_take(arr: Array, ch: String, lvl: String = "?", who: String = "") -> Dictionary:
++	if _plan_on:
++		var _p: Dictionary = _plan_take(ch)
++		if bool(_p["ok"]) and who != "":
++			for _r in _dq:
++				var _rec: Dictionary = _r
++				if str(_rec["ch"]) == ch and str(_rec["lvl"]) == "plan":
++					var _tk: Array = _rec["takers"]
++					if not _tk.has(who):
++						_tk.append(who)
++					break
++		return _p
+ 	var _r := _dq_rec(arr, ch, lvl)
+ 	var _i := int(_r["used"])
+ 	if _i >= int(_r["total"]):
+@@ -17003,9 +17403,15 @@ func _dq_reset(sc: Dictionary) -> void:
+ 				print("  !! SHADOWED DECLARATION %s: the cell and its act both declare it and they disagree - using the %s copy %s, ignoring %s (a cell that declares one channel at two levels must say the same thing in both)" % [str(_ch), str(_own["lvl"]), str(_own_arr), str(_shadow)])
+ 		if not _own_arr.is_empty():
+ 			_dq_reg(_own_arr, str(_ch), str(_own["lvl"]))
++	# THE PLAN IS REGISTERED HERE, LAST, so the per-channel records it adds cannot be merged with a legacy array by
++	# content identity (a plan and the old arrays are refused together anyway, see _plan_reset).
++	_plan_reset(sc)
++
+ 
+ 
+ func _dq_used_total(ch: String) -> int:
++	if _plan_on:
++		return _plan_used_total(ch)
+ 	var _n := 0
+ 	for _r in _dq:
+ 		if str((_r as Dictionary)["ch"]) == ch:
+@@ -17187,6 +17593,11 @@ func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void
+ 
+ 
+ func _pump_choices(duel, sc: Dictionary) -> void:
++	# A CELL WITH A PLAN IS ANSWERED BY THE DRAIN, NEVER BY THIS PUMP (2026-12-13). This pump reads the legacy arrays
++	# by index and answers a window it cannot name with a default; the drain takes each window from the plan in order
++	# and leaves one it cannot name open. Running both would answer the same window twice.
++	if _plan_on:
++		return
+ 	# Opt-in `list_close_capture` (default off): a prompt can open AFTER the one the pump just answered, so pump
+ 	# again while a pass still consumed a declared choice. With the key off this is the single pass it always was.
+ 	if not bool(sc.get("list_close_capture", false)):
+@@ -17426,14 +17837,17 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
+ 				if cp is Dictionary and int(ui.list_open.get("mode", 0)) == 1 and bool(sc.get("no_click", true)):
+ 					(cp as Dictionary)["no_click"] = true
+ 				ui.list_close(0)
++				_win_closed()
+ 			elif int(ui.list_open.get("mode", 0)) == 1 and ui.has_method("f4073a0"):
+ 				# Mode-1 window (duel_list_window.gd: tap sets answer = index, f4073a0(index), _close(answer)):
+ 				# it marks nothing and closes with the clicked row as the answer.
+ 				ui.f4073a0(row)
+ 				ui.list_close(row)
++				_win_closed()
+ 			else:
+ 				ui.f407540(row, 1)
+ 				ui.list_close(1)
++				_win_closed()
+ 			for _f in 120:
+ 				ui.frame()
+ 				if ui.list_open.is_empty():
+@@ -17742,6 +18156,16 @@ func _check_expect(duel, sc: Dictionary) -> void:
+ 	if duel.get("invoke_log") != null and not duel.invoke_log.is_empty():
+ 		print("  INVOKE_LOG ", ",".join(duel.invoke_log.map(func(a): return "%x" % a)))
+ 		duel.invoke_log = []
++	# THE DRAIN RUNS INSIDE THE ACT BOUNDARY (2026-12-13). Every act kind ends here, so a cell with a plan gets its
++	# remaining windows answered as part of its own act instead of by the end-of-cell pump below - which is what made
++	# the pump charge "WINDOW ANSWERED AT CELL END" on a card that asked twice.
++	if _plan_on:
++		_drain_plan(duel, sc)
++		# THE UNUSED-DECLARATION REPORT IS THE PUMP'S JOB, AND THE PUMP RETURNS EARLY IN PLAN MODE (2026-12-13).
++		# Without this a plan entry no window took was silent: the cell read GREEN with its declaration never read,
++		# which is exactly the false green R-DU exists to stop.
++		if sc.has("name"):
++			_dq_report_leftovers(sc, PLAN_CHANNELS)
+ 	var _ae_ans: int = _dq_used_total("answers")
+ 	var _ae_pick: int = _dq_used_total("list_picks")
+ 	_pump_choices(duel, sc)
+@@ -18634,6 +19058,13 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
+ 	if _block_decl and not _block_held and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty()):
+ 		if not _hold_screen(duel, sc, not duel.dialog_open.is_empty()):
+ 			return
++	# PLAN MODE: A WINDOW THE PLAN DOES NOT NAME IS LEFT OPEN AND NAMED. Without this the pump answers whatever opened
++	# with a default 0 (a value nobody declared) and the cell's own declaration is then reported unused on a window it
++	# never met - the shape 3916 and 3249 were stuck in.
++	if _plan_on:
++		var _po_shape: String = "dlg" if not duel.dialog_open.is_empty() else ("list" if not duel.list_open.is_empty() else "")
++		if _po_shape != "" and not _plan_window_declared(duel, _po_shape):
++			return
+ 	var ans: Array = _dq_pick_step(sc, stp, "answers")["arr"]
+ 	var picks: Array = _dq_pick_step(sc, stp, "list_picks")["arr"]
+ 	# THE LEVEL THIS CALL READS: the act dict on every act-kind route, a STEP dict inside st_native's step loop.
+@@ -18663,10 +19094,17 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
+ 		# line saying consumed=1 - the contradiction NOTES.md:420 records. The entry is taken here when one is left
+ 		# (the row already took its own), so the declaration the cell wrote is the one the window reads.
+ 		var _dyes: int = 1
+-		var _dyes_t: Dictionary = _dq_take(ans, "answers", _pl_lvl, "LIVE_CHOICE declare yes")
+-		if bool(_dyes_t["ok"]):
+-			_dyes = int(_dyes_t["val"])
+-			had_row = true
++		# ONE WINDOW IS ONE DECLARATION IN THE PLAN MODEL (2026-12-13). The picker asks two things - which row, and the
++		# Yes that accepts it - but a plan entry names the window, not each button: the row entry covers the picker and
++		# the Yes is part of it. Without this, the second declaration in the plan was eaten by the FIRST window's Yes and
++		# the window it was written for had nothing left.
++		if _plan_on:
++			print("  PLAN declare picker: row %d, Yes implicit (one window, one declaration)" % drow)
++		else:
++			var _dyes_t: Dictionary = _dq_take(ans, "answers", _pl_lvl, "LIVE_CHOICE declare yes")
++			if bool(_dyes_t["ok"]):
++				_dyes = int(_dyes_t["val"])
++				had_row = true
+ 		# Credit a declared row the way the answer pass does: this route consumes the declaration too, and without
+ 		# the credit _resolve_accusations accuses the engine for a window the cell had already answered.
+ 		if had_row:
+@@ -18789,6 +19227,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
+ 		else:
+ 			duel.f407540(row, 1)
+ 			duel.list_close(row)
++		_win_closed()
+ 		if _cap:
+ 			var _uic = _ui_owner(duel)
+ 			for _f in 120:
+@@ -18869,6 +19308,7 @@ func _close_list_like_window(duel, stp: Dictionary, credit := true) -> void:
+ 	if credit and stp.has("list_ans"):
+ 		_credit_declared("list_ans", _window_sig(duel, "list"))
+ 	duel.list_close(int(stp["list_ans"]))
++	_win_closed()
+ ## Special Summon audit: monster zones as "p:z" -> "id:face" (engine player numbering).
+ func _ss_zones(eng) -> Dictionary:
+ 	var r := {}
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero19_3249.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero19_3249.json
+index fe34e10..d908a00 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero19_3249.json
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero19_3249.json
+@@ -28,7 +28,8 @@
+     "p": 0,
+     "card": 3249,
+     "loc": "hand",
+-    "kind": "special_summon"
++    "kind": "special_summon",
++    "auto_answer": -1
+    },
+    "expect_can": true,
+    "expect": {
+@@ -36,8 +37,11 @@
+     "p0.grave.has:2555": false,
+     "p0.banish.has:2555": true
+    },
+-   "list_picks": [
+-    0
++   "plan": [
++    {
++     "ch": "list_picks",
++     "v": 0
++    }
+    ]
+   },
+   {
+@@ -97,18 +101,24 @@
+     "loc": "hand",
+     "kind": "core_hand_action",
+     "action": 0,
+-    "phase": 2,
+-    "dlg_answer": 1
++    "phase": 2
+    },
+-   "allow_open_prompt": true,
+    "expect": {
+     "p0.field.0": 3249,
+     "p0.hand.has:3256": true,
+     "p0.deck.has:3256": false
+    },
+-   "list_picks": [
+-    0
+-   ]
++   "plan": [
++    {
++     "ch": "answers",
++     "v": 1
++    },
++    {
++     "ch": "list_picks",
++     "v": 0
++    }
++   ],
++   "auto_answer": -1
+   },
+   {
+    "name": "3249 RED-BEFORE (expect_fail): the same Normal Summon with no Masked HERO monster in the Deck or GY, so nothing is added and Polymerization 1003 stays in the Deck",
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/lane_fz_3797_dreadmaster_chain.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/lane_fz_3797_dreadmaster_chain.json
+index 306412c..119e278 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/lane_fz_3797_dreadmaster_chain.json
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/lane_fz_3797_dreadmaster_chain.json
+@@ -34,14 +34,15 @@
+    ],
+    "first": 0,
+    "allow_static_expect": true,
+-   "allow_open_prompt": true,
+-   "answers": [
+-    1
+-   ],
+-   "list_picks": [
+-    0,
+-    0,
+-    0
++   "plan": [
++    {
++     "ch": "list_picks",
++     "v": 0
++    },
++    {
++     "ch": "answers",
++     "v": 1
++    }
+    ],
+    "act": {
+     "kind": "p16_steps",
+@@ -70,7 +71,9 @@
+     "p0.grave.has:3613": false,
+     "p0.grave.has:3641": false,
+     "p0.deck.has:3916": false
+-   }
++   },
++   "auto_answer": -1,
++   "drain_rounds": 25
+   },
+   {
+    "name": "3797 clause 3 CONTROL for the counter gate: the same Field Spell destroyed with 3 Clock Counters, one short of the printed 4, so nothing is summoned (3916 stays in the Deck), Avian stays on the field and the GY keeps its DESTINY HERO monsters",
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_dusk_crow_3249_hopt.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_dusk_crow_3249_hopt.json
+index ba06c3d..f7ae556 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_dusk_crow_3249_hopt.json
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_dusk_crow_3249_hopt.json
+@@ -2,7 +2,7 @@
+  "scenarios": [
+   {
+    "name": "3249 Dusk Crow: after its OWN clause-1 Special Summon (banish 2555), clause 2 still offers the add and 3256 leaves the Deck for the hand",
+-   "note": "The printed text says each effect once per turn, so clause 1 must not spend clause 2's once-per-turn. Pre-fix both clauses share hopt slot 0, so the summon locks clause 2 out and this cell is RED with no window at all.",
++   "note": "The printed text says each effect once per turn, so clause 1 must not spend clause 2's once-per-turn. Pre-fix both clauses share hopt slot 0, so the summon locks clause 2 out and this cell is RED with no window at all. SHAPE REWRITTEN 2026-12-13: the act's own `pump` step and its answers array are gone. This card asks three times inside one act - the cost pick that banishes 2555 (a list), the optional add (a Yes/No), the deck pick (a list) - and the old shape could only buy the first window with a pump step, by which time the engine had already taken the second. The ordered plan declares the three windows in the order they open, and the drain at the end of the act answers each one as it appears.",
+    "hand": [
+     [
+      3249
+@@ -17,8 +17,8 @@
+    ],
+    "deck_top": [
+     [
+-     3256,
+-     1003
++     3625,
++     3256
+     ],
+     []
+    ],
+@@ -30,12 +30,6 @@
+       "op": "ss",
+       "card": 3249,
+       "loc": "hand"
+-     },
+-     {
+-      "op": "pump",
+-      "answers": [
+-       1
+-      ]
+      }
+     ]
+    },
+@@ -45,7 +39,18 @@
+     "p0.grave.has:2555": false,
+     "p0.hand.has:3256": true,
+     "p0.deck.has:3256": false
+-   }
++   },
++   "auto_answer": -1,
++   "plan": [
++    {
++     "ch": "answers",
++     "v": 1
++    },
++    {
++     "ch": "list_picks",
++     "v": 0
++    }
++   ]
+   }
+  ]
+ }
+\ No newline at end of file
