@@ -1,0 +1,67 @@
+{
+ "_note": "Elemental HERO Air Neos 3261: the End Phase return, with the Neo Space waiver as the must-fail twin. The contact-fusion summon is measured in hero_3261_airneos_contact.json; the ATK = LP difference clause in hero_cont.json and lane_hero2534_a.json.",
+ "scenarios": [
+  {
+   "name": "3261 AIR NEOS END PHASE CLAIM: ticked at the End Phase it returns itself from the field to the Extra Deck",
+   "note": "Printed: 'This card returns to the Extra Deck during the End Phase.' 3261 is in CONTACT_FUSION_EP_RETURN (custom_effects_monsters_2.gd:260) and the only cell that touched it before used the `end_phase` step, which runs the hooks and does not prove the phase. This cell uses `end_phase_tick`, the act that was bounded in b1220e3c, so the tick is one entry and the board it reads is the board the tick left. Keys: the fusion leaves the field for the Extra Deck.",
+   "field": [
+    [
+     {
+      "card": 3261,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.any:3261": false,
+    "p0.fusion.has:3261": true
+   }
+  },
+  {
+   "name": "3261 AIR NEOS END PHASE TWIN (must fail): the same tick with Neo Space 3292 face-up, where the shuffle is waived and the card stays",
+   "note": "Same card, same act; the one fact added is Neo Space 3292 in my Field Zone. Neo Space's second clause says a Fusion Monster that lists 'Elemental HERO Neos' as a material does not have to be shuffled into the Extra Deck during the End Phase, and 3261 lists Neos. The claim's own key must fail: 3261 is still on the field. Declared expect_fail.",
+   "field": [
+    [
+     {
+      "card": 3261,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3292,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.any:3261": false,
+    "p0.fusion.has:3261": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

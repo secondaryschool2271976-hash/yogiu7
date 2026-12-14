@@ -42,7 +42,7 @@
   },
   {
    "name": "3261 AIR NEOS CONTACT FUSION TWIN (must fail): the same route with Dark Panther 3243 where the Hummingbird should be, so Air Neos must not arrive",
-   "note": "Same board shape, same act, same Extra Deck; the one fact flipped is the second material (3242 Air Hummingbird -> 3243 Dark Panther, which is Dark Neos 3223's material and not Air Neos'). The claim's own arrival key must fail. Declared expect_fail. This is what makes the claim a recipe check rather than proof that the route summons whatever card it is handed - hero19_b.json has that control for 3210 only.",
+   "note": "Same board shape, same act, same Extra Deck; the one fact flipped is the second material (3242 Air Hummingbird -> 3243 Dark Panther, which is Dark Neos 3223's material and not Air Neos'). The claim's own arrival key must fail. Declared expect_fail. This is what makes the claim a recipe check rather than proof that the route summons whatever card it is handed - hero19_b.json has that control for 3210 only. The twin also asserts that BOTH materials are still on the field: with the wrong second material the route must refuse the summon and leave the board alone, so a route that consumed the materials and summoned nothing would fail these two keys as well. That is the difference between 'refused' and 'no-op'.",
    "field": [
     [
      {
@@ -66,7 +66,9 @@
     "z": 0
    },
    "expect": {
-    "p0.field.any:3261": true
+    "p0.field.any:3261": true,
+    "p0.field.any:2561": true,
+    "p0.field.any:3243": true
    },
    "expect_fail": true,
    "fusion": [

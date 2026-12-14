@@ -1,0 +1,108 @@
+{
+ "_note": "Elemental HERO Magma Neos 3211: the End Phase shuffle and its 'if you do' return, with the Neo Space 3292 waiver as the must-fail twin. My body on the field is 2555 Avian, a Normal Monster, so the return lands in the hand; the first draft used 2554 and the card went to the Extra Deck instead, which is where a Fusion goes when it would be returned to a hand, and that made the hand key look like a defect. The +400-per-card ATK clause is measured in hero_lane3545_atk_3211.json.",
+ "scenarios": [
+  {
+   "name": "3211 MAGMA NEOS END PHASE CLAIM: ticked at the End Phase it shuffles itself into the Extra Deck and then returns every card on the field, both sides, to its owner's hand",
+   "note": "Printed (3211 Magma Neos, stored English): 'Once per turn, during the End Phase: Shuffle this card into the Extra Deck. If this card is shuffled into the Extra Deck this way: Return all cards on the field to the hand.' Neither half had a cell. Route: `end_phase_tick`, the act the 3264/3268 cells in lane_hero2534_e.json use for the same handler (custom_effects_monsters_2.gd:_cf_end_phase_return), and the same board shape: my fusion plus one body, the opponent's monster and one Spell/Trap. `clear_hand` 0 keeps my hand empty so the return does not trip the End Phase hand-limit window and stop the cell. Keys are deltas: the fusion leaves the field for the Extra Deck, and every card on BOTH sides leaves the field for its owner's hand - the opponent's Spell/Trap included, which is what makes this 'all cards on the field' and not 'monsters'.",
+   "hand": [
+    [],
+    []
+   ],
+   "clear_hand": 0,
+   "phase": 4,
+   "field": [
+    [
+     {
+      "card": 3211,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.any:3211": false,
+    "p0.fusion.has:3211": true,
+    "p0.field.any:2555": false,
+    "p0.hand.has:2555": true,
+    "p1.field.0": 0,
+    "p1.field.5": 0,
+    "p1.hand.has:81": true,
+    "p1.hand.has:1002": true
+   }
+  },
+  {
+   "name": "3211 MAGMA NEOS END PHASE TWIN (must fail): the same tick with Neo Space 3292 face-up, where the shuffle is waived and the 'if you do' rider must not fire",
+   "note": "Same board, same act; the one fact added is Neo Space 3292 face-up in my Field Zone. Neo Space's second clause: a Fusion Monster that lists 'Elemental HERO Neos' as a material does not have to be shuffled into the Extra Deck during the End Phase, and because the return is worded 'if you do' it must not happen either. Declared expect_fail, and it claims the opposite of the first two keys: the fusion is still on the field and the opponent's monster is still in its zone. Without this, a tick that returned everything unconditionally would pass the claim.",
+   "hand": [
+    [],
+    []
+   ],
+   "clear_hand": 0,
+   "phase": 4,
+   "field": [
+    [
+     {
+      "card": 3211,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3292,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.any:3211": false,
+    "p1.field.0": 0,
+    "p0.hand.has:2555": true
+   },
+   "expect_fail": true
+  }
+ ]
+}
