@@ -4808,3 +4808,60 @@ script - it is cutting without running it.
 
 Same class as holding the feed at 1.9.8 while 1.9.9 is unconfirmed: an artifact and its metadata have to move
 together or the feature is silently off. Recorded here rather than carried in anyone's head.
+
+## A DIFF SHOWS WHAT CHANGED, NOT WHICH SIDE IS RIGHT (2026-12-14)
+
+A branch auditor reported that main was wrong about 31 field-spell cells: main had `z: 5` where the branch had
+`z: 10`, so the branch looked like a fix main had lost. Main was right and the audit was backwards. Of the cells
+it named, 2755 is an EQUIP and 2977 and 2507 are NORMAL - zone 5 is the correct zone for all three - and across
+the whole corpus there are ZERO `expect_fd` steps at `z: 5` naming any of the 17 Field Spells, because every one
+of them (2576, 2760, 2846, 3078 and the rest) is already at 10 on main. The patch's own reporter, run against
+main, printed `TOTAL 0 dry run`.
+
+**A DIFF SHOWS WHAT CHANGED, NOT WHICH SIDE IS RIGHT.** A week-old branch can be the wrong one, and the only way
+to tell is to check the claim against the thing itself - here, the card's own kind against the zone it is put in -
+which is what the auditor did not do. Two more traps sit in that same patch and are worth naming: five of its six
+files reject, and three of them were cut against one-line minified copies, so landing it would have reformatted
+them as a side effect nobody asked for.
+
+Same family as the `ret=0` dead-act claim: a comparison is evidence of a difference, never of a direction.
+
+## HELD, NOT LOST: four changes in one envelope (2026-12-14)
+
+`attack_legality_void-6081352e.patch` (md5 24fd627589a000524f472c015f81e23c) carried four unrelated changes.
+Only `vilepawn.json` landed, because it is the patch's actual purpose: two 3058 cells asserted attack legality
+through `CustomCardEffects.can_attack_target`, which answers true for every face-up Defense Position monster with
+no clause, so a green or a red there could not move if the engine's gate disagreed. They are `record_only` now,
+`CENSUS executed=2 record=2 judged_passed=0`.
+
+Held, each with its own reason:
+- `dark_sanctuary.json` - main already voided those two cells with a better reason that names the replacement
+  cells; the patch's version is the generic one.
+- `ss_mrs_joey.json` - its post-image differs in substance (claims move `p0.*` to `p1.*`, `canatk` dropped); it
+  needs a re-cut against today's file, not a force.
+- `ss_mrs.json` - three cells change `act`/`expect`/`note` with no stated reason.
+- `dr_summon.json` - `p0.field.1` 47 -> 1, unrelated to attack legality.
+- `fd_optional_batch1.json` - adds a field to an `expect_fail` cell with no stated reason.
+
+A patch that bundles four changes cannot be reviewed as one thing, and this is what that costs: the one part
+worth landing had to be lifted out by hand while the rest waits for reasons that were never written down.
+
+## THE PATCH PIPELINE IS ON ORIGIN, AS A REF (2026-12-14)
+
+Five commits that existed in one sandbox and nowhere else are now durable: `refs/heads/patch-pipeline` on origin,
+tip `cbee74da`, base `90795a0`, order `11658781`, `f44d06c0`, `72555aa7`, `fb038d4a`, `cbee74da`. They were carried
+here as a 39,996-byte bundle (md5 2e767eae27c0b694135ec0730be5742e) and pushed as a ref rather than landed, because
+their shape is not a rebase: phase 1 (`31ff047b`) is already on main and the branch carries a fuller version of the
+same files.
+
+What the branch holds that main does NOT have, checked file by file: `autoload/patch_fetch.gd` (256 lines, the
+chunked fetch with per-chunk hash, resume and the Range-ignored fallback), `core/patch_public_key.gd` (18 lines),
+`scenes/launcher/update_dialog.gd` (151), the `fetch_probe` and `update_dialog_shot` probes, and longer versions of
+`patch_boot.gd` (265 vs main's 190 - the signature verification), `tools/patch/make_patch.py` (274 vs 189 - the
+signed line-list manifest) and `docs/patch-pipeline.md` (382 vs 109 - the runbook). Already identical on main:
+`patch_probe.gd`/`.tscn`, `build_export.sh`, `pack_dir.gd`, `pck.py`.
+
+The wiring is the reason it is a ref and not a landing: the branch's `patch_boot.gd` is the one that calls
+`PatchPublicKey`, and `patch_fetch.gd` delivers to `PatchBoot`, so the new files are inert-to-broken under main's
+phase-1 boot script. Landing them means choosing between two implementations of the same file, which is a
+decision, not a merge.
