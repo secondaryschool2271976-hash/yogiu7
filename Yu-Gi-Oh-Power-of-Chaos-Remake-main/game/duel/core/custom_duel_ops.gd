@@ -5494,7 +5494,7 @@ static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1, f
 	# flip machinery (f54d420) registers a flip effect ONLY while the card is still face-down - so the bit written
 	# above made both of its branches false and neither ran: the native chain link for a base-pack row and the custom
 	# hook for a 2500+ card. Book of Taiyou (2830) turned a face-down 500 Man-Eater Bug face-up Attack Position and its
-	# FLIP effect never resolved (measured 2026-12-14, zz_taiyou_flip.json RED before this block, GREEN after it).
+	# FLIP effect never resolved (measured 2026-12-14, tests/duel_harness/taiyou_flip.json RED before this block, GREEN after it).
 	# The conditions are f54d420's own: the f541d10 row test, the Skill Drain pair and the handles() gate, so a flip
 	# the engine negates is not resurrected here. flip_effects stays the switch for a card that flips monsters face up
 	# "but their Flip Effects are not activated".
