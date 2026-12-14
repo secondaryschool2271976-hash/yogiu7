@@ -82,3 +82,38 @@ Run the checklist at the end of "The cell contract" in the README. Fourteen line
 read in the log: the twin, the two candidates, the non-default row, the control, `record_only`, the step
 delta, `deck_top`, the `before:` line, the drive, the zone pick, the 300 frames, `== SUPPLIED`, the verdict,
 and the identity of the instrument that produced it.
+
+## Four ways a witness silently does nothing (2026-12-14)
+
+Each of these has cost a real cell this week. None of them produces a red; the run comes back **EXIT code=4**
+with the cell `UNMEASURED`, which reads like a pass to anyone skimming for a non-zero exit.
+
+1. **A static claim's witness must sit EARLIER in the file than the claim it witnesses.** Later in the file is
+   too late: the claim is evaluated first and is UNMEASURED by the time its witness runs.
+2. **The witness must declare THE key the claim asserts** - not a sibling key, not a general state.
+3. **The witness must declare EVERY key the claim asserts.** A witness covering two of three leaves the third
+   unwitnessed and the cell still reads as witnessed, which is worse than having no witness at all.
+4. **`allow_static_expect` requires all of the above.** Declared on a cell whose delta is live, or with a
+   witness that fails any of 1-3, the harness holds the cell as a RECORD - a non-pass sitting in a file people
+   quote as coverage. A control with a live delta of its own should not carry the declaration at all; dropping
+   it has turned a RECORD into a pass five times in one week.
+
+The rule that falls out: **a static claim asserts ONE key, the discriminating one, and its twin asserts that
+same key and fails.** If a claim needs three keys, it wants three claims or one key plus a witness.
+
+## What a witness has to be built from
+
+- **When the claim's effect is "adds / summons / sets / opens something", the witness must be the CLAIM's own
+  cell with the condition removed - not the control's cell with the act added.** The control's act has nothing
+  to add, so a twin built from it passes and witnesses nothing. 3159 and 3205 both hit this in one file.
+- **A twin for an ACTIVATION needs the claim's whole setup copied** - fusion, `deck_top`, the answered prompt -
+  not just its act, or the activation has no material and the twin passes as a broken control.
+- **A before/baseline cell is its own cell** and needs the witness named on it too, even when it asserts the
+  same keys as the control above it.
+- **A claim that declares fewer answers than the engine opens windows is under-declared.** 3158 declares two
+  answers and the engine opens three, so the third is answered 0 by default and the cell could go green on an
+  answer nobody gave it. That is not a card failure and not a gap: the cell is describing a board the engine
+  did not build.
+- **A one-candidate board never opens the pick window.** 2635/2639 ate a Tribute and summoned nothing whenever
+  two or more candidates existed, and every cell in the corpus had a one-candidate board - so the defect was
+  invisible for as long as it existed. Build the two-candidate board.
