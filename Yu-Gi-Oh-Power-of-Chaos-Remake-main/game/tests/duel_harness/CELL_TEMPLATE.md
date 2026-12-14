@@ -153,3 +153,16 @@ The other side of the same fact: a PUMP GAP ("dialog #N opened with no declared 
 often a picker nobody declared a row for, and the row key for a declare dialog is `list_picks`. A cell that declares
 fewer answers than the engine opens windows is an UNDER-DECLARED CLAIM - not a card finding and not a gap, and its
 green was never measured.
+
+## list_picks rows are consumed IN ORDER, across mixed window kinds
+
+One `list_picks` list feeds every picker the cell opens, in the order the windows appear - even when the windows are
+different kinds. Measured on 3293 B: `answers: [1,1]` plus `list_picks: [1,0]`, where the fourth window is a LIST
+window picking card 3244 out of the deck, so a single list carries both the declare rows and the deck pick. The
+ORDER is part of the declaration, not decoration.
+
+And the decline path, settled 2026-12-14: the port HAS one - `normal_duel.gd _show_declare_picker` does
+`holder[0] = value; _answer_dialog(1 if value >= 0 else 0)` and its own comment says every negative value means
+closed-without-choosing - so a player can back out and there is no trap. What is missing is the HARNESS:
+`_answer_open_picker` refuses to fall through to a scalar on a declare window, so no declaration can send the
+cancel value. That is a harness capability row, not a player-facing defect - do not go looking for a bug in a card.

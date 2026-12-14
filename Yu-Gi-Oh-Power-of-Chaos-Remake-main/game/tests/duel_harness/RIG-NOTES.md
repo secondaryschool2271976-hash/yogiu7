@@ -1038,6 +1038,16 @@ That is a bare-tree artifact, not a verdict about the cell, and it must not be c
 fix is one copy: `cp -a <built tree>/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/.godot <scratch>/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/.godot`.
 With the cache in place the same cell produced its real reading in 23 s.
 
+AND THE OTHER DIRECTION, which cost a lane twenty minutes on 2026-12-14: when the worktree is at a tip NEWER than
+your main checkout's `.godot`, copying the cache in does not help either, because the cache predates classes the
+newer tree declares. The harness then dies with "Identifier ChallengePenalty is not declared" and a dozen more,
+and the tip looks broken when it is not. Deleting `.godot` does NOT fix that - the worktree needs one import:
+
+    <godot> --headless --path <worktree>/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game --import     # ~28 s
+
+and then it runs. Same family of trap as the `--path` one in section 57: the harness fails in a way that names
+something other than the cause.
+
 ## 52. The census line is not at the end of the log
 
 A run that goes red emits the verdict near the census, and then the process keeps running: `platform_input.gd:155`

@@ -50,7 +50,7 @@
   },
   {
    "name": "3293 B: deck branch, card picked then CONFIRMED",
-   "note": "pile question (declare) -> Deck native list window (list_picks) -> Confirm Yes.",
+   "note": "pile question (declare) -> Deck native list window (list_picks) -> Confirm Yes. DECLARATION SHAPE (2026-12-14), measured: this board opens four windows - 'Activate the effect of Neo Space Connector?' (Yes/No), the two-row declare dialog (row 1), a LIST window that picks card 3244 from the deck (row 0), then 'Summon Neo-Spacian Grand Mole? Yes = confirm, No = change pile' (Yes/No). Two answers and two rows, in that order, and the cell is green with no pump gap.",
    "field": [
     [
      {
@@ -81,13 +81,10 @@
     "how": "normal",
     "answers": [
      1,
-     1,
-     1
-    ],
-    "declare_picks": [
      1
     ],
     "list_picks": [
+     1,
      0
     ]
    },
