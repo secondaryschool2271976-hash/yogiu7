@@ -43,6 +43,13 @@ const JOEY_VIEW_PILE_ACTION := 1 << 12
 ## Scroll slop in scene pixels. One number for every list that scrolls by touch: a press that stays inside it is a
 ## tap on the card that was PRESSED, a press that leaves it is a scroll (or a card drag) and selects nothing.
 const TAP_SLOP := 16.0
+## Umbral del ARRASTRE, separado del de toque a proposito. Compartir un solo numero hacia que la
+## misma distancia decidiera dos preguntas distintas: un temblor de dedo de 16 px abria el arrastre
+## (que empieza con _begin_drag y su espera de 2 ticks) y la suelta que llegaba dentro de esa espera
+## se comia el toque. Medido 14 Dec: 0/4/8/12 px disparan el toque, 16 y 24 tambien, 20 NO - la misma
+## distancia con distinto resultado segun cuando caia la suelta respecto a esos ~33 ms. El arrastre
+## de carta necesita ahora mas recorrido que un toque, y una suelta dentro de TAP_SLOP siempre toca.
+const DRAG_SLOP := 24.0
 const JOEY_PILE_TIMEOUT_MS := 2500
 
 static func _action_name(action: int) -> String:
@@ -348,7 +355,7 @@ func _input(event: InputEvent) -> void:
 			if _scroll_drag(_target): return
 			if _drag_starting: return
 			if _pressed_button == MOUSE_BUTTON_NONE and not PlatformInput._normal_duel_active() and _deck_touch \
-					and not _within_slop(_target) and not _still_on_pressed_card(_target):
+					and not _within_drag_slop(_target) and not _still_on_pressed_card(_target):
 				_begin_drag(_start)
 				return
 			if not PlatformInput._normal_duel_active() or Game.has_active_root_dialog():
@@ -412,7 +419,10 @@ func _input(event: InputEvent) -> void:
 					_selected_card = ""
 					return
 				_scroll_kind = ""
-				if _drag_starting:
+				# Una suelta que sigue dentro del umbral de toque ES un toque, aunque el arrastre se haya
+				# abierto: si no, la espera de _begin_drag se come la pulsacion. Fuera del umbral sigue
+				# siendo la suelta de un arrastre.
+				if _drag_starting and not _within_slop(_target):
 					_pending_drop = true
 					return
 				if _preparing:
@@ -1137,6 +1147,12 @@ func _scroll_control(node: Node, point: Vector2) -> Node:
 ## True while the finger has not left the slop around where it went down.
 func _within_slop(point: Vector2) -> bool:
 	return (_scene_point(point) - _scene_point(_start)).length() < TAP_SLOP
+
+
+## Igual que _within_slop() con el umbral del arrastre, que es mayor: entre los dos numeros el gesto
+## sigue siendo un toque y ya no abre un arrastre.
+func _within_drag_slop(point: Vector2) -> bool:
+	return (_scene_point(point) - _scene_point(_start)).length() < DRAG_SLOP
 
 ## True while the finger is still over the card it went down on. The deck editor's cards are
 ## 50x72, so a thumb that drifts past TAP_SLOP is usually still on the same card and has nothing
