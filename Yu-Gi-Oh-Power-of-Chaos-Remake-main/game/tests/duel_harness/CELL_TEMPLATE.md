@@ -178,6 +178,18 @@ failed because the filler supplied the card.
 Same class as the `allow_static_expect` trap: a cell that can only pass, sitting in a file people quote as
 coverage.
 
+**AND THE HAND, the same way.** The hand is padded to six, so `hand.count` is never a fixed count. `flip_j2`'s pair
+for 539 Skelengel goes red on "draw 1 card, hand 4 to 5" and on its own control, and neither is a card defect - the
+assertion is about the wrong quantity, and the right one is the pile the card ends in.
+
+So the general rule covers both: **ANY ASSERTION ABOUT A COUNT, OR ABOUT A CARD BEING ABSENT, HAS TO DECLARE ITS
+OWN BOARD.** Neither the deck nor the hand is empty when a cell starts, so a cell that reasons from absence is
+reasoning about filler.
+
+**AND THE OUTCOME CLASS, because this is the fourth thing that wears the word "red": CLAIM-SHAPE.** Not a card
+bug, not a wrong-side board, not a dead control - an assertion about the wrong quantity. A reader who sees two reds
+will assume a card defect unless the note says otherwise, so say it.
+
 ## A pick label is a claim about what the window offers
 
 A pick label is a claim about what the window OFFERS, not a choice among whatever happens to be there. Until the
