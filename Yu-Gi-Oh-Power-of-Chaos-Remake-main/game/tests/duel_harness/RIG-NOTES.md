@@ -188,7 +188,7 @@ Section 8 is right and this is the same route with the numbers from a lane that 
   stopped early, which is a different failure from a refusal. This cost a lane most of a day: the corpus was reporting its
   coverage the whole time while the last line of the log said nothing had run, and three reports concluded the instrument was
   silent. Same shape as a cell that reads GREEN because nothing was asked - a true statement about one step, read as a statement
-  about the whole.
+  about the whole. The mirror of this one, a RED that was never about the card it names, is section 61.
 - CORRECTED 2026-12-14: that branch NO LONGER EXISTS on origin, so the instruction to fetch it is dead. The pack now lives in the MAIN TREE under `common/` and the md5s quoted below are still the right ones (`yugi_image` e7c4a512, `card_id` 00129527), so the job is now "copy `common/` into the `--data` root" rather than a branch fetch. Everything else in this note - the two signatures that mean the run is not a verdict - still applies.
 - THE DEAD END: `data/harness-data-pack` on origin is 65MB / 700 files and carries `common/bin/card_id.bin` but NOT `common/db/cards.json`. The harness runs on it and names only the custom pack, so a cell about a base-pack card silently cannot measure. Its two signatures are `PRE-FLIGHT CARD SOURCE ... (engine tables not reachable: base (...cards.json))` and `PF-PACK UNNAMED IDS n distinct`. If you see either, the run is not a verdict on the patch - get the real pack.
 
@@ -1160,3 +1160,33 @@ CLAIM-SHAPE, and a fifth earns its entry only when something witnesses it.
 **OPEN, not a finding yet:** `joey_hand_action` ABORTED on a plain board - "the handler died before any return (a
 GDScript error aborted it)". That is a handler crashing rather than a cell erroring, in the same place the R-KC
 guard sits. Nobody has read the handler; do not record it as anything until someone does.
+
+**ANSWERED THE SAME DAY, 2026-12-14:** the abort was a missing `ctx.pile_i`. The handler read a dictionary key the act
+never got, raised, and died before any return, and the cell printed a red that named a card it had not touched.
+Section 61 has the mechanism and the R-KEY refusal that replaces it. It stays here as the shape of an open question
+that was answered by reading the handler rather than by guessing at it.
+
+## 61. A RED THAT NAMES A CARD IS NOT ALWAYS ABOUT THE CARD (2026-12-14)
+
+A handler that dies before any return still prints a cell verdict, and the verdict names the card the cell was about.
+`joey_hand_action` (`:9524`) and `joey_menu` (`:9451`) read `int(ctx["pile_i"])` straight off the act's `ctx`. That key
+is filled at `:8005` ONLY when the act names a card AND its `loc` is not 0/5/10 - so a cell whose `loc` is `"field"`
+never gets it, the dictionary index raises, the handler dies, and the cell prints a RED that reads as a finding about a
+card it never addressed. The mechanism in one line: **a missing context key inside a handler is reported in the
+vocabulary of the thing the handler was asked to do.**
+
+Both arms now refuse in the R-KEY family and say which key, why, and the remedy (`Declare act.ctx: {"pile_i": <hand
+slot>}`), so the cell charges nothing instead of blaming a card. Witness `zz_probe_rkey_nopile.json`: REFUSED [R-KEY]
+twice, `CENSUS executed=2 judged_passed=0 refused=2`, `refused_by_rule=R-KEY:2`, `rejected=0` - the two cells that
+used to print a red naming a card now measure nothing and say so.
+
+THE REGRESSION IS THE PART THAT MATTERS, because a guard in a shared handler is exactly where a silent break hides.
+`joey_flute6` "joey flute two dragons" pair, same `--only` filter, before the patch and after it: **identical** - cell 1
+RED `failure_events+5 guards+2`, its control GREEN `failure_events+0 guards+0`, `R-KEY:0` in both runs. A cell that
+names a hand card still gets the key at `:8005`, so the guard does not catch the case it must not catch.
+
+**This is the sixth shape in the silent-pass family, and it is the mirror of the other five.** Those are greens that
+test nothing; this one is a RED that tests nothing. It is the more dangerous of the two in one way - a green that
+tests nothing invites the question of what it measured, while a red that names a card reads like work that was done,
+and gets written down as a defect in the card. Same rule for both: ask what the cell ADDRESSED before believing what
+it says about it.
