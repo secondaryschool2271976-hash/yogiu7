@@ -317,6 +317,11 @@
       "expect_summonable": true
      },
      {
+      "op": "shot",
+      "shot": "3F_mark_on",
+      "shot_pile": true
+     },
+     {
       "op": "pile_menu",
       "loc": 12,
       "frames": 8,
@@ -327,6 +332,11 @@
      {
       "op": "extra_mark",
       "expect_summonable": false
+     },
+     {
+      "op": "shot",
+      "shot": "3F_mark_off_same_turn",
+      "shot_pile": true
      }
     ]
    },
@@ -334,7 +344,7 @@
     "p0.field.any:2554": true,
     "p0.grave.has:2588": true
    },
-   "note": "THE CELL THAT GOES RED WITHOUT THE INDICATOR. It reads the state the green mark draws from, on the board he described: Guardian Slime out, Egyptian God Slime alone in the Extra Deck. TRUE before the summon - that is the moment he says he cannot see - and FALSE on the SAME TURN immediately after 2554 leaves the Extra Deck for the field, which is the half that makes an indicator trustworthy rather than a decoration. The two expects are the same board move 3D already measures, so this cell cannot pass by a summon that did not happen. What it does NOT claim is the pixels: no cell draws a frame, and the green mark itself needs eyes on a box that has the art."
+   "note": "THE CELL THAT GOES RED WITHOUT THE INDICATOR. It reads the state the green mark draws from, on the board he described: Guardian Slime out, Egyptian God Slime alone in the Extra Deck. TRUE before the summon - that is the moment he says he cannot see - and FALSE on the SAME TURN immediately after 2554 leaves the Extra Deck for the field, which is the half that makes an indicator trustworthy rather than a decoration. The two expects are the same board move 3D already measures, so this cell cannot pass by a summon that did not happen. What it does NOT claim is the pixels: no cell draws a frame, and the green mark itself needs eyes on a box that has the art. TWO FRAMES ARE SAVED from this same cell, on the same duel and the same turn the state is read: 3F_mark_on.png (and 3F_mark_on_pile.png) before the summon, 3F_mark_off_same_turn.png after it. They assert nothing; the claims above are unchanged."
   },
   {
    "name": "M2554-3G INDICATOR off: 2554 in the Extra Deck with nothing to fuse with reads NOT summonable",
@@ -371,10 +381,15 @@
      {
       "op": "extra_mark",
       "expect_summonable": false
+     },
+     {
+      "op": "shot",
+      "shot": "3G_no_material",
+      "shot_pile": true
      }
     ]
    },
-   "note": "THE OTHER DIRECTION, on the same pile with the fusion material missing: a Level 7 Dragon on the field and 2554 in the Extra Deck, so nothing in the pile can be summoned and the mark must stay dark. Without this cell a mark wired to \"the pile is not empty\" would pass 3F and lie to him on every board."
+   "note": "THE OTHER DIRECTION, on the same pile with the fusion material missing: a Level 7 Dragon on the field and 2554 in the Extra Deck, so nothing in the pile can be summoned and the mark must stay dark. Without this cell a mark wired to \"the pile is not empty\" would pass 3F and lie to him on every board. One frame is saved here too, 3G_no_material.png, so the dark pile is evidence and not a claim."
   }
  ]
 }

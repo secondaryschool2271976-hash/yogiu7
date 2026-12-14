@@ -12400,6 +12400,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					failures += 1
 					print("  !! EXTRA_MARK the Extra Deck reads summonable=%s, expected %s - the green mark would be %s" % [str(em_got), str(em_want), "on" if em_got else "off"])
 				continue
+			elif sop == "shot":
+				# THE FRAME, FROM THE RUN THAT PROVED THE STATE. The harness scene draws no board, so this builds the real
+				# one the way tests/act_shot does - a SubViewport with the live replay_viewer (the scene normal_duel extends)
+				# bound to THIS duel - and saves what it draws. Same duel, same turn, same call as the cell's own claims,
+				# which is the whole point: a picture from another rig can disagree with the state and this one cannot.
+				# "shot": the file name. "shot_pile": also save a crop around p0's Extra Deck pile.
+				var sh_name: String = str(stp.get("shot", "shot"))
+				if _shot_world(eng):
+					_shot_frame(sh_name, bool(stp.get("shot_pile", false)))
+				else:
+					print("  !! SHOT %s: the board viewport could not be built, so no frame was saved" % sh_name)
+					_guard_raise("shot-no-viewport")
+					failures += 1
+				continue
 			elif sop == "next_turn":
 				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
 				# command (0x01, f54bab0), which is what arms face-down S/T activation (zone+0x8f bit 1).
@@ -21331,3 +21345,70 @@ func _hover_flag(eng, v: bool) -> void:
 func _hover_card(eng, v: int) -> void:
 	if _hover_prop(eng):
 		eng.ui_hover_card = v
+
+
+## ===== SHOT: save the board's own frame from inside a cell =========================================
+## One SubViewport per duel, built on the first shot step, reused for the rest of the cell. The viewer is the real
+## replay_viewer bound to the SAME Duel the cell is measuring, so the frame cannot show a different board from the
+## one the expects were read against. Nothing here asserts: a shot is evidence for a reader, and the cell's claims
+## stay exactly what they were.
+var _shot_vp: SubViewport
+var _shot_viewer: Node2D
+var _shot_pres: Node2D
+var _shot_eng: Object
+var _shot_dir := "/tmp/shots"
+
+func _shot_world(eng) -> bool:
+	if eng == null:
+		return false
+	if _shot_vp != null and is_instance_valid(_shot_vp) and _shot_eng == eng:
+		return true
+	if _shot_vp != null and is_instance_valid(_shot_vp):
+		_shot_vp.queue_free()
+		_shot_vp = null
+	_shot_viewer = null
+	_shot_pres = null
+	DirAccess.make_dir_recursive_absolute(_shot_dir)
+	_shot_vp = SubViewport.new()
+	_shot_vp.size = Vector2i(1050, 600)
+	_shot_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_shot_vp.transparent_bg = false
+	add_child(_shot_vp)
+	_shot_viewer = preload("res://scenes/duel/replay_viewer.gd").new(str(_arg("game", "yugi")), "replay")
+	_shot_viewer._duel = eng
+	_shot_vp.add_child(_shot_viewer)
+	if _shot_viewer._visual == null:
+		_shot_viewer._setup_presentation()
+	_shot_pres = _shot_viewer._visual
+	if _shot_pres == null:
+		return false
+	_shot_pres.reset(eng)
+	_shot_eng = eng
+	return true
+
+func _shot_frame(name: String, pile_crop: bool) -> void:
+	# The board's table is filled from memory on reset and advanced by the presentation, the way tests/act_shot
+	# warms its viewer before it captures. Without the advance the table can still be empty when the frame is taken.
+	for _i in 4:
+		_shot_pres.advance(1.0 / 30.0)
+	_shot_viewer._redraw()
+	# Synchronous: this runs inside the step chain, which is not a coroutine, so the frame is forced rather than
+	# awaited. force_draw flushes what is queued for the viewport, which is what makes get_image() non-empty.
+	RenderingServer.force_draw(false)
+	var img: Image = _shot_vp.get_texture().get_image()
+	if img == null or img.get_width() <= 0:
+		print("  !! SHOT %s: the viewport produced no image" % name)
+		failures += 1
+		return
+	var whole := _shot_dir.path_join(name + ".png")
+	img.save_png(whole)
+	print("  SHOT %s %dx%d -> %s" % [name, img.get_width(), img.get_height(), whole])
+	if pile_crop:
+		var c: Vector2 = DuelGeometry.location(0, DuelMem.LOC_FUSION)
+		var r := Rect2i(Vector2i(c - Vector2(60, 80)), Vector2i(120, 160))
+		r = r.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+		if r.size.x > 0 and r.size.y > 0:
+			var crop: Image = img.get_region(r)
+			var cp := _shot_dir.path_join(name + "_pile.png")
+			crop.save_png(cp)
+			print("  SHOT %s pile crop %s -> %s" % [name, str(r), cp])
