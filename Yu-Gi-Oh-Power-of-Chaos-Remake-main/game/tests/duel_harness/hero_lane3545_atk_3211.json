@@ -1,6 +1,37 @@
 {
  "scenarios": [
   {
+   "name": "MUTANT 3211 CONTROL: the same destroy on the card that PRINTS the per-card ATK clause - must go RED",
+   "note": "The witness the control needs. Same act, same zone: the card is 3211 instead of 3221, and the control's keys are asserted about this board (ATK stays at the printed 3000, the destroyed card reaches the Graveyard). The ATK falls to 3400 because the clause reads the field, so that key fails and this cell goes RED by design. No allow_static_expect: the destroy landing is a live delta of its own (grave.has:2555 false -> true), so the cell is measured by that and the static declaration was never consulted.",
+   "field": [
+    [
+     {
+      "card": 3211,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 1,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.atk.0": 3000,
+    "p0.grave.has:2555": true
+   },
+   "expect_fail": true
+  },
+  {
    "name": "3211 Magma Neos: +400 ATK for each card on the field - two cards on the field, one destroyed by an effect, so the ATK must fall 3800 -> 3400",
    "field": [
     [
@@ -58,8 +89,8 @@
     "p0.atk.0": 3000,
     "p0.grave.has:2555": true
    },
-   "allow_static_expect": true,
-   "note": "The shape control for the cell above: same act, same reader, a card whose printed text carries no per-card-on-field ATK clause. The destroy landing is asserted by grave.has:2555, so the cell is not a no-op; the ATK staying at 3000 is the claim."
+   "note": "The shape control for the cell above: same act, same reader, a card whose printed text carries no per-card-on-field ATK clause. The destroy landing is asserted by grave.has:2555, so the cell is not a no-op; the ATK staying at 3000 is the claim. No allow_static_expect: the destroy landing is a live delta of its own (grave.has:2555 false -> true), so the cell is measured by that and the static declaration was never consulted.",
+   "static_expect_mutant": "MUTANT 3211 CONTROL: the same destroy on the card that PRINTS the per-card ATK clause - must go RED"
   }
  ]
 }

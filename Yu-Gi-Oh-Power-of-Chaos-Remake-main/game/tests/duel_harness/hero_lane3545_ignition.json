@@ -1,6 +1,44 @@
 {
  "scenarios": [
   {
+   "name": "MUTANT 3221 CONTROL: the same activation with 3221 FACE-UP - must go RED",
+   "note": "The witness the control needs. Same board, same act: the only change is the position bit, face-down becomes face-up, so the ignition is offered and runs. The control's two keys are asserted about this board (both S/T cards stay where they are) and both fail, because the ignition clears them. RED by design.",
+   "field": [
+    [
+     {
+      "card": 3221,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3221,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.5": 1003,
+    "p1.field.5": 2522
+   },
+   "expect_fail": true
+  },
+  {
    "name": "3221 Storm Neos: once per turn it destroys all Spell and Trap Cards on the field - the Spell 1003 on my side and the Trap 2522 on the opponent's both leave the field for the GY",
    "field": [
     [
@@ -75,7 +113,8 @@
     "p1.field.5": 2522
    },
    "allow_static_expect": true,
-   "note": "A face-down monster cannot use an ignition, so the board must not move. This control is only a control: if the card has no handler at all it also reads false, which is why the verdict that matters is the cell above."
+   "note": "A face-down monster cannot use an ignition, so the board must not move. This control is only a control: if the card has no handler at all it also reads false, which is why the verdict that matters is the cell above.",
+   "static_expect_mutant": "MUTANT 3221 CONTROL: the same activation with 3221 FACE-UP - must go RED"
   },
   {
    "name": "3227 Honest Neos second effect: discard Elemental HERO Avian 2555 from my hand and Honest Neos gains its 1000 ATK (2500 -> 3500)",
