@@ -114,6 +114,13 @@ func _m_extra_act_slots(p: int) -> Array:
 	return out
 
 
+## Does the Extra Deck hold at least one card that can be summoned RIGHT NOW? The one answer the pile's own
+## indicator draws from, and it is the same list the menu offers from (_m_extra_act_slots), so the green mark
+## cannot say "summonable" while the tap opens nothing - and cannot stay dark while the tap would summon.
+func extra_deck_summonable(p: int) -> bool:
+	return not _m_extra_act_slots(p & 1).is_empty()
+
+
 ## The Extra Deck card the pile menu means, as a pile slot: the hovered card when it is feasible (today's
 ## behaviour, kept), the only feasible card when exactly one exists (the reported defect, closed), or
 ## EXTRA_PILE_ASK when two or more are feasible and the hovered card is not one of them, because then the

@@ -279,6 +279,102 @@
     "p0.field.any:2689": false
    },
    "note": "THE ARM THAT MEASURES WHAT A PICK DOES, which nothing else here did: 3D covers the one-card pile where no window opens, and 3C stops at the window and never taps a row, so the summon path after a pick was unmeasured. THE BOARD IS BUILT SO A ROW IS NOT A PILE SLOT: 2554 (bottom) and 3211 (top) are both infeasible, so the feasible slots are 1,2,3,4 while the window's rows are 0,1,2,3. The top is infeasible, so the resolver answers ASK and the window opens; the four rows are 2687, 2688, 2689, 2691 in that order. Picking ROW 3 must summon 2691, the card in pile slot 4. A window that indexes its rows as pile positions would summon 2689 instead (slot 3), so the two claims name different cards and the cell cannot pass by accident: 2691 present, 2689 absent. THE WINDOW CLOSING IS ALSO MEASURED HERE: this cell declares NO allow_open_prompt, so if the window stayed open after the pick the instrument would file PROMPT LEFT OPEN and the cell could not be green. That is the answer to the guard question 3A and 3C raised - they end open because nothing taps a row, not because the window does not close."
+  },
+  {
+   "name": "M2554-3F INDICATOR: the Extra Deck reads summonable with Guardian Slime out, and NOT summonable on the same turn 2554 leaves",
+   "fusion": [
+    [
+     2554
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "extra_mark",
+      "expect_summonable": true
+     },
+     {
+      "op": "pile_menu",
+      "loc": 12,
+      "frames": 8,
+      "click": true,
+      "settle": 400,
+      "expect_list_mode": -1
+     },
+     {
+      "op": "extra_mark",
+      "expect_summonable": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2554": true,
+    "p0.grave.has:2588": true
+   },
+   "note": "THE CELL THAT GOES RED WITHOUT THE INDICATOR. It reads the state the green mark draws from, on the board he described: Guardian Slime out, Egyptian God Slime alone in the Extra Deck. TRUE before the summon - that is the moment he says he cannot see - and FALSE on the SAME TURN immediately after 2554 leaves the Extra Deck for the field, which is the half that makes an indicator trustworthy rather than a decoration. The two expects are the same board move 3D already measures, so this cell cannot pass by a summon that did not happen. What it does NOT claim is the pixels: no cell draws a frame, and the green mark itself needs eyes on a box that has the art."
+  },
+  {
+   "name": "M2554-3G INDICATOR off: 2554 in the Extra Deck with nothing to fuse with reads NOT summonable",
+   "fusion": [
+    [
+     2554
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "extra_mark",
+      "expect_summonable": false
+     }
+    ]
+   },
+   "note": "THE OTHER DIRECTION, on the same pile with the fusion material missing: a Level 7 Dragon on the field and 2554 in the Extra Deck, so nothing in the pile can be summoned and the mark must stay dark. Without this cell a mark wired to \"the pile is not empty\" would pass 3F and lie to him on every board."
   }
  ]
 }

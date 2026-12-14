@@ -1209,6 +1209,8 @@ func _redraw(light := false) -> void:
 			var fusion_top = _pile_position(p, DuelMem.LOC_FUSION, int(fusion["count"]))
 			_pile_top_card(p, DuelMem.LOC_FUSION, fusion, fusion_top)
 			_register_card(fusion_top, CARD_SIZE, p, 12, int(fusion["count"]) - 1, int(fusion["top"]), p == 0)
+			if p == 0:
+				_extra_deck_mark(p, int(fusion["count"]))
 		var deck: Dictionary = table.piles[p][DuelMem.LOC_DECK]
 		var deck_height := DuelCardTable.ClassicPile.visible_count(deck)
 		if deck_height > 0:
@@ -1323,6 +1325,43 @@ func _perf_flush(now: int) -> void:
 	_perf_board_sum = 0
 	_perf_pres_sum = 0
 	_perf_engine_sum = 0
+
+
+## THE EXTRA DECK SAYS WHEN THERE IS SOMETHING TO SUMMON. He cannot see the difference today: the pile looks the
+## same whether or not a card in it can be summoned, and the only cue the port has is the pointer icon, which needs
+## a hover and therefore does not exist on a phone. This draws the pile's OWN art a second time, ADD-blended and
+## tinted green, breathing slowly - the same idiom the banished pile already uses to show that it is interactive
+## (_excluded_pile: the same texture again, modulate alpha, BLEND_MODE_ADD), so no new art and no new element.
+## Read from engine state every frame it draws, so it is right on the turn the last summonable card leaves and on
+## the turn one becomes summonable, not on the next redraw.
+func _extra_deck_mark(p: int, count: int) -> void:
+	if _duel == null or not _duel.has_method("extra_deck_summonable"): return
+	if not bool(_duel.extra_deck_summonable(p)): return
+	if game not in ["yugi", "kaiba"]: return
+	var textures := [Assets.texture("%s/duel/card/deck.png" % game), Assets.texture("%s/duel/card/deck_shadow.png" % game), Assets.texture("%s/duel/card/grave.png" % game)]
+	var tick := int(_visual.visual_tick) if _visual != null else int(Time.get_ticks_msec() / 16)
+	var q: int = (tick >> 3) & 0x1f
+	var tri: int = q if q < 16 else 32 - q
+	var alpha: float = 0.12 + 0.16 * float(tri) / 16.0
+	if _shared_add_material == null:
+		_shared_add_material = CanvasItemMaterial.new()
+		_shared_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var state := preload("res://scenes/duel/classic_pile.gd").plan(p, DuelMem.LOC_FUSION, count)
+	for row in state["draws"]:
+		# The shadow row is the dark edge under the pile; lighting it up reads as a smudge, not as a state.
+		if int(row["alpha"]) < 256: continue
+		var tex: Texture2D = textures[int(row["texture"])]
+		if tex == null: continue
+		var glow := Sprite2D.new()
+		glow.texture = tex
+		glow.centered = false
+		glow.region_enabled = true
+		var r: Array = row["rect"]
+		glow.region_rect = Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
+		glow.position = Vector2(row["x"], row["y"])
+		glow.modulate = Color(0.35, 1.0, 0.45, alpha)
+		glow.material = _shared_add_material
+		_board.add_child(glow)
 
 
 func _pile_top_card(p: int, loc: int, pile: Dictionary, center: Vector2) -> void:

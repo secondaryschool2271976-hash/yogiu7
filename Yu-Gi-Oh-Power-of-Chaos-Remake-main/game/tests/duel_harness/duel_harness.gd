@@ -12386,6 +12386,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  !! PILE_MENU list_rows %d, expected %d" % [pm_rows, int(stp["expect_list_rows"])])
 						failures += 1
 				continue
+			elif sop == "extra_mark":
+				# THE INDICATOR'S STATE, read from the same function the green mark draws from (Duel.extra_deck_summonable
+				# -> _m_extra_act_slots, the resolver the pile menu offers from). A cell asserts the state on, the state
+				# off, and the state off on the SAME TURN the last summonable card leaves. This is the half a cell can
+				# measure; the pixels are a separate check by someone whose box has the art.
+				var em_want: bool = bool(stp.get("expect_summonable", true))
+				var em_got: bool = bool(eng.extra_deck_summonable(0))
+				print("  EXTRA_MARK p0 summonable=%s expected=%s extra_pile=%d turn=%d" % [str(em_got), str(em_want), int(CustomDuelOps.pile_count(eng, 0, CustomDuelOps.LOC_FUSION)), CustomDuelOps.turn_number(eng)])
+				_asserted += 1
+				_sc_checks += 1
+				if em_got != em_want:
+					failures += 1
+					print("  !! EXTRA_MARK the Extra Deck reads summonable=%s, expected %s - the green mark would be %s" % [str(em_got), str(em_want), "on" if em_got else "off"])
+				continue
 			elif sop == "next_turn":
 				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
 				# command (0x01, f54bab0), which is what arms face-down S/T activation (zone+0x8f bit 1).
