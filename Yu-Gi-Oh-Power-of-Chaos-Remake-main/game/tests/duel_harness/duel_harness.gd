@@ -16419,6 +16419,29 @@ func _sc_done(name: String, idx: int, declared: int, t0: int, failed: bool, cont
 	_scripted_windows += _sw
 	if _sw > 0:
 		print("   SCRIPTED_WINDOWS '%s' n=%d (the port answered these windows itself; none of them was opened for the harness)" % [name, _sw])
+	# ENGINE-PATH NET HISTOGRAM (2026-12-14). _net_disarm is called only from the ai_battle arm, so every OTHER act
+	# kind carrying "net": true recorded packets nothing ever printed, and the only netop readers are 11/13/14/15/23/24 -
+	# a lane asking "which ops did the engine's own resolution send" had no way to read the answer. This is the same
+	# line _net_disarm prints, at the one place every act kind passes through. PRINT ONLY: it does not clear the sink
+	# (the next scenario clears it at :6006) and it changes no verdict.
+	if _net_sink != null:
+		var _nh := {}
+		for _npk in _net_sink.sent:
+			var _nop: int = int(_npk[2]) if _npk.size() > 2 else -1
+			_nh[_nop] = int(_nh.get(_nop, 0)) + 1
+		print("  NET ACT-END '%s' sent=%d requests=%d ops=%s" % [name, _net_sink.sent.size(), _net_req(), str(_nh)])
+		for _ni in range(_net_sink.sent.size()):
+			var _np: PackedByteArray = _net_sink.sent[_ni]
+			var _nhex := ""
+			for _nb in range(mini(_np.size(), 40)):
+				_nhex += "%02x" % _np[_nb]
+			var _nextra := ""
+			if _np.size() >= 22 and int(_np[2]) == 23:
+				var _nnl: int = _np.decode_u8(18)
+				var _nvl: int = _np.decode_u16(19)
+				if _nnl > 0 and _np.size() >= 22 + _nnl + _nvl:
+					_nextra = " name=%s val=%s" % [_np.slice(22, 22 + _nnl).get_string_from_utf8(), _np.slice(22 + _nnl, 22 + _nnl + _nvl).get_string_from_utf8()]
+			print("  NET PKT %d op=%d len=%d p=%d zf=%d z=%d turn=%d%s hex=%s" % [_ni, int(_np[2]) if _np.size() > 2 else -1, _np.size(), _np.decode_u8(3), _np.decode_u8(4), _np.decode_u8(5), _np.decode_u16(14), _nextra, _nhex])
 	var ms: int = Time.get_ticks_msec() - t0
 	# A control that "fails" its expect is a control that worked: say so, or the line reads backwards.
 	var verdict: String = ("control-ok" if failed else "BROKEN CONTROL") if control else ("FAILED" if failed else "ok")
