@@ -1,0 +1,61 @@
+{
+ "scenarios": [
+  {
+   "name": "CPU-DS 2553 Draining Shield owned by p1 (CPU): p0 attacks with 81 (2400) and the CPU must activate it, negating the attack and gaining 2400 LP",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2553,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect_guards": 0,
+   "expect": {
+    "p1.lp": 10400,
+    "p0.lp": 8000
+   },
+   "allow_open_prompt": true,
+   "note": "2553 Draining Shield, face-down at p1 z5: p0 attacks with 81 (2400), the CPU activates its own set trap, p1 lp 8000->10400, p0 lp stays 8000. allow_open_prompt is the only reason this cell reaches a verdict: the attack step declares dlg_ans=1, but no step dict in the harness has a dialog reader, so the End-your-Main-Phase confirm (dlg msg=229/type=3) was answered by the HARNESS DEFAULT (1 = Enter Battle Phase), UNCREDITED, and R-AA then reported that default as the engine answering. A step-level answers=[1] registers nothing there either and comes back R-DU. The exemption does not weaken the assertion: p1.lp 10400 cannot pass unless the trap activated. What this proves is narrower than the row: the CPU activates a set trap WHEN THE ATTACK PROMPTS IT; a quiet main phase is not measured here."
+  }
+ ]
+}
