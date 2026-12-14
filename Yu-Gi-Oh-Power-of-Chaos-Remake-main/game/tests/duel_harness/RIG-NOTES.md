@@ -922,3 +922,35 @@ was not addressable and its credit could not be matched to it.
 path, and R-DU now also fires on a plan entry no window took (the pump that used to report leftovers returns early
 in plan mode, so the report was moved to `_check_expect` on the cell dict, once per cell - reporting at every step
 boundary refused a cell whose later step was about to consume the declaration).
+
+## 51. A fresh worktree has no import cache, and its failures are not verdicts
+
+A `git worktree` (or any fresh checkout) carries no `.godot` directory, so nothing is imported: the autoloads
+fail to parse (`Identifier "BuildInfo" not declared`, `Could not find type "Layout"`,
+`Identifier "ArabicDialogs" not declared`), `update_feed.gd` fails to instantiate, and the harness then hangs
+until the timeout instead of running the cell. Measured 2026-12-14 on a scratch worktree at `3f1a0c4a`: the run
+returned `rc=124` with no census line at all.
+
+That is a bare-tree artifact, not a verdict about the cell, and it must not be counted as a red or a green. The
+fix is one copy: `cp -a <built tree>/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/.godot <scratch>/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/.godot`.
+With the cache in place the same cell produced its real reading in 23 s.
+
+## 52. The census line is not at the end of the log
+
+A run that goes red emits the verdict near the census, and then the process keeps running: `platform_input.gd:155`
+repeats `Invalid access to property or key '_screen_host'` every frame until the timeout, which reached ~140,000
+lines in the 3f1a0c4a red run. Anyone reading the tail of a red log sees the spam and not the failure, and may
+conclude the run died before it judged anything.
+
+Read the verdict with `grep -m1 '^== CENSUS'` and `grep 'expected '`, never `tail`. The same applies to a green:
+the census line sits above the noise, not below it.
+
+## 53. A harness-delta payload must modify exactly one existing file
+
+The two-trees step requires `diff -rq` to print exactly one `Files ... differ` line before the sweep may start.
+A patch that ADDS a file prints `Only in /tmp/patched/...` instead, which matches no `Files` line, so the count is
+0 and the step fails before any cell runs - which is how run 49270252417 died at the default plan-queue payload.
+
+A usable payload therefore modifies exactly one tracked file. `tools/harness_delta/payload-probe-comment.patch`
+(a comment on the driver, no behaviour change) carries the runner through two trees, both imports and batch
+building; run 49270657875 is the first to reach the sweep.
