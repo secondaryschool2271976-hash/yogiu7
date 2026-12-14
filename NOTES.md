@@ -4865,3 +4865,26 @@ The wiring is the reason it is a ref and not a landing: the branch's `patch_boot
 `PatchPublicKey`, and `patch_fetch.gd` delivers to `PatchBoot`, so the new files are inert-to-broken under main's
 phase-1 boot script. Landing them means choosing between two implementations of the same file, which is a
 decision, not a merge.
+
+## A CELL THAT SAYS IT IS NOT TESTING THE CARD IS NOT COVERAGE (2026-12-14)
+
+Third instance today of one pattern, and it needs no code to catch: an announcement made on a cell whose own name
+or own metadata says it is not measuring the card.
+
+- The sweep cells: 103 of them carry `weak_claim`, and the field's own text reads "this passes for any card that
+  can be set and says nothing about its effect".
+- `zz_designation_2839_row.json` and `zz_designation_2689_discard.json`: the cells are named "2839 WEAKER CLAIM
+  (row, not card id)" and "2689 PICK IS THE DISCARD COST", and all ten cells across the two files came back
+  REFUSED R-UA on today's driver - the engine opens no window, so the declaration describes a board the engine
+  never builds. Nothing in either file measures anything. (Measured by the lane, reported to me; I did not re-run
+  them here.)
+- The row-claim files generally, which admit in their names what the sweep cells admit in their metadata.
+
+**A CELL THAT SAYS IN ITS OWN NAME OR ITS OWN METADATA THAT IT IS NOT TESTING THE CARD IS NOT COVERAGE, AND AN
+ANNOUNCEMENT THAT RESTS ON ONE IS AN ANNOUNCEMENT ABOUT A FILE THAT ARGUES AGAINST ITSELF.** When a card is
+reported as measured, the claim it rests on has to be one whose name does not contain a disclaimer.
+
+Worth a line and not a row because it is a READING rule, and it would have caught both of today's instances before
+anyone measured them. What good looks like, in the same paragraph: `hero_audit_3260_absolutezero.json` came back
+4 of 4 GREEN with a claim, a CONTROL and two contrast WITNESS cells. The difference between that file and the two
+refused ones is not luck - its cells name what they test.
