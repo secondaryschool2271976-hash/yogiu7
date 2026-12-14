@@ -1,0 +1,10 @@
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+index a184498a..3228d0c1 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+@@ -22488,3 +22488,5 @@ func _shot_frame(name: String, pile_crop: bool) -> void:
+ 				var cp := _shot_dir.path_join(name + "_pile.png")
+ 				crop.save_png(cp)
+ 				print("  SHOT %s mark crop %s (aimed at the mark sprite from '%s') -> %s" % [name, str(r), _shot_mark_rect_from, cp])
++
++# harness-delta payload probe: comment-only line, no behaviour change.
