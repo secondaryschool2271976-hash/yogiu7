@@ -21417,7 +21417,10 @@ func _shot_frame(name: String, pile_crop: bool) -> void:
 						# get_rect() is the sprite's own footprint whatever it draws from: the region of the atlas
 						# when region_enabled, the whole texture otherwise. region_rect alone is (0,0) on a
 						# non-region sprite and gave a 16x16 crop that photographed nothing.
-						_shot_mark_rect = Rect2(ms.global_position, ms.get_rect().size).grow(8.0)
+						# get_rect() carries its own origin: a centred sprite's rect starts at -size/2, and taking
+						# only its size put the crop 25x36 pixels off the sprite it was aiming at.
+						var mr := ms.get_rect()
+						_shot_mark_rect = Rect2(ms.global_position + mr.position, mr.size).grow(8.0)
 						_shot_mark_rect_from = name
 	# THE FRAME HAS TO BE DRAWN BEFORE IT CAN BE READ, AND force_draw DOES NOT DRAW A SUBVIEWPORT. Measured on a
 	# 64x64 SubViewport holding a red ColorRect: get_image() straight after force_draw(false) AND after

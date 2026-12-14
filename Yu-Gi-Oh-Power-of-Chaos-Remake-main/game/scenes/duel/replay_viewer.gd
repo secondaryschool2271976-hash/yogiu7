@@ -1210,7 +1210,7 @@ func _redraw(light := false) -> void:
 			_pile_top_card(p, DuelMem.LOC_FUSION, fusion, fusion_top)
 			_register_card(fusion_top, CARD_SIZE, p, 12, int(fusion["count"]) - 1, int(fusion["top"]), p == 0)
 			if p == 0:
-				_extra_deck_mark(p, int(fusion["count"]))
+				_extra_deck_mark(p, int(fusion["count"]), fusion_top)
 		var deck: Dictionary = table.piles[p][DuelMem.LOC_DECK]
 		var deck_height := DuelCardTable.ClassicPile.visible_count(deck)
 		if deck_height > 0:
@@ -1334,35 +1334,44 @@ func _perf_flush(now: int) -> void:
 ## (_excluded_pile: the same texture again, modulate alpha, BLEND_MODE_ADD), so no new art and no new element.
 ## Read from engine state every frame it draws, so it is right on the turn the last summonable card leaves and on
 ## the turn one becomes summonable, not on the next redraw.
-func _extra_deck_mark(p: int, count: int) -> void:
+## THE EXTRA DECK SAYS WHEN THERE IS SOMETHING TO SUMMON, and it says it on the thing the player can actually see.
+## Two faults in the first version, both measured from the code rather than from a picture:
+##  1. It sampled a REGION of yugi/duel/card/deck.png - Rect2(60, 0, 50, 72) from classic_pile.plan - which is an
+##     atlas rect nobody had verified against that image. A region outside the image draws nothing at all, and
+##     nothing at all is exactly what a 66x88 crop of "no green" looks like.
+##  2. Even with a valid region it repainted the pile's 50x72 wall, which sits UNDER the pile's top card back at
+##     the same footprint, so the visible result was a low-alpha additive tint on whatever the card back already
+##     was - a few percent of change on a mid-brown back.
+## So it now draws the back the player sees (common/mini/card_ura.png, the same texture _native_card uses for a
+## face-down card) over that same footprint: no atlas region, nothing to fall outside, and it cannot be covered
+## because it is added after the card and carries z_index 1. Alpha breathes 0.18-0.45 so it reads at phone size
+## without washing the back out. The pile's shadow row is not drawn at all now, so the dark edge under the pile is
+## untouched by construction rather than by a filter.
+func _extra_deck_mark(p: int, count: int, center: Vector2) -> void:
 	if _duel == null or not _duel.has_method("extra_deck_summonable"): return
 	if not bool(_duel.extra_deck_summonable(p)): return
 	if game not in ["yugi", "kaiba"]: return
-	var textures := [Assets.texture("%s/duel/card/deck.png" % game), Assets.texture("%s/duel/card/deck_shadow.png" % game), Assets.texture("%s/duel/card/grave.png" % game)]
+	var tex: Texture2D = Assets.texture("common/mini/card_ura.png")
+	if tex == null:
+		# The same back the card itself falls back to, from CardDB, so a box with no duel art still marks the pile.
+		tex = CardDB.card_texture(-1, true)
+	if tex == null: return
 	var tick := int(_visual.visual_tick) if _visual != null else int(Time.get_ticks_msec() / 16)
 	var q: int = (tick >> 3) & 0x1f
 	var tri: int = q if q < 16 else 32 - q
-	var alpha: float = 0.12 + 0.16 * float(tri) / 16.0
+	var alpha: float = 0.18 + 0.27 * float(tri) / 16.0
 	if _shared_add_material == null:
 		_shared_add_material = CanvasItemMaterial.new()
 		_shared_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	var state := preload("res://scenes/duel/classic_pile.gd").plan(p, DuelMem.LOC_FUSION, count)
-	for row in state["draws"]:
-		# The shadow row is the dark edge under the pile; lighting it up reads as a smudge, not as a state.
-		if int(row["alpha"]) < 256: continue
-		var tex: Texture2D = textures[int(row["texture"])]
-		if tex == null: continue
-		var glow := Sprite2D.new()
-		glow.texture = tex
-		glow.centered = false
-		glow.region_enabled = true
-		var r: Array = row["rect"]
-		glow.region_rect = Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
-		glow.position = Vector2(row["x"], row["y"])
-		glow.modulate = Color(0.35, 1.0, 0.45, alpha)
-		glow.material = _shared_add_material
-		_board.add_child(glow)
-
+	var glow := Sprite2D.new()
+	glow.texture = tex
+	glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	glow.scale = CARD_SIZE / tex.get_size()
+	glow.position = center
+	glow.modulate = Color(0.35, 1.0, 0.45, alpha)
+	glow.material = _shared_add_material
+	glow.z_index = 1
+	_board.add_child(glow)
 
 func _pile_top_card(p: int, loc: int, pile: Dictionary, center: Vector2) -> void:
 	var face := bool(pile.get("face", loc == DuelMem.LOC_GRAVE))
