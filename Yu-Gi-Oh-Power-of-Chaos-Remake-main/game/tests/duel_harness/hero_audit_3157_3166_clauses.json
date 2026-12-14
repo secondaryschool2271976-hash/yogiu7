@@ -1,6 +1,30 @@
 {
  "scenarios": [
   {
+   "name": "MUTANT HERO-3157 CONTROL: the same battle damage on 3157, the card that gains 100 - must go RED",
+   "note": "The witness the control needs. Same act, same 100 damage, two-sided board: the monster is 3157 instead of a vanilla, and the control's key is asserted about it (ATK stays 1000). 3157 gains 100 each time it inflicts battle damage, so the key fails and this cell goes RED by design.",
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "p": 0,
+    "z": 0,
+    "amount": 100
+   },
+   "expect": {
+    "p0.atk.0": 1000
+   },
+   "expect_fail": true
+  },
+  {
    "name": "HERO-3157 CLAIM (battle damage): Knospe 3157 gains 100 ATK each time it inflicts Battle Damage",
    "note": "Board: 3157 alone in p0 zone 0. The battle_damage act calls CustomEffectsMonsters2.on_battle_damage with the attacker in that zone and 100 damage inflicted, which is where the Knospe branch lives (custom_effects_monsters_2.gd:3146): it adds +100 ATK / -100 DEF to the attacker, no prompt. Reading: the zone's ATK is 100 higher than it was before the act. Control in this file: the same act on a vanilla 2555 leaves its ATK where it was.",
    "field": [
@@ -45,7 +69,8 @@
    "expect": {
     "p0.atk.0": 1000
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT HERO-3157 CONTROL: the same battle damage on 3157, the card that gains 100 - must go RED"
   },
   {
    "name": "HERO-3166 CLAIM (continuous): Captain Gold 3166 stays on the field while Skyscraper 2645 is face-up",
@@ -62,7 +87,7 @@
    ],
    "hand": [
     [
-    3166
+     3166
     ],
     []
    ],
@@ -89,7 +114,7 @@
    "note": "One thing changed: there is no 2645 anywhere on the board. Same card, same summon. Reading: 3166 reaches the field and the continuous pass destroys it, so it is in the Graveyard and not on the field. This is what makes the claim above the Skyscraper's doing and not the summon's.",
    "hand": [
     [
-    3166
+     3166
     ],
     []
    ],

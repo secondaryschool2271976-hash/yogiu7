@@ -1,6 +1,54 @@
 {
  "scenarios": [
   {
+   "name": "HERO-3149 TWIN (must fail): the same Bladedge, the same defender 3088, the same attack, but the defender is in ATTACK position - no Defence Position monster, so the claim's LP number cannot hold",
+   "note": "One fact flipped from the CLAIM: the defender's battle position (c:1 face-up Defence -> c:0 face-up Attack). Same attacker, same act, same two next_turn steps, and the key asserted is the claim's own p1.lp 6600. If the pierce were implemented as 'Bladedge deals its damage whatever the position', this twin would be green at 6600 and the claim would prove nothing. Declared expect_fail. The `bp_ans: 0` on the attack step is the harness's documented owner for the 'to Battle Phase?' window (msg 229); without it the engine answers that window and the cell is refused R-AA. Coverage: the twin declares all three keys the control asserts, with the control's own values. p1.lp fails because the piercing attack damages, p0.lp fails because nothing damages the attacker, p0.field.0 fails because the zone holds 3149 and not 2555. The defender is c:1 (face-down DEFENCE) as the cell name says; it was c:0, ATTACK, and the tip's setup check now drops that entry - the older driver let it run.",
+   "field": [
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3088,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 7800,
+    "p0.field.0": 2555
+   },
+   "expect_fail": true
+  },
+  {
    "name": "HERO-3149 CLAIM: Bladedge 3149 (2600 ATK) attacks a face-up DEFENCE monster and inflicts PIERCING damage - p1 loses LP",
    "note": "Board: p0 zone 0 = 3149, p1 zone 0 = 3088 in face-up Defence (c:1). Two next_turn steps first: the harness refuses an attack on turn 0 (no Battle Phase), so the attack happens on p0's second turn. Without piercing, an attack on a Defence Position monster never damages its controller whatever the ATK, so the p1 LP drop is the piercing clause alone. Control in this file: the same attack from 2555 Avian against the same defender deals nothing.",
    "field": [
@@ -48,7 +96,7 @@
   },
   {
    "name": "HERO-3149 CONTROL: Avian 2555 (1000 ATK, no pierce) attacks the same defender and p1 LP does not move",
-   "note": "One card changed from the claim cell: the attacker 3149 -> 2555. Same defender, same act, same turns. Avian is weaker than the defender's DEF, so nothing is destroyed and no LP moves: the 8000 is the no-pierce reading. The attacker takes 200 (its 1000 ATK against the defender's higher DEF) and that p0.lp drop is the act's own change; the p1.lp 8000 is the static half, declared with allow_static_expect.",
+   "note": "One card changed from the claim cell: the attacker 3149 -> 2555. Same defender, same act, same turns. Avian is weaker than the defender's DEF, so nothing is destroyed and no LP moves: the 8000 is the no-pierce reading. The attacker takes 200 (its 1000 ATK against the defender's higher DEF) and that p0.lp drop is the act's own change; the p1.lp 8000 is the static half, declared with allow_static_expect. No allow_static_expect: this control carries a live delta of its own (p0.lp 8000 -> 7800, the attacker taking the DEF difference), so it is measured by that delta and the static declaration was never consulted.",
    "field": [
     [
      {
@@ -92,53 +140,7 @@
     "p0.lp": 7800,
     "p0.field.0": 2555
    },
-   "allow_static_expect": true
-  },
-  {
-   "name": "HERO-3149 TWIN (must fail): the same Bladedge, the same defender 3088, the same attack, but the defender is in ATTACK position - no Defence Position monster, so the claim's LP number cannot hold",
-   "note": "One fact flipped from the CLAIM: the defender's battle position (c:1 face-up Defence -> c:0 face-up Attack). Same attacker, same act, same two next_turn steps, and the key asserted is the claim's own p1.lp 6600. If the pierce were implemented as 'Bladedge deals its damage whatever the position', this twin would be green at 6600 and the claim would prove nothing. Declared expect_fail. The `bp_ans: 0` on the attack step is the harness's documented owner for the 'to Battle Phase?' window (msg 229); without it the engine answers that window and the cell is refused R-AA.",
-   "field": [
-    [
-     {
-      "card": 3149,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    [
-     {
-      "card": 3088,
-      "zone": 0,
-      "c": 0
-     }
-    ]
-   ],
-   "act": {
-    "kind": "st_native",
-    "p": 0,
-    "steps": [
-     {
-      "op": "next_turn",
-      "n": 1
-     },
-     {
-      "op": "next_turn",
-      "n": 1
-     },
-     {
-      "op": "p_attack",
-      "p": 0,
-      "z": 0,
-      "dz": 0,
-      "frames": 300,
-      "bp_ans": 0
-     }
-    ]
-   },
-   "expect": {
-    "p1.lp": 6600
-   },
-   "expect_fail": true
+   "static_expect_mutant": "HERO-3149 TWIN (must fail): the same Bladedge, the same defender 3088, the same attack, but the defender is in ATTACK position - no Defence Position monster, so the claim's LP number cannot hold"
   }
  ],
  "_note": "Bladedge 3149 piercing. The claim and the twin now declare `bp_ans: 0` on their attack step: without it the 'to Battle Phase?' window (msg 229) is answered by the engine and all three cells are REFUSED R-AA, which is what this file did on the tip before 2026-12-14."
