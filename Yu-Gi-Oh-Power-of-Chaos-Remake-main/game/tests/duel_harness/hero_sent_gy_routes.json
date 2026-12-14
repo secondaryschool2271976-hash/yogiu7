@@ -1,0 +1,134 @@
+{
+ "_note": "The three routes of the on_sent_to_gy class as cells that assert the CORRECT behaviour: fusion material, a hand discard, and a Tribute Summon. Each is expected RED today; the notes say so, so a red here is the finding and not a card defect. Custom layer only - base-pack cards are unmeasured.",
+ "scenarios": [
+  {
+   "name": "KNOWN-RED 3187 SHADOW MIST AS FUSION MATERIAL: the fusion lands, 3187 reaches the GY, and its 'sent to the GY, add 1 HERO' clause must fire - it does not",
+   "note": "KNOWN RED, and the red is the finding, not a card defect. Printed: 'If this card is sent to the GY: You can add 1 HERO monster from your Deck to your hand, except Elemental HERO Shadow Mist.' Route: Polymerization 1003 in hand, 3187 (DARK HERO) + 2555 Avian (WIND HERO) for 3182 Sunrise, picks at loc 11, Burstinatrix 2557 on top of the Deck as the legal target. The cell asserts the CORRECT behaviour - 2557 in hand after the fusion - so it is RED today because the fusion route never reaches CustomCardEffects.on_sent_to_gy. Measured 2026-12-14: the same card's clause fires on a destroy and on a bare send_gy write (hero_3187_shadowmist.json, green), and is silent here.",
+   "hand": [
+    [
+     1003,
+     3187,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3182
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3182,
+    "p0.grave.has:3187": true,
+    "p0.hand.has:2557": true
+   }
+  },
+  {
+   "name": "KNOWN-RED 3255 OJAMAGIC SENT FROM THE HAND: discarded as a cost, its 'add Ojama Green, Yellow and Black' clause must fire - does it?",
+   "note": "Printed: 'If this card is sent from the hand or field to the GY: Add 1 each of Ojama Green, Ojama Yellow and Ojama Black from your Deck to your hand.' Route: a real discard from the hand (the `discard` op), not the synthetic `card_event` hook arm in ojama_3254_3255.json, which calls the hook directly and so cannot say whether a real hand send reaches it. The three Ojamas are placed on top of the Deck. If this cell is GREEN the hand route already works and the census is wrong about it; if RED it is the hand half of the class.",
+   "hand": [
+    [
+     3255
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2999,
+     3177,
+     3178
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "discard",
+      "card": 3255
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3255": true,
+    "p0.hand.has:2999": true,
+    "p0.hand.has:3177": true,
+    "p0.hand.has:3178": true
+   }
+  },
+  {
+   "name": "KNOWN-RED 3002 ZOLGA ON A TRIBUTE SUMMON: tributed for a Tribute Summon, its 'gain 2000 LP' clause must fire - the Tribute route is the third one",
+   "note": "Printed: 'If a monster is Tribute Summoned by Tributing this card: Gain 2000 LP.' Board: Zolga 3002 alone on my field, Luster Dragon #2 2711 (Level 6) in hand. Route: core_hand_action action 0 (Normal Summon) with the tribute window answered by the act's own dlg_answer and the tribute target named in pick_ids. p0.lp must read 10000 if the clause fires. This is the third route the census implies and the most common one in the game; the code read says tribute_zone calls on_left_field and never on_sent_to_gy.",
+   "hand": [
+    [
+     2711
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3002,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 2711,
+    "loc": "hand",
+    "action": 0,
+    "dlg_answer": 1,
+    "pick_ids": [
+     3002
+    ]
+   },
+   "expect": {
+    "p0.field.any:2711": true,
+    "p0.grave.has:3002": true,
+    "p0.lp": 10000
+   }
+  }
+ ]
+}
