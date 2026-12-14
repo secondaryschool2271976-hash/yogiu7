@@ -321,6 +321,11 @@ var _ans_declared: int = 0
 var _declared_any_key_n: int = 0
 var _declared_mode_str: String = ""   # the key families this cell declared, with the level each was written at
 var _ans_consumed: int = 0
+## R-HOOK (2026-12-14): answers the ENGINE asked for and the NET HOOK returned from the cell's scripted picks.
+## The pump path counts its own consumption in _ans_consumed; the net route answers through net_test_hook, so without
+## this counter a net cell read consumed=0 even when every question it asked was answered, and the trailer called it a
+## SYNTHETIC QUESTION as though the engine had never asked.
+var _hook_answered: int = 0
 # COUNT ONLY: cells that declared an answer or a pick and whose run consumed none of it.
 var _unconsumed_decl_cells: Array = []
 ## Cells that credited a value under a key the cell never declared. Counted in the trailer, NOT charged: the
@@ -641,6 +646,10 @@ var _unhonoured_guards := 0
 ## Cells whose ANSWER came from the fixture (prompt_pick / prompt_picks / pile_picks / net_picks). The trailer
 ## names them: such a cell proves what the client does with an answer, never that the card asks the question.
 var _synthetic_cells: Array[String] = []
+## R-HOOK cells: the cells whose questions were answered through the NET HOOK, with the count. A cell that
+## answered at least one engine question through the hook is HOOK-ANSWERED, not synthetic: the engine asked and
+## the cell answered, which is what every pump cell does too. The trailer prints the two populations apart.
+var _hook_cells: Dictionary = {}
 ## Rows a cell asked for on pile prompts (ask_pile_card: "pick a card from this pile"), consumed in order.
 ## Without this the hook answered row 0 every time and a cell that named a row, or a mutant that withheld
 ## one, could not tell the difference.
@@ -3850,6 +3859,7 @@ func _run() -> void:
 		_credit_log.clear()
 		_ans_declared = 0
 		_ans_consumed = 0
+		_hook_answered = 0
 		_c_decl_unused = 0
 		_c_pump_at_end = 0
 		_c_unconsumed_decl = 0
@@ -4403,7 +4413,9 @@ func _run() -> void:
 			var _hook_note: String = ""
 			if _hook_here != "":
 				_hook_note = " hook=%s%s" % [_hook_here, (" :: DECLARED BUT windows=0 - the hook pins the prompt, so no dialog window was opened for the harness and this declaration could not have answered anything" if _win_n == 0 and _declared_any_key_n > 0 else "")]
-			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), _suffix, _hook_note])
+			if _hook_answered > 0:
+				_hook_cells[_sc_cur] = _hook_answered
+			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d hook_answered=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _hook_answered, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), _suffix, _hook_note])
 			# THE ANSWERS TRAILER NAMES THE WINDOW EACH ANSWER WAS SPENT ON, in the order they were spent, with the
 			# dialog's message id and the pack's sentence for it. A cell whose declarations landed on engine dialogs
 			# says so here instead of looking like a card that ignored a NO.
@@ -5001,8 +5013,18 @@ func _run() -> void:
 	# person in a hurry. These cells answered a question the fixture supplied; that is a claim about the client's
 	# handling of an answer, never about the card asking.
 	if not _synthetic_cells.is_empty():
-		var _syn_shown: Array = _synthetic_cells.slice(0, 20)
-		print("== SYNTHETIC QUESTION %d cell(s): the ANSWER came from the fixture (prompt_pick / prompt_picks / pile_picks / net_picks), so these prove what the client does with an answer and cannot prove the card asks: %s%s" % [_synthetic_cells.size(), ", ".join(_syn_shown), "" if _synthetic_cells.size() <= 20 else " (+%d more)" % (_synthetic_cells.size() - 20)])
+		var _hook_named: Array = []
+		var _syn_left: Array = []
+		for _scn in _synthetic_cells:
+			if _hook_cells.has(_scn):
+				_hook_named.append("%s (hook_answered=%d)" % [_scn, int(_hook_cells[_scn])])
+			else:
+				_syn_left.append(_scn)
+		var _syn_shown: Array = _syn_left.slice(0, 20)
+		if not _hook_named.is_empty():
+			print("== HOOK-ANSWERED %d cell(s): the engine asked and the NET HOOK answered from the cell's scripted picks, counted per cell: %s" % [_hook_named.size(), ", ".join(_hook_named.slice(0, 20))])
+		if not _syn_left.is_empty():
+			print("== SYNTHETIC QUESTION %d cell(s): the ANSWER came from the fixture (prompt_pick / prompt_picks / pile_picks / net_picks), so these prove what the client does with an answer and cannot prove the card asks: %s%s" % [_syn_left.size(), ", ".join(_syn_shown), "" if _syn_left.size() <= 20 else " (+%d more)" % (_syn_left.size() - 20)])
 	# PACK AND HARNESS IDENTITY, read from the files this run actually parsed. Godot's HashingContext has no MD5,
 	# so the run prints a SHA-256 prefix and the manifests keep md5 as the human-facing id: the point is that a
 	# report can be checked against the bytes that were loaded, not which hash family is used.
@@ -15679,6 +15701,7 @@ func _net_answer(kind: String, text: String, _extra: Dictionary) -> Dictionary:
 			_net_pick_i += 1
 			continue
 		_net_pick_i += 1
+		_hook_answered += 1
 		return {"yes": bool(e.get("yes", true)), "val": int(e.get("val", 0))}
 	_net_pick_i += 1
 	return _net_default.duplicate()
