@@ -6,8 +6,13 @@ version or the download link lives in the APK, so both can change without a buil
 - Feed file: `android_update.json` on branch `update-feed` of this repository.
 - URL the game fetches: `https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/android_update.json`
   (the code is `DEFAULT_FEED_URL` in `game/autoload/update_feed.gd`).
-- Shape: `{"version": "0.1.0-Abdo.98", "version_code": 96589869, "url": "<apk url>", "notes": "one line per change"}`.
+- Shape: `{"version": "0.1.0-Abdo.98", "version_code": 96589869, "url": "<apk url>", "notes": "one line per change", "sha256": "<64 hex>", "size": 127649166}`.
   Extra keys are ignored; `_edit` is a note to whoever opens the file.
+- `sha256` and `size` are what an installed build verifies a downloaded APK against before
+  it hands anything to Android's installer. The publisher writes both from the release;
+  they are not hand-edited. A feed without them (or with them out of date after a hand
+  edited `url`) is treated by the app as unverifiable: it refuses to install and sends the
+  player to the browser download with an explicit line instead of going silent.
 
 `version_code` is the number a build compares against. A shipped APK carries it in
 `assets/build_info.json` as `android_version_code`, which is the export preset's

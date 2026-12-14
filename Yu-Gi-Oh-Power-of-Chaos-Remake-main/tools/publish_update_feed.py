@@ -45,8 +45,10 @@ FEED_PATH = "android_update.json"
 APK_ASSET = "PowerOfChaos-Android.apk"
 RELEASE_JSON_ASSET = "ANDROID_RELEASE.json"
 EDIT_HINT = (
-    "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: "
-    "التطبيق يقرأ هذا الملف عند كل فتح."
+    "عدّل version و version_code و url و notes هنا فقط. لا حاجة لبناء جديد: "
+    "التطبيق يقرأ هذا الملف عند كل فتح. sha256 و size يكتبهما "
+    "tools/publish_update_feed.py وحدهما من الـrelease؛ لو غيّرت url بيدك لازم "
+    "تحدّثهما معه، وإلا فالتطبيق لا يثبّت ملفًا لم يتحقق منه ويرجعك إلى المتصفح."
 )
 
 
@@ -77,12 +79,14 @@ def read_notes(path: pathlib.Path) -> str:
     return "\n".join(line for line in lines if line)
 
 
-def build_feed(version: str, version_code: int, url: str, notes: str) -> dict:
+def build_feed(version: str, version_code: int, url: str, notes: str, sha256: str, size: int) -> dict:
     return {
         "version": version.lstrip("v"),
         "version_code": int(version_code),
         "url": url,
         "notes": notes,
+        "sha256": str(sha256).lower(),
+        "size": int(size),
         "_edit": EDIT_HINT,
     }
 
@@ -129,21 +133,27 @@ def put_feed(repo: str, token: str, text: str, message: str) -> str:
 def check_raw(repo: str, expected: dict) -> list[str]:
     served = json.loads(current_feed(repo) or "{}")
     problems = []
-    for key in ("version", "version_code", "url", "notes"):
+    for key in ("version", "version_code", "url", "notes", "sha256", "size"):
         if served.get(key) != expected.get(key):
             problems.append(f"raw URL serves {key}={served.get(key)!r}, expected {expected.get(key)!r}")
     return problems
 
 
-def check_apk(url: str, release: dict, verify_bytes: bool) -> list[str]:
-    problems = []
+def check_apk(url: str, release: dict, verify_bytes: bool) -> tuple[list[str], int]:
+    """Check the published APK and return (problems, size in bytes).
+
+    The size is what the feed publishes so an installed build can verify a download
+    without a second request, so this function hands it back instead of only printing it.
+    """
+    problems: list[str] = []
     req = urllib.request.Request(url)
     with urllib.request.urlopen(req, timeout=300) as response:
         status = response.status
         if status != 200:
-            return [f"APK url answered HTTP {status}"]
+            return [f"APK url answered HTTP {status}"], 0
         if not verify_bytes:
-            return []
+            declared = response.headers.get("Content-Length")
+            return [], int(declared) if declared else 0
         digest = hashlib.sha256()
         buffer = io.BytesIO()
         while True:
@@ -168,7 +178,7 @@ def check_apk(url: str, release: dict, verify_bytes: bool) -> list[str]:
                     f"!= release {release['version_code']}"
                 )
     print(f"APK: {size} bytes, sha256 {digest.hexdigest()}")
-    return problems
+    return problems, size
 
 
 def main() -> int:
@@ -190,9 +200,17 @@ def main() -> int:
     notes = read_notes(args.notes_file)
     if not notes:
         raise SystemExit(f"notes file {args.notes_file} is empty")
-    feed = build_feed(release["version"], release["version_code"], apk_url, notes)
+    # The APK is measured before the feed is written: the feed carries its size and
+    # sha256, so a build that cannot read them has nothing verifiable to publish.
+    problems = []
+    apk_problems, apk_size = check_apk(apk_url, release, verify_bytes=not args.skip_apk)
+    problems += apk_problems
+    if apk_size <= 0:
+        raise SystemExit("could not read the APK size, and the feed must carry it (run without --skip-apk)")
+    feed = build_feed(release["version"], release["version_code"], apk_url, notes,
+                      release["sha256"], apk_size)
     text = render(feed)
-    print(f"release: {release['version']} code {release['version_code']}")
+    print(f"release: {release['version']} code {release['version_code']} size {apk_size}")
 
     if args.dry_run or args.token_file is None:
         if not args.dry_run:
@@ -205,9 +223,7 @@ def main() -> int:
             sha = put_feed(args.repo, token, text, f"feed: {feed['version']}, version_code {feed['version_code']}, {args.release_tag} APK")
             print(f"feed committed: {sha}")
 
-    problems = []
     problems += check_raw(args.repo, feed)
-    problems += check_apk(apk_url, release, verify_bytes=not args.skip_apk)
     if args.installed_code is not None:
         state = "available" if int(release["version_code"]) > args.installed_code else "current"
         print(f"an install with code {args.installed_code} reads: {state}")
