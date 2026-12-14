@@ -810,6 +810,17 @@ func f551a40(e: int, other: int, hand: int) -> int:
 		if speed < f551990(m.u16(other)) or speed == 1:
 			return 0
 	var p := m.u8(e + 2) & 1
+	# SPELL SPEED 1 IS THE TURN PLAYER'S, AND NOTHING HERE TESTED THAT. The speed test below sits inside `if other`,
+	# so with an empty chain a Normal or Field Spell was handed to this gate on the opponent's turn and answered yes
+	# (measured: LEGAL cid=2598 p=1 other=0 speed=1 turn=3 tp=0 state=8, and the card was spent). A speed-1 activation
+	# only exists in its owner's own turn; speed 2 and above (Quick-Play, Traps) keep every window they had.
+	if other == 0:
+		var _sp := f551990(idx)
+		var _csp := CustomDuelOps.chain_response_speed(self, idx)
+		if _csp > 0:
+			_sp = _csp
+		if _sp <= 1 and (m.u16(0xa133f2) & 1) != p:
+			return 0
 	var raw_id := cards.id_of(idx) & 0xffff
 	if (CustomDuelOps.activation_locked(self, p) or CustomDuelOps.response_locked(self, p)) and not CustomDuelOps.is_divine_beast(self, idx):
 		return 0  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
