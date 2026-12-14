@@ -1,6 +1,32 @@
 {
  "scenarios": [
   {
+   "name": "WITNESS #0 (contrast board) for the third cell: the SAME p0.field.0 key with the zone left EMPTY, so the 40 that cell asserts is a measurement of a key that moves and not a key that cannot move",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "turn_p": 0,
+    "frames": 60,
+    "enter_frames": 600,
+    "expect_phase": "EP",
+    "turn_seed": 2
+   },
+   "expect": {
+    "p0.field.0": 40
+   },
+   "expect_fail": true,
+   "note": "MUST-FAIL CONTRAST BOARD, and the only thing it is for: the third cell asserts that card 40 is still in zone 0 after the tick, a claim about a value that does not move. This cell asserts the SAME key at 40 on the board where zone 0 is empty, so it fails on p0.field.0 - that failure is the witness that the key reads the board rather than a constant. It is not a card claim and asserts nothing about card 40 that the third cell does not already assert."
+  },
+  {
    "name": "PROBE auto_turn: does the engine pass through a real phase transition (End -> next turn Standby)?",
    "record_only": true,
    "record_reason": "diagnostic for the phase transition ask from three lanes",
@@ -81,7 +107,10 @@
    },
    "expect": {
     "p0.field.0": 40
-   }
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #0 (contrast board) for the third cell: the SAME p0.field.0 key with the zone left EMPTY, so the 40 that cell asserts is a measurement of a key that moves and not a key that cannot move",
+   "note": "The only expect key is p0.field.0, which the board already holds before the act, so the claim needs a witness: WITNESS #0 asserts the same key on the empty-zone board and goes RED on it. expect_phase EP is asserted separately by the act."
   }
  ]
 }

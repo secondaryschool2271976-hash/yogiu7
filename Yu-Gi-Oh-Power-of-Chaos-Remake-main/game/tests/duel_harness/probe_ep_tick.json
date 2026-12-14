@@ -1,8 +1,165 @@
 {
  "scenarios": [
-  {"name":"3153 Lady Heat EP tick, condition MET: face-up on turn player 0's field beside Elemental HERO Avian, so the EP tick deals 200 per face-up Elemental HERO to the opponent","hand":[[],[]],"field":[[{"card":3153,"zone":0},{"card":2555,"zone":1}],[]],"lp":[8000,8000],"phase":4,"act":{"p":0,"kind":"end_phase_tick","turn_p":0},"expect":{"p1.lp":7600}},
-  {"name":"3153 Lady Heat EP tick, condition NOT MET: Lady Heat sits on the opponent's field, so turn player 0's EP tick deals nothing","hand":[[],[]],"field":[[],[{"card":3153,"zone":0}]],"lp":[8000,8000],"phase":4,"act":{"p":0,"kind":"end_phase_tick","turn_p":0},"expect":{"p1.lp":8000}},
-  {"name":"CONTROL, false about 3153: the same EP tick on a board with Elemental HERO Avian but no Lady Heat, so no damage","hand":[[],[]],"field":[[{"card":2555,"zone":0}],[]],"lp":[8000,8000],"phase":4,"act":{"p":0,"kind":"end_phase_tick","turn_p":0},"expect":{"p1.lp":8000}},
-  {"name":"3153 Lady Heat EP tick with Lady Heat as the ONLY Elemental HERO on the field: the handler counts itself, so the damage scales to 200","hand":[[],[]],"field":[[{"card":3153,"zone":0}],[]],"lp":[8000,8000],"phase":4,"act":{"p":0,"kind":"end_phase_tick","turn_p":0},"expect":{"p1.lp":7800}}
+  {
+   "name": "WITNESS #0 (contrast board) for the two no-damage cells: the SAME p1.lp key on the board where Lady Heat does deal damage reads 7600, so the 8000 they assert is a measurement and not a key that cannot move",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "expect_fail": true,
+   "note": "MUST-FAIL CONTRAST BOARD, and the only thing it is for: the two no-damage cells below assert that p1.lp stays 8000, which is a claim about a value that does not move. This cell asserts the SAME key at 8000 on the board where it does move (400 damage), so it fails on p1.lp - that failure is the witness that the key is live. It is not a card claim and it asserts nothing about 3153 that cell 1 does not already assert."
+  },
+  {
+   "name": "3153 Lady Heat EP tick, condition MET: face-up on turn player 0's field beside Elemental HERO Avian, so the EP tick deals 200 per face-up Elemental HERO to the opponent",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 7600
+   }
+  },
+  {
+   "name": "3153 Lady Heat EP tick, condition NOT MET: Lady Heat sits on the opponent's field, so turn player 0's EP tick deals nothing",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #0 (contrast board) for the two no-damage cells: the SAME p1.lp key on the board where Lady Heat does deal damage reads 7600, so the 8000 they assert is a measurement and not a key that cannot move",
+   "note": "Witnessed by WITNESS #0: the same p1.lp key fails on the damage board, so a claim of no damage is a measurement rather than an unmoving key."
+  },
+  {
+   "name": "CONTROL, false about 3153: the same EP tick on a board with Elemental HERO Avian but no Lady Heat, so no damage",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #0 (contrast board) for the two no-damage cells: the SAME p1.lp key on the board where Lady Heat does deal damage reads 7600, so the 8000 they assert is a measurement and not a key that cannot move",
+   "note": "Witnessed by WITNESS #0: the same p1.lp key fails on the damage board, so a claim of no damage is a measurement rather than an unmoving key."
+  },
+  {
+   "name": "3153 Lady Heat EP tick with Lady Heat as the ONLY Elemental HERO on the field: the handler counts itself, so the damage scales to 200",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 7800
+   }
+  }
  ]
 }
