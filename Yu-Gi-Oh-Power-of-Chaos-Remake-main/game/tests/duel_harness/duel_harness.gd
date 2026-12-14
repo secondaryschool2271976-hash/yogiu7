@@ -4791,6 +4791,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-EK: %s - neither a pass nor a card finding)" % _sc_refused_ek
 		elif _sc_refused_ua != "":
 			_cell_verdict = "REFUSED (R-UA: %s - neither a pass nor a card finding)" % _sc_refused_ua
+		elif _sc_refused_uw != "":
+			_cell_verdict = "REFUSED (R-UW: %s - a window opened with no declared answer and the pump answered it with a default, so the cell reports an answer nobody gave)" % _sc_refused_uw
 		elif _sc_refused_aa != "":
 			_cell_verdict = "REFUSED (R-AA: %s - neither a pass nor a card finding)" % _sc_refused_aa
 		elif _sc_refused_sent != "":
@@ -4799,8 +4801,6 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-GA: %s - neither a pass nor a card finding)" % _sc_refused_guard
 		elif _sc_refused_decl != "":
 			_cell_verdict = "REFUSED (R-DU: %s - a declared choice no window consumed, so the cell measured nothing about it)" % _sc_refused_decl
-		elif _sc_refused_uw != "":
-			_cell_verdict = "REFUSED (R-UW: %s - a window opened with no declared answer and the pump answered it with a default, so the cell reports an answer nobody gave)" % _sc_refused_uw
 		elif _sc_refused_pw != "":
 			_cell_verdict = "REFUSED (R-PW: %s - the act's windows are not the ones this cell declared, so nothing it asserts was measured)" % _sc_refused_pw
 		elif _sc_refused_op != "":
