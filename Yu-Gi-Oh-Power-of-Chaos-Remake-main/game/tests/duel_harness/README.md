@@ -4158,3 +4158,20 @@ END` means the pump applied the answer after the act finished, so the act itself
 gate-only cell. Two causes, both seen: the act idles without pumping (the `prot` act now pumps a declared answer inside
 itself), and the declaration is in a key the op does not read (`answers` on an `attack` step, where the op reads
 `dlg_ans`/`win_kinds`, and where `auto_answer` also has to be -1 or the port answers the optional question itself).
+
+## `answers` is ordered by WINDOW, so it can never carry a row window's Yes (2026-12-14)
+
+A pick list (`choose_zone_then` / `ask_pick` with `declare_mode: list`) is a Yes/No dialog whose `declare_holder`
+carries the row. The engine reads two things from it: `holder[0]`, the candidate, and the answer that accepts it. The
+row has a key (`list_picks`); the Yes is implicit in the row, and a cell that wants to say it declares `pick_yes`
+(default 1).
+
+It must NOT be declared through `answers`. `answers` is one ordered array spent window by window, and the row window
+is not a window the cell counted: measured on `hero3154_woodsman_location.json`, which declares `answers: [1, 0]` for
+two "Activate the effect ...?" prompts beside `list_picks: [1]`. A harness that took the next `answers` entry for the
+row window's Yes spent the `0` meant for the second prompt, declined the pick, reopened the dialog ten times and turned
+a GREEN cell RED. The array belongs to the prompts; the pick's Yes belongs to the pick.
+
+The general rule this is an instance of: a declaration key is spent by the WINDOW that reads it, in the order the cell
+wrote it, and a key borrowed for a different window steals the entry that window needed. When a window needs a value
+that no key carries, add a key with a default; do not borrow one.
