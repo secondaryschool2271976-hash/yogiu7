@@ -1,0 +1,97 @@
+{
+ "_note": "2683 Winged Kuriboh LV6 cost pick, two candidates, one declared row per cell. Measured 2026-12-14 on harness with the pick_yes key applied. The 'SPECIAL SUMMON DID NOT HAPPEN' print in cells 1 and 2 is the deferred-cost return (-1) and is expected on this card: the handler returns -1 because the pick comes back later, and the tail finishes the summon after the pick; the field assertions prove the summon landed. A third cell with pick_yes:0 was measured and removed rather than shipped: it is read (the pick was declined instead of taken) but a declined MANDATORY pick re-asks and the cell ends PROMPT LEFT OPEN, which the harness scores CONTROL BROKEN, so it is not a clean expect_fail twin. The evidence that pick_yes is consumed is that difference, not a control cell.",
+ "scenarios": [
+  {
+   "name": "2683 WINGED KURIBOH LV6 cost pick row 0: the FIRST Winged Kuriboh is banished, the second stays",
+   "note": "Two face-up Winged Kuribohs, empty GY, so the cost pick is the choose_zone_then face-up-field branch and it has two candidates. Row 0 must banish zone 0 and leave zone 1 standing, and the summon must still happen. The row is declared with list_picks and the window's Yes with pick_yes - the key this patch adds.",
+   "field": [
+    [
+     {
+      "card": 2681,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2681,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2683
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "hand",
+    "kind": "special_summon",
+    "settle": true,
+    "list_picks": [
+     0
+    ],
+    "pick_yes": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 2681,
+    "p0.field.any:2683": true
+   }
+  },
+  {
+   "name": "2683 WINGED KURIBOH LV6 cost pick row 1: the SECOND Winged Kuriboh is banished, the first stays",
+   "note": "Same board, row 1. The other side of the pair: zone 1 must be banished and zone 0 must survive, so a harness that answered the window with a Yes and no row (row 0) fails this cell.",
+   "field": [
+    [
+     {
+      "card": 2681,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2681,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2683
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "hand",
+    "kind": "special_summon",
+    "settle": true,
+    "list_picks": [
+     1
+    ],
+    "pick_yes": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2681,
+    "p0.field.1": 0,
+    "p0.field.any:2683": true
+   }
+  }
+ ]
+}
