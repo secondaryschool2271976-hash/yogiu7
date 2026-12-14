@@ -1138,23 +1138,25 @@ engine start runs every file and prints a per-file declared/executed line.
 Because it is all-or-nothing, any run over more than a handful of files should CHUNK: one bad name costs the
 whole list and looks like a hang.
 
-## 60. DEAD ACT: an act that runs and does nothing makes its claim and its control both empty
+## 60. act.p and jplace.p are DIFFERENT PLAYER SPACES
 
-Measured on 2026-12-14: `joey_native_destroy` is a DEAD ACT on this tree. The log line is
+`act.p` is a VIEW player; `joey_native_destroy` targets engine `1-p`. A cell that places with `jplace p0` - which
+lands on the engine side `1-p`, i.e. engine 1 - and then drives `act p:1` is driving engine 0, the EMPTY side. The
+act returns 0 having destroyed nothing, and both the claim and its control then measure a destroy of nothing.
 
-    JNDESTROY p=0 z=0 cause=335(idx=802) cause_p=1(engine 0) ret=0 now=0 | P0 lp=8000 hand=[2660, ...] field={ 0: "26... }
+That is the WRONG-SIDE class, not a dead instrument, and it is the second cell in one day to hit it (`mfd` was the
+first). The tell is a return of 0 with nothing moved: check which side the act actually addressed before concluding
+the act does nothing.
 
-- it returns 0 and destroys nothing, on a plain 2000 ATK monster and on 2660 alike, and the monster is still on the
-field at @3000 afterwards.
+**THE ACT IS ALIVE**, proven on a plain board with `act p:0`:
+`JNDESTROY p=1 z=0 cause=335(idx=802) cause_p=0(engine 1) ret=65536 now=0`, `gy=[2000]`. It destroys.
 
-So the control in `joey_native_src_own.json` was never the problem: it was dead because the ACT under it is dead,
-and no target change can turn it into a witness. The CLAIM cell in that file is red for the same reason, and its
-red is NOT a card finding - nobody should read it as 2660 being protected.
+**A CORRECTION ABOUT THIS SECTION ITSELF, kept on purpose:** an earlier version of 60 claimed `joey_native_destroy`
+was a "DEAD ACT" and proposed that as a fifth outcome class, on the strength of a `ret=0 now=0` line taken from a
+cell that was driving the empty side. The claim was wrong and its lane refuted it within four minutes with the probe
+above. There is no DEAD ACT class: the four that stand are RIGHT-SIDE GREEN, WRONG-SIDE RED, DEAD CONTROL and
+CLAIM-SHAPE, and a fifth earns its entry only when something witnesses it.
 
-**FIFTH OUTCOME CLASS - DEAD ACT:** the act the cell drives does nothing, so the claim and its control are both
-empty. Distinct from DEAD CONTROL, which is a control that cannot fail because its premise holds either way. This
-file had both at once, which is why it took three passes to name: the control was dead BECAUSE the act was. The fix
-for a dead control is a new control; the fix for a dead act is a harness investigation.
-
-Same family as the run-that-executed-nothing rules: a run that reports on a board nothing happened to. A liveness
-probe across every act kind is ordered off the back of this, so there may be more than one.
+**OPEN, not a finding yet:** `joey_hand_action` ABORTED on a plain board - "the handler died before any return (a
+GDScript error aborted it)". That is a handler crashing rather than a cell erroring, in the same place the R-KC
+guard sits. Nobody has read the handler; do not record it as anything until someone does.
