@@ -72,3 +72,34 @@ light.
   different loader. Its own change.
 - **Deleting `arabic_cards.zip`.** Not until the faces have shipped in a release and a release after
   it. A patch cannot delete a file, so the archive has to leave with a full APK.
+
+## Rollout, and the one cost that is easy to miss
+
+Four steps, in this order.
+
+1. **The faces split ships in a normal full APK.** No special mechanism, no flag: the faces are just
+   files in the tree, written by `build_card_faces.py` before the build. Measured: 2,005 files,
+   24,929,056 bytes of image data.
+2. **The archive stays as a fallback, and it costs the transition APK about 25 MB.** This is the
+   part worth thinking about rather than copying. The faces add 24.9 MB to the pack while the zip
+   is still there at 25.1 MB, so a transition APK that keeps both is roughly 25 MB bigger than
+   today's 127.7 MB. The alternative is to delete `arabic_cards.zip` in the same full APK that adds
+   the faces: one full install, no size increase, no fallback for shipped content. The gate for that
+   is the check above - `--check` proves every archive entry has a loose face, and the Godot probe
+   proves each one decodes at both sizes - so deleting the archive in the same release is safe
+   exactly to the extent that check passes. My recommendation is the same-release delete, gated on
+   `failed=0`; keeping the zip one release is the conservative version of the same plan, not a
+   different one.
+3. **The first card batch after that full install is the first small one.** Measured on synthetic
+   trees: twenty cards at the archive's median face size (11,332 B) cost 232,660 bytes in total, of
+   which 226,640 is the twenty faces. It scales with the faces: twenty of the archive's largest
+   (228,878 B) cost 4,583,380 bytes. There is no single constant to quote, and 233 KB is the
+   ordinary case.
+4. **The Android mirror removal comes after that, separately, and only with a rig.** It deletes the
+   code that copies the 25 MB archive to storage and opens the mirror. It cannot be verified on a
+   machine without the game data, so it is its own commit that can be dropped without losing the
+   faces.
+
+One consequence to say out loud rather than discover later: **splitting the faces out as a patch
+costs 25,142,336 bytes** (2,005 added files, measured), so it must travel in a full APK, never as a
+patch. A patch cannot delete the archive either. Both facts point at the same release.
