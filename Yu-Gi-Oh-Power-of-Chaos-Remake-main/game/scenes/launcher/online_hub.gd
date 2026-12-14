@@ -4064,7 +4064,14 @@ func _do_accept_invite(code: String, game_id: String, inv_pool: String, from_id 
 func _on_decline_invite() -> void:
 	Online.hide_global_invite_toast()
 	if not _incoming_invite.is_empty():
-		Online.decline_duel_invite(str(_incoming_invite.get("from_id", "")), str(_incoming_invite.get("room_code", "")))
+		var from_id: String = str(_incoming_invite.get("from_id", ""))
+		var code: String = str(_incoming_invite.get("room_code", ""))
+		Online.decline_duel_invite(from_id, code)
+		# THIS panel is a prompt he actually saw, and the hub is open, so this is his own decline and it
+		# must reach the ladder exactly as the toast's decline does. It did not: this handler sent the
+		# decline and stopped, so a decline made here never counted and the warning could never appear -
+		# which is the defect he reported from his phone on 2026-12-14.
+		Online.note_challenge_decline(ChallengePenalty.REASON_EXPLICIT, true, code)
 	_incoming_invite = {}
 	_invite_panel.hide()
 
