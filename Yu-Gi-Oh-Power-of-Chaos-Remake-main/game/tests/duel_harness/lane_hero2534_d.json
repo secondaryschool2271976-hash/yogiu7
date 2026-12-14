@@ -173,14 +173,11 @@
     "z": 0,
     "kind": "native_destroy"
    },
-   "list_picks": [
-    0
-   ],
    "expect": {
     "p0.grave.has:3183": true,
     "p0.field.any:2566": false
    },
-   "note": "Changed 2026-12-09 with the code fix. The before picture is kept as text here and as a live red control in lane_hero2534_f.json, which was run on the unpatched tree."
+   "note": "Changed 2026-12-09 with the code fix. The before picture is kept as text here and as a live red control in lane_hero2534_f.json, which was run on the unpatched tree. The list_picks declaration was removed on 2026-12-14: the card does not summon, so no pick window ever opens, and the unused declaration refused the cell R-UA and set this file nonzero. The claim itself was always right."
   },
   {
    "name": "3183 CONTROL: the same destruction with a non-Warrior (2554, race 14) on top of the Deck summons nothing",
