@@ -1079,10 +1079,38 @@ func open_lan_online(game: String) -> void:
 			match_outcome = 0
 			open_janken(game)
 		else:
+			# Everything below is read BEFORE Lan.close(): _finish_close resets status_error, so a
+			# reason read afterwards is always empty and the player is sent back with nothing said.
+			var reason: String = str(Lan.status_error)
+			var detail: String = str(Lan.status_detail)
+			# A cancel he pressed himself is not a failure and must not produce a notice. A deck-sync
+			# failure also closes the session, so it is read off the scene before the scene goes: it is
+			# a failure even though nothing was written to status_error.
+			var sync_failed: bool = bool(scene.get("_sync_error"))
+			var cancelled: bool = reason == "" and not sync_failed and bool(Lan._close_requested) and str(Lan.peer_left_reason) == ""
+			var text: String = lan_exit_notice(reason, detail, cancelled)
 			Lan.close()
 			duel_mode = 0
+			if text != "" and is_instance_valid(Online):
+				Online.show_top_notice(text, 9.0)
 			open_launcher(), CONNECT_ONE_SHOT)
 	goto(scene)
+
+
+## The one line a player gets when the handoff to a duel ends without a duel. Empty means say nothing,
+## and that is only ever his own cancel: every other ending gets a reason, including one this build
+## has never seen, because silence is the defect this exists to fix.
+func lan_exit_notice(reason: String, detail: String, cancelled: bool) -> String:
+	var code: String = reason.strip_edges()
+	if code == "":
+		if cancelled:
+			return ""
+		# The session ended with nothing written to status_error: the other side left, or the socket
+		# closed under us. Either way he was in a handoff that did not finish.
+		code = "peer_left"
+	if not is_instance_valid(Online):
+		return ""
+	return Online.lan_failure_text(code, detail)
 
 
 ## Se perdio la sesion fuera del duelo (janken 461370 / sala 5bdac0): titulo (escena 4).

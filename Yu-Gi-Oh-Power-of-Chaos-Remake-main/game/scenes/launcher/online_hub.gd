@@ -4124,13 +4124,17 @@ func _on_friend_accepted_received(_pid: String, dname: String) -> void:
 
 
 func _lan_error_text(code: String) -> String:
+	# The words for every code the funnel in Game.open_lan_online() can also see live in ONE place,
+	# Online.lan_failure_text(), so a message cannot drift between the hub and the funnel. The rows kept
+	# here are the ones only the relay's room handshake produces and that carry a side effect or a
+	# detail of their own.
 	match code:
-		"not_found": return _t("room_not_found")
-		"room_full": return _t("room_full")
+		"not_found", "not_your_room", "room_full", "expired", "timeout", "version_mismatch", "sender_banned", "target_banned":
+			return Online.lan_failure_text(code, Lan.status_detail)
 		"game_mismatch":
-			if Lan.status_detail != "":
-				return _t("room_game_mismatch") % _game_name(Lan.status_detail)
-			return _t("room_not_found")
+			if Lan.status_detail == "":
+				return Online.lan_failure_text("not_found", "")
+			return Online.lan_failure_text(code, Lan.status_detail, _game_name(Lan.status_detail))
 		"unlocked_account_sandbox_only":
 			Online.mark_all_cards_unlocked()
 			_refresh_hub_header()
@@ -4145,9 +4149,6 @@ func _lan_error_text(code: String) -> String:
 			if Lan.status_detail != "":
 				return _t("err_account_banned") + "\n[%s]" % Lan.status_detail
 			return _t("err_account_banned")
-		"expired": return _t("room_expired")
-		"version_mismatch": return _t("err_version")
-		"timeout": return _t("room_timeout")
 		_: return _t("err_net")
 
 

@@ -1669,6 +1669,51 @@ var _top_notice_label: Label = null
 var _top_notice_token := 0
 
 
+## Why a handoff to an online duel ended without a duel, in the player's language. ONE table: the
+## funnel in Game.open_lan_online() and the hub's room errors both read it, so the two cannot drift.
+## A code it does not know falls back to "could not reach the server" - never to silence, because a
+## silent return to the main menu is indistinguishable from a crash to the player.
+func lan_failure_text(code: String, detail := "", game_label := "") -> String:
+	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
+	var c: String = code.strip_edges()
+	var label: String = game_label if game_label != "" else _edition_label(str(detail))
+	if lang == "a":
+		match c:
+			"timeout": return "انتهى وقت الاتصال بالغرفة، حاول مجدداً."
+			"not_found", "not_your_room": return "كود الغرفة غير موجود أو انتهت صلاحيته."
+			"room_full": return "الغرفة ممتلئة بالفعل."
+			"game_mismatch": return "هذه الغرفة مخصصة لإصدار \u200e%s\u200e — بدّل الإصدار وحاول مجدداً." % label
+			"expired": return "انتهت مهلة الغرفة أو أغلقها المضيف."
+			"version_mismatch": return "إصدار اللعبة عندك أو عند خصمك قديم أو مختلف. حدّث اللعبة لآخر إصدار عند الطرفين حتى تقدروا تلعبوا أونلاين."
+			"peer_left": return "انقطع الاتصال بالخصم قبل ما المباراة تبدأ."
+			"sender_banned": return "مش هتقدر تبعت تحديات لحد ما الحظر يخلص."
+			"target_banned": return "اللاعب ده مش بيستقبل تحديات دلوقتي."
+			_: return "تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى."
+	if lang == "s":
+		match c:
+			"timeout": return "Tiempo de conexión agotado."
+			"not_found", "not_your_room": return "Sala no encontrada o expirada."
+			"room_full": return "La sala está llena."
+			"game_mismatch": return "Esta sala es de %s — cambia de edición e inténtalo de nuevo." % label
+			"expired": return "La sala expiró o fue cerrada."
+			"version_mismatch": return "La versión del juego tuya o de la de tu rival es distinta. Actualicen el juego a la última versión para jugar en línea."
+			"peer_left": return "Se perdió la conexión con el rival antes de empezar."
+			"sender_banned": return "No puedes enviar retos hasta que termine el bloqueo."
+			"target_banned": return "Ese jugador no acepta retos ahora."
+			_: return "No se pudo conectar al servidor."
+	match c:
+		"timeout": return "Connection timed out. Please try again."
+		"not_found", "not_your_room": return "Room code not found or expired."
+		"room_full": return "That room is already full."
+		"game_mismatch": return "This room is for %s — switch edition and try again." % label
+		"expired": return "Room expired or closed by host."
+		"version_mismatch": return "Your game version and your opponent's do not match. Both players must update to the latest version to play online."
+		"peer_left": return "The connection with the opponent dropped before the match started."
+		"sender_banned": return "You cannot send challenges until the ban ends."
+		"target_banned": return "That player is not accepting challenges right now."
+		_: return "Could not reach server. Check your internet connection."
+
+
 func version_mismatch_text() -> String:
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	if lang == "a":
