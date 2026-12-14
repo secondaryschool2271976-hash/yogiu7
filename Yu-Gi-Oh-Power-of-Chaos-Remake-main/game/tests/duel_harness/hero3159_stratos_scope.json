@@ -1,0 +1,89 @@
+{
+ "_note": "Elemental HERO Stratos 3159, search mode, measured against the PRINTED word HERO rather than against the code's narrower Elemental HERO list. The search mode already had cells (hero_audit_3159_stratos, lane_pick_3159) but every one of them uses an Elemental HERO as the target, so none of them could see the narrowing.",
+ "scenarios": [
+  {
+   "name": "3159 STRATOS SEARCH, NON-ELEMENTAL HERO IN THE DECK (known defect, declared): the printed text allows adding Vision HERO Vyon 3612 and the arm cannot see it",
+   "note": "Printed (3159, stored English and Arabic agree): 'When this card is Normal or Special Summoned: You can activate 1 of these effects. ... Add 1 \"HERO\" monster from your Deck to your hand.' The stored Arabic says وحشًا واحدًا من \"بطل\" - HERO, not Elemental HERO. The arm (custom_effects_monsters_2.gd:3337-3341) filters the Deck with `ELEMENTAL_HERO_IDS`, which is NARROWER than the printed word: a Vision HERO, Destiny HERO or Masked HERO in the Deck is a HERO the player may add, and this code cannot see it. This cell asserts the PRINTED behaviour, so a RED here is the defect rather than a rig failure. Declared expect_fail so the run reports it as a declared finding instead of a red nobody owns. Its control is the next cell: the same summon shape with an Elemental HERO in the Deck adds it, so the shape itself works.",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3612
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.hand.has:3612": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3159 STRATOS SEARCH CONTROL: the same summon shape with an Elemental HERO in the Deck adds it, so the cell above measures the card and not the rig",
+   "note": "Same board, same op, same declaration style; the one fact different is the category of the card on top of the Deck - 2555 Avian is an Elemental HERO and 3612 Vyon is not. This arm must be GREEN. Together the pair says the search works and is narrower than the printed word.",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.hand.has:2555": true
+   }
+  }
+ ]
+}
