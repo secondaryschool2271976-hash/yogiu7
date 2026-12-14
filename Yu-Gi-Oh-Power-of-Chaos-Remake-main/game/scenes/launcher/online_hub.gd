@@ -279,6 +279,8 @@ func _t(key: String) -> String:
 			"settings_title": return "الإعدادات"
 			"settings_sub": return "دي أذوناتك انت، والسيرفر بيمنع الفعل نفسه مش الشاشة بس."
 			"set_watch": return "خلّي الناس تتفرج عليّا"
+			"set_online": return "اللعب أونلاين"
+			"set_online_desc": return "لو قفلتها، محدش يقدر يبعتلك تحديات، والسيرفر بيرفضها."
 			"set_watch_desc": return "لما تقفلها، مفيش حد يقدر يشوف مبارياتك."
 			"set_copy": return "خلّي الناس تنسخ مجموعتي"
 			"set_copy_desc": return "لما تفتحها، أي لاعب يقدر ينسخ مجموعة الأوراق بتاعتك عنده."
@@ -486,6 +488,8 @@ func _t(key: String) -> String:
 			"settings_title": return "Ajustes"
 			"settings_sub": return "Son tus permisos; el servidor impide la accion."
 			"set_watch": return "Dejar que me miren"
+			"set_online": return "Jugar online"
+			"set_online_desc": return "Cerrado: nadie puede enviarte retos; el servidor los rechaza."
 			"set_watch_desc": return "Cerrado: nadie puede ver tus partidas."
 			"set_copy": return "Dejar copiar mi coleccion"
 			"set_copy_desc": return "Abierto: cualquiera puede copiar tus cartas."
@@ -692,6 +696,8 @@ func _t(key: String) -> String:
 		"settings_title": return "Settings"
 		"settings_sub": return "These are your permissions; the server enforces the action."
 		"set_watch": return "Let people watch me"
+		"set_online": return "Play online"
+		"set_online_desc": return "Closed: nobody can send you a challenge; the server refuses it."
 		"set_watch_desc": return "Closed: nobody can watch your matches."
 		"set_copy": return "Let people copy my collection"
 		"set_copy_desc": return "Open: any player can copy your cards."
@@ -4625,8 +4631,47 @@ func _build_settings_view() -> void:
 	body.add_theme_constant_override("separation", 10)
 	scroll.add_child(body)
 	body.add_child(_section_head(_t("settings_title"), _t("settings_sub")))
+	body.add_child(_online_answer_row())
 	body.add_child(_switch_row("allow_watch", _t("set_watch"), _t("set_watch_desc")))
 	body.add_child(_switch_row("allow_copy", _t("set_copy"), _t("set_copy_desc")))
+
+
+## The answer to "do you play online", in the settings of the online section itself, because that is
+## where he looks for it (owner, 2026-12-14). One setter, Online.set_online_available(), shared with the
+## launch prompt, the top-bar chip and the profile panel's row, so all four cannot disagree.
+func _online_answer_row() -> Control:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _make_box(Color(0.06, 0.09, 0.19, 0.96), Color(DialogTheme.CYAN, 0.35), 8, 1, 10))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 2)
+	row.add_child(v)
+	var t := Label.new()
+	t.text = _t("set_online")
+	t.add_theme_font_override("font", Assets.ui_font(700))
+	t.add_theme_font_size_override("font_size", 16)
+	t.add_theme_color_override("font_color", Color(0.95, 0.90, 0.72))
+	v.add_child(t)
+	var d := Label.new()
+	d.text = _t("set_online_desc")
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.add_theme_font_size_override("font_size", 12)
+	d.add_theme_color_override("font_color", Color(0.76, 0.80, 0.78))
+	v.add_child(d)
+	var state := Button.new()
+	state.custom_minimum_size = Vector2(104, 46)
+	state.add_theme_font_override("font", Assets.ui_font(700))
+	state.add_theme_font_size_override("font_size", 17)
+	_style_switch_btn(state, is_instance_valid(Online) and Online.play_online_this_session)
+	state.pressed.connect(func() -> void:
+		Online.set_online_available(not Online.play_online_this_session)
+		if is_instance_valid(state):
+			_style_switch_btn(state, Online.play_online_this_session))
+	row.add_child(state)
+	return box
 
 
 func _switch_row(key: String, title: String, desc: String) -> Control:
