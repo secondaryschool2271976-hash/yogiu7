@@ -1,0 +1,84 @@
+{
+ "file": "probe_rnh_optout.json",
+ "scenarios": [
+  {
+   "name": "R-NH probe: same cell with net_any true (opt-out)",
+   "note": "Network mode back step, deck first: the Deck card is offered and its name is in the confirm question, Summon answered No = change pile, the pile question is re-asked, the hand card is taken and confirmed. The summon must be the HAND card and the deck card must stay in the Deck.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3241,
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3243,
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "net": true,
+    "net_picks": [
+     {
+      "has": "Activate",
+      "yes": true
+     },
+     {
+      "has": "Choose",
+      "yes": true,
+      "val": 1
+     },
+     {
+      "kind": "pile",
+      "yes": true,
+      "val": 0
+     },
+     {
+      "has": "Summon",
+      "yes": false
+     },
+     {
+      "has": "Choose",
+      "yes": true,
+      "val": 0
+     },
+     {
+      "has": "Choose a card",
+      "yes": true,
+      "val": 1
+     },
+     {
+      "has": "Summon",
+      "yes": true
+     }
+    ],
+    "net_any": true
+   },
+   "expect": {
+    "p0.field.1": 3242,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": false,
+    "p0.hand.has:3241": true
+   },
+   "expect_guards": 0
+  }
+ ]
+}

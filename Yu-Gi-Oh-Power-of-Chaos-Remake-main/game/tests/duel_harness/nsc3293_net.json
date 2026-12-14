@@ -168,7 +168,8 @@
      {
       "kind": "pile",
       "yes": true,
-      "val": 0
+      "val": 0,
+      "net_any": true
      },
      {
       "has": "Summon",

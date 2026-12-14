@@ -470,7 +470,7 @@ const ACT_KEYS_READ := [
 	"handler" ,"hi" ,"hook" ,"hover" ,"how" ,"human" ,"id" ,"ids",
 	"inject_dialog" ,"iters" ,"jdlg" ,"keep_marks" ,"kind" ,"kind_code" ,"kind_loc" ,"link",
 	"links" ,"list_ans" ,"list_picks" ,"lo" ,"loc" ,"max" ,"max_frames" ,"menu_after",
-	"mod" ,"mode" ,"msg" ,"n" ,"native_loop" ,"net" ,"net_answers" ,"net_picks",
+	"mod" ,"mode" ,"msg" ,"n" ,"native_loop" ,"net" ,"net_answers" ,"net_picks" ,"net_any",
 	"net_val" ,"next_turn_first" ,"no_idle" ,"no_input" ,"only_mode" ,"opp_effect" ,"p" ,"phase",
 	"pick" ,"pick2" ,"pick_ids" ,"pick_mark" ,"picks" ,"pile_card" ,"pile_loc" ,"plates",
 	"pos" ,"pos_flags" ,"position" ,"post_frames" ,"pre_resolve" ,"probe" ,"probe_ids" ,"probe_spell",
@@ -2288,6 +2288,24 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			_w05.append(_k05)
 	if not _w05.is_empty():
 		print("   fixture warning %s :: %s :: places with %s :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]" % [fname, sname, "/".join(_w05)])
+	# R-NH (2026-12-14): A NET PICK WITH NO TEXT IS AN ANSWER TO ANY QUESTION. `_net_answer` matches on `has:` when
+	# present and on `kind` when present, so an entry with a kind and no `has:` answers ANY question of that kind and the
+	# cell reads hook_answered>0 for questions it never described. A net pick must name its question; a deliberate
+	# any-of-this-kind answer declares `net_any: true` in its own name and says so.
+	var _nh_src: Array = []
+	if typeof(sc.get("net_picks", null)) == TYPE_ARRAY:
+		_nh_src = sc["net_picks"]
+	elif typeof(sc.get("act", null)) == TYPE_DICTIONARY and typeof((sc["act"] as Dictionary).get("net_picks", null)) == TYPE_ARRAY:
+		_nh_src = (sc["act"] as Dictionary)["net_picks"]
+	var _nh_any: bool = bool(sc.get("net_any", false))
+	if typeof(sc.get("act", null)) == TYPE_DICTIONARY and bool((sc["act"] as Dictionary).get("net_any", false)):
+		_nh_any = true
+	if not _nh_src.is_empty() and not _nh_any:
+		for _nh_i in _nh_src.size():
+			var _nh_e: Variant = _nh_src[_nh_i]
+			if typeof(_nh_e) == TYPE_DICTIONARY and str((_nh_e as Dictionary).get("has", "")).strip_edges() == "" and not bool((_nh_e as Dictionary).get("net_any", false)):
+				_pf_rej(fname, sname, "net_picks[%d]=%s" % [_nh_i, str(_nh_e).substr(0, 60)], "a net pick with no has: answers ANY question of its kind, so the cell can read hook_answered>0 for questions it never described; name the question with has:, or put net_any: true on that entry (or net_any: true on the cell) if any-of-this-kind is what you mean", "R-NH")
+				return
 	if sc.has("expect_guards"):
 		print("   fixture warning %s :: %s :: expect_guards=%s :: an allowance, not a check: the guards it covers still fired [W06]" % [fname, sname, str(sc["expect_guards"])])
 
