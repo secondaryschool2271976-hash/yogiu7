@@ -3774,7 +3774,7 @@ func _run() -> void:
 		_in_control = bool(sc.get("expect_fail", false))
 		var _a_before: int = _asserted
 		var _g_before: int = guard_failures
-		_scenario(data, sc)
+		await _scenario(data, sc)
 		if _arg("rng-witness", "0") != "0":
 			_rng_witness(_cur, "after-cell", _sc_name)
 		# DECLARE_PICKS VERDICT, once per scenario and only here. A declaration nothing ever asked for is a cell that
@@ -12408,7 +12408,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# "shot": the file name. "shot_pile": also save a crop around p0's Extra Deck pile.
 				var sh_name: String = str(stp.get("shot", "shot"))
 				if _shot_world(eng):
-					_shot_frame(sh_name, bool(stp.get("shot_pile", false)))
+					await _shot_frame(sh_name, bool(stp.get("shot_pile", false)))
 				else:
 					print("  !! SHOT %s: the board viewport could not be built, so no frame was saved" % sh_name)
 					_guard_raise("shot-no-viewport")
@@ -21392,17 +21392,47 @@ func _shot_frame(name: String, pile_crop: bool) -> void:
 	for _i in 4:
 		_shot_pres.advance(1.0 / 30.0)
 	_shot_viewer._redraw()
-	# Synchronous: this runs inside the step chain, which is not a coroutine, so the frame is forced rather than
-	# awaited. force_draw flushes what is queued for the viewport, which is what makes get_image() non-empty.
-	RenderingServer.force_draw(false)
+	# DID THE MARK ACTUALLY GET DRAWN INTO THIS FRAME? A picture of a pile with no green says nothing unless the
+	# code that draws the green ran, and a box missing the pile art draws none of it. Counted from the board's own
+	# children - the mark is the only ADD-blended green sprite on it - so the frame carries its own precondition.
+	var mark_n := 0
+	var board_node = _shot_viewer.get("_board")
+	if board_node != null:
+		for _c in board_node.get_children():
+			if _c is Sprite2D and (_c as Sprite2D).material != null:
+				var mc: Color = (_c as Sprite2D).modulate
+				if mc.g > 0.9 and mc.r < 0.5 and mc.b < 0.6:
+					mark_n += 1
+	# THE FRAME HAS TO BE DRAWN BEFORE IT CAN BE READ, AND force_draw DOES NOT DRAW A SUBVIEWPORT. Measured on a
+	# 64x64 SubViewport holding a red ColorRect: get_image() straight after force_draw(false) AND after
+	# force_draw(true) both returned the clear colour (0.298, 0.298, 0.298), while one awaited frame_post_draw
+	# returned (1, 0, 0). So the old synchronous capture could only ever save the clear colour or an
+	# uninitialised buffer, whatever the board held. This function is a coroutine for that one reason; the cell
+	# body and its one call site await it so the frame is taken at this step and not later.
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
 	var img: Image = _shot_vp.get_texture().get_image()
 	if img == null or img.get_width() <= 0:
 		print("  !! SHOT %s: the viewport produced no image" % name)
 		failures += 1
 		return
+	# A FRAME WITH ONE COLOUR IN IT IS NOT A PICTURE OF ANYTHING. A box without the duel art draws nothing, and a
+	# viewport that never rendered hands back its clear colour; both used to save a plausible-looking blank file.
+	# This says which it is, so a blank PNG can never be read as "the mark is not there".
+	var first: Color = img.get_pixel(0, 0)
+	var flat: bool = true
+	for _sy in range(0, img.get_height(), 8):
+		for _sx in range(0, img.get_width(), 8):
+			if img.get_pixel(_sx, _sy) != first:
+				flat = false
+				break
+		if not flat:
+			break
 	var whole := _shot_dir.path_join(name + ".png")
 	img.save_png(whole)
-	print("  SHOT %s %dx%d -> %s" % [name, img.get_width(), img.get_height(), whole])
+	print("  SHOT %s %dx%d mark_sprites=%d -> %s%s" % [name, img.get_width(), img.get_height(), mark_n, whole, "" if not flat else ("  !! ONE COLOUR ONLY (%s): nothing was drawn, so this frame is NOT evidence of what the board shows" % str(first))])
+	if mark_n == 0:
+		print("  !! SHOT %s drew NO green mark on the board: either the Extra Deck is not summonable at this step (read the EXTRA_MARK line above) or this box cannot draw it - check that %s/duel/card/deck.png resolves, because the mark is the pile's own art drawn again" % [name, str(_arg("game", "yugi"))])
 	if pile_crop:
 		var c: Vector2 = DuelGeometry.location(0, DuelMem.LOC_FUSION)
 		var r := Rect2i(Vector2i(c - Vector2(60, 80)), Vector2i(120, 160))
