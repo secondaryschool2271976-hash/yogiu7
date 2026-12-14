@@ -1,0 +1,82 @@
+{
+ "file_note": "PLACEMENT PROBE ONLY. No activation, no claim about 2737's effect. Twin first and both cells assert the SAME single key. pN.st reads S/T zones 5..9 on the player the reader names (duel_harness.gd:17034-17050). The hand is seeded because jfield moves a card rather than placing it.",
+ "scenarios": [
+  {
+   "phase": 2,
+   "hand": [
+    [
+     57,
+     2737
+    ],
+    [
+     37
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 57,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 37,
+     "zone": 0
+    }
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2737,
+     "zone": 5,
+     "down": false
+    }
+   ],
+   "name": "TWIN (must fail): jst_up did NOT put 2737 in p0 S/T zones, so p0.st.has:2737 is false",
+   "expect": {
+    "p0.st.has:2737": false
+   },
+   "expect_fail": true,
+   "allow_static_expect": true,
+   "static_expect_mutant": "CLAIM: jst_up DID put 2737 in p0 S/T zones, so p0.st.has:2737 is true"
+  },
+  {
+   "phase": 2,
+   "hand": [
+    [
+     57,
+     2737
+    ],
+    [
+     37
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 57,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 37,
+     "zone": 0
+    }
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2737,
+     "zone": 5,
+     "down": false
+    }
+   ],
+   "name": "CLAIM: jst_up DID put 2737 in p0 S/T zones, so p0.st.has:2737 is true",
+   "expect": {
+    "p0.st.has:2737": true
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "TWIN (must fail): jst_up did NOT put 2737 in p0 S/T zones, so p0.st.has:2737 is false"
+  }
+ ]
+}

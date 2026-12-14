@@ -1,0 +1,65 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "pick_ids": [
+    2512
+   ],
+   "moves_to": [
+    [
+     2512,
+     1
+    ]
+   ],
+   "expect": {
+    "p1.field.1": 2512
+   },
+   "name": "[RECUT 3] ACTKIND joey_flip: 2754 two candidates. act.p is the ENGINE player here, not the scenario player: the handler passes p straight to eng.f575210 with no reader flip, and jfield p1 lands the face-down monster on engine p0. p=1 flipped nothing (rc=1, board unchanged).",
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "joey_flip",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2508,
+     "zone": 0,
+     "down": true
+    },
+    {
+     "p": 0,
+     "card": 2512,
+     "zone": 1,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 2754,
+     "zone": 0,
+     "down": true
+    }
+   ],
+   "hand": [
+    [
+     2508,
+     2512
+    ],
+    [
+     2754
+    ]
+   ]
+  }
+ ],
+ "file_note": "CORE-KEYED AS SHIPPED: this file was written with core keys (`field`) and run on HGAME=joey, where the field block is IGNORED (\"se ignora field\") and every card falls back to jplace: the board that reached the engine was not the board this file describes, so the red it produced measured a flipped board, not a card. RECUT 2026-12-14 with joey keys. The cells below are the originals re-expressed, names unchanged, so a red here is about the card and nothing else. CAVEAT: this file's board is FACE-DOWN (c=1 / c=11) and the joey translation refuses a face-down placement by name (\"the Joey translation places every monster face-up in attack position\"), so this recut carries `down:true` to say so in the file rather than silently placing them face-up. If the run refuses, the finding is that this board CANNOT be built on joey at all, not that 2754 is broken. THIRD DEFECT FOUND AND FIXED IN THE RECUT: jfield does not place a card out of nowhere - \"jfield card N not in hand or fusion pile\" is a GUARD, so the cell cannot prove its claim. jfield MOVES a card from the hand (or fusion pile) onto the field, so each jfield card is now seeded in its player's hand. The core `field` key placed cards directly and needed no such seeding; a core-keyed file recut to jfield without seeding the hand refuses, and that refusal reads like a card failure. CORRECTION: the face-down board is ACCEPTED with down:true (my earlier caveat that the joey translation would refuse it was wrong), and joey_flip reads act.pick with act.auto_dlg, not the cell-level pick_ids. THIRD CORRECTION: joey_flip passes act.p RAW to the engine primitive (no reader flip), so act.p is the engine player - the opposite of the  kind, where act.p is scenario-numbered. act.pick is a CLICK DICT (click_at/len/p/loc/idx/natural/hz), not a card id.",
+ "recut_from": {
+  "file": "zz_actkind_joey_flip.json",
+  "defects": [
+   "core `field` keys (board ignored on joey)",
+   "face-down placement refused by the joey translation"
+  ],
+  "apply_base": "94efed54"
+ }
+}

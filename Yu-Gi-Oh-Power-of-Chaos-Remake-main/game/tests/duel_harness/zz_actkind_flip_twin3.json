@@ -1,0 +1,93 @@
+{
+ "file_note": "2754 FLIP TWIN PAIR, cut from zz_actkind_joey_flip_recut3.json (which asserted p1.field.1 == 2512 and could never hold: joey_flip flips THE ZONE IT IS GIVEN, zone 0, and the original cell expected the card in zone 1). The claim now asserts the one key the flip actually moves - the position of the card in zone 0 - and the twin removes that card from the board so the same key must fail. Built 2026-12-14 on base 94efed54. No answer and no pick is declared on either cell on purpose: the flip opens no window, and a declaration on a cell that opens no window is an UNUSED DECLARATION / NO AUTO DIALOG guard that refuses the cell. auto_dlg is OFF: joey_flip applies the flip through eng.f575210 BEFORE it drives anything, so the flip is measurable without the dialog driver, and with auto_dlg on the handler raises a guard whichever way jdlg is set (no jdlg -> \"drives auto dialogs with no jdlg declared\"; jdlg -> \"NO AUTO DIALOG ... never met a dialog\").",
+ "scenarios": [
+  {
+   "moves_to": [
+    [
+     2512,
+     1
+    ]
+   ],
+   "expect": {
+    "p1.atkpos.0": true
+   },
+   "name": "2754 FLIP CLAIM (single key): the flip turns the face-down 2508 in zone 0 face-up, so p1.atkpos.0 is true. act.p 0 because joey_flip passes p RAW to the engine primitive (engine player, not scenario player).",
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "joey_flip"
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2508,
+     "zone": 0,
+     "down": true
+    },
+    {
+     "p": 0,
+     "card": 2512,
+     "zone": 1,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 2754,
+     "zone": 0,
+     "down": true
+    }
+   ],
+   "hand": [
+    [
+     2508,
+     2512
+    ],
+    [
+     2754
+    ]
+   ],
+   "static_expect_mutant": "TWIN 2754 FLIP (must fail): same act, zone 0 EMPTY so there is nothing to flip - p1.atkpos.0 is true. Must go RED if the flip really turns the card face-up."
+  },
+  {
+   "moves_to": [
+    [
+     2512,
+     1
+    ]
+   ],
+   "expect": {
+    "p1.atkpos.0": true
+   },
+   "name": "TWIN 2754 FLIP (must fail): same act, zone 0 EMPTY so there is nothing to flip - p1.atkpos.0 is true. Must go RED if the flip really turns the card face-up.",
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "joey_flip"
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2512,
+     "zone": 1,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 2754,
+     "zone": 0,
+     "down": true
+    }
+   ],
+   "hand": [
+    [
+     2512
+    ],
+    [
+     2754
+    ]
+   ],
+   "expect_fail": true,
+   "static_expect_mutant": "2754 FLIP CLAIM (single key): the flip turns the face-down 2508 in zone 0 face-up, so p1.atkpos.0 is true. act.p 0 because joey_flip passes p RAW to the engine primitive (engine player, not scenario player)."
+  }
+ ]
+}

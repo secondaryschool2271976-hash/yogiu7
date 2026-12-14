@@ -1,0 +1,67 @@
+{
+ "note": "3212 attack trigger, JOEY ONLY. Identical board to hero_inert8.json's '3212 attack Spirit of Neos' cell except act.p, because the attack_declare op passes the act's player straight to CustomCardEffects.on_attack_declare without the _rp mapping every reader applies: on joey the scenario's p0 is the engine's p1, so the attacker must be named p=0 to reach the same monster. This cell is RED on yugi and kaiba by construction - it exists to prove the branch works on joey, not as a portable cell. Measured 2026-12-08 on 11d32c5e, harness 1c30f081991293ebe9104e19d05400a2.",
+ "scenarios": [
+  {
+   "name": "[RECUT, TWINNED] 3212 attack Spirit of Neos (joey player space): an opponent's monster declares an attack -> Special Summon in Defense Position",
+   "hand": [
+    [
+     3212
+    ],
+    [
+     2561
+    ]
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "p": 0,
+    "dz": -1,
+    "ap": 0,
+    "az": 0,
+    "dp": 1
+   },
+   "expect": {
+    "p0.field.0": 3212
+   },
+   "jfield": [
+    {
+     "p": 1,
+     "card": 2561,
+     "zone": 0
+    }
+   ],
+   "static_expect_mutant": "MUTANT 3212 RECUT FOR JOEY (must fail): the SAME act and the SAME single discriminating key (p0.field.0 == 3212), with NO opponent monster on the board so no attack is declared and the trigger has nothing to answer. Must go RED if the claim is measuring the attack trigger and not something else."
+  },
+  {
+   "name": "MUTANT 3212 RECUT FOR JOEY (must fail): the SAME act and the SAME single discriminating key (p0.field.0 == 3212), with NO opponent monster on the board so no attack is declared and the trigger has nothing to answer. Must go RED if the claim is measuring the attack trigger and not something else. No answer is declared on this cell on purpose: with no opponent monster no window opens, and a declaration on a cell that opens no window is an UNUSED DECLARATION that refuses the cell.",
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "p": 0,
+    "dz": -1,
+    "ap": 0,
+    "az": 0,
+    "dp": 1
+   },
+   "expect": {
+    "p0.field.0": 3212
+   },
+   "jfield": [],
+   "expect_fail": true,
+   "static_expect_mutant": "[RECUT] 3212 attack Spirit of Neos (joey player space): an opponent's monster declares an attack -> Special Summon in Defense Position"
+  }
+ ],
+ "file_note": "CORE-KEYED AS SHIPPED: this file was written with core keys (`field`) and run on HGAME=joey, where the field block is IGNORED (\"se ignora field\") and every card falls back to jplace: the board that reached the engine was not the board this file describes, so the red it produced measured a flipped board, not a card. RECUT 2026-12-14 with joey keys. The cells below are the originals re-expressed, names unchanged, so a red here is about the card and nothing else. THIRD DEFECT FOUND AND FIXED IN THE RECUT: jfield does not place a card out of nowhere - \"jfield card N not in hand or fusion pile\" is a GUARD, so the cell cannot prove its claim. jfield MOVES a card from the hand (or fusion pile) onto the field, so each jfield card is now seeded in its player's hand. The core `field` key placed cards directly and needed no such seeding; a core-keyed file recut to jfield without seeding the hand refuses, and that refusal reads like a card failure. TWINNED: the claim asserts the ONE discriminating key (p0.field.0 == 3212) and the mutant asserts the same key with the board that removes the trigger, so it must fail. The three secondary keys were dropped from the claim: a claim asserts one key, its twin asserts that same key.",
+ "recut_from": {
+  "file": "hero_3212_attack_joey.json",
+  "defects": [
+   "core `field` keys (board ignored on joey)"
+  ],
+  "apply_base": "94efed54"
+ }
+}

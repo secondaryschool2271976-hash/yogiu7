@@ -1,0 +1,56 @@
+{
+ "file_note": "CAN-ACTIVATE READ ONLY for 2737 on joey. Placement already proven (p0.st.has:2737 true). This cell asks whether the activation is even offered on that board; it declares no pick and no effect claim.",
+ "scenarios": [
+  {
+   "name": "2737 CAN_ACTIVATE on joey: trap proven present in p0 S/T zone 5, ctx zones named as the core cell names them. If can_activate is false the PUMP GAP is a refused activation, not a missing window.",
+   "phase": 2,
+   "hand": [
+    [
+     57,
+     2737
+    ],
+    [
+     37
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 57,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 37,
+     "zone": 0
+    }
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2737,
+     "zone": 5,
+     "down": false
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2737,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "damage_step",
+     "my_z": 0,
+     "opp_z": 0
+    }
+   },
+   "expect_can": true,
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.lp": 8000
+   },
+   "record_reason": "can_activate read; the LP key is the untouched baseline, not a claim about the effect"
+  }
+ ]
+}

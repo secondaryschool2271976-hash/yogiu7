@@ -1,0 +1,162 @@
+{
+ "scenarios": [
+  {
+   "name": "[RECUT 5] 3293 joey A: hand branch, card confirmed",
+   "note": "Joey engine (CUT 20): deck_top is applied here now, and it deals differently - with an empty declared hand the first deck_top card lands in the hand, so only 3244 stays in the Deck. The Deck pile then has ONE candidate, so its card window resolves without a dialog and the Confirm question names it. Every window on joey is a declare dialog (no Core list window). Hand branch: pile Hand, second hand card, Confirm.",
+   "hand": [
+    [
+     3241,
+     3242,
+     3293
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3243,
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1
+    ],
+    "declare_picks": [
+     0,
+     1
+    ],
+    "list_picks": [
+     0,
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3242,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": false,
+    "p0.hand.has:3241": true
+   },
+   "expect_guards": 0,
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3293,
+     "zone": 0
+    }
+   ]
+  },
+  {
+   "name": "[RECUT 5] 3293 joey B: DECK branch, the Deck candidate confirmed",
+   "note": "Joey engine (CUT 20): deck_top is applied here now, and it deals differently - with an empty declared hand the first deck_top card lands in the hand, so only 3244 stays in the Deck. The Deck pile then has ONE candidate, so its card window resolves without a dialog and the Confirm question names it. Every window on joey is a declare dialog (no Core list window). Deck branch: pile Deck (declare_picks [1]); the Deck holds only 3244, so its window is a plain one-candidate confirm dialog, not a declare list, so answers carry it and the Confirm question names Neo-Spacian Grand Mole. deck_top declares ONLY 3244: with an empty declared hand joey deals the first deck_top card into the hand, so declaring 3243 there raised a guard (not in the deck).",
+   "hand": [
+    [
+     3293
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1
+    ],
+    "declare_picks": [
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3244,
+    "p0.atkpos.1": false
+   },
+   "expect_guards": 0,
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3293,
+     "zone": 0
+    }
+   ]
+  },
+  {
+   "name": "[RECUT 5] 3293 joey D: closing the card window commits NOTHING",
+   "note": "Joey engine (CUT 20): deck_top is applied here now, and it deals differently - with an empty declared hand the first deck_top card lands in the hand, so only 3244 stays in the Deck. The Deck pile then has ONE candidate, so its card window resolves without a dialog and the Confirm question names it. Every window on joey is a declare dialog (no Core list window). Cancel on the hand card window: no summon, both hand cards stay.",
+   "hand": [
+    [
+     3241,
+     3242,
+     3293
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3243,
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     0
+    ],
+    "declare_picks": [
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.hand.has:3241": true,
+    "p0.hand.has:3242": true
+   },
+   "expect_guards": 0,
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3293,
+     "zone": 0
+    }
+   ]
+  }
+ ],
+ "file_note": "CORE-KEYED AS SHIPPED: this file was written with core keys (`field`) and run on HGAME=joey, where the field block is IGNORED (\"se ignora field\") and every card falls back to jplace: the board that reached the engine was not the board this file describes, so the red it produced measured a flipped board, not a card. RECUT 2026-12-14 with joey keys. The cells below are the originals re-expressed, names unchanged, so a red here is about the card and nothing else. SECOND DEFECT: the declaration shape. As shipped the cells declared `declare_picks` and the harness reported \"CHOICE opened a declare dialog with 2 row(s) and no declared list_picks\" - the dialog opened and no declaration reached it. Each cell now carries `list_picks` mirroring its `declare_picks`, so the pick is declared in the channel the dialog reads. THIRD DEFECT FOUND AND FIXED IN THE RECUT: jfield does not place a card out of nowhere - \"jfield card N not in hand or fusion pile\" is a GUARD, so the cell cannot prove its claim. jfield MOVES a card from the hand (or fusion pile) onto the field, so each jfield card is now seeded in its player's hand. The core `field` key placed cards directly and needed no such seeding; a core-keyed file recut to jfield without seeding the hand refuses, and that refusal reads like a card failure. DEFECT FIVE FIXED: the joey route opens two confirm windows per cell where the core file declared four answers (R-DU 2 of 4 unconsumed). answers now declare exactly two, the last one 0 in cell D which closes the window without committing.",
+ "recut_from": {
+  "file": "nsc3293_joey.json",
+  "defects": [
+   "core `field` keys (board ignored on joey)",
+   "declaration shape (declare_picks not read; list_picks added)"
+  ],
+  "apply_base": "94efed54"
+ }
+}

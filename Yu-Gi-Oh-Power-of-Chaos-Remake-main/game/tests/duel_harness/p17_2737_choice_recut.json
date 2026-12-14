@@ -1,0 +1,71 @@
+{
+ "scenarios": [
+  {
+   "name": "[RECUT] 2737 player chooses 700 (Joey prompt hook)",
+   "lang": "e",
+   "hand": [
+    [
+     57
+    ],
+    [
+     37
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2737,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "damage_step",
+     "my_z": 0,
+     "opp_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 7300,
+    "p1.atk.0": 1600
+   },
+   "prompt_pick": "700",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 57,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 37,
+     "zone": 0
+    }
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2737,
+     "zone": 5,
+     "down": false
+    }
+   ],
+   "jst": null
+  }
+ ],
+ "file_note": "CORE-KEYED AS SHIPPED: this file was written with core keys (`field`) and run on HGAME=joey, where the field block is IGNORED (\"se ignora field\") and every card falls back to jplace: the board that reached the engine was not the board this file describes, so the red it produced measured a flipped board, not a card. RECUT 2026-12-14 with joey keys. The cells below are the originals re-expressed, names unchanged, so a red here is about the card and nothing else. The 2737 in zone 5 is an S/T card, so it is placed with jst_up; the monsters with jfield. THIRD DEFECT FOUND AND FIXED IN THE RECUT: jfield does not place a card out of nowhere - \"jfield card N not in hand or fusion pile\" is a GUARD, so the cell cannot prove its claim. jfield MOVES a card from the hand (or fusion pile) onto the field, so each jfield card is now seeded in its player's hand. The core `field` key placed cards directly and needed no such seeding; a core-keyed file recut to jfield without seeding the hand refuses, and that refusal reads like a card failure.",
+ "recut_from": {
+  "file": "p17_2737_choice.json",
+  "defects": [
+   "core `field` keys (board ignored on joey)"
+  ],
+  "apply_base": "94efed54"
+ }
+}

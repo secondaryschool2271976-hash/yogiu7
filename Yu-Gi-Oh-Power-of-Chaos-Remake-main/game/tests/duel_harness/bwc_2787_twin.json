@@ -1,0 +1,128 @@
+{
+ "file_note": "2787 TWIN PAIR, cut from bwc_2787_equip_joey.json \"direct\" cell (which asserted five keys). A claim asserts one key and its twin asserts the same key; the twin must fail. Built 2026-12-14 on base 94efed54 because the census 2787 cells are green with no must-fail cell, which by the row definition is a read and not a controlled measurement.",
+ "scenarios": [
+  {
+   "name": "2787 CLAIM (single key): the effect destroys the equipped monster 81 - p1.field.0 == 0. Same board and act as the file's \"direct\" cell, narrowed to the ONE discriminating key so a twin can assert it.",
+   "lang": "e",
+   "hand": [
+    [
+     1339,
+     2787
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "card": 1339,
+     "zone": 0,
+     "p": 0,
+     "down": false
+    },
+    {
+     "card": 81,
+     "zone": 0,
+     "p": 1,
+     "down": true
+    }
+   ],
+   "jst_up": [
+    {
+     "card": 2787,
+     "zone": 5,
+     "p": 0,
+     "down": false
+    }
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "dbg_eng": true,
+   "act": {
+    "kind": "joey_native_destroy",
+    "p": 0,
+    "card": 2787,
+    "z": 5,
+    "cause": 1079,
+    "cause_p": 1,
+    "loc": "st",
+    "list_picks": [
+     0
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "note": "Pick the opposing set monster from the mandatory target list. This act enters the real Joey destruction primitive, not the card\u2019s activation.",
+   "static_expect_mutant": "TWIN 2787 (must fail): same board, same act, p1.field.0 == 81 - the monster survives. Must go RED if the destruction really lands."
+  },
+  {
+   "name": "TWIN 2787 (must fail): same board, same act, p1.field.0 == 81 - the monster survives. Must go RED if the destruction really lands.",
+   "lang": "e",
+   "hand": [
+    [
+     1339,
+     2787
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "card": 1339,
+     "zone": 0,
+     "p": 0,
+     "down": false
+    },
+    {
+     "card": 81,
+     "zone": 0,
+     "p": 1,
+     "down": true
+    }
+   ],
+   "jst_up": [
+    {
+     "card": 2787,
+     "zone": 5,
+     "p": 0,
+     "down": false
+    }
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "dbg_eng": true,
+   "act": {
+    "kind": "joey_native_destroy",
+    "p": 0,
+    "card": 2787,
+    "z": 5,
+    "cause": 1079,
+    "cause_p": 1,
+    "loc": "st",
+    "list_picks": [
+     0
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p1.field.0": 81
+   },
+   "note": "Pick the opposing set monster from the mandatory target list. This act enters the real Joey destruction primitive, not the card\u2019s activation.",
+   "expect_fail": true,
+   "static_expect_mutant": "2787 CLAIM (single key): the effect destroys the equipped monster 81 - p1.field.0 == 0. Same board and act as the file's \"direct\" cell, narrowed to the ONE discriminating key so a twin can assert it."
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "file_note": "CORE-KEYED TWIN of p17_can_probe.json. Built because a joey-keyed cell is NOT JUDGEABLE on the core sweep, so the three-route question cannot be asked with the joey file. Same card, same act, same ctx, same single LP baseline read.",
+ "scenarios": [
+  {
+   "name": "2737 CAN_ACTIVATE, CORE KEYS: the same act and ctx as the joey probe, on the core field keys, so the yugi and kaiba routes can run it at all. Asking only whether the port answers the window here too.",
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2737,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "damage_step",
+     "my_z": 0,
+     "opp_z": 0
+    }
+   },
+   "expect_can": true,
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.lp": 8000
+   },
+   "record_reason": "can_activate read; the LP key is the untouched baseline, not a claim about the effect",
+   "field": [
+    [
+     {
+      "card": 57,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2737,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ]
+  }
+ ]
+}
