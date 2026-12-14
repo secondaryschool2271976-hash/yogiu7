@@ -1,0 +1,59 @@
+{
+ "note": "armed-bit reader witness B (2026-12-14 12:19).",
+ "scenarios": [
+  {
+   "name": "ZONESTATE B unarmed: the same set card with NO turn start - if the arming flag is what next_turn sets, this must read SET_BUT_UNARMED",
+   "note": "The third state, and the reason the reader must not collapse it: the same face-down 2824 with no engine turn-start command behind it. If this reads SET_BUT_UNARMED while A reads ARMED, the three states are real and distinguishable; if it also reads ARMED, then bit 1 is set by the setup itself and the reader cannot tell 'armed' from 'merely set', which is a finding about the reader rather than the card.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "panel_cpu",
+      "frames": 60,
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2824": false
+   }
+  }
+ ]
+}

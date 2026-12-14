@@ -1,0 +1,68 @@
+{
+ "note": "armed-bit reader witnesses (2026-12-14 12:19). One cell per file because a run is 50-100 s against a 120 s call ceiling.",
+ "scenarios": [
+  {
+   "name": "ZONESTATE A armed: 2824 set face-down in p1 zone 5 after a real turn start - the reader must say ARMED for 1.5 and EMPTY for 0.5",
+   "note": "The reader reports THREE states, not two: EMPTY (no card), SET_BUT_UNARMED (a card and zone+0x8f bit 1 clear), ARMED (bit 1 set). Here p1 zone 5 holds 2824 after next_turn ran the engine's own turn-start command, which is what arms a set S/T, so it must read ARMED; p0 zone 5 is empty and must read EMPTY. The claim is the printed line - this is a reader, not a verdict.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 60,
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       },
+       {
+        "p": 0,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2824": false
+   }
+  }
+ ]
+}
