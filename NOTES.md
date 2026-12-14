@@ -4971,3 +4971,63 @@ not declared in the current scope. at duel_harness.gd:5015`. The second commit s
 `var _syn_left: Array = []` is declared at :5017 - three lines below the use. A re-cut that moves the declaration
 above the use is owed; until then those numbers are the lane's, measured on a tree that is not this one, and the
 harness cannot parse.
+
+## THE HAND ROW IS A REGRESSION WE SHIPPED, AND THE COMMENT IT DELETED SAID SO (2026-12-14)
+
+**`0bf48862` ("hand row: one count, the table's") is in 1.9.8 and in every build since.** It replaced the layout
+count - which was the MEMORY hand, precisely because counting the TABLE made the row re-shuffle on every flight -
+with the table's count. The comment it removed documented that measured earlier fix, and the presentation lane found
+the regression by reading that comment back. This supersedes any reading of 11.177 that assumed the row was fixed.
+
+All three of his 1.10.1 reports are that one change, one for one:
+- **five overlapping card backs on an effect draw.** A draw leaves the table momentarily short, count is 1 or 2,
+  `DuelGeometry.hand(p, i, 1)` returns the same x for every i, so freshly built sprites land on one spot;
+- **cards vanishing from the hand.** The re-key block frees sprites when the table's hand is short
+  (`replay_viewer.gd:818-825`), so live cards' sprites are freed and come back only on a later full redraw;
+- **the row never re-spaces in Yugi and Kaiba.** The table does not shrink during a flight there, so nothing triggers
+  a re-layout.
+
+**THE CORRECTION, approved and measured on one board before it is cut:** memory is the count for layout AND for what
+is drawn when the two disagree; the table is used when they agree; the hit rect follows the sprite; nothing is ever
+freed because a count went down. `_sync_hit_rect` stays - it is orthogonal, and it is what made the press land on
+the right card.
+
+The lesson is not "counts are hard", it is that **a comment recording WHY a count was chosen is part of the fix**,
+and deleting it in a simplification removes the only thing that would have stopped the next lane.
+
+## A SET SPELL OR TRAP COULD NOT BE DECLARED AT ALL, AND NOW CAN (2026-12-14)
+
+The engine's own opening logic issues `0x7f` on the zone (`duel_port_a.gd` `f4062b0`, "if b != 0 leave it face-up"),
+so every fixture that declared a set S/T loaded a board it did not declare: at zone+6, face-down (0) about 20 frames
+after the placement gate opened and face-up (2) by frame 50. The face guard then refused the cell for the harness's
+reason, not the card's.
+
+Fixed at 7eab1ea1 (harness md5 9d064dcd2d8122a4a0c775d437fb60a9) by holding zones 5-9 out of the first
+`apply_scenario` and re-applying them through the same engine command once the opening has settled - nothing written
+into memory, the engine still places the card, and the guard is untouched. `probe_face_kind.json` is 2 of 2 GREEN
+with `p1 z5 declared=1045 got=1045 up=false (c=1)` and the monster control `p1 z1 up=false (c=11)` unchanged.
+`probe_face_state.json` is still refused, on the ANSWER channel (R-AA / R-UA), which is the next question and not
+this one.
+
+## THE 3293 METHOD, WHICH IS REUSABLE (2026-12-14)
+
+Print the windows the act opens, match the declaration to them IN ORDER, `answers` for opt windows and `list_picks`
+for list-mode declare windows, re-run. It turned nsc3293's local cell GREEN with `answers [1,1]` + `list_picks
+[0,1]`. The ten-window reading was the loop re-entering because answers landed on the wrong windows.
+
+## 2877 KRYUEL IS A CARD DEFECT (2026-12-14)
+
+The coin-toss call prompt is re-asked once per answer, forever: dialog #N+1 for N declared answers, checked at
+N=2,3,4,5,6, and 246 copies with the step's `dlg_ans`. No declaration closes it, so the effect never resolves and
+the "call it right -> destroy" branch never runs.
+
+## JOEY CENSUS: SIX OF SIX MEASURABLE CARDS FIRE (2026-12-14)
+
+2627, 3061, 3054 (equip link asserted, atk 2600, link target 10), 2787 (pre-existing cells re-run) and 2971 - and
+2971 was first reported as a joey-side defect and RETRACTED within twenty minutes by its own lane. 3141 fires but
+its cell is refused for a named fixture reason. 2968 and 3049 remain unmeasured.
+
+**THE RETRACTION LEFT A REAL HAZARD, and it is in CELL_TEMPLATE now:** on the joey route a `ctx` that names a
+monster must carry the ENGINE player number, because `_chain_targets_archetype` reads `ctx.target_p`/`target_z` and
+calls `zone_id` directly with no adapter flip. Every ctx-carrying trap cell written against joey refuses
+`can_activate` the first time, and the refusal reads exactly like a dead card.
