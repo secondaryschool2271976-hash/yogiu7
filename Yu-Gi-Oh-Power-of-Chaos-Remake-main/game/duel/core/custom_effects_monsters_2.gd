@@ -5284,6 +5284,32 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 	if cid == CustomOjama.MAGIC:
 		CustomOjama.ojamagic_sent_to_gy(duel, p, from_loc)
 	match cid:
+		3707: # Masked HERO Fountain clause 2: "If this card is sent to the GY by card effect, or to activate a card
+			# effect: You can Set 1 "Mask Change" from your Deck or GY." Mask Change is 3697 (kind 0, a Spell, custom).
+			# The route is this hook: on Core the battle path does not reach it (custom_card_effects.gd:1454-1456 says
+			# the battle deaths go to the trap hook), so everything that arrives here was sent by a card effect - which
+			# is the printed condition. Slot 1: clause 1 is the hand reveal-and-summon on slot 0.
+			if CustomDuelOps.can_hopt(duel, p, 3707, 1):
+				var mc_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) == 3697
+				var mc_has_deck: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, mc_pred, true) >= 0
+				var mc_has_gy: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, mc_pred, true) >= 0
+				var mc_set := func(mc_loc: int) -> void:
+					CustomDuelOps.choose_pile_then(duel, p, mc_loc, mc_pred, true, func(mc_i: int) -> void:
+						if mc_i >= 0:
+							CustomDuelOps.set_st_from_pile(duel, p, mc_loc, mc_i, p, false))
+				var mc_body := func() -> void:
+					if not CustomDuelOps.can_hopt(duel, p, 3707, 1):
+						return
+					CustomDuelOps.mark_hopt(duel, p, 3707, 1)
+					if mc_has_deck and mc_has_gy:
+						var mc_title := CustomDuelOps.lang_text("اختر مكان تغيير القناع", "Elige de dónde poner Cambio de Máscara", "Choose where to Set Mask Change from")
+						var mc_labels := [CustomDuelOps.lang_text("مجموعتك", "Tu Deck", "Your Deck"), CustomDuelOps.lang_text("مقبرتك", "Tu Cementerio", "Your Graveyard")]
+						if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+							return CustomDuelOps.ask_pick(duel, p, mc_title, mc_labels, [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE], mc_set)):
+							return
+					mc_set.call(CustomDuelOps.LOC_DECK if mc_has_deck else CustomDuelOps.LOC_GRAVE)
+				if mc_has_deck or mc_has_gy:
+					CustomDuelOps.optional_effect(duel, p, 3707, mc_body)
 		3709: # Destiny HERO - Drawhand clause 2: "During the next Standby Phase after this card was sent to the GY"
 			# Rider first: "but banish it when it leaves the field". The flag is armed by the revive itself (see
 			# _execute_delayed "revive_drawhand"), so it is already set when this copy is sent here, whichever hook the
