@@ -166,3 +166,14 @@ And the decline path, settled 2026-12-14: the port HAS one - `normal_duel.gd _sh
 closed-without-choosing - so a player can back out and there is no trap. What is missing is the HARNESS:
 `_answer_open_picker` refuses to fall through to a scalar on a declare window, so no declaration can send the
 cancel value. That is a harness capability row, not a player-facing defect - do not go looking for a bug in a card.
+
+## The default filler deck contains cards, so a `has:` key about one of them can never be false
+
+A control whose premise is "this card is not available" has to DECLARE ITS OWN DECK. The default filler deck
+holds real cards - 3697 among them, and 2555 before it - so `hand.has:3697` came back TRUE on a board that
+declared no deck at all, and a control built on that premise can never fail. Measured on 3256 on 2026-12-14: its
+control said "with no Mask Change in the deck the activation is refused", and re-keyed to the claim's key it
+failed because the filler supplied the card.
+
+Same class as the `allow_static_expect` trap: a cell that can only pass, sitting in a file people quote as
+coverage.

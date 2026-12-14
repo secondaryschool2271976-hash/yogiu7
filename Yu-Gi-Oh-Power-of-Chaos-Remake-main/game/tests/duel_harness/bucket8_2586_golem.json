@@ -1,6 +1,31 @@
 {
  "scenarios": [
   {
+   "name": "MUTANT GOLEM-2586 CONTROL: the claim's own activation from the hand, asserting the control's reading - must go RED",
+   "note": "The witness the control needs, built as a copy of the claim for the reason 3159 taught: the control's own act fires on a card with no such clause, so nothing can move and a twin built from it witnesses nothing. This carries the claim's board and act, and asserts the control's keys about it - the card stays in the hand and the S/T row stays empty. The clause places it in the row, so that key fails and this cell goes RED by design.",
+   "hand": [
+    [
+     2586
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2586,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.field.5": 0
+   },
+   "expect_fail": true
+  },
+  {
    "name": "GOLEM-2586 CLAIM: from the hand, Golem that Guards the Millennium Treasures places itself in the Spell/Trap zone as a face-up Continuous Spell",
    "note": "Printed text (assets/cards/extra_cards.json internal_id 2586): 'The activation of your \"Millennium Ankh\" cannot be negated. You can only use each of the following effects of \"Golem that Guards the Millennium Treasures\" once per turn. If this card is in your hand: You can place it in your Spell & Trap Zone as a face-up Continuous Spell. While this card is a Continuous Spell...' This cell measures the hand-to-Spell/Trap placement only. Code: custom_effects_monsters_1.gd:831 (can_activate at loc hand). Expectation: the card leaves the hand and zone 5 of the Spell/Trap row holds 2586 (the pN.st.count reader returned 0 for the same board, so this cell reads the zone directly). Control in this file: a monster with no such clause (2555 Avian) in the same position is refused.",
    "hand": [
@@ -54,7 +79,8 @@
     "p0.hand.has:2555": true,
     "p0.field.5": 0
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT GOLEM-2586 CONTROL: the claim's own activation from the hand, asserting the control's reading - must go RED"
   }
  ]
 }
