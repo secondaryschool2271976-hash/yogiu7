@@ -244,6 +244,15 @@ jobs:
             $tmpName = "$name.next"
             # Remove any stale temp upload left by a previously failed run.
             $existing = & gh api "repos/$($env:GH_REPO)/releases/$relId/assets?per_page=100" | ConvertFrom-Json
+            # A VERSION-NAMED ASSET IS APPEND-ONLY. Replacing one makes a single name mean two files:
+            # on 2026-12-14T17:12:05Z PowerOfChaos-v1.10.1.apk was overwritten by a different build
+            # with the same name, so a link kept from before served bytes the name no longer promises.
+            # The fixed names (PowerOfChaos-Android.apk, its .sha256, ANDROID_RELEASE.json) are meant
+            # to move; the version-named APK is not. Refuse the run rather than replace it.
+            if ($name -eq $apkName) {
+              $clash = $existing | Where-Object { $_.name -eq $name } | Select-Object -First 1
+              if ($clash) { throw "refusing to overwrite the version-named asset $name (id $($clash.id), updated $($clash.updated_at)): bump game/tools/build_counter.txt and build a new name" }
+            }
             $stale = $existing | Where-Object { $_.name -eq $tmpName } | Select-Object -First 1
             if ($stale) { & gh api -X DELETE "repos/$($env:GH_REPO)/releases/assets/$($stale.id)" *> $null }
             # Upload the replacement under a temporary name first, so the
