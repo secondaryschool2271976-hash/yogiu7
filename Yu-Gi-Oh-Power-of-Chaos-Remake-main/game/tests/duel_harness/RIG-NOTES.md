@@ -902,6 +902,11 @@ was not addressable and its credit could not be matched to it.
   (the custom "Choose a Destiny HERO monster in your GY" dialog) are answered inside the act, and the board is
   the full chain (Avian destroyed, both DESTINY HERO monsters back, Dreadmaster 3200). The old shape could not
   express it: 2 of 3 declared list_picks never used, WINDOW ANSWERED AT CELL END.
+  CORRECTED 2026-12-14, ON THE AUDITED TIP (driver 4cf703a9 / 22,099, full data pack at /tmp/data_full/data):
+  the GREEN above was measured on ee1d9a3b / bdd121a, BEFORE the audit landed, and it is left as the historical
+  measurement. Re-run here, this file reads 5 declared / 5 executed / 2 judged passed / 2 RECORD / 0 RED, and the
+  clause-3 CLAIM cell prints STATIC DECLARATION NOT CONSULTED rather than GREEN - the queue answers both windows in
+  order, so the audit's own rule then fires on it. answered=2, consumed 2 of 2 still.
 - `hero19_3249.json` cell 1 (clause 1) STILL REFUSED, and it is NOT a declaration-model problem. With
   `act.auto_answer=-1` and `plan [list_picks 0]`, `special_summon` returns zone -1 and opens NO window:
   `!! SPECIAL SUMMON DID NOT HAPPEN ... zone -1`, `DRAIN plan: answered=0, consumed 0 of 1 ... 96 frame(s)`,
