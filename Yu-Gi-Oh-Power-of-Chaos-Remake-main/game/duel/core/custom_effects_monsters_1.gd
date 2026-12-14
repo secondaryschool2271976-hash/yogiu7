@@ -2694,9 +2694,11 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.damage(duel, def_p, dmg, false)
 		if acid == 2589: # Hamon: 1000 dmg
 			CustomDuelOps.damage(duel, def_p, 1000, false)
-		if acid == 2611: # Millennium Scorpion: +300 ATK per monster it destroys by battle. The printed text in this
-			# pack says 300 ("this card gains 300 ATK"); this arm used to add 500, which is the older print.
-			CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 300, 0, false)
+		if acid == 2611: # Millennium Scorpion: +500 ATK each time it destroys an opponent's monster by battle, which
+			# is the number our pack prints for it in both languages (common/db/cards.json index 1226, internal_id
+			# 2611: "this card gains 500 ATK" / "تكسب هذه البطاقة 500 نقطة هجوم"). This arm adds the pack's number.
+			# It added 300 between 54d2c73b and here, on a claim that the pack printed 300; the pack does not.
+			CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 500, 0, false)
 		if acid == 2574 and CustomDuelOps.monster_attr(duel, def_idx) == 2 and CustomDuelOps.monster_race(duel, def_idx) == 3:
 			CustomDuelOps.declare_win(duel, atk_p)
 		if CustomDuelOps.has_faceup_id(duel, atk_p, 2744) and not CustomDuelOps.is_skill_drain_active(duel): # Dark Ruler Ha Des: negate monsters destroyed by Fiends
