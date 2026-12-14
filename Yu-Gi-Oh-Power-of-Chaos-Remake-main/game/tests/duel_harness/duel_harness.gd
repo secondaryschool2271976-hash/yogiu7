@@ -3340,6 +3340,10 @@ func _run() -> void:
 	# here, in the merged order, and the run loop prints a START/END pair at every boundary it crosses.
 	var _file_of: Array = []
 	var _file_counts: Dictionary = {}
+	# WHICH FILE REFUSED THE BATCH (measured 2026-12-14). A merged run that dies at rc=2 printed
+	# "cannot read scenarios: a.json,b.json,c.json" - the whole list - so a lane reading it concluded merged mode
+	# was broken when one fixture in its batch was not JSON. Name the file.
+	var _refused_in_batch: String = ""
 	var parsed: Variant = null
 	if _paths.size() <= 1:
 		var _raw1: String = FileAccess.get_file_as_string(path)
@@ -3356,9 +3360,18 @@ func _run() -> void:
 			# lane to repair a fixture that is simply not there. Say absent, in the refusal line itself.
 			if _raw == "":
 				printerr("!! FIXTURE REFUSED: %s is ABSENT - there is no file at that path, so nothing was read. This is not a malformed fixture; check the name." % _p)
+				_refused_in_batch = _p
+				_refused_in_batch = _p
 				_all_ok = false
 				break
 			var _one: Variant = JSON.parse_string(_raw)
+			# "found 0" TOLD NOBODY ANYTHING. A parse failure returns null and typeof(null) prints 0, so a file that was
+			# simply not JSON read exactly like a JSON object with no scenarios key. Two different faults, one sentence.
+			if _one == null:
+				printerr("!! FIXTURE REFUSED: %s is NOT VALID JSON - the file was read (%d bytes) and the parser returned nothing, so no file in this batch ran. Malformed, not absent." % [_p, _raw.length()])
+				_refused_in_batch = _p
+				_all_ok = false
+				break
 			if not (_one is Dictionary) or not ((_one as Dictionary).get("scenarios") is Array):
 				printerr("!! FIXTURE REFUSED: %s has no scenarios array - expected the top-level key \"scenarios\", found %s" % [_p, str((_one as Dictionary).keys()) if _one is Dictionary else str(typeof(_one))])
 				_all_ok = false
@@ -3371,7 +3384,10 @@ func _run() -> void:
 			print("== FILE %s scenarios=%d (merged: one engine start for %d file(s))" % [_p, _arr.size(), _paths.size()])
 		parsed = _merged if _all_ok else null
 	if not parsed is Dictionary:
-		printerr("cannot read scenarios: ", path)
+		if _refused_in_batch != "":
+			printerr("cannot read scenarios: the batch was refused at %s - nothing in this list ran, and the other files in it are not implicated" % _refused_in_batch)
+		else:
+			printerr("cannot read scenarios: ", path)
 		# Clear the engine's prompt hook before ANY quit. A live Callable into this harness survives the scene
 		# teardown and its lambda is freed after the allocator does: glibc then aborts with "corrupted size vs.
 		# prev_size in fastbins" (rc=134) or the process hangs with no trailer (rc=124). A run that exits 134/124
@@ -4650,6 +4666,22 @@ func _run() -> void:
 			_refused_dropped = (failures - fail_before) + (guard_failures - guard_before)
 			failures = fail_before
 			guard_failures = guard_before
+			# A REFUSED CELL IS NOT A WITNESS (parent ruling 2026-12-14). The witness record is written in the
+			# expect_fail branch when `got_check > 0 or (mutant and _mut_applied)`, and a refused cell can still have its
+			# own checks fail - the board never loaded, so they fail for the wrong reason - so it was recorded as a
+			# witness carrying exactly the keys that failed BECAUSE it was refused, and every later static claim naming it
+			# in static_expect_mutant read GREEN. This is where the cell is known to be refused, so the record is voided
+			# here rather than guessed at write time.
+			#
+			# WHAT EACH SIDE CHECKS, in one sentence, because the two reads of this guard look like a disagreement and are
+			# not: the PREFLIGHT (PF-STATIC-WITNESS) accepts a twin that EXISTS, sits earlier in the file and declares
+			# expect_fail - it cannot know whether it ran or what it failed on; the RUNTIME requires the twin to have gone
+			# red on a key the claim itself asserts (the intersection in the witness lookup), and the refused cell slipped
+			# through that one because its failures are real failures of real keys, just not evidence of anything.
+			# Measured before this line: zz_tmp_refused_twin.json, cell ZZ1 refused R-UA (2 answers, 0 picks, no window),
+			# cell ZZ2 printed "witnessed by mutation control 'ZZ1 ...'" and read GREEN.
+			_cell_mutant_keys.erase(_sc_name)
+			_cell_mutant_red.erase(_sc_name)
 			_cell_bucket(_sc_name, "refused")
 		elif _setup_here:
 			_setup_cells.append(_sc_name)

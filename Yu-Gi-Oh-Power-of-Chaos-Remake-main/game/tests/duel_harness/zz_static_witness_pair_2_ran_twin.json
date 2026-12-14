@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "name": "ZZ3 RAN TWIN: an expect_fail control that RUNS and fails on its own check - a legal witness",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "mutant": true,
+   "expect_fail": true,
+   "act": {
+    "kind": "hold",
+    "frames": 8
+   },
+   "expect": {
+    "p1.lp": 7000
+   }
+  },
+  {
+   "name": "ZZ4 CLAIM: static claim citing ZZ3, the twin that ran - must stay GREEN before and after",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "allow_static_expect": true,
+   "static_expect_mutant": "ZZ3 RAN TWIN: an expect_fail control that RUNS and fails on its own check - a legal witness",
+   "act": {
+    "kind": "hold",
+    "frames": 8
+   },
+   "expect": {
+    "p1.lp": 8000
+   }
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "ZZ1 REFUSED TWIN: declares answers, opens no window, and its own check fails - it must not witness anything",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "mutant": true,
+   "expect_fail": true,
+   "answers": [
+    1,
+    1
+   ],
+   "act": {
+    "kind": "hold",
+    "frames": 8
+   },
+   "expect": {
+    "p1.lp": 7000
+   },
+   "note": "Deliberate: a cell that is REFUSED and whose own check fails. Before the guard fix this records as a witness."
+  },
+  {
+   "name": "ZZ2 CLAIM: static claim citing ZZ1 - asserts the board it set up (p1.lp is already 8000)",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "allow_static_expect": true,
+   "static_expect_mutant": "ZZ1 REFUSED TWIN: declares answers, opens no window, and its own check fails - it must not witness anything",
+   "act": {
+    "kind": "hold",
+    "frames": 8
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "note": "No key moves, so this cell is static and needs a witness. If ZZ1 was refused, there is no witness."
+  }
+ ]
+}
