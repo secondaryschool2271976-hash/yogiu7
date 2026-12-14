@@ -14,6 +14,27 @@
 - **UNMEASURED on Postgres:** 0005's three `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` and `setChallengeState`. Every relay test runs the JSON store.
 - A refusal while a ban is running shows the same step text the player wrote. A different line for it is a new string from him, not a code change.
 
+**THE INSTRUMENT LESSON (2026-12-14 21:24, from a defect he hit on his phone):** the decline ladder was
+built, landed, in a build, and every cell was green, and no decline a player could make ever counted.
+`_on_decline_invite()` in the hub sent the decline and stopped, so the hub panel's Decline never reached
+the ladder, while the gate cell's control arm called `note_challenge_decline(EXPLICIT, true)` and handed
+the gate `shown=true` itself. Every arm proved the GATE; none drove the button. **A cell that calls the
+seam is not a cell that proves the feature**: calling a handler directly always looks like integration.
+`tests/launcher/challenge_decline_button_cell.gd` now drives the real `_on_decline_invite()` with the hub
+open and the panel state the hub creates, and it is proven both ways in the harness: GREEN with the fix,
+RESULT RED failures=4 with the one line removed (counter stays 0, no text).
+
+**UNMEASURED on a device, and that is the whole of what the green arm means:** the cell proves the
+harness, not his phone. The fix is not proven until he declines from the hub again and sees the warning.
+If he still sees nothing, the next thing to print is whether the hub was the open screen at that moment,
+because the gate still requires `in_online_lobby()` and no cell can prove that for his device.
+
+**OPEN DESIGN QUESTION, his to decide: one prompt or two.** When a challenge arrives while the online
+hub is open, the hub hides the global toast and shows its own invite panel; everywhere else the toast is
+the prompt. Two prompts means two code paths, which is how the decline above was lost. The single-prompt
+route is the hub not hiding the toast, or the toast not existing. A UI decision, not a repair.
+
+
 ### 1. إصلاحات اللعب ضد الكمبيوتر (أولوية صاحب الشغل)
 
 **اللي اتصلح واتشحن في 1.5.2:** `26f4f1c4` — ثابت السؤال الاختياري اتشال. `f53e180` بقى يمشي على نفس ليستة المرشحين، يحتفظ باللي المسار الأصلي هيستدعيه فعلاً، ويرد 0 لما مفيش. خلية `oc_1520_cpu_revive` أحمر قبل وأخضر بعد. **MEASURED GREEN.**
