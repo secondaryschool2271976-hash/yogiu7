@@ -1,0 +1,59 @@
+name: patch key self-test
+
+# Proves that the PATCH_SIGNING_KEY secret is the private half of the public key shipped in
+# game/core/patch_public_key.gd: it signs a throwaway payload with the secret and verifies that
+# signature against the key in the tree. That is the same check the client makes before mounting
+# every patch, so a green here means a real patch will verify on a phone.
+#
+# It publishes nothing, touches no release and writes no artifact. The secret is written to a
+# temporary file only, never echoed, and removed on exit.
+#
+# It runs on dispatch, and on a push that touches this file, so it fires by itself the first time
+# the branch lands and nobody has to remember to run it.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/patch-key-selftest.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: sign a throwaway payload with the secret and verify it against the key in the tree
+        env:
+          PATCH_SIGNING_KEY: ${{ secrets.PATCH_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          if [ -z "${PATCH_SIGNING_KEY:-}" ]; then
+            echo "PATCH KEY SELF-TEST FAILED: the repository secret PATCH_SIGNING_KEY is empty or missing."
+            exit 1
+          fi
+          printf '%s\n' "$PATCH_SIGNING_KEY" > "$work/key.pem"
+          printf '%s\n' "patch-pipeline-key-selftest 2026-12-14" > "$work/payload.txt"
+
+          # The public half, exactly as it ships inside the APK.
+          awk '/const PEM := """/{f=1} f{print} f&&/"""$/{exit}' \
+            Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/core/patch_public_key.gd \
+            | sed '1s/^.*"""//' | sed '$s/"""$//' > "$work/public.pem"
+          if ! grep -q -- "-----BEGIN PUBLIC KEY-----" "$work/public.pem"; then
+            echo "PATCH KEY SELF-TEST FAILED: could not read the PEM constant from game/core/patch_public_key.gd."
+            exit 1
+          fi
+
+          openssl dgst -sha256 -sign "$work/key.pem" -out "$work/signature.bin" "$work/payload.txt"
+          if openssl dgst -sha256 -verify "$work/public.pem" -signature "$work/signature.bin" "$work/payload.txt" > /dev/null; then
+            fingerprint="$(openssl pkey -pubin -in "$work/public.pem" -outform DER | sha256sum | cut -d' ' -f1)"
+            echo "PATCH KEY SELF-TEST: PASS - PATCH_SIGNING_KEY signs with the private half of the public key in the tree (fingerprint $fingerprint)."
+          else
+            echo "PATCH KEY SELF-TEST: FAIL - PATCH_SIGNING_KEY is not the private half of game/core/patch_public_key.gd, or the paste was truncated. A patch signed with it would be refused by every install."
+            exit 1
+          fi
