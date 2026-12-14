@@ -293,6 +293,38 @@
    "expect_fail": true
   },
   {
+   "name": "TA-D MUTANT 2 (board): p0 zones 0, 1 and 2 emptied and the genuine 2531 placed in zones 3 and 4, so all five name readings flip",
+   "note": "The complete witness TA-D NAME needs. TA-D MUTANT above empties zone 0 and goes red on isnamed.0 only - the plain Cyber Dragon, the one slot the cell does not have to prove - so it is named second here and this twin is named first, because the harness takes the first named twin that is usable and stops. Board: zones 0, 1 and 2 emptied and the genuine 2531 placed in zones 3 and 4, so all five readings flip against the cell's expect - .0/.1/.2 read false where the claim says true, .3/.4 read true where the claim says false. Same act as the cell (standby_tick), same expect, and a monster zone's id is not reachable by a memory write in this harness (recorded in TA-D MUTANT's note), so the board is the mutation rather than a mem_op.",
+   "field": [
+    [
+     {
+      "card": 2531,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 2531,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.cyber_dragon": true,
+    "p0.isnamed.1.cyber_dragon": true,
+    "p0.isnamed.2.cyber_dragon": true,
+    "p0.isnamed.3.cyber_dragon": false,
+    "p0.isnamed.4.cyber_dragon": false
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
    "name": "TA-D NAME: the 'Cyber Dragon' name check answers by the printed sentence and the zone the card is in, not by the id list",
    "note": "pP.isnamed.Z.words asks CustomDuelOps.name_matches (duel_harness.gd:12075), the single function every 'named X' effect in the tree calls. Board: z0 2531 yes; z1 2532 'while on the field or in the GY' yes; z2 2623 'while on the field' yes; z3 2668 no clause at all no; z4 2537 whose field half is the ignition, unspent, no. Two paths answer today and both are wrong for the last two: the 'cyber dragon' arm at custom_duel_ops.gd:1439 returns membership in CYBER_DRAGON_IDS, and the substring fallback at :1441 finds 'cyber dragon' inside 'toon cyber dragon'. Witnessed by TA-D MUTANT above, which rewrites zone 3 to the genuine card and turns this cell red.",
    "field": [
@@ -337,7 +369,10 @@
     "p0.isnamed.4.cyber_dragon": false
    },
    "allow_static_expect": true,
-   "static_expect_mutant": "TA-D MUTANT: p0 zone 0 emptied in memory (10557788, low 12 bits), so the 'Cyber Dragon' reading on that zone cannot stand"
+   "static_expect_mutant": [
+    "TA-D MUTANT 2 (board): p0 zones 0, 1 and 2 emptied and the genuine 2531 placed in zones 3 and 4, so all five name readings flip",
+    "TA-D MUTANT: p0 zone 0 emptied in memory (10557788, low 12 bits), so the 'Cyber Dragon' reading on that zone cannot stand"
+   ]
   },
   {
    "name": "TA-E HERZ-GY: 2623 in the GY is not a Cyber Dragon there, so Herz must not add it out of the GY",

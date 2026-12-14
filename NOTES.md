@@ -4631,3 +4631,31 @@ None of these is a product fact and none of them is a measurement. They are the 
 1. **A harness run needs xvfb, NOT `--headless`.** Under `--headless` the dummy renderer fails every parse-time texture preload (`duel_emotes.gd`'s THUMBNAILS, `cursor_wave.gdshader`), the failure cascades `duel_chat_panel` -> `normal_duel` -> `deck_editor`, and the harness exits rc=2 before printing a single line. That reads exactly like a missing asset in the data root and is not one - both files are in the tree and imported. `xvfb-run -a -s "-screen 0 800x600x24" godot --path . --audio-driver Dummy res://tests/duel_harness/duel_harness.tscn -- --data=<root>` runs to completion.
 2. **Godot block-buffers stdout when it is a pipe**, so a run killed by a wrapper timeout can lose its buffered tail - including the lines that say what it got through. Wrap it in `stdbuf -o0 -e0`, or a killed run's log lies about whether it was killed or simply did nothing.
 3. **A fresh worktree needs one `--headless --import` before anything renders, and again after any patch that ADDS a `class_name` file.** Without the first, every `class_name` fails to resolve: 141 parse errors plus a per-frame `_screen_host` error on a Nil base, none of which has anything to do with the patch under test. Without the second, every reference to the new class is a parse error and the cell exits before its first check - which is not a red verdict, it is no verdict at all.
+
+## 11.180 11:29. THE 1.9.5 STRIKE-OUT, A FALSE LINE REPLACED, AND THE FIGURES WITH THEIR REFS.
+
+**1.9.5 SHIPPED AT 11:07, FROM `cb9d7077`** - run 49249686896, versionName 1.9.5, versionCode 97238880 against 1.9.4's 97235885, 127,674,068 bytes, sha256 `9660c6e7b578da6a1dc33fa882f9babe80663e74440be71afa0e8a9f8d9ce5bd`, cert `5E:19:46:AF...`. Its own commit range is `21698f3a..cb9d7077`, fifteen commits. Read from that range rather than from a list, it carries eight player-facing changes and four harness commits.
+
+**Struck out - shipped in 1.9.5, one line each:**
+- `73093d9a` - a paused offline duel survives the clears that run when another match ends.
+- `47c7aa1e` - a challenge reaches him inside an offline duel, and Accept pauses it.
+- `6c4e277c` - the decline ladder, gated so a decline only counts when the prompt was really shown.
+- `9b34b738` - the appear-online row in the hub's own settings tab.
+- `2a1059e8` - the challenge ban lives on the player row, and a decline only counts for a delivered invite.
+- `8d312068` - the client can read and write the relay's record, behind a seam that stays on local.
+- `5457240b` - the Joey damage window is reset at the declaration, so 2660 asks on the second battle too.
+- `5339f5ef` - an overlay's expiry is total, so a missing `native_lifetime` cannot strand it. **This one was not on the relayed list; it is in the build and it is player-facing.**
+
+**In the same build and still HARNESS-ONLY, not something he can feel:** `6ab6588c` (a declaration the guard skipped is RECORD, not a pass), `1b091c95` (the 2660 gate-claim pair and the 3215 design section), `0e523898` (three KNOWN-RED cells), `3a786660` (the OVERLAYSURVIVE arm).
+
+**NOT STRUCK, the same rule as 11.178:** `1931300d` and `03ad9397` touch only this file, so they are records and a build cannot carry them; `cb9d7077` is the release commit itself.
+
+**ONE FALSE LINE REPLACED.** An earlier pass recorded the text jitter as unmeasurable because the banner art sits outside `res://` by design. That was a probe defect, not a fact about the client, and left standing it would send the next reader hunting a design constraint that does not exist. The art is in the pack: `yugi/duel/phase_name/nex_{e,s,i,f,g}_b1.webp`, with 62 files under `yugi/duel/exodia/` beside it, and the whole 8,336-file pack comes off the launcher's MediaFire page in about forty seconds. The probe was wrong twice: it asked `yugi/bust_up/` where production builds `yugi/duel/phase_name/`, and a bare stem can never match a `.webp` because `_lookup` only swaps the extension on a path that already ends in one. With both fixed the same run reads `banner_art_present=true`. THE JITTER ITSELF IS STILL UNMEASURED.
+
+**NEW, HARNESS ONLY, NO BUILD.** The Blast with Chain fixture was split from 415 lines into four files and landed as `38743b3a`, the original retired in the same commit behind a grep. Six cells, all run, 47 assertions, zero refusals: a_activate 1/1, b_heavy_storm 1/1, c_negatives 3/3, d_fourteen_targets 1/1. Clause 3 measured GREEN on 1.9.5 code, which closes the 10 Dec report by measurement. One difference kept in view: `d_fourteen_targets` printed no `pump_at_end` marker here where the bwc lane saw one on the same code, so a `pump_at_end` marker is softer evidence than it has been treated as until the two rigs are compared.
+
+**NEW, HARNESS ONLY, NO BUILD.** The cluster-234 static witnesses and `check_run_complete.py` landed with the banner probe fix: `drain_3243_treated_as.json` re-run on the tip driver 10/10 GREEN, `zz_listreader_ctl.json` 3/3 GREEN, `board_vs_state_cell.gd` cell md5 `f761d12f` -> `051e42cc`, harness driver unchanged at `707eea5c` / 21,657 lines.
+
+**QUEUED, NOT LANDED.** The plan-queue re-cut, `plan-queue-recut-0e523898.patch` md5 `c15d1b94ea714975eb739c7f6ff2f84d`, base `0e523898`, 43 hunks across 5 files. On landing the harness driver becomes `a69dc6e2be5907619f8b7fa887782551` at 22,097 lines, replacing `707eea5c` / 21,657. Written with its ref, because a bare figure is what burned this log before.
+
+**TWO FIGURES, EACH WITH ITS REF, AT THE TIP `cb9d7077`.** `tests/duel_harness/duel_harness.gd` is `707eea5c87933dc2c8d65b0284f5a55d` / 21,657 lines. `game/assets/cards/extra_cards.json` is 917 rows, sha256 `a6028b46cceb518d` - not the 901 quoted earlier today, so any cell run against a 901-row pool measured a different card set.

@@ -1245,7 +1245,7 @@ func _special_face_arm() -> void:
 ##   does not pretend to make one; it reports the absence instead.
 func _turn_frames_arm() -> void:
 	for n in 5: _frame()
-	var art: bool = Assets.exists("yugi/bust_up/nex_?_b1")
+	var art: bool = Assets.exists("yugi/duel/phase_name/nex_?_b1.png")
 	print("TURNFRAMES banner_art_present=%s (the jitter half is unmeasurable without it)" % str(art))
 	_viewer._visual._phase_player = 0
 	_viewer._visual.enqueue({"kind": "phase", "p": 1, "phase": 1}, _duel)
