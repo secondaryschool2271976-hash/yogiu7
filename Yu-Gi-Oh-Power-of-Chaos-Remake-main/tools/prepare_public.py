@@ -312,6 +312,13 @@ def allowed(relative: Path) -> bool:
     # THIS IS A PATCH, NOT A FIX: the general question (any harness or probe file at any depth) is open.
     if path == "game/duel_harness.gd":
         return False
+    # THE NOTIFICATION PAYLOAD SHIPS (2026-12-14). The bell reads res://notifications/messages.json, and the
+    # generic game/ rule below admits only .gd/.tscn/.godot/.gdshader, so that file would be referenced by
+    # shipping code and absent on the device - the exact class ship_check.py exists to catch, and it caught
+    # it on the 1.9.6 build. The rule is this directory and .json only: no other data file becomes shippable
+    # by this line, and a fixture or a note dropped in here still does not ship.
+    if path.startswith("game/notifications/") and relative.suffix == ".json":
+        return True
     if path.startswith("game/tests/duel_harness/"):
         return relative.suffix in {".gd", ".tscn", ".json", ".md"}
     if path.startswith("game/"):
