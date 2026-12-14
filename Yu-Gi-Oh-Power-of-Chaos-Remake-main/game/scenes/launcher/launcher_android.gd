@@ -74,6 +74,14 @@ var _lang_modal: CanvasLayer = null
 var _lang_row_buttons: Dictionary = {}
 var _lang_row_radios: Dictionary = {}
 var _online_button := Button.new()
+## The answer to "do you play online" as a control in the top bar, next to the account name. He asked
+## for it on 2026-12-14 because a player who said No on first launch had no way back to the question.
+## It is a second door onto Online.set_online_available(), the same setter the launch prompt, the
+## online section's settings row and the profile panel's row use, so all four cannot disagree.
+var _play_online_button := Button.new()
+## The word under the bell. A drawn glyph with no label reads as decoration; he asked for the label
+## on 2026-12-14.
+var _bell_label: Label = null
 var _online_mode_button := Button.new()
 var _wheel_button := Button.new()
 var _special_wheel_button := Button.new()
@@ -250,6 +258,12 @@ func _layout() -> void:
 		_bell.visible = DisplayServer.get_name() != "headless" and _screen.y >= CHECK_MIN_H
 		_bell.size = BELL_SIZE
 		_bell.position = Vector2(BELL_X, CHECK_TOP)
+	if _bell_label != null:
+		# The word goes under the bell, in the bell's own column, so it reads as the bell's name
+		# instead of floating in the middle of the band.
+		_bell_label.visible = _bell != null and _bell.visible
+		_bell_label.position = Vector2(BELL_X - BELL_LABEL_PAD, CHECK_TOP + BELL_SIZE.y + BELL_LABEL_GAP)
+		_bell_label.size = Vector2(BELL_SIZE.x + BELL_LABEL_PAD * 2.0, BELL_LABEL_FONT + 6.0)
 	var x := _screen.x / 2.0 - (SLOT.x + SLOT_GAP)
 	for logo in _logos:
 		logo.position = Vector2(x, _origin.y + LOGO_Y)
@@ -263,7 +277,7 @@ func _layout() -> void:
 	var bar_left := 142.0                       # el avatar y la marca ocupan hasta aqui
 	var avail: float = (_screen.x - 16.0) - bar_left
 	var lang_min: float = maxf(_language.get_combined_minimum_size().x, 90.0)
-	var online_min: float = clampf(_online_button.get_combined_minimum_size().x, 120.0, 240.0)
+	var online_min: float = clampf(_online_button.get_combined_minimum_size().x, 120.0, ONLINE_CHIP_MAX)
 	# El selector conserva su ancho de siempre mientras quepa; si no, se aprieta hasta su minimo
 	# antes de tocar el boton principal, que es el que lleva la accion.
 	var lang_w: float = clampf(maxf(lang_min, 148.0), 90.0, 210.0)
@@ -276,7 +290,16 @@ func _layout() -> void:
 	_language.size = Vector2(lang_w, 36)
 	_language.position = Vector2(_screen.x - lang_w - 16.0, 13)
 	var right_limit: float = _language.position.x - 10.0
-	var room: float = maxf(right_limit - bar_left, 40.0)
+	# The bar reserves the room a 12-letter name needs (PlayerName.MAX) and puts the online toggle
+	# AFTER that room rather than against the text, so the toggle does not slide when the name is
+	# shorter. It is measured from the same font, size and separators the chip draws with, plus the
+	# chip's own 12 px content margins on each side, so it can never be narrower than the chip.
+	var slot: float = _name_slot()
+	var toggle_w: float = clampf(_play_online_button.get_combined_minimum_size().x, 96.0, 260.0)
+	var toggle_x: float = bar_left + slot + 10.0
+	if toggle_x + toggle_w > right_limit:
+		toggle_w = maxf(right_limit - toggle_x, 72.0)
+	var room: float = maxf(right_limit - (toggle_x + toggle_w) - 10.0, 40.0)
 	var resume_min: float = clampf(_resume_button.get_combined_minimum_size().x, 110.0, 230.0)
 	var resume_w := 230.0
 	if online_w + 10.0 + resume_w > room:
@@ -289,6 +312,9 @@ func _layout() -> void:
 	_online_button.clip_text = online_w < online_min - 0.5
 	_online_button.size = Vector2(online_w, 36)
 	_online_button.position = Vector2(bar_left, 13)
+	_play_online_button.clip_text = toggle_w < _play_online_button.get_combined_minimum_size().x - 0.5
+	_play_online_button.size = Vector2(toggle_w, 36)
+	_play_online_button.position = Vector2(toggle_x, 13)
 	_resume_fits = resume_w > 0.0
 	if _resume_fits:
 		_resume_button.size = Vector2(resume_w, 36)
@@ -341,10 +367,20 @@ const CHECK_TOP := 58.0
 ## Por debajo de este alto no hay fila libre para el boton (barra 62, titulo dibujado hasta 96,
 ## subtitulo hasta 100, primera fila del dock en 128) y se apaga en vez de tapar el titulo.
 const CHECK_MIN_H := 480.0
+## The account chip never gets wider than this (it clips instead), so this is also the room the bar
+## reserves for a full 12-letter name: reserving more would leave a hole between a short name and
+## the online toggle, and reserving less would let a long name run under it.
+const ONLINE_CHIP_MAX := 240.0
 ## The bell takes the left end of that same row - the only empty band under the bar - at the pill's
 ## own height, and 44 wide so the touch box is finger sized on the phone.
 const BELL_X := 16.0
 const BELL_SIZE := Vector2(44.0, 34.0)
+## The label under the bell: the bell's own column, widened enough for the word, one line, under the
+## 34 px touch box. It sits in the empty band between the bar and the title, and the title is drawn
+## centred, so nothing else in the bar shares this column.
+const BELL_LABEL_GAP := 1.0
+const BELL_LABEL_FONT := 11
+const BELL_LABEL_PAD := 8.0
 
 
 ## Boton ONLINE grande: el tamano va en custom_minimum_size para que reset_size() (al cambiar
@@ -367,7 +403,7 @@ func _layout_online_hero(below_y: float) -> void:
 ## Botones del dock que se ven ahora mismo, en el orden en que se colocan.
 func _dock_visible() -> Array[Button]:
 	var out: Array[Button] = []
-	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _ydc_button, _ydc_export_button, _admin_code_button, _card_test_button]:
+	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _admin_code_button, _card_test_button]:
 		if btn.visible:
 			out.append(btn)
 	return out
@@ -560,6 +596,13 @@ func _setup_online_controls() -> void:
 	_online_button.pressed.connect(_open_online_account)
 	add_child(_online_button)
 
+	_play_online_button.focus_mode = Control.FOCUS_NONE
+	_play_online_button.visible = show_ui
+	_play_online_button.add_theme_font_override("font", Assets.ui_font(700))
+	_play_online_button.add_theme_font_size_override("font_size", 15)
+	_play_online_button.pressed.connect(_on_play_online_pressed)
+	add_child(_play_online_button)
+
 	_online_mode_button.focus_mode = Control.FOCUS_NONE
 	_online_mode_button.visible = show_ui
 	_style_online_hero()
@@ -569,6 +612,75 @@ func _setup_online_controls() -> void:
 	if is_instance_valid(Online) and not Online.session_changed.is_connected(_refresh_online_controls):
 		Online.session_changed.connect(_refresh_online_controls)
 	_refresh_online_controls()
+
+
+## The name the bar has to clear before the online toggle. The account name is capped at
+## PlayerName.MAX = 12 letters, so the room reserved for it is the width of a 12-letter name plus the
+## chip's own separators, id and badge. Both scripts are measured because a Latin name is wider per
+## letter than an Arabic one and the reserved room must fit either.
+const NAME_SLOT_SAMPLES := ["عبدالرحمن عاط", "MMMMMMMMMMMM"]
+
+
+## Width the bar reserves for the account chip: a 12-letter name, the dot, the id and the widest
+## badge, at the chip's own font and size, plus the chip's 12 px content margins on each side. It is
+## clamped to the chip's own ceiling (ONLINE_CHIP_MAX): the chip clips there rather than growing, so
+## reserving past it would only leave a hole between a short name and the toggle.
+func _name_slot() -> float:
+	var widest := 0.0
+	for sample: String in NAME_SLOT_SAMPLES:
+		var probe := "● %s · #000000 (9)" % sample
+		widest = maxf(widest, _font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+	return minf(widest + 24.0, ONLINE_CHIP_MAX)
+
+
+## Green when he said yes, red when he said no. The word on the button is the state, so a colour
+## alone never has to be read.
+func _style_play_online(on: bool) -> void:
+	var fill := Color(0.06, 0.56, 0.36) if on else Color(0.52, 0.10, 0.13)
+	var hover := Color(0.10, 0.68, 0.44) if on else Color(0.64, 0.14, 0.17)
+	var down := Color(0.04, 0.40, 0.26) if on else Color(0.40, 0.07, 0.10)
+	_play_online_button.add_theme_color_override("font_color", Color.WHITE)
+	_play_online_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	_play_online_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	for state: String in ["normal", "hover", "pressed"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = fill if state == "normal" else (hover if state == "hover" else down)
+		box.border_color = GOLD
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(8)
+		box.content_margin_left = 10
+		box.content_margin_right = 10
+		box.content_margin_top = 6
+		box.content_margin_bottom = 6
+		_play_online_button.add_theme_stylebox_override(state, box)
+
+
+func _play_online_label(on: bool) -> String:
+	if Assets.lang == "a":
+		return "هتلعب أونلاين: %s" % ("نعم" if on else "لا")
+	if Assets.lang == "s":
+		return "¿Juegas online?: %s" % ("Sí" if on else "No")
+	if Assets.lang == "g":
+		return "Online spielen: %s" % ("Ja" if on else "Nein")
+	if Assets.lang == "j":
+		return "オンラインでプレイ: %s" % ("はい" if on else "いいえ")
+	return "Play online: %s" % ("Yes" if on else "No")
+
+
+## The same setter the launch prompt uses, so the two can never disagree. Turning it on is the
+## first-launch "Yes" path: the answer is saved, and a player who is not signed in is offered the
+## sign-in, because "yes" with no account is a promise the game cannot keep.
+func _on_play_online_pressed() -> void:
+	if _leaving or not is_instance_valid(Online):
+		return
+	var on: bool = not Online.play_online_this_session
+	Online.set_online_available(on)
+	Online.startup_prompt_dismissed = true
+	if is_instance_valid(LauncherSettings):
+		LauncherSettings.save_preferences()
+	_refresh_online_controls()
+	if on and not Online.is_logged_in():
+		_open_startup_login.call_deferred()
 
 
 func _ensure_online_hub() -> CanvasLayer:
@@ -625,8 +737,12 @@ func _setup_reward_controls() -> void:
 	_style_feature_button(_admin_code_button, Color(0.28, 0.18, 0.06, 0.96), Color(0.40, 0.26, 0.10, 0.98), GOLD)
 	add_child(_admin_code_button)
 
+	# Import .ydc / Export .ydc left the main menu on 2026-12-14 by his order: the deck editor inside
+	# the game already imports and exports .ydc, and the two buttons here were a second door to it.
+	# The nodes stay in the tree, hidden, so nothing that looks them up by name changes shape; they are
+	# simply never laid out (_dock_visible below) and never shown.
 	_ydc_button.focus_mode = Control.FOCUS_NONE
-	_ydc_button.visible = show_ui
+	_ydc_button.visible = false
 	_ydc_button.pressed.connect(func() -> void:
 		if not _leaving and is_instance_valid(_controls):
 			_controls.open_ydc_import())
@@ -634,7 +750,7 @@ func _setup_reward_controls() -> void:
 	add_child(_ydc_button)
 
 	_ydc_export_button.focus_mode = Control.FOCUS_NONE
-	_ydc_export_button.visible = show_ui
+	_ydc_export_button.visible = false
 	_ydc_export_button.pressed.connect(func() -> void:
 		if not _leaving and is_instance_valid(_controls):
 			_controls.open_ydc_export())
@@ -777,11 +893,25 @@ func _setup_notification_bell() -> void:
 	_bell.tooltip_text = {"a": "الإشعارات", "s": "Notificaciones"}.get(Assets.lang, "Notifications")
 	_bell.pressed.connect(_open_notifications)
 	add_child(_bell)
+	# The word under the glyph. He asked for it on 2026-12-14: a bell drawn in gold with no label
+	# reads as decoration, and the word is what tells a player who has never seen it what the bell
+	# is for. It never takes the touch - the bell's own 44 px box does.
+	_bell_label = Label.new()
+	_bell_label.text = {"a": "الإشعارات", "s": "Notificaciones"}.get(Assets.lang, "Notifications")
+	_bell_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bell_label.add_theme_font_override("font", Assets.ui_font(700))
+	_bell_label.add_theme_font_size_override("font_size", BELL_LABEL_FONT)
+	_bell_label.add_theme_color_override("font_color", GOLD_LIGHT)
+	_bell_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bell_label)
 	Notifications.changed.connect(_refresh_bell)
 	_refresh_bell()
 
 
 func _refresh_bell() -> void:
+	if _bell_label != null and is_instance_valid(_bell_label):
+		# Re-read here so a language change that refreshes the bell also renames it.
+		_bell_label.text = {"a": "الإشعارات", "s": "Notificaciones"}.get(Assets.lang, "Notifications")
 	if _bell == null or not is_instance_valid(_bell):
 		return
 	_bell.set_unseen(Notifications.unseen_count())
@@ -910,6 +1040,11 @@ func _refresh_online_controls() -> void:
 			_online_mode_button.text = "ONLINE"
 		_online_mode_button.reset_size()
 		_layout.call_deferred()
+	if is_instance_valid(_play_online_button):
+		var on: bool = is_instance_valid(Online) and Online.play_online_this_session
+		_play_online_button.text = _play_online_label(on)
+		_style_play_online(on)
+		_play_online_button.reset_size()
 
 
 func _refresh_reward_buttons() -> void:

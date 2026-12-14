@@ -80,12 +80,13 @@ func _run() -> void:
 					widest_txt = str(vals[i])
 			print("LAYOUT %d lang=%s valor de selector mas ancho %.1f px (%s) en %.1f px" % [height, lang, widest, widest_txt, room])
 			_check("%d %s: cada valor de selector cabe entre sus chevrones" % [height, lang], widest <= room, "%.1f en %.1f" % [widest, room])
-		# Las cuatro pastillas de Respaldo: la etiqueta se envuelve por palabras, asi que lo que tiene
-		# que caber en la pastilla es la palabra mas larga, no la frase.
+		# Las dos pastillas de Respaldo (eran cuatro hasta que las de .ydc salieron el 2026-12-14): la
+		# etiqueta se envuelve por palabras, asi que lo que tiene que caber en la pastilla es la
+		# palabra mas larga, no la frase.
 		for lang2 in ["a", "s", "e"]:
 			assets.lang = lang2
 			var blabels: Array = controls.backup_labels()
-			var choices := ["export_save", "import_save", "import_ydc", "export_ydc"]
+			var choices := ["export_save", "import_save"]
 			var worst := 0.0
 			var worst_txt := ""
 			var pill_room := 0.0

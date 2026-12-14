@@ -2516,12 +2516,25 @@ func _make_player_row(p: Dictionary) -> Control:
 	act_row.alignment = BoxContainer.ALIGNMENT_END
 	col.add_child(act_row)
 
-	# The player's own picture, from the index the relay carries. ProfileAvatar already draws the
-	# eight built-in icons, so a row costs no fetch and never loads an image from a stranger.
-	var avatar := ProfileAvatar.new()
+	# HIS OWN PICTURE, from the relay's own row: publicPlayerSummary() carries each player's avatarUrl
+	# (the Google picture) and that is the only picture another player can actually see. This row used
+	# to draw ProfileAvatar.preview(int(p["avatarIcon"])) - an index that lives on the OWNER's device
+	# (ProfileStore presets) and that the relay never carries, so every row read 0 and drew the same
+	# built-in icon. The neutral silhouette is the fallback, the same one the match history row uses,
+	# because an empty ring reads as a broken image and "no picture" is the common case: a guest has
+	# no Google picture, and a locally picked preset is not on the wire.
+	var avatar := Button.new()
 	avatar.custom_minimum_size = Vector2(30, 30)
+	avatar.expand_icon = true
+	avatar.focus_mode = Control.FOCUS_NONE
 	avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	avatar.preview(int(p.get("avatarIcon", 0)))
+	avatar.add_theme_stylebox_override("normal", _make_box(Color(0.13, 0.17, 0.28), Color(DialogTheme.CYAN, 0.35), 15, 1, 0))
+	avatar.add_theme_stylebox_override("hover", _make_box(Color(0.13, 0.17, 0.28), Color(DialogTheme.CYAN, 0.35), 15, 1, 0))
+	avatar.add_theme_stylebox_override("pressed", _make_box(Color(0.13, 0.17, 0.28), Color(DialogTheme.CYAN, 0.35), 15, 1, 0))
+	avatar.icon = NeutralAvatar.texture()
+	var avatar_url: String = str(p.get("avatarUrl", ""))
+	if avatar_url != "":
+		_load_avatar(avatar, avatar_url)
 	act_row.add_child(avatar)
 
 	var dot := Label.new()

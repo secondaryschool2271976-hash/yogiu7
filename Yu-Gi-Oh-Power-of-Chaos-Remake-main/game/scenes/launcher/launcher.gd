@@ -522,8 +522,11 @@ func _setup_reward_controls() -> void:
 	_style_feature_button(_admin_code_button, Color(0.28, 0.18, 0.06, 0.96), Color(0.40, 0.26, 0.10, 0.98), GOLD)
 	add_child(_admin_code_button)
 
+	# Import .ydc / Export .ydc left the main menu on 2026-12-14 by his order: the deck editor inside
+	# the game already imports and exports .ydc. Hidden and left out of _dock_visible below, so the
+	# dock never reserves a row for them.
 	_ydc_button.focus_mode = Control.FOCUS_NONE
-	_ydc_button.visible = show_ui
+	_ydc_button.visible = false
 	_ydc_button.pressed.connect(func() -> void:
 		if not _leaving and is_instance_valid(_controls):
 			_controls.open_ydc_import())
@@ -531,7 +534,7 @@ func _setup_reward_controls() -> void:
 	add_child(_ydc_button)
 
 	_ydc_export_button.focus_mode = Control.FOCUS_NONE
-	_ydc_export_button.visible = show_ui
+	_ydc_export_button.visible = false
 	_ydc_export_button.pressed.connect(func() -> void:
 		if not _leaving and is_instance_valid(_controls):
 			_controls.open_ydc_export())
@@ -980,7 +983,7 @@ func _style_online_hero() -> void:
 ## Botones del dock que se ven ahora mismo, en el orden en que se colocan.
 func _dock_visible() -> Array[Button]:
 	var out: Array[Button] = []
-	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _ydc_button, _ydc_export_button, _admin_code_button, _card_test_button]:
+	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _admin_code_button, _card_test_button]:
 		if btn.visible:
 			out.append(btn)
 	return out

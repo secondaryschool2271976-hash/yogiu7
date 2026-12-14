@@ -78,7 +78,11 @@ const SLIDERS := 3                # row 0 = music, row 1 = voices, row 2 = effec
 ## a 16 px es 292 arabe, 460 espanol, 374 ingles (medido), contra 476 de panel en un lienzo de 540.
 const ASPECT_HINT_PITCH := 24.0
 const SLIDER_KEYS := ["slider", "voice_slider", "sfx_slider"]
-const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub"]
+## Card style, background and card back are NOT here: the owner asked for them to leave the settings
+## panel on 2026-12-14 because the main menu's "Cards & BG" entry already carries all three, and two
+## doors to one setting is what made him think the panel duplicated the menu. The settings and their
+## setters are untouched - only this panel's rows are gone.
+const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "dub"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const TOOLTIP_DELAY := 0.45
 
@@ -429,18 +433,19 @@ func _save_rect(choice: String) -> Rect2:
 	return Rect2(box.position + Vector2(width + 8.0 if choice == "pack" else 0.0, 0), Vector2(width, box.size.y))
 
 
-## Fila Respaldo: Export .json / Import .json / Import .ydc / Export .ydc para transferir cartas, progreso y mazos.
+## Fila Respaldo: Export .json / Import .json para transferir cartas, progreso y mazos. Las dos
+## pastillas de .ydc salieron el 2026-12-14 por orden del dueño: el editor de mazos del juego ya
+## importa y exporta .ydc, y dos puertas para lo mismo es lo que hacia pensar que la de aqui era la
+## buena. La caja que pide una eleccion que ya no se dibuja vuelve vacia, como _revert_rect().
 func _backup_rect(choice: String) -> Rect2:
 	var box := _control_rect(_backup_row())
 	var gap := 5.0
-	var width := (box.size.x - gap * 3.0) / 4.0
+	var width := (box.size.x - gap) / 2.0
 	var idx := 0
 	if choice == "import_save":
 		idx = 1
-	elif choice == "import_ydc":
-		idx = 2
-	elif choice == "export_ydc":
-		idx = 3
+	elif choice != "export_save":
+		return Rect2()
 	return Rect2(box.position + Vector2((width + gap) * float(idx), 0), Vector2(width, box.size.y))
 
 
@@ -521,7 +526,7 @@ func _hit(pos: Vector2) -> String:
 	if panel_open:
 		if _has_revert_row() and _revert_rect().has_point(pos):
 			return "revert_unlock"
-		for choice in ["export_save", "import_save", "import_ydc", "export_ydc"]:
+		for choice in ["export_save", "import_save"]:
 			if _backup_rect(choice).has_point(pos):
 				return choice
 		if _diag_rect().has_point(pos):
@@ -617,14 +622,6 @@ func _input(event: InputEvent) -> void:
 				_focused_row = _backup_row()
 				_backup_choice = "import"
 				_request_import_save()
-			"import_ydc":
-				_focused_row = _backup_row()
-				_backup_choice = "ydc"
-				open_ydc_import()
-			"export_ydc":
-				_focused_row = _backup_row()
-				_backup_choice = "export_ydc"
-				open_ydc_export()
 			"diagnostics":
 				_focused_row = _diag_row()
 				_copy_diagnostics()
@@ -672,7 +669,7 @@ func _input(event: InputEvent) -> void:
 		elif _focused_row == _reset_row() and _pack_available():
 			_save_choice = "pack" if _save_choice == "reset" else "reset"
 		elif _focused_row == _backup_row():
-			var choices := ["export", "import", "ydc", "export_ydc"]
+			var choices := ["export", "import"]
 			_backup_choice = choices[wrapi(choices.find(_backup_choice) + step, 0, choices.size())]
 	elif event.is_action_pressed("ui_accept"):
 		if _focused_row == _diag_row():
@@ -682,10 +679,6 @@ func _input(event: InputEvent) -> void:
 		elif _focused_row == _backup_row():
 			if _backup_choice == "import":
 				_request_import_save()
-			elif _backup_choice == "ydc":
-				open_ydc_import()
-			elif _backup_choice == "export_ydc":
-				open_ydc_export()
 			else:
 				_request_export_save()
 		elif _focused_row == _reset_row():
@@ -1382,9 +1375,9 @@ func _draw_panel() -> void:
 	var spanish := Assets.lang == "s"
 	var names := [Assets.port_label(2), _tr("صوت الشخصيات", "Voces", "Voices"), _tr("المؤثرات الصوتية", "Efectos", "Effects")]
 	names.append_array(
-		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة", "الدبلجة"] if arabic else (
-		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta", "Doblaje"] if spanish else
-		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back", "Dubbing"]))
+		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "الدبلجة"] if arabic else (
+		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Doblaje"] if spanish else
+		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Dubbing"]))
 	var values := option_values()
 	var keys := SLIDER_KEYS + OPTION_KEYS
 	for row in OPTION_KEYS.size() + SLIDERS:
@@ -1424,12 +1417,8 @@ func _draw_panel() -> void:
 		_label_mid(pack_label, pack_box.get_center() - Vector2(_font.get_string_size(pack_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x / 2.0, 0), 14, GOLD_LIGHT)
 	var export_box := _backup_rect("export_save")
 	var import_box := _backup_rect("import_save")
-	var ydc_box := _backup_rect("import_ydc")
-	var ydc_exp_box := _backup_rect("export_ydc")
 	var export_hot := _hover == "export_save" or (_focused_row == _backup_row() and _backup_choice == "export")
 	var import_hot := _hover == "import_save" or (_focused_row == _backup_row() and _backup_choice == "import")
-	var ydc_hot := _hover == "import_ydc" or (_focused_row == _backup_row() and _backup_choice == "ydc")
-	var ydc_exp_hot := _hover == "export_ydc" or (_focused_row == _backup_row() and _backup_choice == "export_ydc")
 	_label_mid(_tr("نسخ احتياطي", "Respaldo", "Backup"), Vector2(r.position.x + 36, export_box.get_center().y), 16, GOLD_LIGHT)
 	_round_rect(export_box, STONE, 7, CYAN if export_hot else Color(CYAN, 0.35))
 	var labels := backup_labels()
@@ -1438,15 +1427,6 @@ func _draw_panel() -> void:
 	_round_rect(import_box, STONE, 7, CYAN if import_hot else Color(CYAN, 0.35))
 	var import_label: String = labels[1]
 	_label_wrapped(import_label, import_box, 10, GOLD_LIGHT)
-	_round_rect(ydc_box, STONE, 7, GOLD if ydc_hot else Color(CYAN, 0.35))
-	# Las cuatro pastillas de Respaldo envuelven su texto por palabras: a 10 px "Import .ydc" mide
-	# 65.0 y la pastilla 63.25 en el movil, asi que iba 1.75 px fuera de su borde. Envolver las dos
-	# de .ydc como las otras dos deja las cuatro a dos lineas y al mismo cuerpo, sin mover nada.
-	var ydc_label: String = labels[2]
-	_label_wrapped(ydc_label, ydc_box, 10, GOLD_LIGHT)
-	_round_rect(ydc_exp_box, STONE, 7, GOLD if ydc_exp_hot else Color(CYAN, 0.35))
-	var ydc_exp_label: String = labels[3]
-	_label_wrapped(ydc_exp_label, ydc_exp_box, 10, GOLD_LIGHT)
 	var diag_box := _diag_rect()
 	var diag_hot: bool = _hover == "diagnostics" or _focused_row == _diag_row()
 	_label_mid(_tr("تقرير اللعبة", "Informe del juego", "Game report"), Vector2(r.position.x + 36, diag_box.get_center().y), 16, GOLD_LIGHT)
@@ -1483,9 +1463,6 @@ func option_values() -> Array:
 	var aspect_idx := LauncherSettings.ASPECTS.find(LauncherSettings.aspect)
 	var trans_label := ("العربية (مفعّلة)" if arabic else (
 		("Mejoradas (ES)" if spanish else "Enhanced (ES)") if LauncherSettings.improved_card_texts else ("Originales" if spanish else "Original")))
-	var card_style_lbl := LauncherSettings.card_style_label(LauncherSettings.card_style, Assets.lang)
-	var bg_label := LauncherSettings.bg_style_label(LauncherSettings.bg_style, Assets.lang)
-	var back_label := _CardBackArt.label_for(LauncherSettings.card_back, Assets.lang)
 	# El numero y su unidad son un run latino dentro de una frase arabe. Sin aislarlo, bidi pone
 	# "Hz" delante del numero y la fila lee "Hz 60". LRI/PDI lo fijan sin dejar un RLM invisible
 	# dentro de la cadena de formato, que es lo que se pierde en la siguiente edicion.
@@ -1496,9 +1473,6 @@ func option_values() -> Array:
 		_tr("عادي", "Normal", "Normal") if LauncherSettings.simulation_speed == 1.0 else "2×",
 		_tr("مفعّل", "Activado", "On") if LauncherSettings.fast_play else _tr("معطّل", "Desactivado", "Off"),
 		trans_label,
-		card_style_lbl,
-		bg_label,
-		back_label,
 		"العربية" if Assets.dub_lang() == "a" else "English"]
 	return values
 
@@ -1507,9 +1481,7 @@ func option_values() -> Array:
 ## que option_values(): el panel dibuja lo que devuelve y la celda mide lo que se dibuja.
 func backup_labels() -> Array:
 	return [_tr("حفظ الورق على جهازك", "Guardar al equipo", "Save cards to device"),
-		_tr("استرداد الورق من جهازك", "Cargar del equipo", "Load cards from device"),
-		_tr("استيراد .ydc", "Importar .ydc", "Import .ydc"),
-		_tr("تصدير .ydc", "Exportar .ydc", "Export .ydc")]
+		_tr("استرداد الورق من جهازك", "Cargar del equipo", "Load cards from device")]
 
 
 ## Selector: valor centrado entre dos chevrones que indican que se puede cambiar.
