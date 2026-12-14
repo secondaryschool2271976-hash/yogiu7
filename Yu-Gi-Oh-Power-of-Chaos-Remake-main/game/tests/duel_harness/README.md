@@ -28,8 +28,13 @@ a regex: the attempt produced 6,374 hits, nearly all unrelated. That class needs
 40 helpers that return an index, and it is a different job from a grep.
 
 **Two run traps, both hit on 2026-12-14.**
-- `--scenarios=a.json,b.json` is ONE flag with commas. Repeating the flag (`--scenarios=a --scenarios=b`) runs only
-  the LAST file and prints nothing about the others, so a sweep shrinks silently. Use the comma form.
+- `--scenarios=` is ONE flag with commas, and EVERY entry needs its full `res://` path:
+  `--scenarios=res://tests/duel_harness/a.json,res://tests/duel_harness/b.json`. Repeating the flag
+  (`--scenarios=a --scenarios=b`) runs only the LAST file and prints nothing about the others, so a sweep shrinks
+  silently - and a BARE name does not resolve at all: the loader calls the first one ABSENT and refuses the ENTIRE
+  batch (264 files, zero cells) with a log that reads like a crash rather than a refusal. A merged batch is ALL OR
+  NOTHING, so chunk any run over more than a handful of files: one bad name costs the whole list and looks like a
+  hang. Proven both ways on the same two files on 2026-12-14 (see RIG-NOTES 59).
 - `--headless` refuses every fixture that contains a prompt cell (`HEADLESS PROMPT CELL ... FIXTURE REFUSED (nothing
   ran)`). A headless sweep therefore drops the whole prompt-bearing population without failing - a coverage hole,
   not a convenience. Prompt fixtures need `xvfb-run`.
