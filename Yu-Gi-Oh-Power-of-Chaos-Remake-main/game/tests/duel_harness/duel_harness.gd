@@ -2339,12 +2339,20 @@ func _pf_file(path: String, fname: String) -> void:
 	# as a twin to every eyeball: the twin is in the file, it is RED, and it is this cell.
 	_pf_phase = "PF-STATIC-WITNESS"
 	var _pf_sw: Array = []
+	var _pf_sw_exempt: Array = []
 	var _pf_sw_dead: Array = []
 	for _i in range((scs as Array).size()):
 		var _c: Variant = (scs as Array)[_i]
 		if typeof(_c) != TYPE_DICTIONARY:
 			continue
 		var _cd: Dictionary = _c as Dictionary
+		# AN expect_fail CELL IS ALREADY THE WITNESS (parent ruling 2026-12-14). This rule asks a static-expect cell to
+		# name an earlier twin that went red, so the green cannot rest on a key that already held its value. A cell whose
+		# whole purpose is to fail IS that twin: requiring it to name one more is circular, and it refused the exact cell
+		# this rule exists to make possible. The exemption is narrow (expect_fail only) and it is PRINTED below.
+		if bool(_cd.get("expect_fail", false)):
+			_pf_sw_exempt.append("#%d '%s'" % [_i, str(_cd.get("name", "")).substr(0, 70)])
+			continue
 		# THE ARRAY FORM IS LEGITIMATE (2026-12-12). `allow_static_expect` is a bool OR a list of the expect keys it covers
 		# (the run-time reader handles both at :3735-3742). `bool()` on the list form throws "Invalid call. Nonexistent
 		# 'bool' constructor", which aborted this whole check for the file and left it counted as validated - measured on
@@ -2388,6 +2396,8 @@ func _pf_file(path: String, fname: String) -> void:
 			_pf_sw.append("#%d '%s': %s" % [_i, str(_cd.get("name", "")).substr(0, 70), _why])
 		elif not _bad.is_empty():
 			_pf_sw_dead.append("#%d '%s': %d name(s) did not resolve (%s); the claim is witnessed by '%s'" % [_i, str(_cd.get("name", "")).substr(0, 70), _bad.size(), "; ".join(_bad), str(_good[0]).substr(0, 50)])
+	if not _pf_sw_exempt.is_empty():
+		print("== PF-STATIC-WITNESS EXEMPT %s: %d cell(s) declare expect_fail and are exempt (a control that must fail is its own witness): %s" % [fname, _pf_sw_exempt.size(), ", ".join(_pf_sw_exempt)])
 	if not _pf_sw.is_empty():
 		print("== PF-STATIC-WITNESS %s: %d cell(s) declare allow_static_expect and name a twin that cannot witness them (the run-time guard marks these UNMEASURED, so this is missing coverage, not a false green)" % [fname, _pf_sw.size()])
 		for _w in _pf_sw:
