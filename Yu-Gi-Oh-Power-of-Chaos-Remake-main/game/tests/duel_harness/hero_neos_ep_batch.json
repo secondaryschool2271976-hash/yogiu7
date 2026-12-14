@@ -251,7 +251,7 @@
   },
   {
    "name": "3225 Chaos Neos END PHASE CLAIM: ticked at the End Phase it shuffles itself into the Extra Deck and Sets the opponent's face-up monster",
-   "note": "Printed: 'Once per turn, during the End Phase: Shuffle this card into the Extra Deck, and if you do, Set all face-up monsters on the field.' The 3225 branch of _cf_end_phase_return Sets every face-up monster on both sides after the spin. This cell claims the whole rider on the bounded act: 3225 leaves the field for the Extra Deck, and the opponent's face-up Avian 2555 is Set, which is what `p1.atkpos.0` reads: a Set monster is not in Attack Position, and 2555 is before the tick. Before the tick 3225 is on the field and not in the Extra Deck, and 2555 is face-up, so neither key is pre-satisfied. _cen_3225set_b.json claims the same rider on the older step route; this is that claim on the act that proves the phase.",
+   "note": "Printed: 'Once per turn, during the End Phase: Shuffle this card into the Extra Deck, and if you do, Set all face-up monsters on the field.' The 3225 branch of _cf_end_phase_return Sets every face-up monster on both sides after the spin. This cell claims the whole rider on the bounded act: 3225 leaves the field for the Extra Deck, and the opponent's face-up Avian 2555 is Set, which is what `p1.atkpos.0` reads: a Set monster is not in Attack Position, and 2555 is before the tick. Before the tick 3225 is on the field and not in the Extra Deck, and 2555 is face-up, so neither key is pre-satisfied. _cen_3225set_b.json claims the same rider on the older step route; this is that claim on the act that proves the phase. `p1.up.0` is the face-down bit itself, added because `atkpos.0` alone is also satisfied by a face-up Defence Position, which the clause does not say.",
    "field": [
     [
      {
@@ -281,12 +281,13 @@
    "expect": {
     "p0.field.any:3225": false,
     "p0.fusion.has:3225": true,
-    "p1.atkpos.0": false
+    "p1.atkpos.0": false,
+    "p1.up.0": false
    }
   },
   {
    "name": "3225 Chaos Neos END PHASE TWIN (must fail): with Neo Space 3292 face-up the shuffle is waived, so neither the card nor the Set may happen",
-   "note": "Same card, same act; the one fact added is Neo Space 3292 in my Field Zone. Neo Space waives the End Phase shuffle for a Fusion that lists 'Elemental HERO Neos', and this card lists Neos. The claim's own keys must fail. Declared expect_fail. The second half of the rider is asserted here too: if the Set happened without the shuffle, `p1.fd.0` would pass and this control would catch it.",
+   "note": "Same card, same act; the one fact added is Neo Space 3292 in my Field Zone. Neo Space waives the End Phase shuffle for a Fusion that lists 'Elemental HERO Neos', and this card lists Neos. The claim's own keys must fail. Declared expect_fail. The second half of the rider is asserted here too: if the Set happened without the shuffle, `p1.fd.0` would pass and this control would catch it. `p1.up.0` is the face-down bit itself, added because `atkpos.0` alone is also satisfied by a face-up Defence Position, which the clause does not say.",
    "field": [
     [
      {
@@ -321,7 +322,8 @@
    "expect": {
     "p0.field.any:3225": false,
     "p0.fusion.has:3225": true,
-    "p1.atkpos.0": false
+    "p1.atkpos.0": false,
+    "p1.up.0": false
    },
    "expect_fail": true
   }
