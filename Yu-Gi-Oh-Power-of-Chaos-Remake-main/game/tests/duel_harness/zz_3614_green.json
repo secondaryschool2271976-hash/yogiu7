@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "3614 Hero Kid: YES to the first copy and NO to the second -> exactly ONE copy leaves the Deck (answers declared in window order: engine dialogs first, then the two Hero Kid windows)",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3614,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3614,
+     3614
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_picks": [
+       0
+      ],
+      "ui_ans": 0,
+      "frames": 400,
+      "answers": [
+       1,
+       0,
+       1,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3614,
+    "p0.field.1": 3614,
+    "p0.field.2": 0
+   },
+   "note": "WITHOUT the loop removal this cell reads field.2 = 3614 (a fourth Hero Kid: the loop takes every copy on the first YES). WITH it, field.2 = 0 and one copy left the Deck. The four answers are positional across EVERY window the act opens, engine dialogs included - msg=94 -> 1, msg=247 -> 0, then the two Hero Kid windows -> 1 and 0. A cell that declares only [1,0] spends both on the engine dialogs and the card's own window is answered by the harness default."
+  }
+ ],
+ "note": "PROBE ONLY - not corpus."
+}
