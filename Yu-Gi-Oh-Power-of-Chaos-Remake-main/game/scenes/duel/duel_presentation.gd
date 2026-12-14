@@ -641,8 +641,14 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 		# detach se maneja. Si no hay nada en la cola para este objeto, la promesa no se puede
 		# cumplir: la zona se limpia ahora en vez de esperar al contador de 90 ticks.
 		if not _move_claims(p, int(e["zone"]), int(e.get("card", -1))):
-			table.field[p][int(e["zone"])] = {}
-			table.revision += 1
+			# Solo se limpia la carta que este detach nombra. La zona puede llevar ya el reemplazo
+			# colocado despues del detach: medido en tests/drawn_faces/place_order, limpiar por indice
+			# borraba la carta nueva y la zona se quedaba vacia 39 muestras, hasta su land (f39).
+			var dz: int = int(e["zone"])
+			var held: Dictionary = table.field[p][dz]
+			if held.is_empty() or int(held.get("card", -1)) == int(e.get("card", -1)):
+				table.field[p][dz] = {}
+				table.revision += 1
 			_field_detached.erase(dkey)
 		return
 	if kind == "field_remove":
