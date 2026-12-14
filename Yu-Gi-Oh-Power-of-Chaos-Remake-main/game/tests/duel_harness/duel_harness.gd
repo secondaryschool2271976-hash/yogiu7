@@ -12458,6 +12458,30 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_guard_raise("shot-no-viewport")
 					failures += 1
 				continue
+			elif sop == "panel_cpu":
+				# PRESS THE PHASE PANEL ON A CPU TURN, the way the client does, and nothing else. State 5 (f576e40) is the
+				# main phase and it returns done only when a button is pressed, so a no-input pump can never leave it -
+				# which is why every CPU main-phase cell so far measured a machine that never got there. One frame per
+				# press, plate index in phase_hover, release between presses.
+				var pc_frames: int = int(stp.get("frames", 240))
+				var pc_plates: Array = stp.get("plates", [3, 5])
+				var pc_last_state: int = -1
+				var pc_last_phase: int = -1
+				for pc_f in pc_frames:
+					var pc_plate: int = int(pc_plates[(pc_f / 6) % pc_plates.size()])
+					var pc_press: int = 0x200 if (pc_f % 6) == 0 else 0
+					duel.set_frame_input(pc_press, 0, {}, pc_plate if pc_press != 0 else -1)
+					duel.frame()
+					var pc_st: int = eng.m.u8(0xa16180)
+					var pc_ph: int = CustomDuelOps.phase(eng)
+					if pc_st != pc_last_state or pc_ph != pc_last_phase:
+						print("  PANEL f=%d plate=%d press=%d state=%d->%d phase=%d turn=%d tp=%d dlg=%s | %s" % [pc_f, pc_plate, pc_press, pc_last_state, pc_st, pc_ph, CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, str(duel.dialog_open.get("msg", -1)), _state(eng)])
+						pc_last_state = pc_st
+						pc_last_phase = pc_ph
+					if not duel.dialog_open.is_empty():
+						print("  PANEL answering dialog msg=%s" % str(duel.dialog_open.get("msg", -1)))
+						duel.answer_dialog(int(stp.get("dlg_ans", 0)))
+				print("  PANEL end state=%d phase=%d turn=%d tp=%d | %s" % [eng.m.u8(0xa16180), CustomDuelOps.phase(eng), CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, _state(eng)])
 			elif sop == "next_turn":
 				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
 				# command (0x01, f54bab0), which is what arms face-down S/T activation (zone+0x8f bit 1).

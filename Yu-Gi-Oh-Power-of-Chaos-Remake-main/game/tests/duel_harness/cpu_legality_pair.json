@@ -1,0 +1,204 @@
+{
+ "scenarios": [
+  {
+   "name": "WITNESS: under the speed-1 guard the card is NOT spent on the opponent turn (asserting the spend must fail)",
+   "lang": "e",
+   "first": 1,
+   "setup_consumes": 2598,
+   "allow_static_expect": true,
+   "expect_fail": true,
+   "note": "This is the mutation witness for the claim below. It asserts the OLD behaviour - p1.grave.count == 1, the Spell spent - which under the guard is false, so it fails as designed and its failure is what makes the claim a measurement.",
+   "hand": [
+    [],
+    [
+     2598
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240,
+      "plates": [
+       3,
+       5
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.count": 1
+   },
+   "allow_open_prompt": true
+  },
+  {
+   "name": "CLAIM: a speed-1 Spell is not spent on the opponent turn with an empty chain",
+   "lang": "e",
+   "first": 1,
+   "setup_consumes": 2598,
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS: under the speed-1 guard the card is NOT spent on the opponent turn (asserting the spend must fail)",
+   "note": "Same board and act as the witness, which asserts the opposite outcome. Before the guard this claim was RED (got 2); with the guard the card stays in hand and the CPU graveyard is empty.",
+   "hand": [
+    [],
+    [
+     2598
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240,
+      "plates": [
+       3,
+       5
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.count": 0
+   },
+   "allow_open_prompt": true
+  }
+ ]
+}
