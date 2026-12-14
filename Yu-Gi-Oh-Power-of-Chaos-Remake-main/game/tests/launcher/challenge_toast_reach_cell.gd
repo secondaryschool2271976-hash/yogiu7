@@ -9,6 +9,24 @@ extends Node
 ## which cascades through duel_presentation, duel_cursor_visual, replay_viewer and normal_duel - so the
 ## arm that needs a live duel is handed to ship as steps, not asserted here. What is asserted is the
 ## real MobilePointer taking a touch and the real toast answering it.
+##
+## THE SAME FAILURE, MEASURED (2026-12-14, PC lane). Read it as a COMPILE-CONTEXT failure, not a missing
+## file and not a renderer problem. In one process, in a fully imported project, load() of
+## res://assets/duel_emotes/thumbnails.png returned a CompressedTexture2D and load() of
+## res://scenes/duel/cursor_wave.gdshader returned a Shader, while the compiler printed "Could not
+## preload resource file" for both and cascaded through the same chain. It also fails under xvfb with a
+## real display, so the dummy driver is not the variable. WHERE IT BITES: any --script run against a
+## shipped pack. tools/build_windows.py verifies the Windows exe with
+## `--headless --main-pack <exe> --script <probe>`, and that command reproduces the whole family from a
+## valid pack - which is how the Windows build has failed since 2026-12-13, when duel_emotes.gd
+## (830f3d43, bdd121a7) put `const THUMBNAILS := preload("res://assets/duel_emotes/thumbnails.png")` at
+## the top of a script this chain reaches.
+## WHAT IS NOT THE CAUSE, measured so nobody spends a night on it: the public snapshot drops 75 of the
+## 106 .import descriptors (prepare() ships thumbnails.png without thumbnails.png.import), yet a
+## `--headless --editor --import --quit` pass regenerates every one of them, and the export produces a
+## clean 201 MB exe with no import at all, with a full import, and with an import killed at 8 s. The
+## pack carries assets/duel_emotes/thumbnails.png.import and its .ctex, and boots headless with zero
+## script errors. The png is real: 160,625 bytes, valid IHDR/IDAT/IEND.
 
 var _failures := 0
 var _invite_emissions := 0
