@@ -28,6 +28,8 @@ Instrument for every measurement below: base main 69a503984592cffcc6afe6695170dc
 
 | 3174 Blazeman | "If this card is Normal or Special Summoned: You can add 1 \"Polymerization\" from your Deck to your hand." and "...send 1 \"Elemental HERO\" monster from your Deck to the GY, except \"Elemental HERO Blazeman\", and if you do, this card's Attribute and ATK/DEF become the same as the monster sent to the GY..." | the search cells could not fail (EH-3174E/F both answer yes and both assert the arrival), and the copy clause had no cell at all | GREEN asserted+2 each, rc 0, via `hero3174_blazeman.json`: the summon trigger accepted puts Polymerization 1003 in the hand and out of the deck; the Main Phase ignition sends Heat 3152 (1600/1200 FIRE) to the GY and Blazeman reads `p0.atk.0` 1600 where its own ATK is 1200 | two twins, both declared expect_fail: the same summon and deck with the trigger DECLINED (1003 stays in the deck), and the same board and deck with Blazeman SET face-down so the ignition is not offered (ATK stays 1200) |
 
+| 2556 Bubbleman | "If this is the only card in your hand, you can Special Summon it (from your hand). When this card is Summoned: You can draw 2 cards. You must control no other cards and have no cards in your hand to activate and to resolve this effect." | only diagnostic probes existed, and the DRAW clause had no cell at all | GREEN asserted+4, rc 0, via `hero2556_bubbleman.json`: with `hand_exact` (without it the fixture pads every hand to six, so "the only card in your hand" could never be true) Bubbleman summons itself from a one-card hand and the declared top card of the deck reaches the hand | two twins, both declared expect_fail: the same card in a hand of TWO stays in the hand, and the same summon with ONE other card I control draws nothing - the second one is the printed gate |
+
 The add set for 3262 is measured off the pool, not guessed: every row of `assets/cards/extra_cards.json` searched for "Elemental HERO Neos" (and the older "Elemental Hero Neos" spelling) gives nine Spells/Traps - 3186, 3287, 3290, 3292, 3294, 3295, 3297, 3311, 3314.
 
 ## Gaps, with the reason each was not written
@@ -47,7 +49,7 @@ Each line names the clause arms found on this tree. A card here is "no missing c
 | card | printed clauses | arms found | cell |
 |---|---|---|---|
 | 2555 Avian | none | VANILLA | many |
-| 2556 Bubbleman | draw when it is the only card in hand | `custom_effects_monsters_1` (Bubbleman arm) | yes |
+| 2556 Bubbleman | CLAUSE 1: "If this is the only card in your hand, you can Special Summon it (from your hand)." CLAUSE 2: "When this card is Summoned: You can draw 2 cards. You must control no other cards and have no cards in your hand to activate and to resolve this effect." | `custom_effects_monsters_1.gd:267` (the summon) and `:2226` (the draw and its two-part gate) | **MEASURED 2026-12-14** by `hero2556_bubbleman.json` (3 cells GREEN, rc 0). Before this the card had ONLY diagnostic probes (probe_lane12d/e/f) - no cell with a witness - and clause 2 had no cell at all. CLAIM: hand_exact one card, it Special Summons itself, the hand goes to 0 and the declared top card reaches the hand; TWIN 1: the same card in a hand of TWO is refused; TWIN 2: the same summon with one other card I control draws nothing, which is the printed gate measured rather than assumed |
 | 2557 Burstinatrix | none | VANILLA | yes |
 | 2558 Clayman | none | VANILLA | yes |
 | 2559 Flame Wingman | battle-destroy burn = destroyed monster's ATK | `acid == 2559 or 2565 or 3281` | yes |
