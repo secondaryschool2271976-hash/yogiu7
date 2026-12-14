@@ -2628,7 +2628,20 @@ choice on that window. Read `windows=` and `consumed=` on its ANSWERS line befor
 answer, drop the hook rather than adding another answer.
 
 **Detect.** A pre-flight warning for any cell that carries both a hook key and a queue answer key - the two cannot both be the
-thing that answers. Until that exists, grep the corpus for `"prompt_pick"` and read each one's ANSWERS line.
+thing that answers.
+
+**THE SENTENCE.** A cell carrying a hook that pins the prompt is not measuring the card, it is measuring the hook.
+
+**The worked example, and it is a CONTROL.** `lane_choose_field_2516.json`, all three cells including its CONTROL: each carries
+`prompt_pick` + `prompt_picks` with a declared `answers`, and all three read declared_answers=1, windows=0, consumed=0 - REFUSED.
+A control that dies to the hook is the sharpest illustration there is: the cell that exists to prove its neighbour can fail is
+itself unmeasurable, and it fails for a reason that has nothing to do with the card.
+
+**The log now says it.** Since 2026-12-13 the ANSWERS line prints whenever a hook key is set, and appends
+`hook=<key> :: DECLARED BUT windows=0 - the hook pins the prompt, so no dialog window was opened for the harness and this
+declaration could not have answered anything`. Before that widening, 37 of the 52 hook+declaration cells printed no ANSWERS line
+at all and could not be classified from a log. Until that exists, grep the corpus for `"prompt_pick"` and read each one's ANSWERS line.
+
 
 ### 63. A drive with no in-loop taker cannot answer a window it opens
 
@@ -2648,7 +2661,32 @@ answering surface (the three-window work included) must reuse this shape rather 
 
 **Check.** For any drive kind, ask which in-loop code path spends the cell's declared answers. If the answer is "the legacy key
 only", a queue declaration on that kind is unmeasurable, not refused.
-### 64. (reserved: entries 64 and 65 are not in this tree - they belong to the docs cut that has not been applied here)
+### 64. The damage window holds exactly ONE question per battle
+
+**What it is.** `damage_window_ask` returns false immediately when `w["asked"]` is already set (`custom_duel_ops.gd:887`). One
+battle, one damage-window question, and the first asker wins.
+
+**Why it is a trap.** Every card moved onto this window works only if it is the first to ask in that battle. A second card that
+needs the same window is silently dropped - no refusal, no guard, just a question that never opens. That includes 2660, which has
+used the window for days (pre-existing, not introduced by any one card). The moment a reader assumes the window QUEUES, they
+write a card that cannot fire, and the cell that measures it will read as a card defect.
+
+**Check.** Before moving a clause onto `damage_window_ask`, read whether another card on the same board also asks there. If two
+cards can ask in one battle, the window is not the mechanism for the second one until it carries a queue.
+
+**Detect.** A cell with two askers on one board, asserting both questions open. Until the window queues, that cell must be RED.
+
+### 65. An act that accepts a key nobody reads must refuse by name
+
+**What it is.** The unknown-act-key guard ("UNKNOWN ACT KEY 'net_sink' ... no code in this file reads it") refuses an act carrying
+a key that no reader in the harness consumes.
+
+**Why it matters.** It is what makes a half-wired act visible. It caught a `net_sink` that had been declared on an act whose
+plumbing was never finished, on a lane whose green would otherwise have been quoted as a card result. An act that accepts a key
+silently is an act where the fixture's intent and the harness's behaviour have already parted.
+
+**Check.** Any new act key gets a reader and a fixture that makes the guard fire, or it does not go in a fixture at all.
+
 
 ### 66. A cell that excludes a summon must name every zone the summon could reach
 
@@ -2733,3 +2771,115 @@ window, the answer must be taken from the array and the scalar default must not 
 declaration exists for that window), a deferral cell must either arm `inject_dialog` with no card-question answer in
 the same array, or expect R-DU and say so in the cell. A refusal here is the harness's, and the commit that added
 `joey_cmd` carries this line so the next reader does not have to rediscover it.
+
+### 70. Credit-to-window attribution is not stable across grouped runs, and a census counts CELLS that declare, not fixtures
+
+**What it is.** The driver accepts several fixtures in one process (`--scenarios=a.json,b.json,c.json`) and the ANSWERS
+trailer names the window each answer was spent on. That attribution is not a property of the cell alone: it changes with
+what else ran in the same process before it.
+
+**Measured.** `hero_predicate_arms.json`, cell `HP-1C CONTROL: the same summon with 2556 Elemental HERO Bubbleman in the
+Deck`, run ALONE, lands both of its answers on its OWN windows at two different drivers: `dlg_ans -> dlg:msg=-1/type=1/q=40.1559031626#0`
+and `list_picks -> list:loc=13/mode=1` on `0b94c33aa8e7e4b5c399f0d592115c21` (20,915 lines, commit `048b3db`) and the
+same two signatures on `7c9dc4e14dcd0e5fc4ed2398c7014db8` (20,961 lines, commit `1e52ec9`). The SAME file on the SAME
+driver `0b94c33a` inside a grouped run (the 16:30 census) landed both answers on the ENGINE's dialogs instead:
+`dlg_ans -> dlg:msg=94/type=0` and `dlg_ans -> dlg:msg=247/type=6`. Same file, same commit, same data; the only
+difference is that other fixtures had run first.
+
+**Mechanism: unexplained, and that is the point.** A deliberate reproduction (the same file after `exodia_2660_endphase.json`
+in one process) blew a 60 s budget without producing a result, so the effect is observed and not explained. An unexplained
+instrument effect is a reason to forbid the practice, not a reason to keep using it and hope.
+
+**Rule.** Any claim about WHICH window an answer landed on requires ONE CELL PER INVOCATION. Grouped runs are not
+quotable for it. On this ground the 16:30 hook census categories (41 cells `windows=0` unquotable / 8 used / 3 named) are
+WITHDRAWN; the per-cell rerun of the same population supersedes them.
+
+**The denominator, one level up.** A census whose population is "fixtures that declare an answer" overstates by about
+three times against "cells that declare one": 191 fixture names (and the 146 on the other lane's list) against 51 cells
+in 26 fixtures that actually declare an answer key. A cell that declares no answer key cannot spend one, so it is
+outside the possible-credit population entirely. Name the population you counted, and count cells when the question is
+about a declaration being spent.
+
+**Check.** Before quoting a number about answers, credits or windows, ask: how many cells were in the process, and what
+was the denominator. If the answer is "several" and "fixtures", the number is not usable.
+
+### 71. An engine dialog spends a cell's legacy `dlg_ans` live, and behind a prompt hook the cell's own window is unreachable
+
+**What it is.** `infernal_rider_location_3219.json`, cell `3219 Infernal Rider: actual Monster Reborn summon offers both
+Dark Fusion locations` (`st_native`, hook `prompt_pick: "Your Graveyard"`, step `dlg_ans: 1` / `list_ans: 0` / `ui_ans: 0`,
+`confirm_answers: [true]`). On `7c9dc4e1` (20,961 lines, commit `1e52ec9`), one cell per invocation, it reads GREEN
+`asserted+7` with `declared_answers=0 consumed=0 windows=2 credited_dlg=2` and the trailer prints
+
+```
+ANSWERS SPENT: dlg_ans=1 -> dlg:msg=94/type=0 'literal='' (reader=none)' ; dlg_ans=? -> dlg:msg=247/type=6 'literal='' (reader=none)'
+```
+
+Both credits are the ENGINE's dialogs, both spent by the legacy `dlg_ans` value, and the cell also prints
+`<<< DECLARED AND NEVER READ`. The cell's seven assertions are therefore about a board the engine moved, not about a
+choice the cell made.
+
+**The window-order repair was measured and does not reach this cell's act.** Ten variants, all on `7c9dc4e1`, one cell
+per invocation:
+
+| variant | result |
+|---|---|
+| step `answers [1,0]` + hook | COVERAGE, guard+1, credits still on 94/247 |
+| step `answers [1,1]` + hook | COVERAGE, `pump_at_end+1`, `WINDOW ANSWERED AT CELL END: 2 answers consumed by the end-of-cell pump` |
+| step `answers [1,1,0]`, `[1,1,1]`, `[1,1,1,1]` + hook | R-DU: 1-2 declared answers never used - only two windows ever open |
+| cell-level `answers [1,1]` / `[1,1,0]` + hook | RED, `p0.field.0` not 3219, answers consumed at cell END |
+| hook dropped, step or cell `answers` | the cell's own window DOES open (`dlg:msg=-1/type=1/q=48.15...`) and the ENGINE answers it: R-AA "the dlg window was answered by the ENGINE", board wrong (3700 stays in the GY), `expect_prompt_options` never runs |
+
+**Why.** `answers` is not a live route on this drive: the windows open during the act's frames, but the `answers` queue is
+consulted by the end-of-cell pump, so a window-order declaration measures the aftermath of the act rather than the act.
+The key that answers live is the legacy `dlg_ans`, and it answers EVERY open dialog, not one per declaration - which is
+how one declared value came to be spent twice, on `msg=94` and `msg=247`.
+
+**So the cell's own window cannot be reached on this board.** With the hook it never opens (entry 62); without the hook
+the engine takes it before the cell can (R-AA). That is the named reason, and it is a property of this board plus the
+hook, not a card finding. It is recorded here rather than silenced by editing the fixture, and the verdict the
+harness gives it is left alone: see the decision below.
+
+**The cell stays GREEN, with its warning, and that is the decision.** Warn only: a cell whose credits land on a window it
+did not open gets the named line the trailer already prints, and nothing changes its verdict. No refusal was implemented
+in the driver on 2026-12-13 and none is scheduled - a refusal that turned a green into a refusal on the attribution
+premise entry 72 refutes would be worse than a green with an honest warning under it. What this cell is, then, is a RIG
+LIMIT WITH A CALL SITE: `answers` is not a live route on this drive, the live key `dlg_ans` answers every open dialog,
+and the cell's own window is unreachable on this board. Not a card defect, and not a cell that failed.
+
+**If the refusal is ever revisited**, its two shapes were: refuse when every credit a cell spent names an ENGINE window
+and no window of its own was ever opened; warn when the cell also credited a window of its own. Either shape needs the
+count above quoted with its denominator, neither may fire on a grouped run (entry 70), and neither can rest on a legacy
+key's credit (entry 72).
+
+### 72. The ANSWERS trailer names the KEY that credited, not the queue the value came from
+
+**The gate on this whole class of evidence.** `dlg_ans` and `list_ans` answer EVERY open window, so a credit on those keys
+cannot be used as evidence either that the cell answered its own window or that it did not - one declared value spent
+twice on `msg=94` and `msg=247` is the ROUTE, not the cell. Only a live route that spends one value per window can
+support an attribution claim. Everything below is that sentence's measurement.
+
+**What it is.** The trailer line prints `<key>=<value> -> <window signature>`, and the key is the one that called
+`_credit_declared`. It is not evidence about which declaration in the fixture supplied the value, and reading it that way
+has already produced one wrong instrument decision.
+
+**Measured.** `zz_lane_3614_answers.json` (scratch, cell `SCRATCH 3614 with answers [1,0]`), `7c9dc4e1`, one cell per
+invocation:
+
+```
+ANSWERS SPENT: dlg_ans=1 -> dlg:msg=94/type=0 ; dlg_ans=1 -> dlg:msg=247/type=6 ; answers=? -> dlg:msg=-1/type=1/q=32.3318431806#0 ; dlg_ans=? -> dlg:msg=-1/type=1/q=32.3318431806#1
+ANSWERS ... declared_answers=2 consumed=0 credited_any_key=4 windows=4
+== CELL ... REFUSED (R-DU: 2 of 2 declared answers were never used ...)
+```
+
+The two engine windows were credited by `dlg_ans`, and the cell-level `answers` array was never consumed at all - which is
+exactly why the cell is refused R-DU. So the reading "the engine dialogs took `answers[0]` and `answers[1]`" is not what
+this print shows; the print shows a legacy key answering everything it can reach, and an `answers` queue that the act
+never consulted.
+
+**Why it matters.** A rule that refuses cells because "they spent an answer on an engine window" is only as good as the
+evidence for which declaration was spent. On this driver that evidence is the key name, and the key name points at the
+legacy keys. Before such a rule refuses anything, re-read the print with this in mind.
+
+**Check.** For any credit line, name the KEY. If the key is `dlg_ans` or `list_ans`, the value was spent by a legacy
+route that answers every open window, and the fixture's `answers`/`list_picks` declarations may still be untouched -
+which the `consumed=` field and an R-DU refusal will say outright.

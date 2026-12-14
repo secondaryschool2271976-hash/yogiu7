@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "MUTANT ZW-B-CONTROL with dlg_ans 1 (YES) - if the answer is read the Continuous Spell leaves the GY",
+   "note": "Control for clause 2, the NO arm on the same board. LIMITATION, as recorded: prompt text not measured. prompt_pick is deliberately NOT installed on this arm: the hook answers the yes/no prompt itself, so with it installed a NO arm would be answered YES and could not control anything.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3004
+    ],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3004": false,
+    "p0.grave.has:3004": true
+   }
+  }
+ ]
+}

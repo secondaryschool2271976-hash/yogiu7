@@ -255,6 +255,14 @@ func load_db() -> void:
 			if is_card_back_image(card.get("image", null), card):
 				card["image"] = null
 			var art_key := str(iid)
+			# THIS REPAIR IS KEYED ON THE ROW, NOT ON THE ID, AND IT ONLY FIRES ON A ROW THAT ARRIVES WITH PACK 0 AND NO
+			# IMAGE. A cards.json that ever ships a face for one of these ids leaves that row at pack 0 and it silently
+			# becomes unobtainable again - the failure is quiet because the row still renders, so nothing looks wrong
+			# until a player cannot find a card the data says exists.
+			# Measured 2026-12-14 against the pack in /downloads/yogiu7: 344 base ids read pack 0 in
+			# common/bin/card_pack.bin; original_rows (356 entries, every one patched to pack 7 with a face) covers 338
+			# of them; the six it does not are 65535 (a sentinel row, not a card), 1903 (no text in either language, no
+			# image, no pack - nothing reaches it) and the four tokens 1920-1923 (summoned, never owned).
 			var orow: Variant = _original_rows.get(art_key, null)
 			if orow is Dictionary and int(card.get("pack", 0)) == 0 and card.get("image", null) == null:
 				card["pack"] = int(orow.get("pack", 0))

@@ -3783,6 +3783,7 @@ func _run() -> void:
 		_sc_refused_decl = ""
 		_sc_refused_ua = ""
 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
+		_aa_recorded_note = ""   # R-AA recorded into a record_only cell's body: per cell, same reason
 		_sc_refused_pw = ""
 		_win_open_n = 0
 		_win_ref = null
@@ -4284,7 +4285,18 @@ func _run() -> void:
 		var _win_n: int = _accuse_pending.size()   # windows this cell opened, read BEFORE the resolution clears it
 		var _win_sigs: Array = _accuse_pending.map(func(_a): return str((_a as Dictionary).get("sig", "")))
 		_resolve_accusations(_cur)
-		if _ans_declared > 0 or _ans_consumed > 0 or not _credit_log.is_empty():
+		# THE HOOK IS NAMED ON THE LINE (2026-12-13). A cell that carries a prompt hook AND a declared answer is the
+		# shape where the hook, not the declaration, is what answered - and until now 37 of the 52 such cells printed
+		# NO ANSWERS line at all, because the line fired only on a declared `answers`, a consumption or a credit. A
+		# cell that declared list_picks under a hook spent nothing, so it was invisible. This is a PRINT widening:
+		# no verdict, no route, no auto_answer changes - only whether the log can say what happened.
+		var _hook_here: String = ""
+		var _hook_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act", {})) == TYPE_DICTIONARY else {}
+		for _hk in ["prompt_pick", "prompt_picks", "prompt_pick_any", "net_picks"]:
+			if sc.has(_hk) or _hook_act.has(_hk):
+				_hook_here = _hk
+				break
+		if _ans_declared > 0 or _ans_consumed > 0 or not _credit_log.is_empty() or _hook_here != "":
 			# FOUR POPULATIONS, LABELLED AS FOUR (parent ruling 2026-12-10). These numbers are not one arithmetic and
 			# reading them as one produced "declared=2 consumed=1 credited_dlg=2 credited_list=1" - three credits
 			# against two declarations. `declared_answers` is the length of the `answers` array only (:4167);
@@ -4309,10 +4321,38 @@ func _run() -> void:
 			# past on the cells they trust most. The fact is kept, the alarm marker is not: allowed cells print it
 			# lowercase with the reason, so a grep for the marker still means "nobody said this was intended".
 			var _uc_ok: String = str(sc.get("allow_unconsumed", "")).strip_edges()
-			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else ("  (declared and never read, allowed: %s)" % _uc_ok if _uc_ok != "" else "  <<< DECLARED AND NEVER READ")])
+			# A HOOK CELL THAT OPENED NO WINDOW SAYS SO IN ONE SENTENCE: "declared list_picks but windows=0,
+			# hook=prompt_pick" is the whole trap, readable without knowing it.
+			var _hook_note: String = ""
+			if _hook_here != "":
+				_hook_note = " hook=%s%s" % [_hook_here, (" :: DECLARED BUT windows=0 - the hook pins the prompt, so no dialog window was opened for the harness and this declaration could not have answered anything" if _win_n == 0 and _declared_any_key_n > 0 else "")]
+			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), "" if _ans_consumed > 0 else ("  (declared and never read, allowed: %s)" % _uc_ok if _uc_ok != "" else "  <<< DECLARED AND NEVER READ"), _hook_note])
+			# THE ANSWERS TRAILER NAMES THE WINDOW EACH ANSWER WAS SPENT ON, in the order they were spent, with the
+			# dialog's message id and the pack's sentence for it. A cell whose declarations landed on engine dialogs
+			# says so here instead of looking like a card that ignored a NO.
+			if not _credit_log.is_empty():
+				var _spent: Array = []
+				for _cr2 in _credit_log:
+					var _cs2: String = str((_cr2 as Dictionary).get("sig", ""))
+					var _say: String = ""
+					if _cs2.begins_with("dlg:msg=") and _cur != null:
+						var _mid: int = int(_cs2.substr(8).split("/")[0])
+						_say = _dlg_say(_cur, _mid)
+					_spent.append("%s=%s -> %s%s" % [str((_cr2 as Dictionary).get("key", "")), str((_cr2 as Dictionary).get("val", "?")), _cs2, (" '%s'" % _say.substr(0, 70)) if _say != "" else ""])
+				print("  ANSWERS SPENT: %s" % " ; ".join(_spent))
 			# A CREDIT THAT NAMES NO WINDOW OF THIS CELL IS UNAMBIGUOUS: a value was applied to something and the cell
 			# cannot say what, so it is not a decision the cell measured. Charged by name, with the signature printed so
 			# the site can be found. (Before the DIALOG3 fix that route produced exactly this shape.)
+			# AN AUTO-ANSWERED WINDOW IS A WINDOW (2026-12-13). When the port opened a question and answered it itself,
+			# `_note_prompt` records that window in `_accuse_pending` - so the window EXISTS and a credit naming it is
+			# accounted, not orphaned. Before this, 3229 pierce and 3229 add read RED on "ANSWERS CREDIT WITH NO WINDOW"
+			# with 2 credits against 0 windows while their own card claims passed, and the same run printed
+			# "AUTO_ANSWER 0 IMPLICIT ... the port answered": the accounting refused to count the very window the other
+			# line had just reported. The charge still fires for a credit that names a window neither the engine nor the
+			# cell opened - that is the reverse control, and it is why this is a count and not an amnesty.
+			var _engine_sigs: Dictionary = {}
+			for _ap in _accuse_pending:
+				_engine_sigs[str((_ap as Dictionary).get("sig", ""))] = true
 			var _orphan: Array = []
 			for _cr in _credit_log:
 				var _cs: String = str((_cr as Dictionary).get("sig", ""))
@@ -4320,7 +4360,7 @@ func _run() -> void:
 				# this signature was open on the duel at the instant the pump answered it; the registry can miss it
 				# because the pump calls duel.frame() without yielding to the scene tree, so _process never files it.
 				# Charging a credit the instrument WATCHED land is the false red this entry exists to stop.
-				if not _win_sigs.has(_cs) and not _sig_live_seen.has(_cs):
+				if not _win_sigs.has(_cs) and not _sig_live_seen.has(_cs) and not _engine_sigs.has(_cs):
 					_orphan.append("%s->%s" % [str((_cr as Dictionary).get("key", "")), _cs])
 			if not _orphan.is_empty():
 				failures += 1
@@ -4337,25 +4377,31 @@ func _run() -> void:
 			var _sig_live_n: int = 0
 			for _slk in _sig_live_seen:
 				_sig_live_n += int(_sig_live_seen[_slk])
-			if _cred_any > maxi(_win_n, _sig_live_n):
+			if _cred_any > maxi(_win_n, maxi(_sig_live_n, _engine_sigs.size())):
 				failures += 1
 				_c_accounting += 1
 				# THE NAME SAYS WHAT HAPPENED. It used to read "ANSWERS IMPOSSIBLE" over a cell whose every choice was
 				# answered and whose board was exactly its claim (3903 SEC-A), and a charge whose name is a lie about the
 				# tree is how a working card gets parked for a week. The count is unchanged: credits that name no window
 				# this cell has a record of.
-				print("  !! ANSWERS UNACCOUNTED in '%s': %d declared answer(s) landed as %d credit(s) against %d window(s) this cell has a record of - at least one credit names a window the cell cannot point at, so that value was applied to something unmeasured" % [_sc_cur, _declared_any_key_n, _cred_any, _win_n])
+				print("  !! ANSWERS UNACCOUNTED in '%s': %d declared answer(s) landed as %d credit(s) against %d window(s) this cell has a record of (%d of them opened and answered by the ENGINE) - at least one credit names a window the cell cannot point at, so that value was applied to something unmeasured" % [_sc_cur, _declared_any_key_n, _cred_any, maxi(_win_n, _engine_sigs.size()), _engine_sigs.size()])
 		# The flag set by the resolution loop only covers cells that go through it, so the audit reads the SCENARIO: a
 		# cell that declares no answers/list_picks/declare_picks/pick_ids anywhere lets the port answer its windows,
 		# whatever route it takes. Measured 2026-12-09: the route-local flag never fired on a st_native hand_activate
 		# cell that declares dlg_ans only, which is exactly the class the spells-1 lane reported.
 		var _ai_declared := false
-		if sc.has("answers") or sc.has("list_picks") or sc.has("declare_picks") or sc.has("pick_ids") or sc.has("plan"):
+		# THE LEGACY KEYS DECLARE TOO (2026-12-13). `dlg_ans` / `list_ans` are the per-act answer keys the drives have
+		# always read, and the credit log proves they were spent ("dlg_ans->dlg:msg=-1/..."). This detector named only
+		# the array keys, so a cell that answered its own window through a legacy key was accused of declaring nothing
+		# and refused R-AC - measured on 3229 pierce and 3229 add, whose credit log shows dlg_ans landing while the
+		# refusal says "declares no answer anywhere in itself". A cell that answered the window is not a cell that let
+		# the port answer it.
+		if sc.has("answers") or sc.has("list_picks") or sc.has("declare_picks") or sc.has("pick_ids") or sc.has("plan") or sc.has("dlg_ans") or sc.has("list_ans"):
 			_ai_declared = true
 		var _ai_act: Variant = sc.get("act", null)
 		if typeof(_ai_act) == TYPE_DICTIONARY:
 			var _ai_ad: Dictionary = _ai_act
-			if _ai_ad.has("answers") or _ai_ad.has("list_picks") or _ai_ad.has("declare_picks") or _ai_ad.has("pick_ids"):
+			if _ai_ad.has("answers") or _ai_ad.has("list_picks") or _ai_ad.has("declare_picks") or _ai_ad.has("pick_ids") or _ai_ad.has("dlg_ans") or _ai_ad.has("list_ans"):
 				_ai_declared = true
 			for _ai_st in (_ai_ad.get("steps", []) if typeof(_ai_ad.get("steps")) == TYPE_ARRAY else []):
 				if typeof(_ai_st) == TYPE_DICTIONARY:
@@ -4445,10 +4491,38 @@ func _run() -> void:
 	# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
 		# failed_scenarios below counts it.
+		# A RECORD CELL THAT RECORDED NOTHING IS NOT A PASS (2026-12-13). Charged BEFORE the verdict is computed, so it
+		# lands in the record bucket as a red record and not as a green with a footnote.
+		var _record_empty: bool = _cell_record_reason != "" and _aa_recorded_note != "" and _prompt_log.is_empty() and _dlg_seen == 0
+		if _record_empty and failures == fail_before:
+			failures += 1
+			print("  !! RECORD EMPTY '%s': record_only and R-AA was recorded, but nothing was logged - no window, no prompt - so there is no record to read and this cell is not a pass" % _sc_cur)
 		_charge_budget_red()
 		var _cell_red: bool = failures > fail_before
 		if _cell_red and not _done_failed:
 			_sc_failed += 1
+		# THE THIRD STATE (2026-12-13): classify BEFORE any bucket is assigned, from counters this cell already owns.
+		# SETUP: the cell declared at least one claim and evaluated none of them - the board was never built, so no
+		# verdict on the card exists. COVERAGE: the cell's own claim never failed; every failure event was a coverage
+		# guard. INSTRUMENT: the engine never came up, which outranks both because nothing in the run is a measurement.
+		# A cell in any of the three is removed from failed_scenarios (that number is CARD failures) and its events are
+		# taken out of "judged claims failed"; the run still exits non-zero, because a broken instrument is not a pass.
+		var _cov_pair_v = _cov_by_cell.get(_sc_name, 0)
+		var _cov_decl_n: int = int(_cov_pair_v[0]) if typeof(_cov_pair_v) == TYPE_ARRAY else (int(_cov_pair_v) if typeof(_cov_pair_v) == TYPE_INT else 0)
+		var _cov_eval_n: int = int(_cov_pair_v[1]) if typeof(_cov_pair_v) == TYPE_ARRAY else 0
+		var _cell_guards: Array = _guard_log.slice(_glog_start)
+		var _only_cov_guards: bool = not _cell_guards.is_empty()
+		for _cg in _cell_guards:
+			if not str(_cg).begins_with("pump-gap"):
+				_only_cov_guards = false
+		var _own_ev: int = (failures - fail_before) - (guard_failures - guard_before)
+		var _setup_here: bool = _cell_red and _cov_decl_n > 0 and _cov_eval_n == 0 and not _engine_dead
+		var _coverage_here: bool = _cell_red and not _setup_here and _own_ev <= 0 and _only_cov_guards
+		# THE CELL'S EVENT COUNT IS RECORDED, NOT BANKED, HERE (2026-12-13). A refusal is registered LATER in this
+		# function and zeroes `failures`; banking at this point subtracted events twice and printed
+		# "judged claims failed=-3" on fd_optional_batch1_joey. The count is banked after the bucket is assigned, from
+		# the bucket that actually won.
+		_cell_ev[_sc_name] = failures - fail_before
 		if _cell_red and _cell_record_reason != "":
 			_record_fail_events += failures - fail_before
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
@@ -4516,11 +4590,20 @@ func _run() -> void:
 		# added here or it kept charging a cell that was already refused - which is exactly what happened to R-OP on the
 		# ship tree, where a refusal still charged one failure event. _refused_cells is written by every registration
 		# above (R-OP's included), so a rule added tomorrow is covered without touching this line.
-		if _refused_cells.has(_sc_name):
+		if _engine_dead:
+			_instrument_cells.append(_sc_name)
+			_cell_bucket(_sc_name, "instrument")
+		elif _refused_cells.has(_sc_name):
 			_refused_dropped = (failures - fail_before) + (guard_failures - guard_before)
 			failures = fail_before
 			guard_failures = guard_before
 			_cell_bucket(_sc_name, "refused")
+		elif _setup_here:
+			_setup_cells.append(_sc_name)
+			_cell_bucket(_sc_name, "setup")
+		elif _coverage_here:
+			_coverage_cells.append(_sc_name)
+			_cell_bucket(_sc_name, "coverage")
 		elif _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
 		elif _cell_record_reason != "":
@@ -4556,8 +4639,21 @@ func _run() -> void:
 			_weak_cells[_sc_name] = _cell_weak_reason
 		else:
 			_cell_bucket(_sc_name, "passed")
+		# BANKED FROM THE BUCKET THAT WON, after every rule has had its say: a cell that ended REFUSED contributes
+		# nothing here (its events are already given back), and a cell that ended SETUP/COVERAGE/INSTRUMENT has its
+		# events taken out of "judged claims failed" and its red taken out of failed_scenarios.
+		var _final_bucket: String = str(_cell_buckets.get(_sc_name, ""))
+		if _final_bucket == "setup" or _final_bucket == "coverage" or _final_bucket == "instrument" or _final_bucket == "refused":
+			# A REFUSED CELL IS NOT A FAILED SCENARIO EITHER (2026-12-13): it was counted in failed_scenarios by the
+			# DONE line and then bucketed refused, so a file of three refusals and one coverage cell printed
+			# failed_scenarios=5 with judged_rejected=0. A refusal has no verdict, so it leaves this number alone.
+			_sc_failed = maxi(0, _sc_failed - 1)
+			if _final_bucket != "refused":
+				_instrument_fail_events += int(_cell_ev.get(_sc_name, 0))
 		var _cell_verdict: String = "GREEN"
-		if _sc_refused_ek != "":
+		if _engine_dead:
+			_cell_verdict = "INSTRUMENT (%s - the engine never came up, so nothing in this run is a measurement and nothing here is a card finding)" % _engine_dead_line
+		elif _sc_refused_ek != "":
 			_cell_verdict = "REFUSED (R-EK: %s - neither a pass nor a card finding)" % _sc_refused_ek
 		elif _sc_refused_ua != "":
 			_cell_verdict = "REFUSED (R-UA: %s - neither a pass nor a card finding)" % _sc_refused_ua
@@ -4577,10 +4673,16 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-KEY: %s - neither a pass nor a card finding)" % _sc_refused_key
 		elif _sc_refused_ac != "":
 			_cell_verdict = "REFUSED (R-AC: %s - the cell measured the port's choice, not a player's)" % _sc_refused_ac
+		elif _setup_here:
+			_cell_verdict = "SETUP (declared %d claim(s) and evaluated 0: the board was never built, so this is not a card finding - the guard lines above name the cause)" % _cov_decl_n
+		elif _coverage_here:
+			_cell_verdict = "COVERAGE (every failure event in this cell was a coverage guard - the cell's own claim never failed; read the guard lines, not the card)"
 		elif _sc_wrong_dialect:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
+		elif _record_empty:
+			_cell_verdict = "RECORD EMPTY (record-only and R-AA was recorded, but nothing was logged: no window, no prompt - a record that does not exist is not a pass)"
 		elif _cell_record_reason != "":
-			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else ""]
+			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else "", ("; R-AA RECORDED: %s" % _aa_recorded_note) if _aa_recorded_note != "" else ""]
 		elif _ctl_broken_this_cell:
 			# The mirror of the bug above: a broken control bumps `failures`, so it IS red here, and the control
 			# branch below printed CONTROL on the CELL line while the diagnostic above said CONTROL BROKEN and the
@@ -4662,7 +4764,7 @@ func _run() -> void:
 		print("== GROUP SUMMARY files=%d ended=%d missing=%d%s" % [_paths.size(), _file_ended.size(), _file_missing.size(), "" if _file_missing.is_empty() else " :: a file with no FILE END above is a file this run did not finish, and its numbers are NOT part of this run's totals: " + ",".join(_file_missing)])
 	print("== CHUNK declared=%d executed=%d failure_events=%d failed_scenarios=%d not_run=%d%s" % [_declared, ran, failures, _sc_failed, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
 	if _file_of.is_empty():
-		print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d unmeasured=%d guards=%d absence=%d%s" % [path, _declared, ran, _sc_failed, _sc_unmeasured_count, guard_failures, _absence_order.size(), "" if _absence_order.is_empty() else " names=" + ",".join(_absence_order)])
+		print("== FILE END path=%s declared=%d executed=%d failed_scenarios=%d unmeasured=%d setup=%d coverage=%d instrument=%d guards=%d absence=%d%s" % [path, _declared, ran, _sc_failed, _sc_unmeasured_count, _sc_setup_n, _sc_coverage_n, _sc_instrument_n, guard_failures, _absence_order.size(), "" if _absence_order.is_empty() else " names=" + ",".join(_absence_order)])
 	else:
 		print("== FILE END GROUP paths=%d declared=%d executed=%d failed_scenarios=%d unmeasured=%d guards=%d (per-file numbers are on the FILE END path= lines above)" % [_paths.size(), _declared, ran, _sc_failed, _sc_unmeasured_count, guard_failures])
 	print("== %d scenarios, %d failed (failure_events=%d, failed_scenarios=%d: one cell can raise several events)" % [ran, _sc_failed, failures, _sc_failed])
@@ -4682,7 +4784,7 @@ func _run() -> void:
 	# is the defect this whole lane is about, so it is in the sum.
 	# REFUSED IS ONE OF THE BOOKS (parent ruling 2026-12-10). It was bucketed and then left out of this sum, so any run
 	# with a refusal printed "buckets sum to 2 but executed=4" - the cells were counted as refused and as nothing else.
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence + _sc_refused_n
+	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence + _sc_refused_n + _sc_setup_n + _sc_coverage_n + _sc_instrument_n
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -4762,7 +4864,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _wrong_window_charged, _credit_open_charged])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _sc_setup_n, _sc_coverage_n, _sc_instrument_n, _wrong_window_charged, _credit_open_charged])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -4781,6 +4883,16 @@ func _run() -> void:
 	print("== BUDGET over_budget=%d idle_calls=%d idle_frames=%d" % [_cells_over, _idle_calls, _idle_frames])
 	if _sc_unmeasured_count > 0:
 		print("== UNMEASURED (not a pass, not a card finding; the per-cell line names the reason - an unanswered prompt, the instrument, the pack, or no delta): %d cell(s): %s" % [_sc_unmeasured_count, ", ".join(_unmeasured_cells)])
+	# LOUD WHEN ABOVE ZERO (2026-12-13, parent ruling): these three are the instrument's own failures. A run that
+	# carries them is not a card result, and the number is printed on its own line so it cannot be read past.
+	if _sc_setup_n + _sc_coverage_n + _sc_instrument_n > 0:
+		print("  !! NOT A CARD FINDING: SETUP=%d COVERAGE=%d INSTRUMENT=%d of %d executed cell(s). A cell in any of these states never judged its own claim, so its red is the INSTRUMENT's, not the card's. None of them is counted in failed_scenarios." % [_sc_setup_n, _sc_coverage_n, _sc_instrument_n, ran])
+		if not _instrument_cells.is_empty():
+			print("  !! INSTRUMENT CELLS (%d): %s" % [_instrument_cells.size(), ", ".join(_instrument_cells)])
+		if not _setup_cells.is_empty():
+			print("  !! SETUP CELLS (%d): %s" % [_setup_cells.size(), ", ".join(_setup_cells)])
+		if not _coverage_cells.is_empty():
+			print("  !! COVERAGE CELLS (%d): %s" % [_coverage_cells.size(), ", ".join(_coverage_cells)])
 	print("== HARNESS md5=%s lines=%d elapsed=%.1fs%s (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0, (" CONTENDED" if _timing_contended else "")])
 	# A file whose cell certifies a HOOK rather than a card prints its scope at the TOP of the trailer. A limitation
 	# that lives only in a comment or a fixture note gets cited as the real proof by the next person in a hurry.
@@ -4864,7 +4976,7 @@ func _run() -> void:
 	_rec_names.sort()
 	for _rn in _rec_names:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
-	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events
+	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events - _instrument_fail_events
 	var _exit_code: int = 1 if ((failures - _role_control_fail_events) > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
 	# A refusal is neither a defect nor a pass. It makes the exit non-zero only under the flag, which is the only way
 	# _refused_cells can be non-empty, so a lane cannot read a refused cell as a clean run.
@@ -4887,7 +4999,7 @@ func _run() -> void:
 		elif _judged_fail_events > 0:
 			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d, record_red=%d" % [_judged_fail_events, _sc_record_red])
 		else:
-			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord])
+			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d setup=%d coverage=%d instrument=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord, _sc_setup_n, _sc_coverage_n, _sc_instrument_n])
 	for ab in _aborted:
 		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
@@ -5071,6 +5183,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			failures += 1
 	if duel == null:
 		printerr("Duel.create failed (check --data)")
+		# INSTRUMENT, NOT A CARD (2026-12-13). This used to charge one failure event and fall through: the run then
+		# printed a full per-cell verdict for every cell, all of them RED, and a lane read them as card failures. An
+		# engine that never came up cannot fail a card, so the run says so once, loudly, and every cell below is
+		# INSTRUMENT - which is neither a pass nor a card finding and is not counted in failed_scenarios.
+		if not _engine_dead:
+			_engine_dead = true
+			_engine_dead_line = "Duel.create returned null for --data=%s (no engine image under common/duel)" % data
+			printerr("!! INSTRUMENT: the duel engine never came up, so every cell in this run is INSTRUMENT and not one of them is a card finding. Nothing here measures a card; fix --data and re-run.")
 		failures += 1
 		_sc_ok = true
 		return
@@ -10510,6 +10630,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_set_phase(duel, int(act.get("phase", 3)))
 		var stt2: Dictionary = CustomDuelOps.state(eng)
 		print("  AIB start turn_p=", eng.m.u16(0xa133f2) & 1, " st=", eng.m.u8(0xa133f4), " phase=", (eng.m.u16(0xa133f2) >> 1) & 7, " turn=", CustomDuelOps.turn_number(eng), " | ", _state(eng))
+		# A DECLARED ANSWER REACHES A WINDOW THIS DRIVE OPENS (2026-12-13). Before this, a custom optional prompt
+		# inside ai_battle had two modes and neither was a measurement: the port answered it (R-AC, "not a player's")
+		# or it never opened and the declaration was never consumed (R-UA/R-DU). The cause was that this drive had no
+		# in-loop taker, so the only answers it could give were the legacy act.dlg_ans / act.list_ans keys, and a
+		# cell declaring the queue keys got a window nobody in the loop would answer. The take is the same ordered
+		# queue every other route spends, and auto_answer is set to ASK so the port stops answering first.
+		var _aib_lvl_a: String = _dq_lvl(sc, act, "answers")
+		var _aib_answers: Array = act.get("answers", []) if _aib_lvl_a == "act" else (sc.get("answers", []) if typeof(sc.get("answers")) == TYPE_ARRAY else [])
+		var _aib_lvl_p: String = _dq_lvl(sc, act, "list_picks")
+		var _aib_picks: Array = act.get("list_picks", []) if _aib_lvl_p == "act" else (sc.get("list_picks", []) if typeof(sc.get("list_picks")) == TYPE_ARRAY else [])
+		if not _aib_answers.is_empty() or not _aib_picks.is_empty():
+			duel.auto_answer = -1
+			print("  AIB DECLARED answers=%d picks=%d: the engine is told to ASK (auto_answer=-1) and this drive answers the window itself" % [_aib_answers.size(), _aib_picks.size()])
 		var lastst := ""
 		for fr in int(act.get("frames", 600)):
 			_idle(duel, 200)
@@ -10528,6 +10661,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# Pick-window probe: one line per frame so the frame the battle damage lands on can be named,
 				# together with the state byte and the registers the declaration leaves behind.
 				print("  AIBTR f%d st=0x%x lp=%d/%d flags=0x%x a13408=0x%x a133fc=0x%x a16180=%d battle_aim=%d" % [fr, eng.m.u8(0xa133f4), CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), eng.m.u32(0xa114c0), eng.m.u32(0xa13408), eng.m.u8(0xa133fc), eng.m.u8(0xa16180), eng.m.u8(0xa13402) & 1])
+			# THE IN-LOOP TAKER (2026-12-13): one answer per frame, in declared order, before the legacy dlg/list keys
+			# and before the port can take the window. A take that finds nothing leaves the window open for the next
+			# frame rather than answering it with a default.
+			if not act.has("dlg_ans") and not _aib_answers.is_empty() and not duel.dialog_open.is_empty():
+				var _at: Dictionary = _dq_take(_aib_answers, "answers", _aib_lvl_a, "AIB")
+				if bool(_at["ok"]):
+					_ans_consumed += 1
+					_credit_declared("answers", _window_sig(duel, "dlg"))
+					print("  AIB CHOICE dialog f%d %s answer=%d" % [fr, _window_sig(duel, "dlg"), int(_at["val"])])
+					_answer(duel, int(_at["val"]), "answers")
+			if not act.has("list_ans") and not _aib_picks.is_empty() and not duel.list_open.is_empty() and not bool(duel.list_open.get("closing", false)):
+				var _apt: Dictionary = _dq_take(_aib_picks, "list_picks", _aib_lvl_p, "AIB")
+				if bool(_apt["ok"]):
+					_ans_consumed += 1
+					_log_prompt(duel, "list")
+					_credit_declared("list_picks", _window_sig(duel, "list"))
+					var _arow: int = int(_apt["val"])
+					print("  AIB LIST f%d %s row=%d card=%d" % [fr, _window_sig(duel, "list"), _arow, _list_row_card(duel, _arow)])
+					_log_list_pick(duel, _arow, _list_row_card(duel, _arow))
+					duel.list_close(_arow)
+					duel.list_gone()
 			if act.get("dlg", false) and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty() or duel.ui_pending.size() > 0):
 				print("  AIB DLG f%d dialog=%s list=%s pending=%d" % [fr, str(duel.dialog_open.keys()), str(duel.list_open.keys()), duel.ui_pending.size()])
 				if act.has("dlg_ans") and not duel.dialog_open.is_empty():
@@ -14339,7 +14493,24 @@ func _count_custom_prompt(target) -> void:
 	_custom_prompt_opens += 1
 
 
+## WHICH WINDOW EACH ANSWER WAS SPENT ON (2026-12-13). The declared `answers` array is consumed in WINDOW ORDER
+## across every window an act opens, engine dialogs included - so on 3614 the two engine dialogs (msg 94, msg 247)
+## took answers[0] and answers[1] and the card's own windows fell to the pump's default. The credit log already
+## names the window each credit landed on; what it lacked was the VALUE. This annotates the newest credit for the
+## key being answered, so the trailer can print "value -> window" in the order the answers were spent.
+func _annotate_credit(key: String, v: int) -> void:
+	if key == "":
+		return
+	for _i in range(_credit_log.size() - 1, -1, -1):
+		var _e: Dictionary = _credit_log[_i]
+		if str(_e.get("key", "")) == key and not _e.has("val"):
+			_e["val"] = v
+			_credit_log[_i] = _e
+			return
+
+
 func _answer(target, v: int, src: String = "") -> void:
+	_annotate_credit(src, v)
 	_count_custom_prompt(target)
 	# A DECLARE dialog takes its candidate from the HOLDER array, not from the answer: the answer is always Yes and
 	# normal_duel.gd:986-999 writes `holder[0] = value` before `_answer_dialog(1)`. An answers array can therefore only
@@ -14817,8 +14988,18 @@ func _resolve_accusations(duel = null) -> void:
 		# declared nothing and let the engine answer, read identically here apart from the counts. The declared mode is the
 		# key families the cell actually wrote (with their level) and the window's mode is the sig shape that opened, so a
 		# mismatch says so in the refusal instead of leaving it to be inferred from consumed=0.
-		_sc_refused_aa = "declared answers=%d, consumed dlg=%d list=%d :: declared mode=%s, window mode=%s (%s) :: the %s window (%s) was answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=%d :: %s" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _declared_mode_str, _k, _sig, _k, _sig, _accuse_pending.size(), _dq_shape_hint("answers" if _k == "dlg" else "list_picks")]
-		print("== REFUSED [R-AA] %s :: %s" % [_sc_cur, _sc_refused_aa])
+		var _aa_text: String = "declared answers=%d, consumed dlg=%d list=%d :: declared mode=%s, window mode=%s (%s) :: the %s window (%s) was answered by the ENGINE, so the choice this cell measures is not a player's; windows this cell opened=%d :: %s" % [_ans_declared, _decl_consumed_dlg, _decl_consumed_list, _declared_mode_str, _k, _sig, _k, _sig, _accuse_pending.size(), _dq_shape_hint("answers" if _k == "dlg" else "list_picks")]
+		if _cell_record_reason != "":
+			# A RECORD-ONLY CELL DECLARES IT EXPRESSES NOTHING (2026-12-13, parent ruling). R-AA..R-AC exist for cells
+			# that cannot express what they declare; a cell that declares it expresses nothing is a different animal.
+			# The refusal is recorded in the record body instead of failing the cell, and it still prints by name so a
+			# reader sees the cell was refused AND recorded rather than measured. A record cell that records nothing is
+			# not a pass: the verdict block below refuses that shape by name.
+			_aa_recorded_note = _aa_text
+			print("== R-AA RECORDED, NOT REFUSED %s :: %s :: this cell is record_only (%s), so the refusal belongs to the record and is not a verdict" % [_sc_cur, _aa_text, _cell_record_reason])
+		else:
+			_sc_refused_aa = _aa_text
+			print("== REFUSED [R-AA] %s :: %s" % [_sc_cur, _sc_refused_aa])
 	# A CREDIT WHOSE WINDOW IS STILL OPEN (parent ruling 2026-12-10). The 3641 clause-2 board was answered four times,
 	# credited four times, and the question was STILL open: each declared answer bought one more re-ask. A credit that
 	# names a window which is still open at cell end did not answer it, so it is charged by name. allow_open_prompt
@@ -15291,6 +15472,29 @@ var _sp: Dictionary = {}
 var _sp_tot: Dictionary = {"cells": 0, "create": 0, "start": 0, "apply": 0, "setup": 0, "act": 0, "total": 0}
 var _t_proc := 0            # msec since process start when _run got control: the engine's own boot
 var _sc_failed := 0
+## THE THIRD STATE, NAMED (2026-12-13). A cell that never got to judge its own claim must not print the same colour
+## as a card that failed: SETUP (the board was never built), COVERAGE (every failure event was a coverage guard, the
+## claim itself never failed), INSTRUMENT (the run's engine never came up). Each has its own counter, its own bucket,
+## and a line in the trailer when it is above zero. A red that means "the instrument failed" and a red that means
+## "the card failed" are not the same colour in any summary this run prints.
+var _sc_setup_n := 0
+var _sc_coverage_n := 0
+var _sc_instrument_n := 0
+var _setup_cells: Array[String] = []
+var _coverage_cells: Array[String] = []
+var _instrument_cells: Array[String] = []
+## Failure events raised by those three states, subtracted from the "judged claims failed" number so a lane reading
+## the exit line is never told a card failed when the instrument did.
+var _instrument_fail_events := 0
+var _engine_dead := false
+var _engine_dead_line := ""
+## R-AA fired on a record_only cell: the refusal is RECORDED in the record body instead of refusing the cell
+## (2026-12-13, parent ruling). Non-empty = this cell's record carries a refusal by name; the cell still has to
+## produce a record to be a pass, and the verdict block refuses one that does not.
+var _aa_recorded_note := ""
+## Per cell: the failure events it raised, recorded at classification and banked only if the cell's final bucket is
+## SETUP/COVERAGE/INSTRUMENT (a refused cell's events are given back by the refusal path and must not be counted twice).
+var _cell_ev := {}
 # UNASSERTED cells: executed, made no claim. Their own bucket, never judged_rejected (no claim failed) and never
 # not_judgeable (a no-expect cell is broken under every instrument). One cell counts once, and it raises no failure
 # event; the run still exits non-zero on it, so the debt bites without being charged twice.
@@ -15416,6 +15620,12 @@ func _cell_bucket(name: String, bucket: String) -> void:
 		_sc_record += 1
 	elif bucket == "refused":
 		_sc_refused_n += 1
+	elif bucket == "setup":
+		_sc_setup_n += 1
+	elif bucket == "coverage":
+		_sc_coverage_n += 1
+	elif bucket == "instrument":
+		_sc_instrument_n += 1
 
 ## Record that this cell asserted claim `key`, so the coverage block can NAME the claim that never ran instead of
 ## reporting how many did not. Called from the sites that actually compare, never from the declared side.

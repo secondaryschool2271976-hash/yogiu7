@@ -4294,3 +4294,18 @@ Where our vocabulary differs: our "RED" is not one of the five. A red is a `judg
 only when the cell declared what it measured and a control or a twin was there to fail differently - the tell table
 above is how to read one. Nothing in the peer's five words replaces the seven rules a green is judged by; the words say
 what a verdict IS, the rules say when it counts.
+
+## LIMITATION: the damage window holds ONE question per battle (2026-12-13)
+
+`damage_window_ask` returns false as soon as `w["asked"]` is set (`custom_duel_ops.gd:887`), so a battle carries exactly one
+damage-window question and the first asker takes it. Any card that needs to ask second in the same battle is silently dropped -
+including 2660, which has used the window for days (pre-existing). It is a limitation of the window, not a defect of a card, and
+the moment a reader assumes the window queues they write a card that cannot fire. See trap-register entry 64.
+
+## LIMITATION: credit-to-window attribution needs ONE CELL PER INVOCATION (2026-12-13)
+
+The ANSWERS trailer names the window each answer was spent on, and that attribution changes when several fixtures run in
+one process: `hero_predicate_arms.json` `HP-1C` credits its own windows when run alone (two drivers) and the engine's
+dialogs `msg=94`/`msg=247` when run after another fixture on the same driver. The mechanism is unexplained and only
+observed. Any claim about which window an answer landed on must come from one cell per invocation; a grouped run is not
+quotable for it. See trap-register entry 70.

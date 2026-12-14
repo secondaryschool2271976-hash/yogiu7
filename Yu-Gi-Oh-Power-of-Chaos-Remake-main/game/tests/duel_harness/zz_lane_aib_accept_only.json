@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "QUEUE-PROBE BH-C (green): p1's 2500-ATK monster attacks Brunhilde (2300 ATK while p1 control",
+   "note": "Clause 3, single defender so the AI's target is not a guess. Claim: YES pays the 1000 DEF (2000 -> 1000) and survives; BH-C-CONTROL answers NO on the same board and the card is destroyed. The prompt hook is pinned with prompt_pick: \"\" (empty label), which installs the recorder without asking for a picker: the run prints 'PROMPT opt Activate the effect of Valkyrie Brunhilde? mode=' and the cell does not trip PUMP GAP. MODE, stated because it is the price of the hook: prompt_pick sets the duel to the network solo mode before installing it, so this number comes from the net path. Compared against the same cell without the hook (plain dlg_ans): identical both arms - 1000 and alive, 2000 and destroyed - so for this clause the mode changes nothing.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true
+   },
+   "expect": {
+    "p0.field.0": 3906,
+    "p0.def.0": 1000
+   },
+   "prompt_pick": "",
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

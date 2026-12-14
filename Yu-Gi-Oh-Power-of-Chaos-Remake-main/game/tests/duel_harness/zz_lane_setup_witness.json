@@ -1,0 +1,24 @@
+{
+ "scenarios": [
+  {
+   "name": "SETUP WITNESS: the fixture declares a card in a zone the deck cannot supply, so the board is never built and the claim must read SETUP, not RED",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect": {
+    "p0.field.4": 2555
+   },
+   "act": {
+    "kind": "hold",
+    "frames": 10
+   }
+  }
+ ]
+}
