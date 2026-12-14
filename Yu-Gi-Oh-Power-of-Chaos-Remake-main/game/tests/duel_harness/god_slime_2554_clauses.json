@@ -1,6 +1,83 @@
 {
  "scenarios": [
   {
+   "name": "B2554-3M clause 3 MUTANT TWIN: the same board with 2554's zone cleared in memory, so the restriction is gone and the claim in B2554-3 must go RED - this is the witness that makes that static expectation a measurement",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2554,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "expect": {
+    "p0.cantgt.0.1.1": false
+   },
+   "note": "Deliberately the same assertion as B2554-3 with the protecting card removed from p1 zone 0 in memory (10561200, low 12 bits). It MUST fail: with 2554 gone, p0's monster may target zone 1. A green here would mean the claim in B2554-3 is true of any board and asserts nothing. Declared expect_fail, which is what makes it a usable witness for allow_static_expect (PF-STATIC-WITNESS requires the named twin to be earlier in the file and to declare expect_fail).",
+   "expect_fail": true
+  },
+  {
+   "name": "B2554-3 clause 3: the opponent's monsters cannot target another monster I control for attacks - 2620 may not target 81 while 2554 is on the field",
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2554,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "expect": {
+    "p0.cantgt.0.1.1": false
+   },
+   "note": "Printed (3): 'Your opponent's monsters cannot target for attacks ... any monsters you control, except \"Egyptian Boss Slime\".' MEASURED at the port's own targeting predicate, which reads CAN-TARGET: p0.cantgt.<attacker zone>.<defender player>.<defender zone>. With 2554 in p1 zone 0 the target in zone 1 is not legal, so p0.cantgt.0.1.1 is false. THE PAIR IS THE DELTA: B2554-3C is the identical board with 2554 absent and reads true for the same key, so each arm fails if the other's number is the true one. WHY NOT A REFUSAL CLAIM (2026-12-14): this cell used to declare expect_refused on a p_attack step and went red for months. p_attack declares an attack by clicking the defender's zone, and the harness's own direct_attack comment says that click prints the ATTACKER's action mask and says nothing about which target the engine considers legal - so a refusal claim on that op cannot be refused by the card. The predicate also reads CAN-target, not cannot: the first cut of this cell had the labels inverted and the numbers corrected it. THE TWIN: B2554-3M is the same claim on a board whose 2554 has been cleared out of p1's zone 0 in memory, so it must go RED - that is what makes a static predicate read a measurement in this harness (allow_static_expect is only honoured when the twin it names went RED).",
+   "allow_static_expect": true,
+   "static_expect_mutant": "B2554-3M clause 3 MUTANT TWIN: the same board with 2554's zone cleared in memory, so the restriction is gone and the claim in B2554-3 must go RED - this is the witness that makes that static expectation a measurement"
+  },
+  {
    "name": "B2554-0 Special Summon from the Extra Deck by Tributing Guardian Slime (Level 10 Aqua, 0 ATK)",
    "field": [
     [
@@ -164,61 +241,6 @@
     "p1.lp": 6500
    },
    "note": "Population: 2554 is NOT staged through field - it arrives through the card's own Extra Deck procedure (core_hand_action), which the setup enforce call does not reach. Do not compare this cell's numbers against a field-staged cell as if they were the same population."
-  },
-  {
-   "name": "B2554-3 clause 3: the opponent's monsters cannot target another monster I control for attacks",
-   "field": [
-    [
-     {
-      "card": 2620,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    [
-     {
-      "card": 2554,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 81,
-      "zone": 1,
-      "c": 0
-     }
-    ]
-   ],
-   "act": {
-    "kind": "st_native",
-    "p": 0,
-    "steps": [
-     {
-      "op": "next_turn",
-      "n": 1
-     },
-     {
-      "op": "next_turn",
-      "n": 1
-     },
-     {
-      "op": "p_attack",
-      "p": 0,
-      "z": 0,
-      "dz": 1,
-      "bp_ans": 0,
-      "frames": 400,
-      "expect_refused": true
-     }
-    ]
-   },
-   "expect": {
-    "p1.lp": 8000,
-    "p1.field.any:81": true,
-    "p1.field.any:2554": true
-   },
-   "note": "Printed (3): the opponent's monsters cannot target for attacks any monsters you control except this card, so the attack aimed at the other monster (81, p1 zone 1) must be refused. The step declares expect_refused, and the board keys are the absence shape: a legal attack would take 81 off the field and P1's LP with it. The red witness is B2554-3P, the same attack aimed at 2554 itself, which lands. Population: 2554 is STAGED THROUGH field, so this is the population a setup-time on_continuous_enforce call reaches. A before/after comparison of this cell across the new instrument is a comparison of the same population.",
-   "absence": true,
-   "red_witness": "B2554-3P clause 3 CONTROL: the same attack on God Slime itself is legal and lands its damage"
   },
   {
    "name": "B2554-3P clause 3 CONTROL: the same attack on God Slime itself is legal and lands its damage",
