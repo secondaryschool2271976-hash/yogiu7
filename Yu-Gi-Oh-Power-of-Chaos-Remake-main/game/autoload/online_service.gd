@@ -57,6 +57,9 @@ var force_launch_prompt := false
 ## Test-only opt-in, the same shape: a headless run has no duel screen to put inside an online match,
 ## so the refusal arm of the challenge branch is asserted by setting this instead of faking a scene.
 var force_online_match_for_tests := false
+## Whether he could actually see the screen when a challenge was declined. A backgrounded app or a
+## locked screen means he never saw the prompt, and a decline then is not his answer.
+var app_focused := true
 var startup_prompt_dismissed := false
 var matchmaking_active := false
 var matchmaking_game := ""
@@ -1201,8 +1204,32 @@ func in_online_match() -> bool:
 	return is_instance_valid(Game) and Game.is_in_match() and is_instance_valid(Lan) and Lan.is_online()
 
 
+## Idle in the online lobby: the online section is on screen with nothing in the way, which is where he
+## has to be for a decline to be his own answer. A duel, another screen, or a dialog all fail it. The
+## screen answers for itself, the same way it answers for its duel save and its chat panel.
+func in_online_lobby() -> bool:
+	if not is_instance_valid(Game) or not is_instance_valid(Game._screen):
+		return false
+	if Game.is_in_match() or Game.has_active_root_dialog(true):
+		return false
+	if not Game._screen.has_method("is_online_lobby_open"):
+		return false
+	return bool(Game._screen.call("is_online_lobby_open"))
+
+
+## The ban question, answered by the backend in core/challenge_penalty.gd. Nothing here decides it.
+func challenge_verdict() -> Dictionary:
+	return ChallengePenalty.backend().verdict(int(Time.get_unix_time_from_system()))
+
+
 func send_duel_invite(target_id: String, room_code: String, game_id := "yugi", pool := "") -> void:
 	if is_instance_valid(Game) and Game.is_in_match():
+		cancel_challenge()
+		return
+	# A ban blocks sending as well as receiving, and it says so with the same text the ladder used.
+	var ban: Dictionary = challenge_verdict()
+	if bool(ban.get("banned", false)):
+		show_top_notice(ChallengePenalty.text_for_step(int(ban.get("step", 1))), 12.0)
 		cancel_challenge()
 		return
 	if is_instance_valid(Lan):
@@ -1239,6 +1266,10 @@ func decline_duel_invite(from_id: String, room_code: String) -> void:
 
 func challenge_player(target_id: String, game_id := "yugi", pool := "") -> int:
 	if is_instance_valid(Game) and Game.is_in_match():
+		return ERR_BUSY
+	var ban: Dictionary = challenge_verdict()
+	if bool(ban.get("banned", false)):
+		show_top_notice(ChallengePenalty.text_for_step(int(ban.get("step", 1))), 12.0)
 		return ERR_BUSY
 	if not is_logged_in():
 		return ERR_UNAUTHORIZED
@@ -1451,6 +1482,12 @@ func _on_ws_message(text: String) -> void:
 				inv_pool = "competitive"
 			# When the player opted out for this session, refuse incoming challenges immediately.
 			if not play_online_this_session:
+				decline_duel_invite(f_id, r_code)
+				return
+			# While a ban is running he cannot receive challenges either. Both refusals above and this
+			# one are made before the toast exists, so they never reach the counter at all: a refusal
+			# made for him cannot move the ladder.
+			if bool(challenge_verdict().get("banned", false)):
 				decline_duel_invite(f_id, r_code)
 				return
 			# A challenge is refused only while he is in an ONLINE match: he cannot be in two at once.
@@ -1759,7 +1796,7 @@ func _run_invite_countdown(token: int, seconds: int, base_text: String) -> void:
 	if token != _global_invite_token or not is_instance_valid(_global_invite_panel) or not _global_invite_panel.visible:
 		return
 	_global_invite_decline_btn.text = base_text
-	_on_global_invite_decline()
+	_on_global_invite_decline(ChallengePenalty.REASON_EXPIRED)
 
 
 func _position_global_invite_toast() -> void:
@@ -1851,8 +1888,41 @@ func _on_global_invite_accept() -> void:
 			Game.resume_saved_duel(), true)
 
 
-func _on_global_invite_decline() -> void:
-	if not _global_invite_data.is_empty():
-		decline_duel_invite(str(_global_invite_data.get("from_id", "")), str(_global_invite_data.get("room_code", "")))
+func _on_global_invite_decline(reason := ChallengePenalty.REASON_EXPLICIT) -> void:
+	_decline_challenge(reason)
+
+
+## The one place a decline is sent and, when it is his own, counted. `shown` is captured before the
+## toast is hidden, because hiding it clears the data this reads.
+func _decline_challenge(reason: String) -> void:
+	var shown: bool = not _global_invite_data.is_empty()
+	var from_id: String = str(_global_invite_data.get("from_id", ""))
+	var code: String = str(_global_invite_data.get("room_code", ""))
+	if from_id != "" or code != "":
+		decline_duel_invite(from_id, code)
 	hide_global_invite_toast()
+	note_challenge_decline(reason, shown)
+
+
+## Counts a decline only when the gate in ChallengePenalty says it was his own, then shows the step's
+## text. Returns {} when the decline did not count, which is the case for every automatic refusal.
+func note_challenge_decline(reason: String, shown: bool) -> Dictionary:
+	var in_match: bool = is_instance_valid(Game) and Game.is_in_match()
+	if not ChallengePenalty.counts_as_decline(reason, app_focused, in_match, in_online_lobby(), shown):
+		return {}
+	var out: Dictionary = ChallengePenalty.backend().note_decline(int(Time.get_unix_time_from_system()))
+	var text: String = str(out.get("text", ""))
+	if text != "":
+		show_top_notice(text, 12.0)
+	session_changed.emit()
+	return out
+
+
+func _notification(what: int) -> void:
+	# The same notifications Game._notification already acts on: a backgrounded app or a locked screen
+	# is not a player looking at a challenge.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		app_focused = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		app_focused = true
 

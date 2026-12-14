@@ -469,6 +469,15 @@ func _open_profile() -> void:
 	_profile_panel.call("open_panel")
 
 
+## Whether the online section is on screen with nothing in the way. That is what "idle in the online
+## lobby" means to the challenge counter: the challenge toast is drawn over the hub, and a decline made
+## there is the player's own answer.
+func is_online_lobby_open() -> bool:
+	if _online_hub == null or not is_instance_valid(_online_hub):
+		return false
+	return bool(_online_hub.call("is_open"))
+
+
 ## "Sign in with another account" from the profile menu lands on the same form the name chip uses.
 func _open_account_login() -> void:
 	if _leaving or _online_hub == null or not is_instance_valid(_online_hub):
