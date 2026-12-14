@@ -766,7 +766,7 @@ func _sync_hand_layout() -> bool:
 		# vuelo o un robo por efecto estan en el aire la mesa va por detras, asi que contando la mesa la
 		# fila se recolocaba en CADA vuelo (3 -> 2 -> 3 -> 4 en un descarte con busqueda de dos) y el
 		# jugador veia barajarse su mano; y con la mesa corta el recuento corto pone todas las cartas en
-		# la misma x (medido en tests/duel_harness/hand_stack_test: mesa 1, memoria 8 -> un solo sprite,
+		# la misma x (medido en res://tests/duel_harness/hand_stack_test.tscn: mesa 1, memoria 8 -> un solo sprite,
 		# y con la mesa 6 y la memoria 8 -> seis sprites y las dos cartas robadas sin dibujar).
 		var layout_count := count
 		if _duel != null:
