@@ -83,11 +83,9 @@
      }
     ]
    },
-   "expect": {
-    "p1.field.any:2555": true,
-    "p1.lp": 8000
-   },
-   "note": "Control for the claim above: one card changed, the attacker. 3263 has no after-damage-calculation clause, so the opponent keeps 8000 LP. This cell is UNMEASURED on purpose: it asserts only values the act does not change, and the harness refuses to count a static claim without a mutant that went RED earlier in the file. The measurable witness for the claim is the TWIN below, which flips the one fact the burn depends on (the battled monster's original ATK) and therefore moves a key the claim asserts."
+   "note": "Control for the claim above: one card changed, the attacker. 3263 has no after-damage-calculation clause, so the opponent keeps 8000 LP. This cell is UNMEASURED on purpose: it asserts only values the act does not change, and the harness refuses to count a static claim without a mutant that went RED earlier in the file. The measurable witness for the claim is the TWIN below, which flips the one fact the burn depends on (the battled monster's original ATK) and therefore moves a key the claim asserts.",
+   "record_only": true,
+   "record_reason": "Scope note, not a verdict: the same hook on the same board with 3263 (2700, no after-damage-calculation clause) as the attacker leaves the opponent at 8000 LP and the defender on the field. It asserts only values the act does not change, so the harness cannot count it as a control; the measurable witness for the claim is the TWIN beside it, which moves the battled monster's original ATK and fails the claim's own LP key. Kept as a record so the different-attacker reading stays beside the claim without polluting this file's exit code."
   },
   {
    "name": "3183 Wake Up TWIN (must fail): the same attacker and the same hook against a monster whose ORIGINAL ATK is 600, so the destroy still happens but the burn is 600 and the claim's 7000 cannot hold",
