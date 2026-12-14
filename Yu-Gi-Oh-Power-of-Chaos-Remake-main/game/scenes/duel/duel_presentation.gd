@@ -1431,15 +1431,31 @@ func _render_battle() -> void:
 
 
 ## FUN_004650d0: centro de la zona y 8 estrellas a radio (rand & 31) + 16 cada 64 unidades.
+## POSICION DEL MARCADOR: SE RESUELVE AL DIBUJAR, NO AL CREARLO. `zone` llega como a2 + a3
+## (duel_port_b.gd:79/86: localizacion + indice), asi que 0..10 son huecos de CAMPO y 11+ son la MANO
+## con indice (zone - LOC_HAND). zone() es la funcion de huecos de campo: con 11 calculaba column 6
+## sobre un COLUMNS de cinco entradas y devolvia (0,0), asi que cada marca sobre una carta en la mano
+## dibujaba el aro en la esquina de la pantalla -medido en tests/duel_harness/sacrifice_mark_test: la
+## marca de campo daba stored==live y la de mano daba (0,0)-. Resolverlo aqui, cada fotograma, hace
+## imposible ademas que el aro se quede donde la carta estaba.
+func _sacrifice_center(p: int, z: int) -> Vector2:
+	if z < DuelMem.LOC_HAND:
+		return zone(p, z)          # 0..10: huecos de campo, medido correcto, sin tocar.
+	var count: int = table.hand[p].size()
+	if count <= 0:
+		return hand(p, 0, 1)
+	return hand(p, clampi(z - DuelMem.LOC_HAND, 0, count - 1), count)  # 11+: mano, indice = z - 11
+
+
 func _new_sacrifice(p: int, z: int, duel: Duel) -> Dictionary:
-	var center := zone(p, z)
-	var points: Array[Vector2] = []
+	var offsets: Array[Vector2] = []
 	for index in 8:
 		var radius: int = (PortraitEffects.visual_rand(duel) & 31) + 16
-		points.append(center + Vector2((DuelVisualMath.cos_fx(index * 64) * radius) >> 16,
+		offsets.append(Vector2((DuelVisualMath.cos_fx(index * 64) * radius) >> 16,
 				(DuelVisualMath.cos_fx(index * 64 - 128) * radius) >> 16))
 	var defense = z < 5 and (duel.m.u8(DuelMem.zone(p, z) + 6) & 1) != 0
-	return {"counter": 0, "rot": 0, "release": false, "center": center, "defense": defense, "points": points}
+	return {"counter": 0, "rot": 0, "release": false, "p": p, "zone": z,
+			"center": _sacrifice_center(p, z), "defense": defense, "offsets": offsets}
 
 
 ## FUN_00464b00, un fotograma: +8 salvo si no esta suelto y ya paso de 0x7f; vive hasta 0x180;
@@ -1495,7 +1511,10 @@ func _render_fusion_mark(s: Dictionary) -> void:
 ## FUN_00464d30: brillo card_pika_h, eff_set_y girando y estrellas eff_star0/1_y.
 func _render_sacrifice(s: Dictionary) -> void:
 	var c: int = s["counter"]
-	var center: Vector2 = s["center"]
+	# La posicion se resuelve aqui, con la localizacion guardada en la entrada, para que el aro siga a
+	# la carta (y para que una marca de mano no acabe en la esquina): ver _sacrifice_center.
+	var center: Vector2 = _sacrifice_center(int(s.get("p", 0)), int(s.get("zone", 0)))
+	s["center"] = center
 	var def_bit = 1 if s["defense"] else 0
 	var after := c - 0x80
 	if after > 0:
@@ -1524,7 +1543,8 @@ func _render_sacrifice(s: Dictionary) -> void:
 	if after > 0:
 		var star_alpha := mini(DuelVisualMath.cos_fx(c - 0x100) >> 8, 0xff)
 		var e := after
-		for point: Vector2 in s["points"]:
+		for offset: Vector2 in s.get("offsets", []):
+			var point: Vector2 = center + offset
 			if e >= 0:
 				var t := DuelVisualMath.trunc_div(e, 8)
 				BasicEffects._asset(self, "eff_star%d_y" % (t & 1), point - Vector2(0, DuelVisualMath.trunc_div(t * t, 16)), 0x10000, star_alpha)
