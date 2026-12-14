@@ -2261,7 +2261,15 @@ func _pf_cell_sets_position(c: Dictionary) -> bool:
 		if ad.has("def_pos") or ad.has("position"):
 			return true
 		for st in (ad.get("steps", []) if typeof(ad.get("steps", [])) == TYPE_ARRAY else []):
-			if typeof(st) == TYPE_DICTIONARY and str((st as Dictionary).get("op", "")) == "position":
+			if typeof(st) != TYPE_DICTIONARY:
+				continue
+			var sd: Dictionary = st as Dictionary
+			# A STEP can set the position itself, and two forms do: op "position", and the can_attack probe's own
+			# `def_pos` (2026-12-14). Before this the census counted a cell that sets the position INSIDE a step as one
+			# that sets none, and printed it under a name that says the opposite - a census that undercounts a form it
+			# was built to count teaches a lane to ignore the line, which is the same failure as a guard that fires on
+			# a good cell. The check stays on the presence of a position-setting key; it never reads a `.def.` stat.
+			if sd.has("def_pos") or sd.has("position") or str(sd.get("op", "")) == "position":
 				return true
 		if _pf_field_sets_position(ad):
 			return true

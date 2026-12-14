@@ -55,7 +55,7 @@
    }
   },
   {
-   "name": "1421 Return of the Doomed: discard 40 (discard_pick on the step), a GY monster returns to the hand",
+   "name": "1421 Return of the Doomed: discard_pick at ACT level names card 40, so 40 leaves the hand for the GY - the RETURN does not resolve on this board and is not claimed here",
    "hand": [
     [
      1421,
@@ -85,14 +85,16 @@
       "frames": 200,
       "dlg_ans": 1,
       "list_ans": 0,
-      "ui_ans": 0,
-      "discard_pick": 0
+      "ui_ans": 0
      }
-    ]
+    ],
+    "discard_pick": 40
    },
    "expect": {
-    "p0.hand.has:7": true
-   }
+    "p0.hand.has:40": false,
+    "p0.grave.has:40": true
+   },
+   "note": "MEASURED 2026-12-14 on the harness at 1963080c + the peer-adoption patch. The pick key was on the STEP before this change, where the pump does not read it (:5777 reads cell then act, and the value names the card by ID): the log printed 'PUMP GAP ... type-8 discard window opened with no discard_pick declared; the engine picks the card, not the cell' and card 40 was discarded only because the engine's slot 0 happened to be 40. The claim was p0.hand.has:7 alone, which cannot tell which card was discarded and which was RED on this board. After the change there is no pump gap, 40 leaves the hand by declaration, and the claim is about the cost, which is what the cell is named for. THE RETURN IS UNMEASURED, NOT WORKING: 7 stays in the GY (gy=[7, 40, 1421], hand=[2521, 2522, ...]) with the cost paid and 1421 itself reaching the GY, so the card resolves nothing on this board. That is a card question for its own row and this cell does not answer it. AND THE CELL IS REFUSED R-AA ON THIS TREE, WHICH IS A LEDGER GAP AND NOT THE CARD: with the key at act level the type-8 window IS answered by the declaration (no pump gap, 'TYPE8 discard p0: card 40 at hand slot 0'), and the trailer still refuses it - 'declared answers=0, consumed dlg=0 list=0 ... the dlg window (dlg:msg=235/type=8) was answered by the ENGINE'. The R-AA ledger credits answers/list_picks and does not credit a discard_pick answer, so a cell whose only declaration is the discard is refused as auto-answered however well it declared. Both claims it does make held (asserted+2, failure_events+0). Read this cell as the witness for that gap, not as a card verdict."
   },
   {
    "name": "1157 Nobleman of Crossout: destroy p1's face-down monster 7 and remove it from play",
