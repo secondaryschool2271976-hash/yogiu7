@@ -496,8 +496,10 @@
     "loc": "field"
    },
    "expect": {
-    "p0.field.0": 0
-   }
+    "p0.field.0": 0,
+    "p0.grave.has:47": true
+   },
+   "note": "The claim is the DESTINATION, not the empty zone: a zone that was empty all along also reads 0, so p0.field.0 alone cannot tell the engine's destroy from the card's effect. p0.grave.has:47 is the consequence - the card is in the GY because something destroyed it. (2026-12-14)"
   },
   {
    "name": "ds_final_counts_monster_letters",
