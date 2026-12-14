@@ -29,32 +29,33 @@
    }
   },
   {
-   "name": "JOEY CONTROL (expect_fail): same, expecting 2660 survives",
+   "name": "JOEY CONTROL (expect_fail): the same act against a PLAIN monster must destroy it, so 'it survives' has to fail",
    "hand": [
     [
-     2660
+     2000
     ],
     []
    ],
    "jplace": [
     {
      "p": 0,
-     "card": 2660,
+     "card": 2000,
      "zone": 0
     }
    ],
    "act": {
     "p": 1,
-    "card": 2660,
+    "card": 2000,
     "loc": "field",
     "kind": "joey_native_destroy",
     "z": 0,
     "cause": 335
    },
    "expect": {
-    "p0.field.0": 2660
+    "p0.field.0": 2000
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "note": "REBUILT 2026-12-14: the old control was the claim's cell with the expect flipped to '2660 survives', and it reported CONTROL BROKEN because the act never destroys anything on this board - 2660 survived in BOTH cells, so nothing in the control could fail. This one keeps the act identical and swaps the target for a plain monster, so the only way its own claim ('the monster is still in zone 0') passes is if the destroy does not work. A control that goes RED here is a real witness; one that passes says the act itself is dead on this tree."
   }
  ]
 }

@@ -1137,3 +1137,24 @@ engine start runs every file and prints a per-file declared/executed line.
 
 Because it is all-or-nothing, any run over more than a handful of files should CHUNK: one bad name costs the
 whole list and looks like a hang.
+
+## 60. DEAD ACT: an act that runs and does nothing makes its claim and its control both empty
+
+Measured on 2026-12-14: `joey_native_destroy` is a DEAD ACT on this tree. The log line is
+
+    JNDESTROY p=0 z=0 cause=335(idx=802) cause_p=1(engine 0) ret=0 now=0 | P0 lp=8000 hand=[2660, ...] field={ 0: "26... }
+
+- it returns 0 and destroys nothing, on a plain 2000 ATK monster and on 2660 alike, and the monster is still on the
+field at @3000 afterwards.
+
+So the control in `joey_native_src_own.json` was never the problem: it was dead because the ACT under it is dead,
+and no target change can turn it into a witness. The CLAIM cell in that file is red for the same reason, and its
+red is NOT a card finding - nobody should read it as 2660 being protected.
+
+**FIFTH OUTCOME CLASS - DEAD ACT:** the act the cell drives does nothing, so the claim and its control are both
+empty. Distinct from DEAD CONTROL, which is a control that cannot fail because its premise holds either way. This
+file had both at once, which is why it took three passes to name: the control was dead BECAUSE the act was. The fix
+for a dead control is a new control; the fix for a dead act is a harness investigation.
+
+Same family as the run-that-executed-nothing rules: a run that reports on a board nothing happened to. A liveness
+probe across every act kind is ordered off the back of this, so there may be more than one.
