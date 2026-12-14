@@ -21,10 +21,10 @@ extends Node
 ## valid pack - which is how the Windows build has failed since 2026-12-13, when duel_emotes.gd
 ## (830f3d43, bdd121a7) put `const THUMBNAILS := preload("res://assets/duel_emotes/thumbnails.png")` at
 ## the top of a script this chain reaches.
-## WHAT IS NOT THE CAUSE, measured so nobody spends a night on it: the public snapshot drops 75 of the
-## 106 .import descriptors (prepare() ships thumbnails.png without thumbnails.png.import), yet a
-## `--headless --editor --import --quit` pass regenerates every one of them, and the export produces a
-## clean 201 MB exe with no import at all, with a full import, and with an import killed at 8 s. The
+## WHAT IS NOT THE CAUSE, measured so nobody spends a night on it: the snapshot used to drop 75 of the
+## 106 .import descriptors (prepare() shipped thumbnails.png without its .import; closed at 60997485),
+## yet a `--headless --editor --import --quit` pass regenerates every one of them, and the export produces
+## a clean 201 MB exe with no import at all, with a full import, and with an import killed at 8 s. The
 ## pack carries assets/duel_emotes/thumbnails.png.import and its .ctex, and boots headless with zero
 ## script errors. The png is real: 160,625 bytes, valid IHDR/IDAT/IEND.
 
