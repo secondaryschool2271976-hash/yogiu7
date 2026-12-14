@@ -195,13 +195,40 @@ def put_feed(repo: str, token: str, text: str, message: str) -> str:
         return json.loads(response.read().decode("utf-8"))["commit"]["sha"]
 
 
-def check_raw(repo: str, expected: dict) -> list[str]:
-    served = json.loads(current_feed(repo) or "{}")
-    problems = []
-    for key in ("version", "version_code", "url", "notes", "sha256", "size"):
-        if served.get(key) != expected.get(key):
-            problems.append(f"raw URL serves {key}={served.get(key)!r}, expected {expected.get(key)!r}")
-    return problems
+def read_feed_branch(repo: str, token: str | None = None) -> str | None:
+    """What the FEED_BRANCH file actually holds, straight from the contents API.
+
+    This is the authoritative read: no CDN in front of it, so it is the one that answers "did the
+    write land as the candidate". current_feed() reads the raw URL the app reads, which lags a write.
+    """
+    import base64
+    api = f"https://api.github.com/repos/{repo}/contents/{FEED_PATH}?ref={FEED_BRANCH}"
+    try:
+        body = json.loads(get(api, token).decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+    return base64.b64decode(body["content"]).decode("utf-8")
+
+
+def check_raw(repo: str, expected: dict, attempts: int = 4, wait: int = 8) -> list[str]:
+    """Compare what the raw URL serves with the candidate, retrying: raw lags a write by a CDN.
+
+    One read right after a commit measures the cache, not the feed, so a single-shot comparison
+    reports a healthy publish as a failure. Four reads over ~24 s still catches a feed that is
+    genuinely wrong, which the caller must treat differently from a cache that is merely behind.
+    """
+    served: dict = {}
+    keys = ("version", "version_code", "url", "notes", "sha256", "size")
+    for attempt in range(attempts):
+        served = json.loads(current_feed(repo) or "{}")
+        if all(served.get(key) == expected.get(key) for key in keys):
+            return []
+        if attempt + 1 < attempts:
+            time.sleep(wait)
+    return [f"raw URL serves {key}={served.get(key)!r}, expected {expected.get(key)!r}"
+            for key in keys if served.get(key) != expected.get(key)]
 
 
 def check_apk(url: str, release: dict, verify_bytes: bool) -> tuple[list[str], int]:
@@ -281,18 +308,40 @@ def main() -> int:
     text = render(feed)
     print(f"release: {release['version']} code {release['version_code']} size {apk_size}")
 
+    wrote_ok = False
     if args.dry_run or args.token_file is None:
         if not args.dry_run:
             print("no --token-file: verifying only, not writing", file=sys.stderr)
+        served = json.loads(current_feed(args.repo) or "{}")
+        print(f"DRY RUN: nothing written. The live feed still declares {served.get('version')!r} code "
+              f"{served.get('version_code')!r} url {served.get('url')!r} - that is the feed as it is, "
+              f"not a check against this candidate.")
     else:
         token = args.token_file.read_text(encoding="utf-8").strip()
-        if current_feed(args.repo) == text:
-            print("feed already says this; no commit")
+        if read_feed_branch(args.repo, token) == text:
+            print("the branch already holds exactly this feed; no commit")
+            wrote_ok = True
         else:
             sha = put_feed(args.repo, token, text, f"feed: {feed['version']}, version_code {feed['version_code']}, {args.release_tag} APK")
             print(f"feed committed: {sha}")
+            if read_feed_branch(args.repo, token) == text:
+                print("feed read back from the branch: matches the candidate exactly")
+                wrote_ok = True
+            else:
+                problems.append("the feed file on the branch does not read back as the candidate that was written")
 
-    problems += check_raw(args.repo, feed)
+    # The raw URL is what the app reads, so it is still checked - but a cache that is behind a
+    # correct commit is not a failed publish, and saying so is the difference between a human
+    # re-publishing (a second commit) and a human waiting.
+    stale = check_raw(args.repo, feed) if wrote_ok else []
+    stale_warned = bool(stale) and wrote_ok
+    if stale_warned:
+        print("WARNING: the commit is correct but the raw URL the app reads still serves the older feed "
+              "after ~24 s of retries. The CDN is behind, not the feed. Do NOT re-publish.", file=sys.stderr)
+        for problem in stale:
+            print("  - " + problem, file=sys.stderr)
+    elif stale:
+        problems += stale
     if args.installed_code is not None:
         state = "available" if int(release["version_code"]) > args.installed_code else "current"
         print(f"an install with code {args.installed_code} reads: {state}")
@@ -302,7 +351,10 @@ def main() -> int:
         for problem in problems:
             print("  - " + problem, file=sys.stderr)
         return 1
-    print("OK: feed, release and APK agree")
+    if stale_warned:
+        print("OK: the feed commit is correct, but the raw URL the app reads is still catching up")
+    else:
+        print("OK: feed, release and APK agree")
     return 0
 
 
