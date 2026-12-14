@@ -137,6 +137,7 @@ const ACT_KINDS := [
 	"net_flag_hopt",
 	"net_hopt",
 	"net_spell",
+	"net_trap",
 	"ns_check",
 	"p15_native_effect",
 	"p16_steps",
@@ -7365,6 +7366,30 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 		# the static hook holds a lambda; leaving it set at process exit aborts the engine (rc=134, heap corruption)
 		CustomDuelOps.net_test_hook = Callable()
+		_sc_ok = true
+		return
+	if act_kind == "net_trap":
+		# Core, one engine posing as the machine that RESOLVES a trap online: runs CustomEffectsTraps.resolve through a
+		# recording transport and prints every op it sent. Same instrument as net_spell, for traps.
+		# act: {"p":0,"card":1095,"loc":5,"z":0}
+		var tsink := GDScript.new()
+		tsink.source_code = "extends RefCounted\nvar sent: Array = []\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\n"
+		tsink.reload()
+		_net_sink = tsink.new()
+		duel.game_mode = DuelBase.GAME_NETWORK
+		duel.net = _net_sink
+		CustomDuelOps.net_test_hook = func(_kind: String, _text: String, _extra: Dictionary) -> Dictionary:
+			return {"yes": true, "val": 0}
+		var ntr: bool = CustomEffectsTraps.resolve(eng, p, int(act.get("card", 0)), int(act.get("loc", 5)), int(act.get("z", 0)), {})
+		_idle(duel, 4000)
+		CustomDuelOps.net_test_hook = Callable()
+		duel.net = null
+		var ops: Dictionary = {}
+		for pk in _net_sink.sent:
+			var o: int = int(pk[2]) if pk.size() > 2 else -1
+			ops[o] = int(ops.get(o, 0)) + 1
+		print("NET_TRAP resolved=", ntr, " packets=", _net_sink.sent.size(), " ops=", ops, " after=", _state(eng))
+		_check_expect(eng, sc)
 		_sc_ok = true
 		return
 	if act_kind == "net_flag_hopt":
