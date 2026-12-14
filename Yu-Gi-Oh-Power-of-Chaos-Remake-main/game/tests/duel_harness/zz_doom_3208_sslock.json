@@ -42,14 +42,17 @@
       "card": 3208,
       "loc": "field",
       "z": 0,
-      "expect_can": true
+      "can": true,
+      "list_picks": [
+       0
+      ]
      },
      {
       "op": "activate",
       "card": 3708,
       "loc": "field",
       "z": 1,
-      "expect_can": true
+      "can": true
      }
     ]
    },
@@ -101,7 +104,7 @@
       "card": 3708,
       "loc": "field",
       "z": 1,
-      "expect_can": true
+      "can": true
      }
     ]
    },

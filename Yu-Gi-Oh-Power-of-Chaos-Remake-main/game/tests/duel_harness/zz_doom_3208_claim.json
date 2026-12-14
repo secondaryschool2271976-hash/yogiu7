@@ -29,14 +29,20 @@
     "card": 3208,
     "loc": "field",
     "z": 0,
-    "kind": "activate"
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
    },
    "expect_can": true,
    "expect": {
     "p0.hand.has:3797": true,
     "p0.deck.has:3797": false,
     "p0.grave.has:3207": true
-   }
+   },
+   "list_picks": [
+    0
+   ]
   },
   {
    "name": "3208 Destiny HERO - Doom Overlord CLAIM clause 2: activated with a Destiny HERO and Dark City at Midnight (3798) in the Deck, it sends the Destiny HERO to the GY as its cost and adds Dark City at Midnight to the hand.",
@@ -67,14 +73,20 @@
     "card": 3208,
     "loc": "field",
     "z": 0,
-    "kind": "activate"
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
    },
    "expect_can": true,
    "expect": {
     "p0.hand.has:3798": true,
     "p0.deck.has:3798": false,
     "p0.grave.has:3207": true
-   }
+   },
+   "list_picks": [
+    0
+   ]
   }
  ]
 }
