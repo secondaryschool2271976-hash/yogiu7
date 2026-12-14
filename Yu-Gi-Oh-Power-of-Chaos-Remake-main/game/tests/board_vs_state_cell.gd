@@ -1015,6 +1015,7 @@ func _run() -> void:
 	_set_face_arm()
 	_pack_miss_arm()
 	_wrong_play_arm()
+	_overlay_survival_arm()
 
 	print("HANDCOUNTS frames_memory_ahead_of_table=%d max_ahead=%d" % [_hand_ahead_frames, _hand_ahead_max])
 	print("RESULT %s fails=%d" % ["GREEN" if _fails == 0 else "RED", _fails])
@@ -1354,3 +1355,28 @@ func _stuck_flight_arm() -> void:
 	# card memory dropped when the window ends. Before the fix this printed 2620.
 	_check("STUCKFLIGHT the card memory no longer holds is not still drawn at the end of the window",
 		_stuck_deck_board < 0, "board still draws %d" % _stuck_deck_board)
+## OVERLAYSURVIVE: every removal site for `overlays`, and whether an overlay can outlive its effect.
+## An overlay that stays is a card that stays undrawn (OVERLAYHEAL), so the question is whether one
+## can stay. duel_presentation.gd removes an overlay at :1576-1578 when its frame reaches
+## event["native_lifetime"], and clears the list at :1247? - this arm tests the two shapes: a lifetime
+## that expires, and an overlay whose event carries no lifetime at all.
+func _overlay_survival_arm() -> void:
+	_viewer._visual.overlays.clear()
+	for n in 5: _frame()
+	_viewer._visual.overlays.append({"event": {"mode": "banner", "frames": 8, "native_lifetime": 8}, "frame": 0})
+	var expired_at := -1
+	for n in 60:
+		_frame()
+		if _viewer._visual.overlays.is_empty() and expired_at < 0: expired_at = n + 1
+	print("OVERLAYSURVIVE lifetime_8 removed_at=%s overlays_now=%d" % [str(expired_at), _viewer._visual.overlays.size()])
+	_viewer._visual.overlays.clear()
+	for n in 5: _frame()
+	_viewer._visual.overlays.append({"event": {"mode": "banner", "frames": 8}, "frame": 0})
+	var no_life_at := -1
+	for n in 60:
+		_frame()
+		if _viewer._visual.overlays.is_empty() and no_life_at < 0: no_life_at = n + 1
+	print("OVERLAYSURVIVE no_native_lifetime removed_at=%s overlays_now=%d (window 60 advances)" % [str(no_life_at), _viewer._visual.overlays.size()])
+	_check("OVERLAYSURVIVE an overlay with a lifetime is removed when it expires", expired_at > 0, "expired_at=%s" % str(expired_at))
+	_check("OVERLAYSURVIVE an overlay whose event has no native_lifetime does not stay for good", no_life_at > 0, "removed_at=%s, still held after 60 advances" % str(no_life_at))
+	_viewer._visual.overlays.clear()
