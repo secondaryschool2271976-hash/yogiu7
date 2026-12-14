@@ -81,8 +81,21 @@ func _line(p: int, z: int) -> String:
 
 
 ## One frame of the screen: advance the presentation, which redraws the board when it changes.
+## Frames where replay_viewer.gd:1246 would bound its draw loop with a count larger than the table's
+## hand array, which is the index error :1251 throws. Counted every frame, for the whole run.
+var _hand_ahead_frames := 0
+var _hand_ahead_max := 0
+
+
 func _frame() -> void:
 	_viewer._advance_visual(FRAME)
+	if _viewer != null and _viewer._visual != null:
+		for p in 2:
+			var ahead: int = int(_viewer._hand_counts[p]) - _viewer._visual.table.hand[p].size()
+			if ahead > 0:
+				_hand_ahead_frames += 1
+				if ahead > _hand_ahead_max: _hand_ahead_max = ahead
+				break
 
 
 ## The card ids the board drew in the player's hand, in slot order.
@@ -994,9 +1007,160 @@ func _run() -> void:
 	_summon_face_arm()
 	_whole_hand_arm()
 	_destroy_arm()
+	_destroy_break_arm()
+	_hand_behind_arm()
 	_set_face_arm()
 	_pack_miss_arm()
 	_wrong_play_arm()
 
+	print("HANDCOUNTS frames_memory_ahead_of_table=%d max_ahead=%d" % [_hand_ahead_frames, _hand_ahead_max])
 	print("RESULT %s fails=%d" % ["GREEN" if _fails == 0 else "RED", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+## DESTROYBROKEN: the shatter itself, which DESTROY does not touch. DESTROY drives the plain `move`
+## (the "flies to the Graveyard" branch of 0x79), where the field card keeps being drawn. The other
+## branch of 0x79 is the shatter: duel_port_a.gd:570 presents a destroy_effect, duel_basic_effects.gd:171
+## HIDES the field card (d["hide"] = [d["center"]]) and the only thing left carrying the card for the
+## effect's 26 frames is the break sprite built at :190 from CardDB.card_texture(d["card"]). So the
+## shatter is the one place where a wrong or missing card id is invisible on the board AND in memory:
+## the player sees his card vanish and then find it in the Graveyard, which is his second symptom.
+## This arm presents the port's exact dictionary and measures (a) whether the sprite is his card's art
+## or the generated frame that id 0 draws, and (b) whether any frame is left with the card drawn
+## nowhere: not on the field, not in the shatter, not in the Graveyard.
+func _destroy_break_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var doomed := 3251
+	var zone := 3
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 0)
+	_duel.m.set_u8(pl0 + DuelMem.P_GRAVE_N, 0)
+	_duel.m.set_u16(DuelMem.zone(0, zone), _duel.f401ad0(doomed) & 0xfff)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0x02)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	# duel_port_a.gd:570, verbatim: the victim named by f401a70, no loc/slot (field branch).
+	_viewer._visual.enqueue({"kind": "destroy_effect", "p": 0, "zone": zone, "card": doomed}, _duel)
+	var effect: Dictionary = {}
+	if str(_viewer._visual.active.get("mode", "")) == "destroy_effect":
+		effect = _viewer._visual.active
+	elif not _viewer._visual.pending.is_empty() and str(_viewer._visual.pending[0].get("mode", "")) == "destroy_effect":
+		effect = _viewer._visual.pending[0]
+	var presented: int = int(effect.get("card", -1))
+	var tex: Texture2D = effect.get("break_texture", null)
+	# A field card is the MINI art (DuelGeometry.FIELD_SIZE = 50x72, replay_viewer.gd:19), and
+	# duel_basic_effects.gd:190 asks for card_texture(d["card"], not hand): mini on the field, the
+	# full 200x290 art for a hand card, resized to HAND_SIZE. So the reference here is the mini.
+	var his: Image = CardDB.card_texture(doomed, true).get_image()
+	var other: Image = CardDB.card_texture(CARD_ID, true).get_image()
+	var generated: Image = CardDB.card_texture(0, true).get_image()
+	var d_his := _img_diff(tex, his)
+	var d_other := _img_diff(tex, other)
+	var d_generated := _img_diff(tex, generated)
+	var same_as_face := d_his >= 0.0 and d_his < 2.0
+	var same_as_generated := d_generated >= 0.0 and d_generated < 2.0
+	print("DESTROYBROKEN doomed=%d effect_card=%d break_texture=%s size=%s his_size=%s diff_his=%.3f diff_other=%.3f diff_generated=%.3f frames=%s hide=%s" % [
+		doomed, presented, str(tex != null), str(tex.get_size() if tex != null else Vector2i.ZERO),
+		str(his.get_size()), d_his, d_other, d_generated,
+		str(effect.get("frames", -1)), str(effect.get("hide", []))])
+	var active_frames := 0
+	var hidden_frames := 0
+	var nowhere := 0
+	var first := ""
+	for n in 200:
+		_frame()
+		var act: Dictionary = _viewer._visual.active
+		var shattering: bool = str(act.get("mode", "")) == "destroy_effect" and act.get("break_texture", null) != null
+		if shattering: active_frames += 1
+		var on_field := _board_id(0, zone)
+		var in_grave := -1
+		for c in _viewer._hit_cards:
+			if int(c["p"]) == 0 and int(c["loc"]) == DuelMem.LOC_GRAVE: in_grave = int(c["id"])
+		if on_field != doomed and shattering: hidden_frames += 1
+		if on_field != doomed and in_grave != doomed and not shattering:
+			nowhere += 1
+			if first == "": first = "frame %d field=%d grave=%d active=%s" % [n + 1, on_field, in_grave, str(act.get("mode", ""))]
+		if n > 5 and act.is_empty() and _viewer._visual.pending.is_empty(): break
+	print("DESTROYBROKEN shatter_frames=%d field_hidden_by_shatter=%d drawn_nowhere=%d first=%s" % [
+		active_frames, hidden_frames, nowhere, first])
+	# A vacuous arm is worse than no arm: if the effect never ran, the numbers above prove nothing.
+	_check("DESTROYBROKEN the shatter actually ran, so the two checks below measure something", active_frames > 0,
+		"the destroy_effect never became active")
+	_check("DESTROYBROKEN the shatter draws HIS card, not the generated frame an unresolved id falls back to",
+		same_as_face and not same_as_generated,
+		"effect_card=%d same_as_his_card=%s same_as_generated=%s" % [presented, str(same_as_face), str(same_as_generated)])
+	_check("DESTROYBROKEN while the field card is hidden by the shatter, the card is still drawn somewhere", nowhere == 0, first)
+	# WITNESS: the two checks above are only worth something if a wrong id would show up in them.
+	# Presented for the sentinel id 0, which is the "resolves to nothing" row, the shatter must come
+	# out as the generated frame. If this line ever goes green-by-accident the arm above is blind.
+	_viewer._visual.enqueue({"kind": "destroy_effect", "p": 0, "zone": zone, "card": 0}, _duel)
+	var witness: Dictionary = {}
+	if str(_viewer._visual.active.get("mode", "")) == "destroy_effect":
+		witness = _viewer._visual.active
+	elif not _viewer._visual.pending.is_empty() and str(_viewer._visual.pending[0].get("mode", "")) == "destroy_effect":
+		witness = _viewer._visual.pending[0]
+	var wtex: Texture2D = witness.get("break_texture", null)
+	var w_generated := _img_diff(wtex, generated) >= 0.0 and _img_diff(wtex, generated) < 2.0
+	var w_his := _img_diff(wtex, his) >= 0.0 and _img_diff(wtex, his) < 2.0
+	print("DESTROYBROKEN WITNESS id0 break_texture=%s diff_generated=%.3f diff_his=%.3f" % [
+		str(wtex != null), _img_diff(wtex, generated), _img_diff(wtex, his)])
+	_check("DESTROYBROKEN WITNESS an id that resolves to nothing shatters as the generated frame, so the face check has teeth",
+		wtex != null and w_generated and not w_his, "generated=%s his=%s" % [str(w_generated), str(w_his)])
+
+
+## Mean absolute byte difference between a texture and an image, or -1 when either is missing or the
+## sizes differ. Used instead of exact equality because CardDB.card_texture composes the face overlay
+## per call, so two calls for the same card are not guaranteed to hand back the same bytes.
+func _img_diff(texture: Texture2D, image: Image) -> float:
+	if texture == null or image == null: return -1.0
+	var a: Image = texture.get_image()
+	if a == null or a.get_size() != image.get_size(): return -1.0
+	a = a.duplicate() as Image
+	a.convert(Image.FORMAT_RGBA8)
+	var b: Image = image.duplicate() as Image
+	b.convert(Image.FORMAT_RGBA8)
+	var da := a.get_data()
+	var db := b.get_data()
+	if da.size() != db.size() or da.is_empty(): return -1.0
+	var total := 0
+	for k in da.size(): total += absi(da[k] - db[k])
+	return float(total) / float(da.size())
+
+
+## HANDBEHIND: the table's hand LAGGING memory, which replay_viewer.gd:740 names in its own words
+## ("mientras un vuelo esta en el aire la mesa va por detras"): during a flight the table is behind
+## memory. :1246 bounds the draw loop with _hand_counts[p], and :786 sets that from
+## DuelCardTable.memory_hand, while :1251 indexes table.hand[p][i] with it. A table that lags memory
+## therefore indexes past the end of its own array, once per frame, and Godot prints a SCRIPT ERROR
+## from inside _redraw. This arm holds exactly that state and counts what the row draws.
+func _hand_behind_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 5)
+	for i in 5:
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(HAND_IDS[i % 3])) & 0xfff)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	var full := _hand_drawn()
+	# The table drops two cards that memory still holds: the flight-in-the-air state.
+	var lagging: Array = _viewer._visual.table.hand[0]
+	lagging.resize(3)
+	_viewer._visual.table.hand[0] = lagging
+	_viewer._hand_counts[0] = 5
+	var drawn_min := 99
+	var empty_frames := 0
+	var wrong_face := 0
+	var sample := []
+	for n in 30:
+		_frame()
+		var drawn := _hand_drawn()
+		if drawn.size() < drawn_min: drawn_min = drawn.size()
+		if drawn.is_empty(): empty_frames += 1
+		for k in drawn.size():
+			if k < 3 and int(drawn[k]) != int(HAND_IDS[k]): wrong_face += 1
+		if n < 4: sample.append(str(drawn))
+	print("HANDBEHIND table=3 memory=5 full=%s drawn_min=%d empty_frames=%d wrong_face_cards=%d sample=%s" % [
+		str(full), drawn_min, empty_frames, wrong_face, " | ".join(sample)])
+	_check("HANDBEHIND a table that lags memory still draws every card it holds", drawn_min >= 3 and empty_frames == 0,
+		"drawn_min=%d empty_frames=%d" % [drawn_min, empty_frames])
+	_check("HANDBEHIND the cards it holds are drawn with their own faces", wrong_face == 0, "%d card(s) with the wrong face" % wrong_face)

@@ -1243,7 +1243,16 @@ func _redraw(light := false) -> void:
 		if game == "joey" and int(table.piles[p][DuelMem.LOC_BANISH]["count"]) > 0:
 			_draw_joey_excluded_pile(p, table.piles[p][DuelMem.LOC_BANISH])
 		# 441d90: ambas manos centradas525, parcialmente fuera de los bordes600/0.
-		var hand_n: int = _hand_counts[p] if _hand_counts[p] > 0 else table.hand[p].size()
+		# La fila se COLOCA con el recuento de la memoria (_hand_counts, :786, que es memory_hand) pero
+		# aqui se DIBUJA lo que la mesa tiene. Durante un vuelo la mesa va por detras de la memoria -lo
+		# dice :740-, asi que _hand_counts[p] queda por encima de table.hand[p].size() y el indice
+		# :1251 leia fuera del array una vez por redibujo: "Invalid access of index N on a base object
+		# of type: 'Array'", y Godot cortaba _redraw ahi, saltandose la mano del rival y el resto de la
+		# funcion en ese fotograma. Medido en tests/board_vs_state_cell (HANDCOUNTS): 86 fotogramas por
+		# corrida con la memoria por delante, hasta 2 cartas, y 7 errores de indice. El recuento de
+		# memoria sigue mandando en la POSICION (:1254 usa layout_n), que es lo que evita el baile.
+		var layout_n: int = _hand_counts[p] if _hand_counts[p] > 0 else table.hand[p].size()
+		var hand_n: int = mini(layout_n, table.hand[p].size())
 		var known := p == 0 or rival_face_up
 		# El duelo normal reutiliza kind "demo", con la visibilidad decidida por su motor.
 		var face_up: bool = known and (p == 0 or kind != "demo" or (_visual != null and _visual.hidden_hand))
@@ -1251,7 +1260,7 @@ func _redraw(light := false) -> void:
 			var obj: Dictionary = table.hand[p][i]
 			if obj.has("moving"): continue
 			var hid := int(obj["card"])
-			var pos: Vector2 = _hand_positions.get(p * 256 + i, DuelGeometry.hand(p, i, hand_n))
+			var pos: Vector2 = _hand_positions.get(p * 256 + i, DuelGeometry.hand(p, i, layout_n))
 			var sprite := _card(hid, pos, HAND_SIZE, face_up, false, p == 1)
 			if sprite != null:
 				sprite.position = _hand_blend.at(p * 256 + i, pos)
