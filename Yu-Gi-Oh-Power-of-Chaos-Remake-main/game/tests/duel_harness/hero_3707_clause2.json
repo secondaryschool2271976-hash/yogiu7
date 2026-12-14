@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "3707 Fountain clause 2: sent to the GY by a card effect with Mask Change 3697 in the Deck -> the player accepts and 3697 is Set face-down",
+   "field": [
+    [
+     {
+      "card": 3707,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3697,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3707": true,
+    "p0.deck.has:3697": false
+   }
+  }
+ ]
+}
