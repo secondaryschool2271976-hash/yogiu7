@@ -14,15 +14,43 @@ Close and reopen the Android launcher to check for an update. Select **Update** 
 confirm the installation in Android. Update over your installed copy to keep the
 imported resource pack, saves and preferences.
 
-The Android launcher downloads `PowerOfChaos-Android.apk` into app storage
-(`user://updates`, exposed by Godot's FileProvider) with progress, verifies its SHA-256
-against the validated `ANDROID_RELEASE.json` (package, version code, signing certificate)
-and opens the system installer with `OS.shell_open`. Android always asks the user to
-confirm; the first time it also asks to allow installs from this app
-(`REQUEST_INSTALL_PACKAGES`, declared in the preset's custom permissions). Pressing
-Update again reopens the installer without downloading. A failed download, checksum or
-installer launch falls back to the browser download. Old downloads are removed at start.
-`android_updates_test.gd` covers the flow on desktop with an injected installer.
+The app downloads the APK itself, into app storage (`user://updates`, exposed by the
+FileProvider the package declares), verifies it, and only then opens the system
+installer. Android always asks the user to confirm; the first time it also asks to allow
+installs from this app (`REQUEST_INSTALL_PACKAGES`, declared in the preset's custom
+permissions).
+
+- Download: ranged GETs of 2 MiB appended to `PowerOfChaos-<version code>.apk.part`, so
+  the part file's size is the offset for the next request and a connection that dies
+  leaves a short file rather than a corrupt one. Range survives the release redirect
+  (measured on Godot 4.7.2: `206` with `content-range`), but `HTTPRequest.download_file`
+  truncates its target instead of appending (measured: a 500-byte file became exactly
+  2048 bytes), which is why the chunks are appended by hand. A host that ignores Range,
+  or a `content-range` that does not start at the offset, restarts the file.
+- Verify: size and SHA-256 against the feed's `sha256` and `size`, which
+  `tools/publish_update_feed.py` writes from `ANDROID_RELEASE.json`. A mismatch discards
+  the part and any staged APK and refetches from byte 0 once; after that it reports the
+  failure and offers the browser instead of installing. A verified file from an earlier
+  run is reused rather than downloaded again.
+- Install: only a verified file reaches the installer, through the FileProvider. The
+  app never installs silently.
+- Unverifiable feed: a feed with no `sha256`/`size` (for example one hand-edited without
+  them) sends the player to the browser download with an explicit line, and installs
+  nothing.
+- Visible state: the notice shows progress, verification and failure. Before this change
+  the button handed the URL to the system browser, the game never held the bytes, and an
+  interrupted transfer left a truncated APK that Android refused with nothing reported
+  in the app. Earlier revisions of this document described that in-app downloader as if
+  it already shipped; it did not, and the test it named (`android_updates_test.gd`) has
+  never existed in this repository.
+
+Coverage: `game/tests/update_download_cell.gd` driven by
+`tools/tests/update_download_cell.py`, which serves the feed and APK from a local
+http.server with Range support and fault modes and asserts on the server's request log:
+clean, cut (resume from the byte it stopped at), poison (discard and refetch from byte 0),
+unverifiable (browser, never the installer). This is desktop coverage with injected
+installer and browser; the installer hand-off itself has not been tested on a physical
+device.
 
 ## Release procedure
 
@@ -73,9 +101,10 @@ a release is published. This check does not claim physical-device testing.
 
 Android checks trusted repository release assets, metadata, package, increasing
 versionCode and the installed build's signing certificate before offering an update.
-The update button downloads the APK inside the app and verifies its SHA-256 before
-opening the system installer (see In-app update); the browser download is only the
-fallback. Android asks the user to confirm installation and enforces the APK
+The update button downloads the APK inside the app, resumes an interrupted transfer
+from the byte it stopped at, verifies size and SHA-256 before opening the system
+installer, and reports progress and failure on screen (see In-app update); the browser
+download is only the fallback when the feed carries nothing to verify against. Android asks the user to confirm installation and enforces the APK
 signature. The app does not perform silent installation. Do not uninstall
 or clear app storage to update. A new device or removed app needs its resource
 PCK again. Legacy APKs using another key require that original build process, or
