@@ -1,0 +1,496 @@
+{
+ "scenarios": [
+  {
+   "name": "SETPATH 2521",
+   "record_only": true,
+   "record_reason": "print-only C5 census",
+   "lang": "e",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 2
+   },
+   "setup_consumes": 2521,
+   "note": "setup_consumes added 2026-12-14: the setup pass sets the declared Trap from the hand into p1's S/T zone (the board prints it as 2521(fd) at p1 zone 5 before the act), so the declared hand card is gone by the time the hand check runs and the cell refused R-GA 'board-not-loaded-the-fixture-declares'. setup_consumes is the key that names the one card the setup is allowed to spend."
+  },
+  {
+   "name": "SETPATH 2553",
+   "record_only": true,
+   "record_reason": "print-only C5 census",
+   "lang": "e",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2553
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 2
+   },
+   "setup_consumes": 2553,
+   "note": "setup_consumes added 2026-12-14: the setup pass sets the declared Trap from the hand into p1's S/T zone (the board prints it as 2553(fd) at p1 zone 5 before the act), so the declared hand card is gone by the time the hand check runs and the cell refused R-GA 'board-not-loaded-the-fixture-declares'. setup_consumes is the key that names the one card the setup is allowed to spend."
+  },
+  {
+   "name": "SETPATH 2605",
+   "record_only": true,
+   "record_reason": "print-only C5 census",
+   "lang": "e",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2605
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 2
+   },
+   "setup_consumes": 2605,
+   "note": "setup_consumes added 2026-12-14: the setup pass sets the declared Trap from the hand into p1's S/T zone (the board prints it as 2605(fd) at p1 zone 5 before the act), so the declared hand card is gone by the time the hand check runs and the cell refused R-GA 'board-not-loaded-the-fixture-declares'. setup_consumes is the key that names the one card the setup is allowed to spend."
+  },
+  {
+   "name": "SETPATH 2629",
+   "record_only": true,
+   "record_reason": "print-only C5 census",
+   "lang": "e",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2629
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 2
+   },
+   "setup_consumes": 2629,
+   "note": "setup_consumes added 2026-12-14: the setup pass sets the declared Trap from the hand into p1's S/T zone (the board prints it as 2629(fd) at p1 zone 5 before the act), so the declared hand card is gone by the time the hand check runs and the cell refused R-GA 'board-not-loaded-the-fixture-declares'. setup_consumes is the key that names the one card the setup is allowed to spend."
+  },
+  {
+   "name": "SETPATH 2715",
+   "record_only": true,
+   "record_reason": "print-only C5 census",
+   "lang": "e",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2715
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 2
+   },
+   "setup_consumes": 2715,
+   "note": "setup_consumes added 2026-12-14: the setup pass sets the declared Trap from the hand into p1's S/T zone (the board prints it as 2715(fd) at p1 zone 5 before the act), so the declared hand card is gone by the time the hand check runs and the cell refused R-GA 'board-not-loaded-the-fixture-declares'. setup_consumes is the key that names the one card the setup is allowed to spend."
+  },
+  {
+   "name": "SETPATH 2718",
+   "record_only": true,
+   "record_reason": "print-only C5 census",
+   "lang": "e",
+   "first": 1,
+   "hand": [
+    [],
+    [
+     2718
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 2
+   },
+   "setup_consumes": 2718,
+   "note": "setup_consumes added 2026-12-14: the setup pass sets the declared Trap from the hand into p1's S/T zone (the board prints it as 2718(fd) at p1 zone 5 before the act), so the declared hand card is gone by the time the hand check runs and the cell refused R-GA 'board-not-loaded-the-fixture-declares'. setup_consumes is the key that names the one card the setup is allowed to spend."
+  }
+ ]
+}
