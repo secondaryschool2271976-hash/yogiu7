@@ -1,0 +1,77 @@
+{
+ "_note": "3618 Evil HERO Vicious Claws clause 1, two candidates, one declared pick per cell. Measured 2026-12-14 on harness 53233baffc89db44f2a6e06893e70e82 (commit 0c31b39) with the zone-pick patch applied.",
+ "scenarios": [
+  {
+   "name": "3618 ZONE PICK row 0: the summoned card itself is the target -> 3618 gains the 300, Avian does NOT",
+   "note": "Two candidates, row 0 declared. The +300 must land on the summoned 3618 (2500 -> 2800) and Avian must stay at 1000. Before the harness patch this cell is REFUSED R-DU (\"1 of 1 declared answers were never used\") even though the row was applied: the row path hardcoded the Yes and never spent the cell's declared one. The Yes that the engine's window also consumes is declared with pick_yes, the additive key this patch adds. It is NOT declared with answers: answers is ordered by WINDOW, and taking one for a pick steals the entry the next window needs - measured on hero3154_woodsman_location.json, which moved GREEN -> RED under the first version of this patch.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3618
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3618,
+    "loc": "hand",
+    "kind": "special_summon",
+    "settle": true,
+    "list_picks": [
+     0
+    ],
+    "pick_yes": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2800,
+    "p1.atk.0": 1000
+   }
+  },
+  {
+   "name": "3618 ZONE PICK row 1: Avian is the target -> Avian gains the 300, the summoned 3618 does NOT",
+   "note": "Same board, row 1 declared. The +300 must land on Avian (1000 -> 1300) and 3618 must stay at 2500. This is the cell that proves the SECOND candidate is addressable: a harness that answers the window with a Yes and no row gets row 0, and a harness that answers it No declines the effect. The Yes that the engine's window also consumes is declared with pick_yes, the additive key this patch adds. It is NOT declared with answers: answers is ordered by WINDOW, and taking one for a pick steals the entry the next window needs - measured on hero3154_woodsman_location.json, which moved GREEN -> RED under the first version of this patch.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3618
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3618,
+    "loc": "hand",
+    "kind": "special_summon",
+    "settle": true,
+    "list_picks": [
+     1
+    ],
+    "pick_yes": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2500,
+    "p1.atk.0": 1300
+   }
+  }
+ ]
+}

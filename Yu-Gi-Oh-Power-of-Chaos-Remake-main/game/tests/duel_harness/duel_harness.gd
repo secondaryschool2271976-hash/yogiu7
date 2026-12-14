@@ -16936,7 +16936,16 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 		# (des_2900_all.json, harness e8d32479): "CARDACT declare row=0 of 2", "CREDIT list_picks landed on dlg:none",
 		# landed=["list_picks->dlg:none"], REFUSED [R-AA]. Captured here, while the window is still open.
 		var _wsig_dlg: String = _window_sig(duel, "dlg")
-		_answer(duel, 1)
+		# THE ROW WINDOW'S YES HAS ITS OWN KEY (2026-12-14). A pick list is a Yes/No dialog whose holder carries the
+		# row, so the engine reads two things: holder[0] and the answer that accepts it. The row already has a key
+		# (list_picks); the Yes had none, and this route hardcoded 1. It must NOT be taken from `answers`: that array
+		# is ordered by WINDOW, and a cell like hero3154_woodsman_location.json declares answers [1, 0] for two
+		# activate prompts beside list_picks [1] - spending the next answers entry here took the 0 meant for the next
+# prompt, declined the pick, and moved that cell GREEN -> RED. Measured 2026-12-14 in the corpus sweep. So the
+# Yes gets an additive key that no existing cell declares: `pick_yes`, default 1 (the engine's accept). A cell
+		# that wants the No (only meaningful on a cancelable pick) declares pick_yes: 0.
+		var _yes: int = int(act.get("pick_yes", sc.get("pick_yes", 1)))
+		_answer(duel, _yes)
 		# CREDIT THE ROUTE'S OWN ROW (2026-12-10): this helper declares the row and hands it to the window, so the
 		# declared answer decided it - the same rule the pump credits at 13137/13146. Without this the settlement in
 		# _resolve_accusations charged the engine for a window the cell answered, and a zone-menu cell ("Choose an
