@@ -1,0 +1,128 @@
+{
+ "_note": "Elemental HERO Sunrise 3182: the Miracle Fusion search with the witness it never had.",
+ "scenarios": [
+  {
+   "name": "3182 SUNRISE MIRACLE FUSION CLAIM: Fusion Summoned with Miracle Fusion 2615 on top of the Deck, the Special-Summon trigger adds it",
+   "note": "Printed (3182, stored English): 'Must be Fusion Summoned. Monsters you control gain 200 ATK for each different Attribute you control. You can only use each of the following effects of \"Elemental HERO Sunrise\" once per turn. - If this card is Special Summoned: You can add 1 \"Miracle Fusion\" from your Deck to your hand.' hero3182_miracle_pos.json asserts the arrival of Miracle Fusion 2615 and nothing can make it fail, so a handler that added it on any summon, or added the wrong card, would pass. This pair adds the witness; the continuous +200-per-Attribute clause already has witnesses in hero3182_cont_pair.json.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3182
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2615
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3182,
+    "p0.hand.has:2615": true,
+    "p0.deck.has:2615": false
+   },
+   "answers": [
+    1
+   ],
+   "seed_deck40": true
+  },
+  {
+   "name": "3182 SUNRISE MIRACLE FUSION TWIN (must fail): the same Fusion Summon with NO Miracle Fusion in the Deck adds nothing",
+   "note": "Same hand, same Extra Deck, same activation, same picks; the one fact flipped is the Deck - Flame Wingman 2559 on top instead of Miracle Fusion 2615. The search must find nothing, so the claim's two keys fail. Declared expect_fail. It also proves the search is not reading some other pile: 2559 is a real card in the Deck and still must not arrive.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3182
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3182,
+    "p0.hand.has:2615": true,
+    "p0.deck.has:2615": false
+   },
+   "expect_fail": true
+  }
+ ]
+}
