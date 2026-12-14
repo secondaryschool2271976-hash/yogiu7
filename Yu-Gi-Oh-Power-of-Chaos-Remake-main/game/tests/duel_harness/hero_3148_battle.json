@@ -1,0 +1,109 @@
+{
+ "_note": "Elemental HERO Phoenix Enforcer 3148: 'cannot be destroyed by battle' measured as a real battle with a delta, because the existing prot cell asserts only unchanged values and is unmeasured.",
+ "scenarios": [
+  {
+   "name": "3148 PHOENIX ENFORCER BATTLE CLAIM: it attacks a stronger monster, is NOT destroyed by the battle, and its controller takes the difference",
+   "note": "Printed: 'This card cannot be destroyed by battle.' hero_audit_3148_phoenix.json claims this with the `prot` act, which asserts only values the act does not change, so that claim is UNMEASURED on the tip (allow_static_expect with no mutant). This cell measures it as a real battle instead: 3148 (2100) attacks the 2400 monster 81, survives, and p0 loses 300 LP - the LP key is a delta the act makes, and the survival key is the clause. Two next_turn steps because the attack needs p0's main phase; `bp_ans: 0` owns the to-Battle-Phase window.",
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 4,
+   "field": [
+    [
+     {
+      "card": 3148,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3148": true,
+    "p1.field.0": 81,
+    "p0.lp": 7700
+   }
+  },
+  {
+   "name": "3148 PHOENIX ENFORCER BATTLE TWIN (must fail): the same battle with Avian 2555 (1000) as the attacker - it IS destroyed, so the claim's survival key cannot hold",
+   "note": "One fact flipped from the CLAIM: the attacker (3148 -> Avian 2555). Same defender, same act, same declared window. The claim's own `p0.field.any:3148` must fail, and so does the LP number: 2555 loses 1400. Declared expect_fail.",
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 4,
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3148": true,
+    "p0.lp": 7700
+   },
+   "expect_fail": true
+  }
+ ]
+}
