@@ -10693,6 +10693,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if act.has("damage"):
 			CustomDuelOps.damage(eng, int(act["damage"][0]), int(act["damage"][1]), false)
 			_idle(duel, 4000)
+			# A CELL THAT DECLARES AN ANSWER TO A QUESTION ITS OWN DAMAGE OPENS MUST ANSWER IT HERE. The damage
+			# opens the custom optional Yes/No, this act then idles 4000 frames without pumping, and the answer was
+			# applied by the END-OF-CELL pump instead - green, but for a decision taken outside the act, which is the
+			# shape that let a gate-only cell pass earlier tonight. Guarded on a declaration, so a cell that declares
+			# nothing is untouched.
+			if act.has("answers") or act.has("list_picks") or sc.has("answers") or sc.has("list_picks"):
+				_pump_choices(duel, sc)
+				_idle(duel, 400)
 		_idle(duel, 4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)

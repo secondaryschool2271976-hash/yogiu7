@@ -4127,3 +4127,34 @@ pair cannot separate the card's behaviour from the fixture's own defect - a cont
 in a way the claim does not. The same shape appeared on `sp2_b12`, where the `answers=[0]` and `answers=[1]` variants
 both read GREEN through `WINDOW ANSWERED AT CELL END` on a tree with no answer-tail code at all: the greens were the
 pump's, not the tail's, and only a baseline on the earlier tree showed it.
+
+## Five instrument traps measured on the Extra Deck mark, and the rules they leave (2026-12-14)
+
+Each of these cost hours and each reads as a card finding if it is not written down. They were found building a shot op
+that saves the board's own frame from the cell that measured the state, and a green mark drawn on the Extra Deck pile.
+
+**1. `RenderingServer.force_draw()` DOES NOT DRAW A SUBVIEWPORT.** A frame read straight after it is the clear colour or
+an unrendered buffer, whatever the board holds. Measured on a 64x64 SubViewport holding one red ColorRect:
+`get_image()` after `force_draw(false)` returned `(0.298, 0.298, 0.298)`, after `force_draw(true)` the same, and after
+one awaited `RenderingServer.frame_post_draw` it returned `(1, 0, 0)`. A capture therefore has to `await
+RenderingServer.frame_post_draw` before reading, which makes the capturing function a coroutine - and every caller up
+the chain has to await it, or the frame is taken at a different moment than the step.
+
+**2. A CENTRED `Sprite2D`'s `get_rect()` STARTS AT `-size/2`.** A crop that takes only `get_rect().size` and pairs it with
+`global_position` sits half a sprite off and photographs the neighbour. That is what made a pile crop show a card back
+over an EMPTY Extra Deck: the window was 25x36 pixels off and had the deck pile in it. Take the rect's position too:
+`Rect2(global_position + rect.position, rect.size)`.
+
+**3. A CAPTURE OP MUST CARRY ITS OWN PRECONDITION, AND SAY SO WHEN IT IS UNMET.** The shot op counts the green sprites on
+the board and prints `mark_sprites=N`, then says out loud that the frame proves nothing when N is 0 and names the art
+file to check. Same rule as a gate-only cell one level up: an instrument that cannot say whether it measured anything is
+not evidence. A blank or single-colour frame must never be read as "the feature is not there".
+
+**4. `_redraw(true)` IS THE LIGHT PATH** (`replay_viewer.gd:1166`, `if light: return` before the board is rebuilt), so a
+board child count of zero after `_redraw(true)` is the design, not a defect. Use `_redraw()` when a frame is wanted.
+
+**5. A CELL WHOSE ANSWER IS CONSUMED AT CELL END IS GREEN FOR A REASON THAT IS NOT THE CARD.** `WINDOW ANSWERED AT CELL
+END` means the pump applied the answer after the act finished, so the act itself never saw it - the same shape as a
+gate-only cell. Two causes, both seen: the act idles without pumping (the `prot` act now pumps a declared answer inside
+itself), and the declaration is in a key the op does not read (`answers` on an `attack` step, where the op reads
+`dlg_ans`/`win_kinds`, and where `auto_answer` also has to be -1 or the port answers the optional question itself).
