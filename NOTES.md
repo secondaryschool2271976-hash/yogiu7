@@ -4,6 +4,38 @@
 
 **RULE (ledger):** a line saying "shipped in <build>" is true only until the next build can take it back out. When a build reverts something already struck as shipped, the strike is removed in place - not corrected by a newer line further down - because the next reader scans for what shipped and stops at the first hit. Second time this file has gone stale in the direction of "it works".
 
+### 1.10.4 — ما اتنشر (2026-12-14) / WHAT SHIPPED IN 1.10.4
+
+**Artifact:** `PowerOfChaos-v1.10.4.apk`, version `v1.10.4-ʂĦαdow-android`, version_code **97276887**,
+127,945,858 bytes, sha256 `b7939c6894682b65169c297664e1daa10df4ab64a127ce19501b2c3577306da7`.
+Verified from the artifact: the published `.sha256` asset and `ANDROID_RELEASE.json` carry the same
+digest, and the workflow's own version gate printed `assets/build_version.txt='1.10.4-...' build_info.json version='v1.10.4-...'`.
+
+**SHIPPED in 1.10.4** — each line replaces the open entry it supersedes:
+- **detach gate** `7033269b` — the field_detach branch clears the zone only when the card standing there IS the card the detach names. Red-to-green on one cell with both controls; the fourth arm (a claimed detach) was never measured. SUPERSEDED BY P1+P2 when that lands; the cell outlives both.
+- **staples stack** `78cd8414` — v3 + yubel_v9 + staples_v9 + credit_key_map + shape_hints + appender rows + art v3, and inside it **Called by the Grave** now banishes: green on BOTH arms with a control that fires.
+- **Crossout 3974 fixture re-cut** `960903d5` — the plain cell is the negative arm; the file exits 0.
+- **deck editor bag** `ac82f190` — the thumbnails fill their cell (50x72, 7 rows, pitch 76) and a finger on the bar drags it (pointer kind "bag" → "trunkbar", 0/12 → 12/12 finger moves, bar 0 → 11 of 25, mouse control unchanged 11 → 12). Measured from rendered pixels before/after and from the pointer's own branch.
+- **hub decline → penalty ladder** `995d8d50` — the decline pressed inside the hub reaches the counter and the warning; GREEN with the fix, RED failures=4 with the line deleted.
+
+**NOT IN 1.10.4: the Windows exe.** Three walls, all in the Windows build path and none of them in the five: the public-file policy audit (fixed by classification, `a3a9ada1`), `build_windows.py` cross-checking the APK's version core against `project.godot`'s `config/version` (fixed, `3d48cc46`), and then the export failing to resolve `preload`s of `duel_emotes/thumbnails.png` and `cursor_wave` on a tree where the snapshot ships the PNG and not its `.import` descriptor. **OPEN, unmeasured, not retried.**
+
+**UNMEASURED ON A DEVICE:** the deck editor size and drag, and the decline warning. Both are harness-proven only; 1.10.4 is the first build in which either exists on a phone.
+
+### جديد الليلة — ولا واحد منهم في بيلد (2026-12-14)
+
+- **PC arm has a verdict at last** — `pc-arm-probe` (the shipped pack boots with a display and a frame is captured, driver ladder default → opengl3 → opengl3_angle, <8 distinct colours rejected as flat) and `pc-arm-cells` (`bd779af6`), which runs the same cell scenes on Windows from the same `res://` paths. First run: 4 cells, all `RESULT GREEN failures=0`, 12.6-13.4 s each, `PCARM cells=4 failed=0 total_seconds=51.9`; whole job ~99 s warm. **LIMIT IN THE SAME BREATH:** of tonight's five, exactly ONE class is covered (the challenge decline warning). The detach gate refuses headless and needs a data pack; Called by the Grave, Crossout and the deck editor bag have NO cell at all.
+- **boot_duel_reach ratchet** `28ae203b` — red on main since `78cd8414`, and it is an ADDITION (new=1, reachable 96, baseline 95), not a dead route: `custom_effects_staples.gd` is reached through `custom_card_effects.gd:20`. It is 14 references across 3 files, so the one line the gate names is 1 of 14; the fix is one lazy accessor at all fourteen sites, proven by the gate passing with the baseline UNCHANGED and the staples cells green. The red stays, with that reason written in the file.
+- **DEV_ONLY classification** `a3a9ada1` — eight files were blocking every Windows build from main. All eight were already outside `prepare_public.allowed()`, so the labels removed nothing from any build. Audit after: `663 fuentes y recursos propios permitidos; 2461 archivos privados`.
+- **six internal files moved** `02f26307` — to the private repo `yogiu7-internal`, blobs hash-checked identical. **This stops new exposure and does NOT erase the old:** the files remain readable in the public repo's history, in five release tags and on several branches.
+- **`project.godot` version** `3d48cc46` — the Windows build cross-checks the APK's version core against `project.godot`'s `config/version`, so a stale field there refuses the exe while the Android workflow never reads it (it writes `build_version.txt` itself).
+
+### قاعدتين اتعلمناهم النهاردة — RULES, not entries
+
+1. **A green that exits 0 without printing its RESULT line is not a measurement.** `harness-delta.yml` records run `49270657875` as GREEN while measuring nothing for a whole run: `--data=` plus the repo root instead of a data pack, every side burned its 600 s ceiling, no cell lines printed, both tsvs zero bytes, step still exited 0. A cell with no `RESULT GREEN|RED failures=N` line counts as a FAILURE.
+2. **A concurrency group cancels an in-progress non-tag run when the next one starts.** Two dispatches in quick succession means one of them silently dies; check the run list, not just the dispatch reply.
+
+
 ### Challenge lane (2026-12-14) — the decline ladder and the ban
 
 **INVARIANT (CODE-READ — do not "fix" this):** `ChallengePenalty.RemoteBackend.verdict(now)` is `banned = cachedBanUntil > now`. It is a comparison against a cached timestamp, which is why a ban ends by the clock with no message and no round trip, and why the decline count only matters at the next counted decline, when the relay answers authoritatively. Turning that timestamp into a boolean would leave a player who stays connected through the expiry refusing challenges until something re-sent the state - silently, with nothing in a log to show it. If a later lane wants a boolean there, it is wrong.
