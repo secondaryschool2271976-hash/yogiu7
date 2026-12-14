@@ -1,0 +1,101 @@
+{
+ "note": "SPEED-1 COVERAGE CELL (parent order 2026-12-14, item 3; re-cut same day after the first cut failed its own AFTER arm). The subject is the legality guard in game/duel/core/duel_port_h.gd (comment 'SPEED SPEED 1 IS THE TURN PLAYER'S', lines 813-823 on 0e9d7409): a speed-1 Spell exists only in its owner's own turn. The witness is the engine's own hand-menu mask bit 8, read through eng.f570450 by the hand_activate op (expect_activate_bit). That bit is the guard's output and it moves with the guard: measured 2026-12-14 at 28a9df42, mask=0x10 with lines 813-823 present and mask=0x18 with them deleted, on the same board, hand and card. So the BEFORE arm is the must-fail control and it reads RED on this bit; a fixture cannot remove the guard it measures, which is why the control is the arm and not a cell. WHAT THIS FILE DOES NOT WITNESS: the card leaving or staying in the hand. hand_activate never asks the gate - duel_harness.gd:12103-12126 prints the mask and asserts the bits, then writes action 3 into 0xa13408 with loc 11 at 0xa1340f and the hand index at 0xa13410, and the handler runs, so the activation happens in both arms and a 'p1.hand.has:2598 true' claim is unreachable and can never be GREEN. The first cut asserted exactly that and read RED on the guard-present arm for that reason alone. An op that goes through the legality gate instead of writing the activation words is a separate capability row, not a fixture change: an op written to make one cell pass is an instrument proving itself. Both cells run on the same board, the same hand and the same card; the only difference between them is whose turn it is.",
+ "scenarios": [
+  {
+   "name": "SPEED1-A the CPU attempts Lightning Vortex 2598 on the PLAYER's turn and the engine's own hand-menu mask refuses it (activate bit 8 clear) - the mask half, not the hand",
+   "note": "Board is built so that nothing but the turn player can refuse it: the CPU has the Spell plus discard fodder in hand, and the player controls a face-up monster (the only legal target). phase 2 is written by the op before it reads the mask, so the mask cannot be answering a phase question. expect_activate_bit false is the engine's own answer and it is the whole claim: with lines 813-823 present this reads 0x10 (bit 8 clear), and with them deleted it reads 0x18 and this cell goes RED. It does NOT assert that the card stays in the hand: the op writes the activation words directly, so the card leaves the hand in both arms (measured: gy=[40,2598] in both). A hand claim here would be a witness that cannot move.",
+   "hand": [
+    [],
+    [
+     2598,
+     40
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "p": 1,
+      "card": 2598,
+      "phase": 2,
+      "expect_activate_bit": false,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "frames": 300
+     }
+    ]
+   }
+  },
+  {
+   "name": "SPEED1-B the same CPU Spell on the CPU's OWN turn is allowed (mask bit 8 set, card leaves the hand) - the anti-over-block half",
+   "note": "Identical board and hand to SPEED1-A; the only difference is the turn player, flipped by next_turn. This cell is what stops a future change that blocks every speed-1 Spell from passing the pair: blocking all of them turns this cell RED on the mask bit. It asserts the same two things SPEED1-A does, so neither half can pass by the instrument reading nothing.",
+   "hand": [
+    [],
+    [
+     2598,
+     40
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "hand_activate",
+      "p": 1,
+      "card": 2598,
+      "phase": 2,
+      "expect_activate_bit": true,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.hand.has:2598": false
+   }
+  }
+ ]
+}
