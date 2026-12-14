@@ -358,6 +358,12 @@ func _input(event: InputEvent) -> void:
 				_preview_duel_card(_target)
 		return
 	if event is InputEventScreenTouch:
+		# A challenge reaches a player who is inside an offline duel, and this pointer takes every touch
+		# before the interface sees one: a toast it cannot name would be on screen and dead. Same
+		# carve-out, in the same place, as the duel chat panel a few lines below.
+		if is_instance_valid(Online) and Online.invite_toast_touch(event.position, event.pressed):
+			get_viewport().set_input_as_handled()
+			return
 		if is_instance_valid(Game._screen) and Game._screen.get("_duel") != null:
 			var dbg_open: Dictionary = Game._screen._duel.dialog_open
 			if int(dbg_open.get("type", -1)) == 4:

@@ -54,6 +54,9 @@ var presence_connected := false
 var play_online_this_session := false
 ## Test-only opt-in for asserting the launch prompt in a headless run.
 var force_launch_prompt := false
+## Test-only opt-in, the same shape: a headless run has no duel screen to put inside an online match,
+## so the refusal arm of the challenge branch is asserted by setting this instead of faking a scene.
+var force_online_match_for_tests := false
 var startup_prompt_dismissed := false
 var matchmaking_active := false
 var matchmaking_game := ""
@@ -1188,6 +1191,16 @@ func is_friend(target_id: String) -> bool:
 	return friend_ids.has(target_id.strip_edges().trim_prefix("#"))
 
 
+## True while the player is inside an ONLINE match. A challenge is refused there because he is
+## already duelling another person. An OFFLINE duel is not that: the challenge is shown over the
+## board, the duel is paused behind it, and he goes back to it when the online match ends
+## (owner, 2026-12-14).
+func in_online_match() -> bool:
+	if force_online_match_for_tests:
+		return true
+	return is_instance_valid(Game) and Game.is_in_match() and is_instance_valid(Lan) and Lan.is_online()
+
+
 func send_duel_invite(target_id: String, room_code: String, game_id := "yugi", pool := "") -> void:
 	if is_instance_valid(Game) and Game.is_in_match():
 		cancel_challenge()
@@ -1440,8 +1453,9 @@ func _on_ws_message(text: String) -> void:
 			if not play_online_this_session:
 				decline_duel_invite(f_id, r_code)
 				return
-			# En un duelo no se aceptan desafios: se rechaza solo, sin aviso en pantalla.
-			if is_instance_valid(Game) and Game.is_in_match():
+			# A challenge is refused only while he is in an ONLINE match: he cannot be in two at once.
+			# In an offline duel it is shown over the board instead of being declined for him.
+			if in_online_match():
 				decline_duel_invite(f_id, r_code)
 				return
 			_show_global_invite_toast(f_id, f_name, r_code, g_id, inv_pool)
@@ -1770,6 +1784,41 @@ func hide_global_invite_toast() -> void:
 		_global_invite_panel.hide()
 
 
+## The challenge toast is drawn above every scene, and a challenge reaches a player who is inside an
+## offline duel. The duel's mobile pointer takes every touch before the interface sees one, so the
+## toast is asked first, exactly as the duel chat panel is. `point` is a viewport coordinate - the
+## space the toast lays itself out in.
+func invite_toast_covers(point: Vector2) -> bool:
+	if not is_instance_valid(_global_invite_panel) or not _global_invite_panel.visible:
+		return false
+	return _global_invite_panel.get_global_rect().has_point(point)
+
+
+## Resolves a touch that landed on the toast. The buttons are hit here rather than by the GUI because
+## the pointer above the duel marks the touch handled before the GUI would see it. Returns true when
+## the touch belonged to the toast, so the caller stops.
+func invite_toast_touch(point: Vector2, pressed: bool) -> bool:
+	if not invite_toast_covers(point):
+		return false
+	if pressed:
+		if is_instance_valid(_global_invite_accept_btn) and _global_invite_accept_btn.get_global_rect().has_point(point):
+			_on_global_invite_accept()
+		elif is_instance_valid(_global_invite_decline_btn) and _global_invite_decline_btn.get_global_rect().has_point(point):
+			_on_global_invite_decline()
+	return true
+
+
+## Saves the offline duel he is in and marks it paused, so an online match can take the screen and
+## give it back afterwards. False when there was no offline duel to pause.
+func pause_offline_duel_for_online() -> bool:
+	if not is_instance_valid(Game) or not Game.is_in_match() or in_online_match():
+		return false
+	var screen: Node = Game._screen
+	if is_instance_valid(screen) and screen.has_method("save_resume_state"):
+		screen.call("save_resume_state", true)
+	return DuelResume.mark_paused()
+
+
 func _on_global_invite_accept() -> void:
 	if _global_invite_data.is_empty():
 		hide_global_invite_toast()
@@ -1790,10 +1839,16 @@ func _on_global_invite_accept() -> void:
 			decline_duel_invite(str(inv.get("from_id", "")), code)
 			OnlineRoomGate.show_notice(self, message)
 			return
+		# The offline duel is saved and marked paused BEFORE the online match takes the screen, so the
+		# match's own end-of-duel clear cannot delete it (DuelResume.clear guards on the marker). If
+		# the join fails nothing was gained, so he goes straight back into his duel.
+		var paused: bool = pause_offline_duel_for_online()
 		if accept_duel_invite(code, g, inv_pool, str(inv.get("from_id", ""))) == OK and is_instance_valid(Game):
 			if is_instance_valid(Audio):
 				Audio.stop_music()
-			Game.open_lan_online(g), true)
+			Game.open_lan_online(g)
+		elif paused and is_instance_valid(Game):
+			Game.resume_saved_duel(), true)
 
 
 func _on_global_invite_decline() -> void:

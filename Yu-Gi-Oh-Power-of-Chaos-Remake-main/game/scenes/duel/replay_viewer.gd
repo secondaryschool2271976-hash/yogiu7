@@ -877,6 +877,10 @@ func _hover_changes_board(card: Dictionary) -> bool:
 	return (loc == 15 and game in ["kaiba", "joey"]) or (game == "joey" and loc == 11)
 
 func _input(event: InputEvent) -> void:
+	# A click that landed on the challenge toast belongs to the toast: without this the duel reads the
+	# same press as a card click underneath it and the board acts on a button press.
+	if (event is InputEventMouseButton or event is InputEventScreenTouch) and is_instance_valid(Online) and Online.invite_toast_covers(event.position):
+		return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		_pointer_pos = event.position
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:

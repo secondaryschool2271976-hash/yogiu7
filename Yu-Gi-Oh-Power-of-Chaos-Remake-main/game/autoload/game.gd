@@ -1090,6 +1090,11 @@ func lan_lost(game: String) -> void:
 	Lan.close()
 	duel_mode = 0
 	Audio.stop_music()
+	# The session dropped while an offline duel waited behind the online one: give it back rather than
+	# dropping him on a title screen with a resume card he has to notice.
+	if DuelResume.pause_pending():
+		resume_saved_duel()
+		return
 	open_title(game)
 
 
@@ -1245,6 +1250,12 @@ func joey_full_cards() -> bool:
 ## Tampoco el resultado (0x435410, estado 7) para la musica antes de la salida.
 func finish_normal_duel(game: String, winner: int) -> void:
 	DuelResume.clear()
+	# An online match can end while an offline duel waits behind it: it was paused when he accepted the
+	# challenge. He goes back to that duel instead of to the title, and the clear above left it alone
+	# because of its pause marker.
+	if DuelResume.pause_pending():
+		resume_saved_duel()
+		return
 	if duel_mode == 3:
 		# Joey 5bd2d0: con el resultado intercambiado (0xf002/0xf003) se cierra la sesion.
 		Lan.close()
