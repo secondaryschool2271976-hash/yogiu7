@@ -291,7 +291,14 @@ func _thunder_arm() -> void:
 	var first_missing := ""
 	var hole_frames := 0
 	var glide_frames := 0
+	var motion_frames := 0
+	var motion_card_frames := 0
+	var last_pos := {}
 	var reflows := 0
+	var row_reflows := 0
+	var row_last := -1
+	var disagree_frames := 0
+	var end_positions := ""
 	var last_count := -1
 	var read_at := -1
 	for n in 400:
@@ -306,7 +313,27 @@ func _thunder_arm() -> void:
 		if count != last_count:
 			reflows += 1
 			last_count = count
+		var row_count: int = _viewer._hand_cards[0].size()
+		if row_count != row_last:
+			row_reflows += 1
+			row_last = row_count
+		if row_count != count: disagree_frames += 1
+		# El recuento con el que se COLOCA la fila (solo existe con el arreglo del recuento de memoria).
+		var hc: Variant = _viewer.get("_hand_counts")
+		if hc is Array and (hc as Array)[0] != DuelCardTable.memory_hand(_duel, 0).size():
+			disagree_frames += 1000
 		if slots.size() < count: hole_frames += 1
+		# Lo que el jugador ve moverse: la posicion de cada sprite de la mano contra la del fotograma
+		# anterior. `glide_frames` mide contra el hueco del recuento VIVO, asi que una fila congelada
+		# tambien puntua ahi; esto mide movimiento real en pantalla.
+		var moved := 0
+		for i in count:
+			var here := _hand_position(0, i)
+			if last_pos.has(i) and here.distance_to(last_pos[i]) > 1.0: moved += 1
+			last_pos[i] = here
+		if moved > 0:
+			motion_frames += 1
+			motion_card_frames += moved
 		for i in count:
 			var obj: Dictionary = table_hand[i]
 			if obj.has("moving"): continue
@@ -320,12 +347,16 @@ func _thunder_arm() -> void:
 			print("  THUNDER frame %d size=%d moving=%d drawn=%s" % [n + 1, count, count - slots.size(), str(slots)])
 		if n > 5 and act.is_empty() and _viewer._visual.pending.is_empty():
 			read_at = n + 1
+			var at_end := []
+			for i in count:
+				at_end.append("%d:%s" % [i, str(_hand_position(0, i))])
+			end_positions = str(at_end)
 			break
 	var final_slots := _hand_drawn_slots()
 	var final_table: Array = _viewer._visual.table.hand[0]
 	var final_ids: Array = []
 	for obj: Dictionary in final_table: final_ids.append(int(obj["card"]))
-	print("THUNDER read_at=%d taken_from_hand=%s (the discard names %d) missing_stationary_frames=%d hole_frames=%d glide_frames=%d reflows=%d final=%s drawn=%s" % [read_at, str(taken), td, missing_frames, hole_frames, glide_frames, reflows, str(final_ids), str(final_slots)])
+	print("THUNDER read_at=%d taken_from_hand=%s (the discard names %d) missing_stationary_frames=%d hole_frames=%d motion_frames=%d motion_card_frames=%d row_reflows=%d row_lag_frames=%d reflows=%d final=%s drawn=%s end_positions=%s" % [read_at, str(taken), td, missing_frames, hole_frames, motion_frames, motion_card_frames, row_reflows, disagree_frames, reflows, str(final_ids), str(final_slots), end_positions])
 	if first_missing != "": print("  FIRST %s" % first_missing)
 	_check("THUNDER the discarded card is the one the effect named", taken == [td], str(taken))
 	_check("THUNDER no stationary hand card is ever missing from the row", missing_frames == 0, first_missing)

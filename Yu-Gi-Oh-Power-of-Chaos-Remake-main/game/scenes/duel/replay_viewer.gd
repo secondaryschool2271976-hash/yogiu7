@@ -105,6 +105,8 @@ static var _shared_add_material: CanvasItemMaterial
 var _hand_positions: Dictionary = {}
 ## Índices de cartas por hueco: la compactación del núcleo no cambia su posición visual.
 var _hand_cards := [[], []]
+## Recuento con el que se coloca la fila de cada mano: el de la MANO REAL en la memoria del motor.
+var _hand_counts := [0, 0]
 var _hand_clock := 0.0
 ## Las manos se recolocan 3/4 por tick: se dibujan mezcladas entre ticks (clave p * 256 + i).
 var _hand_blend := NativeBlend.new()
@@ -733,12 +735,19 @@ func _sync_hand_layout() -> bool:
 		var cards: Array[int] = []
 		for obj: Dictionary in table.hand[p]: cards.append(int(obj["card"]))
 		var count := cards.size()
+		# La fila se coloca con el recuento de la MANO REAL (memoria), no con el de la mesa: mientras
+		# un vuelo esta en el aire la mesa va por detras, asi que contando la mesa la fila se
+		# recolocaba en CADA vuelo (3 -> 2 -> 3 -> 4 en un descarte con busqueda de dos) y el jugador
+		# veia barajarse su mano. Con el recuento de la memoria se coloca UNA vez, en el recuento final.
+		var layout_count := count
+		if _duel != null:
+			layout_count = DuelCardTable.memory_hand(_duel, p).size()
 		var previous: Array = _hand_cards[p]
 		var previous_objects: Array = _hand_objects[p]
 		var same_objects: bool = previous_objects.size() == count
 		for i in mini(count, previous_objects.size()):
 			same_objects = same_objects and is_same(previous_objects[i], table.hand[p][i])
-		if cards == previous and same_objects: continue
+		if cards == previous and same_objects and layout_count == _hand_counts[p]: continue
 		changed = true
 		# 4422e0 / 4426f0: al quitar o insertar un objeto las demas cartas se recolocan desde
 		# donde estaban; las copias identicas mantienen el orden.
@@ -761,7 +770,7 @@ func _sync_hand_layout() -> bool:
 						old_slot = j
 						break
 			if old_slot >= 0: used[old_slot] = true
-			var target := DuelGeometry.hand(p, i, count)
+			var target := DuelGeometry.hand(p, i, layout_count)
 			positions[p * 256 + i] = _hand_positions.get(p * 256 + old_slot, target) if old_slot >= 0 else target
 			if old_slot >= 0: renamed[p * 256 + old_slot] = p * 256 + i
 			else: fresh.append(p * 256 + i)
@@ -772,6 +781,7 @@ func _sync_hand_layout() -> bool:
 			if int(key) / 256 == p: _hand_positions.erase(key)
 		_hand_positions.merge(positions)
 		_hand_cards[p] = cards
+		_hand_counts[p] = layout_count
 		_hand_objects[p] = table.hand[p].duplicate()
 		if old_hover >= 0:
 			if new_hover < 0: _hover_card.clear()
@@ -796,7 +806,7 @@ func _advance_hands(delta: float) -> bool:
 				changed = true
 		_hand_blend.tick()
 		for p in 2:
-			var count: int = _hand_cards[p].size()
+			var count: int = _hand_counts[p] if _hand_counts[p] > 0 else _hand_cards[p].size()
 			for i in count:
 				var key := p * 256 + i
 				var raised: bool = _hover_card.get("p", -1) == p and _hover_card.get("loc", -1) == 11 and _hover_card.get("i", -1) == i
@@ -1226,7 +1236,7 @@ func _redraw(light := false) -> void:
 		if game == "joey" and int(table.piles[p][DuelMem.LOC_BANISH]["count"]) > 0:
 			_draw_joey_excluded_pile(p, table.piles[p][DuelMem.LOC_BANISH])
 		# 441d90: ambas manos centradas525, parcialmente fuera de los bordes600/0.
-		var hand_n: int = table.hand[p].size()
+		var hand_n: int = _hand_counts[p] if _hand_counts[p] > 0 else table.hand[p].size()
 		var known := p == 0 or rival_face_up
 		# El duelo normal reutiliza kind "demo", con la visibilidad decidida por su motor.
 		var face_up: bool = known and (p == 0 or kind != "demo" or (_visual != null and _visual.hidden_hand))
