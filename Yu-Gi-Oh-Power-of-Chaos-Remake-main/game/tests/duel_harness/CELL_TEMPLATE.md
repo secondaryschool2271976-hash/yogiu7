@@ -225,3 +225,21 @@ defect.
 
 The four outcome classes, so a reader knows which one they are looking at: **RIGHT-SIDE GREEN, WRONG-SIDE RED,
 DEAD CONTROL, CLAIM-SHAPE.** `mfd` was WRONG-SIDE.
+
+## A claim that only asserts an ABSENCE reads unmeasured, and an empty zone is not "nothing happened" (2026-12-14)
+
+Two shapes from the God stand-in cells, and both are about the same thing: a claim that could be true on a board
+where the act never ran.
+
+**ASSERT THE SPEND, NOT ONLY THE ABSENCE.** "The fusion monster is not on the field" is satisfied by a cell whose
+act did nothing at all. The stand-in claims are measurable because they assert both halves in one place: the
+material is in the graveyard (`p0.grave.has:1003` true) *and* the fusion monster is absent. The spend is what
+proves the act happened; the absence alone is a statement about a board that may never have moved.
+
+**`p0.field.0 == 0` IS THE WRONG SHAPE FOR "no fusion happened".** A zone holds the last material, so asserting an
+empty zone is a claim about one slot, not about the outcome - and it fails for the wrong reason the moment the
+material lands there. Assert the ABSENCE OF THE MONSTER ANYWHERE, which is a statement about the board rather than
+about a slot.
+
+Same family as the padded hand and the filler deck: something that reads as a cell that ran, on a board where the
+thing it is about never happened.
