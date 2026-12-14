@@ -183,6 +183,14 @@ func take(duel: Duel, p: int, loc: int, i: int, expect_card: int = -1) -> Dictio
 		return obj
 	if loc == DuelMem.LOC_HAND:
 		if i < 0 or i >= hand[p].size(): return {}
+		# La mano se recoloca entre vuelos: el indice que trae el evento se resolvio al encolarlo y,
+		# si otro vuelo de la misma cola saco una carta anterior, ahora tiene otra carta. Como en la
+		# zona del campo (:179-180), manda la carta que el movimiento nombra. Misma comprobacion que
+		# faltaba aqui: la ruta del campo la tenia y esta no.
+		if expect_card >= 0 and int(hand[p][i].get("card", -1)) != expect_card:
+			for j in hand[p].size():
+				if int(hand[p][j].get("card", -1)) == expect_card:
+					return hand[p].pop_at(j)
 		return hand[p].pop_at(i)
 	if loc in PILES:
 		var pile: Dictionary = piles[p][loc]
