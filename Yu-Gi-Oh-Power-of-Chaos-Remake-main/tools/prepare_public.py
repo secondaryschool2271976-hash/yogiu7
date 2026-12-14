@@ -325,6 +325,14 @@ def allowed(relative: Path) -> bool:
     # by this line, and a fixture or a note dropped in here still does not ship.
     if path.startswith("game/notifications/") and relative.suffix == ".json":
         return True
+    # CARD FACES SHIP AS LOOSE FILES (2026-12-14). assets.gd looks for
+    # res://assets/cards/faces/<stem>.webpbin before it opens arabic_cards.zip, and the reference is
+    # built with a format string, so ship_check reports it as dynamic and cannot fail on it: if this
+    # rule is missing the faces are silently dropped from the published tree, the APK builds green,
+    # and the split does nothing - or, once the zip is gone, the cards render blank. The rule is this
+    # directory and this extension only, so no other data file becomes shippable by this line.
+    if path.startswith("game/assets/cards/faces/") and relative.suffix == ".webpbin":
+        return True
     if path.startswith("game/tests/duel_harness/"):
         return relative.suffix in {".gd", ".tscn", ".json", ".md"}
     if path.startswith("game/"):

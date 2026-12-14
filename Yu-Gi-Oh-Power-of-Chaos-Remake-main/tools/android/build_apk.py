@@ -316,6 +316,17 @@ def main():
                                verify_signing_key(tools, args.previous_apk, args.debug_keystore))
     shutil.copytree(ROOT / "game", STAGE, ignore=shutil.ignore_patterns(
         ".godot", "tests", "temp", "artifacts", "unused", "*.uid", "share_smoke.gd"))
+    if os.environ.get("CARD_FACES", "").strip() == "1":
+        # Opt-in: split the card faces out of arabic_cards.zip into assets/cards/faces/*.webpbin.
+        # OFF by default so the normal APK path builds exactly what it built before. On is the
+        # release that ships the split; see docs/card-faces.md for the gate that must pass first.
+        faces = subprocess.run([sys.executable, str(ROOT / "game/tools/build_card_faces.py"),
+                                "--zip", str(STAGE / "assets/cards/arabic_cards.zip"),
+                                "--out", str(STAGE / "assets/cards/faces")],
+                               capture_output=True, text=True)
+        print(faces.stdout.strip() or faces.stderr.strip(), flush=True)
+        if faces.returncode != 0:
+            raise RuntimeError("CARD_FACES=1 but splitting the faces failed")
     if CI_VERSION:
         # core/build_info.gd reads this for the on-screen label, and the export preset ships
         # it. Written here rather than by the workflow so it cannot drift from TAG above.
