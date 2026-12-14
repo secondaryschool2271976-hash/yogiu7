@@ -266,6 +266,10 @@ var _win_logged: bool = false
 var _win_last_closed: String = ""
 var _win_last_closed_shape: String = ""
 var _sc_refused_pw: String = ""
+## R-UW (2026-12-14): a window opened with NO declared answer and the pump answered it with a default. The cell
+## then reports a verdict built on an answer nobody gave, so it is REFUSED, not judged. R-DU is the same shape one
+## level down (a declaration no window consumed); R-UW is a window no declaration covered.
+var _sc_refused_uw: String = ""
 var _sc_unmeasured_count: int = 0
 var _sc_unmeasured_instrument: bool = false
 ## NO DELTA: the value every declared expect key read BEFORE the act, and the keys whose value the act never changed.
@@ -3838,6 +3842,7 @@ func _run() -> void:
 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
 		_aa_recorded_note = ""   # R-AA recorded into a record_only cell's body: per cell, same reason
 		_sc_refused_pw = ""
+		_sc_refused_uw = ""
 		_win_open_n = 0
 		_win_ref = null
 		_win_sig_cur = ""
@@ -4655,6 +4660,8 @@ func _run() -> void:
 			# together (R-PD), or the act opened a window the plan does not name (R-PW). Registered in the same voice
 			# as R-DU: nothing is charged and the cell gets no verdict.
 			_refused_cells[_sc_name] = "R-PW :: %s" % _sc_refused_pw
+		elif _sc_refused_uw != "":
+			_refused_cells[_sc_name] = "R-UW :: %s" % _sc_refused_uw
 		if _sc_refused_op != "":
 			# R-OP: an st_native step named an op that does not exist, so nothing ran and the act stopped. Registered
 			# in the same voice as R-DU/R-AA/R-SENT/R-GA: == REFUSED cells=N and the exit code see it, nothing charged.
@@ -4774,6 +4781,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-GA: %s - neither a pass nor a card finding)" % _sc_refused_guard
 		elif _sc_refused_decl != "":
 			_cell_verdict = "REFUSED (R-DU: %s - a declared choice no window consumed, so the cell measured nothing about it)" % _sc_refused_decl
+		elif _sc_refused_uw != "":
+			_cell_verdict = "REFUSED (R-UW: %s - a window opened with no declared answer and the pump answered it with a default, so the cell reports an answer nobody gave)" % _sc_refused_uw
 		elif _sc_refused_pw != "":
 			_cell_verdict = "REFUSED (R-PW: %s - the act's windows are not the ones this cell declared, so nothing it asserts was measured)" % _sc_refused_pw
 		elif _sc_refused_op != "":
@@ -18359,6 +18368,12 @@ func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void
 		# --strict-decl printed the same two R-DU refusals with failure_events+1 on each (harness 1e82dd76 @18232)
 		# against failure_events+0 without it. A refused cell has no verdict, so the extra failure event measured
 		# nothing and only made the same key read as two findings. The refusal is the charge.
+		return
+	if why.find("opened with no declared answer") >= 0:
+		# THE ANSWER WAS NOBODY'S. Every pump-default call site builds this phrase, so one test covers them all.
+		# A refused cell has no verdict, so the refusal IS the charge and no guard is raised (same as the R-DU arm).
+		print("  !! REFUSED (R-UW: a window opened with no declared answer and the pump answered it) ", msg)
+		_sc_refused_uw = msg
 		return
 	print("  !! PUMP GAP ", msg)
 	_guard_raise("pump-gap")

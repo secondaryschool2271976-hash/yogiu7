@@ -1,0 +1,13 @@
+{
+ "file": "probe_3293_listmode.json",
+ "scenarios": [
+  {
+   "name": "PROBE 3293 LOCAL in window order: answers [1,1] for the two opt windows and list_picks [0,1] for the two list-mode declare windows",
+   "field": [[{"card": 3293, "zone": 0, "c": 0}], []],
+   "hand": [[3241, 3242], []],
+   "act": {"p": 0, "card": 3293, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "normal", "answers": [1, 1], "list_picks": [0, 1]},
+   "expect": {"p0.field.1": 3242},
+   "lang": "e"
+  }
+ ]
+}

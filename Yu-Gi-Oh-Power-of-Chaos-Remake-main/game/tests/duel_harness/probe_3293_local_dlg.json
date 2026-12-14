@@ -1,0 +1,21 @@
+{
+ "file": "probe_3293_local_dlg.json",
+ "scenarios": [
+  {
+   "name": "PROBE 3293 LOCAL: same board and act as nsc3293 A, NO declare_picks declared - how many dialogs does the LOCAL route open",
+   "field": [[{"card": 3293, "zone": 0, "c": 0}], []],
+   "hand": [[3241, 3242], []],
+   "act": {"p": 0, "card": 3293, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "normal", "answers": [1, 1, 1, 1]},
+   "expect": {"p0.dlgseen": 1},
+   "lang": "e"
+  },
+  {
+   "name": "PROBE 3293 LOCAL outcome: the same act, does the card summon 3242 at all",
+   "field": [[{"card": 3293, "zone": 0, "c": 0}], []],
+   "hand": [[3241, 3242], []],
+   "act": {"p": 0, "card": 3293, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "normal", "answers": [1, 1, 1, 1]},
+   "expect": {"p0.field.1": 3242},
+   "lang": "e"
+  }
+ ]
+}
