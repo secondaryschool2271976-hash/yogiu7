@@ -1,0 +1,155 @@
+{
+ "_note": "Elemental HERO Necroid Shaman 3235: both halves of its Special Summon trigger are decided by the code instead of the player. probe_clause_3235.json measures the outcome on a board with ONE candidate of each, which is why the missing choice was invisible; these cells put a second candidate on the board and assert the choice the printed text gives. THE FIX IS WRITTEN AND NOT LANDED: choose_zone_then for the target and pick_pile_then for the revive make the controller choose, and both helpers fall back to an automatic pick when there is nobody to ask - which is every headless run. Measured 2026-12-14: with those helpers in place the only observable change headlessly was that the revive took the HIGHEST-ATK Graveyard monster instead of the first in pile order, a behaviour change nobody asked for and nothing here can justify. So the arm is unchanged and the defect stays named: what is missing is a rig that can present a pick window on this summon-hook route, not the product code.",
+ "scenarios": [
+  {
+   "name": "3235 NECROID SHAMAN DESTROY TARGET: the opponent controls TWO monsters, the player targets the second (81) and 2559 must survive",
+   "note": "Printed (3235, stored English): 'Must be Fusion Summoned and cannot be Special Summoned by other ways. When this card is Special Summoned: Target 1 monster your opponent controls; destroy that target, then Special Summon 1 monster from your opponent's Graveyard to their side of the field.' Route: Fusion Gate 1547 face-up, Wildheart 2570 + Necroshade 3175 in the hand, kind fgate2 - the route probe_clause_3235.json already uses. The card says TARGET, so the controller chooses which monster dies. The arm (custom_effects_monsters_2.gd:3113-3123) never asks: it takes the first face-up monster left to right and its own comment says so. This cell asserts the printed behaviour on a board where the two monsters are distinguishable, so a RED is the defect. Declared expect_fail: RED on this tree, and the fix that would turn it green is named in the file's _note because it cannot be witnessed headlessly.",
+   "hand": [
+    [
+     1003,
+     2570,
+     3175
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2555
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3235,
+    "p1.grave.has:81": true,
+    "p1.field.any:81": false,
+    "p1.field.any:2559": true,
+    "p1.grave.has:2559": false
+   },
+   "expect_fail": true,
+   "fusion": [
+    [
+     3235
+    ],
+    []
+   ],
+   "allow_open_prompt": true
+  },
+  {
+   "name": "3235 NECROID SHAMAN REVIVE TARGET: the opponent's Graveyard holds TWO revivable monsters, the player chooses 2557 and 2555 stays in the Graveyard",
+   "note": "Printed (3235, stored English): 'Must be Fusion Summoned and cannot be Special Summoned by other ways. When this card is Special Summoned: Target 1 monster your opponent controls; destroy that target, then Special Summon 1 monster from your opponent's Graveyard to their side of the field.' Route: Fusion Gate 1547 face-up, Wildheart 2570 + Necroshade 3175 in the hand, kind fgate2 - the route probe_clause_3235.json already uses. The second half has the same shape: 'Special Summon 1 monster from your opponent's Graveyard' is the controller's choice, and the arm (:3125-3132) walks the pile and takes the FIRST monster it finds. This cell asserts the choice the print gives, so a RED is the defect. Declared expect_fail: RED on this tree, and the fix that would turn it green is named in the file's _note because it cannot be witnessed headlessly. Both GY monsters are plain Normal monsters (Avian 2555, Burstinatrix 2557) so neither is refused by its own text - the only question the cell asks is WHICH one.",
+   "hand": [
+    [
+     1003,
+     2570,
+     3175
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2555,
+     2557
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3235,
+    "p1.field.any:2557": true,
+    "p1.grave.has:2557": false,
+    "p1.field.any:2555": false,
+    "p1.grave.has:2555": true
+   },
+   "expect_fail": true,
+   "fusion": [
+    [
+     3235
+    ],
+    []
+   ],
+   "allow_open_prompt": true
+  }
+ ]
+}
