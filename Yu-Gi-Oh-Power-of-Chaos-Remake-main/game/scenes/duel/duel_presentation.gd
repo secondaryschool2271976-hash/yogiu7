@@ -1811,7 +1811,18 @@ func _begin_objects() -> void:
 		active["face_to"] = _shown_face(dst[0], dst_loc, obj)
 		if active.get("instant", false): active["face_from"] = active["face_to"]
 		active["placed"] = obj
-		table.place(dst[0], dst_loc, dst[2], obj)
+		# La mesa no puede tener mas cartas en la mano que la memoria: si ya las tiene (el self-heal
+		# del campo adopto la mano de la memoria antes de que este vuelo llegara), insertar otra vez
+		# duplica la carta y la mesa queda por encima de la memoria. Medido en
+		# tests/board_vs_state_cell (THUNDERGAP): mesa 6 contra memoria 4 durante 42 fotogramas. Hoy
+		# los productores escriben memoria y presentan en la misma llamada
+		# (custom_duel_ops.move_pile_card:2973-3003), asi que hoy no se alcanza; la guarda es para el
+		# productor que separe las dos cosas.
+		if dst_loc == DuelMem.LOC_HAND and _duel_ref != null \
+				and table.hand[int(dst[0]) & 1].size() >= DuelCardTable.memory_hand(_duel_ref, int(dst[0]) & 1).size():
+			active["hand_already_counted"] = true
+		else:
+			table.place(dst[0], dst_loc, dst[2], obj)
 	elif mode == "zone_counter":
 		var obj: Dictionary = table.field[active["p"]][active["zone"]]
 		if not obj.is_empty():
