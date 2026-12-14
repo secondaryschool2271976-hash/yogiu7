@@ -4693,3 +4693,18 @@ None of these is a product fact and none of them is a measurement. They are the 
 **ALSO LANDED IN THE SAME HOUR.** `35a55bd0` the delta-guard pair: a refused twin no longer witnesses a static claim - the refused-twin file reads UNMEASURED with the twin named, and the ran-twin file is 2/2 GREEN, so the fix does not buy safety by refusing every pair. `6dcea961` two known-red cells for the native burn a SET trap never sees (2875 and 2798, both `expect_fail`, `excluded=3 broken=0`). `b8fad3da` the boot-duel ratchet. `a6c69093` the trap register to 80 entries.
 
 **THE RELAY LESSON, AGAIN, AND IT IS NOW THREE TIMES TODAY:** a patch relayed for something already on main, a patch cut against a driver the previous patch moved, and a fixture named in prose but never attached. Each one cost a run. The counter-measure that works is the one that caught this: diff the target file against the lane's tree before cutting, and grep the symbol on the sha that will build.
+
+**3614 HERO KID: THE CELL NOW HAS BOTH READINGS, AND THE RED IS MINE, NOT A QUOTE.** `zz_3614_green.json`
+landed at `3f1a0c4a` against the fixed arm (`custom_effects_monsters_2.gd:3698-3712`, one ask per Yes) reads
+`executed=1 judged_passed=1` - GREEN. The lane's temporary-revert patch (md5 `dac30543b66731a861eb9990ad30a280`)
+applied to a scratch worktree at `3f1a0c4a` - the pre-fix while-loop, nothing else moved - reads
+`executed=1 judged_passed=0` with `!! expected p0.field.2 == 0.0, got 3614` - RED, the fourth Hero Kid from two
+Deck copies. Same cell, same data pack, same driver, one variable. The scratch worktree was removed and the
+revert never touched main; main's tip carries the fixed arm.
+
+**AND A RUNNER CONSTRAINT THAT COST A DISPATCH, WORTH KNOWING BEFORE THE NEXT ONE.** The harness-delta
+workflow's two-trees step requires `diff -rq` to print exactly one `Files ... differ` line, so a payload patch
+that ADDS a file fails that step before any sweep - a new file prints `Only in /tmp/patched/...`. A payload has
+to MODIFY exactly one existing file. The first sweep therefore runs a comment-only probe on the driver
+(`tools/harness_delta/payload-probe-comment.patch`, `3aff81da`), which cannot move a verdict and leaves the cell
+population identical on both sides.
