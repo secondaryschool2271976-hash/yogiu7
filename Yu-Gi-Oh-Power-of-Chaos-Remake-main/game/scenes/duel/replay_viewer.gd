@@ -762,15 +762,15 @@ func _sync_hand_layout() -> bool:
 		var cards: Array[int] = []
 		for obj: Dictionary in table.hand[p]: cards.append(int(obj["card"]))
 		var count := cards.size()
-		# La fila se coloca con el recuento de la MANO REAL (memoria), no con el de la mesa: mientras
-		# un vuelo esta en el aire la mesa va por detras, asi que contando la mesa la fila se
-		# recolocaba en CADA vuelo (3 -> 2 -> 3 -> 4 en un descarte con busqueda de dos) y el jugador
-		# veia barajarse su mano. Con el recuento de la memoria se coloca UNA vez, en el recuento final.
-		# LA MESA ES EL RECUENTO. `count` sale de table.hand[p], que es lo que el motor cree; la memoria y
-		# `_hand_cards` se REDIMENSIONAN desde ese numero, nunca son fuente de el. Un cache con opinion
-		# propia es como se llego a tres numeros para la misma fila (medido: hand_cards=6, mesa=4,
-		# sprites=4 en el mismo fotograma).
+		# La fila se coloca con el recuento de la MANO REAL (memoria), no con el de la mesa: mientras un
+		# vuelo o un robo por efecto estan en el aire la mesa va por detras, asi que contando la mesa la
+		# fila se recolocaba en CADA vuelo (3 -> 2 -> 3 -> 4 en un descarte con busqueda de dos) y el
+		# jugador veia barajarse su mano; y con la mesa corta el recuento corto pone todas las cartas en
+		# la misma x (medido en tests/duel_harness/hand_stack_test: mesa 1, memoria 8 -> un solo sprite,
+		# y con la mesa 6 y la memoria 8 -> seis sprites y las dos cartas robadas sin dibujar).
 		var layout_count := count
+		if _duel != null:
+			layout_count = DuelCardTable.memory_hand(_duel, p).size()
 		var previous: Array = _hand_cards[p]
 		var previous_objects: Array = _hand_objects[p]
 		var same_objects: bool = previous_objects.size() == count
@@ -815,14 +815,10 @@ func _sync_hand_layout() -> bool:
 			var old_key: int = int(entry[0])
 			if old_key / 256 != p: continue
 			if renamed.has(old_key): entry[0] = int(renamed[old_key])
-		var kept: Array = []
-		for entry: Array in _hand_sprites:
-			var new_key: int = int(entry[0])
-			if new_key / 256 == p and new_key % 256 >= count:
-				if is_instance_valid(entry[1]): entry[1].queue_free()
-				continue
-			kept.append(entry)
-		_hand_sprites = kept
+		# NADA SE LIBERA PORQUE UN RECUENTO BAJE: la mesa corta es el estado normal durante un vuelo o un
+		# robo por efecto, y liberar los sprites de los huecos que "sobran" era hacer desaparecer cartas
+		# que el jugador tiene en la mano. Los que sobran de verdad los retira el redibujo completo, que
+		# reconstruye la lista entera.
 		var dropped: Array = []
 		for card: Dictionary in _hit_cards:
 			if int(card.get("loc", -1)) != 11 or (int(card.get("p", -1)) & 1) != p: continue
@@ -1310,20 +1306,21 @@ func _redraw(light := false) -> void:
 		# memoria sigue mandando en la POSICION (:1254 usa layout_n), que es lo que evita el baile.
 		var layout_n: int = _hand_counts[p] if _hand_counts[p] > 0 else table.hand[p].size()
 		# UNA SOLA FUENTE POR FILA. Mientras la mesa va por detras de la memoria -lo normal durante un
-		# vuelo, o con la reparacion de :1652 cerrada- los indices de las dos NO se corresponden si la
-		# carta que falta salio del MEDIO (descarte, tributo): el indice i de una no es el indice i de
-		# la otra. Con los recuentos en desacuerdo se dibuja la fila ENTERA de la memoria; cuando
-		# coinciden, de la mesa, como antes. Nunca una mezcla de las dos por indice. Sigue sin poder
-		# indexar fuera del array -el limite es el tamano de la propia fuente-, asi que no vuelve el
-		# "Invalid access of index N" que el limite de :1259 vino a parar.
-		# Un solo recuento para colocar, dibujar y probar el impacto: el de la mesa, que es el que
-		# _sync_hand_layout acaba de usar para las posiciones. `layout_n` ya es ese numero.
-		var hand_n: int = mini(layout_n, table.hand[p].size())
+		# vuelo, un robo por efecto, o con la reparacion de :1652 cerrada- los indices de las dos NO se
+		# corresponden si la carta que falta salio del MEDIO (descarte, tributo): el indice i de una no
+		# es el indice i de la otra. Con los recuentos en desacuerdo se dibuja la fila ENTERA de la
+		# memoria -para que la carta dibujada y el id del impacto salgan de la misma lista-; cuando
+		# coinciden, de la mesa, como antes. Nunca una mezcla por indice, y el limite es el tamano de la
+		# fuente elegida, asi que no vuelve el "Invalid access of index N" que el limite de :1259 vino a
+		# parar.
+		var mem_row: Array = DuelCardTable.memory_hand(_duel, p) if _duel != null else []
+		var draw_from_mem: bool = _duel != null and mem_row.size() != table.hand[p].size()
+		var hand_n: int = mem_row.size() if draw_from_mem else mini(layout_n, table.hand[p].size())
 		var known := p == 0 or rival_face_up
 		# El duelo normal reutiliza kind "demo", con la visibilidad decidida por su motor.
 		var face_up: bool = known and (p == 0 or kind != "demo" or (_visual != null and _visual.hidden_hand))
 		for i in hand_n:
-			var obj: Dictionary = table.hand[p][i]
+			var obj: Dictionary = mem_row[i] if draw_from_mem else table.hand[p][i]
 			if obj.has("moving"): continue
 			var hid := int(obj["card"])
 			var pos: Vector2 = _hand_positions.get(p * 256 + i, DuelGeometry.hand(p, i, layout_n))
