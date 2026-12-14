@@ -189,6 +189,7 @@ Section 8 is right and this is the same route with the numbers from a lane that 
   coverage the whole time while the last line of the log said nothing had run, and three reports concluded the instrument was
   silent. Same shape as a cell that reads GREEN because nothing was asked - a true statement about one step, read as a statement
   about the whole.
+- CORRECTED 2026-12-14: that branch NO LONGER EXISTS on origin, so the instruction to fetch it is dead. The pack now lives in the MAIN TREE under `common/` and the md5s quoted below are still the right ones (`yugi_image` e7c4a512, `card_id` 00129527), so the job is now "copy `common/` into the `--data` root" rather than a branch fetch. Everything else in this note - the two signatures that mean the run is not a verdict - still applies.
 - THE DEAD END: `data/harness-data-pack` on origin is 65MB / 700 files and carries `common/bin/card_id.bin` but NOT `common/db/cards.json`. The harness runs on it and names only the custom pack, so a cell about a base-pack card silently cannot measure. Its two signatures are `PRE-FLIGHT CARD SOURCE ... (engine tables not reachable: base (...cards.json))` and `PF-PACK UNNAMED IDS n distinct`. If you see either, the run is not a verdict on the patch - get the real pack.
 
 ## 9. A .godot import cache copied between worktrees fakes a broken patch (2026-12-10)

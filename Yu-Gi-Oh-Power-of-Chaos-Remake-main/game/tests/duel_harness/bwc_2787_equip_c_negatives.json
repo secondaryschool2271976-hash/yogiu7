@@ -1,0 +1,218 @@
+{
+ "scenarios": [
+{
+   "name": "2787 Blast with Chain control: sending the equipped Trap without destroying it does not trigger",
+   "lang": "e",
+   "hand": [
+    [
+     2787
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2787,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.field.5": 2787,
+       "p0.up.5": true,
+       "p0.atk.0": 1700,
+       "p1.field.0": 81,
+       "p1.up.0": false,
+       "p0.equip_link.5": 2787,
+       "p0.equip_link_tgt.5": 0
+      }
+     },
+     {
+      "op": "diag_equip",
+      "p": 0,
+      "frames": 5
+     },
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 5,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.0": 1339,
+    "p1.field.0": 81,
+    "p0.atk.0": 1200,
+    "p1.grave.has:81": false
+   },
+   "note": "The opponent’s set monster must stay on the field."
+  },
+{
+   "name": "2787 Blast with Chain control: destroying its host does not trigger",
+   "lang": "e",
+   "hand": [
+    [
+     2787
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2787,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.field.5": 2787,
+       "p0.up.5": true,
+       "p0.atk.0": 1700,
+       "p1.field.0": 81,
+       "p1.up.0": false,
+       "p0.equip_link.5": 2787,
+       "p0.equip_link_tgt.5": 0
+      }
+     },
+     {
+      "op": "diag_equip",
+      "p": 0,
+      "frames": 5
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.0": 0,
+    "p1.field.0": 81,
+    "p1.grave.has:81": false
+   },
+   "note": "The opponent’s set monster must stay on the field."
+  },
+{
+   "name": "2787 Blast with Chain control: destroying the Set Trap before it equips does not trigger",
+   "lang": "e",
+   "hand": [
+    [
+     2787
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2787,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.0": 1339,
+    "p1.field.0": 81,
+    "p1.grave.has:81": false,
+    "p0.grave.has:2787": true
+   },
+   "note": "The opponent’s set monster must stay on the field."
+  }
+ ]
+}

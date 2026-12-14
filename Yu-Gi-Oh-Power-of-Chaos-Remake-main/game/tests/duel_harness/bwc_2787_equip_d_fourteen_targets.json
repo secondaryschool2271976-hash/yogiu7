@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+{
+   "name": "2787 Blast with Chain: on a 14-target board, pick your side then a target the shared picker omitted",
+   "lang": "e",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1339,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 4,
+      "c": 0
+     },
+     {
+      "card": 2787,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1094,
+      "zone": 6,
+      "c": 1
+     },
+     {
+      "card": 1061,
+      "zone": 7,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1339,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 4,
+      "c": 0
+     },
+     {
+      "card": 1094,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1061,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 5,
+    "card": 2787,
+    "loc": "st",
+    "auto_answer": -1,
+    "list_picks": [
+     1,
+     4
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.grave.has:2787": true,
+    "p0.field.7": 0,
+    "p0.grave.has:1061": true,
+    "p1.field.6": 1061,
+    "p0.atk.0": 1200
+   },
+   "note": "The two side-specific lists are a local workaround: the shared picker silently drops targets after 11, but one side has at most 11 zones. The field is assembled with a pre-existing equip to isolate the destroyed effect and its targeting. Uses the native destruction act; its declared picks are read by the end-of-cell pump before final board assertions."
+  }
+ ]
+}

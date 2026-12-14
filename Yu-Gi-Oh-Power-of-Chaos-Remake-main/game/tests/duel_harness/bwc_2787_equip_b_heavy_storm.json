@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+{
+   "name": "2787 Blast with Chain: Heavy Storm destroys the equipped Trap; its trigger can target an opponent’s face-down monster",
+   "lang": "e",
+   "hand": [
+    [
+     2787,
+     1061
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2787,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.field.5": 2787,
+       "p0.up.5": true,
+       "p0.atk.0": 1700,
+       "p1.field.0": 81,
+       "p1.up.0": false,
+       "p0.equip_link.5": 2787,
+       "p0.equip_link_tgt.5": 0
+      }
+     },
+     {
+      "op": "diag_equip",
+      "p": 0,
+      "frames": 5
+     },
+     {
+      "op": "hand_activate",
+      "p": 0,
+      "card": 1061,
+      "phase": 2,
+      "frames": 120,
+      "auto_answer": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.atk.0": 1200,
+    "p1.field.0": 0,
+    "p1.grave.has:81": true
+   },
+   "note": "Printed trigger is effect destruction of the equipped Trap itself. Gradius at 1700 and a live equip link precede Heavy Storm; Gradius surviving at 1200 proves Heavy Storm removed the equip and not the host. The set opponent monster is legal. Known separate gap: if destruction is redirected to banishment (Banisher of the Light), Core duel_port_e.gd:113–140 skips on_destroyed. Pre-equipped probe: Blast was banished but no target was destroyed. Ordinary banishment uses the same on_banished event and cannot be used in its place."
+  }
+ ]
+}
