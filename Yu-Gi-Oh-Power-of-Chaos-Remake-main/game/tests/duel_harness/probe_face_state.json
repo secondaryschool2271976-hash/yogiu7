@@ -1,0 +1,105 @@
+{
+ "file": "probe_face_state.json",
+ "scenarios": [
+  {
+   "name": "PROBE face c=1 (declared set S/T)",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2689,
+    "p0.grave.has:81": true,
+    "p0.hand.has:81": false,
+    "p1.field.6": 0,
+    "p1.field.5": 1045
+   },
+   "note": "KNOWN AND LABELLED: the confirmation window after the discard is answered by the ENGINE, not by this fixture - declared answers are not routed for this act kind (measured on 2688: answers [1] came back as an unused PUMP GAP), so what this cell proves is that the effect spends the card and destroys the target, not that a player clicked yes. The destroy target has one candidate, so the engine's answer and the player's answer are the same card."
+  },
+  {
+   "name": "PROBE face c=0 (control, declared face-up S/T)",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2689,
+    "p0.grave.has:81": true,
+    "p0.hand.has:81": false,
+    "p1.field.6": 0,
+    "p1.field.5": 1045
+   },
+   "note": "KNOWN AND LABELLED: the confirmation window after the discard is answered by the ENGINE, not by this fixture - declared answers are not routed for this act kind (measured on 2688: answers [1] came back as an unused PUMP GAP), so what this cell proves is that the effect spends the card and destroys the target, not that a player clicked yes. The destroy target has one candidate, so the engine's answer and the player's answer are the same card."
+  }
+ ]
+}

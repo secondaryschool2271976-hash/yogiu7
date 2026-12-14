@@ -5508,11 +5508,38 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			printerr("!! HARNESS: '%s' has %d S/T field entr(ies): Joey S/T placement is not translated from `field` yet, use jst/jst_up for those" % [name, tr_s.size()])
 			_guard_raise("harness-s-has-d-s-t")
 			failures += 1
-	var warns := duel.apply_scenario({"hands": hands, "field": field, "grave": graves, "lp": sc.get("lp", [])})
+	# R-ST (2026-12-14): SET SPELL/TRAP ENTRIES ARE PLACED AFTER THE OPENING SEQUENCE, NOT DURING IT.
+	# Measured with three byte reads on one probe (probe_face_kind.json): an S/T entry declared c != 0 in zone 5-9
+	# lands FACE-DOWN (u16@+6 = 0) about 20 frames after the placement gate opens and is FACE-UP (u16@+6 = 2) by
+	# frame 50 - the engine's own opening logic issues 0x7f on the zone (f4062b0: "if b != 0 leave it face-up").
+	# So every fixture that declared a set Spell or Trap loaded a board it did not declare, and the face-state
+	# guard refused the cell for the harness's reason, not the card's. Re-applying the same entries through the
+	# same engine command once the opening has settled keeps them face-down (u16@+6 = 0, cell GREEN), and nothing
+	# is written by hand: the engine still places the card. Monsters are untouched - c=11 already loads face-down
+	# (control in the same probe, GREEN) - and the Joey translation above is untouched, so its S/T guard still fires.
+	var _st_split: Array = [[], []]
+	var _mon_split: Array = [[], []]
+	var _split_st: bool = false
+	if not CustomDuelOps.is_joey(_eng_probe) and typeof(field) == TYPE_ARRAY:
+		for _sp in mini(2, (field as Array).size()):
+			for _se in ((field as Array)[_sp] as Array):
+				var _sz: int = int((_se as Dictionary).get("zone", 0))
+				if _sz >= 5 and _sz <= 9:
+					_st_split[_sp].append(_se)
+				else:
+					_mon_split[_sp].append(_se)
+		_split_st = not (_st_split[0].is_empty() and _st_split[1].is_empty())
+	var warns := duel.apply_scenario({"hands": hands, "field": _mon_split if _split_st else field, "grave": graves, "lp": sc.get("lp", [])})
 	_sp["apply"] = Time.get_ticks_msec()
 	for w in warns:
 		print("  warn: ", w)
 	_idle(duel, 4000)
+	if _split_st:
+		# Same command, same engine path, after the opening logic has run: this is the placement the fixture asked
+		# for, made by the engine rather than written into memory by the harness.
+		duel.apply_scenario({"field": _st_split})
+		_idle(duel, 600)
+		print("  SET/TRAP ENTRIES PLACED AFTER THE OPENING: %d entry(ies) in zones 5-9 (c honoured; the engine's opening pass flips a set S/T face-up if it is placed before it)" % (_st_split[0].size() + _st_split[1].size()))
 	# HAND_EXACT: the deal hands every player six cards (five opening plus the turn-1 draw), so no fixture could
 	# declare a small hand and no cell could ask what a card does when its cost cannot be paid. Under this key the
 	# hand is TRIMMED to exactly the declared cards after the deal: every undeclared card goes to the BOTTOM of the
