@@ -454,7 +454,7 @@ const STEP_KEYS_READ := [
 	"pick_ids" ,"pick_loc" ,"pick_p" ,"picks" ,"pile_picks" ,"resolve" ,"responder_card" ,"responder_zone",
 	"set" ,"settle" ,"src_p" ,"targeted" ,"temp" ,"to" ,"tp" ,"tribute",
 	"tribute_atks" ,"tributed_for" ,"tributes" ,"trigger" ,"turn" ,"ui_ans" ,"want" ,"was_tributed_for_p",
-	"win_auto" ,"win_kinds" ,"z" ,"zone",
+	"win_auto" ,"win_kinds" ,"z" ,"zone", "def_pos" ,"a3"
 ]
 
 ## OVER-APPROXIMATING SEED (parent ruling 2026-12-10). The two sets above are derived from literal
@@ -11943,12 +11943,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# engine: also read the ENGINE's own offer (f571810, the gate that carries the position rule). The custom hook
 		# above never reads position, so a cell whose claim is about the OFFER has to read this one: the hardcoded id
 		# it replaces lives in the gate, not in the hook.
+		# 2026-12-14 (ported from the peer lane's can_attack step): the gate is read on EVERY probe, not only under
+		# act.engine, and both answers go on ONE line in the peer's shape. What that line buys is the DISAGREEMENT: a
+		# claim that "the game would not offer this" is a claim about f571810, and the hook beside it is what says
+		# whether a refusal came from the card's own clause or from the engine's position rule. A probe that printed
+		# only the hook cannot show that, and one that printed the gate on a second line makes the reader match two
+		# lines. act.engine still decides WHICH answer expect_can asserts, so no existing cell changes meaning.
 		var ca_engine: bool = bool(act.get("engine", false))
-		var ca_off: bool = ca_ok
-		if ca_engine:
-			var ca_gate: int = int(eng.f571810(ca_p, ca_z, int(act.get("a3", 1))))
-			ca_off = ca_gate != 0
-			print("  CAG ENGINE f571810(p=%d,z=%d,a3=%d)=%d offer=%s flags=0x%x" % [ca_p, ca_z, int(act.get("a3", 1)), ca_gate, str(ca_off), eng.m.u16(DuelMem.zone(ca_p, ca_z) + 6)])
+		var ca_a3: int = int(act.get("a3", 1))
+		var ca_gate: int = int(eng.f571810(ca_p, ca_z, ca_a3)) if eng.has_method("f571810") else -1
+		var ca_off: bool = ca_gate != 0
+		print("  CAG_STEP p=%d z=%d cid=%d a3=%d f571810=%d offer=%s | custom can_attack=%s | flags=0x%x" % [ca_p, ca_z, ca_cid, ca_a3, ca_gate, str(ca_off), str(ca_ok), eng.m.u16(DuelMem.zone(ca_p, ca_z) + 6)])
+		if ca_off != ca_ok:
+			print("  CAG DISAGREE: the engine %s the offer and the custom hook %s it%s" % ["makes" if ca_off else "refuses", "allows" if ca_ok else "refuses", "" if ca_engine else " (act.engine is false, so expect_can asserts the HOOK, not the gate)"])
 		_check_bool("can_attack", act.get("expect_can", null), ca_off if ca_engine else ca_ok)
 		_sc_ok = true
 		_check_expect(eng, sc)
@@ -12251,6 +12258,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_idle(duel, 2000)
 				for _rf in int(stp.get("frames", 60)): duel.frame()
 				print("  ST_NATIVE ", sop, " z=", rz, " -> ", _state(eng))
+				_check_expect(eng, stp)
+				continue
+			elif sop == "can_attack":
+				# PEER-PORTED (2026-12-14): the same probe as act kind can_attack_probe, as a STEP, so a cell can ask the
+				# offer gate in the middle of a two-act cell instead of only at its start. It prints the engine's own gate
+				# (f571810) beside the custom hook on ONE line, because a cell that prints only the hook cannot show that
+				# the engine refused, and one that prints only the gate cannot show which of the two decided.
+				# `engine` defaults to TRUE here, the opposite of the act kind's default: the step exists for OFFER
+				# claims, so its default answer is the engine's own. A step with no expect_can is a print and asserts
+				# nothing (the no-claim classifier says so by name).
+				var csp: int = int(stp.get("p", spp))
+				var csz: int = int(stp.get("z", 0))
+				if bool(stp.get("def_pos", false)):
+					var _csa: int = DuelMem.zone(csp, csz)
+					eng.m.set_u16(_csa + 6, eng.m.u16(_csa + 6) | 3)
+				var cscid: int = CustomDuelOps.zone_id(eng, csp, csz)
+				var cshook: bool = CustomCardEffects.can_attack(eng, csp, csz, cscid)
+				var csa3: int = int(stp.get("a3", 1))
+				var csgate: int = int(eng.f571810(csp, csz, csa3)) if eng.has_method("f571810") else -1
+				var csoff: bool = csgate != 0
+				print("  CAG_STEP p=%d z=%d cid=%d a3=%d f571810=%d offer=%s | custom can_attack=%s | flags=0x%x" % [csp, csz, cscid, csa3, csgate, str(csoff), str(cshook), eng.m.u16(DuelMem.zone(csp, csz) + 6)])
+				if csoff != cshook:
+					print("  CAG DISAGREE: the engine %s the offer and the custom hook %s it" % ["makes" if csoff else "refuses", "allows" if cshook else "refuses"])
+				if stp.has("expect_can"):
+					_check_bool("can_attack", stp["expect_can"], csoff if bool(stp.get("engine", true)) else cshook)
 				_check_expect(eng, stp)
 				continue
 			elif sop == "require_st":

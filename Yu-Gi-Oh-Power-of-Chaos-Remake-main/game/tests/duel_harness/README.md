@@ -918,6 +918,27 @@ Proven rather than assumed: under `stdbuf` the same cell killed at 25 seconds by
 PRINT; without it, two lines and nothing usable. It matters most for exactly the runs where evidence matters most - the
 ones that hang.
 
+### One Godot at a time, and what a dead renderer looks like (ported 2026-12-14)
+
+Three run rules from the peer lane's harness runbook, kept as rules and not as a mechanism, because nothing in this
+harness holds them for you: a lane that forgets the wrapper gets no protection and no warning.
+
+1. **Wrap every start in the lock.** `flock -w 600 /tmp/duel_harness-godot.lock <godot> ...` (or `flock -w 600 <lock> -c '...'`). One Godot at a time. The harness's own `GODOT-GUARD before run: no other Godot process alive` line is a *reading*, not an exclusion: two starts that overlap both print it before either has taken the box.
+2. **`pkill -f Xvfb` before a batch.** A display left behind by a killed run is what the next run's renderer inherits.
+3. **`Could not preload cursor_wave.gdshader` means the renderer never came up.** It is not a bad tree, not a stale cache, not a missing import: it is a display or a driver that failed to initialise. Kill the run, clear Xvfb, start again under the lock. Re-importing the tree to "fix" it costs 20 minutes and changes nothing.
+
+The peer lane measured the pair: two locked concurrent starts came up clean, and the same overlap without the lock
+produced the preload failure. The failure is silent in the verdict - a run that never got a renderer prints no `CELL`
+line at all, which is the same shape as a hang.
+
+**And the cache, measured here rather than inherited (2026-12-14).** A fresh clone of this repo at `1963080c` had no
+`.godot` cache. The first run parse-failed every autoload (`Identifier "BuildInfo" not declared`, `Could not find type
+"Layout"`, `ArabicDialogs`, `NativeClock`), printed no `CELL` line, and grew a 9 MB log of `_screen_host` errors: it
+looks exactly like a broken release and it is nothing of the kind. One `godot --headless --editor --quit --path .`
+(about 50 seconds on this box; the section above says `--headless --import`, which is the same pass) fixed it, and the
+same tree then ran `hero_2683_pick_pair.json` to `2 scenarios, 2 judged_passed, EXIT code=0`. Read that before you
+report a tree as broken: the cache is a precondition of the instrument, not a property of the engine.
+
 ### Which banish route a cell drives (rig rule, 2026-12-09)
 
 A row whose subject is what happens when a card is banished needs at least one cell through `route: "engine"` on the
@@ -4175,3 +4196,68 @@ a GREEN cell RED. The array belongs to the prompts; the pick's Yes belongs to th
 The general rule this is an instance of: a declaration key is spent by the WINDOW that reads it, in the order the cell
 wrote it, and a key borrowed for a different window steals the entry that window needed. When a window needs a value
 that no key carries, add a key with a default; do not borrow one.
+
+## THE DISCARD-COST CELL RULE, AND WHERE THE PICK KEY ACTUALLY LIVES (ported 2026-12-14)
+
+The peer lane's single most valuable rule, ported with one correction that our own code forced. Read the correction
+before you copy the rule: the peer's version, applied here unchanged, would produce a cell that looks like it declared
+its cost and did not.
+
+**The rule.** A cost window is measured only when three things are true together:
+
+1. **The answer is DECLARED.** The cell names the card it pays with. An undeclared cost window is not a measurement:
+   the pump prints `PUMP GAP ... type-8 discard window opened with no discard_pick declared; the engine picks the card,
+   not the cell` and the engine's own slot 0 becomes the choice the cell reports.
+2. **The key sits where the pump READS it.** `discard_pick` is read at CELL level, then ACT level (`duel_harness.gd:5777`,
+   `sc.get("discard_pick", _dp_act.get("discard_pick", 0))`) and it **names the card by ID, not by slot** (`:14218-14242`).
+   The peer's rule says the pick key goes on the STEP. In this harness it does not: a step-level `discard_pick` earns
+   the step "declared" credit at `:13142` (so it suppresses the implicit `auto_answer`) and the pump still uses the
+   cell/act value, whose default 0 means undeclared. Measured 2026-12-14: `discard_pick: 40` at act level printed
+   `TYPE8 discard p0: card 40 at hand slot 0 of [40, 2521, ...]` - the declaration chose the card. `pick_yes` is the
+   same shape with a different fallback: act level, then cell level, default 1 (`:16969-16971`).
+3. **The cell runs under xvfb, not headless.** See "Prompts need a display (xvfb), not headless" above: a headless
+   refusal is an invocation, not a verdict.
+
+**The pair.** One arm pays the cost and one arm must show the cost NOT paid, and the paid arm asserts the cost in three
+places, not one: the card left the hand, it is where a payment goes (the GY), and the effect landed. An arm that
+asserts only the effect cannot tell a card that paid from a card that skipped its cost. The peer's worked example is
+card 1067 with exactly that pair; 1421 Return of the Doomed is our version of the same board.
+
+**Two things measured here that the rule has to survive, both from `peer_discard_cost_pair.json` (2026-12-14, not
+landed: the arms below did not reach a verdict, so the file is an artifact and not coverage).**
+
+- **A hand cannot be made unable to pay.** The unpaid arm's premise - no monster in hand, so the cost cannot be paid -
+  is not constructible: the harness fills the hand to five with fillers, and the log for that arm reads
+  `TYPE8 discard p0: card 2522 at hand slot 0 of [2522, 2521, 2522, 2521, 2522]`. The window opened, the engine picked a
+  filler, and the arm measured the filler policy instead of the card. An unpaid arm has to make the cost unpayable some
+  other way, or it is not an unpaid arm.
+- **A declared answer that no window reads is a REFUSAL, not a pass.** The paid arm declared `answers: [1]` (scenario
+  level) beside its `discard_pick` and was refused `R-AA`: `declared answers=1, consumed dlg=0 list=0 ... the dlg window
+  (dlg:msg=235/type=8) was answered by the ENGINE`. The type-8 discard window is answered by `discard_pick`; a separate
+  `answers` entry for it is a declaration nothing consumes, and the cell loses its verdict for the privilege.
+
+
+## THE VERDICT VOCABULARY, AND WHICH OF OUR FIELDS EACH WORD IS (2026-12-14)
+
+Ported from the peer lane, whose five words are tighter than the prose this README has been using. The words are the
+ones to use in a report; the field names are what to read in the trailer, so nobody has to invent a sixth.
+
+| word | what it means | our field |
+| --- | --- | --- |
+| **PASS** | the cell ran, its assertions held, AND a control or second arm could have shown the opposite | `judged_passed` (with `role_control` / `controls_broken` saying whether the control was there and held) |
+| **RECORDED** | a note, not a measurement: the cell ran and wrote down what happened, with nothing that could fail | `record` / `record_red` |
+| **NOT-APPLICABLE** | the card's own text puts the clause out of reach, and the text is the reason | `not_judgeable`; put the card text in the cell's `note` |
+| **BLOCKED** | an instrument wall: the route, the window or the pack cannot answer the question | `refused` (R-AA, R-DU) - never a card finding |
+| **UNMEASURED** | not measured, or withdrawn | `unmeasured` / `not_run` |
+
+Three sentences that come with the vocabulary and are worth keeping word for word:
+
+- **The absence of PASS is not a defect.** A card with no cell is unmeasured, not broken.
+- **A PASS covers only its row's claim.** The effect landing does not mean the cost was paid, or the target chosen
+  correctly, unless the row asserts that.
+- **RECORDED is not a measurement**, however green the line looks.
+
+Where our vocabulary differs: our "RED" is not one of the five. A red is a `judged_rejected` cell, and it is evidence
+only when the cell declared what it measured and a control or a twin was there to fail differently - the tell table
+above is how to read one. Nothing in the peer's five words replaces the seven rules a green is judged by; the words say
+what a verdict IS, the rules say when it counts.

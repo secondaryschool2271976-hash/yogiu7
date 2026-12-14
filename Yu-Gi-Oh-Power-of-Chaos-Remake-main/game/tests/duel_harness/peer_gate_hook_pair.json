@@ -1,0 +1,94 @@
+{
+ "_note": "The can_attack step, ported from the peer lane on 2026-12-14. What it adds over the probe we already had: the ENGINE's own offer gate (f571810) is read on every probe and printed on ONE line beside the custom hook, so a reader sees the disagreement without matching two lines. Card 38 is a plain monster with no attack clause, so the two answers can be made to disagree on position alone: in face-up Defence the engine refuses the offer while the hook still says yes (the hook never reads position), and in Attack Position both say yes. The two act-kind arms go red in opposite directions, which is the whole point of the shape. The third cell is the same probe as a STEP inside a two-act cell, which is the form the peer's instrument has and ours did not.",
+ "scenarios": [
+  {
+   "name": "38 in face-up DEFENCE POSITION: the ENGINE refuses the offer (f571810=0) and the custom hook still says yes - the disagreement, on one line",
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe",
+    "def_pos": true,
+    "engine": true,
+    "a3": 1,
+    "expect_can": false
+   },
+   "allow_open_prompt": true,
+   "note": "Claims the OFFER, so expect_can is asserted against the engine gate (engine:true), not against the hook. The hook prints true on the same line and that is not a defect: CustomCardEffects.can_attack does not read position, which is exactly why a cell whose claim is 'the game would not offer this' must read the gate. If this arm ever goes GREEN the engine has started offering an attack in Defence Position to every monster."
+  },
+  {
+   "name": "38 in ATTACK POSITION: the ENGINE makes the offer (f571810=1) - the opposite arm",
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe",
+    "engine": true,
+    "a3": 1,
+    "expect_can": true
+   },
+   "allow_open_prompt": true,
+   "note": "Same card, same zone, position is the only difference from the arm above. This is the direction that fails if the probe stops reading the gate at all (a probe that always answered 'refused' would pass the first arm and fail this one)."
+  },
+  {
+   "name": "STEP FORM: op can_attack inside an st_native cell - 38 in face-up DEFENCE is refused by the gate, hook true, printed on one line",
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1315
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1315,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "can_attack",
+      "p": 0,
+      "z": 0,
+      "def_pos": true,
+      "a3": 1,
+      "expect_can": false,
+      "frames": 0
+     }
+    ]
+   },
+   "allow_open_prompt": true,
+   "note": "The step exists so the gate can be asked in the middle of a two-act cell rather than only at its start. It asserts the ENGINE's answer by default (engine defaults to true on the step, the opposite of the act kind) because a step that asks about an offer is asking about f571810. Nothing is activated here: the cell is the probe, and 1315 is in hand only to give st_native a card to be about."
+  }
+ ]
+}

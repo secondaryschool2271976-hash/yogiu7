@@ -1134,3 +1134,32 @@ came back 1 GREEN in 20 seconds: shorter run, asserted+0, failure_events+2, no h
 change that cannot alter a verdict. A shorter run with fewer assertions is the same signature as the
 un-imported-worktree problem above, and it produces exactly the false regression a lane will spend an hour
 chasing. Re-run once before believing a cold red.
+
+## THREE INSTRUMENT SHAPES, NAMED (ported 2026-12-14)
+
+The peer lane names three ways a cell measures the wrong thing, and it names them as INSTRUMENT shapes rather than as
+card defects - which is the sentence this file exists to make possible. Each one has been learned here the hard way and
+is written down somewhere in this directory under a different heading; the names are the addition, and they are worth
+having because a lane that knows the shape stops writing the cell.
+
+**1. `send_gy` versus `destroy`.** Two different events that both end with a card in the GY. `send_gy` is a move;
+`destroy` is a destruction, and only the second runs destruction triggers, `by_battle`/`by_effect` causes, and the
+protection checks in between. A cell whose clause says "destroyed" and whose step is `send_gy` measures a card that was
+moved, not a card that was destroyed, and it can go GREEN on a card whose destruction path is broken. See "Which banish
+route a cell drives" in the README and `DESTRUCTION_ROUTES_ENGINE.md`; the mirror of it is the banish row where the
+custom route and the engine route disagreed on 3090 D.D. Scout Plane (`README`, measured 2026-12-09).
+
+**2. Staged versus engine-linked.** The harness can put the world in a state by writing memory (stage it) or make the
+engine produce that state through its own path (link it). A staged state proves the handler reads a field; it proves
+nothing about whether the engine would ever write that field. The two are not interchangeable and the difference has
+already hidden a defect: a card whose `was_banished_this_turn` flag was written by `CustomDuelOps.banish_zone` behaved
+one way on the custom route and another on `f54e340`. A cell that only stages cannot see the difference, so a row about
+"the engine refuses / the engine does not offer" has to be engine-linked or it is unmeasured.
+
+**3. Face state visible only in the position byte.** Attack/defence and face-up/face-down live in the zone's `+6` byte.
+The `c` field in a fixture's `field` entry is a placement code and does not write it; `change_position` on Core leaves
+bit 0 to the engine's own toggle command, which lands a frame later (measured 2026-12-12: `flags 0x1002` after
+`change_position(def_pos=1)`, and `f571810` offering the attack for every card). A cell that asserts on a card id and
+never on the byte cannot tell a monster in Defence Position from one in Attack Position, and the two answers differ for
+every card whose clause depends on position. The probe at `duel_harness.gd:11936` writes bits 0|1 directly for exactly
+this reason; copy that, and print the byte.
