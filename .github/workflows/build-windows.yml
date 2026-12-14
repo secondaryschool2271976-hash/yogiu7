@@ -295,6 +295,169 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Failed to rename $tmpName to $name" }
           }
           Write-Host "Published $($files.Count) files to GitHub Release: $tag"
+      # ---- THE PC ARM -----------------------------------------------------------------------
+      # Arm A (behaviour) already runs on every build: tools/build_windows.py boots the exported
+      # exe and the split exe with --headless and fails the build on a non-zero exit or any
+      # SCRIPT ERROR, which is what BUILD_MANIFEST.json's empty_boot_passed records. What has never
+      # happened is a PIXEL: every launch is --headless, and a headless engine has no framebuffer,
+      # so the pack boots and nobody sees its screen.
+      #
+      # This step adds arm B (rendering) on the hook the repo already uses for verify_tools.gd -
+      # the console editor, --main-pack against the SHIPPED pack, --script - but WITHOUT
+      # --headless, so the engine creates a real display and the probe reads the framebuffer back
+      # as a PNG. It runs the probe twice: once headless (so the log always carries the pack's
+      # behaviour under the probe, even when no driver can render) and then through a driver ladder.
+      #
+      # It sits AFTER the publish step on purpose: this runner having no GPU must not withhold the
+      # artifact the owner installs. A probe that cannot get a frame therefore leaves the release
+      # published and the RUN RED, which is the honest signal. A build that runs but whose screen
+      # nobody captured is not a PC arm.
+      #
+      # Why a ladder: windows-latest has no GPU and the project is gl_compatibility. The attempts
+      # are the project default, native OpenGL, then ANGLE over Direct3D 11, whose WARP device is a
+      # software rasterizer and needs no hardware. The driver that wins is printed as PCARM
+      # driver=. If none wins, that is the answer: PC needs a real machine or another renderer.
+      #
+      # Per-fix PC measurement plugs in here next, one cell per screen the way the Linux harness
+      # runs one. The deck editor's bag needs imported card data the public tree does not carry, so
+      # that arm builds a synthetic list, which is how the Linux probe measured it too.
+      - name: PC arm - boot the shipped pack with a display and capture its screen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $pack = Join-Path (Get-Location).Path 'dist/windows/PowerOfChaos.exe'
+          if (-not (Test-Path $pack)) { Write-Error "PC arm: no pack at $pack"; exit 1 }
+          $godot = Join-Path '${{ runner.tool_cache }}/poc-godot-4.7.2' 'Godot_v4.7.2-stable_win64_console.exe'
+          if (-not (Test-Path $godot)) { Write-Error "PC arm: no console editor at $godot"; exit 1 }
+          $shots = Join-Path $env:RUNNER_TEMP 'pc-arm'
+          New-Item -ItemType Directory -Force -Path $shots | Out-Null
+          $png = Join-Path $shots 'pc-arm-pack.png'
+          $probe = Join-Path $env:RUNNER_TEMP 'pc_arm_probe.gd'
+          Set-Content -Path $probe -Encoding UTF8 -Value @'
+          extends SceneTree
+          ## PC arm probe. Runs INSIDE the shipped pack (--main-pack) with a real display server,
+          ## boots the pack's own main scene, and reads the framebuffer back as a PNG. One
+          ## "PCARM key=value" line per fact, so the workflow can grep a verdict. Headless it stops
+          ## after the scene is up and reports behaviour only. A frame of one flat colour is not a
+          ## screen and must not pass.
+
+          var _out := ""
+
+          func _init() -> void:
+              for arg in OS.get_cmdline_user_args():
+                  if arg.begins_with("--out="):
+                      _out = arg.substr("--out=".length())
+              _run.call_deferred()
+
+          func _say(key: String, value: String) -> void:
+              print("PCARM %s=%s" % [key, value])
+
+          func _run() -> void:
+              _say("os", OS.get_name())
+              _say("display", DisplayServer.get_name())
+              _say("driver", RenderingServer.get_current_rendering_driver_name())
+              _say("method", RenderingServer.get_current_rendering_method())
+              _say("adapter", RenderingServer.get_video_adapter_name())
+              var main_scene := String(ProjectSettings.get_setting("application/run/main_scene", ""))
+              _say("main_scene", main_scene)
+              var packed: PackedScene = load(main_scene) if main_scene != "" else null
+              if packed == null:
+                  _say("verdict", "main-scene-missing")
+                  quit(3)
+                  return
+              root.add_child(packed.instantiate())
+              for i in 30:
+                  await process_frame
+              _say("scene", "instantiated")
+              if DisplayServer.get_name() == "headless":
+                  _say("verdict", "headless-behaviour-only")
+                  quit(0)
+                  return
+              await RenderingServer.frame_post_draw
+              var texture := root.get_texture()
+              if texture == null:
+                  _say("verdict", "no-viewport-texture")
+                  quit(4)
+                  return
+              var image := texture.get_image()
+              if image == null or image.is_empty():
+                  _say("verdict", "empty-framebuffer")
+                  quit(5)
+                  return
+              _say("frame", "%dx%d" % [image.get_width(), image.get_height()])
+              var colours := {}
+              var x := 0
+              while x < image.get_width():
+                  var y := 0
+                  while y < image.get_height():
+                      colours[image.get_pixel(x, y).to_rgba32()] = true
+                      y += 8
+                  x += 8
+              _say("colours", str(colours.size()))
+              if _out != "":
+                  _say("png", "%s err=%d" % [_out, image.save_png(_out)])
+              if colours.size() < 8:
+                  _say("verdict", "flat-frame")
+                  quit(6)
+                  return
+              _say("verdict", "frame-captured")
+              quit(0)
+          '@
+
+          # ARM A - the pack's own behaviour under the probe, no display needed. Always runs, so the
+          # log carries it even on a run where no driver can render.
+          $store = Join-Path $env:RUNNER_TEMP 'pc-arm-store'
+          $absent = Join-Path $env:RUNNER_TEMP 'pc-arm-absent-data'
+          $save = Join-Path $env:RUNNER_TEMP 'pc-arm-save'
+          $behaviour = Join-Path $env:RUNNER_TEMP 'pc-arm-headless.log'
+          Write-Host 'PCARM attempt=0 arm=behaviour display=headless'
+          $aargs = @('--headless', '--main-pack', $pack, '--script', $probe, '--resolution', '1280x720',
+                     '--audio-driver', 'Dummy', '--quit-after', '2000', '--',
+                     ('--storage=' + $store), ('--data=' + $absent), ('--save=' + $save))
+          & $godot @aargs 2>&1 | Tee-Object -FilePath $behaviour
+          $armA = Get-Content $behaviour -ErrorAction SilentlyContinue | Select-String -Pattern 'PCARM verdict=headless-behaviour-only' | Select-Object -Last 1
+          if (-not $armA) {
+            Write-Error 'PC arm arm A: the shipped pack did not reach its main scene under the probe. See the log above.'
+            exit 1
+          }
+          Write-Host 'PCARM arm A ok'
+
+          # ARM B - the same pack, with a display, capturing the framebuffer.
+          $won = $false
+          $attempt = 0
+          foreach ($driver in @('', 'opengl3', 'opengl3_angle')) {
+            $attempt++
+            $label = if ($driver -eq '') { 'project-default' } else { $driver }
+            $log = Join-Path $env:RUNNER_TEMP "pc-arm-$attempt.log"
+            Remove-Item -Force -ErrorAction SilentlyContinue $png
+            $gargs = @('--main-pack', $pack, '--script', $probe, '--resolution', '1280x720',
+                       '--audio-driver', 'Dummy', '--quit-after', '2000', '--',
+                       "--out=$png",
+                       ('--storage=' + $store), ('--data=' + $absent), ('--save=' + $save))
+            if ($driver -ne '') { $gargs = @('--rendering-driver', $driver) + $gargs }
+            Write-Host "PCARM attempt=$attempt arm=render driver=$label"
+            & $godot @gargs 2>&1 | Tee-Object -FilePath $log
+            $verdict = Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern 'PCARM verdict=frame-captured' | Select-Object -Last 1
+            if ($verdict -and (Test-Path $png) -and ((Get-Item $png).Length -gt 4096)) {
+              Write-Host "PCARM won driver=$label"
+              $won = $true
+              break
+            }
+            Write-Host "PCARM driver=$label produced no frame; last lines of its log:"
+            Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Last 25
+          }
+          if (-not $won) {
+            Write-Error 'PC arm arm B: the shipped pack produced no frame on any driver (project-default, opengl3, opengl3_angle). The release is published and the PC screen is UNMEASURED. This is the runner, not the build.'
+            exit 1
+          }
+      - name: Keep the PC arm screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-arm-${{ github.sha }}
+          path: ${{ runner.temp }}/pc-arm/
+          retention-days: 14
+          if-no-files-found: warn
       - name: Mostrar diagnóstico de compilación en consola
         if: failure()
         continue-on-error: true
