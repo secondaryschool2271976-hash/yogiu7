@@ -1,0 +1,151 @@
+extends Control
+## Diálogo de actualización por parche. Es la cara del pipeline: el jugador ve qué trae la
+## actualización, cuántos bytes faltan y puede saltarla y jugar offline.
+##
+## Lo que muestra, y por qué:
+##  - el CONTEO DE BYTES al lado del porcentaje ("100%  3.00 / 3.00 MB"). Una barra sola no dice
+##    nada cuando se queda quieta; el numero si. Sale del manifiesto (patch_size_bytes) y de lo
+##    descargado, nunca de una constante.
+##  - la descripción de una línea que se escribe por release (`notes` del manifiesto). No hay texto
+##    por defecto: si el manifiesto no la trae, el diálogo no se muestra.
+##  - "تخطي للعب الأوفلاين": el jugador puede rechazar la actualización y jugar el build base. Es
+##    real, no un consuelo: sin parche el juego es el APK tal cual, y un parche rechazado o
+##    retirado por el vigilante también arranca base.
+##
+## Árabe: el texto lo escribe una persona, no se copia de otro updater; la frase de estado es
+## "جارٍ تنزيل التحديث الموقّع والتحقق منه..." (التحديث موقّع, no الموقّعة).
+
+signal skip_pressed
+
+const GOLD := Color(0.95, 0.78, 0.32)
+const ICE := Color(0.68, 0.88, 1.0)
+const TEXT := Color(0.92, 0.93, 0.98)
+const DIM := Color(0.72, 0.75, 0.84)
+
+var _title: Label
+var _notes: Label
+var _bar: ProgressBar
+var _bytes: Label
+var _status: Label
+var _skip: Button
+var _total := 0
+var _done := 0
+
+
+func _init() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.62)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.055, 0.065, 0.125, 0.99)
+	style.border_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.55)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(16)
+	style.set_content_margin_all(26)
+	style.shadow_color = Color(0, 0, 0, 0.55)
+	style.shadow_size = 18
+	panel.add_theme_stylebox_override("panel", style)
+	panel.custom_minimum_size = Vector2(560, 0)
+	center.add_child(panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 16)
+	panel.add_child(box)
+
+	_title = _label("تحديث بيانات اللعبة", 28, GOLD, true)
+	box.add_child(_title)
+	_notes = _label("", 18, TEXT, true)
+	_notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notes.custom_minimum_size = Vector2(0, 0)
+	box.add_child(_notes)
+
+	_bar = ProgressBar.new()
+	_bar.min_value = 0.0
+	_bar.max_value = 100.0
+	_bar.value = 0.0
+	_bar.show_percentage = false
+	_bar.custom_minimum_size = Vector2(0, 18)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.12, 0.14, 0.22, 1.0)
+	track.set_corner_radius_all(9)
+	_bar.add_theme_stylebox_override("background", track)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = GOLD
+	fill.set_corner_radius_all(9)
+	_bar.add_theme_stylebox_override("fill", fill)
+	box.add_child(_bar)
+
+	_bytes = _label("", 17, ICE, true)
+	box.add_child(_bytes)
+	_status = _label("", 15, DIM, true)
+	box.add_child(_status)
+
+	_skip = Button.new()
+	_skip.text = "تخطي للعب الأوفلاين"
+	_skip.custom_minimum_size = Vector2(0, 50)
+	_skip.add_theme_font_override("font", Assets.ui_font(700) if is_instance_valid(Assets) else null)
+	_skip.add_theme_font_size_override("font_size", 18)
+	_skip.add_theme_color_override("font_color", TEXT)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.11, 0.13, 0.20, 1.0)
+	normal.border_color = Color(ICE.r, ICE.g, ICE.b, 0.45)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(10)
+	_skip.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate()
+	hover.bg_color = Color(0.16, 0.19, 0.28, 1.0)
+	_skip.add_theme_stylebox_override("hover", hover)
+	_skip.pressed.connect(func() -> void: skip_pressed.emit())
+	box.add_child(_skip)
+
+
+func _label(text: String, size: int, color: Color, right_aligned: bool) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if is_instance_valid(Assets):
+		l.add_theme_font_override("font", Assets.ui_font(700))
+	if right_aligned:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	return l
+
+
+## `notes` es la línea del manifiesto. `total` son los bytes del parche.
+func present(notes: String, total: int) -> void:
+	_notes.text = notes
+	_total = maxi(total, 0)
+	_done = 0
+	_refresh("جارٍ تنزيل التحديث الموقّع والتحقق منه...")
+
+
+## `done` es lo descargado y verificado hasta ahora.
+func set_progress(done: int, status := "") -> void:
+	_done = clampi(done, 0, _total if _total > 0 else done)
+	_refresh(status)
+
+
+func _refresh(status: String) -> void:
+	var percent := 0.0
+	if _total > 0:
+		percent = 100.0 * float(_done) / float(_total)
+	_bar.value = percent
+	_bytes.text = "%d%%   %s / %s" % [int(percent), _mb(_done), _mb(_total)]
+	if status != "":
+		_status.text = status
+
+
+static func _mb(value: int) -> String:
+	if value >= 1024 * 1024:
+		return "%.2f MB" % (float(value) / (1024.0 * 1024.0))
+	return "%.1f KB" % (float(value) / 1024.0)

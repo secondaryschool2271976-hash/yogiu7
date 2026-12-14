@@ -101,9 +101,57 @@ Nothing about the private key is in this repository, and nothing may be:
   unsupported. If a private key is ever exposed, the answer is a new key plus a full APK, and the
   old key stops signing immediately.
 
+## Phase 2, in progress
+
+### Boot confirmation is the launcher's ready signal, not a clock
+
+`PatchBoot` no longer confirms a boot with a timer. It listens for the boot screen finishing: the
+first node whose script is `launcher.gd`, `launcher_android.gd`, `content_setup.gd` or
+`android_content_setup.gd` fires `_confirm_boot()`, and `state.json` records which screen it was.
+Measured 2026-12-14: a good patch mounts and is confirmed by
+`res://scenes/launcher/content_setup.gd` with the counter back to 0; a patch that kills the boot
+before the launcher (`scenes/boot/boot.gd` replaced by a script that calls `quit(1)`) dies on boots
+1 and 2 (counter 1 then 2) and boot 3 quarantines it and boots base.
+
+The caveat this measurement produced: the launcher ready signal proves "the game reached the
+launcher". A patch that breaks something after it (a duel screen, a card list) is not a boot
+failure and the watchdog will not see it. `--patch-grace=<seconds>` still exists as a test hook only.
+
+### The dialog
+
+`game/scenes/launcher/update_dialog.gd`. Title, the release's own one-line description, a progress
+bar, the byte count next to the percentage (`100%   623.8 KB / 623.8 KB`), a status line and
+`تخطي للعب الأوفلاين`. Rendered and inspected 2026-12-14 at 1280x720 (`update-dialog.png`): Arabic
+shapes and reads right to left with the game's own UI font, nothing clipped, the bar is full at 100%.
+
+It is not wired to a download yet: there is no host and no signed manifest, and building against a
+host nobody has chosen would be inventing a dependency. `present(notes, total_bytes)` and
+`set_progress(done, status)` are the whole interface it needs.
+
+### What an asset week costs (measured file sizes, estimated patch)
+
+No release in the history from 1.8.10 to 1.9.8 changed a single file under `game/assets`, so the
+638 KB figure is not a best case for this project: it is the actual shape of every recent release.
+For a week that does move art, these are the exported sizes inside the real 1.9.7 pack:
+
+| change | what the patch carries | bytes |
+|---|---|---|
+| one duel background | its `.ctex` (VRAM-compressed at import, bigger than the source) | 2,277,300 (joey) / 1,854,090 (kaiba) / 1,187,860 (yugi) |
+| one card back | its `.ctex` | 909,748 to 1,594,364 |
+| one voice line | its `.mp3str` | 30 KB to 4.4 MB |
+| the card database | `extra_cards.json` | 2,407,029 |
+| **any card art** | **`arabic_cards.zip`, because the art is one 24,965,158-byte file** | **24,965,158** |
+
+So: a code week is ~0.6 MB, a texture week is 1-3 MB, and a card-art week is ~25-28 MB. The zip is
+the one thing that would make a patch look like a small APK, and the fix is not in this pipeline: the
+card art has to stop being a single archive (or the builder has to diff inside it) before a card-art
+release is cheap.
+
+Base pack inventory for reference (91,864,742 bytes of file data): textures 28.1 MB, compiled scripts
+19.5 MB, card zip 25.0 MB, card JSON 5.1 MB, audio streams 4.6 MB, shaders/fonts/other 9.5 MB.
+
 ## Not built yet (Phase 2)
 
-Signed manifest, CDN fetch, 256 KiB chunks with Range resume and per-chunk sha256, the update
-dialog (byte count next to the percentage, skip-to-offline, the per-release description line),
-storing the patch in app storage, and marking the boot confirmed from the launcher's ready signal
-instead of the grace timer.
+Signed manifest, CDN fetch, 256 KiB chunks with Range resume and per-chunk sha256 (the manifest
+already carries the chunk list), wiring the dialog to a real download, and storing the patch in app
+storage. Signing needs the GitHub Actions secret and the CDN needs a host; neither is chosen.

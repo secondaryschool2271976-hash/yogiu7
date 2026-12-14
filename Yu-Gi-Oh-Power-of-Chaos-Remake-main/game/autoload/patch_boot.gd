@@ -24,7 +24,11 @@ extends Node
 
 const DEFAULT_PATCH_DIR := "user://patch"
 const MAX_FAILED_BOOTS := 2
-const DEFAULT_GRACE_SECONDS := 20.0
+## 0 = esperar la senal real (el launcher termina su _ready). Un numero solo lo usan las pruebas.
+const DEFAULT_GRACE_SECONDS := 0.0
+## Pantallas que significan "el juego arranco": la biblioteca, o el importador de contenido
+## cuando todavia no hay datos. Cualquiera de ellas con _ready cumplido es el hecho que buscamos.
+const BOOT_SCREENS := ["launcher.gd", "launcher_android.gd", "content_setup.gd", "android_content_setup.gd"]
 
 var mounted := false
 var reason := ""
@@ -106,16 +110,41 @@ func _mount() -> void:
 		int(manifest.get("patch_version", 0)), int(manifest.get("files_count", 0)), got])
 
 
-## Confirma el arranque despues de la ventana de gracia: si el juego sigue vivo, el parche no
-## tumbo el arranque y el contador vuelve a cero. Un cuelgue o un crash dentro de la ventana deja
-## el contador arriba, y el proximo arranque lo cuenta.
+## Confirma el arranque en la senal del propio juego, no en un reloj. Medido 2026-12-14: con un
+## temporizador de 20 s un arranque lento en un telefono lento se leia como fallo, y uno que se
+## colgaba a los 30 s se leia como bueno. Lo que se espera es que la pantalla de arranque termine
+## su _ready; eso si es un hecho.
 func _arm_watchdog() -> void:
-	var timer := get_tree().create_timer(grace_seconds, true, false, true)
-	timer.timeout.connect(func() -> void:
-		_write_failed_boots(0)
-		var state := _read_json(patch_dir.path_join("state.json"))
-		state["boot_confirmed"] = true
-		_write_json(patch_dir.path_join("state.json"), state))
+	if grace_seconds > 0.0:
+		var timer := get_tree().create_timer(grace_seconds, true, false, true)
+		timer.timeout.connect(func() -> void: _confirm_boot("timer(%ss)" % str(grace_seconds)))
+	get_tree().node_added.connect(_on_node_added)
+
+
+func _on_node_added(node: Node) -> void:
+	if not mounted:
+		return
+	var script: Script = node.get_script()
+	if script == null:
+		return
+	var path := str(script.resource_path)
+	for screen in BOOT_SCREENS:
+		if path.ends_with(screen):
+			_confirm_boot(path)
+			return
+
+
+func _confirm_boot(by: String) -> void:
+	if not mounted:
+		return
+	if get_tree() != null and get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
+	_write_failed_boots(0)
+	var state := _read_json(patch_dir.path_join("state.json"))
+	state["boot_confirmed"] = true
+	state["confirmed_by"] = by
+	_write_json(patch_dir.path_join("state.json"), state)
+	print("PATCHBOOT boot_confirmed by=%s" % by)
 
 
 func _refuse(why: String, detail: String) -> void:
