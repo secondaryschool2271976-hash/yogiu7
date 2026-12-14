@@ -1635,25 +1635,35 @@ func advance(delta: float) -> void:
 			active.clear()
 			_clear()
 			_begin()
+	# La MANO se repara en cuanto no hay nada en la cola de presentacion. No depende del estado de
+	# batalla, del sombreado, de una marca de sacrificio ni de una zona separada: esperar a esos gates
+	# dejaba la fila corta hasta el siguiente rebuild. Medido en tests/board_vs_state_cell (STALEROW),
+	# con la memoria en 4 y la mesa en 2, la fila se quedo en 2 durante todo el estado de batalla y solo
+	# volvio al bajar el gate o con un table_sync. Un vuelo de mano en curso sigue excluido, porque
+	# active o pending dejan de estar vacios (y THUNDERGAP mide que reparar con un vuelo encolado
+	# duplica la carta).
+	if active.is_empty() and pending.is_empty() and _duel_ref != null \
+			and not (_duel_ref.has_method("busy") and _duel_ref.call("busy")):
+		for hp in range(2):
+			var mem_hand := DuelCardTable.memory_hand(_duel_ref, hp)
+			# A hand that is MISSING a card has the wrong size, so the per-slot repair below could
+			# never add it: the board kept drawing the old hand until an unrelated table_sync rebuilt
+			# it. Measured on tests/hand_entry: memory at 6 cards, table at 5, for 399 of 400 frames.
+			# When the size differs the table's hand is rebuilt from memory - the table has no notion
+			# of where a missing card belongs, and memory's order IS the order. The per-slot path stays
+			# for the equal-size case, where only a card id can be wrong.
+			if table.hand[hp].size() != mem_hand.size():
+				table.hand[hp] = mem_hand.duplicate(true)
+				table.revision += 1
+			else:
+				for hi in range(mem_hand.size()):
+					if not table.hand[hp][hi].get("moving", false) and int(table.hand[hp][hi].get("card", -1)) != int(mem_hand[hi]["card"]):
+						table.hand[hp][hi]["card"] = int(mem_hand[hi]["card"])
+						table.revision += 1
 	if active.is_empty() and pending.is_empty() and overlays.is_empty() and _sacrifice.is_empty() and _battle["state"] == 0 and not _shade_moving():
 		_clock = 0
 		if _duel_ref != null and not (_duel_ref.has_method("busy") and _duel_ref.call("busy")) and not table.objects_busy() and table.detached.is_empty():
 			for hp in range(2):
-				var mem_hand := DuelCardTable.memory_hand(_duel_ref, hp)
-				# A hand that is MISSING a card has the wrong size, so the per-slot repair below could
-				# never add it: the board kept drawing the old hand until an unrelated table_sync rebuilt
-				# it. Measured on tests/hand_entry: memory at 6 cards, table at 5, for 399 of 400 frames.
-				# When the size differs the table's hand is rebuilt from memory - the table has no notion
-				# of where a missing card belongs, and memory's order IS the order. The per-slot path stays
-				# for the equal-size case, where only a card id can be wrong.
-				if table.hand[hp].size() != mem_hand.size():
-					table.hand[hp] = mem_hand.duplicate(true)
-					table.revision += 1
-				else:
-					for hi in range(mem_hand.size()):
-						if not table.hand[hp][hi].get("moving", false) and int(table.hand[hp][hi].get("card", -1)) != int(mem_hand[hi]["card"]):
-							table.hand[hp][hi]["card"] = int(mem_hand[hi]["card"])
-							table.revision += 1
 				if _field_detached.is_empty():
 					for hz in range(11):
 						if not table.field[hp][hz].is_empty() and not table.field[hp][hz].get("moving", false):

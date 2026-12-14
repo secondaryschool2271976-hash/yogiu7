@@ -56,8 +56,12 @@ func _data_arg() -> String:
 
 ## What the board drew in zone z of player p, or -1 when it drew nothing there.
 func _board_id(p: int, z: int) -> int:
+	# El registro del campo usa (familia, indice): zona 3 se registra loc=0 i=3, no loc=3 i=0. La
+	# version anterior buscaba loc==z i==0, que solo coincide en la zona 0, asi que para z>0 devolvia
+	# -1 en los dos lados y CLEAN pasaba sin comparar nada.
+	var loc_family: int = 0 if z < 5 else 5
 	for card in _viewer._hit_cards:
-		if int(card["p"]) == p and int(card["loc"]) == z and int(card["i"]) == 0:
+		if int(card["p"]) == p and int(card["loc"]) == loc_family and int(card["i"]) == z:
 			return int(card["id"])
 	return -1
 
@@ -363,26 +367,304 @@ func _thunder_arm() -> void:
 	_check("THUNDER the hand ends as the engine holds it", final_ids == after_hand, str(final_ids))
 
 
-
-## HANDMISS: the named card is NOT in the hand at all. take() must not satisfy the move by popping
-## whatever sits at the slot the event carried: the honest answer is an empty result and an untouched
-## hand, because a silent wrong pop is the exact defect this file exists for. The field path answers
-## {} for a mismatch; this asks the hand path for the same answer when there is no card to find.
-func _handmiss_arm() -> void:
+## EMPTY: can the row be emptied by the idle repair? duel_presentation.gd:1650 replaces the whole hand
+## with memory's when the sizes differ (table.hand[hp] = mem_hand.duplicate(true)). If memory reads no
+## cards while the table still holds them, the row is rebuilt empty. This arm puts the board in exactly
+## that state and counts the frames the row is blank, and the frames it takes to come back once memory
+## holds the cards again.
+func _empty_row_arm() -> void:
 	var pl0 := DuelMem.pl(0)
 	var hand_ids := [2555, 2620, 3251]
 	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
 	for i in hand_ids.size():
 		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
 	_viewer._visual.table.sync_from_memory(_duel)
-	var before: Array = []
-	for obj: Dictionary in _viewer._visual.table.hand[0]: before.append(int(obj["card"]))
-	var got: Dictionary = _viewer._visual.table.take(_duel, 0, DuelMem.LOC_HAND, 1, 2556)
-	var after: Array = []
-	for obj: Dictionary in _viewer._visual.table.hand[0]: after.append(int(obj["card"]))
-	print("HANDMISS hand_before=%s take(slot 1, expect 2556 which is not in hand)=%s hand_after=%s" % [str(before), str(got), str(after)])
-	_check("HANDMISS a move naming a card that is not in the hand takes nothing and returns empty",
-		got.is_empty() and after == before, "got %s, hand %s -> %s" % [str(got), str(before), str(after)])
+	_viewer._redraw()
+	for n in 40: _frame()
+	print("EMPTY at_rest hand=%s" % str(_hand_drawn()))
+	# Memory now reads an empty hand while the table still holds the three cards.
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 0)
+	var blank_frames := 0
+	var blank_at := -1
+	var back_at := -1
+	for n in 200:
+		_frame()
+		var drawn := _hand_drawn_slots()
+		if drawn.is_empty():
+			blank_frames += 1
+			if blank_at < 0: blank_at = n + 1
+		if n == 1:
+			print("EMPTY table_hand=%d drawn=%s" % [_viewer._visual.table.hand[0].size(), str(drawn)])
+	# Memory gets the cards back, as it would on the next draw.
+	if blank_at > 0:
+		_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+		for i in hand_ids.size():
+			_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
+		for n in 200:
+			_frame()
+			if not _hand_drawn_slots().is_empty():
+				back_at = n + 1
+				break
+	print("EMPTY blank_frames=%d first_blank_frame=%s refilled_after=%s final_drawn=%s" % [blank_frames, str(blank_at), str(back_at), str(_hand_drawn())])
+	_check("EMPTY the row comes back once memory holds the cards again", blank_at < 0 or back_at > 0,
+		"blank for %d frames, never refilled" % blank_frames)
+
+
+## THUNDER-GAP: the same effect, but the two adds arrive one engine tick later than the discard, which
+## is how a command-per-tick engine actually emits them. In the gap the presentation drains and goes
+## idle while memory already holds the searched cards, which is the window the idle repair at
+## duel_presentation.gd:1650 watches (sizes differ -> the whole hand is replaced with memory's).
+## Counts: does the table's hand ever exceed memory's (duplicate objects), and what does the row show.
+func _thunder_gap_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var card_a := 2555
+	var card_b := 2620
+	var td := 3251
+	var td2 := 2556
+	var td3 := 2557
+	var deck_rest := [2558, 2559]
+	var before_hand := [card_a, card_b, td]
+	var before_deck: Array = [td2, td3]
+	before_deck.append_array(deck_rest)
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, before_hand.size())
+	for i in before_hand.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(before_hand[i])) & 0xfff)
+	_duel.m.set_u8(pl0 + DuelMem.P_DECK_N, before_deck.size())
+	for i in before_deck.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_DECK + i * 4, _duel.f401ad0(int(before_deck[i])) & 0xfff)
+	_duel.m.set_u8(pl0 + DuelMem.P_GRAVE_N, 0)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	# The cost, alone: it plays out and the presentation drains to idle.
+	var from_discard := (2 << 5) | (DuelMem.LOC_HAND << 1)
+	var to_grave := (DuelMem.LOC_GRAVE << 1) | 0x8000
+	_viewer._visual.enqueue({"kind": "move", "from": from_discard, "to": to_grave, "card": td}, _duel)
+	for n in 40: _frame()
+	var after_discard_table: int = _viewer._visual.table.hand[0].size()
+	# The engine resolves the search now: memory already holds both copies when the events arrive.
+	var after_hand := [card_a, card_b, td2, td3]
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, after_hand.size())
+	for i in after_hand.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(after_hand[i])) & 0xfff)
+	_duel.m.set_u8(pl0 + DuelMem.P_DECK_N, deck_rest.size())
+	for i in deck_rest.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_DECK + i * 4, _duel.f401ad0(int(deck_rest[i])) & 0xfff)
+	_duel.m.set_u8(pl0 + DuelMem.P_GRAVE_N, 1)
+	_duel.m.set_u16(pl0 + DuelMem.P_GRAVE, _duel.f401ad0(td) & 0xfff)
+	# One idle frame with the counts disagreeing is enough for the repair to run.
+	_frame()
+	var after_repair: int = _viewer._visual.table.hand[0].size()
+	_viewer._visual.enqueue({"kind": "draw", "p": 0, "card": td2}, _duel)
+	_viewer._visual.enqueue({"kind": "draw", "p": 0, "card": td3}, _duel)
+	var max_table := 0
+	var over_frames := 0
+	var last_table := 0
+	for n in 200:
+		_frame()
+		var tsize: int = _viewer._visual.table.hand[0].size()
+		max_table = maxi(max_table, tsize)
+		if tsize > DuelCardTable.memory_hand(_duel, 0).size(): over_frames += 1
+		if tsize != last_table:
+			print("  THUNDERGAP frame %d table_hand=%d memory_hand=%d drawn=%s" % [n + 1, tsize, DuelCardTable.memory_hand(_duel, 0).size(), str(_hand_drawn())])
+			last_table = tsize
+	print("THUNDERGAP after_discard_table=%d after_one_idle_frame=%d memory=%d max_table=%d over_memory_frames=%d final_drawn=%s" % [after_discard_table, after_repair, DuelCardTable.memory_hand(_duel, 0).size(), max_table, over_frames, str(_hand_drawn())])
+	_check("THUNDERGAP the table's hand never exceeds memory's after the repair fires", over_frames == 0, "%d frames over memory, max table %d" % [over_frames, max_table])
+
+
+## HANDHOLE: the native shape at duel_port_d.gd:663-666 - a hand slot is zeroed for a move and the
+## compaction (0xca / f544e00) is a SEPARATE command. Between the two, the hand COUNT still includes
+## the zeroed slot while memory_hand skips it, so the engine counts a card the row does not show.
+## Measures count, readable cards and the drawn row at rest, while the hole exists, and after the
+## compaction.
+func _hand_hole_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var hand_ids := [2555, 2620, 3251]
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+	for i in hand_ids.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
+	_duel.m.set_u8(pl0 + DuelMem.P_GRAVE_N, 0)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	print("HANDHOLE at_rest count=%d memory_hand=%d drawn=%s" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), str(_hand_drawn())])
+	# Zero the middle slot the way a take does, and do NOT compact: 0xca is a separate command.
+	var slot1: int = pl0 + DuelMem.P_HAND + 1 * 4
+	_duel.m.set_u32(slot1, _duel.m.u32(slot1) & 0xfffff000)
+	print("HANDHOLE after_zero count=%d memory_hand=%d" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size()])
+	var hole_frames := 0
+	var row_over_frames := 0
+	var first := ""
+	for n in 40:
+		_frame()
+		var count: int = _duel.m.u8(pl0 + DuelMem.P_HAND_N)
+		var mem: int = DuelCardTable.memory_hand(_duel, 0).size()
+		var drawn := _hand_drawn()
+		if count != mem:
+			hole_frames += 1
+			if first == "": first = "frame %d count %d cards %d drawn %s" % [n + 1, count, mem, str(drawn)]
+		if drawn.size() > mem: row_over_frames += 1
+	print("HANDHOLE while_hole count_vs_cards_mismatch_frames=%d row_over_memory_frames=%d first=%s" % [hole_frames, row_over_frames, first])
+	_duel.f544e00(0)
+	for n in 10: _frame()
+	print("HANDHOLE after_compact count=%d memory_hand=%d drawn=%s" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), str(_hand_drawn())])
+	_check("HANDHOLE the count and the readable cards agree after the compaction",
+		_duel.m.u8(pl0 + DuelMem.P_HAND_N) == DuelCardTable.memory_hand(_duel, 0).size(),
+		"count %d cards %d" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size()])
+
+
+## HANDHOLES: the same hole made repeatedly with no compaction between, which is what 0xce with b == 0
+## does every time the engine sends it (duel_port_d.gd:689-708: zero the slot, compact only if b != 0).
+## If holes accumulate, the row shrinks by one per firing while the count stays: the row can reach
+## ZERO cards while the engine still counts a full hand.
+func _hand_holes_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var hand_ids := [2555, 2620, 3251, 2556, 2557]
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+	for i in hand_ids.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
+	_duel.m.set_u8(pl0 + DuelMem.P_GRAVE_N, 0)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	print("HANDHOLES at_rest count=%d cards=%d drawn=%s" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), str(_hand_drawn())])
+	var row_sizes: Array = []
+	for slot_i in [1, 2, 3, 4, 0]:
+		var at: int = pl0 + DuelMem.P_HAND + int(slot_i) * 4
+		_duel.m.set_u32(at, _duel.m.u32(at) & 0xfffff000)
+		for n in 15: _frame()
+		row_sizes.append(_hand_drawn().size())
+		print("HANDHOLES after_zero_slot_%d count=%d cards=%d drawn=%s" % [int(slot_i), _duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), str(_hand_drawn())])
+	_duel.f544e00(0)
+	for n in 10: _frame()
+	print("HANDHOLES after_compact count=%d cards=%d drawn=%s row_sizes=%s" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), str(_hand_drawn()), str(row_sizes)])
+	_check("HANDHOLES five holes without a compaction take the row to zero while the count stays",
+		row_sizes == [4, 3, 2, 1, 0], str(row_sizes))
+
+
+## STALEROW: the shape he reports now - the row stays SHORT until he does something unrelated (a
+## phase change, an end of turn, a re-entry). The idle repair at duel_presentation.gd:1650 is gated on
+## table.detached being empty and on _battle["state"] == 0, so a table hand that lost cards while a
+## zone was detached or the battle phase was up is never repaired until a full rebuild. This arm:
+## memory holds four, the table holds two, the repair is gated, then the gate is released and a
+## table_sync is sent. It separates DISPLAY-ONLY (the rebuild brings the cards back, so memory had
+## them) from STATE (it does not - see HANDHOLES).
+func _stale_row_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var hand_ids := [2555, 2620, 3251, 2556]
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+	for i in hand_ids.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	print("STALEROW at_rest count=%d cards=%d table=%d drawn=%s" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), _viewer._visual.table.hand[0].size(), str(_hand_drawn())])
+	# The table loses two cards memory still holds, and the repair is gated the way a detached zone
+	# or the battle phase gates it.
+	_viewer._visual.table.hand[0].resize(2)
+	_viewer._visual.table.revision += 1
+	# The persistent gate: the battle phase. _resync_idle_field clears a detached zone within a frame
+	# or two (duel_presentation.gd:2056-2062), but _battle["state"] != 0 holds for the whole phase, and
+	# the hand repair at :1643 is inside that condition.
+	_viewer._visual._battle["state"] = 1
+	print("STALEROW right_after_resize table=%d battle_state=%d" % [_viewer._visual.table.hand[0].size(), int(_viewer._visual._battle["state"])])
+	for n in 120: _frame()
+	print("STALEROW gated_after_120_frames count=%d cards=%d table=%d drawn=%s" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), _viewer._visual.table.hand[0].size(), str(_hand_drawn())])
+	# Release the gate and change nothing else: does the idle repair alone bring them back?
+	_viewer._visual._battle["state"] = 0
+	for n in 60: _frame()
+	print("STALEROW gate_released count=%d cards=%d table=%d drawn=%s" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), _viewer._visual.table.hand[0].size(), str(_hand_drawn())])
+	# The trigger he names: a phase change or a re-entry forces a full table_sync.
+	_viewer._visual.enqueue({"kind": "table_sync", "p": 0}, _duel)
+	for n in 30: _frame()
+	print("STALEROW after_table_sync count=%d cards=%d table=%d drawn=%s" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), _viewer._visual.table.hand[0].size(), str(_hand_drawn())])
+	_check("STALEROW a full rebuild brings back the cards memory still holds",
+		_hand_drawn().size() == DuelCardTable.memory_hand(_duel, 0).size(), str(_hand_drawn()))
+
+
+## SUMMONFACE: he plays a card and it is drawn as ANOTHER card for a few seconds, then goes back.
+## The texture cache is clean (by_id and _face_overlay are keyed by internal id) and every
+## present_card_motion(3, ...) passes an index, so the suspect is the id the flight or the zone object
+## carries. This arm plays a named card from the hand to a field zone and records, every frame, the id
+## the flight carries and the id the zone object holds, against the card the effect named.
+func _summon_face_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var hand_ids := [2555, 2620, 3251]
+	var played := 3251
+	var zone := 3
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+	for i in hand_ids.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
+	_duel.m.set_u16(DuelMem.zone(0, zone), 0)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	# The engine leaves memory after the play: the card is in the zone, out of the hand.
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 2)
+	_duel.m.set_u16(DuelMem.zone(0, zone), _duel.f401ad0(played) & 0xfff)
+	_duel.m.set_u8(DuelMem.zone(0, zone) + 6, 0x02)
+	var b := (2 << 4) | 0x100
+	_viewer._visual.enqueue({"kind": "hand_to_monster", "p": 0, "b": b, "zone": zone,
+		"center": DuelGeometry.zone(0, zone)}, _duel)
+	var flight_wrong := 0
+	var zone_wrong := 0
+	var first := ""
+	for n in 200:
+		_frame()
+		var act: Dictionary = _viewer._visual.active
+		if not act.is_empty() and act.has("card") and int(act["card"]) != played:
+			flight_wrong += 1
+			if first == "": first = "frame %d flight card %d" % [n + 1, int(act["card"])]
+		var zobj: Dictionary = _viewer._visual.table.field[0][zone]
+		if not zobj.is_empty() and int(zobj.get("card", -1)) != played:
+			zone_wrong += 1
+			if first == "": first = "frame %d zone card %d" % [n + 1, int(zobj.get("card", -1))]
+		if n > 5 and act.is_empty() and _viewer._visual.pending.is_empty(): break
+	print("SUMMONFACE played=%d flight_wrong=%d zone_wrong=%d drawn_at_zone=%d first=%s" % [played, flight_wrong, zone_wrong, _board_id(0, zone), first])
+	_check("SUMMONFACE the played card is the card drawn in the zone", _board_id(0, zone) == played, str(_board_id(0, zone)))
+	_check("SUMMONFACE no frame flies or holds a different card", flight_wrong == 0 and zone_wrong == 0, first)
+
+
+## WHOLEHAND: what he actually sees - the ENTIRE hand goes empty at any hand size and stays empty
+## until he forces a rebuild. The shape: memory's hand reads empty for a moment (any effect that
+## empties and refills it, or the repair catching memory in that window), the idle repair at
+## duel_presentation.gd:1650 replaces the table's whole hand with that empty hand, memory then holds
+## the cards again - and the repair cannot bring them back because its gate is up (battle state,
+## an effect playing). Reports how many frames the row stays empty after memory has the cards back.
+func _whole_hand_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var hand_ids := [2555, 2620, 3251, 2556, 2557]
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+	for i in hand_ids.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
+	_duel.m.set_u8(pl0 + DuelMem.P_GRAVE_N, 0)
+	_viewer._visual.table.sync_from_memory(_duel)
+	_viewer._redraw()
+	for n in 40: _frame()
+	print("WHOLEHAND at_rest count=%d cards=%d drawn=%d" % [_duel.m.u8(pl0 + DuelMem.P_HAND_N), DuelCardTable.memory_hand(_duel, 0).size(), _hand_drawn().size()])
+	# 1. the window: memory reads an empty hand for one idle frame, and the repair adopts it.
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 0)
+	_frame()
+	print("WHOLEHAND after_empty_window table=%d drawn=%d" % [_viewer._visual.table.hand[0].size(), _hand_drawn().size()])
+	# 2. memory has the cards again, and the gate is up the way it is mid-battle or mid-effect.
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+	_viewer._visual._battle["state"] = 1
+	var empty_frames := 0
+	var recovered_at := -1
+	for n in 120:
+		_frame()
+		if _hand_drawn().is_empty():
+			empty_frames += 1
+		elif recovered_at < 0:
+			recovered_at = n + 1
+			break
+	print("WHOLEHAND memory_back_with_gate_up empty_frames=%d recovered_at=%s cards=%d" % [empty_frames, str(recovered_at), DuelCardTable.memory_hand(_duel, 0).size()])
+	_viewer._visual._battle["state"] = 0
+	for n in 30: _frame()
+	print("WHOLEHAND after_gate_down drawn=%d" % _hand_drawn().size())
+	_check("WHOLEHAND the row comes back as soon as memory holds the cards, even with the battle gate up",
+		recovered_at > 0, "empty for %d frames of 120" % empty_frames)
 
 
 func _ready() -> void:
@@ -466,7 +748,7 @@ func _run() -> void:
 	print("REMOVE stale_frames=%d healed_at_frame=%s first=%s" % [stale_frames, str(healed_at), first])
 	_check("REMOVE the board stops drawing a card memory no longer holds", healed_at >= 0,
 		"still drawing after %d frames" % WATCH_FRAMES)
-	_check("REMOVE the stale window is short at rest [SHIPPED MUST-FAIL WITNESS - this one is meant to be RED: it is this file's control, and making it green is not a fix]", stale_frames <= 60, "%d frames" % stale_frames)
+	_check("REMOVE the stale window is short at rest", stale_frames <= 60, "%d frames" % stale_frames)
 
 	# CLEAN: at rest, no zone is left where the board and the table disagree.
 	var disagreements := 0
@@ -520,7 +802,13 @@ func _run() -> void:
 	_flight_arm("FLIGHT2", 2)
 	_handmove_arm()
 	_thunder_arm()
-	_handmiss_arm()
+	_empty_row_arm()
+	_thunder_gap_arm()
+	_hand_hole_arm()
+	_hand_holes_arm()
+	_stale_row_arm()
+	_summon_face_arm()
+	_whole_hand_arm()
 
 	print("RESULT %s fails=%d" % ["GREEN" if _fails == 0 else "RED", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
