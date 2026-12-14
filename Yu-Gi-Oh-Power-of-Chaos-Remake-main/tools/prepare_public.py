@@ -58,7 +58,13 @@ LAUNCHER_ART = {"game/assets/icons/launcher.svg", "game/assets/icons/launcher.pn
 
 # Only the 31 reviewed duel emotes and their static thumbnail atlas. The committed
 # import sidecars preserve WebP q0.90 across both clean publication builds.
-DUEL_EMOTE_ASSETS = {"game/assets/duel_emotes/thumbnails.png"} | {
+# thumbnails.png AND its .import: every sticker-NN ships with both, and a PNG whose descriptor is
+# dropped is a preload the engine cannot resolve (the same failure as duel_emotes.gd:5 in the
+# Windows probe). The set named the PNG alone, which is the one asymmetry this list had.
+DUEL_EMOTE_ASSETS = {
+    "game/assets/duel_emotes/thumbnails.png",
+    "game/assets/duel_emotes/thumbnails.png.import",
+} | {
     f"game/assets/duel_emotes/sticker-{number:02d}.{ext}"
     for number in range(1, 32) for ext in ("png", "png.import", "ogg")
 }
