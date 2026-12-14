@@ -1,0 +1,262 @@
+{
+ "scenarios": [
+  {
+   "name": "3973 Called by the Grave is OFFERED when the opponent's Graveyard holds a monster, and the banished card's name is locked",
+   "hand": [
+    [
+     3973
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3973,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3973": true,
+    "p1.grave.has:81": false
+   },
+   "phase": 3,
+   "note": "ONE CANDIDATE, SO NO WINDOW: ask_pick auto-resolves a mandatory single-candidate pick and never opens a list, so a declared list_picks here is an answer no window consumes - which the 20:18 run reported as R-DU 'ANSWER DECLARED, NO WINDOW OPENED'. The cell now declares no answer, and the card's own fallback picks the only monster. The assertion is the banish: 81 must leave the opponent's Graveyard. The first cut of the CARD read raw_id on a PILE index and returned before the banish; that is fixed in custom_effects_staples.gd, so this cell is the one that measures it."
+  },
+  {
+   "name": "3973 Called by the Grave, TWO monsters in the Graveyard: the declared row decides WHICH one is banished",
+   "hand": [
+    [
+     3973
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     81,
+     500
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3973,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3973": true,
+    "p1.grave.has:81": false,
+    "p1.grave.has:500": true
+   },
+   "phase": 3,
+   "note": "THE CHOICE ARM. The single-candidate arm proves the banish happens; this one proves it banishes the monster the player NAMED. Two monsters in the opponent's Graveyard open a real list window, list_picks [0] takes the first row (81, in pile order), so 81 must leave the Graveyard and 500 must STAY. A card that banishes the wrong monster is as broken as one that banishes none, and the two failures look identical unless the board carries a second monster - which is the whole reason this arm exists next to the other one."
+  },
+  {
+   "name": "CONTROL 3973 must fail the CLAIM: an EMPTY opponent's Graveyard means no legal target, so the card is not offered",
+   "hand": [
+    [
+     3973
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3973,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3973": true,
+    "p1.grave.has:81": false
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "THE SHAPE OF A CONTROL, corrected. It declares the CLAIM's expectation and expect_fail, so it is a valid control only if it goes RED - which it does, because the Graveyard is empty and the gate refuses the offer. The first cut declared expect_can:false with expect_fail: that asserts the card's CORRECT answer and then demands the assertion fail, and the harness reports it as 'a control that PASSES proves nothing'."
+  },
+  {
+   "name": "3975 Lightning Storm is OFFERED with no face-up card on the activator's field and an Attack Position monster across the table",
+   "hand": [
+    [
+     3975
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3975,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3975": true,
+    "p1.field.0": 0
+   },
+   "phase": 3,
+   "note": "The printed condition is 'if you control no face-up cards', and the choice has one legal arm here. list_picks [0] answers the choose-one with the FIRST arm (destroy all Attack Position monsters), so the cell also asserts the arm it picked actually destroyed 81. Without that key the window is auto-answered and the run refuses the cell R-AA, which is what happened to the first cut."
+  },
+  {
+   "name": "CONTROL 3975 must fail the CLAIM: a face-up monster on the activator's own field refuses the offer",
+   "hand": [
+    [
+     3975
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3975,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3975": true,
+    "p1.field.0": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "The claim's expectation on a board where the activator controls a face-up monster, so 'you control no face-up cards' is false, the card is not offered, and the claim's keys fail. Same corrected control shape as the Called cell above."
+  },
+  {
+   "name": "3974 Crossout Designator is OFFERED with an empty board - its only condition is the declaration",
+   "hand": [
+    [
+     3974
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3974
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3974,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3974": true,
+    "p0.deck.has:3974": false
+   },
+   "phase": 3,
+   "note": "Crossout has no board condition: it declares a name, banishes one copy from the Deck and locks the name for the turn. The declaration is a list window, so list_picks [0] answers it; the Deck carries one copy of Crossout itself so the pick has a card to name and the banish is observable - p0.deck.has:3974 must go false. There is no must-fail twin for the OFFER because any board is legal; the falsifiable claim here is the banish."
+  },
+  {
+   "name": "3974 Crossout Designator PROBE: the same card offered as a RESPONSE inside a chain, not in a quiet Battle Phase",
+   "hand": [
+    [
+     3974
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2863,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     3974
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3974,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "chain_p": 1,
+     "chain_cid": 2863,
+     "target_entry": 0
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5
+    }
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_can": true,
+   "phase": 3,
+   "note": "THE PROBE THAT SEPARATES THE TWO CAUSES. Crossout is a QUICK-PLAY and the first cell asked for it in a quiet Battle Phase; if the harness's activate path goes through the engine's offer rather than straight to can_activate, a hand Quick-Play has no window there and the ENGINE refused, not the card. This cell gives it a chain to respond to, which is where a Quick-Play IS offered. GREEN here means the card is fine and the first cell was asking for something the engine never offers; RED here with loc hand means the gate is mine to fix."
+  }
+ ]
+}

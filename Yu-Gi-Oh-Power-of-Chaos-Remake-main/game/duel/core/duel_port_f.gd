@@ -638,6 +638,15 @@ func f539ac0(p: int, zero_attack: int) -> int:
 			m.set_u16(atk, m.u16(atk) & 0xfff7)
 		_f_battle_prevent_damage(def, other)
 		_f_battle_prevent_damage(atk, p)
+		# Nightmare Pain (3937) clause 3: "Your opponent takes any battle damage you would have taken from battles
+		# involving your "Yubel" monsters." Read BEFORE the block below, because that block zeroes def+10 and the
+		# amount is exactly what has to move. def+10 is the damage the defender's controller would take; it is zeroed
+		# and added to atk+10, which is the damage the attacker's controller takes. The Yubel's own "you take no battle
+		# damage" then has nothing left to block, which is the printed combination of the two cards.
+		if m.u16(def + 10) > 0 and CustomEffectsSpells.nightmare_pain_redirects(self, other, target):
+			var np_dmg: int = m.u16(def + 10)
+			m.set_u16(def + 10, 0)
+			m.set_u16(atk + 10, m.u16(atk + 10) + np_dmg)
 		# Dimension Fusion Destruction (2548): no battle damage to the summoner of the marked monster.
 		if CustomCardEffects.battle_damage_blocked(self, p, source):
 			m.set_u16(atk + 10, 0)

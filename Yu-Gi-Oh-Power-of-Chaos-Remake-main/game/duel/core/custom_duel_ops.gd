@@ -200,7 +200,10 @@ const HORUS_IDS := [2590, 2591, 2592, 2593, 3401, 3402, 3403, 3404]
 ## Cartas custom cuyo efecto responde dentro de una cadena ("Quick Effect", "cuando se activa una Magia..."). El
 ## validador central (f551a40) saca la velocidad de la tabla original, donde estas cartas no tienen fila y vuelven
 ## como 1, y "speed == 1" se rechaza siempre: sin esto no pueden encadenarse nunca. Curado por el texto impreso.
-const CHAIN_RESPONSE_IDS := [2545, 2593, 2635, 2638, 2639, 2643, 2648, 2660, 2741, 2772, 2785, 2965, 2823]
+## 3970 Ash Blossom, 3971 Ghost Ogre and 3972 Ghost Belle are hand traps: their whole effect is a Quick Effect
+## activated from the hand in response to the opponent's activation, so they need speed 2 from this table or the
+## validator refuses them against every chain link (see CustomEffectsStaples).
+const CHAIN_RESPONSE_IDS := [2545, 2593, 2635, 2638, 2639, 2643, 2648, 2660, 2741, 2772, 2785, 2965, 2823, 3970, 3971, 3972]
 
 static func chain_response_speed(duel, idx: int) -> int:
 	return 2 if raw_id(duel, idx) in CHAIN_RESPONSE_IDS else 0
@@ -2321,7 +2324,9 @@ static func mark_opd(duel, p: int, cid: int) -> void:
 ## APPEND ONLY. The byte that travels in the counter packet is the INDEX of this table (:5448 encodes,
 ## :5819-5821 decodes), so a kind inserted anywhere but the end renumbers every kind after it and corrupts
 ## counters already in flight. "clock" (3797 Clock Tower Prison) is appended for that reason and no other.
-const COUNTER_KINDS := ["spell", "reflector", "balloon", "clock"]
+## APPEND-ONLY: the network packet carries a one-byte INDEX into this list (see op 15 in net_apply, :7085), so a
+## new kind goes at the END and an existing kind never moves. "chronicle" is Mature Chronicle's (92650749) own counter.
+const COUNTER_KINDS := ["spell", "reflector", "balloon", "clock", "chronicle"]
 
 
 ## Flags set by the owner's effect (immunity, Blaze Cannon...): wrapper over the flag ops 13/14 (z < 0 or > 10 = player flag).
@@ -7082,9 +7087,18 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 			net_apply_zone_move(duel, fp, floc, tp, tz10, cid, (fl10 & 1) != 0, (fl10 & 2) != 0)
 		elif op == 15:
 			# Contador de un efecto del dueno: tipo en [9], zona en [12], delta en [14].
-			var ck: int = mini(maxi(0, packet.decode_u8(9)), COUNTER_KINDS.size() - 1)
-			var cz11: int = packet.decode_u8(12)
-			add_counter(duel, fp, cz11, str(COUNTER_KINDS[ck]), packet.decode_s16(14))
+			# An index past the end of the list is a kind this build does not know: an older client must not fall
+			# over because a newer one sent it, and it must not silently be applied as the LAST kind either - the
+			# old clamp did exactly that, which turns "unknown" into "clock" and puts a counter on a card that has
+			# none. The counter is IGNORED instead, and the refusal is printed once so the mismatch is visible.
+			var ck15: int = packet.decode_u8(9)
+			if ck15 < 0 or ck15 >= COUNTER_KINDS.size():
+				if not bool(state(duel).get("counter_kind_unknown_warned", false)):
+					state(duel)["counter_kind_unknown_warned"] = true
+					print("  COUNTER KIND %d is not in this build's list (%d known): the counter was ignored" % [ck15, COUNTER_KINDS.size()])
+			else:
+				var cz11: int = packet.decode_u8(12)
+				add_counter(duel, fp, cz11, str(COUNTER_KINDS[ck15]), packet.decode_s16(14))
 		elif op == 21:
 			# Fixed ATK of Maju Garzett / Great Maju Garzett from the owner's machine.
 			var gz21: int = packet.decode_u8(12)
@@ -9131,6 +9145,36 @@ static func chain_last_player(duel) -> int:
 	if is_joey(duel):
 		return duel.m.u16(0xa558c0 + (n - 1) * 20 + 2) & 1
 	return duel.m.u16(0xa15e80 + (n - 1) * 0x14 + 2) & 1
+
+
+## THE CHAIN-LINK POST (2026-12-14). ONE poll, in the pass every frame already runs (CustomCardEffects.on_phase_tick
+## is called from Duel.frame on both branches), because the chain array is the single place every activation lands -
+## native or custom, either player, both engines - and there is no single "activation committed" call site in the port
+## to hang it on. f551a40 is a legality PREDICATE and is probed many times per offer, so posting from there would fire
+## on candidates that were never activated.
+## The marker is keyed on the chain DEPTH: a per-frame loop cannot post the same link twice, and a chain that ends
+## (depth back to 0) resets it so the next chain's first link posts. The card index is the entry's own u16 at +0, the
+## same field custom_duel_ops.gd:8432-8453 reads; the player is chain_last_player's, which already handles both engines.
+static func chain_notify_new_link(duel) -> void:
+	var n: int = chain_depth(duel)
+	var st: Dictionary = state(duel)
+	var seen: int = int(st.get("chain_notified_depth", 0))
+	if n <= seen:
+		if n < seen:
+			st["chain_notified_depth"] = n
+		return
+	# The marker is written only AFTER a post succeeds: it used to be set before the player read, so a tick that
+	# arrived while the entry was still incomplete recorded the depth as seen and the link was lost for good.
+	var p: int = chain_last_player(duel)
+	if p < 0:
+		return
+	st["chain_notified_depth"] = n
+	var base: int = 0xa558c0 if is_joey(duel) else 0xa15e80
+	var stride: int = 20 if is_joey(duel) else 0x14
+	var idx: int = int(duel.m.u16(base + (n - 1) * stride))
+	var cid: int = raw_id(duel, idx) if idx != 0 else 0
+	st["chain_notified"] = {"depth": n, "p": p, "cid": cid, "link": n - 1}
+	CustomCardEffects.on_chain_link(duel, p, cid, n - 1)
 
 
 ## Winged Kuriboh LV9 (2684) boca arriba y no anulada por Skill Drain: las Magicas activadas

@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "3976 Effect Veiler is OFFERED from the hand with a face-up EFFECT Monster across the table, and pays the cost",
+   "hand": [[3976], []],
+   "field": [[], [{"card": 2935, "zone": 0, "c": 0}]],
+   "act": {"p": 0, "card": 3976, "loc": "hand", "kind": "activate"},
+   "expect_can": true,
+   "expect": {"p0.grave.has:3976": true, "p1.field.0": 2935},
+   "phase": 3,
+   "note": "THE BOARD WAS THE RED, NOT THE CARD. The first cut of this cell put 81 Red-Eyes Black Dragon on the opponent's field, and 81 is a NORMAL monster: the gate's target test is is_effect_monster, so veiler_target_zone answered -1 and the card was never offered - which reads exactly like a broken card and is why it sat alongside Ash and Belle in the same three-red report. 2935 Roulette Barrel is an Effect Monster, so the target condition holds. This cell measures the offer and the cost; the negation it writes is measured by the two cells at the bottom of this file."
+  },
+  {
+   "name": "POSITIVE ARM for the same window: 3977 Infinite Impermanence IS offered on the SAME board - so a hand trap can be offered here at all",
+   "hand": [[3977], []],
+   "field": [[], [{"card": 2935, "zone": 0, "c": 0}]],
+   "act": {"p": 0, "card": 3977, "loc": "hand", "kind": "activate"},
+   "expect_can": true,
+   "phase": 3,
+   "note": "The arm that decides whether a red on Veiler is the window or the card: identical board, a different hand trap, and its gate needs only 'no cards of mine' plus a face-up monster of theirs. If this is green and Veiler is red, the window offers hand traps and the difference is Veiler's own gate. It also carries Impermanence's own condition - the monster matters, which is why the board has one."
+  },
+  {
+   "name": "EFFECTS-NEGATED READER: a monster whose zone carries effects_negated_until is NOT offered its ignition effect",
+   "field": [[{"card": 2935, "zone": 0, "c": 0}], []],
+   "set_zflags": [{"p": 0, "z": 0, "flags": {"effects_negated_until": 99}}],
+   "act": {"p": 0, "card": 2935, "loc": "field", "z": 0, "kind": "activate"},
+   "expect_can": false,
+   "phase": 3,
+   "note": "THE RED-WHEN-REMOVED TWIN for CustomEffectsStaples.effects_negated_at. 2935 Roulette Barrel's gate is a plain ignition (loc == LOC_FIELD_MONSTER and can_opt), so with no flag it IS offered - that is the cell below. Here the zone carries effects_negated_until 99, >= any turn a fixture reaches, so the reader answers true and all three consultation sites refuse the activation. REMOVE THE READER AND THIS CELL FLIPS TO expect_can true."
+  },
+  {
+   "name": "EFFECTS-NEGATED READER CONTROL: the same board with no flag IS offered - so the refusal above is the flag's doing",
+   "field": [[{"card": 2935, "zone": 0, "c": 0}], []],
+   "act": {"p": 0, "card": 2935, "loc": "field", "z": 0, "kind": "activate"},
+   "expect_can": true,
+   "phase": 3,
+   "note": "The pair to the cell above: identical board and act, no set_zflags. If this one went red, the refusal above would be measuring the fixture (a card that is never offered on any board) instead of the reader."
+  }
+ ]
+}

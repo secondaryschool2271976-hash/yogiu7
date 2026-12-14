@@ -1,0 +1,308 @@
+{
+ "format": 1,
+ "note": "The 19-card staple batch: seven rows to APPEND to game/assets/cards/extra_cards.json after the Yubel lane's 3952-3954. index is assigned by the appender (max+1+i), internal_id is fixed.",
+ "rows": [
+  {
+   "index": 2081,
+   "internal_id": 3970,
+   "password": "14558127",
+   "names": {
+    "eng": "Ash Blossom & Joyous Spring",
+    "ara": "إزهار الرماد و الربيع السعيد"
+   },
+   "descriptions": {
+    "eng": "When a card or effect is activated that includes any of these effects (Quick Effect): You can discard this card; negate that effect.\r\n● Add a card from the Deck to the hand.\r\n● Special Summon from the Deck.\r\n● Send a card from the Deck to the GY.\r\nYou can only use this effect of \"Ash Blossom & Joyous Spring\" once per turn.",
+    "ara": "عند تفعيل بطاقة أو تأثير يتضمن أياً من هذه التأثيرات (تأثير سريع): يمكنك رمي هذه البطاقة؛ ألغِ ذلك التأثير. • أضف بطاقة من المجموعة إلى اليد. • استدعِ بشكل خاص من المجموعة. • أرسل بطاقة من المجموعة إلى المقبرة. يمكنك فقط استخدام هذا التأثير لـ\"إزهار الرماد و الربيع السعيد\" مرة واحدة في كل دور."
+   },
+   "atk": 0,
+   "defense": 1800,
+   "level": 3,
+   "attribute": "fire",
+   "type_id": 2,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_14558127.webp",
+   "prop": 2250506420,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [
+    "tuner"
+   ],
+   "classifications": [
+    "effect",
+    "tuner"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/14558127"
+  },
+  {
+   "index": 2083,
+   "internal_id": 3972,
+   "password": "73642296",
+   "names": {
+    "eng": "Ghost Belle & Haunted Mansion",
+    "ara": "طيف الحسناء وقصر الموتى"
+   },
+   "descriptions": {
+    "eng": "When a card or effect is activated that includes any of these effects (Quick Effect): You can discard this card; negate that activation.\r\n● Add a card(s) from the GY to the hand, Deck, and/or Extra Deck.\r\n● Special Summon a Monster Card(s) from the GY.\r\n● Banish a card(s) from the GY.\r\nYou can only use this effect of \"Ghost Belle & Haunted Mansion\" once per turn.",
+    "ara": "عند تفعيل بطاقة أو تأثير يتضمن أياً من هذه التأثيرات (تأثير سريع): يمكنك رمي هذه البطاقة؛ ألغِ ذلك التفعيل. • أضف بطاقة (بطاقات) من المقبرة إلى اليد و/أو المجموعة و/أو المجموعة الإضافية. • استدعِ بشكل خاص بطاقة (بطاقات) من المقبرة. • استبعد بطاقة (بطاقات) من المقبرة. يمكنك فقط استخدام هذا التأثير لـ\"طيف الحسناء وقصر الموتى\" مرة واحدة في كل دور."
+   },
+   "atk": 0,
+   "defense": 1800,
+   "level": 3,
+   "attribute": "earth",
+   "type_id": 2,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_73642296.webp",
+   "prop": 2787377332,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [
+    "tuner"
+   ],
+   "classifications": [
+    "effect",
+    "tuner"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/73642296"
+  },
+  {
+   "index": 2084,
+   "internal_id": 3973,
+   "password": "24224830",
+   "names": {
+    "eng": "Called by the Grave",
+    "ara": "نودي من القبر"
+   },
+   "descriptions": {
+    "eng": "Target 1 monster in your opponent's GY; banish it, and if you do, until the end of the next turn, its effects are negated, as well as the activated effects and effects on the field of monsters with the same original name.",
+    "ara": "سحر سريع: استهدف وحشاً واحداً في مقبرة خصمك؛ استبعده، وإذا فعلت، حتى نهاية الدور التالي تُلغى تأثيراته ولا يمكن لأي لاعب تفعيل بطاقات أو تأثيرات بنفس اسمه."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_24224830.webp",
+   "prop": 23724032,
+   "monster_kind": "normal",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "quickplay",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_quickplay",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/24224830"
+  },
+  {
+   "index": 2085,
+   "internal_id": 3974,
+   "password": "65681983",
+   "names": {
+    "eng": "Crossout Designator",
+    "ara": "محدد الإلغاء"
+   },
+   "descriptions": {
+    "eng": "Declare 1 card name; banish 1 of that declared card from your Main Deck, and if you do, negate its effects, as well as the activated effects and effects on the field of cards with the same original name, until the end of this turn. You can only activate 1 \"Crossout Designator\" per turn.",
+    "ara": "سحر سريع: أعلن اسم بطاقة؛ استبعد بطاقة واحدة بذلك الاسم من مجموعتك، وإذا فعلت، حتى نهاية هذا الدور لا يمكن لأي لاعب تفعيل بطاقات أو تأثيرات بنفس اسمها الأصلي. يمكنك فقط تفعيل \"محدد الإلغاء\" مرة واحدة في كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_65681983.webp",
+   "prop": 23724032,
+   "monster_kind": "normal",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "quickplay",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_quickplay",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/65681983"
+  },
+  {
+   "index": 2086,
+   "internal_id": 3975,
+   "password": "14532163",
+   "names": {
+    "eng": "Lightning Storm",
+    "ara": "عاصفة البرق"
+   },
+   "descriptions": {
+    "eng": "If you control no face-up cards: Activate 1 of these effects;\r\n● Destroy all Attack Position monsters your opponent controls.\r\n● Destroy all Spells and Traps your opponent controls.\r\nYou can only activate 1 \"Lightning Storm\" per turn.",
+    "ara": "إذا لم تكن تتحكم بأي بطاقة مكشوفة: فعّل أحد هذه التأثيرات؛ • دمّر كل الوحوش التي يتحكم بها خصمك في وضعية الهجوم. • دمّر كل بطاقات السحر والفخ التي يتحكم بها خصمك. يمكنك فقط تفعيل \"عاصفة البرق\" مرة واحدة في كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_14532163.webp",
+   "prop": 23068672,
+   "monster_kind": "normal",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/14532163"
+  },
+  {
+   "index": 2087,
+   "internal_id": 3976,
+   "password": "97268402",
+   "names": {
+    "eng": "Effect Veiler",
+    "ara": "حاجبة التأثير"
+   },
+   "descriptions": {
+    "eng": "During your opponent's Main Phase (Quick Effect): You can send this card from your hand to the GY, then target 1 Effect Monster your opponent controls; negate the effects of that face-up monster your opponent controls, until the end of this turn.",
+    "ara": "خلال مرحلة خصمك الرئيسية (تأثير سريع): يمكنك إرسال هذه البطاقة من يدك إلى المقبرة، ثم استهدف وحش تأثير مكشوفاً واحداً يتحكم به خصمك؛ ألغِ تأثيرات ذلك الوحش المكشوف الذي يتحكم به خصمك حتى نهاية هذا الدور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 1,
+   "attribute": "light",
+   "type_id": 18,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_97268402.webp",
+   "prop": 589561856,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [
+    "tuner"
+   ],
+   "classifications": [
+    "effect",
+    "tuner"
+   ],
+   "monster_card_types": [],
+   "subcategory": 0,
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/97268402"
+  },
+  {
+   "index": 2088,
+   "internal_id": 3977,
+   "password": "10045474",
+   "names": {
+    "eng": "Infinite Impermanence",
+    "ara": "الزوال اللانهائي"
+   },
+   "descriptions": {
+    "eng": "Target 1 face-up monster your opponent controls; negate its effects (until the end of this turn), then, if this card was Set before activation and is on the field at resolution, for the rest of this turn all other Spell/Trap effects in this column are negated. If you control no cards, you can activate this card from your hand.",
+    "ara": "فخ: استهدف وحشاً مكشوفاً واحداً يتحكم به خصمك؛ ألغِ تأثيراته (حتى نهاية هذا الدور)، ثم، إذا كانت هذه البطاقة محجوبة قبل تفعيلها وكانت في الملعب عند التنفيذ، فأبقية في هذا الدور تُلغى جميع تأثيرات السحر/الفخ الأخرى التي في نفس الصف. إذا لم تكن تتحكم بأي بطاقة، فيمكنك تفعيل هذه البطاقة من يدك."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "trap",
+   "type_id": 21,
+   "kind_bits": 0,
+   "category": "trap",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_10045474.webp",
+   "prop": 22020096,
+   "monster_kind": "normal",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "trap",
+   "card_shape": "trap_normal",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/10045474"
+  }
+ ]
+}

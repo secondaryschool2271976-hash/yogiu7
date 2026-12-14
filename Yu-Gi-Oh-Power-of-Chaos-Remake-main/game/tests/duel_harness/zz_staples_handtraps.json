@@ -1,0 +1,64 @@
+{
+ "scenarios": [
+  {
+   "name": "3970 Ash Blossom discards itself from the hand and negates a real chain link that would add from the Deck, and does NOT destroy the card",
+   "hand": [[3970], []],
+   "field": [[], [{"card": 2863, "zone": 5, "c": 1}]],
+   "act": {
+    "p": 0, "card": 3970, "loc": "hand", "kind": "activate",
+    "ctx": {"event": "chain_negate", "chain_p": 1, "chain_cid": 2863, "target_entry": 0},
+    "chain_entry": {"p": 1, "z": 5}
+   },
+   "expect_can": true,
+   "expect": {"p0.grave.has:3970": true, "p1.field.5": 2863},
+   "phase": 3,
+   "note": "CHAIN_CID IS THE FIX. The first cut of this cell declared ctx {event, chain_p, target_entry} and no chain_cid, so the card's own gate read ac_id 0, 0 is in neither curated list, and can_activate refused - a fixture shape that looks exactly like a dead card. The linked card is 2863 Terraforming, whose own text adds a Field Spell from the Deck, so it is in ASH_DECK_IDS and chain_cid must name it. Ash negates WITHOUT destroying, so the assertion that separates it from 2823 is that 2863 is still in p1's Spell/Trap zone afterwards while Ash is in the GY: the discard is the cost and is paid, the destruction is not this card's."
+  },
+  {
+   "name": "CONTROL 3970 must fail the CLAIM: the same hand and link with a card that does NOT add from the Deck - Ash stays in the hand and the linked card stays",
+   "hand": [[3970], []],
+   "field": [[], [{"card": 2521, "zone": 5, "c": 1}]],
+   "act": {
+    "p": 0, "card": 3970, "loc": "hand", "kind": "activate",
+    "ctx": {"event": "chain_negate", "chain_p": 1, "chain_cid": 2521, "target_entry": 0},
+    "chain_entry": {"p": 1, "z": 5}
+   },
+   "expect_can": true,
+   "expect": {"p0.grave.has:3970": true, "p1.field.5": 2863},
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "THE SHAPE OF A CONTROL, corrected. It declares the CLAIM's expectation (can_activate true, Ash discarded, 2863 negated in place) and expect_fail, so it is only a valid control if it goes RED - which it does, on both the can and the grave key, because 2521 is not in ASH_DECK_IDS and the offer is refused. The first cut declared expect_can:false with expect_fail, which asserts the card's CORRECT answer and then demands that assertion fail: the harness reads that as a control that passes, which proves nothing."
+  },
+  {
+   "name": "3972 Ghost Belle discards itself from the hand and negates a chain link that would move a card out of the Graveyard",
+   "hand": [[3972], []],
+   "field": [[], [{"card": 1008, "zone": 5, "c": 1}]],
+   "act": {
+    "p": 0, "card": 3972, "loc": "hand", "kind": "activate",
+    "ctx": {"event": "chain_negate", "chain_p": 1, "chain_cid": 1008, "target_entry": 0},
+    "chain_entry": {"p": 1, "z": 5}
+   },
+   "expect_can": true,
+   "expect": {"p0.grave.has:3972": true, "p1.field.5": 1008},
+   "phase": 3,
+   "note": "Same chain_cid fix as Ash. The linked card is 1008 Monster Reborn, which Special Summons from either Graveyard, so it is in BELLE_GY_IDS by its own clause (not by the text scan, which does not recognise the classic 'Select 1 Monster Card ... and Special Summon it' wording - the list says so). Belle negates and does not destroy, so 1008 is still in the zone afterwards."
+  },
+  {
+   "name": "CONTROL 3972 must fail the CLAIM: a chain link that moves nothing out of the Graveyard - Belle stays in the hand",
+   "hand": [[3972], []],
+   "field": [[], [{"card": 2521, "zone": 5, "c": 1}]],
+   "act": {
+    "p": 0, "card": 3972, "loc": "hand", "kind": "activate",
+    "ctx": {"event": "chain_negate", "chain_p": 1, "chain_cid": 2521, "target_entry": 0},
+    "chain_entry": {"p": 1, "z": 5}
+   },
+   "expect_can": true,
+   "expect": {"p0.grave.has:3972": true, "p1.field.5": 1008},
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "The claim's expectation with 2521 as the linked card: 2521 is in neither curated list, the offer is refused, so the claim's keys fail and the control is valid."
+  }
+ ]
+}

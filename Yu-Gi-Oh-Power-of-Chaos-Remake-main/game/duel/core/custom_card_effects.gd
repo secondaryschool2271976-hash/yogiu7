@@ -17,6 +17,8 @@ static func all_registered_ids() -> Array[int]:
 		out.append(cid)
 	for cid in CustomEffectsHorus.IDS:
 		out.append(cid)
+	for cid in CustomEffectsStaples.IDS:
+		out.append(cid)
 	return out
 
 
@@ -65,6 +67,7 @@ static func handles(cid: int) -> bool:
 		or CustomEffectsHorus.handles(cid)
 		or CustomEffectsHeroRemoval.handles(cid)
 		or CustomLegendary.handles(cid)
+		or CustomEffectsStaples.handles(cid)
 		or CustomDuelOps.COPY_BINDINGS.has(cid)
 	)
 
@@ -434,6 +437,16 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) ->
 	# that already relied on it changes.
 	if cid != 2622 and CustomDuelOps.other_effects_locked(duel, p):
 		return false
+	# Called by the Grave and Crossout Designator lock a card NAME for a turn. One reader, called here so every custom
+	# card is covered on both engines; the two port validators carry the same line for the base-set cards.
+	if CustomEffectsStaples.name_lock_refuses(duel, cid):
+		return false
+	# A monster whose effects are negated (Effect Veiler, Infinite Impermanence) cannot activate them. Same reader the
+	# two port validators consult for the base-set cards, so one question is answered in one place.
+	if loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomEffectsStaples.effects_negated_at(duel, p, z):
+		return false
+	if CustomEffectsStaples.handles(cid):
+		return CustomEffectsStaples.can_activate(duel, p, cid, loc, z, ctx)
 	if (loc == CustomDuelOps.LOC_FIELD_ST or loc == CustomDuelOps.LOC_FIELD_SPELL) and z >= 5 and z <= 10 \
 			and CustomDuelOps.is_face_up(duel, p, z):
 		if cid in PASSIVE_FACEUP_IDS:
@@ -558,6 +571,11 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	var prev_ds: bool = bool(st_src.get("in_damage_step", false))
 	if ds_ev:
 		st_src["in_damage_step"] = true
+	if CustomEffectsStaples.handles(cid):
+		# The three Spells are real Spell activations, so the spell-immunity paths read them like any other Spell.
+		st_src["effect_source"] = "spell" if CustomEffectsStaples.is_spell_card(cid) else ""
+		handled = CustomEffectsStaples.resolve(duel, p, cid, loc, z, ctx)
+		st_src["effect_source"] = ""
 	if CustomEffectsHeroRemoval.handles(cid):
 		if cid == 3675:
 			st_src["effect_source"] = "trap"
@@ -610,6 +628,12 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 ## lista 0). Winged Kuriboh LV9 (2684): con 2+ eslabones, el jugador que responde puede
 ## Invocarla de Modo Especial desde la mano (Eslabon de Cadena 3 o mayor).
 static func on_chain_link_added(duel) -> void:
+	# THE CHAIN-LINK POST FIRES HERE, at the one call site both engines already use for "a link was added"
+	# (Core f53b960, Joey f5ba310). It used to be polled from the per-frame phase tick, and the first run of its own
+	# witness proved that wrong: a link that is added and resolved inside one call - which is what the harness's
+	# activate op does - never survives into a frame, so the poll saw depth 0 and the post reported nothing. The event
+	# is not a state to poll; it is this call.
+	CustomDuelOps.chain_notify_new_link(duel)
 	if CustomDuelOps.chain_depth(duel) < 1:
 		return
 	var last_p := CustomDuelOps.chain_last_player(duel)
@@ -878,6 +902,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 		# Special Summon route goes through, and below the sof claim above, so one landing boosts exactly once even
 		# when a second call site dispatches the same summon.
 		CustomEffectsSpells.dark_city_boost(duel, p & 1, z, cid)
+		# Mature Chronicle (3953): "Each time a monster(s) is Special Summoned that is a Yubel monster or mentions
+		# Yubel, place 1 Chronicle Counter on this card." Same choke point, below the sof claim, so one landing is
+		# one counter even when a second call site dispatches the same summon.
+		CustomEffectsSpells.mature_chronicle_counter(duel, p & 1, z, cid)
 	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up.
 	# "Is a Flip Effect monster" is the card DB's own flag, read through the scene root rather than a direct
 	# autoload reference: game/duel may not name CardDB (tools/tests/test_ygojson_and_extra_effects.py:317-321,
@@ -979,6 +1007,14 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 
 ## Los efectos de fase (Standby, End Phase...) corren en las dos maquinas. Las preguntas del rival que salen de ahi no se
 ## envian como peticion 0xf0c4 (no hay quien las espere en la otra maquina): net_role devuelve "none" para el rival, como antes.
+## The consumer surface for the chain-link post (CustomDuelOps.chain_notify_new_link). It fires once per chain link,
+## with the activating player, the card and the link index, for native and custom cards alike. Canopic Protector
+## (1490690) is the first card that needs it; until that card lands this is a seam that does nothing, which costs
+## nothing and changes nothing.
+static func on_chain_link(_duel, _p: int, _cid: int, _link: int) -> void:
+	pass
+
+
 static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
 	if duel == null:
 		return
@@ -989,6 +1025,8 @@ static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
 
 
 static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
+	# The chain post is NOT polled here any more: see on_chain_link_added, which is called by both engines at the
+	# moment a link is added. A poll cannot see a link that is added and resolved inside one call.
 	CustomDuelOps.run_grave_wait(duel)
 	CustomDuelOps.run_after_queue(duel)
 	CustomDuelOps.run_core_battle_grave_callbacks(duel)
@@ -1034,6 +1072,9 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 			_clear_turn_level_flags(st)
 			_destroy_battled_monsters(duel, t)
 		_run_delayed_tasks(duel, t, ph, turn_p)
+	# Effect Veiler's timing is "during your opponent's Main Phase" and a quiet Main Phase opens no chain, so the
+	# window is opened here - once per phase per player, and only when the card is in that player's hand.
+	CustomEffectsStaples.on_main_phase(duel, turn_p, ph)
 	on_continuous_enforce(duel)
 	check_and_apply_win(duel)
 
@@ -1814,6 +1855,17 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 				var rg_tz: int = int(rg_l.get("target_z", -1))
 				if rg_tz >= 0 and rg_tz < 5 and CustomDuelOps.zone_idx(duel, def_p, rg_tz) != 0 and rg_tz != def_z:
 					return false
+	# Nightmare Pain (3937) clause 2: "While you control a 'Yubel' monster, your opponent's monsters that can attack
+	# must attack 'Yubel' monsters." The fourth instance of the shape the three restrictions around it already use: an
+	# attack by the other side on a target that is not a face-up "Yubel" monster is illegal while the target's
+	# controller has a face-up Nightmare Pain AND at least one face-up "Yubel" monster. A side with no Yubel monster is
+	# not restricted at all, and attacking the Yubel stays legal - the clause names where the attacks must go, not
+	# where they may not.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p & 1, 3937) \
+			and CustomEffectsSpells.has_faceup_yubel(duel, def_p & 1):
+		var np_tgt: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
+		if np_tgt != 0 and not (CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.name_matches(duel, np_tgt, "yubel")):
+			return false
 	# Amazoness Tiger (2907): the opponent's monsters can't attack "Amazoness" monsters except Tiger itself.
 	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_effect_id(duel, def_p, 2907) and tg_eff != 2907 \
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, def_z), "amazoness") \
@@ -1936,6 +1988,11 @@ static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 		return false
 	if bool(zf.get("direct_atk", false)) or ExtraCardEffects._union_equipped_to(duel, p, z, 3082): # Shooting Star Bow - Ceal
 		return true
+	# Nightmare Pain (3937) clause 2, the direct half: while the opponent controls a face-up Nightmare Pain and a
+	# face-up "Yubel" monster there IS a monster that must be attacked, so going direct is not a legal declaration.
+	# Same shape as Kay'est and Dark Sanctuary below, which both decide direct-attack legality from the opponent's board.
+	if CustomDuelOps.has_faceup_id(duel, 1 - (p & 1), 3937) and CustomEffectsSpells.has_faceup_yubel(duel, 1 - (p & 1)):
+		return false
 	# Guardian Kay'est (2993): "does not prevent your opponent from attacking you directly" (only Kay'est on their side: direct attack allowed).
 	var kd_opp: int = 1 - (p & 1)
 	var kd_n := 0

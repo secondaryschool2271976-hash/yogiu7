@@ -330,6 +330,27 @@ func names_a_destiny_hero(internal_id: int) -> bool:
 	return text_of(internal_id).contains("Destiny HERO - ")
 
 
+## The three Sacred Beasts by printed name. Opening of the Spirit Gates (80312545) searches "1 'Uria, Lord of Searing
+## Flames', 'Hamon, Lord of Striking Thunder', or 'Raviel, Lord of Phantasms', OR 1 monster that specifically lists any
+## of those cards in its text", so the names are the search key and the text test below is run against them.
+const SACRED_BEAST_NAMES := ["Uria, Lord of Searing Flames", "Hamon, Lord of Striking Thunder", "Raviel, Lord of Phantasms"]
+
+
+## True when this card's TEXT names one of the three Sacred Beasts in full, e.g. "Hamon, Lord of Striking Thunder".
+## Same rule as names_a_destiny_hero and the same rule as the offline dump in game/tools/gen_card_text_dump.py
+## (lists_sacred_beast): the PRINTED NAME, not a generic phrase, so a card that says "a Sacred Beast" answers false and
+## the clause cannot silently widen to the archetype. A card with no text answers false - missing text is read as
+## "names nothing", never as "unknown".
+func lists_a_sacred_beast(internal_id: int) -> bool:
+	var t := text_of(internal_id)
+	if t.is_empty():
+		return false
+	for n in SACRED_BEAST_NAMES:
+		if t.contains(n):
+			return true
+	return false
+
+
 ## Names of every "Elemental HERO" monster in the pool, built once. Elemental HERO names carry NO dash
 ## ("Elemental HERO Burstinatrix"), so the by-name test cannot be one prefix string the way names_a_destiny_hero's
 ## "Destiny HERO - " is: it has to look for each printed name.

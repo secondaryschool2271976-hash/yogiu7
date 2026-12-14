@@ -560,7 +560,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state"]
+const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -869,6 +869,20 @@ const STEP_OP_KEYS := {
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
 ## (expect), or after it (list_ans). op/p/z are read by the loop itself.
 const STEP_UNIVERSAL_KEYS := ["op", "p", "z", "expect", "answers", "list_picks", "list_ans", "frames", "note"]
+
+## WHICH CREDIT KEY READS WHICH DECLARED CHANNEL (2026-12-14). The credit log records the key that SPENT a value, not the
+## key the fixture wrote: a declare dialog's row is credited as `declare_picks` even when the cell declared list_picks or
+## pick_ids, and a battle-phase or ui dialog is credited as bp_ans/ui_ans while the cell declared answers. The DECLARED AND
+## NEVER READ marker reads this map before it calls a declaration unread; without it the marker fired on five correct
+## GREEN cells in zz_designation_2689_discard / zz_designation_2839_row, whose credits read
+## `declare_picks->dlg:msg=-1/type=1/q=26.345924990#0#1` against a list_picks declaration.
+const DECL_CREDIT_KEYS := {
+	"answers": ["answers", "answer", "dlg_answer", "dlg_ans", "bp_ans", "ui_ans", "end_ans", "panel_ans", "direct_ans", "jdlg"],
+	"list_picks": ["list_picks", "list_ans", "declare_picks"],
+	"declare_picks": ["declare_picks", "list_ans"],
+	"pick_ids": ["pick_ids", "declare_picks"],
+	"pick_names": ["pick_names", "declare_picks"],
+}
 
 func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> void:
 	if not STEP_OP_KEYS.has(op):
@@ -2594,7 +2608,7 @@ func _pf_file(path: String, fname: String) -> void:
 ## could not get an id: a count has no id in it, a stat has no id in it, and a zone read carries whatever value the
 ## fixture wrote.
 func _pf_reader_of(rest: String) -> String:
-	for r in ["hand.count", "grave.count", "deck.count", "banish.count", "decktop.count", "field.count", "lp", "atk.", "def.", "canatk.", "canattack.", "field.", "hand.", "grave.", "deck.", "banish.", "up.", "events."]:
+	for r in ["hand.count", "grave.count", "deck.count", "banish.count", "decktop.count", "field.count", "lp", "atk.", "def.", "canatk.", "canattack.", "field.", "hand.", "grave.", "deck.", "banish.", "up.", "events.", "chainlast"]:
 		if rest.begins_with(r):
 			return r.rstrip(".") + " (no card id in the claim)"
 	# Named by its own head rather than "unclassified": a dump that says "unclassified" 208 times tells a reader
@@ -4408,9 +4422,18 @@ func _run() -> void:
 			# is for. Measured on patrician_2713_cpu_attack and hero11_3704_bp: declared_any_key=1 credited_any_key=1,
 			# credit bp_ans->dlg:msg=229/type=3, marker gone; the same cells printed the marker before this line.
 			var _decl_keys: Array = _declared_key_names(sc)
+			# A CREDIT'S KEY IS NOT THE DECLARATION'S NAME (2026-12-14). This judged a credit by the name of the key that
+			# spent it, so a `declare_picks` credit - a list_picks row being read by a declare dialog - did not pay for
+			# the list_picks declaration the cell actually wrote, and five correct GREEN cells in the two designation
+			# files printed DECLARED AND NEVER READ. The map says which credit keys read which declared channel.
+			var _paid_keys: Array = []
+			for _dk in _decl_keys:
+				for _ck in (DECL_CREDIT_KEYS.get(str(_dk), [str(_dk)]) as Array):
+					if not _paid_keys.has(str(_ck)):
+						_paid_keys.append(str(_ck))
 			var _cred_hit: bool = false
 			for _cr0 in _credit_log:
-				if _decl_keys.has(str((_cr0 as Dictionary).get("key", ""))):
+				if _paid_keys.has(str((_cr0 as Dictionary).get("key", ""))):
 					_cred_hit = true
 					break
 			# A SENTENCE THAT IS FALSE ON TWO CELLS TEACHES A READER TO IGNORE IT (parent ruling 2026-12-14). Two cells in
@@ -4427,6 +4450,15 @@ func _run() -> void:
 				_suffix = "  (declared and never read, allowed: %s)" % _uc_ok
 			else:
 				_suffix = "  <<< DECLARED AND NEVER READ"
+				# R-DN (2026-12-14): A DECLARATION NOBODY READ IS A REFUSAL, NOT A VERDICT. The marker above used to be a
+				# sentence on a cell that still earned a GREEN or a RED - the one shape where a wrong declaration cannot
+				# fail loudly: the cell wrote %s, nothing of any kind read them, and whatever the expect block then
+				# measured it did not measure the cell's own decision. It registers as R-DU beside the sibling that counts
+				# leftovers, names the keys and carries the shape the cell needed. `allow_unconsumed` still opts out above.
+				# NOT LANDED UNTIL THE CREDIT-KEY MAP WAS IN (DECL_CREDIT_KEYS): without it this refused five correct
+				# GREEN cells in the two designation files, whose list_picks declaration is credited as declare_picks.
+				if _sc_refused_decl == "":
+					_sc_refused_decl = "the cell declared %s and no window of any kind read them, so nothing it asserts was measured :: %s" % [", ".join(_decl_keys), _dq_shape_hint(str(_decl_keys[0]) if not _decl_keys.is_empty() else "answers")]
 			# COUNTED, NOT CHARGED (parent ruling 2026-12-14). A credit under a key the cell never declared is a real gap -
 			# the value was applied and the cell did not ask for it - but charging it would be a new failure class with an
 			# unknown blast radius. The trailer prints the count even at zero, so the size of the class is a number before
@@ -6581,6 +6613,36 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomDuelOps.pflags(eng, spf_e)[str(spf_k)] = int(spf_d[spf_k])
 			if not spf_d.is_empty():
 				print("  set_pflags scenario p%d -> engine p%d: %s" % [spf_p, spf_e, str(spf_d.keys())])
+	# SET_ZFLAGS - the zone-flag twin of set_pflags, and the reason it exists: a card whose effect is NEGATED cannot
+	# activate it, so a cell that proves that refusal has to START with the flag already written. Until this key
+	# existed no cell could seed a zone flag, and the effects-negated reader could only be proven by its write cell,
+	# never by a red-when-removed twin.
+	# SHAPE, deliberately not nested like the placement keys: a LIST of {p, z, flags} entries, one per zone, so a
+	# wrong shape is a loud reject instead of the silent drop PF28 was written about. A malformed entry charges a
+	# failure rather than being skipped: a cell that reads as "the card never set the flag" blames the card.
+	if sc.has("set_zflags"):
+		var szf_raw: Variant = sc["set_zflags"]
+		if typeof(szf_raw) != TYPE_ARRAY:
+			print("  !! set_zflags must be a LIST of {p, z, flags} entries, got %s -> no zone flag applied" % _pf_shape_name(szf_raw))
+			failures += 1
+		else:
+			for szf_e_i in (szf_raw as Array).size():
+				var szf: Variant = (szf_raw as Array)[szf_e_i]
+				if typeof(szf) != TYPE_DICTIONARY or not (szf as Dictionary).has("p") or not (szf as Dictionary).has("z") or not (szf as Dictionary).has("flags"):
+					print("  !! set_zflags[%d] is not {p, z, flags} -> no zone flag applied" % szf_e_i)
+					failures += 1
+					continue
+				var szf_p: int = int((szf as Dictionary)["p"])
+				var szf_z: int = int((szf as Dictionary)["z"])
+				var szf_e: int = szf_p if eng == duel else 1 - szf_p
+				var szf_f: Variant = (szf as Dictionary)["flags"]
+				if typeof(szf_f) != TYPE_DICTIONARY:
+					print("  !! set_zflags[%d].flags is not a dictionary -> no zone flag applied" % szf_e_i)
+					failures += 1
+					continue
+				for szf_k in (szf_f as Dictionary):
+					CustomDuelOps.set_zflag_net(eng, szf_e, szf_z, str(szf_k), (szf_f as Dictionary)[szf_k])
+				print("  set_zflags scenario p%d z%d -> engine p%d z%d: %s" % [szf_p, szf_z, szf_e, szf_z, str((szf_f as Dictionary).keys())])
 	if sc.has("clear_hand"):
 		var chp: int = int(sc["clear_hand"])
 		var chp_e: int = chp if eng == duel else 1 - chp
@@ -14369,11 +14431,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var _ceidx: int = int(_ce.get("idx", 0))
 		var _cebase: int = 0xa15e80 + _ceidx * 0x14
 		eng.m.set_u16(_cebase + 2, (_cep & 1) | ((_cez & 0x3f) << 4))
+		# entry+0 is the card INDEX f53b960 writes at chain entry (custom_duel_ops.gd native_spell_source_type reads
+		# it the same way), and the Chain post reports the link's card from it. A chain_entry written without it left
+		# +0 at whatever was in memory, so a post witness would have read 0 no matter which card chained. Optional:
+		# a cell that only needs the packed p/z word (the negate cells) passes no "id" and nothing changes for it.
+		if _ce.has("id"):
+			var _ce_id: int = int(_ce["id"]) & 0xffff
+			var _ce_ix: int = int(eng.cards.index_of(_ce_id))
+			if _ce_ix != 0xffff and _ce_ix > 0:
+				eng.m.set_u16(_cebase, _ce_ix & 0xfff)
+				print("  CHAIN_ENTRY link %d card %d -> index %d" % [_ceidx, _ce_id, _ce_ix])
 		eng.m.set_u8(_cebase + 4, 0)
 		eng.m.set_u8(_cebase + 6, _cep & 1)
 		eng.m.set_u8(_cebase + 7, _cez & 0x3f)
 		eng.m.set_u16(0xa15fc0, _ceidx + 1)
 		print("  CHAIN_ENTRY link %d -> target p%d z%d entry+2=0x%x count=%d" % [_ceidx, _cep & 1, _cez, eng.m.u16(_cebase + 2), eng.m.u16(0xa15fc0)])
+		# A DECLARED LINK IS A LINK: the engines call CustomCardEffects.on_chain_link_added from f53b960/f5ba310 the
+		# moment a link is added, and a cell that writes an entry into the chain list by hand has to fire the same hook
+		# or it is modelling something the game never does. Without this, every "when a card is activated" witness would
+		# read nothing no matter which card it declared - the hook would simply never run.
+		CustomCardEffects.on_chain_link_added(eng)
 	if act.has("chain_run"):
 		# CHAIN_RUN: start the engine's own chain machine and pump it. f53d550 (duel_port_f.gd:981) calls
 		# f53c2a0 only while bit 0 of 0xa15fce is set, and it sets that bit itself from the chain count
@@ -16660,6 +16737,14 @@ func _query(duel, q: String) -> Variant:
 				return null
 			return _custom_prompt_opens
 		"lp": return CustomDuelOps.get_lp(duel, p)
+		# pN.chainlast: the card id of the last chain link posted for player N, or -1. This is the reader the
+		# chain-link post (CustomDuelOps.chain_notify_new_link) is measured with: a cell that activates a card and
+		# asserts pN.chainlast is red on any tree where the post is removed, because the state it reads never appears.
+		"chainlast":
+			var cn: Dictionary = CustomDuelOps.state(duel).get("chain_notified", {})
+			if cn.is_empty() or int(cn.get("p", -1)) != p:
+				return -1
+			return int(cn.get("cid", -1))
 		# pN.bdmg / pN.bdmgdirect: the battle damage the LAST resolved battle actually inflicted on player N, and
 		# whether that battle was a direct attack. -1 when the last battle dealt N nothing. This is the number
 		# Berserker Soul's activation requirement reads (custom_duel_ops.gd battle_damage_final records it), and it
@@ -18383,6 +18468,12 @@ func _dq_shape_hint(ch: String) -> String:
 			return "the shape this cell needed: a declare dialog whose option labels match the names declared here (an id is resolved to its display name first, so pick_ids works wherever the label is the card's name)"
 		"pile_picks":
 			return "the shape this cell needed: one pile prompt (ask_pile_card) per declared row"
+		"prompt_pick":
+			return "the shape this cell needed: a prompt the cell answers itself - the effect's own prompt (ask_pick / custom_yes) opening while the act runs; a cell that declares prompt_pick and opens NO window is answering a prompt the effect never asked"
+		"prompt_picks":
+			return "the shape this cell needed: one effect prompt per declared row, in the order the effect asks them"
+		"list_ans":
+			return "the shape this cell needed: a list window answered by its row index - list_picks is the declaration for the picker's rows, list_ans for a list the step itself answers"
 		"direct_ans":
 			return "the shape this cell needed: the direct-attack question itself - `direct_ans` on the step that runs the attack, or `answers: [1]` in the order the windows open"
 	return "the shape this cell needed: a window that reads this channel"

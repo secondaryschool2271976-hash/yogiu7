@@ -282,6 +282,14 @@ func f59dd90(effect: int, target: int, flag: int) -> int:
 	var sc_cp: int = ((sc_bits >> 14) & 1) ^ (sc_bits & 1)
 	if (CustomDuelOps.activation_locked(self, sc_cp) or CustomDuelOps.response_locked(self, sc_cp)) and not CustomDuelOps.is_divine_beast(self, idx):
 		return 0  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
+	# Name lock (Called by the Grave, Crossout Designator), same line as the Core validator's.
+	if CustomEffectsStaples.name_lock_refuses(self, cards.id_of(idx) & 0xffff):
+		return 0
+	# Same reader as Core's: a negated monster's effect is not offered, base-set cards included.
+	if flag == 0:
+		var _jnz: int = (m.u16(effect + 2) >> 1) & 31
+		if _jnz < 5 and CustomEffectsStaples.effects_negated_at(self, sc_cp, _jnz):
+			return 0
 	var row := _s32(f59dbe0(idx))
 	if row < 0:
 		var raw_id: int = cards.id_of(idx) & 0xffff

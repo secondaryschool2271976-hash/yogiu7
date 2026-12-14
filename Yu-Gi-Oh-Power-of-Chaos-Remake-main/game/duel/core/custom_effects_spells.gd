@@ -16,6 +16,9 @@ const IDS: Array[int] = [
 	3937, # Nightmare Pain: Main Phase effect, destroy a DARK monster to add a Yubel card.
 	3938, # Opening of the Spirit Gates: activation search for the three Sacred Beasts.
 	3941, # Nightmare Throne: on activation, take a Fiend with 0 ATK/DEF from the Deck (hand branch).
+	3943, # Berserker Soul: discard the whole hand, excavate up to 8, 500 per monster. Registered 2026-12-14.
+	3952, # One for One: send a monster from hand to GY, Special Summon a Level 1 from hand or Deck.
+	3953, # Mature Chronicle: Chronicle Counters on Yubel Special Summons, five removable effects.
 	3691,
 	2507, 2517, 2520, 2522, 2530, 2547, 2548, 2549, 2571, 2576,
 	2577, 2579, 2597, 2598, 2599, 2604, 2607, 2608, 2610, 2615,
@@ -695,6 +698,25 @@ static func _count_extra_in_gy(duel, p: int) -> int:
 	return n
 
 
+## Mature Chronicle (3953): the counter half. Called from CustomCardEffects.on_summon_or_flip for a Special Summon -
+## the one landing choke point every Special Summon route goes through - and only for a card that IS a "Yubel" name or
+## MENTIONS it, which is what YUBEL_MENTION_IDS holds for this pool. A second copy of the Spell on the field is its own
+## card and takes its own counter, so the first face-up 3953 is found by id and no other card can be credited.
+static func mature_chronicle_counter(duel, p: int, _z: int, cid: int) -> void:
+	if not (cid in YUBEL_MENTION_IDS):
+		return
+	# EVERY face-up copy takes its own counter, not just the first: the printed text says "place 1 Chronicle Counter
+	# on THIS card", so two copies on the field are two cards each counting the same event. Crediting only the first
+	# (find_zone_of_id's answer) would have under-counted the second copy, and the cell that says so is MC-1b.
+	for mc_z in range(5, 10):
+		if CustomDuelOps.zone_idx(duel, p & 1, mc_z) == 0:
+			continue
+		if not CustomDuelOps.is_face_up(duel, p & 1, mc_z):
+			continue
+		if CustomDuelOps.zone_id(duel, p & 1, mc_z) == 3953:
+			CustomDuelOps.add_counter(duel, p & 1, mc_z, "chronicle", 1)
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
@@ -705,6 +727,84 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	if int(pf.get("locked_st_until_ep", -1)) == t:
 		return false
+	if cid == 3953: # Mature Chronicle (Continuous Spell): "You can remove Chronicle Counters from your field to
+		# activate 1 of these effects ... You can only use this effect once per turn." The cost of option N is N
+		# counters, so an option is only offered when it is affordable AND has something to act on: a card that offers
+		# an effect with no legal target spends the turn's once-per-turn on nothing.
+		if loc != CustomDuelOps.LOC_FIELD_ST:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3953):
+			return false
+		var mc_n: int = CustomDuelOps.get_counter(duel, p, _mc_zone(duel, p, z), "chronicle")
+		if mc_n >= 1 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3230) >= 0:
+			return true
+		if mc_n >= 2 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) > 0:
+			return true
+		if mc_n >= 3 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0:
+			return true
+		if mc_n >= 4 and (CustomDuelOps.count_monsters(duel, 0, false) + CustomDuelOps.count_monsters(duel, 1, false) \
+				+ CustomDuelOps.count_st(duel, 0, true) + CustomDuelOps.count_st(duel, 1, true)) > 0:
+			return true
+		if mc_n >= 5 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 48130397) >= 0:
+			return true
+		return false
+	if cid == 3952: # One for One (Normal Spell): "Send 1 monster from your hand to the GY; Special Summon 1 Level 1
+		# monster from your hand or Deck." With no monster in hand there is no cost to pay, and with no Level 1
+		# monster in hand or Deck there is no effect to apply; both are conditions of the ACTIVATION, so the card is
+		# not offered at all rather than offered and then doing nothing. A full field also refuses it: the summon
+		# would have nowhere to land.
+		var ofo_cost: int = 0
+		var ofo_ss: bool = false
+		for ofo_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+			var ofo_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, ofo_i)
+			if ofo_idx == 0 or not CustomDuelOps.is_monster(duel, ofo_idx):
+				continue
+			ofo_cost += 1
+			if CustomDuelOps.monster_level(duel, ofo_idx) == 1:
+				ofo_ss = true
+		if not ofo_ss:
+			for ofo_k in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+				var ofo_d: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, ofo_k)
+				if ofo_d != 0 and CustomDuelOps.is_monster(duel, ofo_d) and CustomDuelOps.monster_level(duel, ofo_d) == 1:
+					ofo_ss = true
+					break
+		if ofo_cost <= 0 or not ofo_ss:
+			return false
+		if CustomDuelOps.free_monster_zone(duel, p) < 0:
+			return false
+		return true
+	if cid == 3943: # Berserker Soul (Quick-Play Spell): "When a monster you control inflicts 1500 or less damage to
+		# your opponent by a direct attack: Discard your entire hand (min. 1); excavate the top card of your Deck, and
+		# if it is a Monster Card, send it to the GY, and if you do that, inflict 500 damage to your opponent, then
+		# repeat this effect up to 7 more times or until you excavate a non-Monster Card. ... You can only activate 1
+		# 'Berserker Soul' per turn."
+		# THE OFFER IS THE WINDOW. The engine reaches this only inside the after-battle-damage response window, and
+		# the condition below re-reads the committed damage rather than trusting the offer: the recorder is
+		# CustomDuelOps.battle_damage_final (custom_duel_ops.gd:4600-4610), whose only reader before this card was the
+		# harness. A cell that activates this in a Main Phase with no battle that turn must stay unoffered, which is
+		# what the turn test below buys.
+		if not CustomDuelOps.can_hopt(duel, p, 3943):
+			return false
+		var bs: Dictionary = CustomDuelOps.state(duel).get("last_battle_damage", {})
+		if bs.is_empty() or int(bs.get("turn", -1)) != t:
+			return false
+		if int(bs.get("recv_p", -1)) != opp or int(bs.get("atk_p", -1)) != p:
+			return false
+		if not bool(bs.get("direct", false)):
+			return false
+		var bs_amt: int = int(bs.get("amount", 0))
+		if bs_amt <= 0 or bs_amt > 1500:
+			return false
+		# The record survives the whole turn, so the turn test alone would also offer this card from the hand menu
+		# in Main Phase 2. The printed window is the damage step, which lives inside the Battle Phase.
+		if CustomDuelOps.phase(duel) != 3:
+			return false
+		# "Discard your entire hand (min. 1)": the card does not pay for itself, so a hand activation needs at
+		# least one OTHER card in hand. Activated from the field the whole hand pays and one card is enough.
+		var bs_need: int = 2 if loc == CustomDuelOps.LOC_HAND else 1
+		if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) < bs_need:
+			return false
+		return true
 	if cid == 3937: # Nightmare Pain, clause 1: needs a DARK monster in hand or face up on your field, a Yubel card
 		# left in the Deck, and the once-per-turn. A card with a resolve branch and no branch here is never offered.
 		if not CustomDuelOps.can_hopt(duel, p, 3937):
@@ -733,16 +833,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# it is clause 2, "Once per turn: You can discard 1 card; Special Summon 1 Fiend monster with 0 ATK/DEF from
 		# your GY" - which needs its own once-per-turn slot, a card to discard and a legal target in the GY.
 		if loc == CustomDuelOps.LOC_FIELD_ST:
-			if not CustomDuelOps.can_hopt(duel, p, 3938, 1):
-				return false
-			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) < 1:
-				return false
-			for sg_g in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
-				var sg_gi: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, sg_g)
-				if sg_gi != 0 and CustomDuelOps.is_monster(duel, sg_gi) and CustomDuelOps.monster_race(duel, sg_gi) == 3 \
-						and CustomDuelOps.base_atk(duel, sg_gi) == 0 and CustomDuelOps.base_def(duel, sg_gi) == 0:
-					return true
-			return false
+			# Two face-up ignitions share this id and each prints its own "Once per turn", so the card is offered
+			# while EITHER is legal. The conditions themselves live in the two helpers below so the resolve branch
+			# and this gate cannot drift apart.
+			return _osg_clause2_ok(duel, p) or _osg_clause3_ok(duel, p)
 		return true
 	if cid == 3941: # Nightmare Throne. can_activate ENDS in `return false`, so a card with a resolve branch and no
 		# branch here is never offered: the router asks, gets false, and the clause is unreachable. This is the line
@@ -1280,6 +1374,129 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3953 and loc == CustomDuelOps.LOC_FIELD_ST: # Mature Chronicle: the five removable-counter effects.
+		# Each option is asked in order and the first Yes wins (CustomDuelOps.optional_one_of), which is the same
+		# shape every other "activate 1 of these" card in this file uses. Option 5 needs "Super Polymerization"
+		# (48130397), which this pool does not carry yet, so that option is simply not offered while the Deck cannot
+		# produce it - the alternative is offering an effect that resolves into nothing.
+		CustomDuelOps.mark_hopt(duel, p, 3953)
+		# THE ZONE THE COUNTERS LIVE ON IS THE CARD'S, NOT THE RESOLVE'S `z`. Measured 2026-12-14: option 1 summoned
+		# its Yubel and left the counter behind, because the activation resolved with z == -1 while the counter had
+		# been placed on the card's real zone - add_counter then wrote max(0, 0 - 1) to a key nobody reads. Every
+		# counter read and write below goes through _mc_zone for that reason.
+		var mc_z: int = _mc_zone(duel, p, z)
+		var mc_n2: int = CustomDuelOps.get_counter(duel, p, mc_z, "chronicle")
+		var mc_texts: Array = []
+		var mc_bodies: Array = []
+		if mc_n2 >= 1:
+			var mc_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3230)
+			if mc_gy >= 0:
+				mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: استدعاء \"يوبيل\" من المقبرة؟", "Mature Chronicle: Special Summon \"Yubel\" from the GY?", "Mature Chronicle: Special Summon \"Yubel\" from the GY?"))
+				mc_bodies.append(func() -> void:
+					CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -1)
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, mc_gy, p, true, false))
+		if mc_n2 >= 2 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) > 0:
+			mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: إضافة بطاقة مستبعدة إلى يدك؟", "Mature Chronicle: add 1 of your banished cards to your hand?", "Mature Chronicle: add 1 of your banished cards to your hand?"))
+			mc_bodies.append(func() -> void:
+				CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -2)
+				var mc_b: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_BANISH, func(_d, idx, _s) -> bool: return idx != 0, true)
+				if mc_b >= 0:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_BANISH, mc_b, p, CustomDuelOps.LOC_HAND))
+		if mc_n2 >= 3 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0:
+			mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: استبعاد بطاقة من مجموعتك؟", "Mature Chronicle: banish 1 card from your Deck?", "Mature Chronicle: banish 1 card from your Deck?"))
+			mc_bodies.append(func() -> void:
+				CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -3)
+				var mc_d: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(_d, idx, _s) -> bool: return idx != 0, true)
+				if mc_d >= 0:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, mc_d, p, CustomDuelOps.LOC_BANISH)
+					CustomDuelOps.shuffle_deck(duel, p))
+		if mc_n2 >= 4 and (CustomDuelOps.count_monsters(duel, 0, false) + CustomDuelOps.count_monsters(duel, 1, false) \
+				+ CustomDuelOps.count_st(duel, 0, true) + CustomDuelOps.count_st(duel, 1, true)) > 0:
+			mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: تدمير بطاقة في الملعب؟", "Mature Chronicle: destroy 1 card on the field?", "Mature Chronicle: destroy 1 card on the field?"))
+			mc_bodies.append(func() -> void:
+				CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -4)
+				# "1 card on the field" is either side. The opponent's side is offered first and the controller's
+				# only when the opponent has nothing on the field - one picker, never two windows in a row. The two
+				# callbacks are built as locals because a multi-line lambda written directly as an argument to a
+				# call with other arguments does not parse.
+				var mc_opp_has: bool = CustomDuelOps.count_monsters(duel, 1 - p, false) + CustomDuelOps.count_st(duel, 1 - p, true) > 0
+				var mc_dz_flt := func(_d, _pl, zz, idx) -> bool: return idx != 0 and zz < 11
+				var mc_dz_opp := func(pick: Dictionary) -> void:
+					var mc_z4: int = int(pick["z"])
+					if mc_z4 >= 0:
+						CustomDuelOps.destroy_zone(duel, 1 - p, mc_z4)
+				var mc_dz_own := func(pick2: Dictionary) -> void:
+					var mc_z5: int = int(pick2["z"])
+					if mc_z5 >= 0:
+						CustomDuelOps.destroy_zone(duel, p, mc_z5)
+				if mc_opp_has:
+					CustomDuelOps.choose_zone_then(duel, p, mc_dz_flt, true, true, mc_dz_opp,
+						CustomDuelOps.lang_text("اختر بطاقة الخصم التي ستُدمَّر", "Elige la carta del rival a destruir", "Choose the opponent's card to destroy"))
+				else:
+					CustomDuelOps.choose_zone_then(duel, p, mc_dz_flt, true, false, mc_dz_own,
+						CustomDuelOps.lang_text("اختر بطاقتك التي ستُدمَّر", "Elige tu carta a destruir", "Choose your card to destroy"))
+				)
+		if mc_n2 >= 5:
+			var mc_sp: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 48130397)
+			if mc_sp >= 0:
+				mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: إضافة \"الانصهار الخارق\"؟", "Mature Chronicle: add \"Super Polymerization\"?", "Mature Chronicle: add \"Super Polymerization\"?"))
+				mc_bodies.append(func() -> void:
+					CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -5)
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, mc_sp)
+					CustomDuelOps.shuffle_deck(duel, p))
+		if not mc_texts.is_empty():
+			CustomDuelOps.optional_one_of(duel, p, mc_texts, mc_bodies, 0)
+		return true
+	if cid == 3952: # One for One: the cost is one monster from the hand, then a Level 1 monster from the hand or the
+		# Deck. The cost is paid first and the summon filter is built afterwards, so the card that paid cannot be
+		# the card that arrives - it is already in the GY by the time the second pick is taken.
+		var ofo_pick: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND,
+				func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx), true)
+		if ofo_pick < 0:
+			return true
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, ofo_pick, p, CustomDuelOps.LOC_GRAVE)
+		var ofo_lv1 := func(d, idx, _s) -> bool:
+			return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) == 1
+		var ofo_hi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ofo_lv1, true)
+		if ofo_hi >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ofo_hi, p, true, false)
+			return true
+		var ofo_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ofo_lv1, true)
+		if ofo_di >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, ofo_di, p, true, false)
+			CustomDuelOps.shuffle_deck(duel, p)
+		return true
+	if cid == 3943: # Berserker Soul: the cost and the loop, in the official script's order (ProjectIgnis
+		# c15381252.lua). The COST is the entire hand except this card; when it was activated from the hand one copy
+		# may still be in the hand here, so a single 3943 slot is skipped. Which copy is skipped cannot change the
+		# board - every copy of the card is the same card - so the skip is not a rules decision.
+		CustomDuelOps.mark_hopt(duel, p, 3943)
+		var bs_skip: int = -1
+		if loc == CustomDuelOps.LOC_HAND:
+			for bs_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+				if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, bs_i)) == 3943:
+					bs_skip = bs_i
+					break
+		for bs_j in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) - 1, -1, -1):
+			if bs_j == bs_skip:
+				continue
+			CustomDuelOps.discard_hand_slot(duel, p, bs_j, 1)
+		# count=8: excavate the top card, monster -> GY and 500 damage and one fewer iteration, non-monster -> stop
+		# and it STAYS ON TOP because it was never moved. The loop also ends when the Deck runs out or the
+		# opponent's LP reaches 0.
+		var bs_n: int = 0
+		while bs_n < 8:
+			if CustomDuelOps.get_lp(duel, opp) <= 0:
+				break
+			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) <= 0:
+				break
+			var bs_top: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, 0)
+			if bs_top == 0 or not CustomDuelOps.is_monster(duel, bs_top):
+				break
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, 0, p, CustomDuelOps.LOC_GRAVE)
+			CustomDuelOps.damage(duel, opp, 500, false)
+			bs_n += 1
+		return true
 	if cid == 3937: # Nightmare Pain (Continuous Spell), clause 1: "During your Main Phase: You can destroy 1 DARK
 		# monster in your hand or face-up field, and if you do, add 1 'Yubel', or 1 card that mentions it, from your
 		# Deck to your hand, except 'Nightmare Pain'. You can only use this effect once per turn." This handler takes
@@ -1308,33 +1525,76 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.shuffle_deck(duel, p)
 				break
 		return true
-	if cid == 3938 and loc == CustomDuelOps.LOC_FIELD_ST: # clause 2, the face-up ignition
-		CustomDuelOps.mark_hopt(duel, p, 3938, 1)
-		var sg_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND,
-				func(_d, idx, _i): return idx != 0, true)
-		if sg_di < 0:
+	if cid == 3938 and loc == CustomDuelOps.LOC_FIELD_ST: # clauses 2 and 3, the two face-up ignitions
+		# Each clause prints its own "Once per turn", so both are offered while both are legal and the first Yes wins
+		# (optional_one_of), the same shape every other two-effect card in this file uses. The bodies are built as
+		# locals first: a multi-line lambda written directly in an argument list does not parse.
+		var osg2 := func() -> void:
+			CustomDuelOps.mark_hopt(duel, p, 3938, 1)
+			var sg_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND,
+					func(_d, idx, _i): return idx != 0, true)
+			if sg_di < 0:
+				return
+			CustomDuelOps.discard_hand_slot(duel, p, sg_di, 1)
+			var sg_pred := func(_d, idx, _i) -> bool:
+				return idx != 0 and CustomDuelOps.is_monster(_d, idx) and CustomDuelOps.monster_race(_d, idx) == 3 \
+						and CustomDuelOps.base_atk(_d, idx) == 0 and CustomDuelOps.base_def(_d, idx) == 0
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, sg_pred, true, func(sg_i: int) -> void:
+				if sg_i >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, sg_i, p, true, false))
+		var osg3 := func() -> void:
+			CustomDuelOps.mark_hopt(duel, p, 3938, 2)
+			var c3_i: int = _osg_gy_continuous_spell(duel, p)
+			if c3_i < 0:
+				return
+			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, c3_i)
+		var osg_texts: Array = []
+		var osg_bodies: Array = []
+		if _osg_clause2_ok(duel, p):
+			osg_texts.append(CustomDuelOps.lang_text(
+				"فتح البوابات الروحية: تخلَّص من بطاقة لاستدعاء وحش شيطاني هجومه ودفاعه 0 من المقبرة؟",
+				"Apertura de las Puertas del Espiritu: descartar 1 carta para Invocar un Demonio 0/0 del Cementerio?",
+				"Opening of the Spirit Gates: discard 1 card to Special Summon a 0 ATK/DEF Fiend from your GY?"))
+			osg_bodies.append(osg2)
+		if _osg_clause3_ok(duel, p):
+			osg_texts.append(CustomDuelOps.lang_text(
+				"فتح البوابات الروحية: أضف بطاقة سحر مستمر من المقبرة إلى يدك؟",
+				"Apertura de las Puertas del Espiritu: anadir 1 Magia Continua del Cementerio a tu mano?",
+				"Opening of the Spirit Gates: add 1 Continuous Spell from your GY to your hand?"))
+			osg_bodies.append(osg3)
+		if osg_texts.is_empty():
 			return true
-		CustomDuelOps.discard_hand_slot(duel, p, sg_di, 1)
-		var sg_pred := func(_d, idx, _i) -> bool:
-			return idx != 0 and CustomDuelOps.is_monster(_d, idx) and CustomDuelOps.monster_race(_d, idx) == 3 \
-					and CustomDuelOps.base_atk(_d, idx) == 0 and CustomDuelOps.base_def(_d, idx) == 0
-		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, sg_pred, true, func(sg_i: int) -> void:
-			if sg_i >= 0:
-				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, sg_i, p, true, false))
+		CustomDuelOps.optional_one_of(duel, p, osg_texts, osg_bodies, 0)
 		return true
 	if cid == 3938: # Opening of the Spirit Gates (Continuous Spell): "When this card is activated: Add 1 'Uria,
 		# Lord of Searing Flames', 'Hamon, Lord of Striking Thunder', or 'Raviel, Lord of Phantasms', OR 1 monster that
 		# specifically lists any of those cards in its text, from your Deck to your hand." This handler covers the
 		# three NAMED cards (2677, 2589, 2624); the "monster that lists them" half is a NAMED GAP, because a text search
 		# over the whole pool is a different reader and guessing which rows count would be inventing the clause.
-		# Clauses 2 and 3 (discard to revive a 0/0 Fiend, Level 10 to recover a Continuous Spell) are not implemented.
+		# Clause 2 (discard to revive a 0/0 Fiend) is the LOC_FIELD_ST branch above, and clause 3 (control a Level 10
+		# to recover a Continuous Spell) is the second option of that same branch. This line said both were
+		# unimplemented while clause 2 was already written - stale, corrected here.
 		CustomDuelOps.mark_hopt(duel, p, 3938)
-		for sg_id in [2677, 2589, 2624]:
-			var sg_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(sg_id))
+		# THE SEARCH IS THE WHOLE CLAUSE, both halves: the three cards by name, OR a monster whose TEXT names one of
+		# them. The second half is CardDB.lists_a_sacred_beast, the printed-name test, not the archetype phrase - a
+		# card that says "a Sacred Beast" names nothing and is not a legal pick. The player chooses among the legal
+		# candidates (a picker, not a first match): the printed text says "Add 1 ... from your Deck", and a Deck with
+		# two legal targets is a decision the player makes, not one this function makes for them.
+		var sg_pred := func(d, idx, _s) -> bool:
+			if idx == 0:
+				return false
+			var sg_rid: int = CustomDuelOps.raw_id(d, idx)
+			if sg_rid == 2677 or sg_rid == 2589 or sg_rid == 2624:
+				return true
+			# "OR 1 MONSTER that specifically lists any of those cards": the text half is monsters only. Six custom
+			# rows name a Sacred Beast in their text and three of them are Spells (2548, 2576 and 3938 itself), so a
+			# text test without the monster check would offer cards the printed clause does not.
+			return CustomDuelOps.is_monster(d, idx) and _osg_lists_sacred_beast(d, idx)
+		var sg_take := func(sg_i: int) -> void:
 			if sg_i >= 0:
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, sg_i)
 				CustomDuelOps.shuffle_deck(duel, p)
-				break
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sg_pred, true, sg_take)
 		return true
 	if cid == 3941: # Nightmare Throne (Field Spell): "When this card is activated: You can take 1 Fiend monster
 		# with 0 ATK/DEF from your Deck, and either add it to your hand or destroy it."
@@ -5012,3 +5272,107 @@ static func _nt_take_yubel(duel, p: int, nt_hits: Array) -> void:
 	CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر وحش \"يوبيل\"", "Elige el monstruo \"Yubel\"", "Choose the \"Yubel\" monster"), nt_labels, nt_hits.duplicate(), func(tok) -> void:
 		if tok is Dictionary:
 			nt_run.call(tok))
+
+
+## True when the card at a Deck index names one of the three Sacred Beasts in its printed text - the second half of
+## Opening of the Spirit Gates (3938) clause 1. CardDB is an autoload reached the same way _is_continuous_spell_row
+## reaches it; a tree with no CardDB answers false rather than guessing, so a missing table reads as "names nothing".
+static func _osg_lists_sacred_beast(duel, idx: int) -> bool:
+	if Engine.get_main_loop() == null:
+		return false
+	var root = Engine.get_main_loop().get("root") as Node
+	var db = root.get_node_or_null("CardDB") if root != null else null
+	if db == null or not db.has_method("lists_a_sacred_beast"):
+		return false
+	return bool(db.call("lists_a_sacred_beast", CustomDuelOps.raw_id(duel, idx)))
+
+
+## True when p controls at least one face-up "Yubel" monster (the archetype by printed name, the same test 3941 clause
+## 2 and the Nightmare Pain redirect use). Nightmare Pain's clause 2 is written as "While you control a 'Yubel'
+## monster", so the whole restriction hangs on this one answer.
+static func has_faceup_yubel(duel, p: int) -> bool:
+	p &= 1
+	for np_z in 5:
+		var np_i: int = CustomDuelOps.zone_idx(duel, p, np_z)
+		if np_i != 0 and CustomDuelOps.is_face_up(duel, p, np_z) and CustomDuelOps.name_matches(duel, np_i, "yubel"):
+			return true
+	return false
+
+
+## The zone Mature Chronicle (3953) is actually sitting in, given the zone a resolve was handed. An activation that
+## resolved with z == -1 (the card was found by id rather than addressed) put its counters on "p:-1:chronicle" while
+## the card's own zone was 5..9, and the option then "spent" counters from an empty key. Falls back to the resolve's z
+## when the card really is there, so a normal zone-addressed activation is unchanged.
+static func _mc_zone(duel, p: int, z: int) -> int:
+	if z >= 5 and z <= 9 and CustomDuelOps.zone_id(duel, p & 1, z) == 3953:
+		return z
+	var found: int = CustomDuelOps.find_zone_of_id(duel, p & 1, 3953, true)
+	return found if found >= 0 else z
+
+
+## Nightmare Pain (3937) clause 3: "Your opponent takes any battle damage you would have taken from battles involving
+## your "Yubel" monsters." True when (owner_p, z) holds a face-up "Yubel" monster AND owner_p controls a face-up
+## Nightmare Pain. The name test is name_matches(..., "yubel") - the archetype by printed name, the same test 3941's
+## clause 2 uses - so it covers every Yubel monster in the pool instead of a hand-maintained id list. Skill Drain is
+## NOT consulted: the clause is the Continuous Spell's, and the Spell is not a monster effect.
+static func nightmare_pain_redirects(duel, owner_p: int, z: int) -> bool:
+	owner_p &= 1
+	if z < 0 or z >= 5:
+		return false
+	var np_idx: int = CustomDuelOps.zone_idx(duel, owner_p, z)
+	if np_idx == 0 or not CustomDuelOps.is_face_up(duel, owner_p, z):
+		return false
+	if not CustomDuelOps.name_matches(duel, np_idx, "yubel"):
+		return false
+	return CustomDuelOps.has_faceup_id(duel, owner_p, 3937)
+
+
+## Opening of the Spirit Gates (3938) clause 2: "Once per turn: You can discard 1 card; Special Summon 1 Fiend monster
+## with 0 ATK/DEF from your GY." Both the discard and the target are conditions of the activation, so a hand with
+## nothing to discard or a GY with no legal Fiend means the effect is not offered at all.
+static func _osg_clause2_ok(duel, p: int) -> bool:
+	if not CustomDuelOps.can_hopt(duel, p, 3938, 1):
+		return false
+	if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) < 1:
+		return false
+	for sg_g in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var sg_gi: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, sg_g)
+		if sg_gi != 0 and CustomDuelOps.is_monster(duel, sg_gi) and CustomDuelOps.monster_race(duel, sg_gi) == 3 \
+				and CustomDuelOps.base_atk(duel, sg_gi) == 0 and CustomDuelOps.base_def(duel, sg_gi) == 0:
+			return true
+	return false
+
+
+## Opening of the Spirit Gates (3938) clause 3: "Once per turn, if you control a Level 10 monster: You can add 1
+## Continuous Spell from your GY to your hand." Its own once-per-turn slot, because each clause prints its own. Both
+## halves are conditions of the activation: no Level 10 on your board or no Continuous Spell in the GY is not an
+## offer with nothing to do, it is no offer at all.
+static func _osg_clause3_ok(duel, p: int) -> bool:
+	if not CustomDuelOps.can_hopt(duel, p, 3938, 2):
+		return false
+	if not _osg_lv10(duel, p):
+		return false
+	return _osg_gy_continuous_spell(duel, p) >= 0
+
+
+## A face-up Level 10 monster on p's own board. monster_level is the CURRENT Level, not the printed one: the clause
+## names the Level the monster has while the effect is activated.
+static func _osg_lv10(duel, p: int) -> bool:
+	p &= 1
+	for z in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p, z)
+		if idx != 0 and CustomDuelOps.is_face_up(duel, p, z) and CustomDuelOps.is_monster(duel, idx) \
+				and CustomDuelOps.monster_level(duel, idx) == 10:
+			return true
+	return false
+
+
+## Index in p's GY of a Continuous Spell, or -1. The row read is CustomEffectsMonsters2._is_continuous_spell_row, the
+## same CardDB.card_subcategory test 3256 uses for "Normal Spell": the subcategory is a property of the card row, not
+## a bit this file can see, and re-deriving it here would be a second reader for one printed fact.
+static func _osg_gy_continuous_spell(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if idx != 0 and CustomEffectsMonsters2._is_continuous_spell_row(duel, idx):
+			return i
+	return -1
