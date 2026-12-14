@@ -2393,8 +2393,10 @@ func _pf_file(path: String, fname: String) -> void:
 		# 'bool' constructor", which aborted this whole check for the file and left it counted as validated - measured on
 		# dark_sanctuary.json, whose cell declares ["p0.field.0","p0.grave.has:1541"]. A declaration written correctly must
 		# not be punished for it.
-		var _ase: Variant = _cd.get("allow_static_expect", false)
-		var _ase_on: bool = (_ase is bool and bool(_ase)) or (_ase is Array and not (_ase as Array).is_empty())
+		# PRESENCE, NOT VALUE (2026-12-14): the run-time rule at :4231 tests sc.has("allow_static_expect"), so a cell
+		# whose declaration is malformed - sp2_b47.json declares a prose STRING - is charged RECORD by the run-time
+		# line and was skipped by this one, which left the denominator below one short of the rule it names.
+		var _ase_on: bool = _cd.has("allow_static_expect")
 		if not _ase_on:
 			continue
 		_pf_ase_names.append("#%d '%s'" % [_i, str(_cd.get("name", "")).substr(0, 70)])
