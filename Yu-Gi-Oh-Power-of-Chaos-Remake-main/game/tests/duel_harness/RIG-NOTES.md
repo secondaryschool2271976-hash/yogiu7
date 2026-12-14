@@ -954,3 +954,30 @@ A patch that ADDS a file prints `Only in /tmp/patched/...` instead, which matche
 A usable payload therefore modifies exactly one tracked file. `tools/harness_delta/payload-probe-comment.patch`
 (a comment on the driver, no behaviour change) carries the runner through two trees, both imports and batch
 building; run 49270657875 is the first to reach the sweep.
+
+## 54. Headless fakes the owner half, so a headless owner-side green proves nothing
+
+`net_remote_owner()` returns false under headless: `custom_duel_ops.gd:6197` reads
+`if not net_test_hook.is_valid() and DisplayServer.get_name() == "headless": return false`. So in a headless pair
+NEITHER client ever sends `0xf0c4`, and the resolver resolves the destroy as its own - the owner's half of the
+protocol is never exercised, and the two clients agree because neither of them asked the other anything.
+
+The two-client lane ran a headless Pyramid Turtle pair first and got a perfect mirrored green: same summon, same
+boards on both sides, nothing to distinguish it from a real pass. It proved nothing about the owner's half.
+
+Consequence, stated as the rule: **any online measurement of an OWNER-side effect taken headless is a false
+green.** A mirrored green in headless is the expected output of the fake, not evidence. The escape hatch is the
+one in the same line - a valid `net_test_hook` - so an owner-side measurement has to run with the hook set or not
+headless at all, and the note in the cell must say which of the two it was.
+
+## 55. A dedupe key's zone byte is 255, not the zone, once the card has left the field
+
+`_net_run_destroy_cmd` builds its key as `"%d:%d:%d:%d" % [owner_here, cid, z, turn_number(duel)]`
+(`custom_duel_ops.gd:7446`) with `var z: int = int(cmd.get("z", 0xff))` - the zone defaults to 255. When the card
+is already off the field at command-build time, `find_zone_of_id` (`:8824`) returns -1 and the key carries the
+255 sentinel instead: `owner:card:255:turn`.
+
+A duplicate injected with `z=0` is therefore a DIFFERENT key by the engine's own definition, is not recognised as
+a duplicate, and summons a second copy. That reads exactly like a broken dedupe when nothing is broken, and it
+cost the lane a run. When building a duplicate on purpose, use the key the engine would build - `z=255` for a
+card that is no longer on the field - or the test measures its own mistake.
