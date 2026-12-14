@@ -112,6 +112,49 @@
     ]
    },
    "expect": {}
+  },
+  {
+   "name": "3270 Ice Edge TWIN (must fail): the same direct attack, the same damage, but the opponent's S/T card is FACE-UP - the clause names a Set card, so nothing is destroyed",
+   "note": "One fact flipped from the CLAIM: the target's face-down state. Instead of the engine's own Set action the card is placed face-up in p1's S/T zone (c:0, zone 5), so the direct attack and its damage are identical and the only difference is Set versus face-up. The claim's own key, `p1.grave.has:2644`, must fail. Declared expect_fail. Without this, a hook that destroyed any card in the opponent's S/T zone would pass the claim. The  is the documented owner for the to-Battle-Phase window (msg 229): without it this cell is refused R-AA, which is how it first ran.",
+   "field": [
+    [
+     {
+      "card": 3270,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "next_turn",
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": -1,
+      "frames": 300,
+      "dlg_ans": 0,
+      "expect": {
+       "p1.grave.has:2644": true
+      },
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {},
+   "expect_fail": true
   }
  ]
 }
