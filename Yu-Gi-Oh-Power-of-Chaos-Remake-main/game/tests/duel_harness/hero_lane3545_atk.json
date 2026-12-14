@@ -70,8 +70,7 @@
     "p0.atk.0": 2800,
     "p0.grave.has:81": true
    },
-   "allow_static_expect": true,
-   "note": "The other half of the clause: 81 is not in ELEMENTAL_HERO_IDS, so the destroy lands (grave.has:81 true, a value the act moved) and the ATK must not move. The unchanged ATK is the claim, declared allow_static_expect, and its meaning is the pair with the cell above."
+   "note": "The other half of the clause: 81 is not in ELEMENTAL_HERO_IDS, so the destroy lands (grave.has:81 true, a value the act moved) and the ATK must not move. The unchanged ATK is the claim, declared allow_static_expect, and its meaning is the pair with the cell above. No allow_static_expect: the destroy landing is a live delta of its own (grave.has:81 / grave.has:1003 false -> true), so the cell is measured by that and the static declaration was never consulted - left on, the harness reads it as a RECORD, which is a non-pass."
   },
   {
    "name": "3220 Shining Neos Wingman: +300 ATK for each monster in my GY - an effect-destroyed monster 81 arrives in the GY and the ATK reads 3100 -> 3400",
@@ -131,8 +130,7 @@
     "p0.atk.0": 3100,
     "p0.grave.has:1003": true
    },
-   "allow_static_expect": true,
-   "note": "'each monster in your GY' - a Spell that reaches the GY must not count. The destroy landing is asserted by grave.has:1003, which the act moves; the ATK staying put is the claim and is declared allow_static_expect."
+   "note": "'each monster in your GY' - a Spell that reaches the GY must not count. The destroy landing is asserted by grave.has:1003, which the act moves; the ATK staying put is the claim and is declared allow_static_expect. No allow_static_expect: the destroy landing is a live delta of its own (grave.has:81 / grave.has:1003 false -> true), so the cell is measured by that and the static declaration was never consulted - left on, the harness reads it as a RECORD, which is a non-pass."
   }
  ]
 }

@@ -1,6 +1,44 @@
 {
  "scenarios": [
   {
+   "name": "MUTANT HERO-3159 CONTROL: the claim's own summon of 3159, asserting the control's reading - must go RED",
+   "note": "The witness the control needs. This is the claim's own board and act - seed_deck40, 2555 on top of the deck, the Yes answered - with the control's key asserted about it: 2555 does not reach the hand. The clause adds it, so the key fails and this cell goes RED by design. It is a copy on purpose: the control's act (the hook on a vanilla) cannot add anything, so a twin built from the control's own act would pass and witness nothing.",
+   "seed_deck40": true,
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "card": 3159,
+    "how": "normal",
+    "loc": "field",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": false,
+    "p0.field.any:3159": true
+   },
+   "expect_fail": true,
+   "static_expect_mutant": "MUTANT HERO-3159 CONTROL: the claim's own summon of 3159, asserting the control's reading - must go RED"
+  },
+  {
    "name": "HERO-3159 CLAIM: when Stratos 3159 is Normal Summoned it adds an Elemental HERO from the Deck to the hand",
    "note": "Board: p0 zone 0 = 3159, 2555 Avian on top of p0's Deck and the only Elemental HERO in it (seed_deck40 keeps the field card out of the deck, so the pick cannot land on a copy of 3159). summon_hook calls CustomCardEffects.on_summon_or_flip with how=normal, the product's own choke point for a summon trigger. Stratos asks a Yes/No: in Duel.answer_dialog, value 1 is Yes and anything else is No, so the cell declares answers [1] - a cell that declares [0] answers No and measures nothing. Control in this file: the same act on a vanilla 2555 adds nothing.",
    "seed_deck40": true,
@@ -37,7 +75,7 @@
   },
   {
    "name": "HERO-3159 CONTROL: the same summon hook on Avian 2555 adds nothing, so the arrival above is the card",
-   "note": "One card changed: the monster on the field is 2555 (vanilla) instead of 3159. Same deck (3159 on top), same act. STATIC CLAIM: a vanilla adds nothing, so the cell declares allow_static_expect.",
+   "note": "One card changed: the monster on the field is 2555 (vanilla) instead of 3159. Same deck (3159 on top), same act. STATIC CLAIM: a vanilla adds nothing, so the cell declares allow_static_expect. The key is the CLAIM's key, not a key about 3159: the old control asserted that 3159 was not added to the hand, which is true on any board and could never be false. This asserts the thing the claim asserts - 2555 reaching the hand - and says it does not happen when the hook fires on a card without the clause.",
    "seed_deck40": true,
    "deck_top": [
     [
@@ -64,9 +102,10 @@
     "loc": "field"
    },
    "expect": {
-    "p0.hand.has:3159": false
+    "p0.hand.has:2555": false
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT HERO-3159 CONTROL: the claim's own summon of 3159, asserting the control's reading - must go RED"
   },
   {
    "name": "HERO-3159 DISPATCH: the real Normal Summon through the core handler adds the HERO too, so the trigger reaches the custom layer without the harness calling the hook",
