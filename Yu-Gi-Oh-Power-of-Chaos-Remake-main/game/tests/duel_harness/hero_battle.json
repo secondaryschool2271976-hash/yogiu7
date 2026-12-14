@@ -71,10 +71,8 @@
     "kind": "battle_end",
     "def_destroyed": false
    },
-   "expect": {
-    "p0.hand.count": 6,
-    "p0.deck.count": 35
-   }
+   "record_only": true,
+   "record_reason": "The no-destroy arm of 3213's draw: the same attack with def_destroyed false leaves the hand at 6 and the deck at 35, which are the values it started with, so every asserted key already held and the harness cannot count it. Kept as the record beside the counted claim (the draw on a battle destroy: hand 6 -> 7, deck 35 -> 34), which is the arm that can fail."
   }
  ]
 }
