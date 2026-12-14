@@ -1,0 +1,112 @@
+{
+ "_note": "Elemental HERO Inferno 3202: the WATER clause measured through the damage it changes, because 'during the Damage Step only' cannot be read after the battle. The old cell's 2300-after-the-battle assertion is kept as the expiry half and is true either way.",
+ "scenarios": [
+  {
+   "name": "3202 INFERNO WATER CLAUSE: battling WATER Bubbleman 2556 it gains 1000 in the Damage Step, so the battle deals 2500 and p1 goes 8000 -> 5500",
+   "note": "Printed (3202, stored English): 'Must be Fusion Summoned and cannot be Special Summoned by other ways. If this card battles a WATER monster, this card gains 1000 ATK during the Damage Step only.' The class had ONE cell for this (eh3202_expiry.json) and it asserts that the ATK is back to 2300 AFTER the battle - true whether or not the +1000 ever happened, so nothing could fail. This pair measures the +1000 in the only place it exists: the damage the battle deals. 3202 reads 2300, Bubbleman 2556 is WATER with 800 ATK, so the battle must deal 2300 + 1000 - 800 = 2500 and p1 goes to 5500. Without the +1000 the same battle deals 1500.",
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5500,
+    "p1.field.any:2556": false
+   },
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3202 INFERNO WATER CLAUSE TWIN (must fail): the same battle against Clayman 2558, the same 800 ATK but EARTH, deals 1500 and the claim's own LP key fails",
+   "note": "Same attacker, same act, same 800 ATK across the table; the ONE fact flipped is the defender's ATTRIBUTE - Clayman 2558 is EARTH, so the clause does not apply and the battle deals 2300 - 800 = 1500 (p1 6500). The claim's key is p1.lp 5500, which must FAIL here. Declared expect_fail. Matching the defender's ATK on purpose: if the two defenders had different ATK the LP gap would not tell the attribute apart from the arithmetic.",
+   "field": [
+    [
+     {
+      "card": 3202,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5500,
+    "p1.field.any:2556": false
+   },
+   "expect_fail": true,
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ]
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "_note": "Elemental HERO Poison Rose 3272: the battle-damage gain with the witness it never had. Its summon line (Rose Bud only) is measured in rose_bud_3274.json.",
+ "scenarios": [
+  {
+   "name": "3272 POISON ROSE GAIN CLAIM: inflicting 1000 battle damage reads 1900/2000 -> 2100/1800",
+   "note": "Printed (3272, stored English): 'Cannot be Normal Summoned or Set. Must be Special Summoned with \"Rose Bud\" and cannot be Special Summoned by other ways. Each time this card inflicts Battle Damage to your opponent: It gains 200 ATK and loses 200 DEF.' The class had ONE cell (pr3272.json) asserting 2100/1800 after a battle-damage drive and nothing that could make it fail, so a code that applied the gain without any damage, or applied it twice, would have passed. This pair adds the witness. Arm: the 3272 branch of the on-damage handler.",
+   "field": [
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3272,
+    "loc": "field",
+    "z": 0,
+    "kind": "battle_damage",
+    "amount": 1000
+   },
+   "expect": {
+    "p0.atk.0": 2100,
+    "p0.def.0": 1800
+   }
+  },
+  {
+   "name": "3272 POISON ROSE GAIN TWIN (must fail): the same card with NO battle damage keeps 1900/2000, so the claim's own two keys fail",
+   "note": "Same card, same zone, same act kind; the one fact flipped is the damage - zero instead of 1000. The clause is 'each time this card inflicts Battle Damage', so nothing may change and the claim's keys (2100 / 1800) must fail. Declared expect_fail. Without this arm the claim above is satisfied by any code that moves the numbers on the act.",
+   "field": [
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3272,
+    "loc": "field",
+    "z": 0,
+    "kind": "battle_damage",
+    "amount": 0
+   },
+   "expect": {
+    "p0.atk.0": 2100,
+    "p0.def.0": 1800
+   },
+   "expect_fail": true
+  }
+ ]
+}
