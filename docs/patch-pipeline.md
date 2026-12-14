@@ -327,6 +327,40 @@ all: no file, no timer, no log line.
 sha256, resume from a partial file, full-download fallback when the host ignores Range, whole-file
 hash with one restart then refusal, and an atomic rename into `user://patch/current.pck`.
 
+### The call site: when the check runs, and what the player sees
+
+Wired 2026-12-14. The check starts from `PatchBoot._ready()` with `call_deferred("_begin_update")`,
+so it runs after the first frame and never in front of the boot. It does **not** hang off
+`_confirm_boot`: that confirmation only exists when a patch is already mounted (with no patch,
+`_mount()` returns before arming the watchdog), so hanging the check there left the first patch with
+nobody to ask for it. That was a real bug, found by testing the fresh-install path.
+
+- The dialog is created **hidden**. A `Control` is born visible, so without that the player saw an
+  empty box before there was anything to say.
+- The dialog appears only when the manifest carries `notes`. No note, no dialog; the download still
+  happens silently.
+- `skip_pressed` calls `PatchFetch.cancel()`: the download stops, the temp file is removed, nothing
+  is installed, and the player keeps playing the base build. The button declines an update; it does
+  not unmount an installed patch.
+- `installed_version` is read from `user://patch/current.json` at the start of every check. Without
+  that the client re-downloaded the patch it already had on every launch.
+
+Measured 2026-12-14, headless 4.7.2, patch mounted so the boot confirmation actually fires,
+`boot_confirmed at_ms` = ms since process start:
+
+| feed | boots | `at_ms` |
+| --- | --- | --- |
+| fast local server | 3 | 5302, 5307, 5338 |
+| blackholed (connect hangs) | 3 | 5301, 5332, 5386 |
+
+The boot does not wait for the network. The 30 s HTTP timeout can delay the download, never the
+launcher. Also measured in the same run: fresh install shows the dialog and installs 241,240 B in one
+Range request, the next boot mounts it, the boot after that says `already_current` and serves no
+bytes; corrupt bytes under a valid signature end in `sha256_mismatch` with the patch dir empty; skip
+1.5 s into a slow download ends in `cancelled_by_player` with no patch dir; the shipped public key
+against a foreign signature gives `mounted=0 reason=signature_invalid`. In every failure case the
+game kept running.
+
 ## When a client refuses a patch
 
 Nothing breaks and nothing needs a support call. The refusal is one log line and one
@@ -375,8 +409,13 @@ before the patch is ever mounted.
 - `raw.githubusercontent.com` has **not** been exercised. The Range-ignored fallback is built for the
   risk that host carries, and was measured against a local server that ignores Range; it was not
   measured against the real host, because publishing to `update-feed` is the owner's decision.
-- The update dialog is not wired to `PatchFetch` in the shipped boot flow; the wiring is proven in
-  `game/tests/patch_probe/fetch_probe.gd`, and the dialog's byte label reads the real download
-  numbers there.
-- The manifest and the patch are not published to `update-feed` yet, and the GitHub secret does not
-  exist yet.
+- The update dialog is wired to `PatchFetch` in the boot flow and was exercised end to end headless
+  (show on progress, hide on finish, skip cancels). What was not checked on this run is how it looks
+  on a phone screen: the only pixel check is the render of the dialog made before the wiring.
+- The manifest and the patch are not published to `update-feed` yet. The `PATCH_SIGNING_KEY` secret
+  is reported in place by the owner, who says the self-test workflow that proves it is the private
+  half of the shipped public key passed (run 49306853483); this document was not written from that
+  run's log, so read the run before relying on it.
+- The APK that is currently shipped (1.10.1) was built **before** the call site landed, so it carries
+  `patch_boot` without the update check. Validating on a phone needs a build from the commit that
+  adds it, plus a patch built against that build's `version_code`.
