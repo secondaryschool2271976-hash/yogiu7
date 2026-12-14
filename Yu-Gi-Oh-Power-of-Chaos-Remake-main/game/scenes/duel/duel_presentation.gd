@@ -2036,9 +2036,17 @@ func _resync_diag(reason: String) -> void:
 func _clear_stuck_pile_flights() -> void:
 	if not (active.is_empty() and pending.is_empty() and overlays.is_empty()):
 		return
+	# EVERY pile, not only the Graveyard and the banished pile. objects_busy() counts a `moving`
+	# object in any pile flight (duel_card_table.gd:50-56), and this cleaner is the only thing that
+	# breaks that state while the field heal waits behind the busy return below. Covering two piles
+	# out of four left a flight stuck on the Deck or the Fusion pile holding objects_busy() true for
+	# good, and then the heal never ran again: measured in tests/board_vs_state_cell (STUCKFLIGHT), a
+	# removal heals at advance 90 with the table quiet and with a flight stuck on the Graveyard, and
+	# never heals with the same flight stuck on the Deck - the card memory no longer holds is still
+	# drawn 120 advances later. Nothing is playing when this runs, so an inflight entry at that moment
+	# is a leak on any pile, which is the same reasoning the two-pile list already used.
 	for pp in 2:
-		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
-			if not table.inflight[pp].has(pl): continue
+		for pl in table.inflight[pp].keys():
 			table.inflight[pp].erase(pl)
 			table.revision += 1
 			print("[diag] ctl vis pile inflight leak p%d loc%d cleared with nothing playing" % [pp, pl])
