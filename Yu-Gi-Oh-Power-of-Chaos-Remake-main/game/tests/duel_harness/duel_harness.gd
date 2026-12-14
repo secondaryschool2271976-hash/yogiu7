@@ -8223,6 +8223,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var loc: int = int(LOC.get(str(act.get("loc", "hand")), 11))
 	var z: int = int(act.get("z", -1))
 	var ctx: Dictionary = (act.get("ctx", {}) as Dictionary).duplicate()
+	# ACT.EVENT (2026-12-14): ACT_KEYS_READ lists "event" and the generic activate path never read it, so a fixture
+	# that wrote act.event measured a ctx-less can_activate - and a control that declares expect_can:false on such a
+	# call is green on ANY tree, because every engine gate reads ctx.get("event", "free") and sees "free". Merge the
+	# documented key into ctx when ctx has no event of its own. No existing cell changes: the only five cells in the
+	# tree that declare act.event are kind card_event, which reads it in its own branch and never reaches this path.
+	if act.has("event") and not ctx.has("event"):
+		ctx["event"] = str(act["event"])
 	if act.has("card") and loc != 0 and loc != 5 and loc != 10:
 		var pi: int = CustomDuelOps.find_pile_index_by_id(eng, p, loc, cid)
 		ctx["pile_i"] = pi
