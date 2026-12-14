@@ -1,0 +1,527 @@
+{
+ "scenarios": [
+  {
+   "name": "2707 Life Absorbing Machine GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2707,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2707,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2734 Bad Reaction to Simochi GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2734,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2734,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2745 Dragon's Rage GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2745,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2745,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2750 Ominous Fortunetelling GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2750,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2750,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2769 Fatal Abacus GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2769,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2828 Needle Wall GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2828,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2828,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2860 Coffin Seller GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2860,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2860,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2867 Bottomless Shifting Sand GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2867,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2867,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2927 Pitch-Black Power Stone GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2927,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2927,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2979 Rivalry of Warlords GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2979,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2979,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "3037 Final Attack Orders GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3037,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3037,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "3103 Begone, Knave! GATE: the effect-damage event must not open this card's gate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3103,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3103,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "effect_damage_incoming",
+     "recv_p": 0,
+     "amount": 800,
+     "target_link": -1
+    }
+   },
+   "expect_can": false,
+   "note": "Printed text carries no clause that answers incoming effect damage, so the gate has to say no to this event. On the base tree this arm is the bare `return true` at custom_effects_traps.gd:297-298 and the cell is RED ('can_activate: true'). The cell asserts the gate only; the offer itself is the WINDOW cell."
+  },
+  {
+   "name": "2927 Pitch-Black Power Stone WINDOW: p1's Ookazi 2695 deals 800 to p0 who has this card SET - the window must not offer it, the damage lands and the card stays face-down in zone 5",
+   "hand": [
+    [],
+    [
+     2695
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2927,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 2695,
+    "loc": "hand",
+    "drive": 300
+   },
+   "hot_seat": true,
+   "answers": [
+    1
+   ],
+   "allow_unconsumed": "the declared yes is the BASE-tree arm: before the fix the window offered this card and that yes activated it and sent it to the GY, which is what made this cell red. On the fixed tree no window of this kind opens for it, so the yes has nothing to answer - the unused declaration IS the fix, not a hole in the cell.",
+   "expect": {
+    "p0.lp": 7200,
+    "p0.st.has:2927": true,
+    "p0.up.5": false,
+    "p0.grave.has:2927": false
+   },
+   "note": "What it proves: the offer is not made for this card, the 800 still lands, and the card is still face-down in zone 5. What it does not prove: that the card behaves correctly anywhere else - every other activation path is untouched. This one's resolve has a body (3 Spell Counters) and the yes arm sends the card to the GY after resolving, so a false yes bins it against its own last-counter clause."
+  },
+  {
+   "name": "2769 Fatal Abacus WINDOW: p1's Ookazi 2695 deals 800 to p0 who has this card SET - the window must not offer it, the damage lands and the card stays face-down in zone 5",
+   "hand": [
+    [],
+    [
+     2695
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 2695,
+    "loc": "hand",
+    "drive": 300
+   },
+   "hot_seat": true,
+   "answers": [
+    1
+   ],
+   "allow_unconsumed": "the declared yes is the BASE-tree arm: before the fix the window offered this card and that yes activated it and sent it to the GY, which is what made this cell red. On the fixed tree no window of this kind opens for it, so the yes has nothing to answer - the unused declaration IS the fix, not a hole in the cell.",
+   "expect": {
+    "p0.lp": 7200,
+    "p0.st.has:2769": true,
+    "p0.up.5": false,
+    "p0.grave.has:2769": false
+   },
+   "note": "What it proves: the offer is not made for this card, the 800 still lands, and the card is still face-down in zone 5. What it does not prove: that the card behaves correctly anywhere else - every other activation path is untouched. Chosen because it deals damage rather than answering it: 500 to a card's owner each time a monster goes from the field to the GY."
+  },
+  {
+   "name": "3103 Begone, Knave! WINDOW: p1's Ookazi 2695 deals 800 to p0 who has this card SET - the window must not offer it, the damage lands and the card stays face-down in zone 5",
+   "hand": [
+    [],
+    [
+     2695
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3103,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 2695,
+    "loc": "hand",
+    "drive": 300
+   },
+   "hot_seat": true,
+   "answers": [
+    1
+   ],
+   "allow_unconsumed": "the declared yes is the BASE-tree arm: before the fix the window offered this card and that yes activated it and sent it to the GY, which is what made this cell red. On the fixed tree no window of this kind opens for it, so the yes has nothing to answer - the unused declaration IS the fix, not a hole in the cell.",
+   "expect": {
+    "p0.lp": 7200,
+    "p0.st.has:3103": true,
+    "p0.up.5": false,
+    "p0.grave.has:3103": false
+   },
+   "note": "What it proves: the offer is not made for this card, the 800 still lands, and the card is still face-down in zone 5. What it does not prove: that the card behaves correctly anywhere else - every other activation path is untouched. Chosen because it is the only one of the twelve that reacts to damage at all, and it is the wrong damage: battle damage, not effect damage."
+  },
+  {
+   "name": "CONTROL: the same Ookazi with nothing SET on p0's field - the 800 lands, so the lp key in the three window cells is the burn's doing and not the instrument's",
+   "hand": [
+    [],
+    [
+     2695
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 2695,
+    "loc": "hand",
+    "drive": 300
+   },
+   "expect": {
+    "p0.lp": 7200
+   },
+   "note": "The control for the three window cells: no card in p0's S/T zones, so the window has nothing to offer and the damage lands at 7200. It differs from the claim cells in exactly the property under test, the SET card."
+  }
+ ],
+ "note": "The twelve cards on the `return true` arm of custom_effects_traps.gd (2707, 2734, 2745, 2750, 2769, 2828, 2860, 2867, 2927, 2979, 3037, 3103) are all Continuous Traps whose printed text has no clause that answers incoming effect damage. The GATE cells assert the exclusion for all twelve; the three WINDOW cells drive a real burn at a SET copy and assert the card is never offered, stays face-down and never reaches the GY. On the base tree every cell here is RED, and each window cell goes red by ACTIVATING the card and sending it to the GY. The SET card sits on p0's side and p1 casts the burn because the loader refuses a face-down S/T on p1 (board-not-loaded-face-state@15328), measured 2026-12-14."
+}

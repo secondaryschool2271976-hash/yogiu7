@@ -295,7 +295,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 				return CustomDuelOps.can_hopt(duel, p, 2658)
 			return CustomDuelOps.can_hopt(duel, p, 2658) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel)
 		2707, 2734, 2745, 2750, 2769, 2828, 2860, 2867, 2927, 2979, 3037, 3103:
-			return true
+			# Twelve Continuous Traps whose gate was `return true`, so the effect-damage window resolved them from
+			# face-down with nobody asked and a yes activated them. Not one of them answers incoming effect damage:
+			# 2707 heals in the Standby Phase, 2734 turns the opponent's LP gain into damage, 2745 is piercing battle
+			# damage, 2750 burns in the Standby Phase, 2769/2860 burn when a monster reaches the GY, 2828 destroys on a
+			# die roll, 2867 destroys at the end of the opponent's turn, 2927 moves Spell Counters, 2979 restricts
+			# Types, 3037 forces Attack Position, 3103 returns a monster that dealt BATTLE damage. Read against the
+			# printed text of all twelve in extra_cards.json (2026-12-14); every other activation path is unchanged.
+			return str(ctx.get("event", "free")) != "effect_damage_incoming"
 		2715: # Disappear
 			return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE) > 0
 		2718: # Last Turn
