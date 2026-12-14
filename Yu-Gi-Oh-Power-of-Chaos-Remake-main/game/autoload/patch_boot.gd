@@ -1,0 +1,190 @@
+extends Node
+## Arranque con parche: monta un .pck de parche encima del contenido que trae el APK, o lo rechaza.
+##
+## POR QUE EXISTE (2026-12-14): cada release se lleva 127 MB de descarga para un arreglo de una
+## linea. Este nodo es la mitad del cliente del pipeline de parches: el APK sigue trayendo todo el
+## contenido base, y una release que solo toca recursos viaja como un .pck pequeno que se monta
+## encima al arrancar. La otra mitad (firma, manifiesto en CDN, descarga por trozos) llega despues;
+## lo que hay aqui es el montaje, la puerta de version y el vigilante de arranque.
+##
+## ORDEN: es el PRIMER autoload de project.godot a proposito. Los demas autoloads compilan su
+## script al instanciarse, y un `preload("res://core/x.gd")` se resuelve en ese momento: si el
+## parche se monta despues, el juego corre el codigo viejo con el parche montado, que es la peor
+## forma de fallar porque no se ve. No lo muevas detras de Paths.
+##
+## ARCHIVOS (todo bajo user://patch, o el directorio que diga --patch-dir=):
+##   current.pck    el parche
+##   current.json   su manifiesto: base_apk_version, patch_version, patch_sha256, files
+##   boots.json     arranques seguidos sin confirmar, para el vigilante
+##   state.json     que paso en el ultimo arranque
+##   quarantine/    parches retirados por el vigilante
+##
+## SIN PARCHE NO HACE NADA: ni un archivo, ni un temporizador, ni una linea de log. El camino
+## normal del APK tiene que quedar exactamente como estaba.
+
+const DEFAULT_PATCH_DIR := "user://patch"
+const MAX_FAILED_BOOTS := 2
+const DEFAULT_GRACE_SECONDS := 20.0
+
+var mounted := false
+var reason := ""
+var manifest: Dictionary = {}
+var patch_dir := DEFAULT_PATCH_DIR
+var grace_seconds := DEFAULT_GRACE_SECONDS
+
+
+## EL MONTAJE VA EN _init, NO EN _ready. Medido 2026-12-14: con el montaje en _ready el parche
+## quedaba montado (FileAccess veia el .gdc nuevo) y el juego corria el script VIEJO, porque los
+## autoloads se instancian todos antes de que corra el primer _ready y el preload de game.gd ya
+## habia cacheado core/mobile_pointer.gd. Un parche montado que no cambia el codigo es la peor
+## forma de fallar: el log dice que si y el juego hace lo de antes.
+func _init() -> void:
+	patch_dir = _arg("--patch-dir=", DEFAULT_PATCH_DIR)
+	_mount()
+
+
+func _ready() -> void:
+	# Nada que hacer: el montaje ya ocurrio en _init. El vigilante se arma dentro de _mount()
+	# porque necesita get_tree(), que en _init todavia no existe.
+	pass
+
+
+func _mount() -> void:
+	grace_seconds = float(_arg("--patch-grace=", str(DEFAULT_GRACE_SECONDS)))
+	var pck_path := patch_dir.path_join("current.pck")
+	var man_path := patch_dir.path_join("current.json")
+	if not FileAccess.file_exists(man_path):
+		return  # sin parche: camino base intacto
+	var code := build_version_code()
+
+	# 1. El vigilante va ANTES de montar: un parche que ya tumbo el arranque dos veces no se
+	#    vuelve a montar. Si se mirara despues, el arranque que lo retira seria otro arranque roto.
+	var failed := _failed_boots()
+	if failed >= MAX_FAILED_BOOTS:
+		_quarantine("watchdog_failed_boots=%d" % failed)
+		_write_state({"mounted": false, "reason": "quarantined_failed_boots", "failed_boots": failed})
+		print("PATCHBOOT mounted=0 reason=quarantined failed_boots=%d" % failed)
+		return
+
+	# 2. El manifiesto tiene que hablar de ESTE APK. Un parche hecho para otro build se niega,
+	#    no se intenta: los recursos de uno no son los del otro y el resultado es un juego que
+	#    arranca con la mitad nueva.
+	manifest = _read_json(man_path)
+	if manifest.is_empty():
+		_refuse("manifest_unreadable", "have=%d" % code)
+		return
+	var want := int(manifest.get("base_apk_version", -1))
+	if want != code:
+		_refuse("base_version_mismatch", "want=%d have=%d" % [want, code])
+		return
+
+	# 3. Los bytes tienen que ser los que el manifiesto nombra.
+	if not FileAccess.file_exists(pck_path):
+		_refuse("patch_missing", "path=%s" % pck_path)
+		return
+	var got := FileAccess.get_sha256(pck_path)
+	var expected := str(manifest.get("patch_sha256", ""))
+	if expected == "" or got != expected:
+		_refuse("sha256_mismatch", "expected=%s got=%s" % [expected, got])
+		return
+
+	# 4. Montar. replace_files=true: el parche gana sobre el contenido del APK.
+	if not ProjectSettings.load_resource_pack(pck_path, true):
+		_refuse("load_resource_pack_false", "path=%s" % pck_path)
+		return
+
+	mounted = true
+	reason = "ok"
+	_bump_failed_boots()
+	if is_inside_tree():
+		_arm_watchdog()
+	else:
+		call_deferred("_arm_watchdog")
+	_write_state({"mounted": true, "reason": "ok", "patch_version": int(manifest.get("patch_version", 0)),
+		"base_apk_version": code, "patch_sha256": got, "files": int(manifest.get("files_count", 0))})
+	print("PATCHBOOT mounted=1 base=%d patch_version=%d files=%d sha256=%s" % [code,
+		int(manifest.get("patch_version", 0)), int(manifest.get("files_count", 0)), got])
+
+
+## Confirma el arranque despues de la ventana de gracia: si el juego sigue vivo, el parche no
+## tumbo el arranque y el contador vuelve a cero. Un cuelgue o un crash dentro de la ventana deja
+## el contador arriba, y el proximo arranque lo cuenta.
+func _arm_watchdog() -> void:
+	var timer := get_tree().create_timer(grace_seconds, true, false, true)
+	timer.timeout.connect(func() -> void:
+		_write_failed_boots(0)
+		var state := _read_json(patch_dir.path_join("state.json"))
+		state["boot_confirmed"] = true
+		_write_json(patch_dir.path_join("state.json"), state))
+
+
+func _refuse(why: String, detail: String) -> void:
+	reason = why
+	_write_state({"mounted": false, "reason": why, "detail": detail})
+	print("PATCHBOOT mounted=0 reason=%s %s" % [why, detail])
+
+
+func _quarantine(why: String) -> void:
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var target := patch_dir.path_join("quarantine").path_join(stamp)
+	DirAccess.make_dir_recursive_absolute(target)
+	for name in ["current.pck", "current.json"]:
+		var from := patch_dir.path_join(name)
+		if FileAccess.file_exists(from):
+			DirAccess.rename_absolute(from, target.path_join(name))
+	_write_failed_boots(0)
+	_write_json(patch_dir.path_join("quarantine").path_join(stamp + ".json"), {"reason": why, "at": stamp})
+
+
+## Codigo de version del APK que corre. Sale del artefacto (build_info.json, que escribe el build
+## dentro del paquete), no de una constante de este archivo: un parche tiene que casar con el
+## binario que lo va a montar.
+func build_version_code() -> int:
+	if not FileAccess.file_exists("res://build_info.json"):
+		return 0
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://build_info.json"))
+	if info is Dictionary:
+		return int(info.get("android_version_code", 0))
+	return 0
+
+
+func _failed_boots() -> int:
+	var boots := _read_json(patch_dir.path_join("boots.json"))
+	return int(boots.get("consecutive_failures", 0))
+
+
+func _bump_failed_boots() -> void:
+	_write_failed_boots(_failed_boots() + 1)
+
+
+func _write_failed_boots(n: int) -> void:
+	_write_json(patch_dir.path_join("boots.json"), {"consecutive_failures": n})
+
+
+func _write_state(state: Dictionary) -> void:
+	state["grace_seconds"] = grace_seconds
+	_write_json(patch_dir.path_join("state.json"), state)
+
+
+func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
+
+
+func _write_json(path: String, value: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("PATCHBOOT cannot write " + path)
+		return
+	file.store_string(JSON.stringify(value, "  "))
+	file.close()
+
+
+func _arg(prefix: String, fallback: String) -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(prefix):
+			return arg.substr(prefix.length())
+	return fallback
