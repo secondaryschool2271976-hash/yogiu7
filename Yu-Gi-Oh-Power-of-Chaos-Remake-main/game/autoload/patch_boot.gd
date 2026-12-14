@@ -22,6 +22,8 @@ extends Node
 ## SIN PARCHE NO HACE NADA: ni un archivo, ni un temporizador, ni una linea de log. El camino
 ## normal del APK tiene que quedar exactamente como estaba.
 
+const PatchPublicKey := preload("res://core/patch_public_key.gd")
+const SIGNING_DOMAIN := "patch-pipeline/v1"
 const DEFAULT_PATCH_DIR := "user://patch"
 const MAX_FAILED_BOOTS := 2
 ## 0 = esperar la senal real (el launcher termina su _ready). Un numero solo lo usan las pruebas.
@@ -82,7 +84,15 @@ func _mount() -> void:
 		_refuse("base_version_mismatch", "want=%d have=%d" % [want, code])
 		return
 
-	# 3. Los bytes tienen que ser los que el manifiesto nombra.
+	# 3. La firma: el manifiesto tiene que venir del que tiene la llave privada. Va antes del sha256
+	#    a proposito, porque el sha256 y los bytes del manifiesto los puede escribir cualquiera; lo
+	#    unico que no puede escribir cualquiera es la firma sobre ellos. La clave publica se lee del
+	#    pack base ANTES de montar nada, asi que un parche no puede traer una clave nueva.
+	if not _signature_ok():
+		_refuse("signature_invalid", "patch_version=%s" % str(manifest.get("patch_version", "?")))
+		return
+
+	# 4. Los bytes tienen que ser los que el manifiesto nombra.
 	if not FileAccess.file_exists(pck_path):
 		_refuse("patch_missing", "path=%s" % pck_path)
 		return
@@ -92,7 +102,7 @@ func _mount() -> void:
 		_refuse("sha256_mismatch", "expected=%s got=%s" % [expected, got])
 		return
 
-	# 4. Montar. replace_files=true: el parche gana sobre el contenido del APK.
+	# 5. Montar. replace_files=true: el parche gana sobre el contenido del APK.
 	if not ProjectSettings.load_resource_pack(pck_path, true):
 		_refuse("load_resource_pack_false", "path=%s" % pck_path)
 		return
@@ -145,6 +155,42 @@ func _confirm_boot(by: String) -> void:
 	state["confirmed_by"] = by
 	_write_json(patch_dir.path_join("state.json"), state)
 	print("PATCHBOOT boot_confirmed by=%s" % by)
+
+
+## Los mismos bytes que firma tools/patch/make_patch.py: una linea por campo, en este orden. No es
+## el JSON: el orden de claves y el formato de los numeros no pueden depender del parser.
+func _signing_payload() -> PackedByteArray:
+	var notes := str(manifest.get("notes", ""))
+	var notes_hash := HashingContext.new()
+	if notes_hash.start(HashingContext.HASH_SHA256) != OK:
+		return PackedByteArray()
+	notes_hash.update(notes.to_utf8_buffer())
+	var text := "%s\n%d\n%d\n%d\n%d\n%s\n%s\n" % [
+		SIGNING_DOMAIN,
+		int(manifest.get("patch_version", 0)),
+		int(manifest.get("base_apk_version", 0)),
+		int(manifest.get("target_apk_version", 0)),
+		int(manifest.get("patch_size_bytes", 0)),
+		str(manifest.get("patch_sha256", "")),
+		notes_hash.finish().hex_encode(),
+	]
+	return text.to_utf8_buffer()
+
+
+func _signature_ok() -> bool:
+	var signature := str(manifest.get("patch_signature", ""))
+	if signature == "":
+		return false
+	var digest := HashingContext.new()
+	if digest.start(HashingContext.HASH_SHA256) != OK:
+		return false
+	digest.update(_signing_payload())
+	var key := CryptoKey.new()
+	if key.load_from_string(PatchPublicKey.PEM, true) != OK:
+		push_error("PATCHBOOT public key does not load")
+		return false
+	var crypto := Crypto.new()
+	return crypto.verify(HashingContext.HASH_SHA256, digest.finish(), Marshalls.base64_to_raw(signature), key)
 
 
 func _refuse(why: String, detail: String) -> void:

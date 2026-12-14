@@ -150,8 +150,68 @@ release is cheap.
 Base pack inventory for reference (91,864,742 bytes of file data): textures 28.1 MB, compiled scripts
 19.5 MB, card zip 25.0 MB, card JSON 5.1 MB, audio streams 4.6 MB, shaders/fonts/other 9.5 MB.
 
+### Signing the manifest
+
+`make_patch.py --sign-key <private.pem>` signs a fixed line list, not the JSON, so the bytes do not
+depend on either language's number or key ordering:
+
+```
+patch-pipeline/v1
+<patch_version>
+<base_apk_version>
+<target_apk_version>
+<patch_size_bytes>
+<patch_sha256>
+<sha256 of the notes string, utf-8>
+```
+
+RSA-2048, PKCS#1 v1.5, SHA-256. The client rebuilds those lines from the manifest, verifies with the
+public key shipped at `game/core/patch_public_key.gd` (`CryptoKey.load_from_string(pem, true)` - the
+`true` matters: without it Godot tries to parse the PEM as a private key and fails), and refuses to
+mount on any failure. Measured 2026-12-14: a correctly signed manifest mounts and is confirmed by the
+launcher; a manifest whose `notes` was edited after signing, a manifest with no signature, and a
+manifest with a corrupted signature all give `mounted=0 reason=signature_invalid`.
+
+The public key is read from the base pack before anything is mounted, which is why **a patch cannot
+carry a new public key**: rotating means shipping a full APK.
+
+### The notes field refuses jargon
+
+`--notes` is required and validated: it refuses an empty value, more than one line, more than 200
+characters, a hex literal (`0xaa`), a commit sha or long hex run, a file path or source file name,
+an identifier with underscores (`custom_card_effects`), and a string with no non-ASCII character (an
+untranslated note). Measured: the 1.9.8 note passes; `وضع البطاقة في منطقة 0xaa`, `res://core/x.gd`,
+a 40-hex sha, `custom_card_effects` and an English-only line are each refused with the reason named.
+
+### The fetch, and the host that will not always resume
+
+`game/autoload/patch_fetch.gd` reads the manifest from the same `update-feed` branch the version
+check already uses, then downloads the patch in 256 KiB Range requests, verifying each chunk's
+sha256 as it lands, resuming from a partial file, and verifying the whole file at the end. When the
+server does not honour Range - raw.githubusercontent is a file host, not a CDN - the chunk comes back
+as a plain 200 or short, and the download falls back to one full request in the same turn. A bad
+whole-file hash restarts once from zero and then refuses.
+
+Measured against a local server, 2026-12-14 (patch 878,440 bytes, 4 chunks):
+
+| case | what happened |
+|---|---|
+| fresh download | 4 Range requests 0-262143 … 786432-877515, installed |
+| partial file of 2 chunks | resumed at 524288, only 2 requests, installed |
+| server ignores Range | chunk got 200, fell back to a full download, installed |
+| corrupt bytes on the wire | chunk hash failed, full download, whole-file hash failed, one restart, refused, nothing installed |
+
+`raw.githubusercontent` itself has not been exercised: the fallback exists because it is the
+documented risk, not because it was observed there.
+
+### Card art is a separate decision
+
+Making a card-art release cheap is **not** a pipeline change: the art is one 24,965,158-byte zip and
+a mounted pack replaces whole files, so the fix is to stop shipping the art as a single archive (or
+to diff inside it), and that is a decision for the owner, not something this builder can paper over.
+
 ## Not built yet (Phase 2)
 
-Signed manifest, CDN fetch, 256 KiB chunks with Range resume and per-chunk sha256 (the manifest
-already carries the chunk list), wiring the dialog to a real download, and storing the patch in app
-storage. Signing needs the GitHub Actions secret and the CDN needs a host; neither is chosen.
+Wiring the fetch to the real `update-feed` URL (the code path is proven against a local server),
+publishing the manifest and the patch to that branch, storing the private key as the GitHub Actions
+secret, and running any of this on a phone.

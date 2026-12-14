@@ -1,0 +1,256 @@
+extends Node
+## Descarga del parche desde el feed y entrega a PatchBoot. No monta nada: escribe
+## user://patch/current.pck y current.json y deja que el proximo arranque lo monte.
+##
+## DE DONDE: el mismo sitio del que ya viene el aviso de version - la rama update-feed del repo,
+## https://raw.githubusercontent.com/<owner>/<repo>/update-feed/patch_manifest.json. Es el host que
+## el dueño ya comprobo alcanzable desde su red.
+##
+## LO QUE ESE HOST NO HACE: raw.githubusercontent sirve archivos, no es un CDN y no responde Range
+## de forma fiable. Por eso la descarga esta escrita para que un Range que falla no sea un fallo:
+##  - cada trozo se pide con Range y se compara su sha256 con el del manifiesto;
+##  - si el servidor ignora el Range (200 en vez de 206), o contesta 416, o el trozo no mide lo que
+##    dice el manifiesto, la descarga se reinicia desde cero en el mismo turno;
+##  - al final manda el sha256 del archivo entero. Si no cuadra, se reintenta una vez desde cero y
+##    despues se rinde con un motivo, sin instalar nada.
+##
+## Estados: idle, manifest, downloading, verifying, ready, error.
+
+signal progress(done_bytes: int, total_bytes: int)
+signal finished(ok: bool, reason: String)
+
+const DEFAULT_MANIFEST_URL := "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch_manifest.json"
+const CHUNK := 256 * 1024
+const TIMEOUT := 30.0
+const MAX_RESTARTS := 1
+
+var manifest_url := DEFAULT_MANIFEST_URL
+var patch_dir := "user://patch"
+var state := "idle"
+var detail := ""
+var manifest: Dictionary = {}
+var installed_version := 0
+var _http: HTTPRequest
+var _total := 0
+var _done := 0
+var _restarts := 0
+
+
+func _ready() -> void:
+	manifest_url = _arg("--manifest-url=", DEFAULT_MANIFEST_URL)
+	patch_dir = _arg("--patch-dir=", "user://patch")
+	_http = HTTPRequest.new()
+	_http.timeout = TIMEOUT
+	_http.body_size_limit = 64 * 1024 * 1024
+	add_child(_http)
+
+
+## Punto de entrada. Devuelve cuando termina, con `state` en ready o error.
+func run() -> void:
+	state = "manifest"
+	if not await _load_manifest():
+		return
+	var want := int(manifest.get("patch_version", 0))
+	if want <= installed_version:
+		_finish(true, "already_current installed=%d feed=%d" % [installed_version, want])
+		return
+	_total = int(manifest.get("patch_size_bytes", 0))
+	_done = 0
+	state = "downloading"
+	if not await _download():
+		return
+	state = "verifying"
+	var got := FileAccess.get_sha256(_tmp_path())
+	if got != str(manifest.get("patch_sha256", "")):
+		if _restarts < MAX_RESTARTS:
+			_restarts += 1
+			detail = "whole-file sha256 mismatch, restarting from zero (%d)" % _restarts
+			print("PATCHFETCH restart reason=sha256_mismatch got=%s" % got)
+			_clear_tmp()
+			_done = 0
+			state = "downloading"
+			if not await _download():
+				return
+			state = "verifying"
+			got = FileAccess.get_sha256(_tmp_path())
+		if got != str(manifest.get("patch_sha256", "")):
+			_clear_tmp()
+			_finish(false, "sha256_mismatch after restart")
+			return
+	_install()
+	_finish(true, "installed patch_version=%d bytes=%d" % [want, _total])
+
+
+func _load_manifest() -> bool:
+	var body := await _get_text(manifest_url)
+	if body == "":
+		_finish(false, "manifest_unreachable")
+		return false
+	var parsed: Variant = JSON.parse_string(body)
+	if not (parsed is Dictionary):
+		_finish(false, "manifest_not_json")
+		return false
+	manifest = parsed
+	if int(manifest.get("base_apk_version", -1)) != _build_version_code():
+		_finish(false, "base_version_mismatch want=%s have=%d" % [str(manifest.get("base_apk_version")), _build_version_code()])
+		return false
+	if str(manifest.get("patch_url", "")) == "":
+		_finish(false, "manifest_has_no_patch_url")
+		return false
+	return true
+
+
+## Descarga por trozos con Range, reanudando lo que ya hay. Cualquier senal de que el servidor no
+## respeta Range cae a descarga completa desde cero.
+func _download() -> bool:
+	var chunks: Array = manifest.get("chunks", [])
+	if chunks.is_empty():
+		return await _download_whole("manifest_has_no_chunks")
+	var have := _file_size(_tmp_path())
+	# Un archivo parcial que no cae en un borde de trozo no se puede verificar: se recorta.
+	if have % CHUNK != 0:
+		_truncate(_tmp_path(), have - (have % CHUNK))
+		have -= have % CHUNK
+	var index := int(have / CHUNK)
+	if index > 0:
+		print("PATCHFETCH resume from=%d chunk=%d" % [have, index])
+	while index < chunks.size():
+		var chunk: Dictionary = chunks[index]
+		var start := int(chunk.get("offset", index * CHUNK))
+		var size := int(chunk.get("size", CHUNK))
+		var body := await _get_bytes(str(manifest.get("patch_url", "")), start, start + size - 1)
+		if body.size() != size:
+			return await _download_whole("chunk_short got=%d want=%d at=%d" % [body.size(), size, start])
+		var digest := _sha256_bytes(body)
+		if digest != str(chunk.get("sha256", "")):
+			return await _download_whole("chunk_sha256_mismatch at=%d" % start)
+		if not _append(_tmp_path(), body):
+			_finish(false, "cannot_write_tmp")
+			return false
+		_done = start + size
+		progress.emit(_done, _total)
+		index += 1
+	return true
+
+
+## El camino que no depende de Range: una peticion, el archivo entero, y el sha256 al final.
+func _download_whole(reason: String) -> bool:
+	print("PATCHFETCH full_download reason=%s" % reason)
+	_clear_tmp()
+	var body := await _get_bytes(str(manifest.get("patch_url", "")), -1, -1)
+	if body.size() == 0:
+		_finish(false, "download_empty")
+		return false
+	if not _append(_tmp_path(), body):
+		_finish(false, "cannot_write_tmp")
+		return false
+	_done = body.size()
+	progress.emit(_done, _total)
+	return true
+
+
+func _install() -> void:
+	var pck := patch_dir.path_join("current.pck")
+	var man := patch_dir.path_join("current.json")
+	DirAccess.make_dir_recursive_absolute(patch_dir)
+	# Renombrar es atomico en el mismo sistema de archivos: el proximo arranque ve el parche
+	# entero o el anterior, nunca medio archivo.
+	DirAccess.rename_absolute(_tmp_path(), pck)
+	var file := FileAccess.open(man, FileAccess.WRITE)
+	file.store_string(JSON.stringify(manifest, "  "))
+	file.close()
+	installed_version = int(manifest.get("patch_version", 0))
+
+
+func _finish(ok: bool, reason: String) -> void:
+	state = "ready" if ok else "error"
+	detail = reason
+	print("PATCHFETCH state=%s reason=%s bytes=%d/%d" % [state, reason, _done, _total])
+	finished.emit(ok, reason)
+
+
+func _get_text(url: String) -> String:
+	var body := await _get_bytes(url, -1, -1)
+	return body.get_string_from_utf8()
+
+
+## Range `from`..`to` inclusive; -1 means no Range header at all.
+func _get_bytes(url: String, from: int, to: int) -> PackedByteArray:
+	var headers := PackedStringArray()
+	if from >= 0:
+		headers.append("Range: bytes=%d-%d" % [from, to])
+	var err := _http.request(url, headers)
+	if err != OK:
+		return PackedByteArray()
+	var result: Array = await _http.request_completed
+	var code := int(result[1])
+	var body: PackedByteArray = result[3]
+	if code == 206:
+		return body
+	if code == 200:
+		# El servidor ignoro el Range y mando el archivo entero. Si pediamos un trozo, esto es una
+		# senal de "no hay reanudacion posible": el que llama decide (normalmente, bajar todo).
+		if from >= 0:
+			return PackedByteArray()
+		return body
+	if code == 416:
+		return PackedByteArray()
+	return PackedByteArray()
+
+
+func _tmp_path() -> String:
+	return patch_dir.path_join("download.pck.part")
+
+
+func _file_size(path: String) -> int:
+	if not FileAccess.file_exists(path):
+		return 0
+	return FileAccess.get_file_as_bytes(path).size()
+
+
+func _append(path: String, body: PackedByteArray) -> bool:
+	DirAccess.make_dir_recursive_absolute(patch_dir)
+	var file := FileAccess.open(path, FileAccess.READ_WRITE)
+	if file == null:
+		file = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.seek_end()
+	file.store_buffer(body)
+	file.close()
+	return true
+
+
+func _truncate(path: String, size: int) -> void:
+	var body := FileAccess.get_file_as_bytes(path)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(body.slice(0, size))
+	file.close()
+
+
+func _clear_tmp() -> void:
+	if FileAccess.file_exists(_tmp_path()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_tmp_path()))
+
+
+func _sha256_bytes(body: PackedByteArray) -> String:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(body)
+	return ctx.finish().hex_encode()
+
+
+func _build_version_code() -> int:
+	if not FileAccess.file_exists("res://build_info.json"):
+		return 0
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://build_info.json"))
+	if info is Dictionary:
+		return int(info.get("android_version_code", 0))
+	return 0
+
+
+func _arg(prefix: String, fallback: String) -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(prefix):
+			return arg.substr(prefix.length())
+	return fallback

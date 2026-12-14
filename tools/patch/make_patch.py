@@ -18,9 +18,11 @@ Usage:
       [--base-commit 55c461e --target-commit f93e989] [--apk-size 127715645]
 """
 import argparse
+import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,6 +67,73 @@ def chunks_of(path, size):
     return out
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# La descripcion que ve el jugador. El campo acepta cualquier cosa, asi que lo que se niega a aceptar
+# es el trabajo: el 14 Dec un render del dialogo mostro "وضع البطاقة في منطقة 0xaa" dentro de prosa
+# arabe. 0xaa es una direccion de memoria. Un jugador no lee eso: lo lee el que copio el asunto de
+# un commit en --notes.
+HEX_LITERAL = re.compile(r"0[xX][0-9a-fA-F]{2,}")
+HEX_RUN = re.compile(r"(?<![0-9a-zA-Z])[0-9a-fA-F]{7,40}(?![0-9a-zA-Z])")
+PATHISH = re.compile(r"(/|\\|\b[A-Za-z]:\\)|\.(gd|tscn|tres|res|json|pck|zip|py|sh|cfg|godot|gdshader|import)\b")
+UNDERSCORE_IDENT = re.compile(r"(?<![0-9A-Za-z])[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+")
+NOTES_MAX = 200
+
+
+def validate_notes(notes):
+    """Devuelve el motivo por el que esta descripcion no puede publicarse, o None."""
+    text = (notes or "").strip()
+    if text == "":
+        return "empty"
+    if "\n" in text or "\r" in text:
+        return "not one line: the dialog shows a single line"
+    if len(text) > NOTES_MAX:
+        return "longer than %d characters: the dialog shows one line" % NOTES_MAX
+    if HEX_LITERAL.search(text):
+        return "contains a hex literal (%r): a player reads a memory address" % HEX_LITERAL.search(text).group(0)
+    if HEX_RUN.search(text):
+        return "contains a commit sha or a long hex run (%r)" % HEX_RUN.search(text).group(0)
+    if PATHISH.search(text):
+        return "contains a file path or a source file name (%r)" % PATHISH.search(text).group(0)
+    if UNDERSCORE_IDENT.search(text):
+        return "contains an identifier with underscores (%r): that is a symbol, not a sentence" % UNDERSCORE_IDENT.search(text).group(0)
+    if all(ord(ch) < 128 for ch in text):
+        return "pure ASCII: the player reads Arabic, this looks like an untranslated note"
+    return None
+
+
+SIGNING_DOMAIN = "patch-pipeline/v1"
+
+
+def signing_payload(manifest):
+    """Los bytes que se firman. El cliente arma el mismo texto (patch_boot.gd): una lista de lineas,
+    no el JSON, para que el orden y el formato de los numeros no dependan de nadie."""
+    notes_hash = hashlib.sha256(manifest["notes"].encode("utf8")).hexdigest()
+    return ("%s\n%d\n%d\n%d\n%d\n%s\n%s\n" % (
+        SIGNING_DOMAIN,
+        manifest["patch_version"],
+        manifest["base_apk_version"],
+        manifest["target_apk_version"],
+        manifest["patch_size_bytes"],
+        manifest["patch_sha256"],
+        notes_hash,
+    )).encode("utf8")
+
+
+def sign_manifest(manifest, key_path, work):
+    payload_path = os.path.join(work, "signing-payload.txt")
+    sig_path = os.path.join(work, "signature.bin")
+    open(payload_path, "wb").write(signing_payload(manifest))
+    proc = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key_path,
+                           "-out", sig_path, payload_path], capture_output=True, text=True)
+    if proc.returncode != 0 or not os.path.exists(sig_path):
+        raise SystemExit("signing failed: " + proc.stderr.strip())
+    signature = base64.b64encode(open(sig_path, "rb").read()).decode("ascii")
+    os.remove(sig_path)
+    os.remove(payload_path)
+    return signature
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", required=True)
@@ -83,7 +152,19 @@ def main():
                     help="one line, in Arabic, naming what this update contains. Required: the "
                          "update dialog shows it to the player, and a placeholder in front of every "
                          "player is worse than a build that refuses to publish.")
+    ap.add_argument("--sign-key", default="",
+                    help="private RSA key (PEM) OUTSIDE the repo; signs the manifest. Without it "
+                         "the manifest is unsigned and the client refuses to mount it.")
     args = ap.parse_args()
+
+    problem = validate_notes(args.notes)
+    if problem is not None:
+        raise SystemExit("--notes is not publishable: " + problem + "\nGot: " + repr(args.notes))
+    if not args.sign_key:
+        raise SystemExit("--sign-key is required: an unsigned manifest cannot be mounted by a "
+                         "client that verifies signatures")
+    if not os.path.isfile(args.sign_key):
+        raise SystemExit("signing key not found: " + args.sign_key)
 
     base = read_pack(args.base)
     target = read_pack(args.target)
@@ -162,8 +243,12 @@ def main():
         "target_commit": args.target_commit,
         "notes": args.notes.strip(),
         "signature": None,
-        "signature_note": "unsigned: Phase 2 signs patch_sha256 with the release key",
     }
+    manifest["patch_signature"] = sign_manifest(manifest, args.sign_key, args.work)
+    manifest["signature_algorithm"] = "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines"
+    manifest["signing_public_key_sha256"] = hashlib.sha256(
+        subprocess.run(["openssl", "pkey", "-in", args.sign_key, "-pubout", "-outform", "DER"],
+                       capture_output=True, check=True).stdout).hexdigest()
     manifest_path = args.manifest or (args.out + ".json")
     with open(manifest_path, "w", encoding="utf8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
