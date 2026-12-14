@@ -78,6 +78,111 @@
     "p0.field.any:2620": false
    },
    "expect_fail": true
+  },
+  {
+   "name": "3203 FUSION ARRIVAL CLAIM: Polymerization 1003 fuses Ocean 3158 + Woodsman 3154 from the HAND into 3203, so the card is reachable by the one route its text allows",
+   "note": "Printed (3203): 'Elemental HERO Ocean' + 'Elemental HERO Woodsman' / 'Must be Fusion Summoned and cannot be Special Summoned by other ways.' Recipe extra_card_effects.gd:83 (3203: [3158, 3154]). Both materials in the HAND, which is the shape the tree's own working Polymerization cells use (batch_54_p_thundergiant.json: picks at loc 11, the hand pile). The earlier field-material attempt is why this is a rig fix and not a card finding: the declare picker took Woodsman off the field, returned Ocean 3158 to the hand, and the f40/f60 field picks then addressed an emptied zone (id 0).",
+   "hand": [
+    [
+     1003,
+     3158,
+     3154
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3203
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3203": true,
+    "p0.hand.has:3158": false,
+    "p0.hand.has:3154": false
+   }
+  },
+  {
+   "name": "3203 FUSION ARRIVAL TWIN (must fail): the same Polymerization with Avian 2555 in place of Woodsman 3154 - the named pair is broken, so 3203 never arrives and the claim's keys fail",
+   "note": "Same hand, same Extra Deck, same activation, one material swapped for a HERO that is not on the recipe. If the fusion ignored its recipe this cell would still show 3203 on the field and pass; it must fail. Declared expect_fail, and the claim's keys are kept identical so the only difference is the material.",
+   "hand": [
+    [
+     1003,
+     3158,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3203
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3203": true,
+    "p0.hand.has:3158": false,
+    "p0.hand.has:3154": false
+   },
+   "expect_fail": true
   }
  ]
 }
