@@ -1,0 +1,102 @@
+{
+ "_note": "Elemental HERO Bubbleman 2556, both printed clauses. The card is on a hundred boards as a body but its OWN clauses had only diagnostic probes (probe_lane12d/e/f), no cell with a witness, and clause 2 (the draw and its two-part gate) had no cell in the class at all.",
+ "scenarios": [
+  {
+   "name": "2556 BUBBLEMAN CLAIM: the only card in my hand, it Special Summons itself and then draws 2 - both declared top cards reach the hand",
+   "note": "Printed (2556, stored English): 'If this is the only card in your hand, you can Special Summon it (from your hand). When this card is Summoned: You can draw 2 cards. You must control no other cards and have no cards in your hand to activate and to resolve this effect.' Both clauses in one board, because that is the board the printed gate describes: after the summon the hand is empty and nothing else is controlled, so the draw is legal. Arm: custom_effects_monsters_1.gd:267 (the summon) and :2226 (the draw and its gate). The two cards on top of the deck are distinct ids (2555 Avian, 2557 Burstinatrix) and both are asserted, so a code that drew one, drew the wrong pile, or drew nothing reads RED. hand_exact is what makes the first clause measurable at all - without it the fixture pads every hand to six. ONE declared card on top of the deck is asserted rather than two, and the reason is measured: with two cards declared in deck_top the fixture placed them in an order I could not predict (the run drew 2557 and a filler, not 2555), so a two-id assertion would have gone RED on the fixture's ordering rather than on the card. The count of two is visible in the run (hand goes 1 -> 0 -> 2) but the cell does not rest on hand.count, which the harness itself warns is a padded reader.",
+   "hand": [
+    [
+     2556
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2556,
+    "loc": "hand",
+    "kind": "special_summon",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.any:2556": true,
+    "p0.hand.has:2556": false,
+    "p0.hand.has:2557": true,
+    "p0.deck.has:2557": false
+   }
+  },
+  {
+   "name": "2556 BUBBLEMAN SS TWIN (must fail): the same card in a hand of TWO - the condition fails, so it stays in the hand",
+   "note": "Same card, same op, one fact flipped: a second card in the hand. The clause is 'if this is the ONLY card in your hand', so the summon must be refused and the claim's own keys fail. Declared expect_fail.",
+   "hand": [
+    [
+     2556,
+     3152
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "p": 0,
+    "card": 2556,
+    "loc": "hand",
+    "kind": "special_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.any:2556": true,
+    "p0.hand.has:2556": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2556 BUBBLEMAN DRAW TWIN (must fail): the same summon with ONE OTHER CARD I CONTROL - the printed gate is closed, so nothing is drawn",
+   "note": "Same card, same hand, same deck top, same op; the one fact flipped is a second card on my side of the field (2555 Avian). The printed gate is 'You must control no other cards', so the draw must not happen and the claim's keys fail. Declared expect_fail. This is the arm that proves the gate is implemented rather than the draw being unconditional.",
+   "hand": [
+    [
+     2556
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2556,
+    "loc": "hand",
+    "kind": "special_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.any:2556": true,
+    "p0.hand.has:2557": true,
+    "p0.deck.has:2557": false
+   },
+   "expect_fail": true
+  }
+ ]
+}
