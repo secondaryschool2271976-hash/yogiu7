@@ -1,0 +1,90 @@
+{
+ "_note": "Elemental HERO Flare Neos 3226: the ATK clause gets the twin it never had, and the End Phase return gets its first cell. The +400-per-S/T claim itself lives in ns3226_atk_v4.json.",
+ "scenarios": [
+  {
+   "name": "3226 FLARE NEOS ATK TWIN (must fail): the same card with NO Spell/Trap on the field keeps its printed 2500, so the claim's 2900 cannot hold",
+   "note": "One fact flipped from the existing claim in ns3226_atk_v4.json: the Spell/Trap at zone 5 is gone and nothing else changes. Same card, same zone, same `hold` act. The key asserted is the claim's own `p0.atk.0` 2900. Declared expect_fail. Without this the claim would pass for a card whose ATK was simply printed at 2900.",
+   "field": [
+    [
+     {
+      "card": 3226,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 2900
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3226 FLARE NEOS END PHASE CLAIM: ticked at the End Phase it returns itself from the field to the Extra Deck",
+   "note": "Printed: 'During the End Phase: Shuffle this card into the Extra Deck.' 3226 is in CONTACT_FUSION_EP_RETURN (custom_effects_monsters_2.gd:260). Route: end_phase_tick, bounded in b1220e3c, so the tick is one entry and the board is the one the tick left. Keys: the fusion leaves the field for the Extra Deck.",
+   "field": [
+    [
+     {
+      "card": 3226,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.any:3226": false,
+    "p0.fusion.has:3226": true
+   }
+  },
+  {
+   "name": "3226 FLARE NEOS END PHASE TWIN (must fail): the same tick with Neo Space 3292 face-up, where the shuffle is waived and the card stays",
+   "note": "Same card, same act; the one fact added is Neo Space 3292 in my Field Zone. Neo Space waives the End Phase shuffle for a Fusion that lists 'Elemental HERO Neos', and 3226 lists Neos. The claim's own keys must fail. Declared expect_fail.",
+   "field": [
+    [
+     {
+      "card": 3226,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3292,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.any:3226": false,
+    "p0.fusion.has:3226": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

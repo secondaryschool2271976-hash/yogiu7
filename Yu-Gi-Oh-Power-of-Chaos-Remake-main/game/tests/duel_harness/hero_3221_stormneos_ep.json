@@ -1,0 +1,94 @@
+{
+ "_note": "Elemental HERO Storm Neos 3221: the End Phase shuffle and its 'and if you do, shuffle all cards on the field into the Deck' rider, with the Neo Space waiver as the must-fail twin. Contact fusion is in hero19_missing4.json, the S/T-destroying ignition in hero_lane3545_ignition.json.",
+ "scenarios": [
+  {
+   "name": "3221 STORM NEOS END PHASE CLAIM: ticked at the End Phase it shuffles itself into the Extra Deck and then every card on the field, both sides, goes into its owner's Deck",
+   "note": "Printed: 'Once per turn, during the End Phase: Shuffle this card into the Extra Deck, and if you do, shuffle all cards on the field into the Deck.' The code is the 3221 branch of _cf_end_phase_return (custom_effects_monsters_2.gd): spin_zone over every zone of both players, then shuffle_deck for both. Route: end_phase_tick, bounded in b1220e3c. Keys are deltas: the fusion to the Extra Deck, my Avian and the opponent's monster into their DECKS (not hands, which is what separates this rider from 3211's), and both fields empty. The destination is pinned without reading deck contents: the opponent's monster is not on the field, not in their hand and not in their Graveyard, so it went into the Deck - which is what 'shuffle all cards on the field into the Deck' says and what separates this rider from 3211's return-to-hand. A `deck.has` key would not do that job: 2555 is already in my filler deck before the tick, so it would pass whether the rider fired or not.",
+   "field": [
+    [
+     {
+      "card": 3221,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.any:3221": false,
+    "p0.fusion.has:3221": true,
+    "p0.field.any:2555": false,
+    "p0.grave.has:2555": false,
+    "p1.field.0": 0,
+    "p1.grave.has:81": false,
+    "p1.hand.has:81": false
+   }
+  },
+  {
+   "name": "3221 STORM NEOS END PHASE TWIN (must fail): the same tick with Neo Space 3292 face-up, where the shuffle is waived and the rider must not fire",
+   "note": "Same board, same act; the one fact added is Neo Space 3292 in my Field Zone. The rider is worded 'and if you do', so with the shuffle waived nothing leaves the field: the claim's own keys must fail, and p1's monster must still be sitting in its zone. Declared expect_fail. The keys are all on the opponent's side on purpose: 2555 also sits in my filler deck before the tick (deck=37, decktop 2555 in the before state), so a `p0.deck.has:2555` key passes there whether the rider fired or not. 81 exists only on p1's field, so 'in p1's Deck' can only be true if the rider moved it. Keys are the claim's field keys only: the deck and grave keys cannot fail here, because 81 sitting on p1's field satisfies 'not in the Deck' and 'not in the Graveyard' alike.",
+   "field": [
+    [
+     {
+      "card": 3221,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3292,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.any:3221": false,
+    "p1.field.0": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}
