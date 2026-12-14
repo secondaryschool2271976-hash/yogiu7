@@ -4913,3 +4913,61 @@ that declares every answer on its steps as 0 declared" - fixed for four families
 check each `steps` entry for those ten keys in the second loop too; it moves a corpus-wide number, so it needs a
 full-corpus run before and after, not a quiet edit. A counter that cannot see a declaration it consumed makes
 honest cells read as dishonest, and the figure it prints has been in trailers all day as noise.
+
+## THE LAN RIG RUNS ON THIS BOX AT 320x240 (2026-12-14)
+
+Two live duels, clock running on both, presentation advancing, exec counters moving - measured on this box at
+320x240 with `--max-fps 20` and the guest started 8 s before the host. Prewarm cost 2.3 s and 1.8 s against 18.9 s
+and 30 s at 800x600: two llvmpipe clients at 480,000 pixels each were starving each other, and at 76,800 each they
+do not.
+
+**THE LAN RIG DOES NOT NEED THE 800x600 IDENTITY TRANSFORM.** It presses through `_pointer_pos` and never sends a
+real mouse event, so RIG-NOTES #1 does not apply to it. A MOUSE-driven probe at 320x240 will get wrong
+coordinates - the exemption belongs to the rig's input path, not to the rig.
+
+Call of the Haunted is internal id 1095 (base table, index 1061, password 97077563) and is the card the online
+chain rig already plays by default, 43 copies.
+
+## THE PUMP IS NOT THE ONLY INSTRUMENT: `plan` is stricter (2026-12-14)
+
+`plan` matches windows in order, refuses on the first one it cannot name ("WRONG WIN"), and reports the
+declarations it never spent. The pump answers 0 by default and carries on. So a cell driven by the pump can pass
+having answered the wrong window, and the same cell under `plan` goes red and names it. Proven by
+`probe_3293_plan.json`.
+
+## 3293's LOCAL FIXTURE: four windows, not ten (2026-12-14)
+
+The local route opens FOUR windows. The ten that were being counted were the loop re-entering because the answers
+landed on the wrong ones. The declaration that works is `answers [1,1]` with `list_picks [0,1]` in window order.
+`declare_picks` was the wrong channel for a list-mode declare window - CELL_TEMPLATE already says so; the fixture
+predated the rule.
+
+## THE UNDECLARED-WINDOW PUMP GAP IS A PAIR, NOT A CLASS (2026-12-14)
+
+Two real cells in the 90 fixture files executed today, both now closed clean. A pair is the right size for a class
+this narrow: name it, fix both, and do not invent a sixth outcome class for it.
+
+## CAPABILITY GAP: there is a `net_spell` act kind and NO `net_trap` (2026-12-14)
+
+Checked in the harness: `net_spell` appears twice, `net_trap` not at all. So every TRAP effect is unmeasurable
+online through the recording-transport route - not "not yet measured", unmeasurable, because no act kind can drive
+one. Any online claim about a Trap is a claim about something else.
+
+## CALL OF THE HAUNTED 1095: the revive is the ENGINE's, not the custom layer (2026-12-14)
+
+No revive logic in `custom_effects_traps.gd` - 1095 appears there only as a comment (:25), a description string
+(:81) and as the name of a DIFFERENT card (2658 "The Revived Sky God", :290 and :883). So there is no custom send
+site to fix; the question is whether the engine's own write crosses the wire through the port. Read the port, not
+the custom layer.
+
+## THE NET HOOK ANSWERS ARE NOT COUNTED YET, and the patch that counts them does not compile here (2026-12-14)
+
+The lane's `harness_hook2` adds `hook_answered` per cell, so a net cell stops reading `consumed=0` when the engine
+asked and the cell answered, and splits HOOK-ANSWERED from SYNTHETIC QUESTION in the trailer. Reported numbers on
+the lane's base: `nsc3293_net` hook_answered=4/2/7/3 per cell, verdicts unchanged.
+
+**IT DOES NOT LOAD ON MAIN.** Applied clean to fbf561e3, then: `SCRIPT ERROR: Parse Error: Identifier "_syn_left"
+not declared in the current scope. at duel_harness.gd:5015`. The second commit slices `_syn_left` at :5015 while
+`var _syn_left: Array = []` is declared at :5017 - three lines below the use. A re-cut that moves the declaration
+above the use is owed; until then those numbers are the lane's, measured on a tree that is not this one, and the
+harness cannot parse.
