@@ -332,6 +332,28 @@ func _thunder_arm() -> void:
 	_check("THUNDER the hand ends as the engine holds it", final_ids == after_hand, str(final_ids))
 
 
+
+## HANDMISS: the named card is NOT in the hand at all. take() must not satisfy the move by popping
+## whatever sits at the slot the event carried: the honest answer is an empty result and an untouched
+## hand, because a silent wrong pop is the exact defect this file exists for. The field path answers
+## {} for a mismatch; this asks the hand path for the same answer when there is no card to find.
+func _handmiss_arm() -> void:
+	var pl0 := DuelMem.pl(0)
+	var hand_ids := [2555, 2620, 3251]
+	_duel.m.set_u8(pl0 + DuelMem.P_HAND_N, hand_ids.size())
+	for i in hand_ids.size():
+		_duel.m.set_u16(pl0 + DuelMem.P_HAND + i * 4, _duel.f401ad0(int(hand_ids[i])) & 0xfff)
+	_viewer._visual.table.sync_from_memory(_duel)
+	var before: Array = []
+	for obj: Dictionary in _viewer._visual.table.hand[0]: before.append(int(obj["card"]))
+	var got: Dictionary = _viewer._visual.table.take(_duel, 0, DuelMem.LOC_HAND, 1, 2556)
+	var after: Array = []
+	for obj: Dictionary in _viewer._visual.table.hand[0]: after.append(int(obj["card"]))
+	print("HANDMISS hand_before=%s take(slot 1, expect 2556 which is not in hand)=%s hand_after=%s" % [str(before), str(got), str(after)])
+	_check("HANDMISS a move naming a card that is not in the hand takes nothing and returns empty",
+		got.is_empty() and after == before, "got %s, hand %s -> %s" % [str(got), str(before), str(after)])
+
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -413,7 +435,7 @@ func _run() -> void:
 	print("REMOVE stale_frames=%d healed_at_frame=%s first=%s" % [stale_frames, str(healed_at), first])
 	_check("REMOVE the board stops drawing a card memory no longer holds", healed_at >= 0,
 		"still drawing after %d frames" % WATCH_FRAMES)
-	_check("REMOVE the stale window is short at rest", stale_frames <= 60, "%d frames" % stale_frames)
+	_check("REMOVE the stale window is short at rest [SHIPPED MUST-FAIL WITNESS - this one is meant to be RED: it is this file's control, and making it green is not a fix]", stale_frames <= 60, "%d frames" % stale_frames)
 
 	# CLEAN: at rest, no zone is left where the board and the table disagree.
 	var disagreements := 0
@@ -467,6 +489,7 @@ func _run() -> void:
 	_flight_arm("FLIGHT2", 2)
 	_handmove_arm()
 	_thunder_arm()
+	_handmiss_arm()
 
 	print("RESULT %s fails=%d" % ["GREEN" if _fails == 0 else "RED", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
