@@ -1010,6 +1010,7 @@ func _run() -> void:
 	_destroy_break_arm()
 	_hand_behind_arm()
 	_special_face_arm()
+	_turn_frames_arm()
 	_set_face_arm()
 	_pack_miss_arm()
 	_wrong_play_arm()
@@ -1225,3 +1226,70 @@ func _special_face_arm() -> void:
 		"seen=%s his=%s wrong=%d" % [str(flash_seen), str(flash_ok), wrong_flash])
 	_check("SPECIALFACE the special summon puts his card in the zone and never another card there",
 		placed_at > 0 and wrong_zone == 0, "placed_at=%s wrong_zone_frames=%d %s" % [str(placed_at), wrong_zone, first_wrong])
+
+
+## TURNFRAMES: his turn-transition complaint - the text jitters and the transition feels slow.
+## WHAT THIS ARM CAN AND CANNOT SAY, because the second half decides whether it is worth having:
+##   it CAN count the transition. A phase change by the OTHER player queues three things in order
+##   (duel_presentation.gd:674-682): PortraitEffects next_turn (duel_portrait_effects.gd:154, "460c40:
+##   counter 0..383, avance de ocho" = 48 frames), a 16-frame wait ("460bb0 ... 64 ticks"), then the
+##   phase plate (:147, 32 frames, 40 in battle). The presentation clock runs at NativeClock.HZ = 30,
+##   so a frame is 1/30 s and the derived total is 96 ticks = 3.2 s.
+##   it CANNOT judge "slow": nothing in the repo records what the transition used to take, so the
+##   only honest output is the number plus the fact that there is no baseline to compare it to.
+##   it CANNOT judge the jitter at all: the banner and phase-name art (yugi/bust_up/nex_*, the phase
+##   name images) is not in the data root this cell runs against, so _turn_banner and the plate's
+##   _asset draw nothing. A check on how the text moves would be a check on nothing, so this arm
+##   does not pretend to make one; it reports the absence instead.
+func _turn_frames_arm() -> void:
+	for n in 5: _frame()
+	var art: bool = Assets.exists("yugi/bust_up/nex_?_b1")
+	print("TURNFRAMES banner_art_present=%s (the jitter half is unmeasurable without it)" % str(art))
+	_viewer._visual._phase_player = 0
+	_viewer._visual.enqueue({"kind": "phase", "p": 1, "phase": 1}, _duel)
+	var order: Array = []
+	var current := ""
+	var run := 0
+	var declared := -1
+	var total := 0
+	var overlay_steps := 0
+	for n in 600:
+		_frame()
+		var act: Dictionary = _viewer._visual.active
+		var mode := str(act.get("mode", ""))
+		if mode != current:
+			if current != "": order.append("%s:%d/%d" % [current, run, declared])
+			current = mode
+			run = 0
+			declared = int(act.get("frames", -1))
+		if mode != "": run += 1
+		for o in _viewer._visual.overlays:
+			if str(o["event"].get("mode", "")) == "phase_native": overlay_steps += 1
+		total += 1
+		if n > 10 and act.is_empty() and _viewer._visual.pending.is_empty() and _viewer._visual.overlays.is_empty(): break
+	if current != "": order.append("%s:%d/%d" % [current, run, declared])
+	# Steps at 1/60 against a 30 Hz clock: two steps per native tick, so steps/2 is the tick count.
+	# The plate does not stop when its gate opens: duel_presentation.gd:700 keeps its native lifetime
+	# (32 frames, 40 in battle) as an OVERLAY while d["frames"] = 16 is only the wait. So the piece the
+	# player sees lasts twice as long as the piece that blocks the queue, and counting only the active
+	# window understates the transition.
+	print("TURNFRAMES total_steps=%d visible_seconds=%.2f plate_overlay_steps=%d order(mode:steps/declared_frames)=%s" % [
+		total, float(total) / 60.0, overlay_steps, " ".join(order)])
+	_check("TURNFRAMES a phase change by the other seat runs the banner then the wait then the plate",
+		order.size() >= 2 and String(order[0]).begins_with("next_turn") and String(order[1]).begins_with("wait"),
+		" ".join(order))
+	# 48 frames at 30 Hz is 96 steps of 1/60. The declared value is the native counter's length; the
+	# step count is what the presentation actually spends, so a gate or a scale that stretches the
+	# banner shows up as a step count that does not match 2 x declared.
+	var banner_ok := false
+	var banner_steps := 0
+	for entry in order:
+		var parts := String(entry).split(":")
+		if parts.size() == 2 and parts[0] == "next_turn":
+			var pair := parts[1].split("/")
+			if pair.size() == 2:
+				banner_steps = int(pair[0])
+				banner_ok = int(pair[1]) == 48 and banner_steps >= 94 and banner_steps <= 97
+	print("TURNFRAMES banner_steps=%d expected=%d" % [banner_steps, 96])
+	_check("TURNFRAMES the banner spends two 60 Hz steps per native tick and not more", banner_ok,
+		"banner_steps=%d" % banner_steps)
