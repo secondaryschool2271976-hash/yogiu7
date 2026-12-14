@@ -12865,7 +12865,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if scripted_windows and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty()):
 						_script_attack_window(duel, sc, stp)
 					elif not duel.dialog_open.is_empty():
-						if cpu_atk:
+						# A CUSTOM YES/NO IS A DIALOG WITH NO MESSAGE ID. An optional custom effect asks through
+						# dialog_open["custom_yes"] with msg -1 and an empty literal (2660 Unstoppable Exodia's
+						# "gain ATK equal to your LP" is exactly this), so the msg-id branches below cannot recognise
+						# it: it fell into the "to Battle Phase?" branch and was answered with bp_ans, or the port
+						# answered it after the act and the cell read WINDOW ANSWERED AT CELL END. The step's own
+						# dlg_ans answers it here, credited, and the value is delivered through answer_dialog because
+						# that is the route the scene uses for a custom yes/no.
+						if duel.dialog_open.has("custom_yes") and stp.has("dlg_ans"):
+							var cy_v: Variant = stp["dlg_ans"]
+							var cy_ans: int = int((cy_v as Array)[0]) if typeof(cy_v) == TYPE_ARRAY and not (cy_v as Array).is_empty() else int(cy_v)
+							_credit_declared("dlg_ans", _window_sig(duel, "dlg"))
+							_log_prompt(duel, "dlg")
+							print("  CUSTOM YES/NO answered %d for the window the attack is inside (%s)" % [cy_ans, str(duel.dialog_open.get("literal", ""))])
+							duel.answer_dialog(cy_ans)
+						elif cpu_atk:
 							# A DECLARED ANSWER IS STILL DECLARED WHEN THE OP TYPES IT. This path answers every dialog
 							# itself, so a cell that declared win_kinds / end_ans had its answer delivered here and was
 							# then accused of letting the engine choose (measured 2026-12-09: 1056 Mirror Force green with
