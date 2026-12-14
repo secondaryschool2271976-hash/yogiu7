@@ -164,7 +164,14 @@ func setup(scene_node: Node, the_duel: Duel, game_id: String, text: String) -> v
 	if game == "kaiba": _text_width = 322 # 467ad0: 368 - 15*2 - 8; texto resta otros8.
 	var plain := DialogText.strip_marks(_text)
 	var size := font.get_multiline_string_size(plain, HORIZONTAL_ALIGNMENT_CENTER, _text_width, FONT_SIZE)
-	_text_height = ceili(size.y / font.get_height(FONT_SIZE)) * LINE if plain != "" else 0
+	# Reserve the height the text is DRAWN at, not a count of lines in 13-pixel grid units. The font's
+	# line advance at FONT_SIZE is larger than LINE (21 against 13 in the shipped font), so counting
+	# lines and multiplying by LINE under-reserved 8 pixels per line: on a long entry the last lines
+	# were drawn over the box's bottom border and behind its button. _text_height is read by the yugi,
+	# joey and kaiba height math below and by kaiba's option rows, so all three now reserve the real
+	# height instead of a short one.
+	var line_advance := font.get_height(FONT_SIZE)
+	_text_height = ceili(size.y / line_advance) * line_advance if plain != "" else 0
 	# 0x465840: alto redondeado a multiplos de 13; extra por tipo (0x432240 +100, 0x432400 +50,
 	# 0x432570 y 0x4326a0 +40) y los botones debajo del texto.
 	var extra: int = {0: 40, 1: 40, 6: 100, 7: 50, 8: 40, 9: 40}.get(type, 0)
