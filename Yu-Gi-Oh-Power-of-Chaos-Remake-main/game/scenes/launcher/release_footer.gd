@@ -100,6 +100,7 @@ func _ready() -> void:
 	_dialog.canceled.connect(refresh)
 	UpdateFeed.changed.connect(refresh)
 	UpdateFeed.changed.connect(_after_check)
+	UpdateFeed.download_changed.connect(_download_changed)
 	get_viewport().size_changed.connect(_layout)
 	refresh()
 	UpdateFeed.check_once()
@@ -371,12 +372,41 @@ func _show_notice() -> void:
 
 
 func _open_download() -> void:
-	# Solo el aviso de "hay actualizacion" abre el enlace; los otros avisos solo informan.
+	# Solo el aviso de "hay actualizacion" descarga; los otros avisos solo informan.
 	if UpdateFeed.state != "available":
 		refresh()
 		return
+	if UpdateFeed.can_verify():
+		# The app downloads and verifies the APK itself, so an interrupted transfer can
+		# resume and nothing unverified ever reaches the installer.
+		_dialog.get_ok_button().disabled = true
+		UpdateFeed.start_download()
+		return
+	# A feed with no sha256/size cannot be verified: the browser download is the honest
+	# fallback, and _download_changed() says so on screen.
 	UpdateFeed.open_download()
 	refresh()
+
+
+## Progress and failure lines for the in-app download, on the notice that is already up.
+func _download_changed() -> void:
+	var ok := _dialog.get_ok_button()
+	match UpdateFeed.download_state:
+		"downloading":
+			ok.disabled = true
+			_update_message.text = _tr("جارٍ تنزيل التحديث… %d%%", "Descargando la actualización… %d%%", "Downloading the update… %d%%") % int(round(UpdateFeed.download_progress() * 100.0))
+		"verifying":
+			ok.disabled = true
+			_update_message.text = _tr("جارٍ التحقق من الملف…", "Comprobando el archivo…", "Checking the file…")
+		"ready":
+			ok.disabled = false
+			_update_message.text = _tr("تم التحقق من الملف، وجارٍ فتح المثبّت.", "Archivo comprobado; abriendo el instalador.", "The file is verified; opening the installer.")
+		"failed":
+			ok.disabled = false
+			_update_message.text = _tr("انقطع التنزيل أو لم يكتمل الملف. اضغط «تحديث الآن» ليُكمل من حيث توقف.", "La descarga se interrumpió o el archivo no está completo. Pulsa «Actualizar ahora» para continuar donde se quedó.", "The download stopped or the file is incomplete. Press \"Update now\" to continue where it stopped.")
+		"unverifiable":
+			ok.disabled = false
+			_update_message.text = _tr("هذه النسخة لا تحمل بصمة تحقق، فسيُفتح رابط التنزيل في المتصفح.", "Esta versión no trae huella de verificación; se abrirá el enlace en el navegador.", "This release carries no verification fingerprint, so the download link opens in the browser.")
 
 
 func _open_licenses() -> void:
