@@ -109,6 +109,11 @@ var _hand_positions: Dictionary = {}
 var _hand_cards := [[], []]
 ## Recuento con el que se coloca la fila de cada mano: el de la MANO REAL en la memoria del motor.
 var _hand_counts := [0, 0]
+## El recuento de mano con el que se DIBUJO la fila por ultima vez. El redibujo ligero sale antes de
+## reconstruir los sprites, asi que sin esto un cambio de recuento que llegue por esa via no se dibuja
+## hasta que otra cosa fuerce un redibujo completo: la carta "todavia no esta", que es el informe del
+## jugador. Medido en tests/duel_harness/hand_row_gate_test (F1): memoria 6 -> 7, fila 6 -> 6.
+var _drawn_hand_counts := [-1, -1]
 var _hand_clock := 0.0
 ## Las manos se recolocan 3/4 por tick: se dibujan mezcladas entre ticks (clave p * 256 + i).
 var _hand_blend := NativeBlend.new()
@@ -1226,7 +1231,11 @@ func _redraw(light := false) -> void:
 	if _blocked_zones != null and _duel != null:
 		_blocked_zones.refresh(_duel, _visual.visual_tick if _visual != null else 0)
 	if light:
-		return
+		# EL RECUENTO ES EL DISPARADOR, LOS FOTOGRAMAS NO. Un redibujo ligero no puede crear un sprite
+		# (:1256 sale antes del borrado), asi que si el recuento cambio desde el ultimo dibujo se hace el
+		# completo aqui mismo, en el mismo fotograma; si no cambio, sale como siempre.
+		if _hand_counts[0] == _drawn_hand_counts[0] and _hand_counts[1] == _drawn_hand_counts[1]:
+			return
 	_hit_cards.clear()
 	for c in _board.get_children():
 		# Son nodos de dibujo sin callbacks. Liberarlos aquí evita acumular un tablero
@@ -1363,6 +1372,8 @@ func _redraw(light := false) -> void:
 		else:
 			_info.text = "%s  %d/%d · Turn: %s · %s" % [_files[_index].get_file().get_basename(), _index + 1, _files.size(), "rival" if (turn & 1) != 0 else "player", phase_label]
 	_log.text = _text
+	_drawn_hand_counts[0] = _hand_counts[0]
+	_drawn_hand_counts[1] = _hand_counts[1]
 	_perf_board_us += Time.get_ticks_usec() - perf_t0
 
 ## Un fotograma empieza aqui: cierra el anterior y, cada segundo, reescribe la etiqueta.

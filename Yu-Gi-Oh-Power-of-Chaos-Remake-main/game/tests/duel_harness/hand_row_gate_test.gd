@@ -13,6 +13,15 @@ extends "res://tests/duel_harness/duel_harness.gd"
 ## Run: xvfb-run -a godot --path game res://tests/duel_harness/hand_row_gate_test.tscn -- --data=/tmp/data_full/data
 var failed := 0
 
+## A COMPLETE move event. `{"mode":"move","frames":30,"p":0}` is not one: duel_presentation.gd:2806-2809 reads
+## from_pos, to_pos, from_size and to_size, and a dict without them throws on the frame the cell is measuring -
+## so the frame that would have rebuilt the row aborted and the cell was reading the renderer, not the row.
+func _move_event() -> Dictionary:
+	var g := str(_arg("game", "kaiba"))
+	return {"mode": "move", "frames": 30, "p": 0, "card": 2521, "a": 0,
+		"from_pos": DuelGeometry.hand(0, 0, 7), "to_pos": DuelGeometry.zone(0, 0, g),
+		"from_size": Vector2(110, 160), "to_size": Vector2(110, 160)}
+
 func _check(label: String, ok: bool) -> void:
 	if ok: print("  OK   ", label)
 	else:
@@ -61,7 +70,7 @@ func _run() -> void:
 	var mem_n: int = DuelCardTable.memory_hand(duel, 0).size()
 	t.hand[0] = t.hand[0].slice(0, maxi(1, mem_n - 2))
 	var short_n: int = t.hand[0].size()
-	pres.active = {"mode": "move", "frames": 30, "p": 0}
+	pres.active = _move_event()
 	pres.advance(1.0 / 30.0)
 	var held: int = t.hand[0].size()
 	print("  C gate shut: table %d, memory %d, after advance %d" % [short_n, mem_n, held])
@@ -141,7 +150,7 @@ func _run() -> void:
 	# The gate is SHUT for this advance: with nothing playing, the repair in advance() rebuilds the table
 	# and bumps the revision, which forces a full redraw on its own and would hide the defect. The case
 	# that matters is the one he reports - a count change while an event is playing.
-	pres.active = {"mode": "move", "frames": 30, "p": 0}
+	pres.active = _move_event()
 	# The viewer caches the revision it last drew; the setup above drew directly, so the cache must be
 	# brought up to date or the advance sees a "table changed" that already happened and takes a full
 	# redraw for the wrong reason.
