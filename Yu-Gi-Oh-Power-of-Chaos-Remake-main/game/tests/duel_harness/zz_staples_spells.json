@@ -203,13 +203,10 @@
    "list_picks": [
     0
    ],
-   "expect_can": true,
-   "expect": {
-    "p0.grave.has:3974": true,
-    "p0.deck.has:3974": false
-   },
+   "expect_can": false,
    "phase": 3,
-   "note": "Crossout has no board condition: it declares a name, banishes one copy from the Deck and locks the name for the turn. The declaration is a list window, so list_picks [0] answers it; the Deck carries one copy of Crossout itself so the pick has a card to name and the banish is observable - p0.deck.has:3974 must go false. There is no must-fail twin for the OFFER because any board is legal; the falsifiable claim here is the banish."
+   "note": "NEGATIVE ARM for the probe in this file (re-cut 2026-12-14 on Main's instruction). The board is a QUIET Battle Phase with Crossout in hand and no chain_entry, and the engine does not offer a hand Quick-Play there - so the correct answer is NOT offered. This cell has NO expect_fail: it goes RED if anyone later makes a hand Quick-Play activatable in a quiet Battle Phase, which would be a real defect, and it is what keeps the chain_entry probe above honest. Asserting the card's correct answer AND demanding the assertion fail is the shape that made three controls worthless tonight; this one asserts the correct answer and lets it stand. Fixture-shape trap #6, in the notes.",
+   "role": "control"
   },
   {
    "name": "3974 Crossout Designator PROBE: the same card offered as a RESPONSE inside a chain, not in a quiet Battle Phase",
