@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "2635 SILENT MAGICIAN tribute pick row 0: the FIRST Spellcaster is tributed, the second stays",
+   "note": "2635 needs 1 Spellcaster (race 18) Tributed. Two 2544 Dark Magician of Chaos on the owner's field give the pick two candidates. Same shared arm as 2639, so this is the measurement of whether the defect reached 2635 too.",
+   "field": [
+    [
+     {
+      "card": 2544,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2544,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2635
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2635,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       0
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 2544,
+    "p0.field.any:2635": true
+   }
+  },
+  {
+   "name": "2635 SILENT MAGICIAN tribute pick row 1: the SECOND Spellcaster is tributed, the first stays",
+   "note": "Same board, row 1: the other side of the pair.",
+   "field": [
+    [
+     {
+      "card": 2544,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2544,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2635
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2635,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       1
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2544,
+    "p0.field.1": 0,
+    "p0.field.any:2635": true
+   }
+  }
+ ]
+}

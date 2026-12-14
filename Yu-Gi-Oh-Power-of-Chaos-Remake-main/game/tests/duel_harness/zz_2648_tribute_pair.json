@@ -1,0 +1,98 @@
+{
+ "scenarios": [
+  {
+   "name": "2648 SORCERER OF DARK MAGIC: two Lv6+ Spellcasters are tributed, and the first pick is the declared row",
+   "note": "2648 needs 2 Lv6+ Spellcasters tributed; two 2544 (L8 Spellcaster) satisfy it. The first pick has two candidates, so row 0/1 decides which is taken first; both are tributed either way, so the claim is the summon plus the declared row being honoured without a refusal.",
+   "field": [
+    [
+     {
+      "card": 2544,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2544,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2648
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2648,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       0
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:2648": true
+   }
+  },
+  {
+   "name": "2648 SORCERER OF DARK MAGIC: same board, the other row declared first",
+   "note": "Row 1 first; both Spellcasters are tributed regardless, so this cell proves the row is accepted and the summon completes.",
+   "field": [
+    [
+     {
+      "card": 2544,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2544,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2648
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2648,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       1
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:2648": true
+   }
+  }
+ ]
+}

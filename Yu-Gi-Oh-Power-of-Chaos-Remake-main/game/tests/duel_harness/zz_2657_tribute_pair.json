@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "2657 LEGENDARY EXODIA tribute pick row 0: the FIRST Forbidden One is tributed, the second stays",
+   "note": "2657 needs 1 Forbidden One (ids 0x10..0x14) Tributed; two of them on the owner's field give the pick two candidates.",
+   "field": [
+    [
+     {
+      "card": 16,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 17,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2657
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2657,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       0
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 17,
+    "p0.field.any:2657": true
+   }
+  },
+  {
+   "name": "2657 LEGENDARY EXODIA tribute pick row 1: the SECOND Forbidden One is tributed, the first stays",
+   "note": "Same board, row 1.",
+   "field": [
+    [
+     {
+      "card": 16,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 17,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2657
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2657,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       1
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 16,
+    "p0.field.1": 0,
+    "p0.field.any:2657": true
+   }
+  }
+ ]
+}

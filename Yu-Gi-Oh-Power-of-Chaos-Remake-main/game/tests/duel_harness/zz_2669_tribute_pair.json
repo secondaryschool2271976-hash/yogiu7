@@ -1,0 +1,112 @@
+{
+ "scenarios": [
+  {
+   "name": "2669 TOON DARK MAGICIAN GIRL tribute pick row 0: the FIRST monster is tributed, the second stays",
+   "note": "2669 needs Toon World face-up (954) and at least one monster of its own; two 37s give the tribute pick two candidates.",
+   "field": [
+    [
+     {
+      "card": 954,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2669
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2669,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       0
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 37,
+    "p0.field.any:2669": true
+   }
+  },
+  {
+   "name": "2669 TOON DARK MAGICIAN GIRL tribute pick row 1: the SECOND monster is tributed, the first stays",
+   "note": "Same board, row 1.",
+   "field": [
+    [
+     {
+      "card": 954,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2669
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2669,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       1
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 37,
+    "p0.field.1": 0,
+    "p0.field.any:2669": true
+   }
+  }
+ ]
+}

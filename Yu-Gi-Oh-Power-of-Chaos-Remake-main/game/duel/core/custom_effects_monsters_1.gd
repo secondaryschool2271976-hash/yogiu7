@@ -605,14 +605,26 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			return z
 		2635, 2639:
 			var need_race = 18 if cid == 2635 else 15
-			var sm_paid := [false]
-			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == need_race, false, false, func(pick: Dictionary) -> void:
+			# THE SUMMON BELONGS IN THE CALLBACK (2026-12-14). This arm used to tribute in the callback, set a
+			# flag, and summon AFTER `if not sm_paid[0]: return -1` - so on the only path a human ever takes (two or
+			# more legal Tributes, i.e. a real pick window) the callback ran later, the tribute was paid, and the
+			# function had already returned -1: the cost was gone and the card never arrived. Measured on 2639 with
+			# two Warriors on the field: "after tribute z=0 loc=11 slot=0 hand_n=6 idx_in_hand=0 free_zone=2" and no
+			# summon line at all. With ONE legal Tribute the pick is not asked, the flag is set immediately and the
+			# summon happens - which is why no cell caught it: a one-candidate cell never opens the window.
+			# Same shape as 2648/2657/2669/2683: tribute and summon both inside the finish lambda, the zone returned
+			# through a holder, and the outer return stays -1 when the pick was deferred.
+			var sm_z := [-1]
+			var sm_finish := func(pick: Dictionary) -> void:
 				CustomDuelOps.tribute_zone(duel, p, int(pick["z"]))
-				sm_paid[0] = true)
-			if not sm_paid[0]:
-				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			return z
+				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+				if rz >= 0:
+					sm_z[0] = rz
+					CustomCardEffects.on_continuous_enforce(duel)
+					CustomCardEffects.check_and_apply_win(duel)
+					CustomDuelOps.sync_visuals(duel)
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == need_race, false, false, sm_finish)
+			return int(sm_z[0])
 		2648:
 			# Cost: Tribute 2 Level 6 or higher Spellcasters. The player picks them (it used to take the first two).
 			var sod_pred := func(d, _pl, _z, idx): return CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 6

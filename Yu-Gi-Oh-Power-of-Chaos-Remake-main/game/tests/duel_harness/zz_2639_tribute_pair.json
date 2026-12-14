@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "2639 SILENT SWORDSMAN tribute pick row 0: the FIRST Warrior is tributed, the second stays",
+   "note": "2639 needs 1 Warrior (race 15) Tributed. Two 37s on the owner's field give choose_zone_then two candidates, so the pick is a row window; the pump step answers it inside the act.",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2639
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2639,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       0
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 37,
+    "p0.field.any:2639": true
+   }
+  },
+  {
+   "name": "2639 SILENT SWORDSMAN tribute pick row 1: the SECOND Warrior is tributed, the first stays",
+   "note": "Same board, row 1: a harness that answers the window with a Yes and no row takes zone 0 and fails this cell.",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2639
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2639,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       1
+      ],
+      "pick_yes": 1
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 37,
+    "p0.field.1": 0,
+    "p0.field.any:2639": true
+   }
+  }
+ ]
+}
