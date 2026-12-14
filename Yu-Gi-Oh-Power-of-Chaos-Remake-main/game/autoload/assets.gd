@@ -98,6 +98,15 @@ var _voice_packs := {}
 
 const _CardBackArt := preload("res://core/card_back_art.gd")
 const BUNDLED_CARD_PACK := "res://assets/cards/arabic_cards.zip"
+## Caras sueltas: cada carta como su propio archivo, para que un parche lleve solo las caras que
+## cambiaron en vez de los 25 MB del zip entero. El zip sigue siendo el respaldo.
+##
+## La extension NO es .webp a proposito: Godot importa .webp y lo convierte en .ctex, asi que el
+## archivo crudo no viajaria en el pack y FileAccess no lo veria en la build exportada. Con una
+## extension que el importador ignora y el include_filter del preset incluye, el byte llega tal cual
+## y el loader lo decodifica con el mismo camino en memoria que ya usa para las caras privadas.
+const CARD_FACE_DIR := "res://assets/cards/faces"
+const CARD_FACE_EXTS := [".webpbin", ".pngbin", ".jpgbin"]
 const CARD_FULL_SIZE := Vector2i(200, 290)
 const CARD_MINI_SIZE := Vector2i(50, 72)
 const MIRROR_CHUNK_BYTES := 262144
@@ -508,7 +517,12 @@ func exists(rel_path: String) -> bool:
 
 func card_pack_count() -> int:
 	_ensure_card_pack(true)
-	return _card_pack_entries.size()
+	var stems := {}
+	for stem: String in _card_pack_entries:
+		stems[stem] = true
+	for stem: String in card_face_stems():
+		stems[stem] = true
+	return stems.size()
 
 
 func _abort_chunked_mirror() -> void:
@@ -875,6 +889,9 @@ func _mount_card_pack_reader(reader: ZIPReader) -> void:
 
 
 func _read_card_pack_bytes(stem: String, entry: String) -> PackedByteArray:
+	var face := _card_face_path(stem)
+	if face != "":
+		return FileAccess.get_file_as_bytes(face)
 	if entry == "" and _private_art_data().has(stem):
 		return _private_art_data()[stem]
 	if _card_pack_file != null and _card_pack_direct_entries.has(stem):
@@ -958,6 +975,31 @@ func install_private_art(source: String) -> int:
 	return count
 
 
+## Ruta de la cara suelta para este stem, o "" si no hay. Se mira antes que el zip.
+func _card_face_path(stem: String) -> String:
+	if stem.is_empty() or stem == "card_ura":
+		return ""
+	for ext: String in CARD_FACE_EXTS:
+		var path := "%s/%s%s" % [CARD_FACE_DIR, stem, ext]
+		if FileAccess.file_exists(path):
+			return path
+	return ""
+
+
+## Los stems que traen cara suelta, para contar y para el chequeo de regresion.
+func card_face_stems() -> PackedStringArray:
+	var stems := PackedStringArray()
+	var dir := DirAccess.open(CARD_FACE_DIR)
+	if dir == null:
+		return stems
+	for file: String in dir.get_files():
+		var ext := "." + file.get_extension().to_lower()
+		if not CARD_FACE_EXTS.has(ext):
+			continue
+		stems.append(file.get_basename().to_lower())
+	return stems
+
+
 func _card_pack_lookup(rel_path: String) -> Dictionary:
 	var norm := rel_path.replace("\\", "/").to_lower()
 	var is_mini := false
@@ -973,6 +1015,10 @@ func _card_pack_lookup(rel_path: String) -> Dictionary:
 	if stem != "card_ura" and is_instance_valid(LauncherSettings) and LauncherSettings.card_style == "classic":
 		if resolve(rel_path) != "":
 			return {}
+	# Cara suelta primero: si existe, el zip ni se toca.
+	var face := _card_face_path(stem)
+	if face != "":
+		return {"stem": stem, "entry": "", "mini": is_mini, "face": face}
 	_ensure_card_pack()
 	if (_card_pack_file == null and _card_pack_zip == null) or _card_pack_entries.is_empty():
 		return {}
