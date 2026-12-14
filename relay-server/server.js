@@ -778,6 +778,65 @@ function acceptsChallenges(playerId) {
   return isOnline(playerId) && challengeAvailability.get(playerId) !== false;
 }
 
+// --- Challenge ladder (decline penalty) -------------------------------------------------------
+// The same ladder the client runs (game/core/challenge_penalty.gd), kept here so a ban survives a
+// reinstall: the client's copy stops the ordinary player, this one is the record. Index is step - 1.
+const CHALLENGE_BAN_SECONDS = [0, 900, 3600];
+const CHALLENGE_MAX_STEP = 3;
+// His instruction: the counter returns to the first step after 24 hours with no counted decline.
+const CHALLENGE_RESET_WINDOW_MS = 86400 * 1000;
+// How long a delivered invite stays claimable by a counted decline, so a stale room code cannot be
+// replayed to earn a decline that never happened.
+const CHALLENGE_DECLINE_CLAIM_MS = 120 * 1000;
+
+/** The stored record with the 24-hour reset already applied. A ban that is still running outlives it. */
+function challengeStateOf(player, now = Date.now()) {
+  const count = Math.max(0, Math.floor(Number(player && player.challengeDeclineCount) || 0));
+  const last = Math.max(0, Number(player && player.challengeLastDeclineAt) || 0);
+  const banUntil = Math.max(0, Number(player && player.challengeBanUntil) || 0);
+  const step = count > 0 && (last <= 0 || now - last >= CHALLENGE_RESET_WINDOW_MS) ? 0 : count;
+  return { step, banUntil, lastDeclineAt: step > 0 ? last : 0 };
+}
+
+function challengeBanned(player, now = Date.now()) {
+  return challengeStateOf(player, now).banUntil > now;
+}
+
+/** One counted decline: the next step, the ban it earns, and the record written back. */
+async function recordChallengeDecline(player, now = Date.now()) {
+  const st = challengeStateOf(player, now);
+  const step = Math.min(CHALLENGE_MAX_STEP, st.step + 1);
+  const banSeconds = CHALLENGE_BAN_SECONDS[step - 1] || 0;
+  const banUntil = banSeconds > 0 ? now + banSeconds * 1000 : 0;
+  const updated = await store.setChallengeState(player.playerId, {
+    banUntil,
+    declineCount: step,
+    lastDeclineAt: now
+  });
+  return { step, banSeconds, banUntil, player: updated || player };
+}
+
+// A counted decline has to be earned: the relay remembers the invites it actually delivered, so a
+// client cannot claim a decline for a challenge nobody sent it. The key is the decliner and the room.
+const deliveredInvites = new Map();
+function inviteKey(playerId, roomCode) {
+  return String(playerId) + ":" + String(roomCode);
+}
+function noteDeliveredInvite(targetId, roomCode) {
+  const now = Date.now();
+  deliveredInvites.set(inviteKey(targetId, roomCode), now);
+  for (const [k, at] of deliveredInvites) {
+    if (now - at > CHALLENGE_DECLINE_CLAIM_MS) deliveredInvites.delete(k);
+  }
+}
+function claimDeliveredInvite(playerId, roomCode) {
+  const key = inviteKey(playerId, roomCode);
+  const at = deliveredInvites.get(key);
+  if (!at || Date.now() - at > CHALLENGE_DECLINE_CLAIM_MS) return false;
+  deliveredInvites.delete(key);
+  return true;
+}
+
 /** True while the player is in a paired, live duel room (both sockets open). Waiting/reserved rooms do not count. */
 function isInMatch(playerId) {
   if (!playerId) return false;
@@ -866,6 +925,9 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
       // The owner sees everything that is theirs.
       out.collection = player.collection || {};
       out.decks = sanitizeDecks(player.decks);
+      // His own ban, and only his own: another player never learns when someone else's ends.
+      out.challengeBanUntil = challengeStateOf(player).banUntil;
+      out.challengeDeclineCount = challengeStateOf(player).step;
     } else if (player.allowCopy === true) {
       // Anyone else gets the deck he plays and only that deck: not the collection, not his other saved
       // decks, not a card count. Only an explicit yes serves it, because this is the only place that
@@ -1825,6 +1887,46 @@ async function handleHttp(req, res) {
     }
 
     // --- Deck share codes: public, because a code is all the other player needs ---
+    // The admin half of the challenge ladder: read and write one player's ban and decline count. Same
+    // auth as every other admin route (requireAdmin, the passcode token), and it writes only these
+    // three numbers - nothing else about the account.
+    if (pathname.startsWith("/api/admin/players/") && pathname.endsWith("/challenge")) {
+      if (!requireAdmin(req)) {
+        writeJson(res, 401, { ok: false, error: "unauthorized" });
+        return;
+      }
+      const playerId = decodeURIComponent(pathname.slice("/api/admin/players/".length, -("/challenge".length)));
+      const target = playerId ? await store.getPlayerById(playerId) : null;
+      if (!target) {
+        writeJson(res, 404, { ok: false, error: "not_found" });
+        return;
+      }
+      if (req.method === "GET") {
+        const st = challengeStateOf(target);
+        writeJson(res, 200, { ok: true, playerId: target.playerId, step: st.step, banUntil: st.banUntil, lastDeclineAt: st.lastDeclineAt });
+        return;
+      }
+      if (req.method === "POST") {
+        const body = await readJsonBody(req);
+        const patch = {};
+        if (body.clear === true) {
+          patch.banUntil = 0;
+          patch.declineCount = 0;
+          patch.lastDeclineAt = 0;
+        } else {
+          if (body.banUntil !== undefined) patch.banUntil = Math.max(0, Number(body.banUntil) || 0);
+          if (body.declineCount !== undefined) patch.declineCount = Math.max(0, Math.min(CHALLENGE_MAX_STEP, Math.floor(Number(body.declineCount) || 0)));
+          if (body.lastDeclineAt !== undefined) patch.lastDeclineAt = Math.max(0, Number(body.lastDeclineAt) || 0);
+        }
+        const updated = await store.setChallengeState(target.playerId, patch);
+        const st = challengeStateOf(updated || target);
+        writeJson(res, 200, { ok: true, playerId: target.playerId, step: st.step, banUntil: st.banUntil, lastDeclineAt: st.lastDeclineAt });
+        return;
+      }
+      writeJson(res, 405, { ok: false, error: "method_not_allowed" });
+      return;
+    }
+
     if (req.method === "POST" && pathname === "/api/deck-codes/publish") {
       if (!checkRateLimit(req)) {
         writeJson(res, 429, { ok: false, error: "rate_limited" });
@@ -2334,7 +2436,11 @@ wss.on("connection", (ws, req) => {
         type: "presence_ok",
         playerId,
         onlineCount: onlineSockets.size,
-        allCardsUnlocked: Boolean(player.allCardsUnlocked)
+        allCardsUnlocked: Boolean(player.allCardsUnlocked),
+        // The ban the relay holds for this account, so a client that just launched learns it here
+        // instead of only when someone tries to challenge him.
+        challengeBanUntil: challengeStateOf(player).banUntil,
+        challengeDeclineCount: challengeStateOf(player).step
       });
       return;
     }
@@ -2486,6 +2592,11 @@ wss.on("connection", (ws, req) => {
       }
       const sender = await store.getPlayerById(ws._presenceId);
       if (!sender) return;
+      // A ban blocks sending as well as receiving. This is the half a reinstall cannot lift.
+      if (challengeBanned(sender)) {
+        sendWsJson(ws, { type: "invite_error", code: "sender_banned", targetId, banUntil: challengeStateOf(sender).banUntil });
+        return;
+      }
       const existingRoom = rooms.get(roomCode);
       const desiredPool = existingRoom ? existingRoom.pool : msg.pool;
       const poolCheck = resolveEffectivePool(sender, desiredPool);
@@ -2497,6 +2608,12 @@ wss.on("connection", (ws, req) => {
       const target = await store.getPlayerById(targetId);
       if (target && target.allCardsUnlocked && pool === "competitive") {
         sendWsJson(ws, { type: "invite_error", code: "target_sandbox_only", targetId });
+        return;
+      }
+      // A banned player is not delivered a challenge at all: the refusal happens here, so nobody can
+      // send him one, and his own device is not the thing standing in the way.
+      if (target && challengeBanned(target)) {
+        sendWsJson(ws, { type: "invite_error", code: "target_banned", targetId, banUntil: challengeStateOf(target).banUntil });
         return;
       }
       if (isInMatch(targetId)) {
@@ -2519,7 +2636,31 @@ wss.on("connection", (ws, req) => {
         game,
         pool
       });
+      if (delivered) noteDeliveredInvite(targetId, roomCode);
       sendWsJson(ws, { type: "invite_status", targetId, roomCode, pool, delivered });
+      return;
+    }
+
+    // A decline the client's gate counted as the player's own. The client decides what counts (he was
+    // shown the prompt, looking at it, idle in the lobby); the relay decides what it costs and keeps
+    // the record. A plain invite_decline stays a courtesy note and never counts.
+    if (msg.type === "challenge_decline") {
+      if (!ws._presenceId) return;
+      const decliner = await store.getPlayerById(ws._presenceId);
+      if (!decliner) return;
+      const roomCode = normalizeCode(msg.roomCode);
+      if (!roomCode || !claimDeliveredInvite(decliner.playerId, roomCode)) {
+        sendWsJson(ws, { type: "challenge_penalty", step: challengeStateOf(decliner).step, banUntil: challengeStateOf(decliner).banUntil, counted: false });
+        return;
+      }
+      const out = await recordChallengeDecline(decliner);
+      sendWsJson(ws, {
+        type: "challenge_penalty",
+        step: out.step,
+        banSeconds: out.banSeconds,
+        banUntil: out.banUntil,
+        counted: true
+      });
       return;
     }
 

@@ -158,6 +158,12 @@ class JsonStore {
       // Copying another player's deck starts open. The owner closes it from the hub's settings tab;
       // a missing or unreadable value reads closed everywhere (see publicPlayerSummary in server.js).
       allowCopy: true,
+      // The challenge ladder, and the ban it can end in. Server-side because a ban kept only on the
+      // player's own device is lifted by reinstalling. All three start at zero, so a record written
+      // before these columns existed reads as "never declined, not banned".
+      challengeBanUntil: 0,
+      challengeDeclineCount: 0,
+      challengeLastDeclineAt: 0,
       createdAt: now,
       lastSeenAt: now
     };
@@ -246,6 +252,19 @@ class JsonStore {
     const p = this.state.players[playerId];
     if (!p) return null;
     p.allowCopy = allow === true;
+    this._persist();
+    return { ...p };
+  }
+
+  // The challenge ladder's record: when the ban ends, how many declines are counted, and when the last
+  // counted decline happened (the 24-hour reset reads that one). Written by the counted-decline frame
+  // and by the admin endpoint, never by a plain invite_decline.
+  async setChallengeState(playerId, { banUntil, declineCount, lastDeclineAt } = {}) {
+    const p = this.state.players[playerId];
+    if (!p) return null;
+    if (banUntil !== undefined) p.challengeBanUntil = Math.max(0, Number(banUntil) || 0);
+    if (declineCount !== undefined) p.challengeDeclineCount = Math.max(0, Math.floor(Number(declineCount) || 0));
+    if (lastDeclineAt !== undefined) p.challengeLastDeclineAt = Math.max(0, Number(lastDeclineAt) || 0);
     this._persist();
     return { ...p };
   }
@@ -619,6 +638,11 @@ class PostgresStore {
       ALTER TABLE players ADD COLUMN IF NOT EXISTS all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS decks JSONB NOT NULL DEFAULT '{}'::jsonb;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS allow_copy BOOLEAN NOT NULL DEFAULT TRUE;
+      -- The challenge ladder. Additive and nullable-with-default on purpose: the server runs with or
+      -- without this migration, and a row written before it reads as never declined and not banned.
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS challenge_ban_until BIGINT NOT NULL DEFAULT 0;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS challenge_decline_count INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS challenge_last_decline_at BIGINT NOT NULL DEFAULT 0;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS collection_ceiling JSONB NOT NULL DEFAULT '{}'::jsonb;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS unlock_reverted_at BIGINT NOT NULL DEFAULT 0;
       ALTER TABLE players ALTER COLUMN allow_copy SET DEFAULT TRUE;
@@ -787,6 +811,9 @@ class PostgresStore {
       collectionCeiling: row.collection_ceiling && typeof row.collection_ceiling === "object" ? row.collection_ceiling : {},
       unlockRevertedAt: Number(row.unlock_reverted_at || 0),
       allowCopy: row.allow_copy === true,
+      challengeBanUntil: Number(row.challenge_ban_until || 0),
+      challengeDeclineCount: Number(row.challenge_decline_count || 0),
+      challengeLastDeclineAt: Number(row.challenge_last_decline_at || 0),
       decks: row.decks && typeof row.decks === "object" ? row.decks : {},
       createdAt: Number(row.created_at || 0),
       lastSeenAt: Number(row.last_seen_at || 0)
@@ -912,6 +939,19 @@ class PostgresStore {
     const res = await this.pool.query(
       "UPDATE players SET collection_ceiling = $2::jsonb, unlock_reverted_at = $3 WHERE player_id = $1 RETURNING *",
       [playerId, JSON.stringify(ceiling && typeof ceiling === "object" ? ceiling : {}), Number(revertedAt || 0)]
+    );
+    return res.rowCount > 0 ? this._rowToPlayer(res.rows[0]) : null;
+  }
+
+  async setChallengeState(playerId, { banUntil, declineCount, lastDeclineAt } = {}) {
+    const res = await this.pool.query(
+      "UPDATE players SET challenge_ban_until = COALESCE($2, challenge_ban_until), challenge_decline_count = COALESCE($3, challenge_decline_count), challenge_last_decline_at = COALESCE($4, challenge_last_decline_at) WHERE player_id = $1 RETURNING *",
+      [
+        playerId,
+        banUntil === undefined ? null : Math.max(0, Number(banUntil) || 0),
+        declineCount === undefined ? null : Math.max(0, Math.floor(Number(declineCount) || 0)),
+        lastDeclineAt === undefined ? null : Math.max(0, Number(lastDeclineAt) || 0)
+      ]
     );
     return res.rowCount > 0 ? this._rowToPlayer(res.rows[0]) : null;
   }
