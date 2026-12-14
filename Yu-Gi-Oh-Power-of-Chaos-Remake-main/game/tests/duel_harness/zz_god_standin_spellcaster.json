@@ -55,6 +55,8 @@
    "expect": {
     "p0.field.0": 3934
    },
+   "expect_fail": true,
+   "mutant": true,
    "note": "The mutant: the claim's own board expected to FUSE. 2523 Brain Controller is stored as a Spellcaster (race 18) because the engine has no token for Divine 24, and 3934 The Dark Magicians asks for Dark Magician (34) plus one Spellcaster. It must read RED; if it reads GREEN the claim beside it is passing for a reason the board cannot see.",
    "answers": [
     1

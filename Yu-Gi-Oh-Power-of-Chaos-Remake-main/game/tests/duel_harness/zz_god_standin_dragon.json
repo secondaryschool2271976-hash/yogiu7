@@ -73,7 +73,9 @@
    },
    "expect": {
     "p0.field.0": 2580
-   }
+   },
+   "expect_fail": true,
+   "mutant": true
   },
   {
    "name": "GOD-DRAGON CLAIM",
