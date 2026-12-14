@@ -1,0 +1,844 @@
+{
+ "note": "CPU TRAP SWEEP v1 (parent order 2026-12-14 item 2). Subject: the CPU's own face-down Traps, one card per pair of cells. Per card the pair answers one of three states: ATTACK GREEN = activates in response to an attack; QUIET RED = activates in a quiet main phase; both RED = neither. A cell counts only if it reached a verdict and its assertion can fail - every cell here asserts a board or LP delta, never the absence of a refusal line. allow_open_prompt is declared at cell level and named in every note that uses it. Tree 0e9d7409, pack /tmp/data2 card_id 00129527721aa4f71e1d8e5e519029f9, guard PRESENT (this sweep is not a guard comparison).",
+ "scenarios": [
+  {
+   "name": "SWEEP 2553 Draining Shield ATTACK: CPU (p1) holds it face down at zone 5, p0 attacks 81 into 3136 - does it activate?",
+   "note": "ACTIVATION WITNESS: a Normal Trap that activates and resolves leaves the field for its owner's GY, so p1.grave.has:2553 is the delta and it can fail either way. A card-specific delta is asserted too (p1.lp=10400, p0.lp=8000). allow_open_prompt: true is declared because the attack drives engine windows this cell does not answer (the phase confirm and any target prompt); without it the cell is refused for an open prompt instead of measuring the card. If this cell is RED the card did NOT activate in response to an attack - that is one of the three states, not a fixture failure. TURN ARITHMETIC: next_turn n=2 flips the turn player twice, so the attack happens on the PLAYER's turn with the trap already face down (n=1 would have put the attack on the CPU's own turn, where p0 cannot declare it).",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2553,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2553": true,
+    "p1.lp": 10400,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "SWEEP 2553 Draining Shield QUIET: the same face-down trap on the CPU's own turn, nothing attacking - does the CPU find an activation in a quiet main phase?",
+   "note": "QUIET HALF, CORRECTED 10:05. The first shape asserted the ABSENCE of an activation (grave false, LP 8000) and every one of these eight cells came back UNMEASURED with 'every asserted key already held its expected value before the act' - a claim that is already true at setup cannot witness the act, which is the instrument telling me the assertion was decoration. The claim is now the ACTIVATION itself: p1.grave.has:2553 true, which is false at setup and can only become true if the card activated. So GREEN here means the card DID activate in a quiet main phase, RED means it did not, and the pair with the ATTACK cell gives the three states. allow_open_prompt: true is declared because panel_cpu drives engine windows this cell does not answer.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2553,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2553": true
+   }
+  },
+  {
+   "name": "SWEEP 1056 Mirror Force ATTACK: CPU (p1) holds it face down at zone 5, p0 attacks 81 into 3136 - does it activate?",
+   "note": "ACTIVATION WITNESS: a Normal Trap that activates and resolves leaves the field for its owner's GY, so p1.grave.has:1056 is the delta and it can fail either way. A card-specific delta is asserted too (p0.field.0=0). allow_open_prompt: true is declared because the attack drives engine windows this cell does not answer (the phase confirm and any target prompt); without it the cell is refused for an open prompt instead of measuring the card. If this cell is RED the card did NOT activate in response to an attack - that is one of the three states, not a fixture failure. TURN ARITHMETIC: next_turn n=2 flips the turn player twice, so the attack happens on the PLAYER's turn with the trap already face down (n=1 would have put the attack on the CPU's own turn, where p0 cannot declare it).",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1056,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1056": true,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "SWEEP 1056 Mirror Force QUIET: the same face-down trap on the CPU's own turn, nothing attacking - does the CPU find an activation in a quiet main phase?",
+   "note": "QUIET HALF, CORRECTED 10:05. The first shape asserted the ABSENCE of an activation (grave false, LP 8000) and every one of these eight cells came back UNMEASURED with 'every asserted key already held its expected value before the act' - a claim that is already true at setup cannot witness the act, which is the instrument telling me the assertion was decoration. The claim is now the ACTIVATION itself: p1.grave.has:1056 true, which is false at setup and can only become true if the card activated. So GREEN here means the card DID activate in a quiet main phase, RED means it did not, and the pair with the ATTACK cell gives the three states. allow_open_prompt: true is declared because panel_cpu drives engine windows this cell does not answer.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1056,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1056": true
+   }
+  },
+  {
+   "name": "SWEEP 2631 Sakuretsu Armor ATTACK: CPU (p1) holds it face down at zone 5, p0 attacks 81 into 3136 - does it activate?",
+   "note": "ACTIVATION WITNESS: a Normal Trap that activates and resolves leaves the field for its owner's GY, so p1.grave.has:2631 is the delta and it can fail either way. A card-specific delta is asserted too (p0.field.0=0). allow_open_prompt: true is declared because the attack drives engine windows this cell does not answer (the phase confirm and any target prompt); without it the cell is refused for an open prompt instead of measuring the card. If this cell is RED the card did NOT activate in response to an attack - that is one of the three states, not a fixture failure. TURN ARITHMETIC: next_turn n=2 flips the turn player twice, so the attack happens on the PLAYER's turn with the trap already face down (n=1 would have put the attack on the CPU's own turn, where p0 cannot declare it).",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2631,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2631": true,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "SWEEP 2631 Sakuretsu Armor QUIET: the same face-down trap on the CPU's own turn, nothing attacking - does the CPU find an activation in a quiet main phase?",
+   "note": "QUIET HALF, CORRECTED 10:05. The first shape asserted the ABSENCE of an activation (grave false, LP 8000) and every one of these eight cells came back UNMEASURED with 'every asserted key already held its expected value before the act' - a claim that is already true at setup cannot witness the act, which is the instrument telling me the assertion was decoration. The claim is now the ACTIVATION itself: p1.grave.has:2631 true, which is false at setup and can only become true if the card activated. So GREEN here means the card DID activate in a quiet main phase, RED means it did not, and the pair with the ATTACK cell gives the three states. allow_open_prompt: true is declared because panel_cpu drives engine windows this cell does not answer.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2631,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2631": true
+   }
+  },
+  {
+   "name": "SWEEP 1214 Magic Cylinder ATTACK: CPU (p1) holds it face down at zone 5, p0 attacks 81 into 3136 - does it activate?",
+   "note": "ACTIVATION WITNESS: a Normal Trap that activates and resolves leaves the field for its owner's GY, so p1.grave.has:1214 is the delta and it can fail either way. A card-specific delta is asserted too (p0.lp=5600). allow_open_prompt: true is declared because the attack drives engine windows this cell does not answer (the phase confirm and any target prompt); without it the cell is refused for an open prompt instead of measuring the card. If this cell is RED the card did NOT activate in response to an attack - that is one of the three states, not a fixture failure. TURN ARITHMETIC: next_turn n=2 flips the turn player twice, so the attack happens on the PLAYER's turn with the trap already face down (n=1 would have put the attack on the CPU's own turn, where p0 cannot declare it).",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1214,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1214": true,
+    "p0.lp": 5600
+   }
+  },
+  {
+   "name": "SWEEP 1214 Magic Cylinder QUIET: the same face-down trap on the CPU's own turn, nothing attacking - does the CPU find an activation in a quiet main phase?",
+   "note": "QUIET HALF, CORRECTED 10:05. The first shape asserted the ABSENCE of an activation (grave false, LP 8000) and every one of these eight cells came back UNMEASURED with 'every asserted key already held its expected value before the act' - a claim that is already true at setup cannot witness the act, which is the instrument telling me the assertion was decoration. The claim is now the ACTIVATION itself: p1.grave.has:1214 true, which is false at setup and can only become true if the card activated. So GREEN here means the card DID activate in a quiet main phase, RED means it did not, and the pair with the ATTACK cell gives the three states. allow_open_prompt: true is declared because panel_cpu drives engine windows this cell does not answer.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1214,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1214": true
+   }
+  },
+  {
+   "name": "SWEEP 1098 Enchanted Javelin ATTACK: CPU (p1) holds it face down at zone 5, p0 attacks 81 into 3136 - does it activate?",
+   "note": "ACTIVATION WITNESS: a Normal Trap that activates and resolves leaves the field for its owner's GY, so p1.grave.has:1098 is the delta and it can fail either way. A card-specific delta is asserted too (p1.lp=10400). allow_open_prompt: true is declared because the attack drives engine windows this cell does not answer (the phase confirm and any target prompt); without it the cell is refused for an open prompt instead of measuring the card. If this cell is RED the card did NOT activate in response to an attack - that is one of the three states, not a fixture failure. TURN ARITHMETIC: next_turn n=2 flips the turn player twice, so the attack happens on the PLAYER's turn with the trap already face down (n=1 would have put the attack on the CPU's own turn, where p0 cannot declare it). CORRECTED 10:06: I had asserted p1.lp 10400 and the cell read 8800. 8800 IS CORRECT and my expectation was the error - the log shows the trap gain 2400 (8000->10400 at af54) and the battle then deal 1600 (2400 ATK vs 800 DEF) at af89. Enchanted Javelin gains LP equal to the attacker's ATK and does NOT negate the attack, so the right number is 8000+2400-1600=8800. The card is fine; the fixture was wrong.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1098,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1098": true,
+    "p1.lp": 8800
+   }
+  },
+  {
+   "name": "SWEEP 1098 Enchanted Javelin QUIET: the same face-down trap on the CPU's own turn, nothing attacking - does the CPU find an activation in a quiet main phase?",
+   "note": "QUIET HALF, CORRECTED 10:05. The first shape asserted the ABSENCE of an activation (grave false, LP 8000) and every one of these eight cells came back UNMEASURED with 'every asserted key already held its expected value before the act' - a claim that is already true at setup cannot witness the act, which is the instrument telling me the assertion was decoration. The claim is now the ACTIVATION itself: p1.grave.has:1098 true, which is false at setup and can only become true if the card activated. So GREEN here means the card DID activate in a quiet main phase, RED means it did not, and the pair with the ATTACK cell gives the three states. allow_open_prompt: true is declared because panel_cpu drives engine windows this cell does not answer.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1098,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1098": true
+   }
+  },
+  {
+   "name": "SWEEP 1415 Mask of Weakness ATTACK: CPU (p1) holds it face down at zone 5, p0 attacks 81 into 3136 - does it activate?",
+   "note": "ACTIVATION WITNESS: a Normal Trap that activates and resolves leaves the field for its owner's GY, so p1.grave.has:1415 is the delta and it can fail either way. A card-specific delta is asserted too (p0.atk.0=1700). allow_open_prompt: true is declared because the attack drives engine windows this cell does not answer (the phase confirm and any target prompt); without it the cell is refused for an open prompt instead of measuring the card. If this cell is RED the card did NOT activate in response to an attack - that is one of the three states, not a fixture failure. TURN ARITHMETIC: next_turn n=2 flips the turn player twice, so the attack happens on the PLAYER's turn with the trap already face down (n=1 would have put the attack on the CPU's own turn, where p0 cannot declare it).",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1415,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1415": true,
+    "p0.atk.0": 1700
+   }
+  },
+  {
+   "name": "SWEEP 1415 Mask of Weakness QUIET: the same face-down trap on the CPU's own turn, nothing attacking - does the CPU find an activation in a quiet main phase?",
+   "note": "QUIET HALF, CORRECTED 10:05. The first shape asserted the ABSENCE of an activation (grave false, LP 8000) and every one of these eight cells came back UNMEASURED with 'every asserted key already held its expected value before the act' - a claim that is already true at setup cannot witness the act, which is the instrument telling me the assertion was decoration. The claim is now the ACTIVATION itself: p1.grave.has:1415 true, which is false at setup and can only become true if the card activated. So GREEN here means the card DID activate in a quiet main phase, RED means it did not, and the pair with the ATTACK cell gives the three states. allow_open_prompt: true is declared because panel_cpu drives engine windows this cell does not answer.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1415,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1415": true
+   }
+  },
+  {
+   "name": "SWEEP 3169 Clay Charge ATTACK: CPU (p1) holds it face down at zone 5, p0 attacks 81 into 3136 - does it activate?",
+   "note": "ACTIVATION WITNESS: a Normal Trap that activates and resolves leaves the field for its owner's GY, so p1.grave.has:3169 is the delta and it can fail either way. No card-specific LP/ATK number is asserted here because no existing fixture in the corpus encodes one I can vouch for. allow_open_prompt: true is declared because the attack drives engine windows this cell does not answer (the phase confirm and any target prompt); without it the cell is refused for an open prompt instead of measuring the card. If this cell is RED the card did NOT activate in response to an attack - that is one of the three states, not a fixture failure. TURN ARITHMETIC: next_turn n=2 flips the turn player twice, so the attack happens on the PLAYER's turn with the trap already face down (n=1 would have put the attack on the CPU's own turn, where p0 cannot declare it).",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3169,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:3169": true
+   }
+  },
+  {
+   "name": "SWEEP 3169 Clay Charge QUIET: the same face-down trap on the CPU's own turn, nothing attacking - does the CPU find an activation in a quiet main phase?",
+   "note": "QUIET HALF, CORRECTED 10:05. The first shape asserted the ABSENCE of an activation (grave false, LP 8000) and every one of these eight cells came back UNMEASURED with 'every asserted key already held its expected value before the act' - a claim that is already true at setup cannot witness the act, which is the instrument telling me the assertion was decoration. The claim is now the ACTIVATION itself: p1.grave.has:3169 true, which is false at setup and can only become true if the card activated. So GREEN here means the card DID activate in a quiet main phase, RED means it did not, and the pair with the ATTACK cell gives the three states. allow_open_prompt: true is declared because panel_cpu drives engine windows this cell does not answer.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3169,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:3169": true
+   }
+  },
+  {
+   "name": "SWEEP 2824 Rite of Spirit ATTACK: CPU (p1) holds it face down at zone 5, p0 attacks 81 into 3136 - does it activate?",
+   "note": "ACTIVATION WITNESS: a Normal Trap that activates and resolves leaves the field for its owner's GY, so p1.grave.has:2824 is the delta and it can fail either way. No card-specific LP/ATK number is asserted here because no existing fixture in the corpus encodes one I can vouch for. allow_open_prompt: true is declared because the attack drives engine windows this cell does not answer (the phase confirm and any target prompt); without it the cell is refused for an open prompt instead of measuring the card. If this cell is RED the card did NOT activate in response to an attack - that is one of the three states, not a fixture failure. TURN ARITHMETIC: next_turn n=2 flips the turn player twice, so the attack happens on the PLAYER's turn with the trap already face down (n=1 would have put the attack on the CPU's own turn, where p0 cannot declare it).",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2824": true
+   }
+  },
+  {
+   "name": "SWEEP 2824 Rite of Spirit QUIET: the same face-down trap on the CPU's own turn, nothing attacking - does the CPU find an activation in a quiet main phase?",
+   "note": "QUIET HALF, CORRECTED 10:05. The first shape asserted the ABSENCE of an activation (grave false, LP 8000) and every one of these eight cells came back UNMEASURED with 'every asserted key already held its expected value before the act' - a claim that is already true at setup cannot witness the act, which is the instrument telling me the assertion was decoration. The claim is now the ACTIVATION itself: p1.grave.has:2824 true, which is false at setup and can only become true if the card activated. So GREEN here means the card DID activate in a quiet main phase, RED means it did not, and the pair with the ATTACK cell gives the three states. allow_open_prompt: true is declared because panel_cpu drives engine windows this cell does not answer.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2824,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2824": true
+   }
+  }
+ ]
+}

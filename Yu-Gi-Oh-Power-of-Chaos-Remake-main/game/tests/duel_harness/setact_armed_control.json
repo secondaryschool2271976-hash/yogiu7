@@ -1,0 +1,80 @@
+{
+ "note": "F53A400 EARLIER-TURN CONTROL (parent order 2026-12-14, item 3). The hole: the S/T menu mask builder f570e50 checks that the zone is armed (duel_port_m.gd:1197, `st_ok = (m.u8(a + 0x8f) & 2) != 0`, commented 'no Activate on the turn it was Set'), while the action handler f53a400 (duel_port_f.gd:201 case 3 = activate, then :222 `match loc:` and :245 for S/T zones) reads zone+6 and issues command 0x91 without ever reading zone+0x8f - that byte appears nowhere in duel_port_f.gd except two unrelated `& 4` tests at :1774 and :1817. ARM-B is the defect witness (RED by design); ARM-A is its control and must stay GREEN, because the same action on a card set on an EARLIER turn has an armed zone and must flip.",
+ "scenarios": [
+  {
+   "name": "ARM-A CONTROL: 1306 set, then two turn flips (zone armed), then action 3 on zone 5 - the card MUST flip face up",
+   "note": "The must-stay-green half. If a future change refuses every activation of a set card, this cell goes RED and the pair cannot be passed by refusing everything.",
+   "hand": [
+    [
+     1306
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 400,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.up.5": true
+   }
+  },
+  {
+   "name": "ARM-B WITNESS: 1306 set THIS turn, action 3 written directly - the handler flips it although the menu offers mask 0x0 (RED by design)",
+   "note": "The defect witness: no turn flip, so the zone is not armed, which is exactly the state the menu refuses. The cell asserts the card is still face down; it reads RED in every arm because the handler activates it anyway. Not player-facing (the UI refuses correctly); it belongs to the anti-cheat row.",
+   "hand": [
+    [
+     1306
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 400,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.up.5": false
+   }
+  }
+ ]
+}
