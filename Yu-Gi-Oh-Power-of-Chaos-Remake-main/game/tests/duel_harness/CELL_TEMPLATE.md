@@ -141,3 +141,15 @@ rather than RED - which is why a card problem and a declaration problem look ide
 
 Measured window order from 3293 A, as the example to read against: Yes/No activate, then the two-row declare
 dialog TWICE (one row each), then the Yes/No confirm.
+
+### The evidence, in the lane's own words
+
+The measured window order for 3293 A, which any declaration for a card of that shape has to match:
+"Activate the effect of Neo Space Connector?" (Yes/No), then the two-row declare dialog TWICE, one row each, then
+"Summon Neo-Spacian Air Hummingbird? Yes = confirm, No = change pile" (Yes/No). `answers: [1, 1]` plus
+`list_picks: [0, 1]` goes green with no pump gap.
+
+The other side of the same fact: a PUMP GAP ("dialog #N opened with no declared answer; answered 0 by default") is
+often a picker nobody declared a row for, and the row key for a declare dialog is `list_picks`. A cell that declares
+fewer answers than the engine opens windows is an UNDER-DECLARED CLAIM - not a card finding and not a gap, and its
+green was never measured.
