@@ -1105,3 +1105,25 @@ With `--path` one level up, Godot boots, prints its banner and the ALSA fallback
 `== FILE START` until the timeout - no error, no message, nothing that names the mistake. The "fixture ABSENT"
 refusal only appears once the path is right, so a wrong path and a missing fixture look like the same hang from
 the outside. Two runs were lost to this on 2026-12-14.
+
+## 58. A killed run leaves zombie Godot processes, and the harness counts them
+
+Kill a run and relaunch immediately and the next run refuses before it starts: "1 other Godot process(es) alive
+before the run. Nothing ran, no number produced." The zombies are the killed process's children and they clear
+after a few minutes, so the refusal reads like a harness fault when it is the previous run's corpse.
+
+Check `ps` for state `Z` (or `pgrep -f Godot`) and wait for it to empty before the next run. Killing them
+outright also works when they are not in an uninterruptible sleep, but waiting is what the guard is asking for.
+
+## 59. A merged batch is all-or-nothing, and every entry needs its full res:// path
+
+`--scenarios=` takes one flag with comma-separated entries, and each entry must be a full `res://` path:
+
+    --scenarios=res://tests/duel_harness/a.json,res://tests/duel_harness/b.json
+
+A bare name (`--scenarios=a.json,b.json`) does not resolve: the loader calls the first one ABSENT, refuses the
+ENTIRE batch - 264 files, zero cells - and the log reads like a crash rather than a refusal. With prefixes, one
+engine start runs every file and prints a per-file declared/executed line.
+
+Because it is all-or-nothing, any run over more than a handful of files should CHUNK: one bad name costs the
+whole list and looks like a hang.
