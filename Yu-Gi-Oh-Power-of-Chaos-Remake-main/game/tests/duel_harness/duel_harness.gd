@@ -5746,6 +5746,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _field_decl: Array = sc.get("field", [[], []])
 	for _fp in mini(_field_decl.size(), 2):
 		for _fe: Dictionary in _field_decl[_fp]:
+			# THE JOEY BOARD IS PLACED LATER (2026-12-14). jplace runs at :5956, after this check, so on the joey route
+			# this loop compared the declared board against an engine that had not been given it yet and raised
+			# field-entry-lost-at-setup for cards placed a moment later (measured: the 2968 standby cell printed
+			# "board now holds 0" while the joey field set line printed field={0:"2968@800"}). Skipping here does not
+			# remove the guard: the same comparison runs again AFTER the joey placement, where the board exists.
+			if CustomDuelOps.is_joey(_eng_probe):
+				continue
 			var _fz: int = int(_fe.get("zone", 0))
 			# A field entry can be declared BY NAME, so it is resolved the way the rest of the harness resolves one
 			# (_id at 2805: number, numeric string, then _cards_by_name). Reading it with int() turned a name into 0
@@ -5993,6 +6000,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_idle(duel, 2000)
 			print("  jst_up place %s -> zone %d" % [str(ju["card"]), uz2])
 		print("  joey field set: ", _state(eng))
+		# THE SAME CHECK, WHERE THE JOEY BOARD ACTUALLY IS (2026-12-14). Moved here from :5776, which runs before
+		# jplace; the comparison is unchanged, so the guard still fires for a joey card the enforce pass emptied.
+		var _lost_j := []
+		var _jf: Array = sc.get("field", [[], []])
+		for _jp3 in mini(_jf.size(), 2):
+			for _je3: Dictionary in (_jf[_jp3] as Array):
+				var _jz3: int = int(_je3.get("zone", 0))
+				var _jw3: int = _id(_je3["card"])
+				if _jw3 < 0:
+					continue
+				var _jg3: int = CustomDuelOps.zone_id(eng, 1 - _jp3, _jz3) if _jz3 >= 0 and _jz3 < 11 else 0
+				if _jg3 != _jw3 and int(_jw3) != _setup_consumes:
+					print("  !! FIELD ENTRY LOST AT SETUP (checked after the joey placement) '%s': player %d zone %d declared %d (%s), board now holds %d" % [name, _jp3, _jz3, _jw3, _name_of(_jw3), _jg3])
+					_lost_j.append(_jw3)
+		if not _lost_j.is_empty():
+			_guard_raise("field-entry-lost-at-setup-s")
+			failures += 1
 
 	# Joey: the jfield/jst placement leaves the engine in MP1, and the scenario-level "phase" only writes the
 	# Core global. Re-apply it on the Joey turn word so battle-phase gates see the scenario phase.
