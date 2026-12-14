@@ -1,0 +1,159 @@
+{
+ "scenarios": [
+  {
+   "name": "RED 2529 spent by the setup pass with no legal target",
+   "lang": "e",
+   "first": 1,
+   "setup_consumes": 2529,
+   "allow_static_expect": true,
+   "note": "The claim is p1.grave.count == 0: a Trap never legally activated is in hand or set face-down, so the CPU graveyard is empty before the first turn. Measured red: got 1, and PRESENT shows card_effect 2529 at state=3 turn=1 tp=0. Declared expect_fail because it is the mutation witness: the correct-behaviour claim MUST fail on this board, and it does (got 1).",
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 2
+   },
+   "expect": {
+    "p1.grave.count": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "GREEN control: same board, no such trap in the CPU hand",
+   "lang": "e",
+   "first": 1,
+   "allow_static_expect": true,
+   "static_expect_mutant": "RED 2529 spent by the setup pass with no legal target",
+   "note": "Identical board and act to the RED twin above, differing only in that the CPU holds no 2529. The mutant is that red cell on this same board, which is what makes this a measurement rather than a board asserting itself.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 2
+   },
+   "expect": {
+    "p1.grave.count": 0
+   }
+  }
+ ]
+}

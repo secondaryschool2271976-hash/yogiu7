@@ -353,6 +353,11 @@ var _unmeasured_cells: Array[String] = []
 ## blowout, a refused zone read, a stalled effect, a partly blocked claim, an act that never asserted, a setup step that
 ## did not apply). NEVER absorbable by expect_guards: an allowance covers a cell's own doubtful guards, not the tool's.
 var _instrument_guards: int = 0
+## setup_consumes: the ONE card id a fixture declares the setup pass is expected to consume (hand or field). It
+## suppresses only the two setup-integrity guards below and nothing else, and it is printed on the verdict line
+## whenever it actually suppressed something, so an allowed cell can never read as a clean one.
+var _setup_consumes: int = 0
+var _setup_consumes_used: bool = false
 var _unasserted_guards: int = 0       # UNASSERTED guards raised so far: a cell with no claim, never absorbable by expect_guards
 ## Engine capabilities decided once at startup by _probe_capabilities(): name -> bool. A key whose capability is absent is
 ## BLOCKED-BY-ENGINE under that name (see _is_blocked_key and the "== BLOCKED-BY-ENGINE" line).
@@ -511,7 +516,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
+const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -3529,6 +3534,8 @@ func _run() -> void:
 		_sc_wrong_dialect = false
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
 		_sc_cur = _sc_name
+		_setup_consumes = int(sc.get("setup_consumes", 0))
+		_setup_consumes_used = false
 		_cell_kinds[_sc_name] = str(sc.get("kind", ""))
 		_count_declared(sc)
 		_cell_record_reason = _record_reason_of(sc)
@@ -4521,7 +4528,7 @@ func _run() -> void:
 		# number can never disagree: they are the same increments, added once.
 		_decl_unused_total += _c_decl_unused
 		_pump_at_end_total += _c_pump_at_end
-		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field])
+		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""])
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
@@ -5359,7 +5366,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_unresolved_field += 1
 				continue
 			var _fg: int = CustomDuelOps.zone_id(duel, _fp, _fz) if _fz >= 0 and _fz < 11 else 0
-			if _fg != _fw:
+			if _fg != _fw and int(_fw) != _setup_consumes:
 				print("  !! FIELD ENTRY LOST AT SETUP '%s': player %d zone %d declared %d (%s), board now holds %d" % [name, _fp, _fz, _fw, _name_of(_fw), _fg])
 				_lost_field.append(_fw)
 	if not _lost_field.is_empty():
@@ -16481,7 +16488,13 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 	# "hand row 1 = 2566 Spar" - true only because 2568 had left the hand. With 2568 present row 1 would be 2555, so
 	# the cell was written against a board it never had and nothing in the run said so. A wrong board that is silent
 	# is worse than one that refuses, which is why this now refuses and names the card.
-	if hand_declared > 0 and not hand_missing_ids.is_empty():
+	var _hm_left: Array = []
+	for _hmid in hand_missing_ids:
+		if int(_hmid) != _setup_consumes:
+			_hm_left.append(_hmid)
+	if _setup_consumes != 0 and _hm_left.size() != hand_missing_ids.size():
+		_setup_consumes_used = true
+	if hand_declared > 0 and not _hm_left.is_empty():
 		var h0: Array = _pile(eng, 0, 11)
 		print("  !! BOARD NOT LOADED: the fixture declares %d hand card(s) and the engine does not hold %s (p0 hand=%s). A declared hand card the engine does not hold is a board the cell did not build, and the OTHER declared cards being present hides it. Nothing below measures a card." % [hand_declared, ("all %d of them" % hand_declared) if hand_missing == hand_declared else ("%d of them: %s" % [hand_missing_ids.size(), str(hand_missing_ids)]), str(h0.slice(0, 6))])
 		_guard_raise("board-not-loaded-the-fixture-declares@13042")
