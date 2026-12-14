@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "3228 RIDER TWIN (must fail): the same board and the same ignition asserting that NOTHING reached the opponent's Graveyard - the claim's key inverted",
+   "note": "The claim below says Marine Neos 3228 destroys 1 random card in the opponent's hand, so exactly one card reaches that Graveyard. This twin keeps the board, the opponent's two declared cards (2555 and 2566) and the act, and asserts the opposite: the Graveyard stays empty. It must FAIL here, and that is what makes the count in the claim the effect's rather than the fixture's. Declared expect_fail; no answer is declared because this ignition opens no window on this board (measured: expect_can true and the destruction happens on the activation itself).",
+   "hand": [
+    [],
+    [
+     2555,
+     2566
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3228,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3228,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3228 RIDER CLAIM: the once-per-turn ignition destroys exactly 1 random card in the opponent's hand - one of their two declared cards reaches their Graveyard",
+   "note": "Printed text (internal_id 3228): 'Once per turn: You can destroy 1 random card in the opponent's hand.' Board: 3228 alone on p0's field and TWO declared cards in p1's hand (2555 Avian, 2566 Sparkman), so a cell that took the whole hand or took nothing would fail the count. The claim is p1.grave.count == 1: which card is random, so the cell does not name it, and the twin above is what makes the count the card's. The hand-size reader the corpus used before is deliberately NOT asserted here - the harness warns that p1.hand.count is padded to six by the opening draw, so 5 -> 4 was never a fixed number.",
+   "hand": [
+    [],
+    [
+     2555,
+     2566
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3228,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3228,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}

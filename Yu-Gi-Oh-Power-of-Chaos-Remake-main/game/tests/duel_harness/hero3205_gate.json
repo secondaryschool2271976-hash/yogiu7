@@ -1,0 +1,93 @@
+{
+ "scenarios": [
+  {
+   "name": "3205 GATE WITNESS (expect_fail + mutant): the same activation on a board WITH a set Spell, with that Spell's own zone word cleared in memory, so the gate must stop offering the ignition",
+   "note": "The witness the refusal arm below needs. Board: 3205 on p0's field and a set Trap Hole 335 in p1's S/T zone 5, the board on which the ignition IS offered. The mutation clears the 12-bit card index of p1 zone 5 (address zone(p,z) = 0xa11944 + p*0x0d54 + 0x18 + z*0x94, so zone(1,5) = 10561940, the same formula the 3251 and 3218 mutants use), which removes the only legal target. Two assertions: expect_can true and the discard actually happening (p0.hand.has:2555 false), both of which hold on the unmutated board. The mutation removes the only legal target, so the ignition is not offered and BOTH fail - and p0.hand.has:2555 is the key the static refusal arm below asserts, which is what makes this a usable witness for it rather than only a red. Declared expect_fail because a witness that passed would mean the gate answers the same with and without a target.",
+   "hand": [
+    [
+     2555,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3205,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 335,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3205,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10561940,
+      4,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "expect_can": true,
+   "expect_fail": true,
+   "expect": {
+    "p0.hand.has:2555": false
+   }
+  },
+  {
+   "name": "3205 GATE: with no Spell/Trap anywhere on the field the ignition is not offered - can_activate is false",
+   "note": "Printed: 'You can discard 1 card to target 1 Spell/Trap Card on the field; destroy that target.' With no Spell/Trap anywhere there is no legal target, so the ignition must not be offered. This is a static claim - nothing moves - and it is witnessed by the mutant cell above, which runs the same activation on a board that DOES hold a set Spell and goes RED once that Spell's zone word is cleared. Without that witness this cell is UNMEASURED.",
+   "hand": [
+    [
+     2555,
+     2566
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3205,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3205,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:2555": true
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "3205 GATE WITNESS (expect_fail + mutant): the same activation on a board WITH a set Spell, with that Spell's own zone word cleared in memory, so the gate must stop offering the ignition"
+  }
+ ]
+}
