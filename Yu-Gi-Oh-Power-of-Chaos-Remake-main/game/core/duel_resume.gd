@@ -37,7 +37,62 @@ static func has_saved() -> bool:
 	return not summary().is_empty()
 
 
-static func clear(notify_cloud := true) -> void:
+## A paused duel is a snapshot nobody but its owner may drop. The marker is a file beside the
+## snapshot because the pause has to outlive the process that made it: the online match can end in a
+## crash, and the offline duel still has to be there on the next launch.
+const PAUSE_FILE_NAME := "duel_resume.pause"
+
+
+static func pause_path() -> String:
+	var path: String = file_path()
+	return "" if path == "" else path.get_base_dir().path_join(PAUSE_FILE_NAME)
+
+
+## Marks the snapshot on disk as a duel that was PAUSED for an online match, not one that was quit or
+## finished. Only a snapshot that exists can be marked: a marker with nothing behind it would block
+## every later clear and leave a resume card pointing at nothing.
+static func mark_paused() -> bool:
+	var path: String = file_path()
+	var marker: String = pause_path()
+	if path == "" or marker == "" or not FileAccess.file_exists(path):
+		return false
+	DirAccess.make_dir_recursive_absolute(marker.get_base_dir())
+	var f: FileAccess = FileAccess.open(marker, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(str(int(Time.get_unix_time_from_system())))
+	f.flush()
+	f.close()
+	return true
+
+
+static func pause_pending() -> bool:
+	var marker: String = pause_path()
+	if marker == "" or not FileAccess.file_exists(marker):
+		return false
+	# A marker whose snapshot is gone is not a pause, it is litter. Clearing it here means it can
+	# never outlive the save it was protecting.
+	if not FileAccess.file_exists(file_path()):
+		clear_pause()
+		return false
+	return true
+
+
+static func clear_pause() -> void:
+	var marker: String = pause_path()
+	if marker != "" and FileAccess.file_exists(marker):
+		DirAccess.remove_absolute(marker)
+
+
+static func clear(notify_cloud := true, force := false) -> void:
+	# The end-of-duel clears a LAN or online match runs through (normal_duel's _finished branch,
+	# _start_result, Game.finish_normal_duel) do not know about a duel paused behind them. The guard
+	# lives here rather than at those call sites so a clear added later cannot delete a paused duel
+	# either. `force` belongs to the one caller that owns the pause: a new offline duel, or a resume
+	# that has already taken it.
+	if pause_pending() and not force:
+		return
+	clear_pause()
 	var path: String = file_path()
 	if path == "":
 		return

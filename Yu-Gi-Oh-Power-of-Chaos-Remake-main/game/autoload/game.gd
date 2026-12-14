@@ -974,6 +974,9 @@ func open_normal_duel(game: String, start_options := -1) -> void:
 
 func resume_saved_duel(launcher_cover: CanvasLayer = null) -> void:
 	var snap: Dictionary = DuelResume.load_snapshot()
+	# The pause ends the moment the resume is committed to. Left standing it would block the clears
+	# that a failed restore runs, and the resume card would point at a duel that can never be dropped.
+	DuelResume.clear_pause()
 	if snap.is_empty():
 		if launcher_cover != null and is_instance_valid(launcher_cover):
 			launcher_cover.queue_free()
@@ -1011,7 +1014,9 @@ func resume_saved_duel(launcher_cover: CanvasLayer = null) -> void:
 ## Menus467000(Yugi),4694b0(Kaiba),48a150(Joey): conservan su musica durante
 ## la entrada; los constructores de janken ponen la pista siguiente.
 func start_normal_duel(game: String, mode := 0) -> void:
-	DuelResume.clear()
+	# A duel started from the menu owns the slot: any snapshot left behind is abandoned here, pause
+	# marker or not.
+	DuelResume.clear(true, true)
 	# 0x437f40 casos 0/1: match a cero.
 	duel_mode = mode
 	match_duel = 1
