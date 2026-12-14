@@ -129,3 +129,15 @@ A continuous trap whose resolve branch is a bare `return true` is not a stub: as
 LATER event rather than a resolve delta, and grep the card id across `duel/core` for a `has_faceup_id` read
 before calling the card unimplemented. The four cards and the three read sites are named in the README
 (2734 at custom_duel_ops.gd:1155, 2745 at custom_card_effects.gd:1965, 2769/2860 at custom_card_effects.gd:3294).
+
+## Which key answers which window
+
+Three different keys for three different window kinds, and a cell that names the wrong one comes back REFUSED
+rather than RED - which is why a card problem and a declaration problem look identical from outside.
+
+- **A DECLARE dialog is answered by `list_picks`** (rows).
+- **`pick_ids` / `pick_names` answer a name/id declare.**
+- **`declare_picks` is ONLY the pre-Yes row for a one-candidate picker** and never reaches the declare window.
+
+Measured window order from 3293 A, as the example to read against: Yes/No activate, then the two-row declare
+dialog TWICE (one row each), then the Yes/No confirm.

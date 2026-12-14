@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3293 A: hand branch, card picked then CONFIRMED",
-   "note": "pile question (declare) -> hand card window (declare) -> Confirm dialog Yes. answers: activate, pile Yes, card Yes, confirm Yes.",
+   "note": "pile question (declare) -> hand card window (declare) -> Confirm dialog Yes. answers: activate, pile Yes, card Yes, confirm Yes. DECLARATION SHAPE (2026-12-14), measured: this board opens four windows in this order - 'Activate the effect of Neo Space Connector?' (Yes/No), the two-row declare dialog twice (one row each), then 'Summon Neo-Spacian Air Hummingbird? Yes = confirm, No = change pile' (Yes/No). declare_picks does not reach the declare dialog; list_picks does. Two answers and two rows are what the cell needs, and with them the cell is green with no pump gap.",
    "field": [
     [
      {
@@ -33,11 +33,9 @@
     "how": "normal",
     "answers": [
      1,
-     1,
-     1,
      1
     ],
-    "declare_picks": [
+    "list_picks": [
      0,
      1
     ]
