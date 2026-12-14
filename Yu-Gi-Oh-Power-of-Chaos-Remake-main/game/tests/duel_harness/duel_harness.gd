@@ -9467,6 +9467,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	if str(act.get("kind", "activate")) == "joey_menu":
 		# Joey only: hand action bitmask for the hand card (f5a02a0) and its parts.
+		if not ctx.has("pile_i"):
+			# R-KEY (2026-12-14): a required context key with no named refusal used to kill the handler before any
+			# return ("Invalid access to property or key 'pile_i'"), and the cell then printed a red that reads as a
+			# card finding. Measured on the act-liveness survey: a plain board plus loc "field" never reaches the
+			# ctx.pile_i assignment at :8005, so joey_menu died and blamed the card. Same family as R-AA/R-DU.
+			_sc_refused_key = "the act declares no ctx.pile_i (loc '%s' means the hand-slot lookup at :8005 never runs), so this handler cannot address a card; a guessed index would measure another card. Declare act.ctx: {\"pile_i\": <hand slot>}" % str(act.get("loc", "hand"))
+			print("== REFUSED [R-KEY] %s :: %s" % [_sc_cur, _sc_refused_key])
+			_sc_ok = true
+			return
 		var pi3: int = int(ctx["pile_i"])
 		# loc may be written as "hand" (what the fixtures say) or as the pile number 11; int("hand") is 0, which is why
 		# this branch printed no MENU line at all until 2026-12-09: pile_idx read pile 0, found nothing, and continued.
@@ -9540,6 +9549,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for zf4 in act.get("zflag", []):
 			# test-only: preset a zone flag on ENGINE player zf4.p (e.g. an Ojama Knight lock mask) before the hand action
 			CustomDuelOps.zflags(eng, _rp(eng, int(zf4["p"]), "zflag"), int(zf4["z"]))[str(zf4["key"])] = zf4["value"]
+		if not ctx.has("pile_i"):
+			# R-KEY (2026-12-14): a required context key with no named refusal used to kill the handler before any
+			# return ("Invalid access to property or key 'pile_i'"), and the cell then printed a red that reads as a
+			# card finding. Measured on the act-liveness survey: a plain board plus loc "field" never reaches the
+			# ctx.pile_i assignment at :8005, so joey_hand_action died and blamed the card. Same family as R-AA/R-DU.
+			_sc_refused_key = "the act declares no ctx.pile_i (loc '%s' means the hand-slot lookup at :8005 never runs), so this handler cannot address a card; a guessed index would measure another card. Declare act.ctx: {\"pile_i\": <hand slot>}" % str(act.get("loc", "hand"))
+			print("== REFUSED [R-KEY] %s :: %s" % [_sc_cur, _sc_refused_key])
+			_sc_ok = true
+			return
 		var pi4: int = int(ctx["pile_i"])
 		var ep4: int = int(act.get("ep", p))
 		var eidx4: int = CustomDuelOps.pile_idx(eng, ep4, 11, pi4)
