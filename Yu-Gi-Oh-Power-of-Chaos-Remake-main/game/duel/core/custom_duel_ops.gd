@@ -1811,6 +1811,33 @@ static func is_face_up(duel, p: int, z: int) -> bool:
 	return (duel.m.u8(addr + 6) & 2) != 0
 
 
+## ST ZONE ARMED STATE (2026-12-14). THREE ANSWERS, and only TWO of them have ever been observed:
+##   0 EMPTY            - no card in the zone. DEMONSTRATED.
+##   1 SET_BUT_UNARMED  - a card is there and zone+0x8f bit 1 is clear (the S/T menu itself reads that bit:
+##                        duel_port_m.gd:1197 st_ok = (u8(a+0x8f) & 2) != 0). IMPLEMENTED, NEVER OBSERVED - every board
+##                        tried read bit 1 set, because the fixture's own face-down placement sets it.
+##   2 ARMED            - a card is there and bit 1 is set. DEMONSTRATED, and it must NOT be read as "the engine
+##                        offered this card": the bit is already set at setup, before any turn-start command, so
+##                        ARMED says the byte is activatable, nothing more.
+## A QUERY ONLY: it writes nothing, drives nothing, and is never called unless a cell asks for it through the
+## harness key "zone_state". Revert path: this function and its name helper are the whole change.
+static func st_zone_state(duel, p: int, z: int) -> int:
+	var addr = zone_addr(duel, p, z)
+	if (duel.m.u32(addr) & 0xfff) == 0:
+		return 0
+	return 2 if (duel.m.u8(addr + 0x8f) & 2) != 0 else 1
+
+
+static func st_zone_state_name(state: int) -> String:
+	if state == 0:
+		return "EMPTY"
+	if state == 1:
+		return "SET_BUT_UNARMED"
+	if state == 2:
+		return "ARMED"
+	return "UNKNOWN"
+
+
 static func is_atk_pos(duel, p: int, z: int) -> bool:
 	var addr = zone_addr(duel, p, z)
 	return (duel.m.u8(addr + 6) & 1) == 0
