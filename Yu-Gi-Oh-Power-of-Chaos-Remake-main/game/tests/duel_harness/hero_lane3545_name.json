@@ -39,6 +39,44 @@
    "note": "The name clause leaves the board unchanged, so it is read through CustomDuelOps.name_matches, the one function every 'named X' effect in this tree calls. Fusion 2559 (Flame Wingman) names Avian 2555, which is on top of the deck, so the material the card sends is fixed by the board."
   },
   {
+   "name": "MUTANT 3214 CONTROL: the same board WITH the activation - must go RED",
+   "note": "The witness the control needs. Same board, same card, and the same setup the claim uses: the Fusion 2559 names Avian and Avian sits on top of the deck, so the activation has a material to send and its name clause runs. The control's key is asserted about it (the name does not read as Elemental HERO Avian) and it fails, because the clause sets the name. RED by design.",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.isnamed.0.elemental_hero_avian": false
+   },
+   "expect_fail": true
+  },
+  {
    "name": "3214 CONTROL: the same board with no activation - the name lookup answers false, so the true in the cell above is the sent material's name",
    "field": [
     [
@@ -71,7 +109,8 @@
     "p0.isnamed.0.elemental_hero_avian": false
    },
    "allow_static_expect": true,
-   "note": "Nothing was sent, so Prisma is not named Avian. Without this cell the true above could be a reader that always answers true."
+   "note": "Nothing was sent, so Prisma is not named Avian. Without this cell the true above could be a reader that always answers true.",
+   "static_expect_mutant": "MUTANT 3214 CONTROL: the same board WITH the activation - must go RED"
   },
   {
    "name": "3214 BEFORE the name clause: the same board with no activation does not count as Elemental HERO Avian",
@@ -106,7 +145,8 @@
     "p0.isnamed.0.elemental_hero_avian": false
    },
    "allow_static_expect": true,
-   "note": "The other half of the pair: measured false before the act, so the true in the cell above belongs to the sent material's name and not to a reader that always answers true."
+   "note": "The other half of the pair: measured false before the act, so the true in the cell above belongs to the sent material's name and not to a reader that always answers true. The same twin above witnesses this baseline too: it asserts this cell's keys about a board where the clause is active, so the keys can be false.",
+   "static_expect_mutant": "MUTANT 3214 CONTROL: the same board WITH the activation - must go RED"
   }
  ]
 }

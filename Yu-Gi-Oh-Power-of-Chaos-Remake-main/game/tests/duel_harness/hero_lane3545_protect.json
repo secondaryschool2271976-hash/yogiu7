@@ -1,6 +1,32 @@
 {
  "scenarios": [
   {
+   "name": "MUTANT 3220: the same effect destroy on 3216, which is immune to BATTLE only - must go RED",
+   "note": "The witness the immunity claim needs. Same act, same zone: the card is 3216, which prints immunity to battle destruction and not to card effects, so the effect destroy lands. The claim's two keys are asserted about this board - the zone must still read the card and the Graveyard must not hold 3220 - and the first one fails because the zone is emptied, so this cell goes RED by design.",
+   "field": [
+    [
+     {
+      "card": 3216,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3216,
+    "loc": "field",
+    "z": 0,
+    "kind": "native_destroy"
+   },
+   "expect": {
+    "p0.field.0": 3216,
+    "p0.grave.has:3220": false
+   },
+   "expect_fail": true
+  },
+  {
    "name": "3220 Shining Neos Wingman: cannot be destroyed by card effects - an effect destroy aimed at its own zone leaves it on the field",
    "field": [
     [
@@ -24,7 +50,8 @@
     "p0.grave.has:3220": false
    },
    "allow_static_expect": true,
-   "note": "STATIC CLAIM: the clause refuses the destroy, so nothing moves during the act. COUNTERFACTUAL in the next cell: the same act on 3216, which is battle-protected only, does move it - so the refusal is measured against a destroy that lands."
+   "note": "STATIC CLAIM: the clause refuses the destroy, so nothing moves during the act. COUNTERFACTUAL in the next cell: the same act on 3216, which is battle-protected only, does move it - so the refusal is measured against a destroy that lands.",
+   "static_expect_mutant": "MUTANT 3220: the same effect destroy on 3216, which is immune to BATTLE only - must go RED"
   },
   {
    "name": "3220 COUNTERFACTUAL: the same act on 3216 (cannot be destroyed by BATTLE only) destroys it, so the destroy primitive does land next to the refusal above",

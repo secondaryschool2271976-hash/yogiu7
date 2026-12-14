@@ -40,6 +40,47 @@
    "prompt_pick": "Heat"
   },
   {
+   "name": "MUTANT 3223 CONTROL: the same board with Dark Neos FACE-UP and the target answered - must go RED",
+   "note": "The witness the control needs. Same board, same target, same phase: the only change is the position bit, face-down becomes face-up, and the target window is answered through the prompt hook as in the claim. The control's two keys are asserted about this board (not negated, ATK 2000) and both fail, because the ignition runs and negates Heat. RED by design.",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3223,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3223,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "prompt_pick": "Heat",
+   "expect_can": true,
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.zflag.0.negated": false,
+    "p1.atk.0": 2000
+   },
+   "expect_fail": true
+  },
+  {
    "name": "3223 CONTROL: the same board with Dark Neos face-down - the ignition is not offered and nothing is negated",
    "phase": 2,
    "field": [
@@ -76,7 +117,8 @@
     "p1.atk.0": 2000
    },
    "allow_static_expect": true,
-   "note": "No answers declared on purpose: a refused activation opens no window, and an answer declared for a window that never opens is a PUMP GAP."
+   "note": "No answers declared on purpose: a refused activation opens no window, and an answer declared for a window that never opens is a PUMP GAP.",
+   "static_expect_mutant": "MUTANT 3223 CONTROL: the same board with Dark Neos FACE-UP and the target answered - must go RED"
   },
   {
    "name": "3223 BEFORE: the same board with no activation reads Heat at 2000 and not negated, so the 1600 above is the negation",
@@ -111,7 +153,9 @@
     "p1.zflag.0.negated": false,
     "p1.atk.0": 2000
    },
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 3223 CONTROL: the same board with Dark Neos FACE-UP and the target answered - must go RED",
+   "note": " The same twin above witnesses this baseline too: it asserts this cell's keys about a board where the clause is active, so the keys can be false."
   }
  ]
 }
