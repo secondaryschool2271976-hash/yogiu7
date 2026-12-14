@@ -74,6 +74,12 @@ var _joey_option_size := Vector2i.ZERO
 var _interior_width := 358
 var _dragging := false
 var _drag_offset := Vector2i.ZERO
+## Lo que el dibujo lee y solo cambia con un tick nativo o con entrada real. El cuadro repintaba
+## en cada fotograma de pantalla sin mirar si algo habia cambiado - el mismo patron que
+## deck_editor.gd:2706 tenia ordenado corregir. Con el cuadro abierto y quieto, que es la mayor
+## parte de un duelo, cada fotograma pagaba el dibujo entero (texto, botones, cartas, iconos) para
+## pintar exactamente lo mismo.
+var _drawn_state: Array = []
 ## Apertura, cierre y pulsacion mezclados entre ticks. El contenido aparece cuando el marco
 ## dibujado ha terminado de abrirse.
 var _blend := NativeBlend.new()
@@ -377,6 +383,25 @@ func _activate_item(index: int) -> void:
 		_request_answer(int(_items[index].answer))
 
 
+## Estado que el dibujo lee. Si no cambia entre dos fotogramas, el dibujo que sale es el mismo.
+func _draw_state() -> Array:
+	var icons := 0
+	if _icons != null:
+		icons = (_icons.selected & 0xff) | ((_icons.counter & 0xff) << 8) | (0x10000 if _icons.complete else 0)
+	return [int(_t), _hover, _pressed, int(_feedback), _feedback_item, _pointer, _dragging,
+			_content_alpha, icons, _joey_option_ticks, _text, _height, _text_height]
+
+
+## Cierto mientras un valor dibujado se mueve ENTRE ticks, donde el repintado por fotograma es el
+## que suaviza y por eso se conserva: la apertura y el cierre (_t), la pulsacion (_feedback), el
+## recorrido del puntero, los iconos de Joey y las filas de Kaiba, que se dibujan con el propio
+## tick (_draw_kaiba_option). Fuera de esos tramos el cuadro solo cambia por tick o por entrada.
+func _drawing_between_ticks() -> bool:
+	if _t != 0 or _feedback > 0 or not _glide.is_empty(): return true
+	if _icons != null and not _icons.complete: return true
+	return game == "kaiba" and type in [2, 3]
+
+
 func _process(delta: float) -> void:
 	if _t == 0 and type in [8, 9]:
 		_selection_press_bits |= duel.m.u32(0xa114a8)
@@ -428,9 +453,12 @@ func _process(delta: float) -> void:
 				_request_answer(0)
 				return
 	_blend.fraction = _clock
-	queue_redraw()
-	if _icon_layer != null: _icon_layer.queue_redraw()
-	_add_layer.queue_redraw()
+	var state := _draw_state()
+	if _drawing_between_ticks() or state != _drawn_state:
+		_drawn_state = state
+		queue_redraw()
+		if _icon_layer != null: _icon_layer.queue_redraw()
+		_add_layer.queue_redraw()
 
 
 ## Elemento bajo el puntero (vtable +0x18 de cada boton: pixel del mask no transparente).
