@@ -4429,3 +4429,13 @@ witness trio, 2556 Bubbleman's one-card Special Summon with a hand-of-two twin, 
 findings (the fix is written and deliberately NOT shipped: the summon hook has no local human to ask, so it would change CPU behaviour with nothing able to witness it), and the matrix rows for all of them.
 
 NOTHING IS STRUCK. Nothing has shipped to him since 1.8.8; 1.8.9 is the next thing he receives.
+
+## 11.171 05:43. A STOPPED PATCH IS NOT A LANDED ONE - AND THE TWO ROWS IT LEFT FALSE ARE NOW BACKED.
+
+`hero3205_gate.json` and `hero3228_rider.json` were named TWICE EACH in this matrix on main and existed nowhere: not tracked, not in `git log --all`, not on disk. They came in patches ee3bf80c and a4916bca, each with a doc hunk that failed on the md pre-image; the stop was reported and the CELL HALVES WERE LEFT UNLANDED. The rows then arrived by the combined docs re-cut, so the matrix described two files that were never on the tree. Second time tonight this happened.
+
+THE RULE, for whoever reads this next: when a multi-file patch stops on one hunk, the other halves still have to be landed (`git apply --include='*<file>'`) or the rows they back are false. Reporting the stop does not make the tree consistent with the docs, and a green row is not evidence that its cell exists - only that someone wrote the row.
+
+FIXED IN d70004f6: both cells landed in the order the matrix reads them, gate then rider, md untouched and proved so - blob `bc9d7ae4` byte-identical before and after. Ran on this tree: hero3205_gate 2 scenarios 0 failed EXIT 0, hero3228_rider 2 scenarios 0 failed EXIT 0, refused_by_rule all zero on both. The rows are now backed by cells that exist and pass.
+
+SAME CLASS OF GAP, STILL OPEN: the 3235 fix is written and deliberately not shipped (nothing can witness it), and the 2660 cell was REFUSED by the lane as R-AA rather than left standing - both correct, both recorded so a later reader does not read them as oversight.
