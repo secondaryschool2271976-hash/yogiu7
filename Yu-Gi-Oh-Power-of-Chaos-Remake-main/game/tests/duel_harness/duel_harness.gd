@@ -2349,6 +2349,7 @@ func _pf_file(path: String, fname: String) -> void:
 	var _pf_sw: Array = []
 	var _pf_sw_exempt: Array = []
 	var _pf_sw_dead: Array = []
+	var _pf_ase_names: Array = []
 	for _i in range((scs as Array).size()):
 		var _c: Variant = (scs as Array)[_i]
 		if typeof(_c) != TYPE_DICTIONARY:
@@ -2370,6 +2371,7 @@ func _pf_file(path: String, fname: String) -> void:
 		var _ase_on: bool = (_ase is bool and bool(_ase)) or (_ase is Array and not (_ase as Array).is_empty())
 		if not _ase_on:
 			continue
+		_pf_ase_names.append("#%d '%s'" % [_i, str(_cd.get("name", "")).substr(0, 70)])
 		# ONE NAME OR SEVERAL (parent ruling 2026-12-13): every name is resolved, and every name that does not resolve
 		# is listed. The cell is witnessed when ANY name resolves to an EARLIER cell that declares expect_fail; the names
 		# that failed are still printed, because a dead name beside a live one reads as evidence to the next reader.
@@ -2406,6 +2408,8 @@ func _pf_file(path: String, fname: String) -> void:
 			_pf_sw_dead.append("#%d '%s': %d name(s) did not resolve (%s); the claim is witnessed by '%s'" % [_i, str(_cd.get("name", "")).substr(0, 70), _bad.size(), "; ".join(_bad), str(_good[0]).substr(0, 50)])
 	if not _pf_sw_exempt.is_empty():
 		print("== PF-STATIC-WITNESS EXEMPT %s: %d cell(s) declare expect_fail and are exempt (a control that must fail is its own witness): %s" % [fname, _pf_sw_exempt.size(), ", ".join(_pf_sw_exempt)])
+	if not _pf_ase_names.is_empty():
+		print("== PF-STATIC-WITNESS DECLARED %s: %d cell(s) declare allow_static_expect (%s) - this is the population the run-time unconsulted-declaration line can charge, so a run that prints fewer NO DELTA lines than this number has cells whose declaration the guard skipped" % [fname, _pf_ase_names.size(), ", ".join(_pf_ase_names)])
 	if not _pf_sw.is_empty():
 		print("== PF-STATIC-WITNESS %s: %d cell(s) declare allow_static_expect and name a twin that cannot witness them (the run-time guard marks these UNMEASURED, so this is missing coverage, not a false green)" % [fname, _pf_sw.size()])
 		for _w in _pf_sw:
@@ -4039,11 +4043,13 @@ func _run() -> void:
 		# or a list of the keys that are meant to be unchanged) - the declaration is the whole mechanism, so a cell that
 		# legitimately asserts something unchanged says so, and everything else stops passing by accident.
 		var _ex_n: int = _pre_expect.size()
+		var _static_block_ran: bool = false
 		# GAP A (2026-12-10): say WHY a cell that looks static is a measurement. A step-level expect whose value
 		# changed during the act is a change the cell can point at, and it clears the NO DELTA guard below.
 		if _step_moved > 0:
 			print("  .. STEP DELTA: %d step-level expect(s) moved during the act, so this cell did produce a change%s" % [_step_moved, ("; the cell-level key(s) that coincide with the opening board are %s and are backed by that measurement" % ", ".join(_no_delta_keys)) if not _no_delta_keys.is_empty() else ""])
 		if _ex_n > 0 and _no_delta_keys.size() == _ex_n and _step_moved == 0 and failures == fail_before and _sc_unmeasured == "":
+			_static_block_ran = true
 			var _static_decl: Variant = sc.get("allow_static_expect", false)
 			var _covered: bool = false
 			if _static_decl is bool:
@@ -4173,6 +4179,24 @@ func _run() -> void:
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
 					print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
+		# A DECLARATION THAT WAS NEVER CONSULTED (parent ruling 2026-12-14). allow_static_expect is a mechanism only
+		# when the NO-DELTA guard above fires: the whole block sits behind `_no_delta_keys.size() == _ex_n and
+		# _step_moved == 0 and failures == fail_before and _sc_unmeasured == ""`. When any one of those is false the
+		# block is skipped, the declaration is never read, and the cell is scored GREEN anyway with nothing in the log
+		# saying so. Measured 2026-12-14 on driver 519868af: fusion_gate_mask.json #3 and zz_crystal_3924.json #2 both
+		# read GREEN with no NO-DELTA, no STEP DELTA and no STATIC EXPECT UNWITNESSED line - the declaration bought
+		# nothing and the green does not rest on it. PRINT ONLY: no verdict changes here.
+		# A CONTROL IS NOT A CLAIM (measured 2026-12-14 on the generator's own twin, which copies its arm and so
+		# carries the arm's allow_static_expect): an expect_fail cell's declaration was already withdrawn as
+		# decoration everywhere else in this file (PF-STATIC-WITNESS exempts it, WITNESS_LEDGER says a witness needs
+		# none), and charging it here turned every generated twin from CONTROL into RECORD and made the generator's
+		# own gate read NO MOVE on a twin that had in fact gone red on the claim's key.
+		if not _static_block_ran and sc.has("allow_static_expect") and not bool(sc.get("expect_fail", false)):
+			# RECORD, NOT A PASS (parent ruling 2026-12-14). A declaration that was never consulted is a claim of
+			# provenance the instrument did not make, so the cell stops counting as a pass instead of reading GREEN
+			# beside a key that looks like a witness. The reason travels in the RECORD list and in the trailer.
+			_cell_record_reason = "allow_static_expect declared but NEVER CONSULTED (the no-delta guard did not fire: %d of %d keys already held before the act, %d step-level expect(s) moved, %+d failure event(s)), so the green rests on the assertion alone and on no witness" % [_no_delta_keys.size(), _ex_n, _step_moved, failures - fail_before]
+			print("  == STATIC DECLARATION NOT CONSULTED '%s': allow_static_expect is set, but the no-delta guard did not fire (keys that already held before the act: %d of %d; step-level expects that moved: %d; failure events this cell: %+d) - the declaration bought nothing, so this cell is RECORD, not a pass, and its verdict rests on the assertion alone and on no witness" % [_sc_name, _no_delta_keys.size(), _ex_n, _step_moved, failures - fail_before])
 		# ONE QUESTION, N PENDING WINDOWS (parent ruling 2026-12-10). _ask_optional_ui appends a queue entry on every
 		# caller frame while a question is unanswered, so one clause entry can queue 121 identical windows and each
 		# declared answer spends itself on the next copy. Counted by signature and PRINT-ONLY: a second identical
@@ -4862,6 +4886,11 @@ func _run() -> void:
 		print("== EXIT 4 NOT MEASURED: failures=0 unmeasured=%d of executed=%d - nothing to fix in the card, something to fix in the cell: %s" % [_sc_unmeasured_count, ran, ", ".join(_unmeasured_cells)])
 	# THE NUMBER AND ITS MEANING ON THE SAME LINE, so nobody has to consult a table to read the tail of a log.
 	var _exit_meaning: String = {0: "every cell that ran was measured and passed", 1: "a judged claim failed, or a declared cell did not run, or a cell was refused", 3: "the process guard refused to start: another Godot was alive", 4: "no failures, and at least one cell was UNMEASURED"}.get(_exit_code, "see the EXIT line above")
+	# A RECORD CELL IS NOT A PASS (parent ruling 2026-12-14). The table above says code 0 means every cell that ran
+	# was measured and passed, and once a cell can be moved to RECORD for a declaration the instrument never consulted,
+	# that sentence is a lie on the one line everybody reads. Named, counted, and still exit 0 because nothing failed.
+	if _exit_code == 0 and not _record_cells.is_empty():
+		_exit_meaning = "every JUDGED cell was measured and passed; %d cell(s) were RECORD and are NOT passes (named in the RECORD list above)" % _record_cells.size()
 	print("== EXIT code=%d (%s)" % [_exit_code, _exit_meaning])
 	get_tree().quit(_exit_code)
 

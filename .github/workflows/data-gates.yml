@@ -40,3 +40,9 @@ jobs:
       # An effect id with no route resolves as a filler in play. Data only, no engine run.
       - name: Effect id routing
         run: python3 tools/audit_custom_effects_ids.py
+      # A census fixture that embeds COPIES of the cells it censuses passes on a stale copy once the cell it claims
+      # to census has changed. Nothing compared the two until 2026-12-14: _cen_3227_3203_b.json was still identical
+      # to hero19_b.json only because nobody had edited either, and 235 duplicated cell names elsewhere in the corpus
+      # have already diverged. Pure file comparison: no Godot, no data pack, about a tenth of a second.
+      - name: Census copies match their source cells
+        run: python3 tests/duel_harness/check_census_copies.py

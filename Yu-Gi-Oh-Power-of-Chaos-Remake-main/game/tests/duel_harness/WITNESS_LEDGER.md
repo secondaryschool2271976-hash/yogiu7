@@ -1,15 +1,19 @@
 # Static-expect witnesses: ledger
 
 Base: `ac138e0` (clone of `secondaryschool2271976-hash/yogiu7`, tip at 2026-12-13 07:37).
-Instrument: `duel_harness.gd` md5 `a1c8c642b9391ad311d2939da59b1d2e`, 20,363 lines.
+Instrument: `duel_harness.gd` md5 `707eea5c87933dc2c8d65b0284f5a55d`, 21,657 lines (the 2026-12-14 audit
+patch on top of `main` tip `d10d5572`, which measured `519868af` / 21,628; every line reference below is re-measured
+against the patched driver). The md5 this ledger was originally written against,
+`a1c8c642b9391ad311d2939da59b1d2e` / 20,363 lines, is three merges stale and its line numbers no longer point at
+these functions.
 Runtime: Godot 4.7.2 (`ed1daf0bf`), data pack md5 `25c970ccefa30bb49e661e3e05916ecd`
 (`card_id.bin` md5 `00129527721aa4f71e1d8e5e519029f9`), xvfb, `--data=/tmp/data/data`.
 
 ## What a witness has to be
 
-The rule is the harness's own, not a new one. `PF-STATIC-WITNESS` (`duel_harness.gd:2321-2368`)
+The rule is the harness's own, not a new one. `PF-STATIC-WITNESS` (`duel_harness.gd:2342-2418`)
 requires the named twin to exist in the same file, sit EARLIER than the cell, and declare
-`expect_fail`. The run-time guard (`:3748-3895`) is stricter and is the one that decides the
+`expect_fail`. The run-time guard (`:4051-4199`) is stricter and is the one that decides the
 verdict: the twin must have RUN earlier in this file, its own checks must have FAILED, and at
 least one key it failed on must be a key the claim asserts
 (`_cell_mutant_keys` vs the claim's `expect` keys). Failing any part of that, the cell reads
@@ -27,7 +31,7 @@ already in the corpus:
 
 A witness cell that is itself a mutant or a control does NOT need `allow_static_expect`: the
 no-delta guard can never fire on it (`_no_delta_keys` is only recorded when `not _in_control`,
-`duel_harness.gd:16969`). Where such a cell carried the declaration, it was withdrawn rather
+`duel_harness.gd:18110`). Where such a cell carried the declaration, it was withdrawn rather
 than repointed, because the cell was never a claim.
 
 ## The population, reproduced before it was touched
@@ -133,6 +137,31 @@ lane_hi_maxatk_2700 2 - 25 of 25.
       res://tests/duel_harness/duel_harness.tscn -- \
       --data=/tmp/data/data --scenarios=res://tests/duel_harness/<file>.json [--only=<text>]
 
-Read `== CELL ... GREEN|RED|UNMEASURED`, `.. NO DELTA ... witnessed by mutation control`, and
-`== STATIC EXPECT UNWITNESSED` from the log. Exit 0 = every cell measured and passed; exit 4 =
-nothing failed but something was UNMEASURED.
+Read `== CELL ... GREEN|RED|UNMEASURED|RECORD`, `.. NO DELTA ... witnessed by mutation control`,
+`== STATIC DECLARATION NOT CONSULTED` and `== STATIC EXPECT UNWITNESSED` from the log. Exit 0 = every judged cell
+measured and passed (RECORD cells are named and are not passes); exit 4 = nothing failed but something was UNMEASURED.
+
+## Rules this pass added (2026-12-14), and why each one exists
+
+- **A declaration nobody consulted is RECORD, not GREEN.** `allow_static_expect` is a mechanism only when the
+  no-delta guard fires (`:4051`). When it does not, the declaration is never read and the cell used to score GREEN
+  anyway, with nothing in the log saying so. It now prints `== STATIC DECLARATION NOT CONSULTED` and moves to the
+  RECORD bucket (`:4199`), so it stops counting as a pass. Proven on `fusion_gate_mask.json` #3 and
+  `zz_crystal_3924.json` #2; `lane_fz_effects_a.json`'s four witnessed arms print zero of these lines.
+- **A verdict rule added for claims will charge CONTROLS too unless it says who it is about.** The rule above first
+  charged the generated twins, which are copies of their arm and inherit `allow_static_expect`: every twin turned from
+  CONTROL into RECORD and `gen_witness_twins.py` reported NO MOVE on twins that had gone red on the claim's key. The
+  rule now exempts `expect_fail`, the same way `PF-STATIC-WITNESS` and this ledger already do. Any future rule of this
+  kind has to name its subject in the condition, not only in the sentence it prints.
+- **A control that misses nothing is not a control.** The generator's first `--fake` twin cleared zone(0,0) on a claim
+  that asserts `p0.field.0`, so the "fake" was editing a key the arm actually rests on, and the tool offered it as a
+  witness. `--fake` now picks the first zone that NO asserted key names, and the same command reports NO MOVE. An
+  instrument whose negative control can pass is an instrument with no negative control.
+- **A proof must run on the cell the fixture ships.** `gen_witness_twins.py` used to write a probe file holding copies
+  of the twin and the arm, prove on those, and delete it. It now inserts the twin into the fixture itself, runs that
+  file, and restores it byte for byte unless the proof held - the same defect as a census that embeds copies, one
+  level down.
+- **A counter-shaped claim can never be static.** Measured on `fusion_gate_mask.json` #3: the not-consulted line
+  reports "keys that already held before the act: 0 of 2", because `_pre_expect` records nothing for keys like
+  `p0.validated` and `p0.nsummon`. The guard therefore cannot fire for that whole key class whatever the cell
+  declares, so `allow_static_expect` on a counter claim is dead weight by construction.

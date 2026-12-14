@@ -8,6 +8,13 @@ expectation is pure field presence, the twin is a mechanical edit of the arm's o
 with that card gone" - so a machine can write it, and hand-writing 21 of them would drift from the generated
 form with no way to see the drift.
 
+PROVEN ON THE FIXTURE'S OWN CELLS (2026-12-14). This tool used to write `zz_gen_probe_<slug>.json` holding a COPY
+of the twin and a COPY of the arm, run that copy, and delete it. The proof was therefore a measurement of a file
+that no longer existed, of cells that were not the cells the fixture ships - the census-by-copy defect, one level
+down. It now inserts the twin INTO the fixture itself, immediately before its arm, runs THAT file, and keeps the
+twin only when the run proved it. On a failed proof the file is restored byte for byte, so a NO MOVE leaves no
+trace and the corpus cannot accumulate half-written twins.
+
 THE ADDRESS IS COMPUTED, NOT TABLED. DuelMem.zone(p, z) = 0xa11944 + (p & 1) * 0xd54 + 0x18 + z * 0x94
 (game/duel/core/duel_mem.gd:28-38, zone() at :155). Checked 2026-12-11 against three addresses hardcoded in
 existing fixtures and matching all three: zone(1,0)=10561200, zone(1,1)=10561348, zone(0,0)=10557788.
@@ -16,17 +23,19 @@ those bits, writes a word, prints a convincing MUTANT line and moves the reader 
 MAIDEN-2816, 2026-12-11 - the harness answered `CONTROL BROKEN ... no check of its own failed` and left the arm
 UNMEASURED, which is the gate doing its job on the tool's first attempt.
 
-THE GATE IS A RUN, NOT AN ASSUMPTION. A candidate twin is written into a two-cell probe file (twin then arm) and
-run; it is only reported as OFFERED when the twin's own verdict is a passing control AND the arm flips to GREEN
-citing it. Everything else is reported as DID NOT MOVE with the verdicts that say so. A cell whose expectation
-the edit cannot move stays UNMEASURED, and that is a result, not a failure of the run.
+THE GATE IS A RUN, NOT AN ASSUMPTION. A candidate is reported OFFERED only when the twin's own verdict is a
+passing control AND the arm flips to GREEN citing it. Everything else is reported as DID NOT MOVE with the
+verdicts that say so. A cell whose expectation the edit cannot move stays UNMEASURED, and that is a result, not a
+failure of the run.
 
-THIS TOOL DOES NOT EDIT THE CORPUS. `--apply` exists and is off; fixtures and the tool that makes them land in
-separate changes, so a reader can tell which one broke.
+--fake writes a twin that CANNOT move the claim (the address of player 0 zone 0, whatever the arm asserts), so the
+tool's own gate can be seen to fail. That is the control for this tool: a generator that reports OFFERED on a fake
+twin has replaced a proof with a hope.
 
 Exit: 0 = every candidate moved, 6 = at least one did not move, 2 = usage or run failure.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -105,50 +114,57 @@ def candidates(scs):
     return out
 
 
-def build_twin(cell, resolved):
+def build_twin(cell, resolved, fake=False):
     p, z, cid = resolved[0]
     addr = zone_addr(p, z)
+    if fake:
+        # THE FAKE MUST MISS EVERY KEY THE CLAIM ASSERTS, or it is not a control at all. Measured 2026-12-14: a fake
+        # aimed at zone(0,0) was offered as a witness on MAIDEN-2816, whose claim asserts p0.field.0 - the "fake"
+        # edit cleared a key the arm actually rests on. So the zone is chosen from the ones the claim does NOT name.
+        asserted = {(r[0], r[1]) for r in resolved}
+        addr = None
+        for fp in (0, 1):
+            for fz in range(11):
+                if (fp, fz) not in asserted:
+                    addr = zone_addr(fp, fz)
+                    break
+            if addr is not None:
+                break
     twin = json.loads(json.dumps(cell))
     twin.pop("static_expect_mutant", None)
+    twin.pop("allow_static_expect", None)   # a control has no claim of its own; the declaration is decoration there
     twin["expect_fail"] = True
     twin["mutant"] = {"mem_ops": [[addr, 4, "clear", 0x00000FFF]]}
-    twin["name"] = ("GENERATED TWIN for '%s': p%d monster zone %d emptied in memory (DuelMem.zone(%d,%d)=%d, "
-                    "low 12 bits cleared), so %s is not on the board" % (cell["name"][:60], p, z, p, z, addr,
-                                                                        cid if cid is not None else "the card"))
+    twin["name"] = ("GENERATED TWIN%s for '%s': p%d monster zone %d emptied in memory (DuelMem.zone(%d,%d)=%d, "
+                    "low 12 bits cleared), so %s is not on the board"
+                    % (" (FAKE, wrong zone on purpose)" if fake else "", cell["name"][:60], p, z, p, z, addr,
+                       cid if cid is not None else "the card"))
     return twin
 
 
-def run_probe(project, data, fixture_dir, slug, twin, arm, godot, timeout):
-    probe_name = "zz_gen_probe_%s.json" % slug
-    probe_path = os.path.join(fixture_dir, probe_name)
-    with open(probe_path, "w", encoding="utf-8") as fh:
-        json.dump({"scenarios": [twin, arm]}, fh, indent=1)
+def md5_file(path):
+    return hashlib.md5(open(path, "rb").read()).hexdigest()
+
+
+def run_fixture(project, data, fixture_name, godot, timeout):
+    cmd = ["xvfb-run", "-a", godot, "--path", project,
+           "res://tests/duel_harness/duel_harness.tscn", "--",
+           "--data=" + data, "--scenarios=res://tests/duel_harness/" + fixture_name]
     try:
-        cmd = ["xvfb-run", "-a", godot, "--path", project,
-               "res://tests/duel_harness/duel_harness.tscn", "--",
-               "--data=" + data, "--scenarios=res://tests/duel_harness/" + probe_name]
-        try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-            log = proc.stdout + proc.stderr
-            rc = proc.returncode
-        except subprocess.TimeoutExpired as exc:
-            # A PROBE THAT DID NOT FINISH IS NOT A VERDICT (the killed-run rule, applied inside the tool). It used
-            # to raise out of the loop and kill the whole sweep, so one slow cell hid every cell after it - measured
-            # 2026-12-11 on zz_battle_class_sources.json, where the file's five candidates produced no lines at all.
-            log = (exc.stdout or b"").decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            rc = 124
-    finally:
-        os.unlink(probe_path)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        log = proc.stdout + proc.stderr
+        rc = proc.returncode
+    except subprocess.TimeoutExpired as exc:
+        # A PROBE THAT DID NOT FINISH IS NOT A VERDICT (the killed-run rule, applied inside the tool).
+        log = (exc.stdout or b"").decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        rc = 124
     verdicts = {}
     for line in log.splitlines():
         m = CELL_LINE.match(line)
         if m:
             verdicts[m.group(1)] = (m.group(2), line)
     finished = any(l.startswith("== CELLS ") for l in log.splitlines()) and rc != 124
-    # A RUN THAT COULD NOT COMPILE ITS OWN SCRIPT MEASURES NOTHING, AND ITS CELL LINES STILL LOOK NORMAL. A card
-    # file with a parse error runs as a file whose every effect does nothing (triage lane, 2026-12-11: 31 compile
-    # failures and 22,006 nonexistent-function lines, against a clean run's 99 lines), so a verdict out of such a
-    # log is a verdict about a broken build. This tool reads its own log for that before it believes anything in it.
+    # A RUN THAT COULD NOT COMPILE ITS OWN SCRIPT MEASURES NOTHING, AND ITS CELL LINES STILL LOOK NORMAL.
     script_errors = [l for l in log.splitlines() if "Parse Error" in l or "Compile Error" in l]
     return rc, finished, verdicts, log, script_errors
 
@@ -156,7 +172,8 @@ def run_probe(project, data, fixture_dir, slug, twin, arm, godot, timeout):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", required=True, help="fixture JSON, relative to the harness dir or absolute")
-    ap.add_argument("--apply", action="store_true", help="write the twins into the fixture (off by default)")
+    ap.add_argument("--apply", action="store_true", help="keep a proven twin in the fixture (off by default)")
+    ap.add_argument("--fake", action="store_true", help="write a twin that cannot move the claim (the tool's own control)")
     ap.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     ap.add_argument("--project", required=True, help="path to the game/ project dir")
     ap.add_argument("--data", required=True, help="shipping data dir")
@@ -167,25 +184,31 @@ def main():
     path = args.file
     if not os.path.isabs(path):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), path)
-    doc = json.load(open(path, encoding="utf-8"))
+    original = open(path, encoding="utf-8").read()
+    before_md5 = md5_file(path)
+    fixture_name = os.path.basename(path)
+    doc = json.loads(original)
     scs = doc.get("scenarios") or []
     cands = candidates(scs)
     if not cands:
-        print("no candidate: no static arm in %s has a purely presence-shaped expectation without a witness" % os.path.basename(path))
+        print("no candidate: no static arm in %s has a purely presence-shaped expectation without a witness" % fixture_name)
         return 0
 
-    fixture_dir = os.path.dirname(path)
     moved, stuck = [], []
     for cell, resolved in cands:
-        twin = build_twin(cell, resolved)
-        # THE ARM MUST CITE THE TWIN IN THE PROBE, or the run measures a cell that never named a witness and
-        # reports UNMEASURED for the wrong reason. Caught on this tool's first run: 2026-12-11, MAIDEN-2816
-        # came back NO MOVE with the arm still unwitnessed because only the --apply branch set the key.
-        arm = json.loads(json.dumps(cell))
-        arm["static_expect_mutant"] = twin["name"]
-        slug = re.sub(r"[^a-z0-9]+", "_", cell["name"].lower())[:40]
-        rc, finished, verdicts, log, script_errors = run_probe(args.project, args.data, fixture_dir, slug, twin,
-                                                               arm, args.godot, args.timeout)
+        twin = build_twin(cell, resolved, fake=args.fake)
+        work = json.loads(json.dumps(doc))
+        wscs = work.get("scenarios") or []
+        idx = next((i for i, c in enumerate(wscs)
+                    if isinstance(c, dict) and c.get("name") == cell.get("name")), None)
+        if idx is None:
+            continue
+        wscs[idx]["static_expect_mutant"] = twin["name"]
+        wscs.insert(idx, twin)            # the twin must run BEFORE the arm that cites it
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(work, fh, indent=1)
+        rc, finished, verdicts, log, script_errors = run_fixture(args.project, args.data, fixture_name,
+                                                                 args.godot, args.timeout)
         tverd = verdicts.get(twin["name"], ("<none>", ""))[0]
         averd = verdicts.get(cell["name"], ("<none>", ""))[0]
         witnessed = "witnessed by mutation control" in log
@@ -195,6 +218,11 @@ def main():
                "edit": "zone(%d,%d) low 12 bits cleared" % (resolved[0][0], resolved[0][1]),
                "twin": tverd, "arm": averd, "witnessed": witnessed, "rc": rc, "finished": finished,
                "script_errors": len(script_errors)}
+        if ok and args.apply:
+            doc = work                    # the proven twin stays in the fixture
+        else:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(original)        # NO TRACE: a failed proof leaves the file exactly as it was
         (moved if ok else stuck).append(rec)
         tag = "OFFERED  " if ok else ("BAD RUN  " if script_errors else "NO MOVE  ")
         print(tag + json.dumps(rec, ensure_ascii=False))
@@ -203,20 +231,14 @@ def main():
                 if "CONTROL BROKEN" in line or "STATIC EXPECT UNWITNESSED" in line or "MUTANT" in line:
                     print("           " + line.strip()[:180])
 
-    print("\n== GENERATOR %s: candidates=%d offered=%d did_not_move=%d" %
-          (os.path.basename(path), len(cands), len(moved), len(stuck)))
     if args.apply and moved:
-        by_name = {c["name"]: (c, r) for c, r in cands}
-        new_scs = []
-        for c in scs:
-            if c.get("name") in [m["name"] for m in moved]:
-                twin = build_twin(*by_name[c["name"]])
-                new_scs.append(twin)          # the twin must run BEFORE the arm that cites it
-                c["static_expect_mutant"] = twin["name"]
-            new_scs.append(c)
-        doc["scenarios"] = new_scs
-        json.dump(doc, open(path, "w", encoding="utf-8"), indent=1)
-        print("APPLIED %d twin(s) to %s" % (len(moved), path))
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, indent=1)
+    after_md5 = md5_file(path)
+    print("\n== GENERATOR %s: candidates=%d offered=%d did_not_move=%d applied=%d | fixture md5 %s -> %s%s"
+          % (fixture_name, len(cands), len(moved), len(stuck), len(moved) if args.apply else 0,
+             before_md5, after_md5, "" if (args.apply and moved) or before_md5 == after_md5
+             else "  !! THE FIXTURE CHANGED WITHOUT A PROOF"))
     return 0 if not stuck else 6
 
 

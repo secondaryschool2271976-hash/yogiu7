@@ -5,6 +5,35 @@ on screen. A claim about presentation needs the rendering rig in `tests/summon_s
 
 ## Before you report a result: name the commit you measured on
 
+**Driver stamp, measured 2026-12-14.** This file is stamped to `duel_harness.gd` md5
+`707eea5c87933dc2c8d65b0284f5a55d`, 21,657 lines - the driver it ships with, which is the `main` tip `d10d5572`
+driver (`519868af4de3d9a31b477901a9b81cce`, 21,628 lines) plus the 2026-12-14 audit patch. Every line reference
+below is re-measured against the patched file. The same file at `origin/build-135` tip `ba3f02e0` is
+`3f29005bb0963558b7c32c1699f9b813`, 15,614 lines. Two live refs 6,000 lines apart, so a note that says "the shipping
+harness" without naming its ref cannot be read. The figure this file used to carry (076656a6 / 14,336 lines) matches
+neither ref and is withdrawn.
+
+**What a sweep's totals will say after this patch.** The pass total will FALL on the first sweep, by however many
+cells declare `allow_static_expect` and have the no-delta guard skipped. Those cells are named one by one in the
+`== RECORD (record-only, NOT A PASS)` list and the `== EXIT code=0` line now says how many there were. Nothing failed
+and nothing got worse: cells that were counting as passes were never measured, and now they say so. To anyone reading
+only the totals this looks exactly like a regression, which is why it is written down here.
+
+**What this instrument still cannot see.** A comparison whose TWO sides are derived from the same possibly-wrong
+lookup agrees with itself and calls it a pass - measured 2026-12-14 on `board_vs_state_cell.gd`'s CLEAN sweep, where
+`_board_id` and `_table_id` both returned -1 for every spell/trap zone and `-1 == -1` passed on every run. A scan of
+all 593 `.gd` files found exactly ONE comparison of that literal shape (`board_vs_state_cell.gd:953`). The same defect
+one step removed - a variable assigned from one lookup, compared later against another call - cannot be scanned with
+a regex: the attempt produced 6,374 hits, nearly all unrelated. That class needs per-function review of the roughly
+40 helpers that return an index, and it is a different job from a grep.
+
+**Two run traps, both hit on 2026-12-14.**
+- `--scenarios=a.json,b.json` is ONE flag with commas. Repeating the flag (`--scenarios=a --scenarios=b`) runs only
+  the LAST file and prints nothing about the others, so a sweep shrinks silently. Use the comma form.
+- `--headless` refuses every fixture that contains a prompt cell (`HEADLESS PROMPT CELL ... FIXTURE REFUSED (nothing
+  ran)`). A headless sweep therefore drops the whole prompt-bearing population without failing - a coverage hole,
+  not a convenience. Prompt fixtures need `xvfb-run`.
+
 A result is only shippable if the tree it was measured on is the tree the build contains. Three lanes in one morning
 reported careful work measured one release behind the shipped tip - a launcher fix cut against 1.4.7's launcher.gd,
 a run anchored on a branch whose `origin/main` stopped on 7 Dec, and a fix that looked unlanded because the branch
@@ -103,7 +132,7 @@ different name: `!! ANSWER SPENT ON ANOTHER WINDOW` (duel_harness.gd:12668 at th
 do not share a repair - the first needs a declaration, the second needs the declaration moved to the window it answers.
 
 WHAT A LANE CAN ACTUALLY SEE OF THE DIFFERENCE, measured on this tree: only the `!!` line. Both cases end on the same
-R-AA refusal string; the `== CELL` line (:3497) carries `refused_dropped` and no wrong-window count, and the census
+R-AA refusal string; the `== CELL` line (:4573) carries `refused_dropped` and no wrong-window count, and the census
 line (:3638) has no field for it either. `_wrong_window_charged` (:286) is incremented and never printed - the comment
 beside it still says "print-only so far" from before the case was charged. Measured on `zz_anki_3248_direct.json` at
 that md5: its claim cell prints both the `!!` line and the R-AA refusal, and its own control cell in the same file is
@@ -1166,7 +1195,7 @@ Sets those into the Field Zone, so their `expect_fd` names z=10). One CONTROL ce
 board with the claim naming a different card id, and it must go RED.
 
 **An `expect` on a `sweep_probe` step is counted and never evaluated.** The `sweep_probe` branch ends with
-`continue` (~:7350), so it skips the step-loop `_check_expect` at ~:7745: `_count_declared` counts the key,
+`continue` (:12335), so it skips the step-loop `_check_expect` at :17918: `_count_declared` counts the key,
 COVERAGE reports `declared=1 evaluated=0 NEVER RAN`, and the cell still prints GREEN. Measured 2026-12-07 with a
 true probe cell and a false one, both green; the same claim moved one step earlier went RED. Put a step claim on
 `set`, `next_turn`, `end_phase`, `send_gy`/`destroy` or `discard` - each of those calls `_check_expect` - never
@@ -2858,7 +2887,7 @@ witness them (172 named no twin, 4 named one after them, 2 named themselves, 1 n
 `RIG-NOTES.md` entry 34 states the population and the reproduction). A twin that names
 itself is the sharpest case: it is in the file, it is red, and it is the cell.
 
-*Check:* the pre-flight phase `PF-STATIC-WITNESS` (`duel_harness.gd:2321-2368`) prints one line per cell;
+*Check:* the pre-flight phase `PF-STATIC-WITNESS` (`duel_harness.gd:2342-2418`) prints one line per cell;
 the run-time guard (`:3900-3910`) marks the cell UNMEASURED rather than GREEN. The twin's redness must
 include a key this cell asserts (`:3885-3900`): a twin that died on its attack step while all three claimed
 keys still held witnesses nothing. The twin does not need a memory mutation; inverting the claim on the same
@@ -4218,7 +4247,7 @@ its cost and did not.
    the step "declared" credit at `:13142` (so it suppresses the implicit `auto_answer`) and the pump still uses the
    cell/act value, whose default 0 means undeclared. Measured 2026-12-14: `discard_pick: 40` at act level printed
    `TYPE8 discard p0: card 40 at hand slot 0 of [40, 2521, ...]` - the declaration chose the card. `pick_yes` is the
-   same shape with a different fallback: act level, then cell level, default 1 (`:16969-16971`).
+   same shape with a different fallback: act level, then cell level, default 1 (`:17051`).
 3. **The cell runs under xvfb, not headless.** See "Prompts need a display (xvfb), not headless" above: a headless
    refusal is an invocation, not a verdict.
 
