@@ -624,6 +624,7 @@ var _list_prompt_fired := false
 ## prompt_picks entries a list prompt actually consumed in this scenario. The hook counts them in a local array,
 ## so the count is mirrored here for the end-of-scenario guard.
 var _pick_seq_i := 0
+var _pick_refused := false
 ## Declared prompt-option keys already counted as assertions in this scenario (see _count_prompt_option_assert).
 var _opt_keys_counted: Dictionary = {}
 ## PUMP GAP text already reported in this run: the pump runs from every _check_expect (a five-step st_native cell
@@ -6022,6 +6023,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_prompt_fired = false
 	_list_prompt_fired = false
 	_pick_seq_i = 0
+	_pick_refused = false
 	# Per scenario. It used to be zeroed only inside the act path (line ~2240), so a cell that stopped before its
 	# act (headless refusal, a setup guard) left its confirm count for the next cell to read.
 	_confirm_i = 0
@@ -6218,11 +6220,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_decl_consumed_list += 1
 						print("   PICK_ID row %d for card %d (%s) of %d option(s)" % [cp_id_row, cp_id_used, _name_of(cp_id_used), cp_opts.size()])
 						return {"yes": true, "val": cp_id_row}
-				var cp_idx := -1
-				for oi2 in cp_opts.size():
-					if str(cp_opts[oi2]).find(cp_label) >= 0:
-						cp_idx = oi2
-						break
+				var cp_idx: int = _pick_label_row(cp_opts, cp_label)
 				if sc.has("expect_prompt_options"):
 					# The window must offer every candidate the rule names, not just the one we pick.
 					_count_prompt_option_assert("expect_prompt_options")
@@ -6279,11 +6277,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# The Cancel button of the list window: the no callback runs.
 					print("  PROMPT answered CANCEL")
 					return {"yes": false, "val": 0}
+				if cp_idx < 0 and _pick_refused:
+					return {"yes": false, "val": -1}
 				if cp_idx < 0 and not sc.has("prompt_pick_any"):
-					print("  !! PROMPT option not found for pick '%s' in %s" % [cp_label, str(cp_opts)])
+					# A PICK NOBODY COULD MAKE IS A REFUSAL, NOT ROW 0 (2026-12-14). Answering row 0 picked a zone the
+					# cell never declared, so a cell whose second window stopped offering its label looked GREEN while
+					# locking the wrong card. The window is declined (no row is taken) and the rule is named.
+					var cp_why: String = "label-not-offered"
+					if cp_seq.size() > 0 and cp_n[0] > cp_seq.size():
+						cp_why = "window-%d-but-%d-pick(s)-declared" % [cp_n[0], cp_seq.size()]
+					print("  !! PROMPT-PICK-REFUSED [%s]: pick '%s' is not offered in %s" % [cp_why, cp_label, str(cp_opts)])
 					_guard_raise("prompt-option-not-found-for-pick")
 					failures += 1
-				return {"yes": true, "val": maxi(cp_idx, 0)}
+					_pick_refused = true
+					return {"yes": false, "val": -1}
+				if cp_idx < 0:
+					return {"yes": true, "val": 0}
+				return {"yes": true, "val": cp_idx}
 			if kind == "opt" and sc.has("confirm_answers"):
 				# Per-prompt Yes/No answers in order (true = Yes), for effects with a menu gate before the optional pick.
 				var ca: Array = sc["confirm_answers"]
@@ -6378,18 +6388,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					pp_label = str(pp_seq[pp_n[0]])
 				pp_n[0] += 1
 				_pick_seq_i = pp_n[0]
-				var oi: int = -1
-				for oj in opts.size():
-					if str(opts[oj]).find(pp_label) >= 0:
-						oi = oj
-						break
+				var oi: int = _pick_label_row(opts, pp_label)
+				if oi < 0 and _pick_refused:
+					return true
 				if oi < 0 and not sc.has("prompt_pick_any"):
 					# prompt_pick_any IS THE CELL SAYING IT DOES NOT CARE WHICH OPTION. The Core twin reads the key this way
 					# (its label check is `cp_idx < 0 and not sc.has("prompt_pick_any")`); this branch did not, so every Joey
 					# cell written with the corpus idiom `prompt_pick: ""` + `prompt_pick_any: true` - 67 cells in 14 files -
 					# was charged a pump gap for a pick it had explicitly left open. Under --strict a gap is not a pass, so
 					# those cells were reading not-a-pass for a reason that was not the game. Measured on fd_armed_cancel_joey_2508.
-					_pump_gap(sc, "Joey prompt_pick '%s' matched none of %s; option 0 was taken by default" % [pp_label, str(opts)])
+					# A PICK NOBODY COULD MAKE IS A REFUSAL, NOT ROW 0 (2026-12-14). This twin charged a pump gap and then
+					# took option 0 anyway, so a window that stopped offering the declared label locked a zone the cell never
+					# named. Now the window is declined and the rule is named; nothing is taken.
+					var pp_why: String = "label-not-offered"
+					if pp_seq.size() > 0 and pp_n[0] > pp_seq.size():
+						pp_why = "window-%d-but-%d-pick(s)-declared" % [pp_n[0], pp_seq.size()]
+					_pump_gap(sc, "Joey PROMPT-PICK-REFUSED [%s]: prompt_pick '%s' is not offered in %s; the window is DECLINED, no row is taken" % [pp_why, pp_label, str(opts)])
+					# NO ANSWER AT ALL (2026-12-14): declining re-opens a mandatory window and the cell then re-declines it
+					# for ever (measured: 8 re-opens on the probe). A refusal leaves the window OPEN and answers nothing, so
+					# the "PROMPT LEFT OPEN" guard reports the cell once instead of a decline loop.
+					_pick_refused = true
+					return true
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
 				# ROUND 6, F19: the answer for a declare list is the holder write above PLUS on_yes. ask_declare builds the holder
@@ -17454,6 +17473,40 @@ func _pick_id_guard(want_id: int, want_name: String, n_opts: int, where: String)
 
 
 ## Resolve a card id against a list of option LABELS: the row whose label names the card.
+## THE PICK LABEL CARRIES A SUFFIX THE CELL DID NOT WRITE (2026-12-14): the zone list prints "Zone 2 (empty)" /
+## "Zone 2 (Ojama King)" while a cell declares "Zone 2". Match the declared label against the FULL option first, then
+## against the option with its trailing " (...)" stripped, and only then give up. -1 means no row was offered.
+func _pick_label_row(opts: Array, label: String) -> int:
+	var want: String = label.strip_edges()
+	for i in opts.size():
+		if str(opts[i]).strip_edges() == want:
+			return i
+	var want_base: String = _pick_label_base(want)
+	if want_base == "":
+		return -1
+	for j in opts.size():
+		if _pick_label_base(str(opts[j]).strip_edges()) == want_base:
+			return j
+	# ABBREVIATED LABELS ARE A CORPUS IDIOM (2026-12-14): dr_pick declares "Gravekeeper" for "Gravekeeper's Spy" and was
+	# GREEN on the old substring find(). Exact and suffix-normalised matches come first; the old substring match stays as
+	# the last resort, so normalisation is additive and cannot turn a passing cell into a refusal.
+	for k in opts.size():
+		if str(opts[k]).find(want) >= 0:
+			return k
+	return -1
+
+
+## "Zone 2 (Ojama King)" -> "Zone 2". A label with no trailing parenthetical comes back unchanged.
+func _pick_label_base(s: String) -> String:
+	var t: String = s.strip_edges()
+	if not t.ends_with(")"):
+		return t
+	var k: int = t.rfind(" (")
+	if k <= 0:
+		return t
+	return t.substr(0, k).strip_edges()
+
+
 func _pick_id_row_in_labels(labels: Array, want_id: int, where: String, want_name: String = "", duel = null) -> int:
 	# The card NAME comes from the engine when it can be had: _name_of falls back to a placeholder for a card the
 	# harness table does not carry (measured: 1037 resolved to "(original card)" while the window printed the real
