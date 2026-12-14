@@ -4761,3 +4761,32 @@ rules.
 **WITHDRAWN AND NOT TO BE QUOTED AS CURRENT:** the counts 812, 169 and 77% are withdrawn - the first two were
 derived from buckets or from a moving tree, and the third was never a measured population. Every count in this
 entry comes from a named commit.
+
+## Four figures withdrawn on 2026-12-14, together
+
+**THE PATTERN IS THE FINDING: four numbers were published as measured today and none of them survived being
+measured properly.** They are collected here rather than scattered, because a log that quietly drops a correction
+teaches nobody, and a log that leaves them in four different places lets one be quoted again.
+
+1. **812** - a harness file count. Withdrawn: it was taken on a moving tree while fixtures were landing, and the
+   same lane then read 768 and 755 on three different trees.
+2. **169** - the unwitnessed static-claim count. Withdrawn: derived from BUCKETS instead of counted from rows.
+   The counted figure is 175 of 263, in the census section and in the 14:26 pass above.
+3. **77%** - a coverage percentage. Withdrawn: it was never a measured population, and the honest coverage line
+   is 26 of 113 measured, 26 working, 1 genuinely broken and repaired, 84 not yet measured and counted as
+   nothing.
+4. **2.1 s/cell against 14.8 s/cell** (harness `4e9a0224` vs `ee1d9a3b`) - does not reproduce. Measured on the
+   same box, same engine (4.7.2 stable) and same data pack (both trees print `card_id.bin` md5
+   `00129527721aa4f71e1d8e5e519029f9`) across THREE populations: two ordinary fixtures (+2.7%), a list-cancel
+   fixture (+4.2%), and `batch_000` of the declaring-cell batches the original figure came from (+4.2%). Both
+   trees run 5-9 s per cell. The difference between the two harness versions is a few per cent concentrated in
+   `proc_boot` and `setup_idle`, not a factor. No function or pass grew, because none did.
+
+**Anyone who needs the real per-cell cost should measure the cells they care about and say which pool they ran.**
+
+**AND THE ONE REAL DIFFERENCE between those two trees:** `extra_cards.json` is 883 rows / 2,343,925 bytes /
+sha256 `1a39a2ad` on `e33f2127` and 917 rows / 2,407,029 bytes / sha256 `a6028b46` on `0e523898` - 34 more cards in
+five days. Any per-cell timing comparison must hold the pool fixed or name the pool it measured.
+
+**PLAN-QUEUE LANE CLOSED:** its census is complete with zero truncated batches, and its cost attribution ends
+here.
