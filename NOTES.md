@@ -4451,3 +4451,35 @@ SECOND DIRECTION, A CELL THAT EXISTS AND IS RED UNDER A ROW THAT SAYS YES: 3153 
 WHY THE SECOND IS WORSE: a missing cell leaves a reader with nothing to check, so he goes looking. A stale yes leaves a cell sitting right there that he trusts without opening, and it is red. The green row is the reason he never opens it.
 
 RULE FOR THE NEXT PERSON: verify the row against the cell, not the cell's existence, and not the row's confidence. A row that reads red is a claim too - run it before writing it down.
+
+## 11.173 07:21. THE 1.8.9 LINE MOVED: THREE PLAYER-FACING CHANGES, FIVE HARNESS ONES, AND A BUILD THAT IS STILL HELD.
+
+Landed on main since the 1.8.9 build line (9454f6c9), in order. Tip is 4d4b4b1a. THREE of these are player-facing and go into the next build. The rest are harness: none of them is something he will feel, and none of them may be described to him as a fix.
+
+PLAYER-FACING.
+
+- 5e01e113 - 3707 Masked HERO Fountain clause 2: Sets a Mask Change from the Deck or GY when the card is sent there by a card effect. One file, +26 lines in custom_effects_monsters_2.gd, on the on_sent_to_gy hook with hopt slot 1 and the pile question when both piles hold one. Its cell, hero_3707_clause2.json (2c11f6cc), is judged green with both keys as deltas, and the static gate passed.
+
+- 518f7167 - the duel dialog box stops repainting itself every display frame when nothing moved: a settled prompt went from 120 redraws over 120 frames to 0, while the open, the press feedback, the pointer glide, the joey icon animation and Kaiba's option rows all still repaint. The witness is a six-arm cell whose IDLE arm goes 120 draws and FAILS with the gate reverted. It runs under xvfb with Godot 4.7.2 and the opengl3 driver.
+
+- fe922176 - the legality gate only tested spell speed when a chain existed, so a speed-1 Spell was legal on the opponent's turn by construction. One guard in f551a40: empty chain, speed <= 1, turn player is not the activator, refuse. This is the root of his "the CPU plays spells and traps wrong". Static gate green, and the formal pair is at 947dd448.
+
+HARNESS, NOT PLAYER-FACING.
+
+- ee084464 - setup_consumes: a fixture declares the ONE card the setup pass is expected to consume, suppressing exactly two setup-integrity guards and printing on the verdict line whenever it fired. Before this, any cell whose setup pass consumed a declared card was refused before its act ran, so a whole class of defect could not be measured. Pair: cpu_evac_pair.json.
+
+- ed1ce003 - PF-STATIC-WITNESS exempts a cell that declares expect_fail, because a control that must fail is its own witness and requiring the witness to name a witness is circular. Narrowness was checked here on a tree fixture that does not declare expect_fail (hero_audit_3157_knospe.json, still 2 UNMEASURED, EXIT 4); the corpus-wide count of exempted cells is the lane's walk, not this lane's measurement.
+
+- 947dd448 - panel_cpu: a step that presses the phase panel the way the client does, because state 5 returns done only on a press and a no-input pump can never leave it. That means every CPU main-phase cell before tonight measured a machine that never reached the main phase. Landed with cpu_legality_pair.json, whose witness asserts the OLD behaviour (the Spell spent) so its failure is the mutation the claim rests on.
+
+- 5801b507 - pick_yes: a row window's Yes gets its own key with a default of 1, read where the row is written, because `answers` is one ordered array spent window by window and cannot carry a row's Yes. Inertness is proven statically: no fixture declared pick_yes before this one. Fixture: hero_3618_zone_pick.json.
+
+- 4d4b4b1a - the harness README section on the rule the above was made under: a declaration key is spent by the window that reads it, so when a window needs a value no key carries, add a key with a default rather than borrow one.
+
+OPEN, AND THE REASON THE BUILD IS STILL HELD - not done, do not read them as oversight.
+
+- The corpus verdict delta for fe922176 has not run. The guard is on main with its static gate green, but no corpus pass has confirmed that no other cell's verdict moved.
+
+- Every census number the CPU lane reported tonight was measured on a worktree 148 files off main (932 insertions, 17,691 deletions). None of it is quoted until it runs on the tip.
+
+- Unaffected by that, and already measured here: the guard itself, the Book of Moon quick-play read and the Lightning Vortex red-before, because those come off the LEGAL print and the board and need no panel_cpu.
