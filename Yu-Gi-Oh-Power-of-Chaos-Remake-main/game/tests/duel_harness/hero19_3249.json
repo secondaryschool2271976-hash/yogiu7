@@ -28,7 +28,8 @@
     "p": 0,
     "card": 3249,
     "loc": "hand",
-    "kind": "special_summon"
+    "kind": "special_summon",
+    "auto_answer": -1
    },
    "expect_can": true,
    "expect": {
@@ -36,8 +37,11 @@
     "p0.grave.has:2555": false,
     "p0.banish.has:2555": true
    },
-   "list_picks": [
-    0
+   "plan": [
+    {
+     "ch": "list_picks",
+     "v": 0
+    }
    ]
   },
   {
@@ -97,18 +101,24 @@
     "loc": "hand",
     "kind": "core_hand_action",
     "action": 0,
-    "phase": 2,
-    "dlg_answer": 1
+    "phase": 2
    },
-   "allow_open_prompt": true,
    "expect": {
     "p0.field.0": 3249,
     "p0.hand.has:3256": true,
     "p0.deck.has:3256": false
    },
-   "list_picks": [
-    0
-   ]
+   "plan": [
+    {
+     "ch": "answers",
+     "v": 1
+    },
+    {
+     "ch": "list_picks",
+     "v": 0
+    }
+   ],
+   "auto_answer": -1
   },
   {
    "name": "3249 RED-BEFORE (expect_fail): the same Normal Summon with no Masked HERO monster in the Deck or GY, so nothing is added and Polymerization 1003 stays in the Deck",

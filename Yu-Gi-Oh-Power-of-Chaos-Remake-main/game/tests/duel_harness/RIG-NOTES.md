@@ -868,3 +868,52 @@ with a harness primitive beforehand, and not to declare an answer for every wind
 
 Same shape as the net_destroyed route trap in the README: a window raised inside an act is not a window a declaration can
 reach. The difference here is that the answer is a hatch plus one declaration, not abandoning the route.
+
+## 50. One ordered plan across channels, a per-open signature, and a drain inside the act (2026-12-13)
+
+**The instrument could not express a card that asks twice in one act.** Two facts, both code reads, both measured:
+(1) the declaration queue ordered declarations WITHIN one channel - answers had a cursor, list_picks had a cursor,
+nothing recorded which came first - so a dialog-then-list sequence had no shape a cell could write; (2) every window
+of a kind shared one signature (`dlg:msg=-1/type=1`, `list:loc=-1/mode=1`), so the second window of the same kind
+was not addressable and its credit could not be matched to it.
+
+**What changed** (harness only, `duel_harness.gd`, no game/ file touched):
+- `plan`: one ordered array of declarations across channels. `[{"ch":"answers","v":1},{"ch":"list_picks","v":0}]`
+  is a dialog then a list, in that order. A window whose declaration is not next is LEFT OPEN and refused by name
+  (R-PW), never answered 0 by a default. A plan and the legacy arrays together are refused (R-PD); a plan entry that
+  names no channel is refused (R-PF). Legacy cells are untouched: every plan rule is gated on `_plan_on`.
+- Per-open signature: `dlg:msg=-1/type=1#3`, `list:loc=-1/mode=1#2`. The ordinal is assigned where the harness first
+  sees a window and is kept while that same window object is open, so the second identical question is #2 and a plan
+  entry can name it (`"win": 3`). Credit filing now uses the entry's own stamp, which removed the "windows=0,
+  sigs=[]" false accusation on windows answered inside a `duel.frame()` loop.
+- Drain: at the end of every act (`_check_expect`), a plan cell's remaining windows are answered as they open, with
+  the same settle the pump op uses (`run_until_idle` + frames), and the engine's queued `optional_prompts` are
+  drained while nothing is open. That is what stops the end-of-cell pump from answering a card's second question
+  after the act and charging "WINDOW ANSWERED AT CELL END".
+
+**The three named cells, run on harness ee1d9a3b + this patch, tree bdd121a (X11/xvfb, `--data=/tmp/y7`):**
+- `zz_dusk_crow_3249_hopt.json` GREEN, asserted+5, `DRAIN plan: answered=2, consumed 2 of 2`, PUMP ANSWERS
+  `dialog#1=1 (Activate the effect of Masked HERO Dusk Crow?) | list#1=row0/2`. The dialog and the pile list are
+  two windows of two kinds in one act, answered in the order the plan declared. Deck order had to be declared
+  `[3625, 3256]` for row 0 to be 3256: the list draws the deck top reversed, and `[3256, 3625]` made row 0 = 3625
+  (RED on two expects, correctly).
+- `lane_fz_3797_dreadmaster_chain.json` cell 1 GREEN, `DRAIN plan: answered=2, consumed 2 of 2` with
+  `plan [list_picks 0, answers 1]`: the declare picker (row 0 of Drilldark/Celestial) and the second GY pick
+  (the custom "Choose a Destiny HERO monster in your GY" dialog) are answered inside the act, and the board is
+  the full chain (Avian destroyed, both DESTINY HERO monsters back, Dreadmaster 3200). The old shape could not
+  express it: 2 of 3 declared list_picks never used, WINDOW ANSWERED AT CELL END.
+- `hero19_3249.json` cell 1 (clause 1) STILL REFUSED, and it is NOT a declaration-model problem. With
+  `act.auto_answer=-1` and `plan [list_picks 0]`, `special_summon` returns zone -1 and opens NO window:
+  `!! SPECIAL SUMMON DID NOT HAPPEN ... zone -1`, `DRAIN plan: answered=0, consumed 0 of 1 ... 96 frame(s)`,
+  R-DU. The card's cost pick (`choose_pile_then` -> `ask_pick` with one candidate and cancel_none) resolves
+  silently on this route - the same card summoned and banished 2555 in `zz_dusk_crow` with no window either - so
+  the act route, not the queue, is what cannot express it. The clause is still measured as a BOARD (the summon
+  happens, the HERO is banished) and as a pick it is unmeasurable until `special_summon` opens the cost window.
+  `hero19_3249.json` cell 3 (clause 2) is the same shape one level down: its deck holds ONE Masked HERO, so
+  `choose_pile_then` has nothing to ask and the list window never opens (`DRAIN ... consumed 1 of 2`, R-DU).
+  With two Masked HEROs in the deck the same sequence is green - that is what `zz_dusk_crow` measures.
+
+**No-delta and vacuous-green rules are untouched**: a plan cell's expects go through the same `_no_delta_keys`
+path, and R-DU now also fires on a plan entry no window took (the pump that used to report leftovers returns early
+in plan mode, so the report was moved to `_check_expect` on the cell dict, once per cell - reporting at every step
+boundary refused a cell whose later step was about to consume the declaration).

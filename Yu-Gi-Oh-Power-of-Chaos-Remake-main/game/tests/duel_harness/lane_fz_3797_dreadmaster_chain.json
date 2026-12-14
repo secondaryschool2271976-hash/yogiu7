@@ -34,14 +34,15 @@
    ],
    "first": 0,
    "allow_static_expect": true,
-   "allow_open_prompt": true,
-   "answers": [
-    1
-   ],
-   "list_picks": [
-    0,
-    0,
-    0
+   "plan": [
+    {
+     "ch": "list_picks",
+     "v": 0
+    },
+    {
+     "ch": "answers",
+     "v": 1
+    }
    ],
    "act": {
     "kind": "p16_steps",
@@ -70,7 +71,9 @@
     "p0.grave.has:3613": false,
     "p0.grave.has:3641": false,
     "p0.deck.has:3916": false
-   }
+   },
+   "auto_answer": -1,
+   "drain_rounds": 25
   },
   {
    "name": "3797 clause 3 CONTROL for the counter gate: the same Field Spell destroyed with 3 Clock Counters, one short of the printed 4, so nothing is summoned (3916 stays in the Deck), Avian stays on the field and the GY keeps its DESTINY HERO monsters",

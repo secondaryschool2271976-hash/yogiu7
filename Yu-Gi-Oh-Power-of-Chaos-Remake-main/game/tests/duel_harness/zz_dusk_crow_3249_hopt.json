@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3249 Dusk Crow: after its OWN clause-1 Special Summon (banish 2555), clause 2 still offers the add and 3256 leaves the Deck for the hand",
-   "note": "The printed text says each effect once per turn, so clause 1 must not spend clause 2's once-per-turn. Pre-fix both clauses share hopt slot 0, so the summon locks clause 2 out and this cell is RED with no window at all.",
+   "note": "The printed text says each effect once per turn, so clause 1 must not spend clause 2's once-per-turn. Pre-fix both clauses share hopt slot 0, so the summon locks clause 2 out and this cell is RED with no window at all. SHAPE REWRITTEN 2026-12-13: the act's own `pump` step and its answers array are gone. This card asks three times inside one act - the cost pick that banishes 2555 (a list), the optional add (a Yes/No), the deck pick (a list) - and the old shape could only buy the first window with a pump step, by which time the engine had already taken the second. The ordered plan declares the three windows in the order they open, and the drain at the end of the act answers each one as it appears.",
    "hand": [
     [
      3249
@@ -17,8 +17,8 @@
    ],
    "deck_top": [
     [
-     3256,
-     1003
+     3625,
+     3256
     ],
     []
    ],
@@ -30,12 +30,6 @@
       "op": "ss",
       "card": 3249,
       "loc": "hand"
-     },
-     {
-      "op": "pump",
-      "answers": [
-       1
-      ]
      }
     ]
    },
@@ -45,7 +39,18 @@
     "p0.grave.has:2555": false,
     "p0.hand.has:3256": true,
     "p0.deck.has:3256": false
-   }
+   },
+   "auto_answer": -1,
+   "plan": [
+    {
+     "ch": "answers",
+     "v": 1
+    },
+    {
+     "ch": "list_picks",
+     "v": 0
+    }
+   ]
   }
  ]
 }
