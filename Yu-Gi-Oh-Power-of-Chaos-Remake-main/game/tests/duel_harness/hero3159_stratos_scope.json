@@ -1,8 +1,8 @@
 {
- "_note": "Elemental HERO Stratos 3159, search mode, measured against the PRINTED word HERO rather than against the code's narrower Elemental HERO list. The search mode already had cells (hero_audit_3159_stratos, lane_pick_3159) but every one of them uses an Elemental HERO as the target, so none of them could see the narrowing.",
+ "_note": "Elemental HERO Stratos 3159, search mode, measured against the PRINTED word HERO rather than against the code's narrower Elemental HERO list. The search mode already had cells (hero_audit_3159_stratos, lane_pick_3159) but every one of them uses an Elemental HERO as the target, so none of them could see the narrowing. The destroy mode is measured here too: its cap is the number of HERO monsters you control except Stratos, and the arm counts only Elemental HEROs. The destroy mode is measured here in three arms: the working cap of 1, the cap of 2 that destroys only one, and the cap of 2 that the narrow list counts as 0.",
  "scenarios": [
   {
-   "name": "3159 STRATOS SEARCH, NON-ELEMENTAL HERO IN THE DECK (known defect, declared): the printed text allows adding Vision HERO Vyon 3612 and the arm cannot see it",
+   "name": "3159 STRATOS SEARCH: the printed word HERO is honoured - Vision HERO Vyon 3612 is not an Elemental HERO and it is still added from the Deck",
    "note": "Printed (3159, stored English and Arabic agree): 'When this card is Normal or Special Summoned: You can activate 1 of these effects. ... Add 1 \"HERO\" monster from your Deck to your hand.' The stored Arabic says وحشًا واحدًا من \"بطل\" - HERO, not Elemental HERO. The arm (custom_effects_monsters_2.gd:3337-3341) filters the Deck with `ELEMENTAL_HERO_IDS`, which is NARROWER than the printed word: a Vision HERO, Destiny HERO or Masked HERO in the Deck is a HERO the player may add, and this code cannot see it. This cell asserts the PRINTED behaviour, so a RED here is the defect rather than a rig failure. Declared expect_fail so the run reports it as a declared finding instead of a red nobody owns. Its control is the next cell: the same summon shape with an Elemental HERO in the Deck adds it, so the shape itself works.",
    "hand": [
     [],
@@ -25,6 +25,9 @@
     "frames": 160,
     "answers": [
      1
+    ],
+    "list_picks": [
+     0
     ]
    },
    "field": [
@@ -39,8 +42,7 @@
    ],
    "expect": {
     "p0.hand.has:3612": true
-   },
-   "expect_fail": true
+   }
   },
   {
    "name": "3159 STRATOS SEARCH CONTROL: the same summon shape with an Elemental HERO in the Deck adds it, so the cell above measures the card and not the rig",
@@ -83,6 +85,164 @@
    ],
    "expect": {
     "p0.hand.has:2555": true
+   }
+  },
+  {
+   "name": "3159 STRATOS DESTROY MODE WORKING ARM: one Elemental HERO beside him gives a cap of 1 and the set Spell across is destroyed",
+   "note": "The destroy half of the clause, measured on the one board where the code and the print agree: Stratos plus Avian 2555 is one HERO besides Stratos, so the cap is 1 and one set card across is destroyed. This arm proves the destroy path fires and that the rig drives it; the two cells after it are the two ways the same clause is narrower or shorter than the print.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1002": true,
+    "p1.field.any:1002": false
+   }
+  },
+  {
+   "name": "3159 STRATOS DESTROY MODE, CAP 2 WITH ELEMENTAL HEROs: the printed cap of 2 is reached and BOTH set cards are destroyed",
+   "note": "Same card, same act, one fact changed: a second Elemental HERO beside Stratos, which raises the printed cap from 1 to 2. Two set Spells/Traps sit across. Measured on this tip: 1002 reaches the Graveyard and 335 stays on the field, so the arm destroys ONE card whatever the cap. The cause is the shape custom_effects_monsters_2.gd:3348-3355 uses - it calls choose_zone again after each destroy_zone, and destroy_zone settles after it returns (the same destroy-then-re-read defect the 3268 rider fixed by reading the candidates ONCE before destroying). RED BEFORE the arm change (measured 2026-12-14 on 3e6d510c) and GREEN after it.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 11
+     },
+     {
+      "card": 335,
+      "zone": 6,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1002": true,
+    "p1.grave.has:335": true
+   }
+  },
+  {
+   "name": "3159 STRATOS DESTROY MODE, NON-ELEMENTAL HEROs BESIDE HIM: Vyon and Plasma count toward the printed cap, so both set cards are destroyed",
+   "note": "Same act and the same two set cards across; the difference is the category of the two monsters beside Stratos - Vision HERO Vyon 3612 and Destiny HERO Plasma 3683 are HERO monsters that are not Elemental HEROs, so the printed cap is 2 and the code's cap is 0 because :3348-3355 filters on ELEMENTAL_HERO_IDS. RED BEFORE the arm change (measured 2026-12-14 on 3e6d510c) and GREEN after it.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3612,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3683,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 11
+     },
+     {
+      "card": 335,
+      "zone": 6,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.grave.has:1002": true,
+    "p1.grave.has:335": true
    }
   }
  ]

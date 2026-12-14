@@ -3335,7 +3335,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				ns_step.call(0))
 	if cid == 3159 and (kind == "normal" or kind == "tribute" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Stratos
 		var st_z: int = z
-		var st_hero_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
+		# THE PRINTED WORD IS "HERO", NOT "Elemental HERO" (stored English and Arabic agree). This arm filtered the
+		# Deck with ELEMENTAL_HERO_IDS, so a Vision HERO, Destiny HERO or Masked HERO in the Deck was invisible to a
+		# clause that may add it: HERO_IDS (custom_duel_ops.gd:37) is the list that matches the text.
+		var st_hero_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS
 		# "You can add 1 'Elemental HERO' monster from your Deck to your hand" is the player's choice of WHICH HERO:
 		# this arm used to score the Deck and add the winner (choose_pile_card) with no list window, so the pick was
 		# the code's. Measured 2026-12-09 (lane_pick_3159.json, build-135): two cells declaring opposite rows both
@@ -3349,12 +3352,25 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		var st_destroy := func() -> void:
 			var st_n: int = 0
 			for hz in 5:
-				if hz != st_z and CustomDuelOps.zone_idx(duel, p, hz) != 0 and CustomDuelOps.is_face_up(duel, p, hz) and CustomDuelOps.zone_id(duel, p, hz) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+				if hz != st_z and CustomDuelOps.zone_idx(duel, p, hz) != 0 and CustomDuelOps.is_face_up(duel, p, hz) and CustomDuelOps.zone_id(duel, p, hz) in CustomDuelOps.HERO_IDS:
 					st_n += 1
+			if st_n <= 0:
+				return
+			# THE CANDIDATES ARE READ ONCE, BEFORE ANY DESTRUCTION (the 3268 rider lesson). destroy_zone settles
+			# after it returns, so a predicate that re-reads the board for the second pick finds one card fewer
+			# than the player is owed and the printed cap of two silently becomes one - measured 2026-12-14:
+			# Stratos plus two Elemental HEROs destroyed ONE of two set cards.
+			var st_snap: Array = []
+			for sp_p in 2:
+				for sp_z in range(5, 10):
+					if CustomDuelOps.zone_idx(duel, sp_p, sp_z) != 0:
+						st_snap.append([sp_p, sp_z])
+			var st_taken: Array = []
 			for _k in st_n:
-				var st_pick := CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz >= 5, true, true)
+				var st_pick: Dictionary = CustomDuelOps.choose_zone(duel, p, func(_d, pl2, zz, _idx): return zz >= 5 and ([pl2, zz] in st_snap) and not ([pl2, zz] in st_taken), true, true)
 				if st_pick.is_empty():
 					break
+				st_taken.append([int(st_pick["p"]), int(st_pick["z"])])
 				CustomDuelOps.destroy_zone(duel, int(st_pick["p"]), int(st_pick["z"]))
 		var st_has_st: bool = not CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz >= 5, true, true).is_empty()
 		var st_has_hero: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, st_hero_pred, true) >= 0
