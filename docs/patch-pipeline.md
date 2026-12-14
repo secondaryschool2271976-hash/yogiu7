@@ -215,3 +215,141 @@ to diff inside it), and that is a decision for the owner, not something this bui
 Wiring the fetch to the real `update-feed` URL (the code path is proven against a local server),
 publishing the manifest and the patch to that branch, storing the private key as the GitHub Actions
 secret, and running any of this on a phone.
+
+# Runbook: running this pipeline
+
+Written for someone who has never seen the pipeline. Everything here was measured on 2026-12-14
+unless it says otherwise.
+
+## What is in the branch
+
+Branch `patch-pipeline`, three commits off `main` at `90795a0`:
+
+| commit | what it adds |
+|---|---|
+| `116587813b` | the mechanism: `game/autoload/patch_boot.gd` (mount, version gate, sha256, boot watchdog), `tools/patch/` (diff two exports, write a patch pck and its manifest, stage and export at a fixed path), `game/tests/patch_probe/` (measures a mounted patch by gesture), `docs/patch-pipeline.md` |
+| `f44d06c0` | boot confirmation on the launcher's ready signal instead of a timer, `game/scenes/launcher/update_dialog.gd`, the asset-week measurements |
+| `72555aa7` | signed manifest, `game/core/patch_public_key.gd`, `game/autoload/patch_fetch.gd` (chunked download with resume and fallback), the notes guard |
+
+Nothing here changes an existing build file except one line in `game/project.godot` (two autoloads).
+The Android/Windows export presets, the workflows and `tools/android/build_apk.py` are untouched.
+
+## One-time setup
+
+1. **The signing key.** RSA-2048. The private half becomes the GitHub Actions secret
+   `PATCH_SIGNING_KEY`; the public half is `game/core/patch_public_key.gd`, which ships in the APK.
+   The public half must match the secret, or every patch is refused with `signature_invalid`.
+   Generating it: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out
+   patch_signing_key.pem` then `openssl pkey -in patch_signing_key.pem -pubout -out
+   patch_signing_public.pem`. Paste the private PEM into the secret field as-is, including the
+   `-----BEGIN PRIVATE KEY-----` lines. Check the fingerprint of what landed in the secret against
+   `openssl pkey -pubin -in patch_signing_public.pem -outform DER | sha256sum`.
+2. **The host.** The manifest and the patch live on the `update-feed` branch, the same branch the
+   version check reads `android_update.json` from. Nothing to set up: it is a branch in this repo.
+3. **One full APK carrying the two autoloads and the public key.** No patch can be mounted by a
+   build that does not have `PatchBoot`, and no patch can bring a new public key. The first APK
+   after this lands is a known test: if it does not boot, revert the commits.
+
+## Two traps that cost a key each
+
+- **The vault cannot carry this key.** `tools vault create --password-path` refuses a value over
+  128 characters, and a PKCS#8 RSA-2048 PEM is 1700 bytes (its DER base64 is ~1624). No encoding
+  fits.
+- **`tools vault create --password-path` deletes the file it was given even when it refuses it.**
+  Measured twice on 2026-12-14: it destroyed a 1704-byte key, and on the retry with four parts it
+  destroyed the whole directory including the parts. Two key pairs were lost that way. Do not use
+  the vault as the hand-off path for a private key without testing on a throwaway file first.
+- Godot trap: `CryptoKey.load_from_string(pem, true)` needs the `true`. Without it Godot parses the
+  PEM as a private key, fails, and every patch is refused.
+
+## Making a release
+
+1. **Build both ends at the same absolute path.** `tools/patch/build_export.sh <worktree> <fixed-path>
+   <out-dir> <version-name> <version-code> <shipping|proof>` for the base commit and for the target
+   commit, both with the same `<fixed-path>`. Different paths change 5 bookkeeping files and add
+   ~22 KB of noise to every patch.
+2. **Write the note.** One line, Arabic, what the player gets. `make_patch.py` refuses an empty note,
+   a second line, more than 200 characters, a hex literal (`0xaa`), a commit sha, a file path or
+   source file name, an identifier with underscores (`custom_card_effects`), and a note with no
+   non-ASCII character. The reason is simple: this string is rendered in front of every player, and
+   the first commit subject pasted into it shows a memory address to a child.
+3. **Build the patch:**
+   `python3 tools/patch/make_patch.py --base <base.pck> --target <target.pck>
+   --base-apk-version <code of the installed APK> --target-apk-version <code of the new APK>
+   --patch-version <n> --out patch-<n>.pck --work <new dir> --godot <godot 4.7.2>
+   --sign-key <private.pem> --notes "<the line>"`
+   It prints the changed files, the size, the chunk count and the share of the APK, and writes
+   `patch-<n>.pck.json`. It refuses to ship `project.binary` (project settings are read before a
+   patch can mount) and refuses a target that is missing files the base has (a mounted pack cannot
+   delete a file).
+4. **Publish** `patch-<n>.pck` and `patch-<n>.pck.json` (renamed to `patch_manifest.json`) to the
+   `update-feed` branch, and set `patch_url` in the manifest to the patch's raw URL. Do not publish
+   the manifest before the patch: a client that reads a manifest whose patch is missing fails the
+   download and keeps playing the base.
+5. **Check from the client side**, not from the publishing script: read the manifest URL back and
+   compare `patch_version`, `patch_sha256` and `patch_size_bytes` with the files you uploaded.
+
+## What the client does at boot, in order
+
+`PatchBoot` is the first autoload and mounts in `_init` (mounting in `_ready` mounts the patch and
+then runs the old cached script - measured). With no manifest in `user://patch` it does nothing at
+all: no file, no timer, no log line.
+
+1. Boot counter: two consecutive unconfirmed boots -> the patch is moved to
+   `user://patch/quarantine/<stamp>/` and the base boots. This check runs **before** mounting.
+2. Manifest readable.
+3. `base_apk_version` equals this build's `android_version_code` (read from `res://build_info.json`).
+4. Signature over the manifest verifies with the shipped public key.
+5. `patch_sha256` equals the file's sha256.
+6. `ProjectSettings.load_resource_pack(pck, true)`.
+7. Confirmation: the first boot screen finishing its `_ready` clears the counter.
+
+`PatchFetch` runs separately: manifest from `update-feed`, 256 KiB Range requests with a per-chunk
+sha256, resume from a partial file, full-download fallback when the host ignores Range, whole-file
+hash with one restart then refusal, and an atomic rename into `user://patch/current.pck`.
+
+## When a client refuses a patch
+
+Nothing breaks and nothing needs a support call. The refusal is one log line and one
+`user://patch/state.json`:
+
+| `reason=` | what it means | what to do |
+|---|---|---|
+| `base_version_mismatch` | the patch was built for a different APK | rebuild it against the installed code |
+| `signature_invalid` | the manifest was edited after signing, or signed with another key | re-sign; check the secret matches `patch_public_key.gd` |
+| `sha256_mismatch` | the downloaded file is not the one in the manifest | re-upload the patch, or let the client re-download |
+| `quarantined` | the patch failed to boot twice | the client is on the base; publish a fixed patch with a higher `patch_version` |
+| `patch_missing` | the manifest points at nothing | publish the patch first, then the manifest |
+
+The player is always on a working game: a refused, missing or quarantined patch all boot the base
+build, and the offline path depends on nothing in this pipeline.
+
+## Rolling back a bad patch release
+
+- **If it breaks the boot**: do nothing. Two unconfirmed boots quarantine it and the client boots
+  the base. This is proven by killing a boot on purpose.
+- **If it boots but breaks the game**: publish a **rollback patch** with a higher `patch_version`
+  whose target is the content you want back. `make_patch.py` does not care that the target is
+  older: build the *base* APK as `--base` and the last good content as `--target`, sign it, publish
+  it with `patch_version` = current + 1. Clients download it and mount it over the base, replacing
+  the bad files. This works because a client mounts exactly one patch over the base, not a chain.
+- **If the client cannot reach the host**: nothing happens. The installed patch stays mounted, which
+  is the point: an unreachable feed is not an incident.
+- **If you need a patch removed from installs today**: there is no in-app "remove patch" button yet
+  (the dialog's skip button declines an update; it does not unmount one). The options are a
+  rollback patch as above, or a full APK.
+- **If the signing key is exposed**: new key pair, new public half in a full APK, both signatures
+  until every install is on the new public key. A patch cannot deliver the new public key.
+
+## What is not proven
+
+- Nothing has run on a phone. Every measurement above is headless on desktop against the exported
+  Android pack.
+- `raw.githubusercontent.com` has **not** been exercised. The Range-ignored fallback is built for the
+  risk that host carries, and was measured against a local server that ignores Range; it was not
+  measured against the real host, because publishing to `update-feed` is the owner's decision.
+- The update dialog is not wired to `PatchFetch` in the shipped boot flow; the wiring is proven in
+  `game/tests/patch_probe/fetch_probe.gd`, and the dialog's byte label reads the real download
+  numbers there.
+- The manifest and the patch are not published to `update-feed` yet, and the GitHub secret does not
+  exist yet.
