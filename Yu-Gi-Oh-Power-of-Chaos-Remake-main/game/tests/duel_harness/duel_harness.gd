@@ -856,7 +856,9 @@ const STEP_OP_KEYS := {
 	"dbgstat": [],
 	"probe": [],
 	"counter": ["kind", "n"],
-	"attack": ["bp_ans", "dlg_ans", "dz", "frames", "mask_has", "p", "settle", "ui_ans", "z"],
+	"attack": ["bp_ans", "cpu", "dlg_ans", "dz", "end_ans", "frames", "mask_has", "p", "settle", "ui_ans", "z"],
+	"p_attack": ["bp_ans", "cpu", "dlg_ans", "dz", "end_ans", "frames", "mask_has", "p", "settle", "ui_ans", "z"],
+	"summon_trigger": ["card", "how", "tribute_atks", "tributes"],
 	# ADDED 2026-12-14. panel_cpu, end_turn and next_turn are st_native ops that read dlg_ans, and none of
 	# them was in this table, so nothing could name them. The keys listed are the ones each branch actually reads from stp.
 	"panel_cpu": ["dlg_ans", "frames", "plates", "zone_state"],
