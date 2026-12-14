@@ -1,6 +1,37 @@
 {
  "scenarios": [
   {
+   "name": "MUTANT 2798 SECOND HARM CONTROL: the same armed flag with the damage actually arriving - must go RED",
+   "note": "The witness the control needs. Same board, same armed flag: the only change is the act, a set-and-pass becomes Ookazi 2695 activated from the hand, so 800 damage arrives and the flag is spent. The control's two keys are asserted about this board (LP 8000, flag still armed) and both fail, so this cell goes RED by design.",
+   "hand": [
+    [
+     2695
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "set_pflags": [
+    {},
+    {
+     "negate_next_effect_damage": true
+    }
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.pflag.negate_next_effect_damage": 1
+   },
+   "expect_fail": true
+  },
+  {
    "name": "2798 SECOND HARM: the flag an unfixed 2798 leaves armed eats the NEXT unrelated effect damage - here Ookazi 2695's 800, with no trap on the board at all",
    "hand": [
     [
@@ -68,7 +99,8 @@
     "p1.pflag.negate_next_effect_damage": 1
    },
    "note": "Control for the second-harm cell: the same flag, no damage arrives, and a turn passes. The claim is an UNCHANGED value - the flag is armed before the act and still armed after it - so the cell declares allow_static_expect, which the harness asks for by name (NO DELTA otherwise). It reads 1, not true: set_pflags wrote an int here while set_pflag_net writes a bool, and both literals are right for their own writer. What it buys: the flag survives a turn change, so the harm is not confined to the turn the trap resolved in.",
-   "allow_static_expect": true
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 2798 SECOND HARM CONTROL: the same armed flag with the damage actually arriving - must go RED"
   }
  ]
 }

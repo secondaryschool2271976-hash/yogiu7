@@ -1,6 +1,72 @@
 {
  "scenarios": [
   {
+   "name": "MUTANT 3227 BEFORE: the same board WITH the second effect activated - must go RED",
+   "note": "The witness the baseline cell needs. Same board as the 3227 claim, and the act that raises the ATK: the second effect discards Avian and gains the boost. The baseline's key is asserted about this board (the printed 2500) and it fails, because the ATK rises. RED by design.",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MUTANT 3210 rider CONTROL: the same activation with a TRAP across the table - must go RED",
+   "note": "The witness the control needs. Same activation, same card: the only change is what sits across the table, a monster becomes the Trap 1178, which is the branch that grants the direct attack. The control's four keys are asserted about this board and two of them fail - the Graveyard does not hold 2620, and the direct-attack flag is set - so this cell goes RED by design. No allow_static_expect: the destroy landing is a live delta (grave.has:2620 false -> true), so the cell is measured by that and the static declaration was never consulted.",
+   "field": [
+    [
+     {
+      "card": 3210,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1178,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3210,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2620": true,
+    "p0.atkpos.0": true,
+    "p0.direct.0": false
+   },
+   "expect_fail": true
+  },
+  {
    "name": "3210 Glow Neos rider TRAP with a NATIVE Trap 1178: the destroyed Trap leaves Glow Neos in Defence Position and grants no direct attack",
    "field": [
     [
@@ -99,8 +165,8 @@
     "p0.atkpos.0": true,
     "p0.direct.0": false
    },
-   "allow_static_expect": true,
-   "note": "The Monster branch is the one the corpus already had; it is repeated here so the three branches are read on one board shape and the Trap/Spell claims cannot pass on a rider that always fires."
+   "note": "The Monster branch is the one the corpus already had; it is repeated here so the three branches are read on one board shape and the Trap/Spell claims cannot pass on a rider that always fires. No allow_static_expect: the destroy landing is a live delta (grave.has:2620 false -> true), so the cell is measured by that and the static declaration was never consulted.",
+   "static_expect_mutant": "MUTANT 3210 rider CONTROL: the same activation with a TRAP across the table - must go RED"
   },
   {
    "name": "3227 BEFORE the second effect: the same board with no activation reads the printed 2500",
@@ -129,7 +195,8 @@
     "p0.atk.0": 2500
    },
    "allow_static_expect": true,
-   "note": "The pair to the second-effect cell in hero_lane3545_ignition.json: without the activation Honest Neos reads 2500, so the 3500 there is the discarded HERO's ATK and not a printed value."
+   "note": "The pair to the second-effect cell in hero_lane3545_ignition.json: without the activation Honest Neos reads 2500, so the 3500 there is the discarded HERO's ATK and not a printed value.",
+   "static_expect_mutant": "MUTANT 3227 BEFORE: the same board WITH the second effect activated - must go RED"
   }
  ]
 }
