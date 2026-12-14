@@ -207,6 +207,11 @@ func _collect_visual_events() -> bool:
 func _advance_visual(delta: float) -> bool:
 	if _cursor_visual != null: _cursor_visual.advance(delta)
 	var hands_changed := _advance_hands(delta)
+	# Un redibujo LIGERO no puede crear un sprite: _redraw sale en :1179, antes del borrado y de la
+	# creacion de la fila (:1186, :1271/:1282). Pedirlo cuando el recuento de la mano cambio dejaba la
+	# carta sin dibujar hasta el siguiente redibujo completo - y con la reparacion de la mesa cerrada
+	# (:1652: hay un evento en curso) ese completo podia tardar toda la resolucion. El recuento manda:
+	# si cambio, completo; si no, ligero como siempre.
 	if _visual == null: return false
 	var was_busy: bool = _visual.busy()
 	var had_overlays: bool = not _visual.overlays.is_empty()
@@ -250,6 +255,26 @@ func _show_hands(fraction: float) -> void:
 			# it freezes the row whenever the sprite is not rebuilt every frame - which is what the
 			# light redraw stopped doing. Draw from the live position instead.
 			entry[1].position = _hand_blend.at(entry[0], _hand_positions.get(entry[0], entry[2]))
+			# EL RECTANGULO DE IMPACTO SE MUEVE CON EL SPRITE, EN ESTA MISMA LINEA Y CON ESTA MISMA
+			# POSICION. _hit_cards solo se reconstruia en el redibujo completo (:1186) con la posicion
+			# de ESE instante, y la fila se desliza fotograma a fotograma: tras cualquier recolocacion
+			# la lista conservaba los rectangulos viejos y una pulsacion resolvia a OTRA carta -medido
+			# en tests/duel_harness/hand_press_test: drawn=2522 hit=2521, drawn=2521 hit=2522, tres de
+			# cinco huecos-, o sea una carta que no se puede descartar como coste.
+			_sync_hit_rect(int(entry[0]), entry[1].position)
+
+
+## El rectangulo de impacto de un hueco de la mano sigue al sprite: misma posicion, mismo tamano.
+## Una sola fuente de geometria (el sprite) y un solo sitio donde se copia (_show_hands).
+func _sync_hit_rect(key: int, pos: Vector2) -> void:
+	var p: int = key / 256
+	var i: int = key % 256
+	for card: Dictionary in _hit_cards:
+		if int(card.get("loc", -1)) != 11: continue
+		if (int(card.get("p", -1)) & 1) != p or int(card.get("i", -1)) != i: continue
+		var size: Vector2 = (card["rect"] as Rect2).size
+		card["rect"] = Rect2(pos - size / 2, size)
+		return
 
 
 ## Repeticiones y lecciones avanzan manos, presentacion y puntero por ticks enteros; entre
@@ -741,9 +766,11 @@ func _sync_hand_layout() -> bool:
 		# un vuelo esta en el aire la mesa va por detras, asi que contando la mesa la fila se
 		# recolocaba en CADA vuelo (3 -> 2 -> 3 -> 4 en un descarte con busqueda de dos) y el jugador
 		# veia barajarse su mano. Con el recuento de la memoria se coloca UNA vez, en el recuento final.
+		# LA MESA ES EL RECUENTO. `count` sale de table.hand[p], que es lo que el motor cree; la memoria y
+		# `_hand_cards` se REDIMENSIONAN desde ese numero, nunca son fuente de el. Un cache con opinion
+		# propia es como se llego a tres numeros para la misma fila (medido: hand_cards=6, mesa=4,
+		# sprites=4 en el mismo fotograma).
 		var layout_count := count
-		if _duel != null:
-			layout_count = DuelCardTable.memory_hand(_duel, p).size()
 		var previous: Array = _hand_cards[p]
 		var previous_objects: Array = _hand_objects[p]
 		var same_objects: bool = previous_objects.size() == count
@@ -778,6 +805,32 @@ func _sync_hand_layout() -> bool:
 			else: fresh.append(p * 256 + i)
 			if old_slot >= 0 and old_slot == old_hover: new_hover = i
 		_hand_blend.rename(renamed)
+		# TRES CONSUMIDORES COMPARTEN LAS CLAVES DE HUECO. `_hand_blend` recibia el mapa; `_hand_sprites`
+		# y `_hit_cards` no. Con la fila recolocada, un sprite seguia dibujandose en la posicion de su
+		# hueco VIEJO (la fila parece no recolocarse) y la recta de impacto de un hueco devolvia la carta
+		# que estaba antes alli -medido en tests/duel_harness/hand_press_test: mismo hueco, sprite 2522,
+		# hit 2521-, o sea una pulsacion que entrega al motor la carta equivocada y un descarte que no se
+		# puede completar. Se reescriben aqui, con el mismo mapa y con el id de la lista NUEVA.
+		for entry: Array in _hand_sprites:
+			var old_key: int = int(entry[0])
+			if old_key / 256 != p: continue
+			if renamed.has(old_key): entry[0] = int(renamed[old_key])
+		var kept: Array = []
+		for entry: Array in _hand_sprites:
+			var new_key: int = int(entry[0])
+			if new_key / 256 == p and new_key % 256 >= count:
+				if is_instance_valid(entry[1]): entry[1].queue_free()
+				continue
+			kept.append(entry)
+		_hand_sprites = kept
+		var dropped: Array = []
+		for card: Dictionary in _hit_cards:
+			if int(card.get("loc", -1)) != 11 or (int(card.get("p", -1)) & 1) != p: continue
+			var hit_key: int = p * 256 + int(card.get("i", -1))
+			if renamed.has(hit_key): card["i"] = int(renamed[hit_key]) % 256
+			if int(card.get("i", -1)) >= count: dropped.append(card)
+			else: card["id"] = int(cards[int(card["i"])])
+		for card: Dictionary in dropped: _hit_cards.erase(card)
 		for key in fresh: _hand_blend.cut(key)
 		for key in _hand_positions.keys():
 			if int(key) / 256 == p: _hand_positions.erase(key)
@@ -1256,6 +1309,15 @@ func _redraw(light := false) -> void:
 		# corrida con la memoria por delante, hasta 2 cartas, y 7 errores de indice. El recuento de
 		# memoria sigue mandando en la POSICION (:1254 usa layout_n), que es lo que evita el baile.
 		var layout_n: int = _hand_counts[p] if _hand_counts[p] > 0 else table.hand[p].size()
+		# UNA SOLA FUENTE POR FILA. Mientras la mesa va por detras de la memoria -lo normal durante un
+		# vuelo, o con la reparacion de :1652 cerrada- los indices de las dos NO se corresponden si la
+		# carta que falta salio del MEDIO (descarte, tributo): el indice i de una no es el indice i de
+		# la otra. Con los recuentos en desacuerdo se dibuja la fila ENTERA de la memoria; cuando
+		# coinciden, de la mesa, como antes. Nunca una mezcla de las dos por indice. Sigue sin poder
+		# indexar fuera del array -el limite es el tamano de la propia fuente-, asi que no vuelve el
+		# "Invalid access of index N" que el limite de :1259 vino a parar.
+		# Un solo recuento para colocar, dibujar y probar el impacto: el de la mesa, que es el que
+		# _sync_hand_layout acaba de usar para las posiciones. `layout_n` ya es ese numero.
 		var hand_n: int = mini(layout_n, table.hand[p].size())
 		var known := p == 0 or rival_face_up
 		# El duelo normal reutiliza kind "demo", con la visibilidad decidida por su motor.
