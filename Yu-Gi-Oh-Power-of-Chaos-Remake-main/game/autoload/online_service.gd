@@ -789,6 +789,16 @@ func _availability_frame() -> Dictionary:
 	return {"type": "availability", "available": play_online_this_session}
 
 
+## One frame, sent by the penalty backend when the gate counted a decline and the relay keeps the
+## record. It is the only frame the client adds for the ladder, and it says nothing about why the
+## decline counted: the relay counts only what it actually delivered, so a client-supplied reason
+## would be worth nothing.
+func send_challenge_decline(room_code: String) -> void:
+	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN or not _ws_authed:
+		return
+	_ws.send_text(JSON.stringify({"type": "challenge_decline", "roomCode": room_code.strip_edges()}))
+
+
 ## Sends the built-in icon index this profile picked, so other players see a picture beside the
 ## name. A choice kept only on this device would show its owner an icon and nobody else's.
 func push_avatar_icon(index: int) -> Dictionary:
@@ -1514,6 +1524,10 @@ func _on_ws_message(text: String) -> void:
 				mark_all_cards_unlocked()
 			cancel_challenge()
 			invite_error_received.emit(err_c, tgt_id)
+		"challenge_penalty":
+			# The relay's answer about the ladder, or the state it reports. The backend decides what to do
+			# with it; this branch only hands it over.
+			ChallengePenalty.backend().on_relay_state(msg)
 		"matchmaking_queued":
 			matchmaking_active = true
 			matchmaking_game = str(msg.get("game", matchmaking_game))
@@ -1901,16 +1915,18 @@ func _decline_challenge(reason: String) -> void:
 	if from_id != "" or code != "":
 		decline_duel_invite(from_id, code)
 	hide_global_invite_toast()
-	note_challenge_decline(reason, shown)
+	note_challenge_decline(reason, shown, code)
 
 
 ## Counts a decline only when the gate in ChallengePenalty says it was his own, then shows the step's
 ## text. Returns {} when the decline did not count, which is the case for every automatic refusal.
-func note_challenge_decline(reason: String, shown: bool) -> Dictionary:
+## `room_code` is passed on to the backend: a relay that keeps the record needs to know which invite
+## was declined, and it is the only argument this seam carries.
+func note_challenge_decline(reason: String, shown: bool, room_code := "") -> Dictionary:
 	var in_match: bool = is_instance_valid(Game) and Game.is_in_match()
 	if not ChallengePenalty.counts_as_decline(reason, app_focused, in_match, in_online_lobby(), shown):
 		return {}
-	var out: Dictionary = ChallengePenalty.backend().note_decline(int(Time.get_unix_time_from_system()))
+	var out: Dictionary = ChallengePenalty.backend().note_decline(int(Time.get_unix_time_from_system()), room_code)
 	var text: String = str(out.get("text", ""))
 	if text != "":
 		show_top_notice(text, 12.0)

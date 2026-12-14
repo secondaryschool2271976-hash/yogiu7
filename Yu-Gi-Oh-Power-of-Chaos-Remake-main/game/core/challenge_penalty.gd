@@ -136,11 +136,18 @@ class Backend:
 	func verdict(_now: int) -> Dictionary:
 		return {"banned": false, "seconds_left": 0, "step": 0}
 
-	func note_decline(_now: int) -> Dictionary:
+	## `room_code` is the invite being declined: a relay that counts declines needs to know which one,
+	## and the local record does not. It is the only argument this seam carries.
+	func note_decline(_now: int, _room_code := "") -> Dictionary:
 		return {}
 
 	func clear(_now: int) -> void:
 		pass
+
+	## The relay's answer, handed over by Online when one arrives. A backend that computes its own
+	## answer ignores it.
+	func on_relay_state(_msg: Dictionary) -> Dictionary:
+		return {}
 
 
 class LocalBackend extends Backend:
@@ -149,7 +156,7 @@ class LocalBackend extends Backend:
 		var until: int = int(st.get("ban_until", 0))
 		return {"banned": until > now, "seconds_left": maxi(0, until - now), "step": int(st.get("step", 0))}
 
-	func note_decline(now: int) -> Dictionary:
+	func note_decline(now: int, _room_code := "") -> Dictionary:
 		var st: Dictionary = ChallengePenalty.load_state(now)
 		var step: int = clampi(int(st.get("step", 0)) + 1, 1, ChallengePenalty.MAX_STEP)
 		var ban: int = int(ChallengePenalty.BAN_SECONDS[step - 1])
@@ -168,6 +175,49 @@ class LocalBackend extends Backend:
 			DirAccess.remove_absolute(path)
 
 
+## The relay's answer, cached. The relay owns the count and the ban; this class only remembers the last
+## thing it said, so the one question the rest of the client asks can still be answered at once.
+##
+## verdict() compares the ban against the clock, which is why a ban ends with no message and no round
+## trip. Do not turn that timestamp into a boolean: a player who stays connected through the expiry
+## would then keep refusing until something re-sent it.
+class RemoteBackend extends Backend:
+	var _ban_until := 0
+	var _step := 0
+
+	func verdict(now: int) -> Dictionary:
+		return {"banned": _ban_until > now, "seconds_left": maxi(0, _ban_until - now), "step": _step}
+
+	func note_decline(_now: int, room_code := "") -> Dictionary:
+		var online: Node = ChallengePenalty._autoload("Online")
+		if online != null and online.has_method("send_challenge_decline"):
+			online.call("send_challenge_decline", room_code)
+		# The step and its text come from the relay's answer, not from here: the relay decides what a
+		# decline costs, and it is the record that survives a reinstall.
+		return {}
+
+	func on_relay_state(msg: Dictionary) -> Dictionary:
+		_ban_until = int(msg.get("banUntil", 0))
+		_step = int(msg.get("step", 0))
+		if bool(msg.get("counted", false)) and _step > 0:
+			var online: Node = ChallengePenalty._autoload("Online")
+			if online != null and online.has_method("show_top_notice"):
+				online.call("show_top_notice", ChallengePenalty.text_for_step(_step), 12.0)
+		return {"step": _step, "banned_until": _ban_until}
+
+	func clear(_now: int) -> void:
+		_ban_until = 0
+		_step = 0
+
+
+## Which backend enforces. "local" is the record on his own device; "relay" is the record on the
+## server, which a reinstall cannot lift. One word, and it is the whole client change: everything else
+## asks backend().
+## It defaults to local on purpose - a client that switched before the relay that answers
+## challenge_decline was deployed would silently stop banning anyone, and a silent no-op is worse than
+## a visible local ban. Flip it when the relay half is live.
+const ENFORCEMENT := "local"
+
 static var _backend: Backend = null
 
 
@@ -175,10 +225,15 @@ static var _backend: Backend = null
 ## nowhere else: nothing else in the client asks who enforces.
 static func backend() -> Backend:
 	if _backend == null:
-		_backend = LocalBackend.new()
+		_backend = RemoteBackend.new() if ENFORCEMENT == "relay" else LocalBackend.new()
 	return _backend
 
 
 ## Test-only: forget the cached backend so a cell starts from a clean object.
 static func reset_backend() -> void:
 	_backend = null
+
+
+## Test-only: install a backend for a cell, so both of them can be driven without a build flag.
+static func set_backend_for_tests(b: Backend) -> void:
+	_backend = b
