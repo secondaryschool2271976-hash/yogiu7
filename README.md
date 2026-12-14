@@ -16,6 +16,9 @@ A measurement is only worth the tree it ran on, and this repo runs 45 worktrees 
 
 A stale checkout with a live branch name is the one way a lane can honestly report the wrong tree. If you find one, report it; do not move another lane's worktree, because it may hold staged work.
 
+5. **A claim that a patch is or is not in a build is checked against the tree and the artifact, never relayed.** On 2026-12-14 a lane reported the notification bell as "ship has not committed it". It had been on main since `806e7748`, the four files were byte-identical to the patch's own added bodies, and the bell was inside both the 1.9.6 and 1.9.7 APKs. The claim was a belief about another lane's state, and it was false; it was relayed to the user before anyone opened the artifact. Any statement about what is in a build comes from the build: unzip it, hash it, list its files.
+6. **Measure the diff that applies, not a worktree that cannot be rebuilt.** A patch that fails `git apply` on its own base is not evidence about anything: the numbers taken on it belong to a tree that exists nowhere in the repo. Apply the patch to a pristine copy of the tip, diff the result against the file the measurement ran on, and report the md5 of the file the numbers belong to alongside the numbers.
+
 ### Known stale worktrees (2026-12-08 - do not move them)
 
 - `/tmp/b98` has branch `build-100` checked out at `f80102ab` while `origin/build-100` is `0f0051c6`. It holds staged work (modified README, two deleted files, modified `extra_cards.json` and `arabic_cards.zip`), so it belongs to a lane mid-task. Its owner must move it; nobody else should reset it.
