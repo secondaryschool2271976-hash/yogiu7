@@ -1084,3 +1084,14 @@ A duplicate injected with `z=0` is therefore a DIFFERENT key by the engine's own
 a duplicate, and summons a second copy. That reads exactly like a broken dedupe when nothing is broken, and it
 cost the lane a run. When building a duplicate on purpose, use the key the engine would build - `z=255` for a
 card that is no longer on the field - or the test measures its own mistake.
+
+## 56. A call's ceiling is 15 s per cell plus 15 s of boot, not a flat 13 s per cell
+
+Boot is 10-15 s and a cell is 12-15 s, so a caller's timeout has to be 15 s times the cell count plus 15 s. The
+flat "13 s per cell plus boot" figure is superseded; it under-calls every multi-cell file.
+
+Worked example, measured 2026-12-14: a six-cell file needs about 95 s and was killed at a 70 s ceiling - and the
+same six-cell file (`lane_trap_pick_2957_2824_3042.json`) was killed again at a 105 s ceiling on a slower box
+(rc=124, no verdict, nothing claimed from it). When a call is killed at the ceiling the run produced NO result,
+which is not the same as a red: nothing was measured. Either raise the ceiling to the formula or run the cells
+one at a time with `--only`, and never quote a killed run as evidence in either direction.
