@@ -955,6 +955,38 @@ func f54b500() -> int:
 	if step() != 0:
 		finish()
 		return 0
+	# La colocacion era MUDA: la zona se escribia sin ningun evento, asi que la presentacion solo se
+	# enteraba en su siguiente resync ocioso y la carta aparecia de golpe, en su sitio, sin vuelo. Se
+	# presenta el mismo movimiento que hace 0x71 al invocar (duel_port_a.gd:690-698) EN ESTE MISMO
+	# PASO: la espera de 0x71 (_a_wait_hi) retrasaba la escritura de la zona y la mesa dejaba de
+	# adoptar la carta, que es peor que el defecto -medido: zonas 1 y 2 no se colocaban nunca-, asi que
+	# el comando sigue siendo de un paso y la carta se escribe como siempre.
+	# El origen NO se adivina: la carta sale de la mano en esta secuencia, y aqui se busca el hueco que
+	# de verdad ocupa. Si no esta en la mano, el origen queda en el hueco 0 (mejor esfuerzo).
+	var index: int = m.u32(e) & 0xfff
+	var src_i := 0
+	var src_found := false
+	var hand_n: int = m.u8(DuelMem.pl(p) + DuelMem.P_HAND_N)
+	for hi_i in hand_n:
+		if (m.u16(DuelMem.pl(p) + DuelMem.P_HAND + hi_i * 4) & 0xfff) == index:
+			src_i = hi_i
+			src_found = true
+			break
+	present("special_summon", {"p": p, "card": f401a70(index), "from": DuelMem.LOC_HAND,
+			"index": src_i, "zone": a & 0xff, "a": a})
+	# SI LA CARTA NO ESTA EN LA MANO NO SE PRESENTA EL VUELO. 0xaa tiene un solo emisor (el ritual,
+	# duel_port_i.gd:1434, que coloca la lista de 0xa1614c) y esa lista no es demostrablemente solo de
+	# mano: un ritual que tome material del campo o del cementerio colocaria aqui una carta que no esta
+	# en la mano, y un vuelo desde el hueco 0 seria un origen falso. En ese caso se presenta el suceso y
+	# se salta el movimiento: la colocacion queda como estaba antes de este cambio, que es mejor que una
+	# carta que vuela desde el sitio equivocado. Nada en el motor lo detectaria: f5422b0 no mira de
+	# donde viene la carta.
+	if src_found:
+		present_card_motion(4, index,
+			animation_location(p, DuelMem.LOC_HAND, src_i),
+			animation_field_location(p, a & 0xff, ((a >> 9) & 1) | ((a >> 7) & 2)),
+			"special_summon_place",
+			{"p": p, "a": a, "card": f401a70(index), "owner": (m.u32(e) >> 12) & 1})
 	f5422b0(p, a & 0xff, e, 1, face)
 	if ((f401a20(m.u32(e) & 0xfff) >> 20) & 0x1f) > 0x14:
 		var at := DuelMem.zone(p, a & 0xff) + 0x8e
