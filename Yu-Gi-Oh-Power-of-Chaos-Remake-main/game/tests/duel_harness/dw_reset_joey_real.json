@@ -1,0 +1,99 @@
+{
+ "note": "THE RESET QUESTION ON THE JOEY ROUTE, the route he actually plays. J1 proves the player route reaches the window at all (single battle, input declaration). J2 is the claim: two battles in two turns (turn_each writes the turn counter between them, which 2660's own once-per-turn limit needs) and the question must open in BOTH. The question only opens on Joey when a scenario installs the answering hook (prompt_pick + confirm_answers); without one the engine declines the ask and the card's default runs, which is the headless decline and not a window refusal.",
+ "scenarios": [
+  {
+   "name": "J1 input route: 2660 attacks Neos through joey_pbattle (cursor + press, the player's declaration) - does the window open at all on that route?",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2561,
+     "zone": 0
+    }
+   ],
+   "prompt_pick": "yes",
+   "confirm_answers": [
+    true
+   ],
+   "act": {
+    "kind": "joey_pbattle",
+    "p": 1,
+    "az": 0,
+    "dz": 0,
+    "frames": 400,
+    "ans": 1
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.lp": 3500,
+    "p0.field.0": 2660
+   }
+  },
+  {
+   "name": "J2 THE CLAIM: two battles in two turns on the Joey battle table - the FIRST asks and applies, does the SECOND ask and apply?",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2620,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "prompt_pick": "yes",
+   "confirm_answers": [
+    true,
+    true
+   ],
+   "act": {
+    "kind": "joey_multi",
+    "p": 1,
+    "az": 0,
+    "dzs": [
+     0,
+     1
+    ],
+    "turn_each": [
+     1,
+     2
+    ],
+    "dlg": true,
+    "jdlg": 1,
+    "frames": 60
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.lp": 500,
+    "p0.field.0": 2660
+   }
+  }
+ ]
+}

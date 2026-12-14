@@ -870,9 +870,16 @@ static func damage_window(duel) -> Dictionary:
 
 
 ## One window per battle: called by the port at the attack declaration, before the damage-calculation pass.
-static func damage_window_begin(duel) -> void:
+## `key` is optional and exists for the ports whose declaration branch is re-entered every tick while a decision
+## or this window holds (the Joey declaration, joey_port_t.gd f5a1f30 step 0): the SAME declaration keeps the
+## window it opened, and a new one gets a fresh window. An empty key clears every time, which is what the Core
+## call site (duel_port_m.gd f5736f0 state 0, entered once per battle) keeps doing.
+static func damage_window_begin(duel, key: String = "") -> void:
 	var w: Dictionary = damage_window(duel)
+	if key != "" and str(w.get("key", "")) == key:
+		return
 	w.clear()
+	w["key"] = key
 	w["asked"] = false
 	w["open"] = false
 	w["closed"] = false
@@ -888,6 +895,13 @@ static func damage_window_ask(duel, p: int, text: String, on_yes: Callable, on_n
 	if bool(w.get("asked", false)) or bool(w.get("closed", false)):
 		return false
 	w["asked"] = true
+	# OPEN BEFORE THE ASK, and the answer's own closure closes it. The old order opened it AFTER ask_optional
+	# returned, which is right only when the answer arrives later (a Core dialog). On a route that answers
+	# INSIDE ask_optional - the Joey custom_prompt hook, and any direct callback - the answer had already run and
+	# set closed, and then this line set open again, so the port held a window nobody would ever close and only
+	# DAMAGE_WINDOW_MAX_TICKS released it: measured 2026-12-14 on the joey table route, "DAMAGE WINDOW timed out
+	# after 601 frames" once per battle, the damage resuming with the default 600 frames late.
+	w["open"] = true
 	var yes := func() -> void:
 		w["open"] = false
 		w["closed"] = true
@@ -902,8 +916,8 @@ static func damage_window_ask(duel, p: int, text: String, on_yes: Callable, on_n
 		# Nobody can be asked here (CPU seat, headless, replay): the window did not ask, so the caller's
 		# default still owns this battle and `asked` goes back to false.
 		w["asked"] = false
+		w["open"] = false
 		return false
-	w["open"] = true
 	return true
 
 

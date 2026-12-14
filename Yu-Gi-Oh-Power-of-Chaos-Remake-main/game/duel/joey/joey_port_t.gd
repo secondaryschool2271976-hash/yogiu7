@@ -292,6 +292,16 @@ func f5a1f30(p: int) -> int:
 			# and attack_decision_take returns -2, so a re-stamp tied to this block never ran at all.
 			if _jt_def() != jt_dz_before:
 				f5a0e30()
+			# ONE DAMAGE WINDOW PER BATTLE, the same facility as duel_port_m.gd f5736f0 state 0 and the twin of
+			# the attack_decision_begin above. This step IS the Joey declaration (table entry 5, 0x5a1f30) and it
+			# is re-entered every tick while a decision or the window holds, so the begin is keyed on the
+			# declaration: the same declaration keeps the window it opened, a new one gets a fresh window.
+			# Without it `asked` stayed true from the first answered battle, and since damage_window_ask returns
+			# false once asked and damage_window_default returns false once asked, BOTH branches were false for
+			# every later battle: measured 2026-12-14 on this route, two battles in two turns - battle 1 draws the
+			# question, is answered YES and applies (2660 attacked at 8000, 81 destroyed, p1 8000 -> 2400);
+			# battle 2 draws NO question, applies nothing, 2660 sits at 0 ATK, dies and p0 takes 4500.
+			CustomDuelOps.damage_window_begin(self, "%d:%d:%d:%d" % [p, _jt_atk(), other, _jt_def()])
 		1:
 			if f5699c0(0x602) != 0:
 				f579790(p, f402460(0x602), (JoeyMem.ident(m.u32(JoeyMem.zone(p, _jt_atk()))) & 0xff) << 8 | 3)

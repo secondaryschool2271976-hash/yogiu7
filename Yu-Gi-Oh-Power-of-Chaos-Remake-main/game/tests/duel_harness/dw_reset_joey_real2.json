@@ -1,0 +1,102 @@
+{
+ "note": "JOEY ROUTE, the route he plays. J1 is the known-green single-battle baseline (joey_battle, the sub-phase table, answers consumed through the declared array). J2 is the claim: TWO battles in two turns through the same table (joey_multi, turn_each writes the turn counter between them because 2660's own once-per-turn limit needs a new turn). The question count is read from the harness's own PROMPT/answer lines: prompt_opened is a cell counter whose player prefix the guard checks, so it is left out of the expect block and the count is read from the log.",
+ "scenarios": [
+  {
+   "name": "J1 baseline: ONE battle on the joey table - 2660 defends, Neos attacks, the question is answered YES and the gain lands inside the damage calculation",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2561,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_battle",
+    "p": 1,
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "resp": false,
+    "ui_target": true,
+    "turn_hi": 2
+   },
+   "expect": {
+    "p0.field.0": 2660,
+    "p0.lp": 8000,
+    "p1.lp": 2500,
+    "p0.grave.has:2660": false
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "J2 THE CLAIM: TWO battles in two turns on the joey table - 2660 attacks, the first battle asks and applies; does the SECOND battle ask again?",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2620,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "prompt_pick": "yes",
+   "confirm_answers": [
+    true,
+    true
+   ],
+   "act": {
+    "kind": "joey_multi",
+    "p": 1,
+    "az": 0,
+    "dzs": [
+     0,
+     1
+    ],
+    "turn_each": [
+     1,
+     2
+    ],
+    "dlg": true,
+    "jdlg": 1,
+    "frames": 30
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p1.lp": 0,
+    "p0.field.0": 2660
+   }
+  }
+ ]
+}

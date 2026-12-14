@@ -1,0 +1,62 @@
+{
+ "note": "J2 alone: TWO battles in two turns on the joey table, 2660 attacking. The defenders must be declared in p1's hand (a joey jfield card has to come from the hand or a fusion pile - measured: J2's first version placed nothing and the battle was a direct attack with no damage calculation at all). p0 keeps 8000 LP on this route (no standby payment), so the gain is 8000: battle 1 vs 2620 (4500) costs p1 3500, battle 2 vs 81 (2400) costs 5600 if the question opens and is answered again, or 2660 dies at 0 ATK and p0 takes 2400 if it does not.",
+ "scenarios": [
+  {
+   "name": "J2 (after the reset + the open-before-ask ordering) TWO battles in two turns: both must ask, and neither must time out",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561,
+     2620,
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2620,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    }
+   ],
+   "prompt_pick": "",
+   "confirm_answers": [
+    true,
+    true
+   ],
+   "act": {
+    "kind": "joey_multi",
+    "p": 1,
+    "az": 0,
+    "dzs": [
+     0,
+     1
+    ],
+    "turn_each": [
+     1,
+     2
+    ],
+    "dlg": true,
+    "jdlg": 1,
+    "frames": 30
+   },
+   "expect": {
+    "p1.lp": 0,
+    "p1.grave.has:81": true,
+    "p0.field.0": 2660
+   },
+   "prompt_pick_any": true
+  }
+ ]
+}

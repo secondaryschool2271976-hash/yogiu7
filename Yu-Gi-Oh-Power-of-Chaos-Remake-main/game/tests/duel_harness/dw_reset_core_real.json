@@ -1,0 +1,121 @@
+{
+ "note": "THE RESET QUESTION ON CORE, THROUGH THE REAL ATTACK DECLARATION (st_native p_attack = input declaration), not the damage hook. C1 is the counter baseline: one battle asks once. C2 is the claim: two battles in two different turns (2660's own once-per-turn limit needs a new turn, so a same-turn second battle would be latched out by can_opt and could not measure the window). act.p=1 is the attacker, so the prompt_opened prefix must be p1 (the key counts the cell, not the player). C2 steps: next_turn 1 (p1's turn, attacks), then next_turn n=2 (turn 2 = p0, turn 3 = p1 again) so the second battle is a NEW turn for 2660's once-per-turn limit. lp p0 starts at 7000 after the cell setup's own Standby pass (measured, see exodia_2660_atk_lp E2660-2).",
+ "scenarios": [
+  {
+   "name": "C1 baseline: ONE battle through the real declaration asks once (prompt_opened=1) and the answer applies (2660@8000 vs 4500 -> p1 2500)",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 600,
+      "dlg_ans": [
+       1
+      ],
+      "auto_answer": -1
+     }
+    ]
+   },
+   "expect": {
+    "p1.prompt_opened": 1,
+    "p0.lp": 7000,
+    "p1.lp": 5500,
+    "p0.field.0": 2660
+   }
+  },
+  {
+   "name": "C2 THE CLAIM: two battles in two turns through the real declaration, a different attacker each turn (2620 then 81) because the first one dies - does the SECOND battle ask and apply?",
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "lp": [
+    8000,
+    20000
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 600,
+      "dlg_ans": [
+       1
+      ],
+      "auto_answer": -1
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0,
+      "frames": 600,
+      "dlg_ans": [
+       1
+      ],
+      "auto_answer": -1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 13500,
+    "p0.field.0": 2660,
+    "p0.lp": 7000
+   },
+   "note": "Battle 1: 2620 (4500) attacks 2660, gain 7000 -> p1 20000-2500=17500, 2620 destroyed. Battle 2 (turn 3): 81 (3000) attacks 2660, gain 7000 -> p1 17500-4000=13500, 81 destroyed. If the second battle is silent, 2660 stays at 0 ATK, dies to 81, and p0 takes 3000 (p0 4000, p1 17500). The question count is read from the 'CUSTOM YES/NO answered' lines in the log: prompt_opened is the Joey-side counter and does not count a Core ask (measured: C1 drew the question and read 0)."
+  }
+ ]
+}
