@@ -601,6 +601,13 @@ func f405750() -> int:
 
 ## 0xc5 FUN_00405950: activar o colocar una magia/trampa desde la mano.
 func f405950() -> int:
+	# INSTRUMENT (inert unless CPU_DIAG=1): the 0xc5 handler, which both SETS (bit8=0) and ACTIVATES (bit8=1) a
+	# Spell/Trap from hand. The set path never presents through present(), so this is the only funnel that can say
+	# which window set a card. Added 2026-12-14 to answer the phantom/set-window question on the CPU spell-trap row.
+	if OS.get_environment("CPU_DIAG") == "1":
+		print("  C5 p=%d card=%d zone_b=%d bit8=%d cmd_c=%d state=%d turn=%d tp=%d step=%d" % [
+			cmd_player(), cmd_a() & 0xffff, cmd_b() & 0xf, (cmd_b() >> 8) & 1, cmd_c(),
+			m.u8(0xa16180), m.u16(0xa133f0), m.u16(0xa133f2) & 1, step()])
 	var p := cmd_player()
 	var b := cmd_b()
 	var index := f401ad0(cmd_a())

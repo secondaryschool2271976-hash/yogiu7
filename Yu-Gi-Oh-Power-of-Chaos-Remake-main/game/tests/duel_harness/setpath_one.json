@@ -1,0 +1,86 @@
+{
+ "_note": "Record-only set-path measurement, 2521 Bottomless Trap Hole in the CPU's hand, setup_consumes 2521, turn_run p=1 frames=2. WHAT IT PRINTS: the setup board with the trap already face-down at p1 zone 5 ('P1 ... field={0: 2990@900, 5: 2521(fd)}') and the act's frame-0 trace, rc=0, no guard fired. WHAT IT DOES NOT PRINT: any C5 census line. Measured on 4523c62e: the cell completes RECORD with BOARD NOT LOADED count 0, but the five lines it was quoted for (state=8 turn=0 tp=1 bit8=0 cmd_c=0 zone_b=5) were never in this harness - they came from a CPU_DIAG print the lane kept in its own worktree. That print now lives at the top of f405950 (game/duel/core/duel_cmds.gd), inert unless CPU_DIAG=1, so the finer detail is runnable by anyone: re-run this file with CPU_DIAG=1 and the C5 lines appear if the set really happens at that state.",
+ "scenarios": [
+  {
+   "name": "SETPATH 2521 (declared): which window sets a custom trap from the CPU hand",
+   "record_only": true,
+   "record_reason": "print-only C5 census; setup_consumes names the trap the setup pass is expected to set",
+   "lang": "e",
+   "first": 1,
+   "setup_consumes": 2521,
+   "hand": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2990,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_only": [
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ],
+    [
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81,
+     81
+    ]
+   ],
+   "act": {
+    "kind": "turn_run",
+    "p": 1,
+    "frames": 2
+   }
+  }
+ ]
+}
