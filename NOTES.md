@@ -4468,7 +4468,7 @@ HARNESS, NOT PLAYER-FACING.
 
 - ee084464 - setup_consumes: a fixture declares the ONE card the setup pass is expected to consume, suppressing exactly two setup-integrity guards and printing on the verdict line whenever it fired. Before this, any cell whose setup pass consumed a declared card was refused before its act ran, so a whole class of defect could not be measured. Pair: cpu_evac_pair.json.
 
-- ed1ce003 - PF-STATIC-WITNESS exempts a cell that declares expect_fail, because a control that must fail is its own witness and requiring the witness to name a witness is circular. Narrowness was checked here on a tree fixture that does not declare expect_fail (hero_audit_3157_knospe.json, still 2 UNMEASURED, EXIT 4); the corpus-wide count of exempted cells is the lane's walk, not this lane's measurement.
+- ed1ce003 - PF-STATIC-WITNESS exempts a cell that declares expect_fail, because a control that must fail is its own witness and requiring the witness to name a witness is circular. MEASURED ON THE TIP, not inherited: the preflight walk (`--preflight=res://tests/duel_harness`) validated 1,662 files and 6,198 cells (3 more files skipped as non-fixtures). 454 files and 720 cells are exempted. 84 files and 136 cells still refuse, and every one of those 136 was read back against its own fixture: NONE of them declares expect_fail. The lane's figure was 376 of 5,872, taken on the worktree that is 148 files off main, so the two are not comparable and the numbers here are the figure of record. The walk itself exits rc=2 on two rejects that have nothing to do with this change (sp2_b16.json and sp2_b6.json, a filler-hand key), which is the census refusing rather than a cell verdict.
 
 - 947dd448 - panel_cpu: a step that presses the phase panel the way the client does, because state 5 returns done only on a press and a no-input pump can never leave it. That means every CPU main-phase cell before tonight measured a machine that never reached the main phase. Landed with cpu_legality_pair.json, whose witness asserts the OLD behaviour (the Spell spent) so its failure is the mutation the claim rests on.
 
@@ -4483,3 +4483,44 @@ OPEN, AND THE REASON THE BUILD IS STILL HELD - not done, do not read them as ove
 - Every census number the CPU lane reported tonight was measured on a worktree 148 files off main (932 insertions, 17,691 deletions). None of it is quoted until it runs on the tip.
 
 - Unaffected by that, and already measured here: the guard itself, the Book of Moon quick-play read and the Lightning Vortex red-before, because those come off the LEGAL print and the board and need no panel_cpu.
+
+## 11.174 07:22. THE OTHER THIRTY-ODD COMMITS SINCE THE 1.8.9 LINE: ALL HARNESS AND DOCS, NONE OF IT PLAYER-FACING.
+
+11.173 lists the three player-facing changes and the five harness changes that were asked for by name. It is not the whole window. `git log 9454f6c9..HEAD` is 65 commits, so a reader comparing this file against the log would find the rest missing and have to guess what they were. They are listed here so nothing has to be guessed.
+
+THOSE COMMITS ARE ON MAIN AND THEY ARE REAL WORK, BUT NONE OF THEM CHANGES WHAT HE FEELS WHEN HE PLAYS. Their absence from 11.173 is not an omission and their presence here is not a promise of a build. That distinction is the reason the two entries are separate.
+
+THE END PHASE ACT AND ITS FAMILY, all harness:
+- b1220e3c - the End Phase tick is bounded by the phase it was delivered in rather than by an entry count; probe_ep_guard.json landed with it.
+- 7c9f6034 + 7d2e1169 - the first cells written against that act: 3211 Magma Neos and 3261 Air Neos, with rows.
+- 1052cfb6 + 2f783ec4 - 3221 Storm Neos' Deck rider and 3226 Flare Neos' missing twins, with rows.
+- f8be240c - the 3221 row stops claiming the Deck as the proven destination (the cell rules out field, hand and Graveyard, not the banish pile).
+- d5c3aa59 + 69ffc9ca - the last five Neo-Spacian End Phase cells (3210, 3222, 3223, 3224, 3225), with rows.
+- 8d35eb25 - the two static End Phase cells get their mutant witness (WITNESS #0 on p1.lp).
+- 79c4f1dd - the 3153 row stops calling two of its cells unmeasured.
+- 094d6530 - the three End-Phase rows stop claiming RED on the tip (3153, 3264, 3268).
+
+CARD CELLS AND ROWS, harness and docs:
+- 5eeb4df6 + 2cf5d7e6 - 3261 Air Neos' contact-fusion recipe, measured for the first time, with its row.
+- e308415d + abdbfc90 - 3270 Ice Edge's Set-card claim gets its face-up twin, with its row.
+- ce0de608 - the custom_yes branch: a custom yes/no is answered inside the act that opened it.
+- 9bfdb849 - the 2660 cells that give that branch its witness (atk_lp 5500 = 8000 - (7000 - 4500); standby 6000).
+- 128e2135 - 3225's claim asserts the Set is face-down, not merely out of Attack Position.
+- 57e1f5f9 + 05ef4e80 - 3183 Wake Up's burn twin (the burn tracks the ORIGINAL ATK), and the 3269 row pointer.
+- ecbbbd97 - the 3263 control in lane_hero2534_i becomes record-only, so a clean file stops exiting 4.
+- aa6fd59f - the 3183 POST-FIX cell stops declaring a pick the card never opens (a leftover list_picks was refusing it R-UA).
+- 386bbe1a - 2554's clause 3 becomes a predicate claim with a mutant twin; the card is NOT defective.
+- 172aec81 + c716c88d + 6d02f174 - 3147 Mariner's static claim fixed the correct way (twin first, named, same keys), its row, and the cross-reference to 3148 as the other remediation route.
+- 71de1d4f + 0c31b390 - 3148 Phoenix Enforcer measured with a real attack act, and its row.
+- 004bd529 + 59050137 - the 3157 row says NOT A YES, and its code citation is corrected to custom_effects_monsters_2.gd:6198.
+- cbd6974e - the 3293 row stops claiming a yes that two wholly refused files never measured.
+- daa87a74 + 42a7d443, 2ffb62e3 + 0dea601d, 66fb97c9 + b1d8b446, bdbaf0b8 + 6c65655b - the 3166, 3235, 3174 and 3202/3272 cells and rows.
+- 4d609af4 + a8911a05 - 3182 Sunrise, and three rows corrected DOWNWARD.
+- 00f3ab1c + bb87d74a - 3149 Bladedge's file stops being refused, and its row.
+- d70004f6 - the two cells the matrix already named, landed from the patches that had been stopped.
+
+HARNESS INSTRUMENT WORK AND THE EXTRA DECK MARK CHAIN, all harness:
+- 3b0bf8ab - the prot act pumps its own declared answer, and the README records the five traps.
+- b4fe4e02, 3505afdb, 8f329b23, 8e7965f0, a30bb943, 2fe9948c, def23c0f - the Extra Deck green mark: built, shot-op'd, cropped, re-counted, redrawn, and REVERTED. It was never published and it must not be rebuilt with that idiom.
+
+LEDGER: 373024b4, 9c89263a, 301d6d80 and 91718910 are the 11.170 to 11.173 entries themselves.
