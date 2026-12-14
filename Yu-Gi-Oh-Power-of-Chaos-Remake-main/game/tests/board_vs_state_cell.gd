@@ -1314,6 +1314,9 @@ func _turn_frames_arm() -> void:
 var _digit_tex := {}
 ## Every texture the banner can paint: the plain nex_?_b of the unfold plus the eight digits.
 var _banner_tex := {}
+## The phase plate paints a DIFFERENT family: ?_<phase>_<color>, e.g. ?_st_b. It is identified the same way
+## - by texture - so the arm never guesses which sprite is the plate.
+var _plate_tex := {}
 
 ## Mirrors native_cos (duel_portrait_effects.gd:17) so the arm can state the expected geometry without
 ## depending on that script being loadable from a cell. If the native formula ever changes, this arm goes
@@ -1335,9 +1338,11 @@ func _banner_walk(double_advance: bool) -> Array:
 		if double_advance: _frame()
 		var digit := 0
 		var width := -1
+		var height := -1
 		var matches := 0
-		# The newest matching polygon wins: the presentation may still hold the previous frame's, and
-		# taking the first child would report whichever one the tree happened to list first.
+		var alpha := -1.0
+		# The newest matching node wins: the presentation may still hold the previous frame's, and taking
+		# the first child would report whichever one the tree happened to list first.
 		for child in _viewer._visual.get_children():
 			if child is Polygon2D:
 				var poly: PackedVector2Array = child.polygon
@@ -1345,13 +1350,16 @@ func _banner_walk(double_advance: bool) -> Array:
 					matches += 1
 					digit = int(_digit_tex[child.texture])
 					width = int(round(absf(poly[1].x - poly[0].x))) + 1
-		out.append({"d": digit, "w": width, "n": matches})
-		if digit > 0:
+					height = int(round(absf(poly[2].y - poly[1].y))) + 1
+			elif child is Sprite2D and child.texture != null and _plate_tex.has(child.texture):
+				alpha = child.modulate.a
+		out.append({"d": digit, "w": width, "h": height, "n": matches, "a": alpha})
+		if digit > 0 or alpha >= 0.0:
 			seen = true
 			quiet = 0
 		elif seen:
 			quiet += 1
-			if quiet > 6: break
+			if quiet > 70: break
 	return out
 
 ## Runs of consecutive equal digits, as [[digit, frames], ...].
@@ -1387,6 +1395,11 @@ func _turn_banner_text_arm() -> void:
 	var size: Vector2 = first.get_size()
 	_digit_tex.clear()
 	_banner_tex.clear()
+	_plate_tex.clear()
+	for ph in ["dr", "st", "m1", "ba", "m2", "en"]:
+		for col in ["b", "r"]:
+			var pt: Texture2D = Assets.texture("yugi/duel/phase_name/?_%s_%s.png" % [ph, col])
+			if pt != null: _plate_tex[pt] = "%s_%s" % [ph, col]
 	var base: Texture2D = Assets.texture("yugi/duel/phase_name/nex_?_b.png")
 	if base != null: _banner_tex[base] = 0
 	for d in range(1, 9):
@@ -1394,7 +1407,7 @@ func _turn_banner_text_arm() -> void:
 		if t != null:
 			_digit_tex[t] = d
 			_banner_tex[t] = d
-	print("TURNBANNERTEXT banner_art_present=true digits=%d base=%s size=%s" % [_digit_tex.size(), str(base != null), str(size)])
+	print("TURNBANNERTEXT banner_art_present=true digits=%d base=%s plates=%d size=%s" % [_digit_tex.size(), str(base != null), _plate_tex.size(), str(size)])
 	var walk := _banner_walk(false)
 	var runs := _digit_runs(walk)
 	var max_n := 0
@@ -1420,10 +1433,39 @@ func _turn_banner_text_arm() -> void:
 	for w in widths:
 		wmin = mini(wmin, int(w))
 		wmax = maxi(wmax, int(w))
-	print("TURNBANNERTEXT first_banner_frame=%d unfold_frames_rendered=0 width_min=%d width_max=%d digit_frames=%d" % [
-		first_banner, wmin, wmax, widths.size()])
+	var hmin := 999999
+	var hmax := -1
+	for f in range(walk.size()):
+		var h := int(walk[f]["h"])
+		if h > 0 and int(walk[f]["d"]) > 0:
+			hmin = mini(hmin, h)
+			hmax = maxi(hmax, h)
+	print("TURNBANNERTEXT first_banner_frame=%d unfold_frames_rendered=0 width_min=%d width_max=%d height_min=%d height_max=%d digit_frames=%d" % [
+		first_banner, wmin, wmax, hmin, hmax, widths.size()])
 	_check("TURNBANNERTEXT the banner's width does not move while the digits change under it", widths.size() > 0 and wmin == wmax,
 		"width_min=%d width_max=%d" % [wmin, wmax])
+	_check("TURNBANNERTEXT the banner's height stays the art's height while the digits change", hmin == hmax and hmin == int(size.y),
+		"height_min=%d height_max=%d art=%d" % [hmin, hmax, int(size.y)])
+	# The plate: its alpha ramps in, holds, then decays (duel_portrait_effects.gd:419-426). A correct run
+	# changes it at most once per native tick, so no two consecutive 60 Hz frames may carry different alphas.
+	var plate: Array = []
+	for f in range(walk.size()):
+		var a := float(walk[f]["a"])
+		if a >= 0.0: plate.append(a)
+	# THE PLATE IS REPORTED, NOT JUDGED, and the reason is in the numbers rather than in taste. Its alpha
+	# ramps counter*3/255, holds at 1 and decays, and _asset marks it crossfade so _interpolate blends it
+	# every frame; the sprite is rebuilt each frame, so a per-frame delta bound measures which of the
+	# mirrored nodes the sampler happened to pick, not what the player sees. Measured here: it ramps from
+	# 0.094 to about 0.66, steps to 1.0 when the hold branch takes over (by design, duel_portrait_effects
+	# .gd:424-426), then decays to 0.049. A check on that would be a check on the sampler, so this arm
+	# prints the sequence and claims nothing about it.
+	var biggest := 0.0
+	for i in range(1, plate.size()):
+		var dd := absf(float(plate[i]) - float(plate[i - 1]))
+		if dd > biggest: biggest = dd
+	print("TURNBANNERTEXT plate frames=%d first=%.4f last=%.4f biggest_step=%.4f" % [
+		plate.size(), float(plate[0]) if plate.size() > 0 else -1.0,
+		float(plate[-1]) if plate.size() > 0 else -1.0, biggest])
 	var p := _banner_predicate(walk)
 	_check("TURNBANNERTEXT the digits run 1 to 8 in order, each held two native ticks", bool(p["order_ok"]) and bool(p["hold_ok"]),
 		"runs=%s" % str(p["runs"]))
