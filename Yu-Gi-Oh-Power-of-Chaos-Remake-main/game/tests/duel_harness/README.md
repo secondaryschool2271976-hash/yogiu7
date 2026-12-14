@@ -2934,8 +2934,9 @@ any other cell, reporting two claims while exercising one is the same shape as e
 
 This list was paid for one wrong card report at a time, most of them in the last day. It lives here, in one
 place, because the rules
-were scattered across `INSTRUMENT_GAPS.md`, `RIG-NOTES.md`, `docs/harness-trap-register.md` and individual
-lanes' reports, and a lane writing a new cell reads the README first.
+were scattered across `INSTRUMENT_GAPS.md`, `RIG-NOTES.md`, the harness trap register and individual
+lanes' reports, and a lane writing a new cell reads the README first. The trap register itself now lives in
+the private `yogiu7-internal` repo (`docs/harness-trap-register.md`), not in this tree.
 
 **Read at** `main` `cc6b62a`: `duel_harness.gd` md5 `f67b7fbd4e2b8e99b160e5bc3ffe6df1`, 20,529 lines.
 Every line number is that driver's. When the driver moves, re-read the line: a rule whose line no longer

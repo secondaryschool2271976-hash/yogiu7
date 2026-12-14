@@ -61,17 +61,17 @@ DEV_ONLY = (
     # 2026-12-14: the eight that blocked every Windows build from main. All are dev-only and NONE is
     # read by game or launcher code - measured with prepare_public.allowed(), which returns False for
     # every one of them, so they were already outside the snapshot and this adds a label without
-    # removing any content from any build. Two workflows (they run on a runner, never in the game),
-    # four internal docs (no game or launcher code reads docs/), a translator's notes file sitting
-    # beside a shipped card table, and one build-time script.
+    # removing any content from any build.
+    #
+    # The two below are COPIES under this directory. GitHub reads workflows only from the repository
+    # root, so these never run; the live ones are /.github/workflows/data-gates.yml and
+    # /.github/workflows/static-suite.yml, and the audit never sees them because it runs git
+    # ls-files from this directory. They stay here as they were.
     ".github/workflows/data-gates.yml",
     ".github/workflows/static-suite.yml",
-    "docs/harness-trap-register.md",
-    "docs/lane-traps-2-2026-12-09.md",
-    "docs/lane-wk6-2683-second-clause-2026-12-13.md",
-    "docs/rig-notes/2026-12-14-declaration-channels.md",
-    "game/translations/arabic-cards.notes.md",
-    "tools/corpus_walk.py",
+    # The other six are no longer in this tree: on 2026-12-14 they moved to the private internal
+    # repo, because the public repository is readable by anyone and they are working records, not
+    # game material. Do not re-add them here - if one comes back it belongs in that repo.
 )
 
 
