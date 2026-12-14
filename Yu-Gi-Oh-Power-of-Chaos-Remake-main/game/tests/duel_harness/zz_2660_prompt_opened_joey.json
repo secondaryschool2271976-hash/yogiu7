@@ -1,5 +1,5 @@
 {
- "note": "The WINDOW-LEVEL claim the deferral row needs, measured on the joey engine with the joey_cmd driver (the question opens on the first f5b9470 pass, so an armed engine dialog is still up when it fires - which the 14-frame battle table could never arrange). pN.prompt_opened counts CUSTOM (card) questions drawn for the cell, on the rising edge of the dialog. Cell 1: a SYNTHETIC engine dialog is up, so the question should be DEFERRED (Core) or DECLINED (joey, the defect). Cell 2: nothing armed, so the question is drawn. The board cannot tell the two worlds apart - ask_optional's fallback runs the caller's default when nobody could be asked - which is why this key exists.",
+ "note": "The WINDOW-LEVEL claim the deferral row needs, measured on the joey engine with the joey_cmd driver (the question opens on the first f5b9470 pass, so an armed engine dialog is still up when it fires - which the 14-frame battle table could never arrange). pN.prompt_opened counts CUSTOM (card) questions drawn for the cell, on the rising edge of the dialog. Cell 1: a SYNTHETIC engine dialog is up, so the question should be DEFERRED (Core) or DECLINED (joey, the defect). Cell 2: nothing armed, so the question is drawn. The board cannot tell the two worlds apart - ask_optional's fallback runs the caller's default when nobody could be asked - which is why this key exists. | 2026-12-14: the two JOEY_CMD GATE PAIR cells hold the measured defect that expect_can is never read on the joey_cmd path (both values GREEN, zero can_activate lines).",
  "scenarios": [
   {
    "name": "joey, 2660's question raised while a SYNTHETIC engine dialog is up: prompt_opened says whether it was drawn at all (0 = declined, the defect; 1 = deferred, the fix)",
@@ -92,6 +92,100 @@
    "expect": {
     "p0.prompt_opened": 1
    }
+  },
+  {
+   "name": "JOEY_CMD GATE PAIR (expect_can TRUE): the same board and act, and the gate claim is the ONLY difference between this cell and its twin beside it. MEASURED 2026-12-14: both cells are GREEN because the joey_cmd path never reads expect_can, so exactly one of this pair must go RED once the claim is read.",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2561,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_cmd",
+    "op": 49,
+    "arm_records": true,
+    "atk_p": 1,
+    "def_p": 0,
+    "az": 0,
+    "dz": 0,
+    "pre_pair": [
+     0,
+     2500
+    ],
+    "max_steps": 20,
+    "settle": 14
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.prompt_opened": 1
+   },
+   "expect_can": true,
+   "note": "The pair is the control. A gate claim that is READ makes exactly one of these two RED, because the board is identical and the claim is opposite. While both are GREEN the key is unread - measured 2026-12-14 with zero can_activate lines in the log for either value. Do not delete one to make the pair green; that is the defect this pair exists to hold."
+  },
+  {
+   "name": "JOEY_CMD GATE PAIR (expect_can FALSE): the same board and act, and the gate claim is the ONLY difference between this cell and its twin beside it. MEASURED 2026-12-14: both cells are GREEN because the joey_cmd path never reads expect_can, so exactly one of this pair must go RED once the claim is read.",
+   "hand": [
+    [
+     2660
+    ],
+    [
+     2561
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2660,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2561,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_cmd",
+    "op": 49,
+    "arm_records": true,
+    "atk_p": 1,
+    "def_p": 0,
+    "az": 0,
+    "dz": 0,
+    "pre_pair": [
+     0,
+     2500
+    ],
+    "max_steps": 20,
+    "settle": 14
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.prompt_opened": 1
+   },
+   "expect_can": false,
+   "note": "The pair is the control. A gate claim that is READ makes exactly one of these two RED, because the board is identical and the claim is opposite. While both are GREEN the key is unread - measured 2026-12-14 with zero can_activate lines in the log for either value. Do not delete one to make the pair green; that is the defect this pair exists to hold."
   }
  ]
 }

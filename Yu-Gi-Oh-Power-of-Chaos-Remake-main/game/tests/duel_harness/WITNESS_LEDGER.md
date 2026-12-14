@@ -165,3 +165,69 @@ measured and passed (RECORD cells are named and are not passes); exit 4 = nothin
   reports "keys that already held before the act: 0 of 2", because `_pre_expect` records nothing for keys like
   `p0.validated` and `p0.nsummon`. The guard therefore cannot fire for that whole key class whatever the cell
   declares, so `allow_static_expect` on a counter claim is dead weight by construction.
+- **A claim the act kind does not read is not a claim.** The `joey_cmd` path ends at `_check_expect` (`:10250` in the
+  pre-patch file, `:17918` is the function) and never routes `expect_can` through `_check_bool`, so a gate claim on a
+  joey_cmd cell is silently dropped. Measured 2026-12-14 with the same board and act and the claim set TRUE and then
+  FALSE: both cells GREEN, `asserted+1` each, ZERO `can_activate` lines in the log. Two values of one claim both
+  passing is not a wrong value, it is an unread claim. Held as a permanent pair in
+  `zz_2660_prompt_opened_joey.json` (`--only=JOEY_CMD`): a gate claim that is read makes exactly one of the pair RED.
+  The fix - routing expect_can through `_check_bool` on that path - is NOT applied, because it is a second verdict
+  surface on the same day as the RECORD flip and the two would be unattributable in the totals.
+- **A message that names what it checks and omits what it does not is how a lane concludes it is covered.** The R-AC
+  sentence lists "no answers, list_picks, declare_picks, pick_ids, pile_picks or prompt_picks at cell, act or step
+  level" and does NOT mention `dlg_ans` or `list_ans`, which is the detector's own gap showing up in the text a lane
+  reads (`_ai_declared` accepts dlg_ans/list_ans at STEP level only). Measured 2026-12-14: a joey_cmd cell with a
+  dialog armed and its `answers` removed logs `JCMD answer #0 -> 1` - the scalar default, no pump gap - and is then
+  REFUSED R-AC. So answers-with-default is real and the refusal layer catches it; the sentence is what needs fixing.
+
+## 3215 Grandmerge: does the claim need a witness? (written 2026-12-14, no run)
+
+**First, where the 3215 claim actually is.** The cell the census means is `hero97_attack_gate.json` #1 - "3215
+Grandmerge (Level 6) cannot attack Bubbleman (Level 4)" - which declares `allow_static_expect: true` with no
+`static_expect_mutant`. It is NOT in any of the four `hero3215_*.json` fixtures: those declare no
+`allow_static_expect` at all, and `git log -S'allow_static_expect'` over them returns no commit. Its neighbours in the
+same file, #2 (3157 Knospe) and #3 (2669 Toon Dark Magician Girl), are the same shape and are also on the row's list,
+so one design closes three of the eleven.
+
+**Why the four `hero3215_*` fixtures need no witness.** The no-delta guard needs EVERY cell-level key to have held
+before the act, and each of those cells has at least one key the act CREATES: grandmerge and clause2 `p0.field.0`
+(empty -> 3215) and `p0.atk.0` (absent -> 1800); fusedids `p0.fusedids.0` (0 -> 2); collision #1 `p0.field.0` and
+`p0.atk.0`; collision #0 `p0.field.1` and `p0.atk.1`. The guard cannot fire, so each is measured by its own act.
+`hero3215_collision.json` #0 does carry two keys that also hold before the act (`p0.field.0 == 3215` pre-placed,
+`p0.atk.0 == 0`), but do NOT give that cell `allow_static_expect` to cover them: the guard still cannot fire while
+`p0.field.1` moves, the declaration would buy nothing, and under the rule shipped 2026-12-14 a declaration the guard
+never consults moves the cell to RECORD - a measured green cell would stop counting as a pass.
+
+**Why the refusal claims cannot use the green arm already in the file.** `hero97_attack_gate.json` #0 is the
+counterfactual: Avian 2555 (Level 3) attacks the same plain Bubbleman and the attack DOES resolve. It is the right
+comparison and the wrong witness, because it is GREEN: the guard needs a named twin that RAN RED on a key the claim
+asserts (`_cell_mutant_red` plus the key intersection, `:4060-4119`).
+
+**The witness for #1 (contrast board; no `mem_ops`, so the 3185 expressibility limit does not apply).**
+
+- Cell: "3215 ATTACK-GATE WITNESS (must fail)", placed immediately BEFORE #1 so it runs first.
+- Board and act: byte-identical to #1 - p0 zone 0 Grandmerge 3215, p1 zone 0 Bubbleman 2556, the same two
+  `next_turn` steps and the same `p_attack p0 z0 -> dz0, 300 frames`.
+- Declares: `"expect": {"p0.field.0": 0, "p1.field.0": 2556, "p0.lp": 7200, "p1.lp": 8000}` with
+  `"expect_fail": true`. All four keys are declared because the guard requires the twin to DECLARE every key the claim
+  asserts; only two of them are the broken-world values.
+- Field flipped: NONE. The mutation is the CLAIM, and the values are not invented: #1's own note records the
+  pre-port-fix RED as "Grandmerge in the GY and p0.lp 7200". The twin is that defect, asserted.
+- What RED looks like: `!! expected (CONTROL, must fail) p0.field.0 == 0.0, got 3215` and
+  `!! expected (CONTROL, must fail) p0.lp == 7200.0, got 8000`; twin verdict CONTROL (goes RED as designed); failing
+  keys {`p0.field.0`, `p0.lp`} - both keys #1 asserts, so #1 then prints `.. NO DELTA ... witnessed by mutation
+  control '<twin>' on the key(s) p0.field.0, p0.lp`.
+- Why it is a real control and not a wrong constant: if the port regresses and the attack resolves for Grandmerge, the
+  twin PASSES and the harness reports CONTROL BROKEN - the twin fails when the claim is wrong, and reports loudly when
+  the defect returns. A twin that merely asserted a wrong number on a refusing board would go red for the wrong
+  reason; this one asserts the recorded behaviour of the broken engine.
+- Then #1 gains `"static_expect_mutant": "<that cell's name>"`. Nothing else on #1 changes.
+
+**The same twin covers #2 and #3**, one each, on their own boards: #2 claims that Knospe with another face-up HERO on
+its side cannot be targeted (the twin declares the resolved outcome - `p1.lp` 7800 and the target destroyed); #3 is
+the Toon restriction with a face-up Toon on the opponent's side. Each twin must declare every key its claim asserts,
+and each must be run: a twin that does not go red on a claim key is NO MOVE and must not be kept.
+
+**NOT WRITTEN AND NOT RUN.** The pre-fix values above are the note's record, not a measurement made tonight; the first
+run decides whether they are the values the broken engine produced, and a twin that goes red on the WRONG key is not a
+witness.
