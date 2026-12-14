@@ -1,0 +1,137 @@
+{
+ "_note": "Elemental HERO Blazeman 3174, both printed clauses with a witness each. The tree had cells for the search that could not fail (probe_3174_fixed.json EH-3174E/F, both answering yes and both asserting the arrival); the copy clause had no cell at all.",
+ "scenarios": [
+  {
+   "name": "3174 BLAZEMAN SEARCH CLAIM: Normal Summoned from the hand with Polymerization 1003 on top of the deck, the trigger is accepted and 1003 reaches the hand",
+   "note": "Printed (3174, stored English): 'If this card is Normal or Special Summoned: You can add 1 \"Polymerization\" from your Deck to your hand.' Arm: custom_effects_monsters_2.gd:3151 (the summon trigger). The tree already had two cells for this search (probe_3174_fixed.json EH-3174E/F) and NEITHER could fail: both answer yes and both assert the card arrives, so a handler that searched on every summon, or searched a different card, would pass them. This pair adds the witness.",
+   "hand": [
+    [
+     3174
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true,
+    "p0.deck.has:1003": false
+   }
+  },
+  {
+   "name": "3174 BLAZEMAN SEARCH TWIN (must fail): the same summon and the same deck with the trigger DECLINED - 1003 stays in the deck",
+   "note": "The same board, the same Normal Summon, the same top-of-deck Polymerization, and the ONE fact flipped is the answer: the player declines the trigger (answers [0]). The claim's own keys must then fail - 1003 never leaves the deck. Declared expect_fail. That is what makes the arrival the player's choice and the handler's doing.",
+   "hand": [
+    [
+     3174
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true,
+    "p0.deck.has:1003": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3174 BLAZEMAN COPY CLAIM: the Main Phase ignition sends Heat 3152 (1600/1200 FIRE) from the deck to the GY and Blazeman's ATK becomes 1600",
+   "note": "Printed (3174), second clause: 'During your Main Phase: You can activate this effect; you cannot Special Summon monsters for the rest of this turn, except Fusion Monsters, also send 1 \"Elemental HERO\" monster from your Deck to the GY, except \"Elemental HERO Blazeman\", and if you do, this card's Attribute and ATK/DEF become the same as the monster sent to the GY, until the end of this turn.' Arm: custom_effects_monsters_2.gd:2197 (resolve) and :1369 (can_activate). Heat 3152 is 1600/1200 FIRE, so the copy is asserted on a number Blazeman does not already have (its own ATK is 1200): a code that copied nothing reads 1200 and a code that copied its own stats reads 1200/1800.",
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3152
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3174,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.grave.has:3152": true,
+    "p0.atk.0": 1600
+   }
+  },
+  {
+   "name": "3174 BLAZEMAN COPY TWIN (must fail): the same board and the same deck top with Blazeman SET face-down - the ignition is not offered, nothing is sent and the ATK stays 1200",
+   "note": "Same board, same deck top, same activation, and the ONE fact flipped is that Blazeman is SET face-down (c: 11), so its Main Phase ignition is not offered at all. Nothing is sent and the ATK never moves, so both claim keys fail. Declared expect_fail.",
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3152
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3174,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.grave.has:3152": true,
+    "p0.atk.0": 1600
+   },
+   "expect_fail": true
+  }
+ ]
+}
