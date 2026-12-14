@@ -177,3 +177,22 @@ failed because the filler supplied the card.
 
 Same class as the `allow_static_expect` trap: a cell that can only pass, sitting in a file people quote as
 coverage.
+
+## A pick label is a claim about what the window offers
+
+A pick label is a claim about what the window OFFERS, not a choice among whatever happens to be there. Until the
+pick-list refusal landed, a label matching nothing was answered with ROW 0 and the cell looked like it ran.
+
+Three cells were found doing exactly that on 2026-12-14 - all RED before and after the refusal patch, so none is a
+regression, but none was measuring what it claimed:
+
+- `zz_assailant_necro.json` declares "Beast of Gilfer" where the window offers two of the OPPONENT's monsters.
+- `lane_fz_2649_diag.json` declares "Cyber" where the window offers Elemental HERO Flame Wingman and Red-Eyes B.
+  Dragon.
+- `pick_2585_gigarays_joey.json` declares "Blue-Eyes White Dragon (hand)" for a SECOND window that by then offers
+  only Gravekeeper's Spy and Opticlops - the label was available in the first window and SPENT.
+
+The third adds a second rule: when a file has TWO windows, the label for the second has to be an option that is
+still offered after the first pick is spent. The order of the declarations is part of the setup, not decoration.
+
+Same family as the filler-deck trap and the empty-expect control: something that reads as a cell that ran.
