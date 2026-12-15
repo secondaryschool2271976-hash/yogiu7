@@ -1,0 +1,58 @@
+{
+ "scenarios": [
+  {
+   "name": "CC-SYNC A (witness): a FACE-UP monster taken by cc must ask the board to redraw (p0.events.table_sync)",
+   "note": "Row todo-01M8XJFQ53CG8F4G6BTQ1BQN3V. change_control's CORE branch moves the card with f54d570 and marks the controller but never calls sync_visuals, while the JOEY branch does. This cell counts the table_sync presentation events the act emits: the engine's face bit is already right (p1.up.0), so what is missing is the board rebuild.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "cc",
+    "p": 1,
+    "from_p": 0,
+    "from_z": 0,
+    "temp": false
+   },
+   "expect": {
+    "p1.field.0": 81,
+    "p1.up.0": true,
+    "p0.field.0": 0,
+    "p0.events.table_sync": 1
+   }
+  },
+  {
+   "name": "CC-SYNC B (CONTROL, the same board with the monster SET when it is taken): the reader must see face-down",
+   "note": "Parent's control shape: identical board and act, monster taken while SET. p1.up.0 false proves this reader CAN report a face-down monster, so A's p1.up.0 true is not the reader agreeing with itself; and the table_sync demand is the same, because a set monster still has to be redrawn on the other side.",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "cc",
+    "p": 1,
+    "from_p": 0,
+    "from_z": 0,
+    "temp": false
+   },
+   "expect": {
+    "p1.field.0": 81,
+    "p1.up.0": false,
+    "p0.field.0": 0,
+    "p0.events.table_sync": 1
+   }
+  }
+ ]
+}

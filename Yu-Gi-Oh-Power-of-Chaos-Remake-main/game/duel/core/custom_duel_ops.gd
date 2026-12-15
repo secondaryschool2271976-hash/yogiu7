@@ -5569,6 +5569,12 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 		if int(state(duel).get("net_apply", 0)) == 0:
 			duel.f54d570(to_p, origin, target)
 		mark_controller(duel, from_p, from_z, to_p, to_z, moving_idx)
+		# PRESENTATION, not state. The engine's own 0x83 preserves the face bit (measured 2026-12-15: a face-up
+		# monster taken p0z0 -> p1 reads p1.up.0 true), but nothing asked the board to redraw, so the monster kept
+		# the drawing of the side it left. The joey branch above already calls sync_visuals; this one never did.
+		# Row todo-01M8XJFQ53CG8F4G6BTQ1BQN3V. Witness: zz_cc_sync_probe.json A (face-up) and B (the SET control).
+		# A table_sync is a redraw request: it moves no card and changes no rule.
+		sync_visuals(duel)
 	# El rival aplica el cambio de control tal cual (op 2); la devolucion al final de turno la envia tambien quien la ejecuta.
 	net_rep_send_move(duel, 2, from_p, from_z, 0, to_p, 0, false, cid, 0, to_z, boost_a, boost_d)
 	if temporary_until_ep:
