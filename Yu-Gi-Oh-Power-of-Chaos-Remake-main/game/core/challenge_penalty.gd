@@ -60,16 +60,19 @@ static func text_for_step(step: int) -> String:
 
 
 ## THE GATE, as one condition. A decline counts when it was his own - an explicit press, or a prompt
-## that ran out while he could see it (owner, 2026-12-15; the timeout did not count before that) - and
-## in both cases only while the prompt was on screen, he was looking at it, he was not in a match, and
-## he was idle in the online lobby. Anything else is a refusal made for him and leaves the ladder where
-## it is.
+## that ran out while he could see it (owner, 2026-12-15) - and only while the prompt was on screen, he
+## was looking at it, he was not in a match, and he had said yes to playing online.
 ##
-## The pocket case that made him reject the timeout on 2026-12-14 is still excluded, by the focus test:
-## a prompt cannot run out for a phone he is not looking at, and a backgrounded app answers false.
-static func counts_as_decline(reason: String, focused: bool, in_match: bool, in_online_lobby: bool, toast_shown: bool) -> bool:
+## WHERE HE WAS IN THE GAME DOES NOT MATTER (owner, 2026-12-15): a challenge can arrive in the deck
+## editor, the main menu or over an offline duel, and declining it there is the same decline. The
+## online-section test that used to sit here is gone with that decision.
+##
+## THE POCKET CASE is excluded by `focused`, and only by it: the game does not switch the online toggle
+## off when it is backgrounded - nothing outside the settings doors writes it - so the focus flag is
+## what separates a player looking at a challenge from a phone in a pocket.
+static func counts_as_decline(reason: String, focused: bool, in_match: bool, online_on: bool, toast_shown: bool) -> bool:
 	var his_own: bool = reason == REASON_EXPLICIT or reason == REASON_EXPIRED
-	return his_own and focused and not in_match and in_online_lobby and toast_shown
+	return his_own and focused and not in_match and online_on and toast_shown
 
 
 static func _autoload(node_name: String) -> Node:

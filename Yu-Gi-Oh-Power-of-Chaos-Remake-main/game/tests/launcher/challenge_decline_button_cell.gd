@@ -16,6 +16,7 @@ var _saved_dir := ""
 var _cell_dir := ""
 var _saved_screen: Node = null
 var _saved_focus := true
+var _saved_session := false
 
 
 func _check(name: String, ok: bool, detail := "") -> void:
@@ -55,6 +56,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_cell_dir)
 	Paths.save_dir = _cell_dir
 	Online.app_focused = true
+	# The player this cell is about said yes to playing online; the gate now names that answer.
+	Online.play_online_this_session = true
 	Online.call("_build_global_invite_toast")
 
 	# The state the hub is in when a challenge arrives while it is open: the hub open, its panel up, the
@@ -93,6 +96,7 @@ func _run() -> void:
 	Game._screen = _saved_screen
 	Online.app_focused = _saved_focus
 	Paths.save_dir = _saved_dir
+	Online.play_online_this_session = _saved_session
 	_remove_dir(_cell_dir)
 	print("RESULT %s failures=%d" % ["GREEN" if _failures == 0 else "RED", _failures])
 	get_tree().quit(1 if _failures > 0 else 0)

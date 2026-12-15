@@ -13,6 +13,7 @@ var _saved_dir := ""
 var _cell_dir := ""
 var _saved_screen: Node = null
 var _saved_focus := true
+var _saved_session := false
 
 
 func _check(name: String, ok: bool, detail := "") -> void:
@@ -33,9 +34,12 @@ func _run() -> void:
 	_saved_dir = Paths.save_dir
 	_saved_screen = Game._screen
 	_saved_focus = Online.app_focused
+	_saved_session = Online.play_online_this_session
 	_cell_dir = ProjectSettings.globalize_path("user://challenge_decline_gate_cell")
 	DirAccess.make_dir_recursive_absolute(_cell_dir)
 	Paths.save_dir = _cell_dir
+	# The player this cell is about said yes to playing online; the gate now names that answer.
+	Online.play_online_this_session = true
 
 	# The gate itself. One row counts; every other row is a refusal made for him.
 	_check("an explicit decline while idle in the lobby counts",
@@ -48,7 +52,7 @@ func _run() -> void:
 			not ChallengePenalty.counts_as_decline(ChallengePenalty.REASON_EXPIRED, true, false, true, false))
 	_check("a decline with no prompt shown does not count",
 			not ChallengePenalty.counts_as_decline(ChallengePenalty.REASON_EXPLICIT, true, false, true, false))
-	_check("a decline outside the online lobby does not count",
+	_check("a decline with online off does not count",
 			not ChallengePenalty.counts_as_decline(ChallengePenalty.REASON_EXPLICIT, true, false, false, true))
 
 	# Case 1, mid-duel, through the real wiring. The stub screen is a duel screen, so Game.is_in_match()
@@ -86,6 +90,7 @@ func _run() -> void:
 	Game._screen = _saved_screen
 	Online.app_focused = _saved_focus
 	Paths.save_dir = _saved_dir
+	Online.play_online_this_session = _saved_session
 	_remove_dir(_cell_dir)
 	print("RESULT %s failures=%d" % ["GREEN" if _failures == 0 else "RED", _failures])
 	get_tree().quit(1 if _failures > 0 else 0)

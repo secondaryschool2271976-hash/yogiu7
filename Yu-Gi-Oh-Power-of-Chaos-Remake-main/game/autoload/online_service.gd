@@ -1972,7 +1972,7 @@ func _decline_challenge(reason: String) -> void:
 ## was declined, and it is the only argument this seam carries.
 func note_challenge_decline(reason: String, shown: bool, room_code := "") -> Dictionary:
 	var in_match: bool = is_instance_valid(Game) and Game.is_in_match()
-	if not ChallengePenalty.counts_as_decline(reason, app_focused, in_match, in_online_lobby(), shown):
+	if not ChallengePenalty.counts_as_decline(reason, app_focused, in_match, play_online_this_session, shown):
 		return {}
 	var out: Dictionary = ChallengePenalty.backend().note_decline(int(Time.get_unix_time_from_system()), room_code)
 	var text: String = str(out.get("text", ""))
