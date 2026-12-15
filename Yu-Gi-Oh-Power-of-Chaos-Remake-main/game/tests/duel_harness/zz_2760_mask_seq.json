@@ -1,0 +1,57 @@
+{
+ "scenarios": [
+  {
+   "name": "MASK 2760 SEQ: the engine offers 2760 from hand at mask 0x18 (activate bit set) and it lands in p0's Spell/Trap zone",
+   "note": "REBUILT AS A SEQ CELL 2026-12-15 (parent ruling). What it proves: the engine offers 2760 from the hand at mask 0x18 (the activate bit is set) and the card lands in p0's Spell/Trap zone. What it is NOT: the st_native witness it was originally written as - that shape needs a hand_activate inside an attack window, and the Main Phase menu (dlg:msg=229) opens after the st_native step loop exits, so the cell could never stand alone there (R-AA). A control honest about its route is worth more than one refused for a reason nobody can fix cheaply.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2760,
+     2644
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2760,
+      "expect_activate_bit": true
+     },
+     {
+      "op": "end_turn",
+      "dlg_ans": 1,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2760": true
+   }
+  }
+ ]
+}
