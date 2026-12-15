@@ -26,6 +26,10 @@ var _press_status := false
 ## Deja el aviso de "juegas online?" como lo deja un arranque de verdad. Es un CanvasLayer en la
 ## capa 110: si esta arriba, tapa cualquier Control anadido al root, y el aviso del parche lo es.
 var _keep_prompt := false
+## Cierra el aviso con finish(false) para fotografiar la cara de una descarga FALLIDA. No es una
+## caida de red de verdad: es la rama del dialogo, que es donde viven las dos frases.
+var _finish_fail := false
+var _failed := false
 
 
 func _ready() -> void:
@@ -49,6 +53,8 @@ func _ready() -> void:
 			_press_status = true
 		elif arg == "--keep-prompt":
 			_keep_prompt = true
+		elif arg == "--finish-fail":
+			_finish_fail = true
 	Assets.lang = _lang
 	# El launcher pregunta «هل تلعب أونلاين؟» en el primer arranque y tapa el aviso que queremos
 	# fotografiar. Se apaga por la MISMA compuerta que usa el juego, no escondiendo el nodo.
@@ -85,6 +91,20 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	_t += delta
+	if _finish_fail and not _failed and _t >= _wait * 0.45:
+		var dlg0 := _find_dialog(get_tree().root)
+		if dlg0 == null:
+			dlg0 = load("res://scenes/launcher/update_dialog.gd").new()
+			get_tree().root.add_child(dlg0)
+			print("SHOT_UPDATE built the dialog for the failed-face check (no feed in this run)")
+		_failed = true
+		dlg0.call("present", "تحديث جاهز للتنزيل — 3.2 ميجا", "", 3312132, 1240000)
+		# patch_boot es quien enciende el aviso (_present_patch); present() no lo hace solo.
+		dlg0.set("visible", true)
+		dlg0.call("finish", false)
+		var s0: Label = dlg0.get("_status")
+		var b0: Button = dlg0.get("_skip")
+		print("SHOT_FAIL status=%s button=%s" % [s0.text, b0.text])
 	if _press and not _pressed and _t >= _wait * 0.4:
 		var footer := _find_by_script(get_tree().root, "release_footer.gd")
 		if footer != null and footer.has_method("_open_download"):

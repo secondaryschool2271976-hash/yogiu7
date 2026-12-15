@@ -154,7 +154,11 @@ func finish(ok: bool) -> void:
 		# justo la frase que hace pensar al jugador que no funciono. Terminado = «تمام».
 		_skip.text = "تمام"
 	else:
-		_status.text = ""
+		# Una descarga fallida con el estado en blanco es el mismo silencio que costaba toda la noche
+		# en el aviso: el jugador ve una barra quieta y nada que le diga si vuelve a pasar. La frase
+		# es del dueno, escrita para este caso, y dice lo unico cierto: no se bajo y se reintenta al
+		# abrir el juego.
+		_status.text = "التنزيل ما كملش. هحاول تاني لما تفتح اللعبة."
 		_skip.text = "تخطي"
 
 
