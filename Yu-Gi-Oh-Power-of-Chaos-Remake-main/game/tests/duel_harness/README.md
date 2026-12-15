@@ -4566,9 +4566,11 @@ That is now the most common way a new cell dies, so establish the window BEFORE 
      board and false if the gate breaks, and `non_offer_control` naming an OFFERED control that runs first.
      WARNING, MEASURED 2026-12-15 ON THIS TIP: `non_offer_control` IS NOT IMPLEMENTED. The key does not appear in
      duel_harness.gd at 50e15266 and is not in KNOWN_KEYS (:585), so a cell that puts it at TOP LEVEL is charged
-     `!! UNKNOWN SCENARIO KEY` (:3950-3956) for following this rule, and one that buries it in `act`/step has it
-     silently ignored. Until the key lands, name the offered control in the cell's own `note` and let a reader
-     check it. The worked example below was measured on a tree that read the key; it does not reproduce here.
+     `!! UNKNOWN SCENARIO KEY` (:3950-3956) for following this rule, and one that buries it in `act`/step is caught
+     there too: it prints `!! UNKNOWN ACT KEY` / `!! UNKNOWN STEP KEY` and raises the same kind of guard, so the cell
+     is charged at BOTH levels (measured 2026-12-16). Until the key lands, name the offered control in the cell's own
+     `note` and let a reader check it. The worked example below was measured on a tree that read the key; it does not
+     reproduce here.
    Do NOT add `allow_static_expect` to a cell with no top-level expect: it refuses by construction, because the no-delta
    block needs a non-empty expect to run at all.
 
