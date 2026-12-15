@@ -1,0 +1,117 @@
+{
+ "scenarios": [
+  {
+   "name": "R-AB PROOF 1: ritual spell 2904 with the named monster absent - the engine's mask has no activate bit, so the cell must be REFUSED, not RED",
+   "hand": [
+    [
+     2904,
+     3084,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2904,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2904": false,
+    "p0.hand.has:2904": true
+   },
+   "note": "The op used to activate anyway and the cell read as a card defect. Under R-AB it is a refusal with the mask in the reason."
+  },
+  {
+   "name": "R-AB PROOF 2: the same cell with force_activate true - the door is honoured, the activation happens, and the cell proves the handler",
+   "hand": [
+    [
+     2904,
+     3084,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2904,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "force_activate": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2904": true
+   },
+   "note": "Forces past the engine's refusal on purpose. Its verdict is a handler proof and must not be quoted as evidence the card works; the run prints FORCED and counts it."
+  },
+  {
+   "name": "R-AB PROOF 3 (control): a hand activation the engine DOES allow - field spell 2760 (mask 0x18) - must run normally, not be refused",
+   "hand": [
+    [
+     2760,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2760,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2760,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2760": true
+   },
+   "note": "Control: a card whose mask carries bit 8 is unaffected by R-AB. Without this, a rule that refuses everything would look like a rule that works."
+  }
+ ]
+}

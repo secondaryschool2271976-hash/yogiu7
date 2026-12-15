@@ -210,6 +210,14 @@ var _sc_refused_ua: String = ""
 ## could read GREEN on a choice it never made - the exact "measures nothing and goes green" class. It is a refusal
 ## now, in the same voice as R-AA/R-DU/R-UA, with `allow_port_answered` (a written reason) as the only exemption.
 var _sc_refused_ac: String = ""
+## R-AB (2026-12-15): the ENGINE refused this hand action and the op was about to do it anyway. f570450 builds the mask,
+## bit 8 is ACTIVATE and bit 0x10 is SET; when the bit the op is about to write is absent, the engine said no. The op
+## used to compute the mask, print it and proceed - which let a cell make ANY hand card look broken. A cell that means
+## to drive the handler regardless declares force_activate / force_set and says so in its own output.
+var _sc_refused_ab: String = ""
+## Forced hand actions this run: counted and printed even at zero.
+var _forced_hand_n: int = 0
+var _forced_hand_cells: Array[String] = []
 ## ACCOUNTING vs CARD (2026-12-13). A charge raised because the harness could not FILE a window the cell demonstrably
 ## answered is not a statement about the card. Four cards tonight (3201, 3209, 3256 and a deck-search window) went RED
 ## with their assertions holding, because a credit that named a window the registry had not filed was charged
@@ -560,7 +568,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state"]
+const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -3874,6 +3882,7 @@ func _run() -> void:
 		_sc_refused_decl = ""
 		_sc_refused_ua = ""
 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
+		_sc_refused_ab = ""   # R-AB likewise: per cell
 		_aa_recorded_note = ""   # R-AA recorded into a record_only cell's body: per cell, same reason
 		_sc_refused_pw = ""
 		_sc_refused_uw = ""
@@ -4718,6 +4727,9 @@ func _run() -> void:
 			# R-OP: an st_native step named an op that does not exist, so nothing ran and the act stopped. Registered
 			# in the same voice as R-DU/R-AA/R-SENT/R-GA: == REFUSED cells=N and the exit code see it, nothing charged.
 			_refused_cells[_sc_name] = "R-OP :: %s" % _sc_refused_op
+		if _sc_refused_ab != "":
+			# R-AB: the engine refused the hand action and the op was about to force it.
+			_refused_cells[_sc_name] = "R-AB :: %s" % _sc_refused_ab
 		if _sc_refused_ua != "":
 			# R-UA: registered in the same voice as R-AA/R-DU/R-OP, so == REFUSED cells=N and the exit code see it.
 			_refused_cells[_sc_name] = "R-UA :: %s" % _sc_refused_ua
@@ -4823,6 +4835,8 @@ func _run() -> void:
 			_cell_verdict = "INSTRUMENT (%s - the engine never came up, so nothing in this run is a measurement and nothing here is a card finding)" % _engine_dead_line
 		elif _sc_refused_ek != "":
 			_cell_verdict = "REFUSED (R-EK: %s - neither a pass nor a card finding)" % _sc_refused_ek
+		elif _sc_refused_ab != "":
+			_cell_verdict = "REFUSED (R-AB: %s - the instrument would have forced a hand action the engine refused, so this is neither a pass nor a card finding)" % _sc_refused_ab
 		elif _sc_refused_ua != "":
 			_cell_verdict = "REFUSED (R-UA: %s - neither a pass nor a card finding)" % _sc_refused_ua
 		elif _sc_refused_uw != "":
@@ -5129,6 +5143,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
+	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells))])
 	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
@@ -5212,12 +5227,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0}
+	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
@@ -12751,6 +12766,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(stp.get("phase", act.get("phase", 2))) << 1))
 				var smask: int = eng.f570450(spp, shi, sxi)
 				print("  ST_NATIVE ", sop, " id=", sid2, " mask=0x%x set=%s" % [smask, str((smask & 0x10) != 0)])
+				# R-AB: THE ENGINE'S MASK IS THE LEGALITY (2026-12-15). f570450 builds it: 0x10 = SETTABLE, 8 = ACTIVATABLE
+				# (8 comes from f551c40, the activation-legality call). An op that writes action 3 with no bit 8 activates a
+				# card the engine refused - which is how five Ritual Spells in probe_ritual_missing read as card defects.
+				var _need_bit: int = 0x8 if sop == "hand_activate" else 0x10
+				var _force_key: String = "force_activate" if sop == "hand_activate" else "force_set"
+				if (smask & _need_bit) == 0:
+					if bool(stp.get(_force_key, false)) or bool(act.get(_force_key, false)):
+						_forced_hand_n += 1
+						_forced_hand_cells.append(_sc_cur)
+						print("  !! FORCED %s past the engine's refusal (mask=0x%x carries no 0x%x): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works" % [sop, smask, _need_bit])
+					else:
+						_sc_refused_ab = "the engine's own mask for this hand card is 0x%x, which does not carry the %s bit 0x%x, so the engine would not %s it; the op used to do it anyway. Declare %s: true in the step if the cell means to prove the handler rather than the legality" % [smask, ("activate" if sop == "hand_activate" else "set"), _need_bit, ("activate" if sop == "hand_activate" else "set"), _force_key]
+						print("  == REFUSED [R-AB] %s id=%d mask=0x%x needs 0x%x" % [sop, sid2, smask, _need_bit])
+						continue
 				if stp.has("expect_mask_set"):
 					_asserted += 1
 					_sc_checks += 1
