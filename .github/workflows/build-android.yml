@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       card_faces:
-        description: "CARD_FACES: 1 splits the card faces out of arabic_cards.zip into loose .webpbin files"
+        description: "CARD_FACES: 1 splits the card faces out of arabic_cards.zip into loose .webpbin files. 0 ships NO card faces at all, so the default is 1."
         required: false
-        default: "0"
+        default: "1"
         type: string
 
 permissions:
