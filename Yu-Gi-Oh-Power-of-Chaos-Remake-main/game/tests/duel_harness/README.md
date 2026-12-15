@@ -4468,3 +4468,16 @@ is removed. If the second answer is no, the name is claiming a test the cell doe
 mfd_book_core (zz_lane_mfd_mutant.json, scenario 0) declares FOUR claims (p1.field.0, p1.field.1, p0.field.0,
 p0.field.1) and its expect_fail witnesses ONE of them, the first one the mutation falsifies. Its four declared claims
 are not four witnesses, and a report that says mfd_book_core is witnessed is true only of that one key.
+
+## A CELL THAT DRIVES AN ATTACK AND ASSERTS THE OPPONENT'S LP UNCHANGED IS ASSERTING THE ATTACK DID NOT HAPPEN (2026-12-15)
+
+`lane_deadcards_nocell_nine.json` scenario 2 (726 / 727 / 728 Toons, one cell) declares `"expect": {"p1.lp": 8000}`
+and its steps are `next_turn`, `next_turn`, `direct_attack p=0`. The direct attack landed and the cell went RED on
+`expected p1.lp == 8000.0, got 5800`. Two things are wrong in that one line and only the first is an instrument note:
+`direct_attack` has no row in the per-op key table, so its keys are unchecked (see the unread-key scan), and the
+cell's own claim is written as if the attack must not happen.
+
+The clause the cell quotes is the Toon payment (500 LP to declare an attack), and that payment lands on the ATTACKING
+player's LP, so this is a hypothesis to test rather than a conclusion: the claim key may be aimed at the wrong player.
+Either way it must not be left as a red that reads like a card failure. A cell that means "the attack is refused" says
+so with `expect_can` or `expect_refused`; a cell that means "the attack costs 500" asserts `p0.lp`.
