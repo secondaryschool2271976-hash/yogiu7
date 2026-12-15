@@ -1,9 +1,9 @@
 {
-  "version": "2.1.1-ʂĦαdow-android",
-  "version_code": 97352041,
-  "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v2.1.1.apk",
-  "notes": "تحديث تقني — مفيش تغييرات في اللعب.",
-  "sha256": "741ae29bc4178a4fef2b32f68cad1adaa50f46b9fd1c16880bf4d1b08e95f60d",
-  "size": 130971829,
+  "version": "1.9.10-ʂĦαdow-android",
+  "version_code": 97255282,
+  "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-v1.9.10.apk",
+  "notes": "١. القايمة الرئيسية اتظبطت: زرار أونلاين بقى جنب اسمك، أخضر لما تكون متصل وأحمر لما تكون مقفول، وبيمشي مع الاسم لو طويل وعلى الكمبيوتر كمان.\n٢. صف الإشعارات بقى تحت الجرس، والزرارين الزيادة اتشالوا من القايمة، والإعدادات بقت زرارين نسخة احتياطية بدل أربعة.\n٣. صور اللاعبين في قايمة الأونلاين بقت تظهر فعلًا بدل ما كل الصفوف تطلع زي بعض.\n٤. علامة التضحية بقت تطلع مكان الكارت الصح، حتى لو الكارت جاي من الإيد.",
+  "sha256": "f17789cc987764bc9f83a167eae5f430c3806fc7aade3a399acca51e52b91348",
+  "size": 127723994,
   "_edit": "عدّل version و version_code و url و notes هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح. sha256 و size يكتبهما tools/publish_update_feed.py وحدهما من الـrelease؛ لو غيّرت url بيدك لازم تحدّثهما معه، وإلا فالتطبيق لا يثبّت ملفًا لم يتحقق منه ويرجعك إلى المتصفح."
 }
