@@ -5389,3 +5389,17 @@ AND WHAT LANDING IT SHOWED: on `e19a239d`, `hero_net_3185_gy_refusal.json` runs 
 **THE ELEVEN, MEASURED HERE ON THE LANDING TREE:** bucket3_2733_susa 2/2 REFUSED (R-AC:2) -> 2/2 GREEN; zz_hero_poison_rose_3272 5/5 REFUSED (R-AC:5) -> FOUR GREEN plus one named survivor (the DIRECT ATTACK control, R-AC:1); bucket3_2744_hades 2/2 REFUSED R-DU:2 UNCHANGED (its declaration still never reaches the menu - the other question); bdf_2883_falcos_deck 2/2 GREEN with 3 windows exempted, THE GUARD UNMOVED.
 
 **AND A NUMBER NOBODY HAS HAD BEFORE:** the corpus carries **770 cells with `expect_fail: true` in 486 files**, against **53 cells with `role: "control"`**. `expect_fail` absorbs the failure and prints the verdict word GREEN, so a false claim reads GREEN in the corpus; `role: control` prints CONTROL (goes RED as designed), counts in census role_control, and flips to CONTROL BROKEN when the claim becomes true. 770 is not a defect count - most are legitimate must-fail twins - but it is the population where the two mechanisms are confused, and it deserves a proper read rather than a sweep.
+
+## THE FOUR SENTENCES THE INSTRUMENT USED TO PRINT, AND WHAT EACH SHOULD HAVE SAID (2026-12-15 15:59)
+
+**THE LANE'S OWN SENTENCE, and the reason this entry exists: each one named a party or a fact that the code below it never checked - a key table that was incomplete, a key nobody read, a pick list that was read, a port that was never consulted. Three printed a false sentence and one printed nothing.** The ledger records what the instrument USED TO CLAIM, not only what it says now, because a sentence that reaches a reader is the instrument's output whether or not it is true.
+
+**(a) THE PF13 KEY TABLE (`1a5054a4`).** WRONG: "STEP KEY NOT READ BY OP 'hand_activate': dlg_ans, list_ans, ui_ans, max_reenter - this op never reads them". RIGHT: the op reads all four through its smulti loop; the per-op row was missing them. **486 steps across 192 files printed the false sentence.**
+
+**(b) THE NEVER-CONSULTED KEY (`e76da9e0`).** It printed NOTHING, which is the defect: the corpus wrote `allow_static_expect` and the tool's table said it was unread, so a cell could believe it had opted out of a static check it had never opted out of. RIGHT: it refuses and names the key.
+
+**(c) PICKS (`dbd4d5f4`).** WRONG: "STEP KEY NOT READ BY OP 'hand_activate' ... picks - this op never reads it". RIGHT: `hand_activate` reaches the shared pick loop at the end of the st_native frame loop; the row omitted the key. **213 steps carry the key, 209 non-empty.**
+
+**(d) R-AC (`97c1f097`).** WRONG: "its run opened N question(s) that the PORT answered itself ... the cell measured the port's choice, not a player's". RIGHT: "its run had N question(s) ANSWERED BY THE HARNESS ITSELF - windows this cell declared no answer for ... the cell measured answers it never declared". **The port holds no reference to `_dlg_seen` and never could.**
+
+**PIN FROM HERE:** harness `2cd076f` / 23,254 lines, main `155ee881`; the census that makes the last two countable is committed as `game/tests/duel_harness/answer_census_2cd076f.md` (14 drive, 41 answer, every site with its line).

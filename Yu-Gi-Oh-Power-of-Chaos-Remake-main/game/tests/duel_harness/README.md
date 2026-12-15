@@ -4378,3 +4378,27 @@ one process: `hero_predicate_arms.json` `HP-1C` credits its own windows when run
 dialogs `msg=94`/`msg=247` when run after another fixture on the same driver. The mechanism is unexplained and only
 observed. Any claim about which window an answer landed on must come from one cell per invocation; a grouped run is not
 quotable for it. See trap-register entry 70.
+
+## FOUR SENTENCES THE INSTRUMENT USED TO PRINT, AND WHAT EACH SHOULD HAVE SAID (2026-12-15)
+
+Each one named a party or a fact that the code below it never checked - a key table that was incomplete, a key nobody
+read, a pick list that was read, a port that was never consulted. Three printed a false sentence and one printed nothing.
+The wrong form is recorded because it is what reached the reader, and a reader who quotes the old sentence has to be
+able to find it contradicted here.
+
+- **PF13 key table (1a5054a4).** WRONG: "STEP KEY NOT READ BY OP 'hand_activate': dlg_ans, list_ans, ui_ans, max_reenter -
+  this op never reads them". RIGHT: the op reads all four through its smulti loop; the per-op row was missing them.
+  486 steps across 192 files printed the false sentence.
+- **The never-consulted key (e76da9e0).** It printed NOTHING, which is the defect: the corpus wrote
+  `allow_static_expect` and the tool's table said it was unread, so a cell could believe it had opted out of a static
+  check it had never opted out of. RIGHT: it refuses and names the key.
+- **Picks (dbd4d5f4).** WRONG: "STEP KEY NOT READ BY OP 'hand_activate' ... picks - this op never reads it". RIGHT:
+  `hand_activate` reaches the shared pick loop at the end of the st_native frame loop; the row omitted the key. 213
+  steps carry the key, 209 non-empty.
+- **R-AC (97c1f097).** WRONG: "its run opened N question(s) that the PORT answered itself ... the cell measured the
+  port's choice, not a player's". RIGHT: "its run had N question(s) ANSWERED BY THE HARNESS ITSELF - windows this cell
+  declared no answer against ... the cell measured answers it never declared". The port holds no reference to
+  `_dlg_seen` and never could.
+
+Every `_answer` call site, classified with its line, is in `answer_census_2cd076f.md` beside this file: 14 drive, 41
+answer, and none of the 14 is a bare `true`, so each still becomes an ANSWER the moment a cell declares the key.
