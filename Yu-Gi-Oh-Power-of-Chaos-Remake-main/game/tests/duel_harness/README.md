@@ -4513,11 +4513,13 @@ deck, and every id then prints `NOT_IN_DECK`.
 
 DO NOT RUN IT AND COMMIT ITS OUTPUT YET: it emits a table, and a table is trusted only after it is verified identical to
 the committed one. The record below - twelve false grants, `want` on 8 rows and `card` on 4 - is why. What is in THIS
-tree cannot emit at all: the file ends inside its own `if EMIT:` block, so a run prints its diagnostics and produces no
-table, and the patch this copy came from ends there too (192 added lines plus 31 of context make exactly the 223 its
-hunk header promises, so nothing was cut in transit). Do not repair that here by appending lines and committing what
-comes out: the lane that owns the file replaces it, and the replacement is verified identical to the committed table
-before this warning changes. When it changes, name the commit that made the tool safe to run.
+tree cannot emit, and the reason is not the tool: the file here is a 223-line PREFIX of a 228-line file, because the
+patch's hunk spans the first 223 post-image lines and the file's last five were unchanged, so they sit outside the hunk.
+The five missing lines are the pre-image's own unchanged tail - `out.append("}")`, `print("\n".join(out))`, `else:`, and
+the two-line else branch under it - and appending them reproduces the lane's generator at 2aed036 byte for byte (228
+lines, md5 119885f0). Do not repair it here by hand: the lane that owns the file replaces it, and the replacement is
+verified identical to the committed table before this warning changes. When it changes, name the commit that made the
+tool safe to run.
 
 The committed `gen_step_op_keys.py` does NOT reproduce the committed `STEP_OP_KEYS`. Run against the current
 `duel_harness.gd` it emits 8 differing rows, every one of them ADDING keys: `want` to 8 rows and `card` to 4. The
