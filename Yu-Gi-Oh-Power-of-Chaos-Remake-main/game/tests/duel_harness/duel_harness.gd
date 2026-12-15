@@ -1078,6 +1078,8 @@ func _check_dict_keys(d: Dictionary, where: String, sc_name: String) -> void:
 			continue
 		print("  !! UNKNOWN %s KEY '%s' in '%s': no code in this file reads it, so a gate it was meant to set was never set and this cell would be credited for a drive that did not happen" % [where, ks, sc_name])
 		_guard_raise("unknown-s-key-s-in-s")
+		# THE ALLOWANCE FLOOR: an unread key is the instrument's own doubt, never the cell's - expect_guards cannot cover it.
+		_instrument_guards += 1
 		if _strict:
 			failures += 1
 
@@ -3944,6 +3946,10 @@ func _run() -> void:
 		# counted on the run and never on the cell that declared the key: the validator bit, the run went red, and
 		# the cell still read GREEN with guards+0 (measured 2026-12-09: a deliberately bogus key produced "one cell
 		# green, run red"). The amounts charged here are subtracted from the baselines below, so the cell carries it.
+		# THE ALLOWANCE FLOOR (2026-12-16): a key nothing reads is the INSTRUMENT saying the gate was never set, so
+		# the guard it raises must not be absorbable by expect_guards. _ig_before is captured HERE, above the charge,
+		# so the increment below lands inside this cell's instrument count instead of before the baselines.
+		var _ig_before: int = _instrument_guards
 		var _uk_fail := 0
 		var _uk_guard := 0
 		var _glog_start: int = _guard_log.size()  # BEFORE the unknown-key guard: a guard raised there belongs to this cell
@@ -3953,6 +3959,7 @@ func _run() -> void:
 				print("  !! UNKNOWN SCENARIO KEY '%s' in '%s': no code reads it, so whatever it was meant to check is not checked" % [str(_k), _sc_name])
 				_guard_raise("unknown-scenario-key-s-in-s")
 				_uk_guard += 1
+				_instrument_guards += 1
 				if _strict:
 					failures += 1
 					_uk_fail += 1
@@ -4152,7 +4159,6 @@ func _run() -> void:
 		var _pg_before: int = _pump_gap_guards
 		var _uh_before: int = _unhonoured_guards
 		var _ua_before: int = _unasserted_guards
-		var _ig_before: int = _instrument_guards
 		_ctl_broken_this_cell = false
 		_ctl_designed_red = false
 		_ctl_designed_events = 0
