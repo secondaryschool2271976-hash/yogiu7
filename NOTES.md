@@ -62,6 +62,54 @@ digest, and the workflow's own version gate printed `assets/build_version.txt='1
 
 **NOT IN IT:** `a3565d61`, the patch-release workflow header correction, which landed after the cut and changes no behaviour. And no patch has been applied to it: this build reports version_code 97318572, and a patch applied on top keeps that number and moves only the version name.
 
+### 1.10.8 — BUILT TWICE, SHIPPED NEITHER TIME (2026-12-15)
+
+**Two artifacts, no delivery.** Run `49526163893` from main `b7683e4a` (counter 74) published at 11:11Z:
+`PowerOfChaos-v1.10.8.apk`, 102,882,503 bytes, version_code **97332984**, 1100 files inside and **ZERO card
+faces**. `card_faces` was left at the workflow input's old default of `"0"`, and the Android preset drops
+`arabic_cards.zip` either way, so only `CARD_FACES=1` runs the splitter that writes the 2005 loose
+`assets/cards/faces/*.webpbin`. 1.10.7 carries them; this build carried none. On a phone that is a game with no
+card art, and nothing failed: the workflow was green and it published. Caught by listing the APK's own asset
+directory before handing it over, and the faceless asset was DELETED from `latest-build` the same hour.
+
+**The re-dispatch at 13:13 (`49527019606`) built correctly and could not publish**: the publish step refuses to
+overwrite a version-named asset - *"refusing to overwrite the version-named asset PowerOfChaos-v1.10.8.apk ...
+bump build_counter.txt and build a new name"* - which is the right rule, and it means a second attempt needs the
+next counter. So 1.10.8 reached nobody and the number was retired unused.
+
+- **the workflow default is the defect** `0a5e7e44` — `card_faces` default `"0"` → `"1"`, with the description
+  saying what `0` does. A one-line CI change, outside the freeze, landed on its own with the near miss in its body.
+
+### 1.10.9 — PUBLISHED, VERIFIED FROM THE APK (2026-12-15)
+
+**Artifact:** `PowerOfChaos-v1.10.9.apk` (also published as `PowerOfChaos-Android.apk`, same bytes),
+**130,947,253 bytes**, version `v1.10.9-ʂĦαdow-android`, version_code **97333512**, sha256
+`2efb6ba082c7ccaccb7ec7586486c5914944faa61a68288403262339b2f1bf9e`, signing cert `5e1946af…` (the pinned key).
+Built by run `49527684795` from main `c2cc17f7` (release commit, counter 75), `card_faces=1`, published 11:20Z to
+`latest-build`. The update feed still declares 1.9.10 / 97255282, so nothing here has been announced to a player.
+
+**READ OUT OF THE ARTIFACT, not off the log:** `versionCode 97333512` and `versionName 1.10.9` parsed from the
+APK's own `AndroidManifest.xml`; the sha256 matches the published `.sha256`, the release's digest and a fresh
+download; **2016** files at `assets/assets/cards/faces/*.webpbin` against 1.10.7's 2005; 3115 files in the APK
+against 3106; **0 files removed and 11 added** against 1.10.7, compared name by name inside both artifacts.
+
+**IN IT:** the launcher's three edition cards are not dealt until the launch question is answered (`baeb830c`); the
+twelve continuous traps stop answering the incoming effect-damage window (`806f82f3`); the net arm (`8702a58f`);
+2608 Millennium Ankh shuffles itself into the Deck (`51955320`); a destruction redirected to the banish pile
+announces the destruction (`9e43512b`); a hand-material fusion send names its route (`bfb2fca6`); the launcher
+hit-test and touch-branch fixes (`8416766e`, `48373f41`); the decline-penalty ladder (`f797f81d`) and the penalty
+notification text (`56e74fed`), which landed the same morning and were already in the tree; the 463-name rename and
+its cross-references (`5ebbff19`, `6c7a69e6`, `8f1abaff`, `e04e488c`); and eleven card faces 1.10.7 did not carry.
+
+**NOT IN IT, because they landed after the cut:** the stolen-monster redraw request (`9f807eac`) and Final Geas
+3978 with Gandora-X clause 2 (`dfc547dc`). Not in it and never was: the twelve wrong card names (bundle held), the
+reports panel (a relay deploy), and the rest of the queue.
+
+**WHAT THIS BUILD DOES NOT PROVE, in the same paragraph so it cannot be read as a footnote:** nothing has run on a
+phone - not the launcher card gate, not the traps, not the faces. The APK proves the bytes are in the right place,
+not that a device reads them. And the version number is not the dispatch count: counter 74 was built twice and
+shipped neither time, so 1.10.9 is the first counter of the day that reached the release intact.
+
 ### patch 2 — THE FIRST REAL PATCH, PUBLISHED (2026-12-15)
 
 **Artifact:** `patch-2.pck`, **3,437,968 bytes**, sha256 `093f10b1d21fe2001f95224f487139de6518dd16c27ad2b83e8e5e1271f1e731`, base_apk_version **97318572** (1.10.7), patch_version 2, 14 chunks. Manifest at `update-feed/patch_manifest.json`, feed commit `b421af6f` 07:27:15Z. Notes are the owner's own line. **The APK update feed is untouched and still declares 1.9.10 / 97255282** - this is the patch manifest, not the app feed.
