@@ -221,3 +221,8 @@ if EMIT:
     out = ["const STEP_OP_KEYS := {"]
     for op in sorted(rows):
         out.append('\t"%s": [%s],' % (op, ", ".join('"%s"' % k for k in rows[op])))
+    out.append("}")
+    print("\n".join(out))
+else:
+    for op in sorted(rows):
+        print("  %-22s %s" % (op, ", ".join(rows[op])))
