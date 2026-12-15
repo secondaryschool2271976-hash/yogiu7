@@ -4173,9 +4173,22 @@ func _run() -> void:
 		guards_charged += _charged_here
 		if _absorbed_here > 0:
 			print("  .. %d guard(s) ABSORBED by expect_guards=%d: this cell is green with %d guard(s) it did not prove (counted as guards_absorbed)" % [_absorbed_here, allowed_guards, _absorbed_here])
+			# A DECLARED GUARD IS NOT A FAILURE (2026-12-15). Every _guard_raise site also charges one failure event, so a
+			# guard the cell DECLARED was still failing the cell: measured on god_window's control, expect_guards 1, one
+			# guard, failure_events+1 with both assertions satisfied. The site charge is given back here for exactly the
+			# guards the allowance covers. Charged guards keep their site charge below, so the total stays one per guard.
+			failures = maxi(fail_before, failures - _absorbed_here)
 		if _charged_here > 0:
-			print("  !! UNDECLARED GUARD: %d guard(s) past the declared expect_guards=%d (a guard is a cell that could not prove its claim) - raised this cell: %s" % [_charged_here, allowed_guards, str(_guard_log.slice(_glog_start))])
-			failures += _charged_here
+			print("  !! UNDECLARED GUARD: %d guard(s) past the declared expect_guards=%d (a guard is a cell that could not prove its claim)" % [_charged_here, allowed_guards])
+			# No extra charge here: each guard already charged one failure event at its _guard_raise site. Adding
+			# _charged_here again made one undeclared guard read failure_events+2.
+			pass
+		# A DECLARATION THAT DID NOT HAPPEN IS A FALSE CLAIM (2026-12-15). A cell that says "expect this guard" and raises
+		# none has proved the opposite of what it claims, so it must not pass. Without this, expect_guards is a mute button
+		# that silences a guard whether or not the thing the guard watches for ever happened.
+		if allowed_guards > 0 and guards_here == 0:
+			print("  !! EXPECT_GUARDS DECLARED AND NO GUARD FIRED: the cell declares expect_guards=%d and raised none, so the guard it declared never happened and its claim about it is unproven" % allowed_guards)
+			failures += 1
 		# THE ALLOWANCE FLOOR, verdict half. A guard the instrument raises about ITSELF (an act kind with no handler, a
 		# budget blowout, a refused zone read, a stalled effect, a partly blocked claim, an act that never asserted, a setup
 		# step that did not apply) is subtracted above and can never be absorbed: an allowance is for the cell's own doubtful

@@ -1,0 +1,126 @@
+{
+ "scenarios": [
+  {
+   "name": "GUARD A: the same act with NO expect_guards - the guard fires and the cell must be RED",
+   "hand": [
+    [],
+    [
+     2686
+    ]
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "core_summon",
+      "card": 2686,
+      "p": 1,
+      "frames": 400
+     }
+    ]
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p1.field.any:2686": true
+   },
+   "note": "Proof 1 of 3 for the expect_guards rules. The set Trap opens a response window, core_summon leaves it open, the guard core-summon-left-a-dialog-open fires, and nothing declares it. Must be RED."
+  },
+  {
+   "name": "GUARD B: identical act and board, expect_guards 1 - the declared guard must NOT fail the cell",
+   "hand": [
+    [],
+    [
+     2686
+    ]
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "core_summon",
+      "card": 2686,
+      "p": 1,
+      "frames": 400
+     }
+    ]
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p1.field.any:2686": true
+   },
+   "expect_guards": 1,
+   "note": "Proof 2 of 3. Same act, same board, one key different: expect_guards 1. The guard still fires and is absorbed, so the cell must be GREEN with failure_events+0."
+  },
+  {
+   "name": "GUARD C: expect_guards 1 on a board where NO guard fires - a declared guard that never happens must be RED",
+   "hand": [
+    [],
+    [
+     2558
+    ]
+   ],
+   "hand_exact": true,
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "core_summon",
+      "card": 2558,
+      "p": 1,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2558": true
+   },
+   "expect_guards": 1,
+   "note": "Proof 3 of 3, and the one that stops expect_guards being a mute button. No Trap is set, so no window opens, core_summon leaves nothing open, and the guard never fires. The cell declares it anyway, so it must be RED."
+  }
+ ]
+}
