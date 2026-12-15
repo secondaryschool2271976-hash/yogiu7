@@ -99,8 +99,8 @@
     "p0.decktop": 3638
    },
    "allow_static_expect": true,
-   "static_expect_mutant": "MUTANT 3185: the same card activated from the HAND, asserting the GY cell's readings - must go RED"
+   "static_expect_mutant": "MUTANT 3185: the same card activated from the HAND, asserting the GY cell's readings - must go RED [NET]"
   }
  ],
- "online_variant_note": "ONLINE variant of 3185 Heroic Envoy. RED on yugi online AND on kaiba online on three keys that agree - the GY copy activates on the network path - while the same cells are GREEN offline on both engines. This file is the evidence for the 3185 row, not a passing test."
+ "online_variant_note": "ONLINE variant of 3185 Heroic Envoy. WHEN THIS FILE WAS CUT (2026-12-14) it recorded RED on yugi online AND on kaiba online on three keys that agree - the GY copy activates on the network path - while the same cells were GREEN offline on both engines. THAT READING NO LONGER HOLDS: re-run on 2026-12-15 at tree b1c63762, harness e19a239d, it is 3/3 GREEN on BOTH games, the GY cell refused at can_activate, and its claim witnessed on all three keys by the MUTANT cell. The claim and its keys are unchanged; what changed is the driver. Kept as the record of a red that no longer reproduces, not as a passing test."
 }
