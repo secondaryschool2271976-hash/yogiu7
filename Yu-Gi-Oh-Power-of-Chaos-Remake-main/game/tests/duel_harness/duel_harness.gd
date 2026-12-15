@@ -16892,7 +16892,21 @@ func _query(duel, q: String) -> Variant:
 				print("  !! EXPECT KEY '%s' names player %d and this cell's act drives player %d: pick_callbacks counts the cell, so the prefix has to be the act's player" % [q, pc_p, _sc_p])
 				_guard_raise("expect-key-pick-callbacks-wrong-player")
 				return null
-			return int(CustomDuelOps.state(duel).get("pick_cb", 0))
+			# A KEY THE GAME DOES NOT PROVIDE IS REFUSED, NOT ZERO (parent ruling 2026-12-15). The counter lives in
+			# custom_duel_ops.ask_pick, so on a tree that does not carry that line this reader would answer 0 - a number
+			# that looks like a measurement and is the absence of an instrument, the same defect as every shape in the
+			# review list. An old game must say so rather than read as "no callback ran".
+			# PRESENCE OF THE CAPABILITY, NOT OF THE KEY (parent ruling 2026-12-15). state["pick_cb"] only appears once a
+			# callback has run, so testing for IT would refuse a legitimate 0 - which is exactly what arm B measures. The
+			# capability is the game's own PICK_CB_VERSION constant: a harness newer than the game refuses the key.
+			var _pcb_script: GDScript = load("res://duel/core/custom_duel_ops.gd") as GDScript
+			var _pcb_cap: bool = _pcb_script != null and _pcb_script.get_script_constant_map().has("PICK_CB_VERSION")
+			var _pcb_st: Dictionary = CustomDuelOps.state(duel)
+			if not _pcb_cap:
+				print("  !! EXPECT KEY '%s': this tree's card helper has no PICK_CB_VERSION (custom_duel_ops.gd), so it does not count pick callbacks - the harness is newer than the game and the key is refused, not read as 0" % q)
+				_sc_refused_key = "pick_callbacks needs custom_duel_ops.PICK_CB_VERSION on the game side (the counter was added 2026-12-15); this tree's card helper has no such marker, so the harness is newer than the game and the key cannot measure a callback here"
+				return null
+			return int(_pcb_st.get("pick_cb", 0))
 		"prompt_opened":
 			# "pN.prompt_opened" = how many CUSTOM (card) questions were DRAWN for player N in this cell, i.e. windows
 			# that actually reached the screen. It is the claim the joey deferral row needs and no board key can make:

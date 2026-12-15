@@ -7712,6 +7712,12 @@ static func _cpu_seat_answers_pick(duel, p: int) -> bool:
 	return net_role(duel, p) == ""
 
 
+## CAPABILITY MARKER for the harness's pN.pick_callbacks reader (2026-12-15). The counter itself only exists once a
+## pick callback has run, so a reader cannot tell "this game counts callbacks" from "no callback ran" by looking at
+## state["pick_cb"] alone. This constant is the capability: a harness on an older game refuses the key instead of
+## reading 0, which would turn the absence of an instrument into a measurement.
+const PICK_CB_VERSION := 1
+
 static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false, groups: Array = []) -> bool:
 	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	# A PICK CALLBACK THAT RAN IS A MEASUREMENT, and until now nothing counted it (parent 2026-12-15). A cell that
