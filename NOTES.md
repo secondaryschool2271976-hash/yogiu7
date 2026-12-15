@@ -5513,3 +5513,48 @@ written about, and it is also why nothing shows in play - the ordinary case alwa
 
 RULE (ledger): "created here, never removed" needs the removal sites read to their early returns. A clear that sits
 behind an early return is not a clear for every caller, and the difference is the whole finding.
+
+
+## 2026-12-15 — a patch that did not arrive: three ways the client can say nothing
+
+CODE-READ plus runs on the landing tree, no build. Patch 5 was published and verified from the bytes
+the CDN actually served (1,055,488 B, sha256 aaf24b3e...), and the player opened the game and saw
+nothing change. Neither cause was the patch.
+
+THE PATCH IS FINE, MEASURED END TO END. With the client's own state simulated (user://patch holding
+patch 4's manifest and its 897,896-byte pck) and res://build_info.json present with
+android_version_code 97348382, the first launch printed `PATCHBOOT mounted=1 base=97348382
+patch_version=4 files=20` and then `PATCHFETCH state=ready reason=installed patch_version=5
+bytes=1055488`; the second printed `PATCHBOOT mounted=1 base=97348382 patch_version=5 files=19
+sha256=aaf24b3e...` and `PATCHFETCH ... already_current installed=5 feed=5`, with state.json reading
+{"mounted": true, "reason": "ok", "patch_version": 5}. The signature verifies as well: openssl
+against core/patch_public_key.gd says "Verified OK" for the published patch 5 manifest, and for
+patch 4's as a control. The signed payload is six lines (domain, patch_version, base, target, size,
+sha256, sha256(notes)) and does NOT cover the file list, so a 19-file patch under a 20-file patch's
+scheme is structurally the same thing - the file count cannot fail a mount.
+
+ONE: THE MANIFEST REQUEST COULD BE SERVED STALE. `update_feed.check()` sends `?t=<unix>` and
+`Cache-Control: no-cache`; `patch_fetch._load_manifest()` sent neither, so a launch that landed on a
+CDN edge still holding the previous manifest read want=4, installed=4 and finished
+`already_current` - no dialog, no download, nothing to see. Fixed: the manifest fetch now carries
+both, measured against a local server that logs what it receives (`PATH
+/patch_manifest.json?t=1797356384`, `Cache-Control='no-cache'`). The patch-bytes request stays bare
+on purpose: a .pck is immutable per version and a Range request must not be cache-busted. Live-feed
+re-run after the fix: a patch-4 client takes patch 5, 1,055,488 bytes, sha verified.
+
+TWO: A REFUSED MOUNT IS INVISIBLE. `patch_boot._refuse()` writes user://patch/state.json
+{"mounted": false, "reason": ...} and prints `PATCHBOOT mounted=0 reason=...`; the player sees
+nothing, the old patch is not removed, and the same refusal repeats every launch until a new
+manifest lands. state.json lives in app-private storage, so it cannot be read without adb. The game
+knows and the person does not.
+
+THREE, AND IT IS THE COST OF TONIGHT'S OWN FIX: build_version.txt and build_info.json are
+NEVER_PATCHABLE, so a mounted patch no longer changes the footer. Base and patched read the same
+string, and the only visible evidence that a patch took effect is the feature it carries (patch 5:
+the seventh dock button). Worth it - a patched install reporting a version its APK is not would be a
+lie in the one place a player looks when reporting a bug - but it has to be known, and the next
+person to ask "why does the footer not show the patch" gets this paragraph.
+
+RULE (ledger): "the player sees nothing" is not one failure mode, it is at least three - the client
+never asked, the client asked and was refused, the client asked, was refused, and told nobody. Say
+which one you measured before calling a publish broken.

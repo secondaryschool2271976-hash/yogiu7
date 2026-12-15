@@ -102,7 +102,14 @@ func run() -> void:
 
 
 func _load_manifest() -> bool:
-	var body := await _get_text(manifest_url)
+	# CACHE-BUSTER Y NO-CACHE, los mismos que update_feed.check(): raw.githubusercontent sirve desde
+	# un edge con cache. Sin esto, un arranque que cae en un edge con el manifiesto anterior lee
+	# `want <= installed_version` y no ofrece el parche: el jugador no ve nada y cree que no salio.
+	# Medido 2026-12-15: era la unica peticion del cliente que podia recibir una copia vieja,
+	# porque update_feed ya mandaba los dos y esta no mandaba ninguno.
+	var sep := "&" if "?" in manifest_url else "?"
+	var busted := manifest_url + sep + "t=" + str(int(Time.get_unix_time_from_system()))
+	var body := await _get_text(busted, true)
 	if body == "":
 		_finish(false, "manifest_unreachable")
 		return false
@@ -193,14 +200,16 @@ func _finish(ok: bool, reason: String) -> void:
 	finished.emit(ok, reason)
 
 
-func _get_text(url: String) -> String:
-	var body := await _get_bytes(url, -1, -1)
+func _get_text(url: String, no_cache := false) -> String:
+	var body := await _get_bytes(url, -1, -1, no_cache)
 	return body.get_string_from_utf8()
 
 
 ## Range `from`..`to` inclusive; -1 means no Range header at all.
-func _get_bytes(url: String, from: int, to: int) -> PackedByteArray:
+func _get_bytes(url: String, from: int, to: int, no_cache := false) -> PackedByteArray:
 	var headers := PackedStringArray()
+	if no_cache:
+		headers.append("Cache-Control: no-cache")
 	if from >= 0:
 		headers.append("Range: bytes=%d-%d" % [from, to])
 	var err := _http.request(url, headers)

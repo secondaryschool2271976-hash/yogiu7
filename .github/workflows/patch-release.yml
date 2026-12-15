@@ -12,6 +12,16 @@ name: patch release
 # matches. The right stamp is whatever the APK build's own version scheme assigns to this content;
 # until that is wired in, a patch does not advance version_code, only the version name.
 #
+# AND BECAUSE OF THAT, A MOUNTED PATCH NO LONGER CHANGES THE FOOTER. build_version.txt and
+# build_info.json are in make_patch.py's NEVER_PATCHABLE ("the version label belongs to the build,
+# not to a patch"), so the footer shows the build's own version whether a patch is mounted or not:
+# base and patched read the same string. Measured 2026-12-15, the night patch 5 shipped. The visible
+# evidence that a patch took effect is now the feature it carries (patch 5: the seventh dock
+# button), not the version label. Do not put the version back into the patch to restore the
+# indicator - it was removed on purpose, because a patched install that reports a version its APK is
+# not is a lie in the one place a player looks when they report a bug. A patch-state indicator, if
+# wanted, belongs in the client UI beside the refusal notice, not in the manifest.
+#
 # RUN TWICE ON 2026-12-14, BOTH GREEN: runs 49341461208 (73abfd1b) and 49341977181 (6e52a5e5), each
 # dispatched by hand from the branch the pipeline lived on. Every step below is the same command that
 # was measured by hand the same day (base pack from the 1.9.10 APK: 996 files, byte-identical to the
