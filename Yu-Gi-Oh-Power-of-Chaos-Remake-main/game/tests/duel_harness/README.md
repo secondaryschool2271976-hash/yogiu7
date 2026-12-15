@@ -4481,3 +4481,54 @@ The clause the cell quotes is the Toon payment (500 LP to declare an attack), an
 player's LP, so this is a hypothesis to test rather than a conclusion: the claim key may be aimed at the wrong player.
 Either way it must not be left as a red that reads like a card failure. A cell that means "the attack is refused" says
 so with `expect_can` or `expect_refused`; a cell that means "the attack costs 500" asserts `p0.lp`.
+
+## A MASK CENSUS WITHOUT THE BOARD MEASURES THE SWEEP (2026-12-15)
+
+`menu_sweep` prints `f570450`'s hand-action mask for a list of ids: bit 0x10 is SET and bit 0x8 is ACTIVATE. It looks
+like the instrument that could answer "how many of the 122 card ids used by `hand_activate` steps cannot be activated
+from the hand" in one run. It cannot, and the proof is one card measured twice:
+
+| board | Dark Hole 335 | ids at 0x18 | ids at 0x10 | NOT_IN_DECK |
+| --- | --- | --- | --- | --- |
+| empty field | **0x10, no activate bit** | 12 | 6 | 5 |
+| one monster on each field | **0x18, activate bit set** | 13 | 4 | 6 |
+
+Same harness (`cecd5a8f`), same 23-id list, same fixture shape, 19 s each, the only difference the `field` key. So
+`f551c40` is answering "is there a legal activation on THIS board", and a boardless sweep answers a question no cell
+asks. **Any mask-based census of activatability is impossible without the board.** A number produced by sweeping cards
+alone measures the sweep's board, not the cards: the same shape as a green that tests nothing, one level up, a census
+that cannot see the state it is asking about. The cause split for those cells comes from the per-cell runs, where each
+cell's own board is the state.
+
+A real turn start does NOT fix it: `menu_sweep` was patched to bump the turn counter, make the sweeping player the turn
+player and issue command 0x01 (the same three writes `next_turn` makes), the print fired, and 335 still read 0x10. The
+phase was not what 335 was missing. That patch was reverted rather than committed.
+
+Two fixture facts a sweep needs, both learned by having the cells rejected first: `menu_sweep` cells must declare
+`record_only: true` (with no claim and no marker they are FIXTURE REJECTED, "declares no claim in any counted form"),
+and the cards must arrive through `deck_only`, because there is no plain `deck` key - a `deck` list is silently not a
+deck, and every id then prints `NOT_IN_DECK`.
+
+## DO NOT RUN gen_step_op_keys.py AND COMMIT ITS OUTPUT (2026-12-15)
+
+The committed `gen_step_op_keys.py` does NOT reproduce the committed `STEP_OP_KEYS`. Run against the current
+`duel_harness.gd` it emits 8 differing rows, every one of them ADDING keys: `want` to 8 rows and `card` to 4. The
+cause is its hardcoded shared-tail line range (14112..14462), which after one harness commit now captures `expect_fd`'s
+branch, so every op that falls through is handed keys it never reads. A tool that produces a wrong table silently is
+worse than no tool, and this one is in the tree with a plausible name.
+
+So: do not regenerate the table and commit the result until the rewrite lands. The rewrite replaces all three of its
+hand-kept facts with discoveries - the step-op variables (assigned from the step's `"op"` key, which is what separates
+a dispatch from any other comparison), each chain's shared tail (from the last branch's end to the loop's end), and a
+hard refusal to emit when either discovery comes back empty. Its acceptance is NOT byte-identity with the table above,
+because the table itself carries rows this bug produced: each differing row is resolved by reading the branch, and the
+row that loses is corrected.
+
+Two things the rewrite has already established about the table as committed, both by reading the branch:
+- `destroy` and `send_gy` list `ctx`, `expect_can`, `loc`, `mask_has`, `mask_not` and `turn`. Their branch reads `z`
+  and `frames` and nothing else; the six keys belong to the `st_menu` block BELOW them, which the old branch parser
+  swallowed because that block is guarded by `if str(stp.get("op", "activate")) == "st_menu":` - a comparison on an
+  EXPRESSION, which is not a dispatch variable and so was not treated as a branch boundary.
+- `resolve` is not a step op at all. The only dispatch of that name is `if cdo == "resolve":` and `cdo` is assigned
+  from `stp["do"]`, a different key. No fixture uses `op: "resolve"`. Its row is a phantom, the same class as the four
+  cells that named `banish`, `setlang` and `cname`.
