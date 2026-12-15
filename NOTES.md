@@ -5608,3 +5608,15 @@ from the bytes the CDN served, then confirmed mounted on his own phone (seven do
 **AND THE LINE THAT CHANGES HOW ALL OF THE ABOVE GETS DELIVERED (his standing rule, 19:43):** every
 update gets a build and the patch goes out, with no question in between. The feed APK is excluded
 until the update bar ships.
+
+### THE DELIVERY RULE, written here because a message between two agents is not a place the next person reads (2026-12-15, from the owner)
+
+**A change to how updates are delivered has to arrive in an APK, never in an update. A patch cannot
+fix the client that cannot see patches.**
+
+Why it is a rule and not a note: the update notice spent an evening invisible on a phone while the
+source run drew it, and every fix for it - the dialog's layer, staying up until dismissed, the wording
+of its button, its failed face - lives in the launcher, which is client code. A patch is mounted by the
+client that already runs. So the order is fixed: the APK carries the notice, the patch rides on a
+client that can see it. Anyone reading this before cutting a "fix" for the updater should read the
+first line again.
