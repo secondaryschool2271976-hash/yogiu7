@@ -342,6 +342,8 @@ var _ans_consumed: int = 0
 ## this counter a net cell read consumed=0 even when every question it asked was answered, and the trailer called it a
 ## SYNTHETIC QUESTION as though the engine had never asked.
 var _hook_answered: int = 0
+## Ordinal for the hook's own window signature (net_picks credits). Reset per cell beside _hook_answered.
+var _net_win_ord: int = 0
 # COUNT ONLY: cells that declared an answer or a pick and whose run consumed none of it.
 var _unconsumed_decl_cells: Array = []
 ## Cells that credited a value under a key the cell never declared. Counted in the trailer, NOT charged: the
@@ -910,6 +912,13 @@ const DECL_CREDIT_KEYS := {
 	"declare_picks": ["declare_picks", "list_ans"],
 	"pick_ids": ["pick_ids", "declare_picks"],
 	"pick_names": ["pick_names", "declare_picks"],
+	# THE NET HOOK IS A DECLARATION CHANNEL TOO (2026-12-15). net_picks answers the engine's own prompt hook
+	# (CustomDuelOps.net_test_hook), and until now its answers only ever incremented _hook_answered: nothing was
+	# written to _credit_log, so a cell whose whole declaration is net_picks could never produce a credit and was
+	# refused R-DU every time - measured on nsc3293_net.json 4/4 and on hero_net_3187_fusion #0. The credit is
+	# recorded under the declaration's own key, which is the shape the other five channels already have, rather
+	# than treating "hook_answered > 0" as consumption for this one shape.
+	"net_picks": ["net_picks"],
 }
 
 func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> void:
@@ -3979,6 +3988,7 @@ func _run() -> void:
 		_ans_declared = 0
 		_ans_consumed = 0
 		_hook_answered = 0
+		_net_win_ord = 0
 		_c_decl_unused = 0
 		_c_pump_at_end = 0
 		_c_unconsumed_decl = 0
@@ -16177,6 +16187,21 @@ func _net_answer(kind: String, text: String, _extra: Dictionary) -> Dictionary:
 			continue
 		_net_pick_i += 1
 		_hook_answered += 1
+		# A HOOK ANSWER IS A DECLARATION SPENT (2026-12-15). See DECL_CREDIT_KEYS["net_picks"]: the credit carries the
+		# LIVE window signature, so the credit-to-window accounting that the pump's own answers go through works here
+		# unchanged - an orphan credit (a window this cell never opened) is still charged by the audit above.
+		# THE SIGNATURE IS THE HOOK'S OWN WINDOW, NAMED FROM WHAT THE HOOK WAS GIVEN. The port's dialog state is not
+		# readable here (net runs against a recording sink, and _window_sig returned none on every hook of
+		# nsc3293_net: 16 of 16 measured), so the identity comes from the hook's own arguments - the pile's location
+		# for kind=pile, and the prompt text for kind=opt - with an ordinal because one text can open twice.
+		var _nh_sig: String = ""
+		if str(kind) == "pile":
+			_nh_sig = "list:loc=%d/mode=-1#%d" % [int(_extra.get("loc", -1)), _net_win_ord]
+		else:
+			_nh_sig = "dlg:msg=-1/type=-1%s#%d" % [_sig_tok(str(text), -1), _net_win_ord]
+		_net_win_ord += 1
+		_sig_live_seen[_nh_sig] = int(_sig_live_seen.get(_nh_sig, 0)) + 1
+		_credit_declared("net_picks", _nh_sig)
 		return {"yes": bool(e.get("yes", true)), "val": int(e.get("val", 0))}
 	_net_pick_i += 1
 	return _net_default.duplicate()
