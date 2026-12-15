@@ -172,6 +172,21 @@ jobs:
         run: Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:RUNNER_TEMP "signing.keystore")
       - name: Compilar launcher y conversor local
         run: python tools/build_windows.py --engine-cache "${{ runner.tool_cache }}/poc-godot-4.7.2" --out dist/windows --split-out dist/windows-split --android "$env:RUNNER_TEMP/android"
+      # KEEPS THE PATCH ARTIFACTS, DELETES EVERYTHING ELSE. This step exists so 799 MB APK
+      # artifacts do not pile up. It must not touch patch-* artifacts: those are the courier for a
+      # patch that has been built but not yet published. The patch release runs with
+      # publish=false on purpose, so a human can look at the result before it reaches 27 phones,
+      # and the only copy of the built .pck then lives in the artifact store for those minutes.
+      # Deleting it made a patch un-fetchable about two minutes after its run, and publishing it
+      # later then required a full re-run. Do not "simplify" this by dispatching with
+      # publish=true to avoid needing the courier: publish=true commits to update-feed before
+      # anyone has looked, which is how a wrong patch reaches every player. The order is
+      # publish=false, look at it, then publish.
+      # Real artifact names on this repo, checked 2026-12-15: build-android.yml uploads
+      # "PowerOfChaos-v<version>.apk-<sha8>", build-windows.yml uploads "pc-arm-<sha>", and
+      # patch-release.yml uploads "patch-<version>". A deny-list on patch- is used rather than an
+      # allow-list of those two build names, because a rename in either build workflow would
+      # silently turn an allow-list into a no-op and fill the store with gigabytes.
       - name: Limpiar artifacts antiguos para liberar cuota
         continue-on-error: true
         env:
@@ -179,7 +194,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           $ErrorActionPreference = 'Continue'
-          $ids = gh api --paginate "repos/$($env:GH_REPO)/actions/artifacts?per_page=100" --jq '.artifacts[].id' 2>$null
+          $ids = gh api --paginate "repos/$($env:GH_REPO)/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.name|startswith("patch-")|not) | .id' 2>$null
           foreach ($id in $ids) {
             if ($id -and "$id".Trim()) {
               gh api -X DELETE "repos/$($env:GH_REPO)/actions/artifacts/$($id.Trim())" 2>$null | Out-Null
