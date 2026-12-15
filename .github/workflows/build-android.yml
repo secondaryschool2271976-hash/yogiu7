@@ -2,6 +2,12 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      card_faces:
+        description: "CARD_FACES: 1 splits the card faces out of arabic_cards.zip into loose .webpbin files"
+        required: false
+        default: "0"
+        type: string
 
 permissions:
   contents: write
@@ -81,6 +87,7 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File "$env:GITHUB_WORKSPACE\tools\signing_pin.ps1" -SelfTest
       - name: Build Android APK
         env:
+          CARD_FACES: ${{ inputs.card_faces }}
           ALLOW_SIGNING_KEY_OVERRIDE: ${{ vars.ALLOW_SIGNING_KEY_OVERRIDE }}
           ANDROID_SIGNING_KEYSTORE: ${{ secrets.ANDROID_SIGNING_KEYSTORE }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
