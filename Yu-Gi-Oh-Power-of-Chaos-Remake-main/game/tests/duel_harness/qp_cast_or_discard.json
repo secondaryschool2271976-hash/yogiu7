@@ -1,0 +1,109 @@
+{
+  "note": "Quick-Play cast-or-discard pair, cut 2026-12-15 for the corpus. Row: a pre-existing route let the CPU cast a Quick-Play on the HUMAN's turn with no value term (Book of Moon 2520 into a quiet board). A is the must-fail witness of the cast and names 394b462c; B is the same board claiming the card is not spent. Both measured on main b865ed6a with pack card_id.bin 00129527721aa4f71e1d8e5e519029f9.",
+  "scenarios": [
+    {
+      "name": "QP A ARM (cast-or-discard board): 2520 in the CPU's hand, p0's 81 FACE UP and nothing else on the board - a GY card here plus a face-down 81 can only be a CAST Book of Moon",
+      "note": "MUST-FAIL WITNESS, declared role=control so its red is the DESIGNED outcome and its green is the defect (CONTROL BROKEN) while the run still exits 0 - a restore of the turn-ownership term turns this cell green and the file red, which is the guard), and the only cell that shows the quiet-board cast exists and then stops existing. GREEN on the unpatched tree (evidence-20261214-qp-pair.txt, 13:06 on 14 Dec) and RED on 394b462c 'cpu: a Quick-Play is only worth it with a chain open, not on every opponent turn' - that commit is what this cell witnesses: the CPU's quick-play branch in custom_card_effects.gd cpu_value no longer returns 1 merely because the turn player is not the card's owner. Measured on main b865ed6a, harness e19a239d0d8a5b18da70054c2d711ac3, pack card_id.bin 00129527721aa4f71e1d8e5e519029f9: RED, failure_events+2 - 2520 stays in the CPU's hand and p0's 81 stays face up (evidence-20261215-qp-pair-on-main.txt). IT ALSO CATCHES A RESTORE OF THE EARLIER CUT: gate v1 58a201f9 kept `return 1 if (0xa133f2 & 1) != (p & 1)` after the chain test and reads GREEN here, so a turn-ownership term standing in for 'there is something to respond to' fails this cell. Why the board: p0's 81 is face up at setup and Book of Moon's only effect is to flip a face-up monster face down, so '2520 in the GY plus 81 face down' has one explanation - the card was cast and resolved; a discard or a set cannot produce the face-down monster. THE CONTROL: QP B CONTROL below is the same board claiming the card is not spent; it grades as an absence whose witness is this cell.",
+      "allow_open_prompt": true,
+      "hand": [
+        [],
+        [
+          2520
+        ]
+      ],
+      "grave": [
+        [],
+        []
+      ],
+      "first": 0,
+      "field": [
+        [
+          {
+            "card": 81,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 3136,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 1,
+            "phase": 2
+          },
+          {
+            "op": "panel_cpu",
+            "frames": 300
+          }
+        ]
+      },
+      "expect": {
+        "p1.grave.has:2520": true,
+        "p0.up.0": false
+      },
+      "role": "control"
+    },
+    {
+      "name": "QP B CONTROL (cast-or-discard board): the same board, the claim is that the CPU does NOT spend it",
+      "note": "The behaviour 394b462c establishes, on the board where the spend was measured. On main b865ed6a this is an ABSENCE and it grades: nothing moves, and its red_witness is QP A ARM above, which went GREEN before 394b462c and RED on it, so the predicate is shown able to go red. READ THE PAIR TOGETHER: the harness resolves that the witness EXISTS and RAN EARLIER (parent ruling 2026-12-11); it does not check that the witness went red, so this cell's green is only as strong as QP A ARM's own line, which is RED on main today.",
+      "allow_open_prompt": true,
+      "hand": [
+        [],
+        [
+          2520
+        ]
+      ],
+      "grave": [
+        [],
+        []
+      ],
+      "first": 0,
+      "field": [
+        [
+          {
+            "card": 81,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 3136,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "steps": [
+          {
+            "op": "next_turn",
+            "n": 1,
+            "phase": 2
+          },
+          {
+            "op": "panel_cpu",
+            "frames": 300
+          }
+        ]
+      },
+      "expect": {
+        "p1.grave.has:2520": false
+      },
+      "absence": true,
+      "red_witness": "QP A ARM (cast-or-discard board): 2520 in the CPU's hand, p0's 81 FACE UP and nothing else on the board - a GY card here plus a face-down 81 can only be a CAST Book of Moon"
+    }
+  ]
+}
