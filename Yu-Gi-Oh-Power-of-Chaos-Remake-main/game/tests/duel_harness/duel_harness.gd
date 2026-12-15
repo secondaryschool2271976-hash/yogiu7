@@ -862,17 +862,17 @@ func _key_registry() -> Dictionary:
 ##
 ## PRINT ONLY. It charges nothing: a step whose key the op does not read prints STEP KEY NOT READ BY OP and still runs.
 const STEP_OP_KEYS := {
-	"activate": ["answer_tail_frames", "auto_answer", "can", "can_effect", "card", "ctx", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "loc", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "resolve", "ui_ans"],
-	"activate_field": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"activate": ["can", "can_effect", "card", "ctx", "loc", "resolve"],
+	"activate_field": [],
 	"arm_st": ["clear", "zone"],
 	"attack": ["bp_ans", "cpu", "dbg", "dbg_frames", "dlg_ans", "dz", "eff_pick", "end_ans", "expect_refused", "mask_has", "pick_i", "script_attack_windows", "settle", "ui_ans", "win_auto", "win_kinds"],
 	"banish_pile": ["loc"],
-	"battle_rec": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "dp", "dz", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "tribute", "ui_ans"],
+	"battle_rec": ["dp", "dz", "tribute"],
 	"battleend": ["atk_destroyed", "atk_idx", "def_destroyed", "def_idx", "dp", "dz"],
 	"bounce": [],
 	"bp_attack": ["bp_ans", "cpu", "dbg", "dbg_frames", "dlg_ans", "dz", "eff_pick", "end_ans", "expect_refused", "mask_has", "pick_i", "script_attack_windows", "settle", "ui_ans", "win_auto", "win_kinds"],
 	"can_attack": ["a3", "def_pos", "engine", "expect_can"],
-	"chain_entry": ["answer_tail_frames", "auto_answer", "card", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "idx", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"chain_entry": ["card", "idx"],
 	"chainlink": ["card", "count", "flags", "index", "zone"],
 	"change_control": ["forced_z", "temp", "to"],
 	"core_summon": ["action", "card", "phase"],
@@ -893,16 +893,16 @@ const STEP_OP_KEYS := {
 	"engine_draw": ["n"],
 	"enter_phase": ["calls", "n"],
 	"expect_fd": ["card", "want"],
-	"expect_summon_source": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "log_invoke", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"expect_summon_source": ["log_invoke"],
 	"ext_pos": ["def"],
 	"extra_mark": ["expect_summonable"],
-	"hand_activate": ["answer_tail_frames", "auto_answer", "card", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "max_reenter", "phase", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"hand_activate": ["card", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "phase"],
 	"mask": ["card", "mask_has", "mask_not"],
 	"next_turn": ["dlg", "dlg_ans", "n", "phase"],
 	"normal_summon": ["phase"],
 	"ondestroyed": ["battle", "by_battle", "card", "opp_effect", "tributed_for", "was_tributed_for_p"],
 	"p_attack": ["bp_ans", "cpu", "dbg", "dbg_frames", "dlg_ans", "dz", "eff_pick", "end_ans", "expect_refused", "mask_has", "pick_i", "script_attack_windows", "settle", "ui_ans", "win_auto", "win_kinds"],
-	"panel_cpu": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "plates", "ui_ans", "zone_state"],
+	"panel_cpu": ["dlg_ans", "plates", "zone_state"],
 	"phase": ["phase"],
 	"pick_one": [],
 	"pile_menu": ["click", "click_frames", "expect_cursor_action", "expect_list_mode", "expect_list_rows", "expect_mask_has", "expect_mask_not", "i", "idle", "loc", "pick", "settle"],
@@ -914,10 +914,10 @@ const STEP_OP_KEYS := {
 	"resolve": ["resolve"],
 	"resolve_window": ["card", "expect_counters_after", "expect_negated", "flags", "index", "owner", "responder_card", "responder_zone", "zone"],
 	"sample_pos": ["every", "expect_final", "expect_flips_max", "expect_pos_cmds_max", "flip_at", "flip_to"],
-	"send_gy": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"send_gy": [],
 	"send_zone": [],
 	"sent": ["card", "from", "from_loc", "opp", "opp_effect"],
-	"set": ["answer_tail_frames", "auto_answer", "card", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "max_reenter", "phase", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"set": ["card", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "phase"],
 	"shot": ["shot", "shot_pile"],
 	"source": ["kind", "src_p", "targeted"],
 	"spell": [],
@@ -933,6 +933,87 @@ const STEP_OP_KEYS := {
 	"watch_summon_source": [],
 	"window": ["card", "count", "flags", "index", "owner", "zone"],
 }
+
+## DOES EACH OP'S ARM FALL THROUGH TO THE SHARED CODE BELOW THE CHAIN? Generated from each arm's own
+## terminator, never defaulted: `continue`/`return` as the arm's own last statement means the shared code
+## never runs for that op, so STEP_SHARED_KEYS are dead keys for it. A nested `if` that returns is NOT a
+## terminator - that path only.
+const STEP_OP_FALLS_THROUGH := {
+	"activate": true,
+	"activate_field": true,
+	"arm_st": true,
+	"attack": true,
+	"banish_pile": false,
+	"battle_rec": true,
+	"battleend": true,
+	"bounce": false,
+	"bp_attack": false,
+	"can_attack": false,
+	"chain_entry": true,
+	"chainlink": true,
+	"change_control": true,
+	"core_summon": false,
+	"counter": true,
+	"damage": true,
+	"damagecalc": true,
+	"dbgstat": true,
+	"destroy": true,
+	"diag_equip": false,
+	"direct_attack": false,
+	"discard": false,
+	"draw": true,
+	"effon": true,
+	"end_battle_phase": true,
+	"end_phase": false,
+	"end_turn": false,
+	"enforce": true,
+	"engine_draw": true,
+	"enter_phase": true,
+	"expect_fd": false,
+	"expect_summon_source": true,
+	"ext_pos": false,
+	"extra_mark": false,
+	"hand_activate": true,
+	"mask": false,
+	"next_turn": false,
+	"normal_summon": false,
+	"ondestroyed": true,
+	"p_attack": false,
+	"panel_cpu": true,
+	"phase": true,
+	"pick_one": true,
+	"pile_menu": false,
+	"place_after_setup": false,
+	"position": true,
+	"probe": true,
+	"pump": true,
+	"require_st": false,
+	"resolve": true,
+	"resolve_window": true,
+	"sample_pos": false,
+	"send_gy": true,
+	"send_zone": true,
+	"sent": true,
+	"set": true,
+	"shot": false,
+	"source": true,
+	"spell": true,
+	"spell_counters": true,
+	"ss": true,
+	"st_menu": false,
+	"standby_probe": false,
+	"summon": true,
+	"summon_trigger": true,
+	"sweep_probe": false,
+	"trim": true,
+	"turn": true,
+	"watch_summon_source": false,
+	"window": true,
+}
+
+## THE SHARED CODE'S KEYS, ONCE (parent ruling 2026-12-15). Read in the code after the dispatch chain's
+## `else:` arm; an op may declare them only when STEP_OP_FALLS_THROUGH says its arm reaches that code.
+const STEP_SHARED_KEYS := ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"]
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
 ## (expect), or after it (list_ans). op/p/z are read by the loop itself.
@@ -959,11 +1040,24 @@ const DECL_CREDIT_KEYS := {
 	"net_picks": ["net_picks"],
 }
 
+## THE THREE-PART SHAPE (parent ruling 2026-12-15). A key is readable on a step when one of three things says so:
+## the op's OWN row (STEP_OP_KEYS, the keys its arm reads from the arm's first line to its terminator), the universal
+## list, or - only when that op's arm FALLS THROUGH - the shared code's one key set (STEP_SHARED_KEYS). An arm that ends
+## in continue/return never reaches the shared code, so for that op those keys are exactly as dead as any other key it
+## does not read. That is the whole reason the boolean exists: without it the shared set would be a blanket permission.
 func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> void:
 	if not STEP_OP_KEYS.has(op):
-		print("  !! STEP OP NOT IN THE PER-OP KEY TABLE '%s' in '%s': the table is frozen at fba7ac15 and this op is not in it, so nothing is checked for this step (regenerate the table)" % [op, cell])
+		print("  !! STEP OP NOT IN THE PER-OP KEY TABLE '%s' in '%s': no row exists for this op, so nothing is checked for this step (regenerate the table)" % [op, cell])
 		return
-	var allowed: Array = STEP_OP_KEYS[op]
+	# NEVER DEFAULTED. A missing entry would silently answer "does not fall through" and call a live key dead, so a hole
+	# in the map is reported as the generator defect it is instead of being filled in here.
+	if not STEP_OP_FALLS_THROUGH.has(op):
+		print("  !! STEP OP HAS NO FALLS_THROUGH ENTRY '%s' in '%s': the map is emitted with the table and must cover every op; without the entry this step's shared-code keys cannot be judged (regenerate the table)" % [op, cell])
+		return
+	var falls: bool = bool(STEP_OP_FALLS_THROUGH[op])
+	var allowed: Array = (STEP_OP_KEYS[op] as Array).duplicate()
+	if falls:
+		allowed.append_array(STEP_SHARED_KEYS)
 	var bad: Array = []
 	for k in step.keys():
 		var ks := str(k)
@@ -971,7 +1065,7 @@ func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> void:
 			continue
 		bad.append(ks)
 	if not bad.is_empty():
-		print("  !! STEP KEY NOT READ BY OP '%s' in '%s': %s - this op never reads %s, so nothing consumes the declaration (a key another op reads still passes the file-wide check; see README 2026-12-12)" % [op, cell, ",".join(bad), "it" if bad.size() == 1 else "them"])
+		print("  !! STEP KEY NOT READ BY OP '%s' in '%s': %s - this op never reads %s, so nothing consumes the declaration%s (a key another op reads still passes the file-wide check; see README 2026-12-12)" % [op, cell, ",".join(bad), "it" if bad.size() == 1 else "them", "" if falls else "; its arm ends in continue/return, so the shared code below the chain never runs for it either"])
 ## Refuses a key nothing in this file reads. Called for the act dict and for every step dict, because both are
 ## dictionaries a fixture writes gates into and the driver reads keys out of.
 func _check_dict_keys(d: Dictionary, where: String, sc_name: String) -> void:
