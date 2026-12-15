@@ -17,6 +17,16 @@ a file is the file; they say nothing about where it came from, and that gap is h
 English face passed a review that checked everything it was asked to check. A mixed batch
 says which files are which, and why.
 
+- **2026-12-15, eleven faces, the commit titled `cards: eleven card faces fetched from arab-duelists.com`**: `ad_59438930.webp`, `ad_81034083.webp`,
+  `ad_25311006.webp`, `ad_24299458.webp`, `ad_48130397.webp`, `ad_64599569.webp`,
+  `ad_87116928.webp`, `ad_62542673.webp`, `ad_13650422.webp`, `ad_76978105.webp`,
+  `ad_59642500.webp`. All eleven are Arabic faces from arab-duelists.com,
+  `media/cards/<passcode>.jpg` at 813x1185, scaled uncropped to 200x290 and encoded
+  **lossless** rather than at the quality 75 above, so these eleven files are larger than
+  the rest (79,144 to 93,698 bytes each). The site watermark is left in place because every
+  other face here carries it. Verified with `verify_art.py` before packing (11/11, name,
+  page name and pixels against each passcode's own art) and packed with `pack_art.py`.
+
 ## Known exceptions, so nobody "fixes" them by fetching an English face
 
 - 267 Sectarian of Secrets (`ad_15507080.webp`) and 693 Resurrection of Chakra
