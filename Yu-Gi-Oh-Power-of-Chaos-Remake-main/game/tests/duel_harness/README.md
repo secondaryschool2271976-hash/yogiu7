@@ -4546,3 +4546,33 @@ Two things the rewrite has already established about the table as committed, bot
   "resolve"` site at :8436 and stopping there, where `cdo` really does come from `stp["do"]`; one site is not a search.
   What stands is the other half: no fixture uses `op: "resolve"`, so its row has no witness. `banish`, `setlang` and
   `cname` are a different finding and unchanged - none of the three has a dispatch arm on any variable.
+
+## BEFORE YOU DECLARE AN ANSWER, ESTABLISH THAT THE ACT OPENS A WINDOW (2026-12-15)
+
+A declared answer is spent by a WINDOW. If the act opens none, the declaration reaches nothing and the cell is refused -
+R-UA "the cell declares N answer(s) and 0 pick(s) and opened NO window at all (windows=0)", or R-DU "the declared answer
+was never used". Both are REFUSALS, so the cell produces no verdict and the work looks finished while measuring nothing.
+That is now the most common way a new cell dies, so establish the window BEFORE you write the declaration:
+
+1. WHICH WINDOW. Name the window the act is supposed to open (a declare picker, a list window, a dialog, the engine's own
+   prompt) and the point in the act where it opens.
+2. HOW YOU KNOW IT OPENS. Run the cell ONCE with no `answers`/`list_picks`/`pick_yes` declared and read the log for the
+   window's own lines - `LIVE_CHOICE`, `DECLARE pick`, `PROMPT`, or the `AUTO-ANSWERED` line that says the ENGINE
+   answered. If the log shows no window at all, the act does not open one and no declaration can be consumed.
+3. WHAT TO DO WHEN IT OPENS NONE. Two honest answers, and picking the wrong one is how a cell lies:
+   - the act shape is wrong for the card, so change the act to the one that reaches the window; or
+   - the claim IS that nothing is offered, so drop the declaration and write a NON-OFFER claim instead: a step-level
+     `expect_refused` (+ `expect_activate_bit` where the hand mask is the gate), a top-level `expect` that is true on the
+     board and false if the gate breaks, and `non_offer_control` naming an OFFERED control that runs first.
+   Do NOT add `allow_static_expect` to a cell with no top-level expect: it refuses by construction, because the no-delta
+   block needs a non-empty expect to run at all.
+
+WORKED EXAMPLE, measured: the god stand-in spellcaster claim declared `answers: [1]` for a fusion prompt. The log shows
+that prompt NEVER OPENS, because the activation is refused at the engine's hand-legality mask first (Polymerization 1003
+reads mask 0x10, the activate bit 0x8 is absent), so the cell was refused R-UA with windows=0 - and the declaration was
+describing the event the cell asserts does not happen. Dropping it and writing the non-offer claim (top-level
+`p0.hand.has:1003`, `expect_refused`, `expect_activate_bit: false`, `non_offer_control` naming the offered control) turned
+it GREEN with a witness line. The same file's mutant, which still declares an answer for that prompt, is still REFUSED.
+The lesson is one line: AN ANSWER DECLARED FOR A WINDOW THAT CANNOT OPEN IS NOT A SMALL MISTAKE, IT IS THE CELL ASKING TO
+BE REFUSED.
+
