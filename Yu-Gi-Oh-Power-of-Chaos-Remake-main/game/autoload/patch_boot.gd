@@ -167,24 +167,43 @@ func _begin_update() -> void:
 	_dialog.visible = false
 	get_tree().root.add_child.call_deferred(_dialog)
 	_dialog.skip_pressed.connect(_on_skip)
+	# ANTES DE BAJAR UN BYTE: el aviso sale con el titular y el tamano en cuanto el manifiesto dice
+	# que hay un parche para este build. Antes salia en el primer evento de progreso y solo si el
+	# manifiesto traia nota, asi que una descarga rapida o sin nota no se veia nunca.
+	PatchFetch.offered.connect(_on_offered)
 	PatchFetch.progress.connect(_on_progress)
 	PatchFetch.finished.connect(_on_finished)
 	PatchFetch.run()
 
 
-func _on_progress(done: int, total: int) -> void:
-	if not is_instance_valid(_dialog):
+## El jugador pulso la linea de actualizaciones: si hay un parche pendiente se le ensena EL MISMO
+## aviso que ya conoce, no uno nuevo que se parezca. Devuelve false cuando no hay parche que ofrecer
+## y el aviso del APK es lo que toca.
+func show_patch_dialog() -> bool:
+	if not is_instance_valid(_dialog) or not PatchFetch.patch_pending():
+		return false
+	_present_patch(PatchFetch.total_bytes(), PatchFetch.downloaded_bytes())
+	return true
+
+
+func _present_patch(total: int, done: int) -> void:
+	var notes := str(PatchFetch.manifest.get("notes", "")).strip_edges()
+	var headline := "تحديث جاهز للتنزيل — %s" % UpdateFormat.size(total)
+	_dialog.present(headline, notes, total, done)
+	_dialog.visible = true
+	_dialog_shown = true
+	print("PATCHBOOT dialog_shown total=%d done=%d notes=%s" % [total, done, notes])
+
+
+func _on_offered(total: int) -> void:
+	if not is_instance_valid(_dialog) or _dialog_shown:
 		return
-	if not _dialog_shown:
-		# El dialogo aparece solo cuando hay algo que contar: sin red, sin manifiesto, con el
-		# parche ya instalado o sin nota de release, el jugador no ve nada y el juego sigue.
-		var notes := str(PatchFetch.manifest.get("notes", "")).strip_edges()
-		if notes == "":
-			return
-		_dialog.present(notes, total)
-		_dialog.visible = true
-		_dialog_shown = true
-		print("PATCHBOOT dialog_shown total=%d notes=%s" % [total, notes])
+	_present_patch(total, 0)
+
+
+func _on_progress(done: int, total: int) -> void:
+	if not is_instance_valid(_dialog) or not _dialog_shown:
+		return
 	_dialog.set_progress(done, "جارٍ تنزيل التحديث الموقّع والتحقق منه...")
 
 

@@ -18,6 +18,9 @@ extends Node
 
 signal progress(done_bytes: int, total_bytes: int)
 signal finished(ok: bool, reason: String)
+## Se emite cuando el manifiesto nombra un parche que este build no tiene montado, ANTES de
+## bajar un byte: es el momento en que el jugador tiene que ver que hay una actualizacion.
+signal offered(total_bytes: int)
 
 const DEFAULT_MANIFEST_URL := "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch_manifest.json"
 const CHUNK := 256 * 1024
@@ -76,6 +79,7 @@ func run() -> void:
 		return
 	_total = int(manifest.get("patch_size_bytes", 0))
 	_done = 0
+	offered.emit(_total)
 	state = "downloading"
 	if not await _download():
 		return
@@ -229,6 +233,25 @@ func _get_bytes(url: String, from: int, to: int, no_cache := false) -> PackedByt
 	if code == 416:
 		return PackedByteArray()
 	return PackedByteArray()
+
+
+## Lo que el manifiesto dice que pesa el parche y lo que ya esta en disco. El aviso los lee de
+## aqui: un numero de una constante no es el tamano de nada.
+func total_bytes() -> int:
+	return _total
+
+
+func downloaded_bytes() -> int:
+	return _done
+
+
+## Hay un parche en el feed que este build no tiene montado. Falso antes de que el manifiesto
+## llegue, y falso cuando lo montado ya es lo ultimo - que es la guarda que impide ofrecerle a cada
+## arranque el parche que ya tiene.
+func patch_pending() -> bool:
+	if manifest.is_empty():
+		return false
+	return int(manifest.get("patch_version", 0)) > installed_version
 
 
 func _tmp_path() -> String:

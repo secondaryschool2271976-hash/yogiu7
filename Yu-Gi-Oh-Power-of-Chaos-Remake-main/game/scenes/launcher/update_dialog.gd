@@ -121,11 +121,15 @@ func _label(text: String, size: int, color: Color, right_aligned: bool) -> Label
 	return l
 
 
-## `notes` es la línea del manifiesto. `total` son los bytes del parche.
-func present(notes: String, total: int) -> void:
+## `headline` es el titular que se lee ANTES de que baje un byte («تحديث جاهز للتنزيل — 1.0 ميجا»),
+## `notes` la línea del manifiesto, `total` los bytes del parche y `done` lo que ya está en disco
+## cuando el aviso se abre con la descarga a medias.
+func present(headline: String, notes: String, total: int, done := 0) -> void:
+	_title.text = headline
 	_notes.text = notes
+	_notes.visible = notes != ""
 	_total = maxi(total, 0)
-	_done = 0
+	_done = clampi(done, 0, _total if _total > 0 else done)
 	_refresh("جارٍ تنزيل التحديث الموقّع والتحقق منه...")
 
 
@@ -140,12 +144,8 @@ func _refresh(status: String) -> void:
 	if _total > 0:
 		percent = 100.0 * float(_done) / float(_total)
 	_bar.value = percent
-	_bytes.text = "%d%%   %s / %s" % [int(percent), _mb(_done), _mb(_total)]
+	_bytes.text = "%d%%   %s" % [int(percent), UpdateFormat.of(_done, _total)]
 	if status != "":
 		_status.text = status
 
 
-static func _mb(value: int) -> String:
-	if value >= 1024 * 1024:
-		return "%.2f MB" % (float(value) / (1024.0 * 1024.0))
-	return "%.1f KB" % (float(value) / 1024.0)

@@ -101,9 +101,40 @@ func _ready() -> void:
 	UpdateFeed.changed.connect(refresh)
 	UpdateFeed.changed.connect(_after_check)
 	UpdateFeed.download_changed.connect(_download_changed)
+	# El parche manda sobre el aviso del APK: cuando el manifiesto ofrece uno, esta sesion ya no
+	# ensena el aviso del APK, y cuando el chequeo del parche falla el aviso del APK vuelve a ser
+	# lo unico que hay. Las dos cosas pasan por aqui.
+	PatchFetch.offered.connect(_on_patch_offered)
+	PatchFetch.finished.connect(_on_patch_finished)
 	get_viewport().size_changed.connect(_layout)
 	refresh()
 	UpdateFeed.check_once()
+
+
+## Un aviso por sesion: si el parche se ofrecio, el del APK no sale aunque el parche acabe de
+## montarse y `patch_pending()` vuelva a false.
+var _patch_seen := false
+
+
+func _on_patch_offered(_total: int) -> void:
+	_patch_seen = true
+	refresh()
+
+
+func _on_patch_finished(_ok: bool, _why: String) -> void:
+	refresh()
+
+
+## El parche manda: si hay uno ofrecido, bajando o ya visto en esta sesion, el aviso del APK no
+## aparece. Y si el chequeo del parche aun no ha dicho nada, tampoco se adelanta.
+func _patch_takes_precedence() -> bool:
+	if _patch_seen:
+		return true
+	if PatchFetch.state == "idle":
+		return PatchBoot.update_enabled
+	if PatchFetch.state == "error":
+		return false
+	return PatchFetch.patch_pending()
 
 
 func _style_status() -> void:
@@ -159,6 +190,10 @@ func _tr(ar: String, es: String, en: String) -> String:
 
 ## The line the player reads. Every state has text: an empty string was the old defect.
 func hint() -> String:
+	# Un parche pendiente ES una actualizacion, y la linea tiene que decirlo aunque el feed del APK
+	# diga que estas al dia: si no, el jugador lee «أنت على أحدث نسخة» y no vuelve a mirar.
+	if PatchFetch.patch_pending():
+		return _tr("يتوفر تحديث جديد · انقر للتحديث", "Hay una actualización nueva · Pulsa para actualizar", "A new update is available · Press to update")
 	match UpdateFeed.state:
 		"checking": return _tr("جارٍ التحقق من التحديثات…", "Buscando actualizaciones…", "Checking for updates…")
 		"available": return _tr("يتوفر تحديث جديد · انقر للتحديث", "Hay una actualización nueva · Pulsa para actualizar", "A new update is available · Press to update")
@@ -183,7 +218,7 @@ func refresh() -> void:
 	_status.tooltip_text = UpdateFeed.detail
 	_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT if UpdateFeed.state == "available" else Color(0.76, 0.86, 0.96))
 	# The notice shows once per launch, and only when the feed really reported a newer build.
-	if UpdateFeed.state == "available":
+	if UpdateFeed.state == "available" and not _patch_takes_precedence():
 		var version := UpdateFeed.available_version()
 		if _noticed_version != version:
 			_noticed_version = version
@@ -259,6 +294,10 @@ func _layout() -> void:
 
 
 func _on_status_pressed() -> void:
+	# Si hay un parche pendiente se ensena el aviso del parche - el mismo que ya conoce - y no se
+	# manda al jugador a un segundo dialogo que se parezca.
+	if PatchBoot.show_patch_dialog():
+		return
 	if UpdateFeed.state == "available":
 		_show_notice()
 		return
@@ -268,6 +307,8 @@ func _on_status_pressed() -> void:
 
 ## The corner medallion and the footer line both land here.
 func open_update() -> void:
+	if PatchBoot.show_patch_dialog():
+		return
 	if UpdateFeed.state == "available":
 		_show_notice()
 		return
@@ -317,6 +358,7 @@ func _show_failure() -> void:
 
 
 var _body_scroll: ScrollContainer = null
+var _apk_bar: ProgressBar = null
 
 
 func _setup_review() -> void:
@@ -336,6 +378,24 @@ func _setup_review() -> void:
 	_body_scroll.add_child(_update_message)
 	_update_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_update_message.custom_minimum_size = Vector2(492, 0)
+	# La barra del aviso del APK. El porcentaje va EN la barra y el texto lleva los bytes: un 40%
+	# pelado hacia que 130 MB y 25 KB se vieran iguales.
+	_apk_bar = ProgressBar.new()
+	_apk_bar.min_value = 0.0
+	_apk_bar.max_value = 100.0
+	_apk_bar.value = 0.0
+	_apk_bar.show_percentage = true
+	_apk_bar.custom_minimum_size = Vector2(492, 20)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.12, 0.14, 0.22, 1.0)
+	track.set_corner_radius_all(9)
+	_apk_bar.add_theme_stylebox_override("background", track)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = DialogTheme.GOLD
+	fill.set_corner_radius_all(9)
+	_apk_bar.add_theme_stylebox_override("fill", fill)
+	_apk_bar.visible = false
+	_review.add_child(_apk_bar)
 
 
 ## Alto del aviso: se medía 220 fijo y el cuerpo arabe envuelve a cinco lineas, asi que la fila de
@@ -394,18 +454,29 @@ func _download_changed() -> void:
 	match UpdateFeed.download_state:
 		"downloading":
 			ok.disabled = true
-			_update_message.text = _tr("جارٍ تنزيل التحديث… %d%%", "Descargando la actualización… %d%%", "Downloading the update… %d%%") % int(round(UpdateFeed.download_progress() * 100.0))
+			_update_message.text = _tr("جارٍ تنزيل التحديث… %s من %s", "Descargando la actualización… %s de %s", "Downloading the update… %s of %s") % [UpdateFormat.size(UpdateFeed.downloaded), UpdateFormat.size(UpdateFeed.size)]
+			if _apk_bar != null:
+				_apk_bar.visible = true
+				_apk_bar.value = UpdateFeed.download_progress() * 100.0
 		"verifying":
 			ok.disabled = true
+			if _apk_bar != null:
+				_apk_bar.visible = false
 			_update_message.text = _tr("جارٍ التحقق من الملف…", "Comprobando el archivo…", "Checking the file…")
 		"ready":
 			ok.disabled = false
+			if _apk_bar != null:
+				_apk_bar.visible = false
 			_update_message.text = _tr("تم التحقق من الملف، وجارٍ فتح المثبّت.", "Archivo comprobado; abriendo el instalador.", "The file is verified; opening the installer.")
 		"failed":
 			ok.disabled = false
+			if _apk_bar != null:
+				_apk_bar.visible = false
 			_update_message.text = _tr("انقطع التنزيل أو لم يكتمل الملف. اضغط «تحديث الآن» ليُكمل من حيث توقف.", "La descarga se interrumpió o el archivo no está completo. Pulsa «Actualizar ahora» para continuar donde se quedó.", "The download stopped or the file is incomplete. Press \"Update now\" to continue where it stopped.")
 		"unverifiable":
 			ok.disabled = false
+			if _apk_bar != null:
+				_apk_bar.visible = false
 			_update_message.text = _tr("هذه النسخة لا تحمل بصمة تحقق، فسيُفتح رابط التنزيل في المتصفح.", "Esta versión no trae huella de verificación; se abrirá el enlace en el navegador.", "This release carries no verification fingerprint, so the download link opens in the browser.")
 
 
