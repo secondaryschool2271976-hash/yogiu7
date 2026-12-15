@@ -7714,6 +7714,16 @@ static func _cpu_seat_answers_pick(duel, p: int) -> bool:
 
 static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false, groups: Array = []) -> bool:
 	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
+	# A PICK CALLBACK THAT RAN IS A MEASUREMENT, and until now nothing counted it (parent 2026-12-15). A cell that
+	# presses the screen and checks only that the window opened and a press was issued reads PASS while the pick
+	# answered nothing. This counts every on_pick the helper actually INVOKES, whichever route invoked it (a row the
+	# player clicked, the single-candidate auto-resolve, the CPU-seat fallback), so a cell can claim that its press
+	# landed on something. Key: pN.pick_callbacks in the harness. It counts invocations, not effects: a callback that
+	# runs and finds nothing to do still counts, which is the honest reading of 'the click answered'.
+	var _cb_inner: Callable = on_pick
+	on_pick = func(_cbtok: Variant) -> void:
+		state(duel)["pick_cb"] = int(state(duel).get("pick_cb", 0)) + 1
+		_cb_inner.call(_cbtok)
 	if labels.size() != tokens.size() or labels.is_empty():
 		return false
 	if labels.size() == 1:

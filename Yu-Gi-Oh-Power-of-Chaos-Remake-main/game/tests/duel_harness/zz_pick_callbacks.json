@@ -1,0 +1,81 @@
+{
+ "scenarios": [
+  {
+   "name": "PICK CALLBACKS A: the coin call is answered, so the pick callback RAN (p0.pick_callbacks >= 1)",
+   "note": "Parent order #4: a cell that presses and checks only that a window opened reads PASS while the press answered nothing. p0.pick_callbacks counts callbacks the card helper actually INVOKED (custom_duel_ops.ask_pick wraps on_pick).",
+   "rng_seed": 5,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2907,
+     2842,
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2774,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "needs_prompt": true,
+   "list_picks": [
+    1
+   ],
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.pick_callbacks": 1
+   }
+  },
+  {
+   "name": "PICK CALLBACKS B (control): a card that resolves with NO pick leaves the counter at 0, so the key is not always positive",
+   "note": "The control for #4: if the counter were always >= 1 the key would prove nothing. 2760 is a Field Spell that activates with no question.",
+   "hand": [
+    [
+     2760
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2760,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.pick_callbacks": 0,
+    "p0.field.10": 2760
+   }
+  }
+ ]
+}

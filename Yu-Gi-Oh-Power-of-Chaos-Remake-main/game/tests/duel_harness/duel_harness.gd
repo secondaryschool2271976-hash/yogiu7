@@ -16882,6 +16882,17 @@ func _query(duel, q: String) -> Variant:
 			if rr_row < 0:
 				return -1
 			return int(duel.m.u32(0x5aa9f0 + rr_row * 4) & 0x1fff)
+		"pick_callbacks":
+			# pN.pick_callbacks = how many pick callbacks the card helper actually INVOKED in this cell. The sibling of
+			# prompt_opened: that counts questions DRAWN, this counts answers DELIVERED. A cell that presses the screen and
+			# checks only that a window opened reads PASS while the press answered nothing; this is the key that tells the
+			# two apart. Cell-level, so the prefix has to be the player the act drives, like prompt_opened.
+			var pc_p: int = int(parts[0].substr(1))
+			if _sc_p < 0 or pc_p != _sc_p:
+				print("  !! EXPECT KEY '%s' names player %d and this cell's act drives player %d: pick_callbacks counts the cell, so the prefix has to be the act's player" % [q, pc_p, _sc_p])
+				_guard_raise("expect-key-pick-callbacks-wrong-player")
+				return null
+			return int(CustomDuelOps.state(duel).get("pick_cb", 0))
 		"prompt_opened":
 			# "pN.prompt_opened" = how many CUSTOM (card) questions were DRAWN for player N in this cell, i.e. windows
 			# that actually reached the screen. It is the claim the joey deferral row needs and no board key can make:
