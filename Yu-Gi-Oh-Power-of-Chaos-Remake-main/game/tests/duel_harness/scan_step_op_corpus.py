@@ -126,6 +126,55 @@ def walk_fixtures():
         print("==   !! UNREADABLE %s: %s" % (fn, exc))
 
 
+def prologue_regions(src_lines):
+    """LOWER BOUND on chain prologues: the lines between a `for` loop and the first `if <dispatchvar> == "..."` arm
+    inside it. The dispatch variables are the four the generator discovered (sop, s_op, s_op0, typ), taken from its
+    output rather than re-derived here. A chain that starts AFTER another chain in the same loop is not found by this
+    rule, so the set is a floor and the report says so."""
+    dvars = {"sop", "s_op", "s_op0", "typ"}
+    arm_re = re.compile(r'^\s*(?:el)?if\s+(\w+)\s*==\s*"')
+    for_re = re.compile(r'^(\s*)for\s+.*\bin\b.*:\s*$')
+    out = []
+    for i, l in enumerate(src_lines):
+        m = for_re.match(l)
+        if not m:
+            continue
+        ind = len(m.group(1))
+        j = i + 1
+        while j < len(src_lines) and j < i + 400:
+            s = src_lines[j]
+            if s.strip() == "":
+                j += 1
+                continue
+            if len(s) - len(s.lstrip("\t")) <= ind:
+                break
+            am = arm_re.match(s)
+            if am and am.group(1) in dvars:
+                out.append((i + 1, j + 1))
+                break
+            j += 1
+    return out
+
+
+def read_sites(src_lines, key, regions):
+    """Every line that mentions the key as a literal, labelled by how it is read."""
+    sites = []
+    needle = '"%s"' % key
+    for n, line in enumerate(src_lines, start=1):
+        if needle not in line:
+            continue
+        if re.search(r'\bact\.get\(%s' % re.escape(needle), line) or re.search(r'\bsc\.get\(%s' % re.escape(needle), line):
+            label = "act"
+        elif any(a <= n <= b for a, b in regions):
+            label = "prologue"
+        elif "get(%s" % needle in line:
+            label = "dict-get"
+        else:
+            label = "literal"
+        sites.append((n, label))
+    return sites
+
+
 def main():
     rows, falls, shared, universal, src = parse_table()
     print("== STEP OP CORPUS SCAN  harness md5 %s  lines %d"
@@ -209,10 +258,34 @@ def main():
         print("  %-24s key=%-22s steps=%-4d op-cells=%-4d" % (o, k, steps, cells))
     print("  TOTAL %d key(s) across %d op(s), %d step(s)"
           % (len(pairs), len(set(p[2] for p in pairs)), sum(p[0] for p in pairs)))
+
+    lines = src.split("\n")
+    regions = prologue_regions(lines)
     print()
-    print("== nothing above is a verdict. Column 2 and column 4 are the table disagreeing with the corpus, column 3 is"
-          " the corpus not covering the table, and column 4 additionally contains every prologue and act-level key this"
-          " scan cannot see. Three lists on purpose.")
+    print("COLUMN 4 ANNOTATED - WHERE EACH OF THOSE KEYS IS READ. This is the read that decides whether a column-4"
+          " entry is a fixture mistake, a thin row, or an act-level key written on a step.")
+    print("  prologue regions found (LOWER BOUND; rule: a for loop up to the first dispatch arm inside it): %s"
+          % ", ".join("%d->%d" % r for r in regions))
+    print("  a chain that starts after another chain in the same loop is NOT found by that rule, so a key with no"
+          " prologue site can still be a prologue key.")
+    for steps, cells, o, k in pairs:
+        sites = read_sites(lines, k, regions)
+        if not sites:
+            verdict = "NO READ SITE ANYWHERE (dead key: nothing in this file reads it)"
+        else:
+            labels = sorted({lab for _, lab in sites})
+            where = ",".join(str(n) for n, _ in sites[:6]) + ("..." if len(sites) > 6 else "")
+            if labels == ["act"]:
+                verdict = "ACT-LEVEL ONLY at line(s) %s" % where
+            elif "prologue" in labels:
+                verdict = "read in a PROLOGUE at line(s) %s (also: %s)" % (where, ",".join(labels))
+            else:
+                verdict = "read at line(s) %s (%s)" % (where, ",".join(labels))
+        print("  %-22s key=%-20s steps=%-3d %s" % (o, k, steps, verdict))
+    print()
+    print("== nothing above is a verdict. Column 2 is the table missing an op, column 3 is the corpus not covering the"
+          " table, and column 4 is split by the annotation into dead keys, act-level keys written on a step, prologue"
+          " keys a row cannot carry, and keys read somewhere else. Four populations, four fixes.")
 
 
 if __name__ == "__main__":
