@@ -301,6 +301,14 @@ static func composite(face: Image, text: String, font: Font, direction: int) -> 
 				var key := Vector2i(gsize, 0)
 				ts.font_render_glyph(gf, key, gidx)
 				var tidx: int = ts.font_get_glyph_texture_idx(gf, key, gidx)
+				# Un glifo SIN textura devuelve -1 y pedir su imagen hace que el motor imprima
+				# "Index p_texture_index = -1 is out of bounds" en cada nombre compuesto. Es el
+				# ESPACIO (indice 3 en DejaVuSans, medido en tests/face_overlay_space): no hay nada que
+				# dibujar y el avance ya lo da `adv`, asi que se salta la consulta en vez de pedir una
+				# textura que no existe. El dibujo no cambia - la imagen sale byte a byte identica.
+				if tidx < 0:
+					pen.x += adv
+					continue
 				var atlas: Image = ts.font_get_texture_image(gf, key, tidx)
 				if atlas == null:
 					pen.x += adv
