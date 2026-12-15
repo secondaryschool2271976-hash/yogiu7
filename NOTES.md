@@ -5340,3 +5340,17 @@ here is a 928-row green on this driver and not the census's.
 **main_37 IS OUTSTANDING AND THE ATTACK BRANCH DOES NOT PRODUCE VERDICTS ON MAIN.** It is the rule that was ruled on - the charge keyed on whether a STEP was running when the window opened, observed at the step boundary, every exempted window printed with its count on the cell's line. It could not apply: its chain is 7196761 -> 6856d4e -> 9ed4b85 and main's harness blob is `0f441c8c`. It is being re-cut against `0f441c8c` / `6afdf78e` / 23,186 lines. Until it lands, no sentence anywhere may say the branch produces verdicts, and the yubel_3230 result (Y-R1/R1M/R2/R3 GREEN, three windows exempted, option 0 on msg 229) belongs to the lane's pin `ca60b47b` and no other.
 
 **WHEN IT LANDS, IN THIS ORDER:** `yubel_3230_battle_cells_v2` run here on the new harness first, and only then the eleven refused cells from the other lane, with REFUSED -> VERDICTS as the only number allowed to move. A RED or an UNMEASURED is a result and does not get softened.
+
+## THE THREE CARD CLAIMS IN 1.10.9 DO HAVE PROOFS - THEY WERE JUST NEVER WRITTEN HERE (2026-12-15 15:20)
+
+**PIN FOR ALL THREE:** HEAD `2ab5cd00`, harness `6afdf78e` / 23,186 lines, `extra_cards.json` 928 rows sha256 `91df6c0ca219939a`, `card_id.bin` `00129527721aa4f71e1d8e5e519029f9`, Godot 4.7.2, xvfb under the flock, `--data=/tmp/data`.
+
+**1. 2608 MILLENNIUM ANKH SHUFFLES ITSELF INTO THE DECK (`51955320`) - GREEN, and the proof is a STANDALONE RIG, not a harness cell, which is exactly why this file showed nothing:** `game/tests/ankh_deck/ankh_deck.tscn`, run with `--path game res://tests/ankh_deck/ankh_deck.tscn`, `RESULT GREEN fails=0 checks=4` - A 2608 ends in the DECK; B 2608 is NOT in the Graveyard; C the Deck was SHUFFLED and not merely given the card on top (two RNG seeds give different deck orders); D a normal Spell on the same board still goes to the Graveyard.
+**THE NEGATIVE, written beside it because it is the trap the next reader falls into:** `mil2608_ankh_keeps_2632.json` is UNMEASURED, rc=4, "every asserted key already held its expected value before the act", and it asserts a DIFFERENT claim (that 2632 Sengenjin must not spin). It was never the proof of this one and must not be adopted as it later.
+
+**2. A DESTRUCTION REDIRECTED TO THE BANISH PILE STILL ANNOUNCES IT (`9e43512b`) - GREEN** on `bwc_2787_banisher_positive.json`, the one-cell file that same commit added: asserted+11, unmeasured=0, no refusals, `FILE END declared=1 executed=1 failed=0`. Its keys are the claim - `p0.banish.has:2787` true, `p0.field.5` = 0, `p1.banish.has:81` true, `p1.field.0` = 0 - so the trigger fired and destroyed a monster although the destruction went to the banish pile.
+
+**3. A HAND-MATERIAL FUSION SEND NAMES ITS ROUTE (`bfb2fca6`) - GREEN** on `hero_sent_gy_routes.json` cell #1: asserted+5, hand 4 / deck 37 (not 5 / 36, so the exactly-once claim holds), and its must-fail twin #0 on a Deck with no legal HERO left is GREEN-as-control with its three control keys failing as designed.
+**THE CAVEAT TRAVELS WITH THE LINE OR THE LINE BURNS SOMEONE:** that file exits with 2 failed because its other two cells are the known-RED rows (3255 Ojama, 3002 Zolga). The claim cell is green; the file is not.
+
+**SO THE HONEST SENTENCE ABOUT THE BUILD IS:** the claims were measured, and the measurements were not written down where the hourly walk reads. Nothing in the 1.10.9 delivery to him needs correcting.
