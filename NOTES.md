@@ -5654,6 +5654,24 @@ downloaded from raw and its sha256 recomputed to match the manifest.
 **AND THE LIMIT THAT IS NOT A FOOTNOTE: patch 8 carries client code.** It can only be used by a client that
 already has the notice. It cannot fix a client that cannot see patches. The APK is the carrier.
 
+### THE FEED'S EDGE CACHE IS FIVE MINUTES, AND A CACHE-BUSTER DOES NOT BEAT IT (measured 2026-12-15, two readers)
+
+A publish to `update-feed` is at the origin immediately and is NOT on `raw.githubusercontent.com` for
+about five minutes. Patch 8 was published at 21:09:30 and the raw URL answered patch 7 at 21:09:45,
+21:11:55 and 21:13:40, then patch 8 at 21:14:41-21:14:51. Both readers measured the same window from
+different machines.
+
+**AND THE BUSTER WE ADDED BUYS NOTHING.** `?t=<nanoseconds>`, `Cache-Control: no-cache`, and both
+together each returned the same stale body for the whole window. raw ignores the query string and the
+request header for this cache; the response carries `cache-control: max-age=300`. The only thing that
+works is waiting out the edge.
+
+**What follows, and it is a design consequence rather than a bug to patch:** every publish has a
+five-minute window in which a client asking correctly gets the old manifest, and no client-side
+cleverness closes it. If a publish has to be visible immediately, the feed must not be served from
+`raw.githubusercontent.com`. The `?t=` cache-buster in `patch_fetch` stays because it is harmless, but
+it must not be read as protection.
+
 ### THE DELIVERY RULE, written here because a message between two agents is not a place the next person reads (2026-12-15, from the owner)
 
 **A change to how updates are delivered has to arrive in an APK, never in an update. A patch cannot
