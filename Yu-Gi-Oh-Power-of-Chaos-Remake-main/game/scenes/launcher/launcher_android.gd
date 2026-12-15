@@ -1578,6 +1578,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if not event.pressed or event.canceled:
 		return
+	# DOUBLE-OPEN GUARD. With input_devices/pointing/emulate_mouse_from_touch ON, Godot turns one touch into
+	# a separate emulated mouse event as well, and set_input_as_handled() below cancels only the touch - the
+	# emulated click would still reach _unhandled_input and open the card a second time. project.godot:78 has
+	# the setting false, so this branch is the only handler today and the guard costs nothing; if anyone
+	# flips that setting for an unrelated reason, the emulated click is the handler and this one steps aside
+	# instead of firing twice. The guard belongs in the code, not in a setting nobody remembers.
+	if bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", false)):
+		return
 	if _leaving or Game.has_active_root_dialog():
 		return
 	var hit := _hit(event.position)
