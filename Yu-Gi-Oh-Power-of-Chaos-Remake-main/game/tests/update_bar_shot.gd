@@ -19,6 +19,10 @@ var _pressed := false
 ## El menu de PC es OTRO archivo (launcher.gd): la leccion de esta noche es que una foto de uno no
 ## es una foto del otro.
 var _pc := false
+## Pulsa la linea de "comprobar actualizaciones" como la pulsa el jugador, para ver si dibuja algo.
+var _press_check := false
+var _checked := false
+var _press_status := false
 
 
 func _ready() -> void:
@@ -36,6 +40,10 @@ func _ready() -> void:
 			_press = true
 		elif arg == "--pc":
 			_pc = true
+		elif arg == "--press-check":
+			_press_check = true
+		elif arg == "--press-status":
+			_press_status = true
 	Assets.lang = _lang
 	# El launcher pregunta «هل تلعب أونلاين؟» en el primer arranque y tapa el aviso que queremos
 	# fotografiar. Se apaga por la MISMA compuerta que usa el juego, no escondiendo el nodo.
@@ -78,9 +86,31 @@ func _process(delta: float) -> void:
 			_pressed = true
 			footer.call("_open_download")
 			print("SHOT_UPDATE pressed update_now")
+	if _press_status and not _checked and _t >= _wait * 0.5:
+		var f2 := _find_by_script(get_tree().root, "release_footer.gd")
+		if f2 != null:
+			_checked = true
+			f2.call("_on_status_pressed")
+			print("SHOT_UPDATE pressed the footer status LINE")
+	if _press_check and not _checked and _t >= _wait * 0.5:
+		var f := _find_by_script(get_tree().root, "release_footer.gd")
+		if f != null:
+			_checked = true
+			f.call("open_update")
+			print("SHOT_UPDATE pressed check_for_updates")
 	if _t < _wait:
 		return
 	_done = true
+	var footer := _find_by_script(get_tree().root, "release_footer.gd")
+	if footer != null:
+		var dlg: Node = footer.get("_dialog")
+		var msg: Label = footer.get("_update_message")
+		var st: Button = footer.get("_status")
+		print("SHOT_PANEL dialog_visible=%s title=%s body=%s status_line=%s" % [
+			str(dlg.visible) if dlg != null else "no-dialog",
+			str(dlg.title) if dlg != null else "-",
+			msg.text.replace("\n", " | ") if msg != null else "-",
+			st.text if st != null else "-"])
 	print("SHOT_STATE feed=%s version=%s patch=%s pending=%s" % [
 		UpdateFeed.state, UpdateFeed.available_version(), PatchFetch.state,
 		str(PatchFetch.patch_pending())])
