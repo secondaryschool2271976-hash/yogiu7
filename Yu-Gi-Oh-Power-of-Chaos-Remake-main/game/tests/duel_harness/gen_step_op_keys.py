@@ -67,7 +67,7 @@ checks = [
     ("activate lists pick_loc",           "pick_loc" in rows.get("activate", [])),
     ("activate lists pick_i",             "pick_i" in rows.get("activate", [])),
     ("activate lists designate",          "designate" in rows.get("activate", [])),
-    ("turn does NOT list tp",             "tp" not in rows.get("turn", [])),
+    ("turn lists tp",                     "tp" in rows.get("turn", [])),
     ("end_turn does NOT list tp",         "tp" not in rows.get("end_turn", [])),
 ]
 print("ops found: %d" % len(rows))
