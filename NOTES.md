@@ -110,6 +110,44 @@ phone - not the launcher card gate, not the traps, not the faces. The APK proves
 not that a device reads them. And the version number is not the dispatch count: counter 74 was built twice and
 shipped neither time, so 1.10.9 is the first counter of the day that reached the release intact.
 
+### AFTER THE 1.10.9 CUT — LANDED ON MAIN, IN NO BUILD (2026-12-15, afternoon)
+
+**1.10.9 IS c2cc17f7 AND IT STOPS THERE.** Everything below landed on main AFTER that commit was cut, so
+none of it is in the APK he holds. Nothing in this section has been built, published, or measured on a
+phone. The feed still declares 1.9.10 / 97255282 and the 1.10.7-to-1.10.9 patch is built and unpublished.
+
+**PLAYER-VISIBLE WHEN IT DOES SHIP (two commits, both measured in the harness only):**
+- **the stolen-monster redraw** `9f807eac` — change_control's core arm now calls sync_visuals, the same call
+  the joey arm beside it always made. Six added lines, no card moves and no rule changes. Witness
+  `zz_cc_sync_probe.json` A (face-up) and B (SET control): GREEN with the change, BOTH RED on
+  "expected p0.events.table_sync == 1.0, got 0" with it reverted. The pixel arm `1ff7b6b2` extends
+  board_vs_state_cell: without the request the drawn board keeps the card on the side it left
+  (stale_frames=6 of 6), with it the board draws the new side and the drawn face follows the face bit.
+  This is the 3 Dec report ("the image detaches and stays on my field") at the drawn level.
+- **Final Geas 3978 and Gandora-X clause 2** `dfc547dc` — two cards implemented with their own cells,
+  2/2 GREEN each. Stated limit in the commit: with the code reverted the cells REFUSE rather than go RED,
+  because without the implementation the Trap never resolves, so the green proves the resolution and not
+  that the cells would catch a wrong implementation.
+
+**INSTRUMENT AND FIXTURE WORK — NOT FEATURES, listed so nobody reads them as shipped:**
+- `0a5e7e44` the Android workflow's card_faces default is 1 (a "0" dispatch builds an APK with no card faces).
+- `f89b6a8c` the ritual census prints the key the monster lookup hands f56ac20.
+- `65144151` two joey Ojama fixtures that measure something for the first time (5/5 GREEN under --game=joey).
+- `8252c154` the R-AB branch honours expect_refused, so "the engine does not offer this" is measurable.
+- `c21f362f` the ritual gate from the other side: the same five spells offered with the monster in hand.
+- `07a6ed05` four more Ritual Spells offered and actually summoned (4/4 GREEN, three assertions each).
+- `c102428d` pN.pick_callbacks counts the callbacks a pick actually invoked.
+- `912c1387` the reader refuses on a game without PICK_CB_VERSION instead of reading 0.
+- `e76da9e0` a static declaration the run never consults is a REFUSAL (R-KEY) rather than a quiet RECORD,
+  which RE-SCORES cells by design; the five ritual gate cells are its first known instance.
+
+**THE RITUAL PICTURE THESE ESTABLISH, because it is the one that changed a row's mechanism:** with the
+named monster absent the engine refuses the Ritual Spell's activation (mask 0x10); with it present the
+Spell is offered (mask 0x18) and five of the six resolve into a real Ritual Summon. The offer gate is
+engine behaviour, not a missing handler, and the monster-to-row lookup returns -1 for all 23 ritual
+monsters because the table is keyed by SPELL effect - so 363's working measurement came through the
+native spell path and never touched that lookup.
+
 ### patch 2 — THE FIRST REAL PATCH, PUBLISHED (2026-12-15)
 
 **Artifact:** `patch-2.pck`, **3,437,968 bytes**, sha256 `093f10b1d21fe2001f95224f487139de6518dd16c27ad2b83e8e5e1271f1e731`, base_apk_version **97318572** (1.10.7), patch_version 2, 14 chunks. Manifest at `update-feed/patch_manifest.json`, feed commit `b421af6f` 07:27:15Z. Notes are the owner's own line. **The APK update feed is untouched and still declares 1.9.10 / 97255282** - this is the patch manifest, not the app feed.
