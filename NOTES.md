@@ -5609,6 +5609,51 @@ from the bytes the CDN served, then confirmed mounted on his own phone (seven do
 update gets a build and the patch goes out, with no question in between. The feed APK is excluded
 until the update bar ships.
 
+## 2026-12-15 late — 2.1.6 AND PATCH 8: the update notice speaks, both faces, and the failure has a sentence
+
+**Artifact:** `PowerOfChaos-v2.1.6.apk` (also `PowerOfChaos-Android.apk`), **131,033,783 bytes**, version
+`v2.1.6-ʂĦαdow-android`, version_code **97361034**, sha256
+`aaebbb63db688358893d4db14e61b775676f899ea110de2586d01ee09a80800e`, signing cert `5e1946af...` (the pinned
+key). Built by run `49621056656` from main `37fbd9ee`.
+
+**Checked off the artifact, not off the log:** the sha256 was recomputed from the downloaded APK and matches
+both the published `.sha256` asset and `ANDROID_RELEASE.json`; `assets/build_info.json` inside the APK reads
+version `v2.1.6-ʂĦαdow-android`, code 97361034; and `assets/scenes/launcher/update_dialog.gdc` inside the APK
+carries all four strings - «خلص التنزيل. هيتفعّل لما تقفل اللعبة وتفتحها تاني.», «التنزيل ما كملش. هحاول تاني
+لما تفتح اللعبة.», «تمام», «تخطي».
+
+**WHAT IS IN IT** - one component, four fixes and two faces:
+- the notice draws above every launcher layer (the online prompt used to cover it at layer 110 while the code
+  reported it visible);
+- it stays up until the player dismisses it instead of vanishing when the bytes stop;
+- the button reads «تخطي» alone while bytes move, and «تمام» when the download has finished;
+- the footer status line opens the notice instead of swallowing the press;
+- a FAILED download now says «التنزيل ما كملش. هحاول تاني لما تفتح اللعبة.» instead of going blank with the
+  button still reading «تخطي».
+
+**MEASURED HOW:** source runs under xvfb, both faces photographed - `/downloads/patch_finished_line.png`
+(100%, «3.2 ميجا من 3.2 ميجا», finished line, «تمام») and `/downloads/patch_failed_line.png` (37.4%,
+«1.2 ميجا من 3.2 ميجا», failed line, «تخطي»). The failed picture came from an instrument that drove the
+dialog's failed branch itself because the run had no feed; the same run also hit a real `finish(false)` from
+the boot gate, so the branch is reachable and not only wired.
+
+**NOT MEASURED: ANY OF IT ON A PHONE.** Every line above is a source run on a desktop tree. Nothing here
+proves the notice draws on his device, and the reason that matters is the whole evening: the source run drew
+the notice while his install did not.
+
+**A BUILD WAS CANCELLED ON PURPOSE.** Run `49620670344` started before the failed-download sentence arrived
+and would have shipped without it; it was cancelled (completed/cancelled, nothing published) and the build
+above carries both faces. A cancelled run does not publish, so no artifact was ever overwritten.
+
+**Patch 8, published to `update-feed` (`e8f22a99`):** 3,400,476 bytes, sha256
+`d062f7c08b56c2dce22409e3d27afa80258a076c650d825b774724a9a90bf1c4`, base and target version_code 97358856
+(cut against `PowerOfChaos-v2.1.4.apk`, the build on his phone), 21 files, notes line the owner wrote:
+«شريط التحديث بقى بيظهر فوق أي حاجة وبيفضل لحد ما تقفله، وخانة التحديثات بقت تقولك فيه إيه.» The patch file was
+downloaded from raw and its sha256 recomputed to match the manifest.
+
+**AND THE LIMIT THAT IS NOT A FOOTNOTE: patch 8 carries client code.** It can only be used by a client that
+already has the notice. It cannot fix a client that cannot see patches. The APK is the carrier.
+
 ### THE DELIVERY RULE, written here because a message between two agents is not a place the next person reads (2026-12-15, from the owner)
 
 **A change to how updates are delivered has to arrive in an APK, never in an update. A patch cannot
