@@ -905,6 +905,25 @@ const STEP_OP_KEYS := {
 	# loop at the end of the st_native frame loop, so it reads picks; the table row was the incomplete one. 209 steps
 	# across the corpus carry picks on a hand_activate step and every one of them printed a warning that was false.
 	"hand_activate": ["card", "dlg_ans", "expect_activate_bit", "expect_mask_set", "force_activate", "list_ans", "max_reenter", "picks", "phase", "ui_ans"],
+	# ADDED 2026-12-15 (unread-key scan, 1,723 fixtures / 2,603 cells / 8,282 steps). set was the LARGEST single
+	# step op in the corpus with no row here: 1,096 cells, and every key on a set step was unchecked because the op
+	# printed STEP OP NOT IN THE PER-OP KEY TABLE and checked nothing. Keys below are the ones the branch at
+	# :12939-:13006 actually reads, plus the shared st_native frame loop's own reads (dbg at :14094/:14324/:14365,
+	# dbg_frames at :13988, and the answer wiring the same loop does: dlg_ans, list_ans, max_reenter, picks, ui_ans).
+	# force_activate and force_set are BOTH read at the R-AB door for either op; expect_refused is read at :12967.
+	"set": ["card", "dbg", "dbg_frames", "dlg_ans", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "list_ans", "max_reenter", "phase", "picks", "ui_ans"],
+	# ADDED 2026-12-15. end_phase (66 cells) reads NOTHING out of the step except the universal "expect" through
+	# _check_expect at the end of its branch (:13060). Everything else it is handed - kind on 13 steps, tp on 4 -
+	# is read by nothing, and a row that listed them would be granting permission for keys no code consumes.
+	"end_phase": ["dbg", "dbg_frames"],
+	# ADDED 2026-12-15. st_menu (54 cells) reads mask_has, mask_not and z (:13601-:13629).
+	"st_menu": ["dbg", "dbg_frames", "mask_has", "mask_not"],
+	# ADDED 2026-12-15. direct_attack (17 cells) carries the most keys per cell of anything in the absent column:
+	# bp_ans, direct_ans, dlg_ans, expect_legal, expect_route, mask_has, settle, ui_ans (:13629-:13768).
+	"direct_attack": ["bp_ans", "dbg", "dbg_frames", "direct_ans", "dlg_ans", "expect_legal", "expect_route", "mask_has", "settle", "ui_ans"],
+	# ADDED 2026-12-15. sample_pos (16 cells): every, expect_final, expect_flips_max, expect_pos_cmds_max,
+	# flip_at, flip_to (:13456-:13548).
+	"sample_pos": ["dbg", "dbg_frames", "every", "expect_final", "expect_flips_max", "expect_pos_cmds_max", "flip_at", "flip_to"],
 }
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
