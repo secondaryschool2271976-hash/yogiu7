@@ -458,6 +458,37 @@
    "expect_fail": true
   },
   {
+   "name": "WITNESS for: 3296 Neos Wiseman CONTROL - the same hook and the same split-stat defender (Mystical Elf 1) with the card that DOES pay, 3296 in p0 zone 0, claiming the control's two 8000s",
+   "note": "The witness the 3296 CONTROL below needs, and it is a BOARD swap rather than a memory write: same battle_end hook, same defender, only the attacker changes to 3296 Neos Wiseman, whose clause burns the defender's ATK (800) and heals its DEF (2000). Both of the control's keys are false here - p0.lp reads 10000, p1.lp reads 7200 - so the control's two 8000s are a measured absence, not a static reading. The mutant twin that writes p1's LP to 7000 stays named as the second witness, because the two prove different things: this one proves the HOOK moves both totals on the same hook, the write proves each LP reading is live. What this cell does NOT do: it does not drive a full attack (battle_end calls the hook directly), which is the same limit the 3296 cell above states.",
+   "field": [
+    [
+     {
+      "card": 3296,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
    "name": "3296 Neos Wiseman CONTROL: Neos 2561 on the same hook with the same split-stat battled monster (Mystical Elf 1) -> no burn, no LP gain",
    "field": [
     [
@@ -487,7 +518,7 @@
    },
    "note": "CONTROL for the cell above: identical board and identical hook, only the attacker changes (Neos 2561, no such clause). A red here means the numbers above are the hook's arithmetic, not the card's. CONTROL SWEEP 2026-12-11: asserts only a value the act does not change, declared static and witnessed by the mutant twin above it.",
    "allow_static_expect": true,
-   "static_expect_mutant": "MUTANT for: 3296 Neos Wiseman CONTROL - p1's LP written to 7000 in memory (DuelMem.pl(1) 0xa12698 = 10561176, P_LP 0x00)"
+   "static_expect_mutant": ["WITNESS for: 3296 Neos Wiseman CONTROL - the same hook and the same split-stat defender (Mystical Elf 1) with the card that DOES pay, 3296 in p0 zone 0, claiming the control's two 8000s", "MUTANT for: 3296 Neos Wiseman CONTROL - p1's LP written to 7000 in memory (DuelMem.pl(1) 0xa12698 = 10561176, P_LP 0x00)"]
   },
   {
    "name": "2570 Wildheart: a Trap effect that destroys it leaves it on the field",
