@@ -1,0 +1,184 @@
+{
+ "scenarios": [
+  {
+   "name": "Geo Gremlina 3985 Fuses from Earthbound Immortal Chacu Challhua (3981, the Earthbound) + 2628 Red-Eyes Darkness Metal Dragon (the DARK) under Polymerization",
+   "note": "Geo Gremlina prints \"1 'Earthbound' monster + 1 DARK monster\", and this is the pair the recipe SPEC_EARTHBOUND + SPEC_DARK names. The board holds BOTH fusions in the extra deck and only this one is legal, so the fusion target list has one entry and the pick is not a choice. Chacu Challhua cannot be Normal Summoned (Level 10, two Tributes) but it is a Fusion Material from the hand, which is what this cell uses it as.",
+   "hand": [
+    [
+     1003,
+     3981,
+     2628
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3985,
+     3986
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3985
+   },
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "CONTROL Geo Kraken: the SAME board and the SAME act, asserting 3986 instead - the fusion really happens, into 3985, so this must fail",
+   "note": "One variable: the key. The board, the hand, the extra deck and the Polymerization are identical to the claim above, and the fusion resolves; it resolves into Geo Gremlina because a single Earthbound monster plus a DARK monster is Gremlina's recipe and Kraken needs TWO Earthbound monsters. So the cell fails on the claim's own key. This is the same shape as the 3310 Avian control: an empty-target board cannot activate Polymerization at all (the engine's hand mask drops the activate bit and the harness refuses the act as R-AB), so a control with no legal target would measure the engine's legality rule instead of the recipe.",
+   "hand": [
+    [
+     1003,
+     3981,
+     2628
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3985,
+     3986
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3986
+   },
+   "expect_fail": true,
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "Geo Kraken 3986 Fuses from TWO Earthbound monsters in the hand - two copies of Earthbound Immortal Chacu Challhua (3981)",
+   "note": "Kraken prints \"2 'Earthbound' monsters\". The first cut of this cell declared Geo Gremlina 3985 in the hand and the harness refused the whole cell: 3985 is a FUSION Monster, so it lives in the extra deck and can never be in a hand, and the board print showed the engine holding 1003 + 3981 and not 3985. Two copies of Chacu Challhua are two Earthbound monsters, which is what the printed text asks for and what this cell uses. It also means Kraken does not need Geo Gremlina in the pool to be summonable.",
+   "hand": [
+    [
+     1003,
+     3981,
+     3981
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3986
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3986
+   },
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  }
+ ]
+}

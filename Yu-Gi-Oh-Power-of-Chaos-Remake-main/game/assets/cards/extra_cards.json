@@ -1497,6 +1497,42 @@
   "3980": {
    "pack": 7,
    "image": "ad_79407975.webp"
+  },
+  "3981": {
+   "pack": 7,
+   "image": "ad_69931927.webp"
+  },
+  "3982": {
+   "pack": 7,
+   "image": "ad_53624265.webp"
+  },
+  "3983": {
+   "pack": 7,
+   "image": "ad_33782437.webp"
+  },
+  "3984": {
+   "pack": 7,
+   "image": "ad_27412542.webp"
+  },
+  "3985": {
+   "pack": 7,
+   "image": "ad_33202303.webp"
+  },
+  "3986": {
+   "pack": 7,
+   "image": "ad_45716579.webp"
+  },
+  "3987": {
+   "pack": 7,
+   "image": "ad_50357013.webp"
+  },
+  "3988": {
+   "pack": 7,
+   "image": "ad_80801743.webp"
+  },
+  "3989": {
+   "pack": 7,
+   "image": "ad_70109009.webp"
   }
  },
  "original_art": {
@@ -47119,6 +47155,382 @@
    "card_shape": "effect",
    "custom_effect": true,
    "ara_source": "arab-duelists.com/cards/79407975"
+  },
+  {
+   "index": 2094,
+   "internal_id": 3981,
+   "password": "69931927",
+   "names": {
+    "eng": "Earthbound Immortal Chacu Challhua",
+    "ara": "الخالد الأرضي تشاكو تشاليهوا"
+   },
+   "descriptions": {
+    "eng": "There can only be 1 face-up \"Earthbound Immortal\" monster on the field. If there is no face-up Field Spell Card on the field, destroy this card. Your opponent cannot target this card for attacks. This card can attack your opponent directly. Once per turn: You can inflict damage to your opponent equal to half this card's DEF. This card cannot attack during the turn you activate this effect. While this card is in Defense Position, your opponent cannot conduct their Battle Phase.",
+    "ara": "يمكن أن يوجد وحش \"الخالد الأرضي\" واحد فقط في الملعب. إذا لم تكن هناك بطاقة سحر ميدانية مكشوفة في الملعب، دمّر هذه البطاقة. لا يمكن لخصمك استهداف هذه البطاقة للهجمات. يمكن لهذه البطاقة مهاجمة خصمك مباشرة. مرة واحدة في الدور: يمكنك إلحاق ضرر بخصمك يساوي نصف نقاط دفاع هذه البطاقة في الملعب. لا يمكن لهذه البطاقة الهجوم خلال الدور الذي تفعل فيه هذا التأثير. بينما تكون هذه البطاقة في وضعية الدفاع، لا يمكن لخصمك إجراء مرحلة القتال به."
+   },
+   "atk": 2900,
+   "defense": 2400,
+   "level": 10,
+   "attribute": "dark",
+   "type_id": 8,
+   "category": "monster",
+   "kind_bits": 1,
+   "prop": 1418085616,
+   "monster_kind": "effect",
+   "subcategory": "normal",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_69931927.webp",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print"
+  },
+  {
+   "index": 2095,
+   "internal_id": 3982,
+   "password": "53624265",
+   "names": {
+    "eng": "Unchained Twins - Rakea",
+    "ara": "التوأم المُطلق السراح - راكيا"
+   },
+   "descriptions": {
+    "eng": "(Quick Effect): You can target 1 card you control; destroy it, also you cannot Special Summon monsters for the rest of this turn, except Fiend monsters. If this card on the field is destroyed by card effect, except \"Unchained Twins - Rakea\", or by battle: You can Special Summon 1 \"Unchained\" monster from your hand or Deck, except \"Unchained Twins - Rakea\". You can only use each effect of \"Unchained Twins - Rakea\" once per turn.",
+    "ara": "(تأثير سريع): يمكنك استهداف بطاقة واحدة تتحكم بها؛ دمّرها، وأيضاً لا يمكنك استدعاء الوحوش استدعاءً خاصاً لبقية هذا الدور، باستثناء وحوش الشيطان. إذا دُمّرت هذه البطاقة في الملعب: يمكنك استدعاء وحش \"مُطلق السراح\" واحد خاصاً من يدك أو مجموعتك، باستثناء \"التوأم المُطلق السراح - راكيا\". يمكنك استخدام كل تأثير لـ\"التوأم المُطلق السراح - راكيا\" مرة واحدة فقط في الدور."
+   },
+   "atk": 1500,
+   "defense": 1500,
+   "level": 3,
+   "attribute": "water",
+   "type_id": 3,
+   "category": "monster",
+   "kind_bits": 1,
+   "prop": 1714760854,
+   "monster_kind": "effect",
+   "subcategory": "normal",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_53624265.webp",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print"
+  },
+  {
+   "index": 2096,
+   "internal_id": 3983,
+   "password": "33782437",
+   "names": {
+    "eng": "One Day of Peace",
+    "ara": "يوم واحد من السلام"
+   },
+   "descriptions": {
+    "eng": "Each player draws 1 card, and neither player takes damage until the end of the opponent's next turn.",
+    "ara": "يسحب كل لاعب بطاقة واحدة، ولا يتلقى أي من اللاعبين ضرراً حتى نهاية الدور التالي للخصم."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "category": "spell",
+   "kind_bits": 0,
+   "prop": 23068672,
+   "subcategory": "normal",
+   "classifications": [],
+   "monster_card_types": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_33782437.webp",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print"
+  },
+  {
+   "index": 2097,
+   "internal_id": 3984,
+   "password": "27412542",
+   "names": {
+    "eng": "Abomination's Prison",
+    "ara": "سجن الرجس"
+   },
+   "descriptions": {
+    "eng": "Add 1 \"Unchained\" card from your Deck to your hand. If this Set card is destroyed by card effect: You can Special Summon 1 \"Unchained\" monster from your Deck. You can only use each effect of \"Abomination's Prison\" once per turn.",
+    "ara": "أضف بطاقة \"مُطلق السراح\" واحدة من مجموعتك إلى يدك. إذا دُمّرت هذه البطاقة المقلوبة بتأثير بطاقة: يمكنك استدعاء وحش \"مُطلق السراح\" واحد استدعاءً خاصاً من مجموعتك. يمكنك استخدام كل تأثير لـ\"سجن الرجس\" مرة واحدة فقط في الدور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "category": "spell",
+   "kind_bits": 0,
+   "prop": 23068672,
+   "subcategory": "normal",
+   "classifications": [],
+   "monster_card_types": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_27412542.webp",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print"
+  },
+  {
+   "index": 2098,
+   "internal_id": 3985,
+   "password": "33202303",
+   "names": {
+    "eng": "Earthbound Servant Geo Gremlina",
+    "ara": "خادم الأرض جيو غريميلينا"
+   },
+   "descriptions": {
+    "eng": "1 \"Earthbound\" monster + 1 DARK monster\nIf this card is Special Summoned: You can add 1 \"Earthbound\" monster from your Deck to your hand. You can target 1 DARK Synchro Monster you control; it can attack directly this turn. If a monster(s) your opponent controls is destroyed by an \"Earthbound\" card's effect (except during the Damage Step): You can target 1 of those destroyed monsters; inflict damage to your opponent equal to its original ATK. You can only use each effect of \"Earthbound Servant Geo Gremlina\" once per turn.",
+    "ara": "وحش \"خالد أرضي\" واحد + وحش ظلمة (DARK) واحد\nإذا تم استدعاء هذه البطاقة استدعاءً خاصاً: يمكنك إضافة وحش \"خالد أرضي\" واحد من مجموعتك إلى يدك. يمكنك استهداف وحش واحد (Synchro) ظلام (DARK) واحد تتحكم به؛ يمكنه الهجوم مباشرة هذا الدور. إذا دُمّر وحش (أو وحوش) يتحكم بها خصمك بتأثير بطاقة \"خالد أرضي\" (باستثناء مرحلة الضرر): يمكنك استهداف وحش واحد من تلك الوحوش المدمرة؛ ألحق ضرراً بخصمك يساوي نقاط هجومه الأصلية. يمكنك استخدام كل تأثير لـ\"خادم الأرض جيو غريميلينا\" مرة واحدة فقط في الدور."
+   },
+   "atk": 2000,
+   "defense": 1000,
+   "level": 6,
+   "attribute": "dark",
+   "type_id": 3,
+   "category": "monster",
+   "kind_bits": 2,
+   "prop": 1278840932,
+   "monster_kind": "fusion",
+   "subcategory": "normal",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [
+    "fusion"
+   ],
+   "frame_type": "fusion",
+   "card_shape": "fusion",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_33202303.webp",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print"
+  },
+  {
+   "index": 2099,
+   "internal_id": 3986,
+   "password": "45716579",
+   "names": {
+    "eng": "Earthbound Servant Geo Kraken",
+    "ara": "خادم الأرض جيو كراكن"
+   },
+   "descriptions": {
+    "eng": "2 \"Earthbound\" monsters\nIf this card is Special Summoned: You can add 1 Field Spell from your Deck or GY to your hand. If a monster(s) is Special Summoned from your opponent's Extra Deck (except during the Damage Step): You can destroy as many monsters your opponent controls as possible that were Special Summoned from the Extra Deck, and if you do, inflict 800 damage to your opponent for each monster destroyed by this effect. You can only use each effect of \"Earthbound Servant Geo Kraken\" once per turn.",
+    "ara": "وحشا \"خالد أرضي\" عدد 2\nإذا تم استدعاء هذه البطاقة استدعاءً خاصاً: يمكنك إضافة بطاقة سحر ميدانية واحدة من مجموعتك أو مقبرتك إلى يدك. إذا تم استدعاء وحش (أو وحوش) من المجموعة الإضافية لخصمك (باستثناء مرحلة الضرر): يمكنك تدمير أكبر عدد ممكن من الوحوش التي يتحكم بها خصمك والتي تم استدعاؤها من المجموعة الإضافية، وإذا فعلت ذلك، ألحق 800 نقطة ضرر بخصمك مقابل كل وحش تم تدميره. يمكنك استخدام كل تأثير لـ\"خادم الأرض جيو كراكن\" مرة واحدة فقط في الدور."
+   },
+   "atk": 2800,
+   "defense": 1200,
+   "level": 8,
+   "attribute": "dark",
+   "type_id": 3,
+   "category": "monster",
+   "kind_bits": 2,
+   "prop": 1345990776,
+   "monster_kind": "fusion",
+   "subcategory": "normal",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [
+    "fusion"
+   ],
+   "frame_type": "fusion",
+   "card_shape": "fusion",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_45716579.webp",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print"
+  },
+  {
+   "index": 2100,
+   "internal_id": 3987,
+   "password": "50357013",
+   "names": {
+    "eng": "Tokusano Shinkyojin",
+    "ara": "توكوسانو شينكيو جين"
+   },
+   "descriptions": {
+    "eng": "Send monster(s) from your hand and/or face-up field to the GY whose total Levels equal 10; draw 2 cards.",
+    "ara": "أرسل وحشاً (أو وحوشاً) من يدك و/أو من ملبك المكشوف إلى المقبرة يساوي مجموع مستوياتها 10؛ اسحب بطاقتين."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "category": "spell",
+   "kind_bits": 0,
+   "prop": 23068672,
+   "subcategory": "normal",
+   "classifications": [],
+   "monster_card_types": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_50357013.webp",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print"
+  },
+  {
+   "index": 2101,
+   "internal_id": 3988,
+   "password": "80801743",
+   "names": {
+    "eng": "Abominable Chamber of the Unchained",
+    "ara": "غرفة مُطلق السراح البغيضة"
+   },
+   "descriptions": {
+    "eng": "Special Summon 1 \"Unchained\" monster from your hand or GY. If this Set card is destroyed by card effect: You can Special Summon 1 \"Unchained\" monster from your Deck. You can only use each effect of \"Abominable Chamber of the Unchained\" once per turn.",
+    "ara": "استدع وحش \"مُطلق السراح\" واحداً استدعاءً خاصاً من يدك أو مقبرتك. إذا دُمّرت هذه البطاقة المقلوبة بتأثير بطاقة: يمكنك استدعاء وحش \"مُطلق السراح\" واحد استدعاءً خاصاً من مجموعتك. يمكنك استخدام كل تأثير لـ\"غرفة مُطلق السراح البغيضة\" مرة واحدة فقط في الدور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "trap",
+   "type_id": 21,
+   "category": "trap",
+   "kind_bits": 0,
+   "prop": 22020096,
+   "subcategory": "normal",
+   "classifications": [],
+   "monster_card_types": [],
+   "frame_type": "trap",
+   "card_shape": "trap_normal",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_80801743.webp",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print"
+  },
+  {
+   "index": 2102,
+   "internal_id": 3989,
+   "password": "70109009",
+   "names": {
+    "eng": "Ultimate Earthbound Immortal",
+    "ara": "الخالد الأرضي المطلق"
+   },
+   "descriptions": {
+    "eng": "If a Normal Summoned/Set \"Earthbound Immortal\" monster is on the field: You can target 1 face-up monster on the field; destroy it. You can only use this effect of \"Ultimate Earthbound Immortal\" once per turn.",
+    "ara": "إذا كان هناك وحش \"خالد أرضي\" تم استدعاؤه عادياً أو وضعه مقلوباً في الملعب: يمكنك استهداف وحش واحد مكشوف في الملعب؛ دمّره. يمكنك استخدام هذا التأثير لـ\"الخالد الأرضي المطلق\" مرة واحدة فقط في الدور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "trap",
+   "type_id": 21,
+   "category": "trap",
+   "kind_bits": 0,
+   "prop": 22020096,
+   "subcategory": "continuous",
+   "classifications": [],
+   "monster_card_types": [],
+   "frame_type": "trap",
+   "card_shape": "trap_continuous",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_70109009.webp",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print"
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

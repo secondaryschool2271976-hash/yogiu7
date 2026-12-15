@@ -27,6 +27,16 @@ says which files are which, and why.
   other face here carries it. Verified with `verify_art.py` before packing (11/11, name,
   page name and pixels against each passcode's own art) and packed with `pack_art.py`.
 
+- **2026-12-15, nine faces, the commit titled `cards: nine Earthbound and Unchained cards, rows and faces`**: `ad_69931927.webp`,
+  `ad_53624265.webp`, `ad_33782437.webp`, `ad_27412542.webp`, `ad_33202303.webp`, `ad_45716579.webp`,
+  `ad_50357013.webp`, `ad_80801743.webp`, `ad_70109009.webp`. **Arabic faces from arab-duelists.com**:
+  the Arab-Duelists watermark is visible in every one of the nine, and the passcode printed on each
+  face matches its filename - checked one by one by eye, not by filename alone. The requester did not
+  state the URL or the encode settings, so this entry records what the files themselves show rather
+  than a command nobody ran. `verify_art.py` was NOT run on this batch: it needs a batch.json of
+  claimed names and a live pull from the art sites, and neither was available in the lane that packed
+  it. Packed with `pack_art.py`: entries 2018 -> 2027, added 9, skipped 0, replaced 0, all ZIP_STORED.
+
 ## Known exceptions, so nobody "fixes" them by fetching an English face
 
 - 267 Sectarian of Secrets (`ad_15507080.webp`) and 693 Resurrection of Chakra

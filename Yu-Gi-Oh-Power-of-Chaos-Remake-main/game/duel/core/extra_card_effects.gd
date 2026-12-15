@@ -135,6 +135,12 @@ const EXTRA_FUSION_RECIPES := {
 	# material rows alone would not have changed that - it needs this row as well. SPEC_ULTIMATE_CRYSTAL is the
 	# archetype, not a raw id, because 3310 prints the archetype name and BOTH Main Deck members are legal materials.
 	3310: [2561, SPEC_ULTIMATE_CRYSTAL], # Rainbow Neos: "Elemental HERO Neos" + 1 "Ultimate Crystal" monster
+	# THE EARTHBOUND SERVANT FUSIONS (2026-12-15). Unlike 3310 these needed no material hunt: both printed materials are
+	# archetype names and the batch that brought the fusions brought their materials too. Geo Gremlina is
+	# "1 'Earthbound' monster + 1 DARK monster" and every DARK monster in the pool fills the second slot; Geo Kraken is
+	# "2 'Earthbound' monsters" and two copies of Chacu Challhua satisfy it. Neither row is here for a card the pool lacks.
+	3985: [SPEC_EARTHBOUND, SPEC_DARK], # Earthbound Servant Geo Gremlina: 1 "Earthbound" monster + 1 DARK monster
+	3986: [SPEC_EARTHBOUND, SPEC_EARTHBOUND], # Earthbound Servant Geo Kraken: 2 "Earthbound" monsters
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
@@ -241,6 +247,14 @@ const REDEYES_B_DRAGON_ID := 81
 ## exists to end, so they are deliberately absent and this list must not grow to include an id the pool lacks.
 const SPEC_ULTIMATE_CRYSTAL := 9062
 const ULTIMATE_CRYSTAL_IDS := [3979, 3980]
+
+## 9063 = any "Earthbound" monster, by NAME (2026-12-15). Both Earthbound Servant fusions print the archetype, and the
+## archetype is a name string: "Earthbound Immortal Chacu Challhua" 3981, "Earthbound Servant Geo Gremlina" 3985 and
+## "Earthbound Servant Geo Kraken" 3986 all carry it. THREE members, and the list must stay in step with the pool: an id
+## here that the pool lacks matches nothing, and an Earthbound card the pool gains without a line here is invisible to
+## both fusions. Ultimate Earthbound Immortal 3989 is a TRAP and is correctly absent.
+const SPEC_EARTHBOUND := 9063
+const EARTHBOUND_IDS := [3981, 3985, 3986]
 
 ## GOD-CARD STAND-INS (2026-12-11). Ten pool rows carry a stand-in race because this engine has no spec token for the
 ## base table's Divine type at 24: 2500 Obelisk and 2505 Holactie are stored as Warrior (bits 15), 2501/2502 Ra and
@@ -352,6 +366,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in DARK_MAGICIAN_IDS or raw_id == 759 or (raw_id == 3950 and on_field) else 0
 	if spec == SPEC_SPELLCASTER:
 		return 1 if ((prop >> 20) & 0x1f) == 18 and not (raw_id in GOD_STANDIN_IDS) else 0
+	if spec == SPEC_EARTHBOUND:
+		return 1 if raw_id in EARTHBOUND_IDS else 0
 	if spec == SPEC_ULTIMATE_CRYSTAL:
 		return 1 if raw_id in ULTIMATE_CRYSTAL_IDS else 0
 	if spec == SPEC_REDEYES_OR_DRAGON_EFFECT:
