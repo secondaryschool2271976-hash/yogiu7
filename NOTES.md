@@ -5751,3 +5751,45 @@ has been acted on in this tree.
    duel chat and the panel read it back from Postgres, nine steps green, and a genuine player report at
    19:40 was removed from the panel 18 seconds later. The announcement copy is written and waiting on
    the owner's word. *Status: measured by the lane that owns it, on the live relay; nothing to do here.*
+
+## 2026-12-15 late — THE PC UPDATE LINE: what landed, and what the PC patch system still needs
+
+**The defect, measured.** The shipped PC build advertised "A new update is available · Press to update"
+on a build that was the latest, and the only thing behind that line was the Android APK. Two causes in
+`patch_fetch`: `manifest = parsed` was assigned BEFORE the platform and base checks, and
+`patch_pending()` never reads `state`, so a refused manifest stayed in memory and kept the menu line lit
+forever; and one manifest served two platforms whose version codes are two different number spaces.
+
+**Landed (main 454fc331, 10625b36):**
+- the manifest is assigned only after every check passes, so a manifest the client cannot apply is not a
+  pending update;
+- every manifest declares `platform`, the client refuses a mismatch, and a PC build reads
+  `pc_version_code` from its own `build_info.json` while Android reads `android_version_code`;
+- `build_windows.py` stamps `platform: "pc"` and `pc_version_code` (the tree's build counter) into
+  `build_info.json`, and the same two fields into `WINDOWS_BUILD_MANIFEST.json` so a patch workflow can
+  read the base code from the published release instead of being told it;
+- `patch_fetch` takes a test seam `--patch-platform=android|pc`, because a desktop binary cannot report
+  itself as Android and the two platform branches are otherwise unmeasurable on one machine. A real
+  build never passes it.
+
+**Measured both arms against the real feed:** PC - fetch refused (no PC manifest exists yet), footer line
+EMPTY; Android - patch 9 offered, 2,782,792 bytes downloaded and installed, footer then read
+«أنت على أحدث نسخة».
+
+**What the PC patch system still needs, and it is its own job:**
+1. a PC export path for `tools/patch` - `build_export.sh` exports the ANDROID preset and writes
+   `android_version_code`, and `base_from_apk.py` takes an APK; a PC patch needs the Windows Launcher
+   preset, a PC `build_info.json`, a base `.pck` instead of an APK, and the Windows export templates
+   installed in the patch workflow (it installs `android_release.apk` and `linux_release.x86_64` only);
+2. a `patch-release.yml` branch with a platform input, publishing `patch_manifest_pc.json` and
+   `patch_pc_<n>.pck` beside the Android ones so a Windows client can never be offered an Android APK;
+3. two PC builds - one as the base, one to cut the patch against - before anything can be mounted.
+
+**Done means: a PC client on an older build downloads and mounts a PC patch and the footer is true
+afterwards, and an Android client is still offered only Android patches. Not reported until measured.**
+
+**AND THE CONDITION ON THE NEXT PC BUILD, in the owner's words:** it must carry the silenced line, so
+nobody downloads a PC build that still claims an update it cannot install. The PC build published
+tonight (the mirror the owner asked for; the link lives in the message thread, not here) predates
+454fc331 and still shows the false line - it is the right thing to hand over for the nine cards and the
+emote fix, and the line in it is a known lie.
