@@ -1,133 +1,121 @@
 {
-  "patch_version": 8,
-  "base_apk_version": 97358856,
-  "target_apk_version": 97358856,
+  "patch_version": 9,
+  "base_apk_version": 97361034,
+  "target_apk_version": 97361034,
   "engine": "4.7.2",
-  "patch_size_bytes": 3400476,
-  "patch_sha256": "d062f7c08b56c2dce22409e3d27afa80258a076c650d825b774724a9a90bf1c4",
+  "patch_size_bytes": 2782792,
+  "patch_sha256": "a1b2776be7ecbdce4f077810a807c03a9308d3eacfb8a9c954fdcd8627f31c21",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "480a0aa6064d553356d9c261639f316997ff9511e2760a091ffdb99bb06d83a1"
+      "sha256": "353aa0ba2d4b9240cb7fca3483dfcef610ce0d9a0b335e43a5420297dee0d0e3"
     },
     {
       "index": 1,
       "offset": 262144,
       "size": 262144,
-      "sha256": "5e4a7bde3ffccd8874ae01853a2ad22aa195279babddd6f41230b7e0fd95291d"
+      "sha256": "2bc8f059f80047f3e31a43ffad46b80593809ece140c0c65b173c2c66cc7ad39"
     },
     {
       "index": 2,
       "offset": 524288,
       "size": 262144,
-      "sha256": "c44eb16fe8cbd59cd0b5f45f466cce016bcc298c2a296691f9edf887549891c4"
+      "sha256": "547e2354fccb7f2d3abd227c5ab99fe2833ca06bbbd3cb391d5cc97c84bb1ec0"
     },
     {
       "index": 3,
       "offset": 786432,
       "size": 262144,
-      "sha256": "19412ff1b8bb4c12e44fc994ec7cbdbae4b53efe2f55d2384f316496c4f21539"
+      "sha256": "86be70f3347cb09261ba885e1eb9cde8b4a2fe0ddc2f15c9647c08561d66f631"
     },
     {
       "index": 4,
       "offset": 1048576,
       "size": 262144,
-      "sha256": "676341f875233a1f9fc7e0d78d8014e91724eaed949f4dd6055bb56d9176dea1"
+      "sha256": "00a3df19e1af8d95267023cb0ecde14133d1a07aa1c011d6a2aced68b2cb7ae0"
     },
     {
       "index": 5,
       "offset": 1310720,
       "size": 262144,
-      "sha256": "9bc178e1783ac8e356c5017fe75a794704e93b2e347d9c53316c4f99f5925450"
+      "sha256": "d11dabe251d312362eac84d1901f38bbe5342a14951547272b0a668b444589df"
     },
     {
       "index": 6,
       "offset": 1572864,
       "size": 262144,
-      "sha256": "794fd5f7086b0364709cc5277c4afaef7fd706a3545bbd3850569b9f353ae4c9"
+      "sha256": "dfb37c4d52f3dba2a43b2b70044ad05608b3f4e329da4cf1b25f2692a4f6ab5f"
     },
     {
       "index": 7,
       "offset": 1835008,
       "size": 262144,
-      "sha256": "b06f7650dc9cbbaf216821d759c06d6a5a118271a265cbd8d1dce295a1052f22"
+      "sha256": "5be3d617b6ff507e6957526d93bab1188ba2702c4160a2c5148cf1f720a659ac"
     },
     {
       "index": 8,
       "offset": 2097152,
       "size": 262144,
-      "sha256": "69ea0b963b9a6da2d1cd52df9a2790b30ef2b3eae170ccdb7033eb7032a4bc0e"
+      "sha256": "aaadd37cc2b0ef1a6c38fb83a9a514baada507b1566ac076b798f828e169f93b"
     },
     {
       "index": 9,
       "offset": 2359296,
       "size": 262144,
-      "sha256": "2df8ede82234c3e7a615e7dd0fed39afad1a6344e5c87b7fe3f04f9279efab4b"
+      "sha256": "800080dcfd91434b09ea8673ec5e86fa18960dfdcd80a210c3bffafe9a5e7e75"
     },
     {
       "index": 10,
       "offset": 2621440,
-      "size": 262144,
-      "sha256": "dba1048f1b57cc00b76e58f8d3fc7e9456db92c3554d73655f61b335c7ec17c2"
-    },
-    {
-      "index": 11,
-      "offset": 2883584,
-      "size": 262144,
-      "sha256": "874eba3452566fe56f4654bbba6ba192f1dfec9598afce69324e2e2bb2827d95"
-    },
-    {
-      "index": 12,
-      "offset": 3145728,
-      "size": 254748,
-      "sha256": "5b5eae3154d40f1a9a7e72b1f346af8f50eec7663691cb56cba5a38313773232"
+      "size": 161352,
+      "sha256": "8d7e107452030ed2b38625f825da9fac8e05b240665debe2214b42ce3605a37c"
     }
   ],
-  "files_count": 21,
+  "files_count": 25,
   "files": [
     {
       "path": ".godot/exported/133200997/export-379b6f5bffe3225fbab8517b43fd9982-joey_native_duel.scn",
       "size": 703,
-      "sha256": "5851535ae0f59de10267ffed345316c9cb47c8eb832e3ed28b2367d87008f75c",
+      "sha256": "bd9fb773ea05cc8921f97e0b67439103fde37830dbec75ea298de135ceecc141",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-b9a7aa257e6e7f4363cf6ab9707171b0-boot.scn",
       "size": 681,
-      "sha256": "bb5844136747ce0f2656dc8b9a9f3da945ee6d9279ac1d6757f53bad15c357b6",
+      "sha256": "ae97d0004c47d1d3898c034c4b44405d73755077fdc5db6bcdef650b53ef4e9b",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-d349b7dacc1bc5c68d98e9fac039ed62-card_effect_test.scn",
       "size": 904,
-      "sha256": "a790636e4fd89123ef1ca1f81cd5c1375089c7c98db8eafe297a9dcecd0f5e0e",
+      "sha256": "35390cfae85b355ee7f7aec1d1a6ec8de613c476c024ebcd0b80cacda52d621a",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-e344d815c9c02851ecc031ce4d870fb4-spectate_view.scn",
       "size": 887,
-      "sha256": "a824d8ab4c14df88f3d4f970964f8939e1fbeb3c0789c0afdb743527782bde7d",
+      "sha256": "b90223e6a387ee73da1082753408d3d99dcbccdc33fb5bfef7369ac625e2db4b",
       "kind": "changed"
     },
     {
       "path": ".godot/uid_cache.bin",
       "size": 18862,
-      "sha256": "e4870cab5cc0e828450ee869702a31cf690878b57e8244bb7e2842fbb2aec141",
+      "sha256": "6f56ea6c0d3e6eb5fd5899d8c7b01f5b0c75eb193875b78c6c3586c9bb913563",
       "kind": "changed"
     },
     {
       "path": "assets/cards/extra_cards.json",
-      "size": 2428729,
-      "sha256": "dbc42d3281a6a2f2a04c2258e6e5dfeed6048d08f088b383988948338fd6117d",
+      "size": 2444525,
+      "sha256": "849cc5aa2b20aab074547a910ecd8333c7cf3d8092df984cfd616e7120d44d4f",
       "kind": "changed"
     },
     {
       "path": "assets/cards/faces/stems.txt",
-      "size": 23957,
-      "sha256": "98c8162d557057fe0c86e49a47905b4508e2056a270619819a7ec279bc482de9",
+      "size": 24065,
+      "sha256": "837397d71408d8354c45eaaf15d69183bf98022724a0eeaa2ae5f5cfcb5af5b5",
       "kind": "changed"
     },
     {
@@ -143,45 +131,69 @@
       "kind": "changed"
     },
     {
-      "path": "autoload/patch_boot.gdc",
-      "size": 26992,
-      "sha256": "b661622259da5d505a37ec6dc48badf6a4b724bc042bc5be728544d4b2fd9a53",
-      "kind": "changed"
-    },
-    {
-      "path": "duel/core/custom_effects_monsters_2.gdc",
-      "size": 662976,
-      "sha256": "d1b086863e15bc73d448d65df3e21f9cd96e3e3ddab3edb77250b754b0d32f75",
-      "kind": "changed"
-    },
-    {
       "path": "duel/core/extra_card_effects.gdc",
-      "size": 141292,
-      "sha256": "2ea73bef0c38bf79ee7fdbf66230f927d375c3513e64605ad48b1098f85663c1",
+      "size": 141904,
+      "sha256": "a527820fb10e466977af16eb8f7820f25d88ab6b3d9192834b6f909c3759ce61",
       "kind": "changed"
     },
     {
-      "path": "scenes/launcher/release_footer.gdc",
-      "size": 45972,
-      "sha256": "fc22ef1422080fe8a1ca76b05c452bbd2e09812475605ccab1eaab444f099a65",
+      "path": "scenes/duel/duel_emotes.gdc",
+      "size": 36032,
+      "sha256": "41e74fc0d3d9df1eedc978598f5d45348a520b20fa803dec43f5ff2a87e10620",
       "kind": "changed"
     },
     {
-      "path": "scenes/launcher/update_dialog.gdc",
-      "size": 15124,
-      "sha256": "a1bc3247fa9b3fddb5c005f7767901598b66c453d497d507aa83288e77fd2553",
-      "kind": "changed"
-    },
-    {
-      "path": "assets/cards/faces/ad_79407975.webpbin",
-      "size": 14786,
-      "sha256": "5a1f164a1abf128dafaed419371d30c410a32ed6d674d7fdac3f45d97aadb608",
+      "path": "assets/cards/faces/ad_27412542.webpbin",
+      "size": 11446,
+      "sha256": "4b55f6b1eee62f694ff3c86ede024bc8446df595e2cfdc40a853062d33ae3ddf",
       "kind": "added"
     },
     {
-      "path": "assets/cards/faces/ad_79856792.webpbin",
-      "size": 14348,
-      "sha256": "7bdeb1cf3d6a88ee6805e7ec87a3313734426f6dbd43faec6a259c0fed9cfae1",
+      "path": "assets/cards/faces/ad_33202303.webpbin",
+      "size": 13172,
+      "sha256": "5bb796545dbafff81b3d67b89a4ef99c16d7a78672aa3678909f96572b1c6480",
+      "kind": "added"
+    },
+    {
+      "path": "assets/cards/faces/ad_33782437.webpbin",
+      "size": 10530,
+      "sha256": "06c8f1b73326b6e037f2a9e2d9e7a384d8d235ab3b0c03b06083ac42d846b6e9",
+      "kind": "added"
+    },
+    {
+      "path": "assets/cards/faces/ad_45716579.webpbin",
+      "size": 13668,
+      "sha256": "47f944b2a1e4fe7c1082af01c790c66f63fed2b66f45da56140d85ff3e77e609",
+      "kind": "added"
+    },
+    {
+      "path": "assets/cards/faces/ad_50357013.webpbin",
+      "size": 12128,
+      "sha256": "72777ed95b5174270e37ad2e3fa675f3e72864d569914a5107e369883aba5443",
+      "kind": "added"
+    },
+    {
+      "path": "assets/cards/faces/ad_53624265.webpbin",
+      "size": 14328,
+      "sha256": "6b1c3a675a68080e48d421eacb8351824f1e8fed909f5c0c28b7eebcffb7d97e",
+      "kind": "added"
+    },
+    {
+      "path": "assets/cards/faces/ad_69931927.webpbin",
+      "size": 12266,
+      "sha256": "e589fc4de426df5e0ff09cab414faf041fe3968bcaa5cb4a569a120b5bfd72d9",
+      "kind": "added"
+    },
+    {
+      "path": "assets/cards/faces/ad_70109009.webpbin",
+      "size": 12266,
+      "sha256": "1f3754358c655be819aace8134bcd0b7c73d279a3a3740d1b9705cff5f13e6da",
+      "kind": "added"
+    },
+    {
+      "path": "assets/cards/faces/ad_80801743.webpbin",
+      "size": 9738,
+      "sha256": "3b1fd7fc6ce698d087ead0def518673bd2cba97f6c8c32f08dc59236e71f92b6",
       "kind": "added"
     },
     {
@@ -231,10 +243,10 @@
   ],
   "base_commit": "",
   "target_commit": "",
-  "notes": "شريط التحديث بقى بيظهر فوق أي حاجة وبيفضل لحد ما تقفله، وخانة التحديثات بقت تقولك فيه إيه.",
+  "notes": "تسع بطاقات جداد نزلوا: الخالد الأرضي وجيو غريميلينا وجيو كراكن والفيوجن بتاعتهم شغالة، وملمسات المبارزة بقت في العمود الشمال بعيد عن الملعب.",
   "signature": null,
-  "patch_signature": "QJYu8IPiBNFxPuLhcxfgtSukw6b0NRiH3xJ1wsv6uTt6pcKovrD9BhrkR0vZIeVlxlU9P1dI9AgPIirsTKNIQBuHU08EFr/Wlb4cG07K5j/H/BTz7mdpSkEKKFHxdGGRukjV7GSMaODpj7ByE8c1bOQfuyvRzdEl03iAmgC/4C0TZoSxcv/sOiMgRkZdqR/u0fcgshrc+8s+K04WXCzVL46Y9FXXGAH3xkpjs187qWGXdmWBVCDd0dK+Nm4vw/OpBXdm/ESLQq777kM4ow8pB6XhI30xXqh9zLHUaIzdvVO0u4e2WQzkjhynL8VrZkF208TDWU7Q8GdPU64LOlOtGw==",
+  "patch_signature": "zw1qYwG9j17ui/BX9WSUNZKzriavIkPU1Pxmj2Gy/tfp20DW5SMrP0MsIZ93IMZpi3jwqB0+SBRvsUVUdmGdc8KgctwwiApp5iLwqoJ7CSS7di8rnyqtvp+ydKk0AAj8ZMxNNo0lkUumYJQIMm8o4JNqvmCXSITwi3YIwln2/nsEPSefpwqvLqXRJgD3B/z9NLBcYHD9qxd2engabqtmZc/J8L9962+VaR3zhlE0TB44ChQ8+4eXGFs5PfEGXwDDTm2gZUcVQv9ey5UoSIu1DydsaP+RXWtCKKG7k3nXYj4LCuBTs+qcZoBsTgb+XhtywF+yVYaIagGTRvzEsciyMg==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-8.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-9.pck"
 }
