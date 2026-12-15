@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "ROW trim: five cards in hand, trim to two, and the first discarded card reaches the grave",
+   "note": "Clears the fixture debt on the trim row, which the corpus scan found unexercised. trim (duel_harness.gd:12241) discards hand slots from the tail until pile_count(hand) == n. The hand carries the two filler cards every opening draw adds (2521/2522), so the cell asserts the count, the two survivors and that 2566 - the first card the trim discards - is in the grave rather than merely absent from the hand.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     2566,
+     2522,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "trim",
+      "n": 2,
+      "trigger": 0,
+      "frames": 30
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 2,
+    "p0.hand.has:2555": true,
+    "p0.hand.has:2556": true,
+    "p0.grave.has:2566": true
+   }
+  }
+ ]
+}

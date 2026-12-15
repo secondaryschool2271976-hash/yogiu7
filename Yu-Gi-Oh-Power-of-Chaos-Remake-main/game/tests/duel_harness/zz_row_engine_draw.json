@@ -1,0 +1,43 @@
+{
+ "scenarios": [
+  {
+   "name": "ROW engine_draw: the engine's own draw routine takes one card off the Deck into the hand",
+   "note": "Clears the fixture debt on the engine_draw row (duel_harness.gd:12268, Core only). The harness fills both Decks and deals an opening hand, so the numbers come from its own before: line on this board - hand 6 -> 7 and deck 39 -> 38 - and both are changes the act made, not values that already held. Two earlier versions of this cell went RED for reasons that were the fixture and not the engine: naming a top card (the engine's draw does not hand over deck_top[0]) and asserting deck 40 (the opening draw had already taken one).",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2601,
+     2522,
+     2523
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "engine_draw",
+      "p": 0,
+      "n": 1,
+      "frames": 90
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 7,
+    "p0.deck.count": 38
+   }
+  }
+ ]
+}

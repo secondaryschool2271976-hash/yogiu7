@@ -1,0 +1,105 @@
+{
+ "scenarios": [
+  {
+   "name": "ROW chain_entry MUTANT (must fail): the same link, claiming the target zone is EMPTY - the twin that proves the claim can go red",
+   "note": "The twin for the chain_entry claim: same board, same op, and the claim is false by construction (the zone holds 2566). If this ever passes, the claim above is measuring nothing and both cells are worthless.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2566,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "chain_entry",
+      "p": 1,
+      "z": 0,
+      "card": 2566,
+      "idx": 0,
+      "frames": 30
+     }
+    ],
+    "card": 2555,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "ROW chain_entry: link 0 points at p1 zone 0 and the engine reads the link back live",
+   "note": "Clears the fixture debt on the chain_entry row (duel_harness.gd:13708). The op writes chain link 0 the way the engine's own activation does, then reads entry+2 and the chain counter back out of engine memory and fails the cell on a mismatch - that read-back is the real assertion. The board claim (the zone the link targets still holds its card) is static on purpose, so it is declared allow_static_expect and paired with a mutant twin below that goes RED on the same board; without the twin the instrument refuses this cell as UNMEASURED, which is what the first version got.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2566,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "chain_entry",
+      "p": 1,
+      "z": 0,
+      "card": 2566,
+      "idx": 0,
+      "frames": 30
+     }
+    ],
+    "card": 2555,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.field.0": 2566
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "ROW chain_entry MUTANT (must fail): the same link, claiming the target zone is EMPTY - the twin that proves the claim can go red"
+  }
+ ]
+}

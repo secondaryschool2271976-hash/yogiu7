@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "ROW send_zone: the monster in p0 zone 0 leaves the field through the engine's send-to-grave route",
+   "note": "Clears the fixture debt on the send_zone row (duel_harness.gd:12264), which sends the card in zone z to the grave. Asserts both ends: the zone is empty afterwards and the card that stood there is in the grave.",
+   "field": [
+    [
+     {
+      "card": 2566,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521,
+     2555,
+     2555,
+     2555,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "send_zone",
+      "p": 0,
+      "z": 0,
+      "frames": 90
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2566": true
+   }
+  }
+ ]
+}
