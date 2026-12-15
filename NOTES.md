@@ -5873,3 +5873,22 @@ so his naming choice matches the type name the game already prints, and no new l
 
 **Order the owner set:** effects first, each with its own measured cell and a control, and the three rows
 land together when all three are measured. Not rows first.
+
+## 2026-12-16 01:09 — TWO ROWS FROM THE OWNER'S LOG: the زعيم cards are live work, and the harness guard floor is closed
+
+1. **The three زعيم cards are a live job, not a question.** The online gate is built and measured
+   (`4168c9ae`): a marked card is refused on both sides of the wire, the online deck editor no longer
+   offers it, and with no marks configured the rule is INERT rather than a blanket refusal. The rows
+   wait on the three effects - each with its own cell and a control - and then on the one-time grant of
+   three copies, measured on a real save. The Arabic texts are the owner's and are in the ledger above;
+   nothing in them is to be reworded, and none of it is to be replaced by the official wording.
+2. **The harness guard floor is closed and pushed**, `e9945e0a` then `28bcf65b`: an unread scenario key
+   or an unread act/step key is now charged as an INSTRUMENT guard at both levels and **cannot be
+   absorbed by a cell's own `expect_guards`**. Measured before landing: 0 cells change verdict - 31 cells
+   carry an unread key and none declares `expect_guards`; 44 declare `expect_guards` and none carries an
+   unread key. A cell's OWN declared guard is still absorbable, which is what an allowance is for.
+   Re-measured on the landing tree after the push: `zz_ukey_charge_arms.json` RED with
+   "INSTRUMENT GUARD ... cannot cover them (absorbed 0)" beside its GREEN clean twin,
+   `probe_guard_decl.json` unchanged (2 failed, guards 2, absorbed 1), and an ordinary fixture
+   (`probe_earthbound_fusions.json`) 3 scenarios 0 failed. Post-apply md5s match the lane's claim byte
+   for byte: harness `b96c3bce…`, README `b2486c4a…`.
