@@ -1,0 +1,137 @@
+{
+ "scenarios": [
+  {
+   "name": "TWIN (must fail) with the Level 7+ monster leaving only ONE player's field: the Trap's printed condition is not met, so nothing is banished and no Spellcaster is summoned",
+   "note": "Same board and act, but p1's monster is 2510 (Armed Dragon LV3, Level 3) instead of a Level 7+, so only p0 sends a Level 7+ monster to the GY. 'Each player' is two conditions and this is the half that proves it. The expect is the CLAIM's expect unchanged with expect_fail: true. The summon must be 2528 Chaos Sorcerer: it is the HIGHEST-Level Spellcaster in either GY (Level 6 against Breaker the Magical Warrior at 4), and it is banished out of the OPPONENT GY, so it comes back from the opponent banish pile to your field. No answers are declared: the Trap never resolves on this board, so no window opens and a declaration nothing consumes is an R-DU refusal rather than evidence. One answer is declared because the ACTIVATION itself opens its confirm window even when the effect cannot resolve; with none declared the harness refuses the cell under R-UW (a window opened with no declared answer and the pump answered it).",
+   "field": [
+    [
+     {
+      "card": 3978,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2524
+    ],
+    [
+     2528
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 60
+     },
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "frames": 60
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:2508": true,
+    "p1.banish.has:2509": true,
+    "p0.field.any:2528": true,
+    "p1.field.any:2528": false
+   },
+   "expect_fail": true,
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "FINAL GEAS: a Level 7+ monster left EACH player's field for the GY this turn, the Trap resolves, every monster in both GYs is banished and the highest-Level Spellcaster among them is Special Summoned",
+   "note": "Board: Final Geas 3978 SET in z5, 2508 (Armed Dragon LV10, Level 10) on p0's field and 2509 (Armed Dragon LV10 White, Level 10) on p1's, with 2524 (Breaker the Magical Warrior) and 2528 (Chaos Sorcerer) in the two GYs as the Spellcaster candidates. The act destroys both Level 7+ monsters - which is what records 'sent from the field to the GY this turn' for each player - then activates the Trap and answers the optional summon with Yes. Expects: both Level 7+ monsters banished out of the GYs and one Spellcaster on the field. The summon must be 2528 Chaos Sorcerer: it is the HIGHEST-Level Spellcaster in either GY (Level 6 against Breaker the Magical Warrior at 4), and it is banished out of the OPPONENT GY, so it comes back from the opponent banish pile to your field.",
+   "field": [
+    [
+     {
+      "card": 3978,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2509,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2524
+    ],
+    [
+     2528
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 60
+     },
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 0,
+      "frames": 60
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 220
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.banish.has:2508": true,
+    "p1.banish.has:2509": true,
+    "p0.field.any:2528": true,
+    "p1.field.any:2528": false
+   }
+  }
+ ]
+}

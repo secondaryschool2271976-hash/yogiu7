@@ -1,0 +1,93 @@
+{
+ "scenarios": [
+  {
+   "name": "2583 GANDORA-X CLAUSE 2: destroyed with Final Geas 3978 on top of the Deck, the search resolves and 3978 moves to the hand",
+   "note": "2583 Gandora-X is on the field and destroyed. Its printed clause 2 is 'If this card is destroyed: You can add 1 \"Final Geas\" from your Deck to your hand', so with the newly added Final Geas 3978 alone on top of the Deck the add must happen. Before Final Geas existed in the pack this cell could not fire at all: choose_pile_card found no target.",
+   "field": [
+    [
+     {
+      "card": 2583,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3978
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2583": true,
+    "p0.hand.has:3978": true,
+    "p0.deck.has:3978": false
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "2583 GANDORA-X SHARED SLOT: with the Special-Summon clause already used this turn (slot 0 seeded), the destroyed clause must STILL add Final Geas - the printed text says 'each effect', so this cell must be GREEN",
+   "note": "2583 Gandora-X is on the field and destroyed. Its printed clause 2 is 'If this card is destroyed: You can add 1 \"Final Geas\" from your Deck to your hand', so with the newly added Final Geas 3978 alone on top of the Deck the add must happen. Before Final Geas existed in the pack this cell could not fire at all: choose_pile_card found no target. Slot 0 is seeded because the summon clause marks mark_hopt(...,2583) (custom_effects_monsters_1.gd:2293/2296/2298) and the destroyed clause marks the same slot (:2814/2818). The card prints 'You can only use each effect ... once per turn', so the second clause must not be blocked by the first.",
+   "field": [
+    [
+     {
+      "card": 2583,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3978
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2583": true,
+    "p0.hand.has:3978": true,
+    "p0.deck.has:3978": false
+   },
+   "hopt_seed": [
+    [
+     0,
+     2583,
+     0
+    ]
+   ],
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

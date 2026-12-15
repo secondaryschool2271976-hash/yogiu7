@@ -2816,11 +2816,16 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 		2563: # Neos Kluger -> SS "Neos Wiseman" from hand or Deck (that card is not in the game: nothing to summon)
 			pass
 		2583: # Gandora-X Blackmetal Rampaging Dragon -> search Final Geas
-			if CustomDuelOps.can_hopt(duel, p, 2583) and not CustomDuelOps.net_remote_owner(duel, p):
+			# SLOT 1, not 0 (2026-12-15). The card prints "You can only use EACH effect ... once per turn", so the
+			# destroyed clause and the Special-Summon clause are two limits and each needs its own slot. Both were on
+			# slot 0 (:2293/:2296/:2298 is the summon clause), so using either locked the other - the same defect 3249
+			# had. Armed by gandora_2583_clause2.json: its second cell seeds slot 0 and went RED on the shared slot,
+			# green after this change, and its first cell proves the search itself works now that Final Geas exists.
+			if CustomDuelOps.can_hopt(duel, p, 2583, 1) and not CustomDuelOps.net_remote_owner(duel, p):
 				var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.name_matches(d, idx, "final geas"), true)
 				if fi >= 0:
 					var gandora_search: Callable = func() -> void:
-						CustomDuelOps.mark_hopt(duel, p, 2583)
+						CustomDuelOps.mark_hopt(duel, p, 2583, 1)
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, fi)
 					if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 2583), gandora_search):
 						gandora_search.call()

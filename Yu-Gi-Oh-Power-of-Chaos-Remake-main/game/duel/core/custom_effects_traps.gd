@@ -16,7 +16,38 @@ const IDS: Array[int] = [
 	3037, 3040, 3041, 3042, 3044, 3067, 3068, 3073, 3075, 3077,
 	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173, 3513,
 	3283, 3286, 3288, 3289, 3291, 3297, 3313, 3684, 3914, 3940,
+	FINAL_GEAS,
 ]
+
+## Final Geas. THE NUMBER IS THE PACK ALLOCATION AT THE TIME OF WRITING, NOT A PERMANENT FACT: it was 3978 on
+## origin/main 9da95eab (3952 in the lane tree before that moved). Naming it once is the point - the id appears in
+## the IDS gate above, in can_activate and in resolve, and a renumber that missed one of three places would leave a
+## Trap that still renders, still activates and does nothing. Re-point this and the compile error finds the rest.
+const FINAL_GEAS := 3978
+
+
+## "a monster(s) with an ORIGINAL Level of 7 or higher [was] sent from each player's field to the Graveyard this
+## turn". The port already records the fact: sent_gy_field_this_turn is a per-player list of card ids that left that
+## player's FIELD for the GY this turn, appended by the native destroy route (duel_port_e.gd:180-181) and by the
+## custom send paths (custom_duel_ops.gd:3294-3295). The level asked for is the PRINTED one, which monster_level
+## reads, not a boosted or reduced one.
+static func _l7_from_field_this_turn(duel, p: int) -> bool:
+	var lists: Array = CustomDuelOps.state(duel).get("sent_gy_field_this_turn", [[], []])
+	if (p & 1) >= lists.size():
+		return false
+	for cid in lists[p & 1]:
+		if int(cid) == 0:
+			continue
+		var idx: int = duel.cards.index_of(int(cid) & 0xffff)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.monster_level(duel, idx) >= 7:
+			return true
+	return false
+
+
+## Spellcaster is a TYPE, not a race: the pack stores it in bits 20-24 of prop (18), the same test
+## extra_card_effects.gd:336 makes for SPEC_SPELLCASTER.
+static func _fg_is_spellcaster(duel, idx: int) -> bool:
+	return idx != 0 and ((duel.cards.prop(idx) >> 20) & 0x1f) == 18
 
 
 # Hero's Rule 2 (3684) negates a Spell, Trap or Effect Monster effect that TARGETS a card(s) in the
@@ -321,6 +352,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			return mine >= 6 or theirs >= 6
 		2759: # A Feint Plan
 			return true
+		FINAL_GEAS: # Final Geas: the condition is two independent halves - a Level 7+ monster left EACH player's field
+			# for the Graveyard this turn. One player doing it is not the printed condition.
+			return _l7_from_field_this_turn(duel, p) and _l7_from_field_this_turn(duel, opp)
 		2766: # Soul Demolition
 			return _has_race_on_field(duel, p, 3) and CustomDuelOps.can_pay_lp(duel, p, 500) and not CustomDuelOps.is_necrovalley_active(duel)
 		2773: # Burst Breath
@@ -966,6 +1000,60 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.discard_hand_slot(duel, opp, hc - 1, 1)
 			return true
 		2750: # Ominous Fortunetelling
+			return true
+		FINAL_GEAS: # Final Geas: "Banish as many monsters from the Graveyards as possible, then you can Special Summon
+			# the 1 highest-Level Spellcaster-Type monster among those banished monsters to your field (your choice, if
+			# tied)." Monsters only - a Spell or Trap in a GY is not banished - and only the monsters THIS resolution
+			# banished are candidates, so the list is collected as the loop goes rather than read back from the pile.
+			var fg_banished: Array = []
+			for gp in 2:
+				var gi := 0
+				while gi < CustomDuelOps.pile_count(duel, gp, CustomDuelOps.LOC_GRAVE):
+					var gidx: int = CustomDuelOps.pile_idx(duel, gp, CustomDuelOps.LOC_GRAVE, gi)
+					var gcid: int = CustomDuelOps.raw_id(duel, gidx)
+					if gcid != 0 and CustomDuelOps.is_monster(duel, gidx):
+						fg_banished.append(gcid)
+						CustomDuelOps.banish_from_pile(duel, gp, CustomDuelOps.LOC_GRAVE, gi)
+					else:
+						gi += 1
+			var fg_best := -1
+			var fg_pick: Array = []
+			for fg_cid in fg_banished:
+				var fg_ix: int = duel.cards.index_of(int(fg_cid) & 0xffff)
+				if not _fg_is_spellcaster(duel, fg_ix):
+					continue
+				var fg_lv: int = CustomDuelOps.monster_level(duel, fg_ix)
+				if fg_lv > fg_best:
+					fg_best = fg_lv
+					fg_pick = [int(fg_cid)]
+				elif fg_lv == fg_best:
+					fg_pick.append(int(fg_cid))
+			if fg_pick.is_empty():
+				return true
+			# THE BANISH PILE IS THE OWNER'S, NOT YOURS: a monster taken from the OPPONENT's Graveyard lands in the
+			# OPPONENT's banish pile, and the card says "among those banished monsters" without caring whose they were.
+			# Measured 2026-12-15: the highest-Level Spellcaster was in the opponent's GY, and searching only your own
+			# banish pile returned -1 while the card sat two piles away (si=-1 with banish_count=2 on your own pile).
+			var fg_summon: Callable = func(chosen: int) -> void:
+				for src_p in [p, opp]:
+					var si: int = CustomDuelOps.find_pile_index_by_id(duel, src_p, CustomDuelOps.LOC_BANISH, chosen)
+					if si >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, src_p, CustomDuelOps.LOC_BANISH, si, p)
+						return
+			if fg_pick.size() == 1:
+				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, FINAL_GEAS), func() -> void: fg_summon.call(int(fg_pick[0]))):
+					fg_summon.call(int(fg_pick[0]))
+				return true
+			# "your choice, if tied": two or more Spellcasters share the top Level, so the player picks which one.
+			var fg_pred := func(_d, idx2, _s) -> bool:
+				return int(CustomDuelOps.raw_id(_d, idx2)) in fg_pick
+			if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, FINAL_GEAS), func() -> void:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_BANISH, fg_pred, true, func(bi: int) -> void:
+						if bi >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_BANISH, bi, p))):
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_BANISH, fg_pred, true, func(bi2: int) -> void:
+					if bi2 >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_BANISH, bi2, p))
 			return true
 		2751: # Bubble Crash (c61622107): each player selects and sends cards from the field and/or hand until 5 remain
 			var bc_step: Array = [null]
