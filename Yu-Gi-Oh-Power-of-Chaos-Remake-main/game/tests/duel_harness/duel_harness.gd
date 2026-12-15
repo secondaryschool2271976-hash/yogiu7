@@ -1038,6 +1038,7 @@ const STEP_KEY_CHARGE := {
 	"allow_missing": "no code in this file reads it",
 	"pick_yes": "read at ACT level only (act.get(\"pick_yes\", sc.get(\"pick_yes\", 1))), so on a step nothing reads it",
 	"auto_answer": "read in the shared code below the dispatch chain, which this op never reaches because its arm ends in continue/return",
+	"tp": "read at ACT level only (act.get at 8627, 10604, 11028, 11699) and there is no step-level read of tp anywhere, so a step declaring it reaches nothing",
 }
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
