@@ -1,3 +1,8 @@
+> **THE CELLS THIS DOC DESCRIBES ARE NOT ON MAIN.** They live on branch `lane-spells-1` (01f759b3) and have
+> never been landed. This file is the record of what that branch found, not a statement that any of it shipped
+> or that any cell in it runs on the shipping line. Added 2026-12-15 because a doc on main describing cells off
+> main reads as work that landed.
+
 # Lane: spells, first third (2026-12-09)
 
 ## Instrument facts every lane needs (read this first)
