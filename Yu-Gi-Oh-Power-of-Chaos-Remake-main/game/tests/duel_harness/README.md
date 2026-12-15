@@ -4564,6 +4564,11 @@ That is now the most common way a new cell dies, so establish the window BEFORE 
    - the claim IS that nothing is offered, so drop the declaration and write a NON-OFFER claim instead: a step-level
      `expect_refused` (+ `expect_activate_bit` where the hand mask is the gate), a top-level `expect` that is true on the
      board and false if the gate breaks, and `non_offer_control` naming an OFFERED control that runs first.
+     WARNING, MEASURED 2026-12-15 ON THIS TIP: `non_offer_control` IS NOT IMPLEMENTED. The key does not appear in
+     duel_harness.gd at 50e15266 and is not in KNOWN_KEYS (:585), so a cell that puts it at TOP LEVEL is charged
+     `!! UNKNOWN SCENARIO KEY` (:3950-3956) for following this rule, and one that buries it in `act`/step has it
+     silently ignored. Until the key lands, name the offered control in the cell's own `note` and let a reader
+     check it. The worked example below was measured on a tree that read the key; it does not reproduce here.
    Do NOT add `allow_static_expect` to a cell with no top-level expect: it refuses by construction, because the no-delta
    block needs a non-empty expect to run at all.
 
@@ -4571,7 +4576,7 @@ WORKED EXAMPLE, measured: the god stand-in spellcaster claim declared `answers: 
 that prompt NEVER OPENS, because the activation is refused at the engine's hand-legality mask first (Polymerization 1003
 reads mask 0x10, the activate bit 0x8 is absent), so the cell was refused R-UA with windows=0 - and the declaration was
 describing the event the cell asserts does not happen. Dropping it and writing the non-offer claim (top-level
-`p0.hand.has:1003`, `expect_refused`, `expect_activate_bit: false`, `non_offer_control` naming the offered control) turned
+`p0.hand.has:1003`, `expect_refused`, `expect_activate_bit: false`, the offered control named in its note) turned
 it GREEN with a witness line. The same file's mutant, which still declares an answer for that prompt, is still REFUSED.
 The lesson is one line: AN ANSWER DECLARED FOR A WINDOW THAT CANNOT OPEN IS NOT A SMALL MISTAKE, IT IS THE CELL ASKING TO
 BE REFUSED.
