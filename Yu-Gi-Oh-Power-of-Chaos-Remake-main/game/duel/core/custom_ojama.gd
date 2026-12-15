@@ -284,7 +284,7 @@ static func country_resolve(duel, p: int, z: int) -> bool:
 	var labels: Array = []
 	for c in costs:
 		labels.append(_label_of(duel, CustomDuelOps.raw_id(duel, int(c["idx"])), CustomDuelOps.lang_text("اليد", "mano", "hand")))
-	_pick(duel, p, CustomDuelOps.lang_text("أرض الأوجاما: أرسل بطاقة أوجاما من اليد إلى المقبرة", "Ojama Country: send an Ojama card from the hand to the GY", "Ojama Country: send an Ojama card from the hand to the GY"), costs, labels, func(c) -> void:
+	_pick(duel, p, CustomDuelOps.lang_text("بلدة الأوجاما: أرسل بطاقة أوجاما من اليد إلى المقبرة", "Ojama Country: send an Ojama card from the hand to the GY", "Ojama Country: send an Ojama card from the hand to the GY"), costs, labels, func(c) -> void:
 		var hi: int = int(c["i"])
 		if hi < 0 or hi >= CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
 			return
@@ -296,7 +296,7 @@ static func country_resolve(duel, p: int, z: int) -> bool:
 		var glabels: Array = []
 		for g in gys:
 			glabels.append(_label_of(duel, CustomDuelOps.raw_id(duel, int(g["idx"])), CustomDuelOps.lang_text("المقبرة", "Cementerio", "GY")))
-		_pick(duel, p, CustomDuelOps.lang_text("أرض الأوجاما: استدعاء خاص لوحش أوجاما من المقبرة", "Ojama Country: Special Summon an Ojama from the GY", "Ojama Country: Special Summon an Ojama from the GY"), gys, glabels, func(g) -> void:
+		_pick(duel, p, CustomDuelOps.lang_text("بلدة الأوجاما: استدعاء خاص لوحش أوجاما من المقبرة", "Ojama Country: Special Summon an Ojama from the GY", "Ojama Country: Special Summon an Ojama from the GY"), gys, glabels, func(g) -> void:
 			var gi: int = int(g["i"])
 			if gi < 0 or gi >= CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
 				return

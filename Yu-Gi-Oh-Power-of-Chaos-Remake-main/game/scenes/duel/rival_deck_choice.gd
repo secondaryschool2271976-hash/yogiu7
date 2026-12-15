@@ -105,7 +105,7 @@ const PRESET_DECKS := {
 		{"path": "kaiba/file/kaiba_dragon.json", "tier": "normal", "rival": true, "ar": "مجموعة التنانين (متوسط)", "es": "Mazo de Dragones (Normal)", "en": "Dragon Power Deck (Normal)"},
 		{"path": "kaiba/file/kaiba_fusion.json", "tier": "normal", "rival": true, "ar": "مجموعة الانصهار (متوسط)", "es": "Mazo de Fusión (Normal)", "en": "Kaiba Fusion Deck (Normal)"},
 		{"path": "kaiba/file/kaiba_equip.json", "tier": "normal", "rival": true, "ar": "مجموعة التجهيز والهجوم (متوسط)", "es": "Mazo de Equipo (Normal)", "en": "Equip Beatdown Deck (Normal)"},
-		{"path": "kaiba/file/kaiba_hand.json", "tier": "hard", "rival": true, "ar": "تدمير اليد (صعب)", "es": "Destrucción de Mano (Difícil)", "en": "Hand Destruction (Hard)"},
+		{"path": "kaiba/file/kaiba_hand.json", "tier": "hard", "rival": true, "ar": "تدمير البطاقات (صعب)", "es": "Destrucción de Mano (Difícil)", "en": "Hand Destruction (Hard)"},
 		{"path": "kaiba/file/kaiba_k.json", "tier": "hard", "rival": true, "ar": "كايبا المحترف 1 (صعب)", "es": "Kaiba Pro 1 (Difícil)", "en": "Pro Kaiba 1 (Hard)"},
 		{"path": "kaiba/file/kaiba_kk.json", "tier": "hard", "rival": true, "ar": "كايبا المحترف 2 (صعب)", "es": "Kaiba Pro 2 (Difícil)", "en": "Pro Kaiba 2 (Hard)"},
 		{"path": "kaiba/file/kaiba_kkk.json", "tier": "expert", "rival": true, "ar": "كايبا الأسطوري (أسطوري)", "es": "Kaiba Maestro (Experto)", "en": "Master Kaiba (Expert)"},

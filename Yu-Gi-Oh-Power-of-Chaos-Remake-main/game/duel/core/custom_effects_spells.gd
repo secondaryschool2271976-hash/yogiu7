@@ -1391,19 +1391,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		if mc_n2 >= 1:
 			var mc_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3230)
 			if mc_gy >= 0:
-				mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: استدعاء \"يوبيل\" من المقبرة؟", "Mature Chronicle: Special Summon \"Yubel\" from the GY?", "Mature Chronicle: Special Summon \"Yubel\" from the GY?"))
+				mc_texts.append(CustomDuelOps.lang_text("تاريخ النضج: استدعاء \"يوبيل\" من المقبرة؟", "Mature Chronicle: Special Summon \"Yubel\" from the GY?", "Mature Chronicle: Special Summon \"Yubel\" from the GY?"))
 				mc_bodies.append(func() -> void:
 					CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -1)
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, mc_gy, p, true, false))
 		if mc_n2 >= 2 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) > 0:
-			mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: إضافة بطاقة مستبعدة إلى يدك؟", "Mature Chronicle: add 1 of your banished cards to your hand?", "Mature Chronicle: add 1 of your banished cards to your hand?"))
+			mc_texts.append(CustomDuelOps.lang_text("تاريخ النضج: إضافة بطاقة مستبعدة إلى يدك؟", "Mature Chronicle: add 1 of your banished cards to your hand?", "Mature Chronicle: add 1 of your banished cards to your hand?"))
 			mc_bodies.append(func() -> void:
 				CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -2)
 				var mc_b: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_BANISH, func(_d, idx, _s) -> bool: return idx != 0, true)
 				if mc_b >= 0:
 					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_BANISH, mc_b, p, CustomDuelOps.LOC_HAND))
 		if mc_n2 >= 3 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0:
-			mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: استبعاد بطاقة من مجموعتك؟", "Mature Chronicle: banish 1 card from your Deck?", "Mature Chronicle: banish 1 card from your Deck?"))
+			mc_texts.append(CustomDuelOps.lang_text("تاريخ النضج: استبعاد بطاقة من مجموعتك؟", "Mature Chronicle: banish 1 card from your Deck?", "Mature Chronicle: banish 1 card from your Deck?"))
 			mc_bodies.append(func() -> void:
 				CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -3)
 				var mc_d: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(_d, idx, _s) -> bool: return idx != 0, true)
@@ -1412,7 +1412,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.shuffle_deck(duel, p))
 		if mc_n2 >= 4 and (CustomDuelOps.count_monsters(duel, 0, false) + CustomDuelOps.count_monsters(duel, 1, false) \
 				+ CustomDuelOps.count_st(duel, 0, true) + CustomDuelOps.count_st(duel, 1, true)) > 0:
-			mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: تدمير بطاقة في الملعب؟", "Mature Chronicle: destroy 1 card on the field?", "Mature Chronicle: destroy 1 card on the field?"))
+			mc_texts.append(CustomDuelOps.lang_text("تاريخ النضج: تدمير بطاقة في الملعب؟", "Mature Chronicle: destroy 1 card on the field?", "Mature Chronicle: destroy 1 card on the field?"))
 			mc_bodies.append(func() -> void:
 				CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -4)
 				# "1 card on the field" is either side. The opponent's side is offered first and the controller's
@@ -1439,7 +1439,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		if mc_n2 >= 5:
 			var mc_sp: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 48130397)
 			if mc_sp >= 0:
-				mc_texts.append(CustomDuelOps.lang_text("تاريخ النضح: إضافة \"الانصهار الخارق\"؟", "Mature Chronicle: add \"Super Polymerization\"?", "Mature Chronicle: add \"Super Polymerization\"?"))
+				mc_texts.append(CustomDuelOps.lang_text("تاريخ النضج: إضافة \"الانصهار الخارق\"؟", "Mature Chronicle: add \"Super Polymerization\"?", "Mature Chronicle: add \"Super Polymerization\"?"))
 				mc_bodies.append(func() -> void:
 					CustomDuelOps.add_counter(duel, p, mc_z, "chronicle", -5)
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, mc_sp)
