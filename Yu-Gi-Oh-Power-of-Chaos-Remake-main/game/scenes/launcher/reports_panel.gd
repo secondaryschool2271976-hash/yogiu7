@@ -33,6 +33,7 @@ const COLOR_DIM := Color(0.72, 0.70, 0.64)
 var _built := false
 var _root: PanelContainer
 var _gate: VBoxContainer
+var _filters: HBoxContainer
 var _list_box: VBoxContainer
 var _body_scroll: ScrollContainer
 var _pass_input: LineEdit
@@ -190,6 +191,7 @@ func _build() -> void:
 	# --- the list ----------------------------------------------------------------------------
 	var filters := HBoxContainer.new()
 	filters.add_theme_constant_override("separation", 8)
+	_filters = filters
 	outer.add_child(filters)
 	for entry in [["open", "filter_open"], ["handled", "filter_handled"], ["all", "filter_all"]]:
 		var fbtn := Button.new()
@@ -215,6 +217,7 @@ func _build() -> void:
 	# could be constructed in the unlocked state would be one bug away from showing reports to anyone.
 	_list_box.hide()
 	_body_scroll.hide()
+	_filters.hide()
 
 
 func _on_login() -> void:
@@ -247,6 +250,7 @@ func _load() -> void:
 		return
 	_body_scroll.show()
 	_list_box.show()
+	_filters.show()
 	_status.text = _t("loading")
 	_status.add_theme_color_override("font_color", COLOR_DIM)
 	var res: Dictionary = await Online.fetch_reports(_filter)
