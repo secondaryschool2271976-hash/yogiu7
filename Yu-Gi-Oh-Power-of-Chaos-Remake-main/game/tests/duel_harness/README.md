@@ -4446,6 +4446,11 @@ failing check, so it witnesses only the first claim it falsifies (`COVERAGE CONT
 3 declared claim(s)`), and a cell NAMED as a mutant whose mutation does not touch its own claim passes under both
 answers, so its name claims a test the cell does not perform.
 
+
+A CELL NAME CUT AT N CHARACTERS CAN EAT THE VERDICT. The verdict word is printed AFTER the cell's name, so truncating
+a line to fit a table can turn a REFUSED into a GREEN in the reader's hands - measured on 2026-12-15, where three of
+six apparent greens were refusals. Parse the line and print the verdict as its own field; never truncate a whole line.
+
 ## A NAME MUST NOT PROMISE A TEST THE CELL DOES NOT PERFORM (2026-12-15)
 
 `exodia_2622_lock`'s sibling in `zz_lane_hn_mutant.json`, "3227 Honest Neos CONTROL ... [MUTANT answers=0]", is
