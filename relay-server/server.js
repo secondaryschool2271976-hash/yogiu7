@@ -2810,6 +2810,13 @@ wss.on("connection", (ws, req) => {
         sendWsJson(ws, { type: "matchmaking_error", code: "unauthorized" });
         return;
       }
+      // A ban keeps him out of the queue too, not only out of the seat: queueing and being paired
+      // with someone he cannot then play is a worse experience for the other player than a refusal.
+      if (isBanned(me)) {
+        const st = banStateOf(me);
+        sendWsJson(ws, { type: "matchmaking_error", code: "banned", banUntil: st.until, banPermanent: st.permanent });
+        return;
+      }
       const poolCheck = resolveEffectivePool(me, msg.pool);
       if (!poolCheck.ok) {
         sendWsJson(ws, { type: "matchmaking_error", code: poolCheck.error, expectedPool: "sandbox" });

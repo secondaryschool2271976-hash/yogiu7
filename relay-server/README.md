@@ -35,9 +35,10 @@ The panel shows which is which, because banning on an unverified report is how a
 gets a reputation.
 
 **Bans** are a separate record from the challenge ladder's counters (`banned_until`,
-`ban_permanent`, `ban_reason`, `banned_at` on the player). They are enforced in four places, and a
+`ban_permanent`, `ban_reason`, `banned_at` on the player). They are enforced everywhere he could act, and a
 banned player is refused there whether or not he reinstalls: `chat_global_send`, `chat_dm_send`,
-`invite_duel` (as sender and as target), and both room seats (`host` and `join`). `presence_ok`
+`invite_duel` (as sender and as target), `matchmaking_join` (so he is never paired with someone he
+cannot then play), and both room seats (`host` and `join`). `presence_ok`
 carries the ban so a client that just launched can say so before he tries anything.
 
 **Routes**, all behind a token from `POST /api/reports/login` with `REPORTS_PASSCODE` (an admin token

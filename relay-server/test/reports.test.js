@@ -289,7 +289,7 @@ test("6. repeat reports on the same player are counted, so the panel can show a 
   c.close();
 });
 
-test("7. a 1-day ban stops chat, DMs, invites both ways, and both room seats", async () => {
+test("7. a 1-day ban stops chat, DMs, invites both ways, the queue, and both room seats", async () => {
   const offender = await signedInSocket("banme");
   const other = await signedInSocket("victim");
   const host = await signedInSocket("hoster");
@@ -335,7 +335,12 @@ test("7. a 1-day ban stops chat, DMs, invites both ways, and both room seats", a
   const hosted = await other.wait("error");
   assert.equal(hosted.code, "banned");
 
-  // 6. joining one: a clean player opens a room and the banned one tries to take the seat
+  // 6. the matchmaking queue, so he is not paired with someone he cannot then play
+  other.send({ type: "matchmaking_join", game: "yugi", pool: "competitive" });
+  const queued = await other.wait("matchmaking_error");
+  assert.equal(queued.code, "banned");
+
+  // 7. joining one: a clean player opens a room and the banned one tries to take the seat
   host.send({ type: "host", game: "joey", name: "cleanhost" });
   const room = await host.wait("hosted");
   assert.ok(room.code);
