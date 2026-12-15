@@ -893,7 +893,13 @@ const STEP_OP_KEYS := {
 	# reads max_reenter as its bound. None of those four was in this table, so a step that declared them printed STEP
 	# KEY NOT READ BY OP on every cell that used the op (486 steps across 229 fixtures) and the declaration was
 	# unchecked. The keys below are the ones the branch actually reads; nothing new is read, so no verdict moves.
-	"hand_activate": ["card", "dlg_ans", "expect_activate_bit", "expect_mask_set", "force_activate", "list_ans", "max_reenter", "phase", "ui_ans"],
+	# "picks" IS READ (2026-12-15). Its absence here printed STEP KEY NOT READ BY OP 'hand_activate' ... picks on
+	# every step that carries a click plan, while ST_PICK_NO_READ_OPS (:14910) deliberately leaves hand_activate out -
+	# the same pick armed on hand_activate and printed NOTHING on attack (heat3615) - and the runtime guard at :14316
+	# counts picks armed during the step and names the op only when none fired. hand_activate reaches the shared pick
+	# loop at the end of the st_native frame loop, so it reads picks; the table row was the incomplete one. 209 steps
+	# across the corpus carry picks on a hand_activate step and every one of them printed a warning that was false.
+	"hand_activate": ["card", "dlg_ans", "expect_activate_bit", "expect_mask_set", "force_activate", "list_ans", "max_reenter", "picks", "phase", "ui_ans"],
 }
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
