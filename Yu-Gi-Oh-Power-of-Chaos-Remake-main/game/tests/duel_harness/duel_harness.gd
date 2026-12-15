@@ -1015,18 +1015,30 @@ const STEP_OP_FALLS_THROUGH := {
 
 ## THE SHARED CODE'S KEYS, ONCE (parent ruling 2026-12-15). Read in the code after the dispatch chain's
 ## `else:` arm; an op may declare them only when STEP_OP_FALLS_THROUGH says its arm reaches that code.
+const STEP_SHARED_KEYS := ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"]
+
+## THE LOOP PROLOGUE'S KEYS, ONCE (parent ruling 2026-12-15). Read between the loop line and the chain's
+## first arm, so they run BEFORE the dispatch: every op in the chain reads them whatever its terminator, and
+## STEP_SHARED_KEYS cannot cover them because it starts after the else arm. Per chain, with the loop line the
+## measurement came from; the list below is their union, because the check sees an op and not its chain.
+##   s_op0 (loop line 14609): card
+##   sop (loop line 13027): designate, picks
+##   typ (loop line 11828): 
+const STEP_PROLOGUE_KEYS := ["card", "designate", "picks"]
+
 ## THE CHARGED KEYS (parent ruling 2026-12-15, rebased onto main 2026-12-16): a step key in this map is not merely
 ## printed, it REFUSES the cell. Two classes, both measured by scan_step_keys.py: keys nothing in this file reads at all,
 ## and keys that work but are read at a level the fixture does not write them on. A key nothing reads is worse than a
-## missing assertion - the cell reports safety for a claim no code evaluated - so it cannot keep a verdict.
+## missing assertion - the cell reports safety for a claim no code evaluated - so it cannot keep a verdict. The 52 keys
+## the scan finds read SOMEWHERE else are deliberately NOT here: each still needs the read that says whether the fixture
+## or the op is wrong, and charging a legitimate fixture shape would invent work.
 const STEP_KEY_CHARGE := {
 	"expect_target_refused": "no code in this file reads it, so the refusal this step claims to check was never evaluated",
 	"designate_frames": "retired key (NOTES 2026-12-15): nothing in this file reads it",
 	"allow_missing": "no code in this file reads it",
 	"pick_yes": "read at ACT level only (act.get(\"pick_yes\", sc.get(\"pick_yes\", 1))), so on a step nothing reads it",
+	"auto_answer": "read in the shared code below the dispatch chain, which this op never reaches because its arm ends in continue/return",
 }
-
-const STEP_SHARED_KEYS := ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"]
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
 ## (expect), or after it (list_ans). op/p/z are read by the loop itself.
@@ -1070,6 +1082,9 @@ func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> bool:
 		return true
 	var falls: bool = bool(STEP_OP_FALLS_THROUGH[op])
 	var allowed: Array = (STEP_OP_KEYS[op] as Array).duplicate()
+	# THE PROLOGUE IS UNCONDITIONAL: it runs before the dispatch, so every op in the chain reads it whatever its
+	# terminator, and there is no fall-through question to ask.
+	allowed.append_array(STEP_PROLOGUE_KEYS)
 	if falls:
 		allowed.append_array(STEP_SHARED_KEYS)
 	var bad: Array = []

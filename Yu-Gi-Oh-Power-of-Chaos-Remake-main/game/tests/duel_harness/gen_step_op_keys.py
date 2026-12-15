@@ -159,6 +159,19 @@ def last_statement(body, arm_indent):
     return t, ("conditional" if terminates or t.startswith("if ") else "falls")
 
 
+# THE PROLOGUE: keys read between the loop line and the chain's FIRST arm. They run BEFORE the dispatch, so they are
+# read for every op in that chain whatever the arm's terminator - there is no fall-through question to ask, and the
+# shared set (which starts after the else arm) cannot cover them. Measured per chain, not assumed.
+prologues = {}
+for lo in loops:
+    inside = [d for d in dispatches if lo["start"] < d["line"] < lo["end"]]
+    if not inside:
+        continue
+    first = min(d["line"] for d in inside)
+    pk = keys_in("\n".join(lines[lo["start"]:first]))
+    if pk:
+        prologues.setdefault(inside[0]["var"], (lo["start"] + 1, set()))[1].update(pk)
+
 arms = []
 seen_chains = set()
 for lo in loops:
@@ -261,6 +274,9 @@ print("  ops dispatched by more than one arm: %d" % sum(1 for o in multi if len(
 print("  conditional terminators (a nested if returns, so the arm still falls through): %s"
       % sorted({o for o in rows if why.get(o) == "conditional"}))
 print("  shared keys (one set, %d): %s" % (len(shared_all - UNIVERSAL), sorted(shared_all - UNIVERSAL)))
+for _v in sorted(prologues):
+    print("  PROLOGUE of the %s chain (loop line %d), read for every op: %s"
+          % (_v, prologues[_v][0], sorted(prologues[_v][1] - UNIVERSAL)))
 print()
 for name, ok in checks:
     print("  %-38s %s" % (name, "PASS" if ok else "FAIL"))
@@ -284,6 +300,17 @@ if EMIT:
     out.append("## THE SHARED CODE'S KEYS, ONCE (parent ruling 2026-12-15). Read in the code after the dispatch chain's")
     out.append("## `else:` arm; an op may declare them only when STEP_OP_FALLS_THROUGH says its arm reaches that code.")
     out.append("const STEP_SHARED_KEYS := [%s]" % ", ".join('"%s"' % k for k in sorted(shared_all - UNIVERSAL)))
+    out.append("")
+    out.append("## THE LOOP PROLOGUE'S KEYS, ONCE (parent ruling 2026-12-15). Read between the loop line and the chain's")
+    out.append("## first arm, so they run BEFORE the dispatch: every op in the chain reads them whatever its terminator, and")
+    out.append("## STEP_SHARED_KEYS cannot cover them because it starts after the else arm. Per chain, with the loop line the")
+    out.append("## measurement came from; the list below is their union, because the check sees an op and not its chain.")
+    for _v in sorted(prologues):
+        out.append("##   %s (loop line %d): %s" % (_v, prologues[_v][0], ", ".join(sorted(prologues[_v][1] - UNIVERSAL))))
+    _allpro = set()
+    for _v in prologues:
+        _allpro |= prologues[_v][1]
+    out.append("const STEP_PROLOGUE_KEYS := [%s]" % ", ".join('"%s"' % k for k in sorted(_allpro - UNIVERSAL)))
     print("\n".join(out))
 else:
     for op in sorted(rows):
