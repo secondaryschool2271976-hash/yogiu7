@@ -215,6 +215,9 @@ var _sc_refused_ac: String = ""
 ## used to compute the mask, print it and proceed - which let a cell make ANY hand card look broken. A cell that means
 ## to drive the handler regardless declares force_activate / force_set and says so in its own output.
 var _sc_refused_ab: String = ""
+# R-NOOP (2026-12-15): the step names an op this file does not implement at all. Not a card fact and not a
+# chain mismatch - the op has no dispatch branch anywhere, so the step ran nothing and the cell measured nothing.
+var _sc_refused_noop: String = ""
 ## R-SEQ (2026-12-15): THE SEQ STUB DID NOT EXECUTE, SO THE CELL MEASURED THE STUB. The seq hand_activate arm writes
 ## the action words and the engine does not run the activation (card still in hand, chain=0), so the cell reads its
 ## claim against a board that never changed - a RED naming a CARD for a failure of the instrument. The guard that
@@ -3998,6 +4001,7 @@ func _run() -> void:
 		_sc_refused_ua = ""
 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
 		_sc_refused_ab = ""   # R-AB likewise: per cell
+		_sc_refused_noop = "" # R-NOOP likewise: per cell
 		_sc_refused_seq = ""   # R-SEQ likewise: per cell
 		_aa_recorded_note = ""   # R-AA recorded into a record_only cell's body: per cell, same reason
 		_sc_refused_pw = ""
@@ -4856,6 +4860,10 @@ func _run() -> void:
 			# Same rule, different defect: an impossible board is not a measurement either. Registered in the same
 			# place, in the same voice, so == REFUSED cells=N and the exit code see it without a second mechanism.
 			_refused_cells[_sc_name] = "R-SENT :: %s" % _sc_refused_sent
+		if _sc_refused_noop != "":
+			# R-NOOP registered FIRST: a step naming an op that has no dispatch branch anywhere is the most specific
+			# fact about the cell, and any guard it raised on the way is a consequence of it, not a separate finding.
+			_refused_cells[_sc_name] = "R-NOOP :: %s" % _sc_refused_noop
 		if _sc_refused_seq != "":
 			# Registered with the other refusals: _refused_cells holds one reason per cell, and this is the most
 			# specific fact about the run - the step the cell was written around never executed at all.
@@ -4981,7 +4989,9 @@ func _run() -> void:
 			if _final_bucket != "refused":
 				_instrument_fail_events += int(_cell_ev.get(_sc_name, 0))
 		var _cell_verdict: String = "GREEN"
-		if _sc_refused_seq != "":
+		if _sc_refused_noop != "":
+			_cell_verdict = "REFUSED (R-NOOP: %s)" % _sc_refused_noop
+		elif _sc_refused_seq != "":
 			_cell_verdict = "REFUSED (R-SEQ: %s - the cell measured the SEQ stub, not the card)" % _sc_refused_seq
 		elif _engine_dead:
 			_cell_verdict = "INSTRUMENT (%s - the engine never came up, so nothing in this run is a measurement and nothing here is a card finding)" % _engine_dead_line
@@ -5381,12 +5391,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-SEQ": 0}
+	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-SEQ": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-SEQ:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-SEQ"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-SEQ:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-SEQ"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
@@ -12327,6 +12337,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					failures += 1
 				print("  P16 attack result lp0=%d lp1=%d p0field0=%d p1field0=%d" % [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), CustomDuelOps.zone_id(eng, 0, 0), CustomDuelOps.zone_id(eng, 1, 0)])
 			else:
+				if not STEP_OP_KEYS.has(typ):
+					# R-NOOP: no dispatch branch for this op exists ANYWHERE in this file, so this is not a chain
+					# mismatch and not a card fact - the step ran nothing. Charged as a refusal so no verdict can be
+					# produced: field_2577_prot's two cells printed a RED for exactly this and the RED read as a card
+					# defect (parent ruling 2026-12-15: add the refusal, do not fix the names).
+					_sc_refused_noop = "the step names op '%s' which duel_harness.gd does not implement - no dispatch branch was found for it, so this cell measured nothing" % typ
+					print("  !! R-NOOP: %s" % _sc_refused_noop)
+					continue
 				print("  !! UNKNOWN STEP OP '%s' in '%s': the step ran nothing, so whatever it was meant to do did not happen" % [typ, name])
 				_guard_raise("unknown-step-op-s-in-s")
 				failures += 1
@@ -14107,6 +14125,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# PARENT RULING 2026-12-10: an unknown op REFUSES the cell and stops the act here. It used to raise a
 				# guard and then continue, so the act went on driving whatever state the previous step left and the
 				# cell still produced a verdict - a step that ran nothing must never leave a verdict behind.
+				if not STEP_OP_KEYS.has(sop):
+					_sc_refused_noop = "the step names op '%s' which duel_harness.gd does not implement - no dispatch branch was found for it, so this cell measured nothing" % sop
+					print("  !! R-NOOP: %s" % _sc_refused_noop)
+					_sc_ok = true
+					return
 				print("  !! ST_NATIVE unknown op '%s' in '%s': the step ran nothing, so the act stops here and this cell is REFUSED (R-OP) - no fall-through to the next step and no verdict." % [sop, name])
 				_sc_refused_op = "op '%s' is not an st_native op, so the step ran nothing and the act stopped there" % sop
 				_act_refused = true
