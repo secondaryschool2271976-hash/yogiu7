@@ -4416,3 +4416,46 @@ able to find it contradicted here.
 
 Every `_answer` call site, classified with its line, is in `answer_census_2cd076f.md` beside this file: 14 drive, 41
 answer, and none of the 14 is a bare `true`, so each still becomes an ANSWER the moment a cell declares the key.
+
+## FOUR VERDICT-WORD RULES FROM THE 2026-12-15 SWEEP (each one measured, none inferred)
+
+- **A key written to opt out of a check is only an opt-out if the check runs. When the act never reaches the check,
+  the key is a note to nobody.** Three instances in one afternoon: `erda_cells.json` ERA-A-CONTROL (R-KEY, the key
+  consulted by nothing), `exodia_2622_lock.json` twice (the act refused at can_activate, so no window opened and the
+  static key was never reached), and `probe_horus_lv6_skilldrain.json` against `p1.field.0`, `p0.field.0` and
+  `p0.grave.has:1027`. In all four the cell LOOKS like it opted out of a static-expect check. None of them did,
+  because the act was refused before the check was due. Read the refusal first, then the key.
+- **A budget that keeps being raised has stopped being a signal.** When a file still comes back `rc=124` at a larger
+  per-file budget, the file does more work than one call should. Split it by cell. Two files in this sweep printed
+  zero cells at 80 s and four cells each with a FILE END at 110 s, which is the same rule seen from the other side:
+  the exit code was the only thing that said the first run had measured nothing.
+- **A table that shortens cell names keeps the role suffix and drops the prose.** The prose a reader can reconstruct
+  from the file; the suffix (`[MUTANT ...]`, `CONTROL`, `WITNESS TWIN`) is what decides whether a RED is a failure or
+  a control doing its job.
+- **A cell named as a mutant WITHOUT `expect_fail` has its polarity inverted.** Measured on one board, both ways,
+  same harness (`5d54d77b`), two cells: `answers:[0]` + `expect_fail:true` printed
+  `!! expected (CONTROL, must fail) p0.atk.0 == 3500.0, got 1000` and the cell verdict GREEN `control-ok`;
+  `answers:[1]` + `expect_fail:true` printed `CONTROL BROKEN (a control that PASSES proves nothing)`. Drop the
+  `expect_fail` and the two readings swap their words: a caught mutation prints RED like a card defect, and an
+  escaped mutation prints GREEN like a pass. The harness already has the right word for each; a mutant that does not
+  declare `expect_fail` opts out of both. Census 2026-12-15: 104 cells carry `MUTANT` in the name, 95 declare
+  `expect_fail`, 9 do not.
+
+Two limits that come with the fourth rule, both printed by the harness itself: a must-fail control stops at its first
+failing check, so it witnesses only the first claim it falsifies (`COVERAGE CONTROL STOPPED EARLY ... reached 2 of its
+3 declared claim(s)`), and a cell NAMED as a mutant whose mutation does not touch its own claim passes under both
+answers, so its name claims a test the cell does not perform.
+
+## A NAME MUST NOT PROMISE A TEST THE CELL DOES NOT PERFORM (2026-12-15)
+
+`exodia_2622_lock`'s sibling in `zz_lane_hn_mutant.json`, "3227 Honest Neos CONTROL ... [MUTANT answers=0]", is
+NAMED as a mutant and is not one. Its mutation is the answer flip, and its claim is `p0.grave.has:3227 == false`,
+which the answer does not touch: the cell passes under `answers:[0]` and under `answers:[1]`, so the flip it is named
+after cannot change its verdict. That is not inverted polarity and it is not a weak claim. It is A NAME ASSERTING
+COVERAGE THAT DOES NOT EXIST, which is the same defect as a census row pointing at the wrong line.
+
+Why it matters more than a mislabel: a name is what a reader greps for and what a report quotes. No counter in this
+harness compares a cell's name to its claim, so a cell that is named as a mutant and measures something the mutation
+does not reach is invisible in every number, including a mutant census. The two shapes to check when you write one:
+does the mutation touch a key the cell actually asserts, and does the cell go to the OTHER verdict when the mutation
+is removed. If the second answer is no, the name is claiming a test the cell does not perform.
