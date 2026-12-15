@@ -2594,7 +2594,7 @@
    "password": "10000040",
    "names": {
     "eng": "Holactie the Creator of Light",
-    "ara": "مبتكر النور",
+    "ara": "حورختي، مبتكر النور",
     "spa": "Holactie the Creator of Light",
     "jpn": "光の創造神 ホルアクティ"
    },
@@ -28458,7 +28458,7 @@
    "password": "21070956",
    "names": {
     "eng": "Altar for Tribute",
-    "ara": "مذبح التضحية",
+    "ara": "مذبحة للتضحية",
     "spa": "Altar de Tributo",
     "fra": "Autel Sacrificiel",
     "ger": "Tributaltar",
@@ -35470,7 +35470,7 @@
    "password": "59793705",
    "names": {
     "eng": "Elemental HERO Bladedge",
-    "ara": "ذو النصل، بطل العناصر"
+    "ara": "بطل العناصر ذو النصل الحاد"
    },
    "descriptions": {
     "eng": "If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent.",
@@ -35511,7 +35511,7 @@
    "password": "10526791",
    "names": {
     "eng": "Elemental HERO Wildedge",
-    "ara": "الوحشي ذو النصل، بطل العناصر"
+    "ara": "النصل الشرس، بطل العناصر"
    },
    "descriptions": {
     "eng": "\"Elemental HERO Wildheart\" + \"Elemental HERO Bladedge\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. This card can attack every monster your opponent controls (one attack on each monster per Battle Phase).",
@@ -35554,7 +35554,7 @@
    "password": "60493189",
    "names": {
     "eng": "Elemental HERO Plasma Vice",
-    "ara": "ملزمة البلازما، بطل العناصر"
+    "ara": "مهاجم البلازما، بطل العناصر"
    },
    "descriptions": {
     "eng": "\"Elemental HERO Sparkman\" + \"Elemental HERO Bladedge\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. If this card attacks a Defense Position monster, inflict piercing Battle Damage to your opponent. You can discard 1 card to target 1 Attack Position monster your opponent controls; destroy that target.",
@@ -35597,7 +35597,7 @@
    "password": "98266377",
    "names": {
     "eng": "Elemental HERO Heat",
-    "ara": "الحرارة، بطل العناصر"
+    "ara": "الحراري، بطل العناصر"
    },
    "descriptions": {
     "eng": "This card gains 200 ATK for each \"Elemental HERO\" monster you control.",
@@ -35638,7 +35638,7 @@
    "password": "95362816",
    "names": {
     "eng": "Elemental HERO Lady Heat",
-    "ara": "السيدة الحرارة، بطل العناصر"
+    "ara": "الحرارية سيدة بطل العناصر"
    },
    "descriptions": {
     "eng": "During each of your End Phases: Inflict 200 damage to your opponent for each face-up \"Elemental HERO\" monster you control.",
@@ -35679,7 +35679,7 @@
    "password": "75434695",
    "names": {
     "eng": "Elemental HERO Woodsman",
-    "ara": "الحطّاب، بطل العناصر"
+    "ara": "رجل الغابة، بطل العناصر"
    },
    "descriptions": {
     "eng": "Once per turn, during your Standby Phase: You can add 1 \"Polymerization\" from your Deck or Graveyard to your hand.",
@@ -35720,7 +35720,7 @@
    "password": "213326",
    "names": {
     "eng": "E - Emergency Call",
-    "ara": "نداء الطوارئ"
+    "ara": "النداء الطارئ"
    },
    "descriptions": {
     "eng": "Add 1 \"Elemental HERO\" monster from your Deck to your hand.",
@@ -35758,7 +35758,7 @@
    "password": "8949584",
    "names": {
     "eng": "A Hero Lives",
-    "ara": "البطل يعيش"
+    "ara": "بطل على قيد الحياة"
    },
    "descriptions": {
     "eng": "If you control no face-up monsters: Pay half your LP; Special Summon 1 Level 4 or lower \"Elemental HERO\" monster from your Deck.",
@@ -35796,7 +35796,7 @@
    "password": "62107981",
    "names": {
     "eng": "Elemental HERO Knospe",
-    "ara": "البرعم، بطل العناصر"
+    "ara": "البرعمة نبتة بطل العناصر"
    },
    "descriptions": {
     "eng": "Each time this card inflicts Battle Damage to your opponent: It gains 100 ATK and loses 100 DEF. While you control another face-up \"Elemental HERO\" monster, your opponent cannot target this card for an attack, and this card can attack your opponent directly.",
@@ -36144,7 +36144,7 @@
    "password": "80908502",
    "names": {
     "eng": "Elemental HERO Captain Gold",
-    "ara": "الكابتن غولد، بطل العناصر"
+    "ara": "القائد الذهبي، بطل العناصر"
    },
    "descriptions": {
     "eng": "You can discard this card to the Graveyard; add 1 \"Skyscraper\" from your Deck to your hand. If \"Skyscraper\" is not face-up on the field, destroy this card.",
@@ -36222,7 +36222,7 @@
    "password": "84361420",
    "names": {
     "eng": "Edge Hammer",
-    "ara": "مطرقة الحافة"
+    "ara": "حافّة المطرقة"
    },
    "descriptions": {
     "eng": "Tribute 1 \"Elemental HERO Bladedge\" to target 1 monster your opponent controls; destroy that target and inflict damage to your opponent equal to that target's original ATK.",
@@ -36259,7 +36259,7 @@
    "password": "22479888",
    "names": {
     "eng": "Clay Charge",
-    "ara": "شحنة الطين"
+    "ara": "شحن الطين"
    },
    "descriptions": {
     "eng": "When an \"Elemental HERO Clayman\" you control is targeted for an attack (even if it is face-down, but reveal it to your opponent in that case): Destroy the attacking monster and that \"Elemental HERO Clayman\", and inflict 800 damage to your opponent.",
@@ -36334,7 +36334,7 @@
    "password": "76442616",
    "names": {
     "eng": "HERO's Bond",
-    "ara": "رابطة الأبطال"
+    "ara": "رابط الأبطال"
    },
    "descriptions": {
     "eng": "If there is a face-up \"HERO\" monster on the field: Special Summon 2 Level 4 or lower \"Elemental HERO\" monsters from your hand.",
@@ -36409,7 +36409,7 @@
    "password": "74095602",
    "names": {
     "eng": "Change of Hero - Reflector Ray",
-    "ara": "تغيير البطل - شعاع الانعكاس"
+    "ara": "تغيير البطل - الشعاع العاكس"
    },
    "descriptions": {
     "eng": "When an \"Elemental HERO\" Fusion Monster you control is destroyed by battle and sent to the Graveyard: Inflict damage to your opponent equal to its original Level x 300.",
@@ -36446,7 +36446,7 @@
    "password": "63060238",
    "names": {
     "eng": "Elemental HERO Blazeman",
-    "ara": "بليزمان، بطل العناصر"
+    "ara": "الملتهب، بطل العناصر"
    },
    "descriptions": {
     "eng": "If this card is Normal or Special Summoned: You can add 1 \"Polymerization\" from your Deck to your hand. During your Main Phase: You can activate this effect; you cannot Special Summon monsters for the rest of this turn, except Fusion Monsters, also send 1 \"Elemental HERO\" monster from your Deck to the GY, except \"Elemental HERO Blazeman\", and if you do, this card's Attribute and ATK/DEF become the same as the monster sent to the GY, until the end of this turn. You can only use 1 \"Elemental HERO Blazeman\" effect per turn, and only once that turn.",
@@ -36487,7 +36487,7 @@
    "password": "89252153",
    "names": {
     "eng": "Elemental HERO Necroshade",
-    "ara": "نيكروشيد، بطل العناصر"
+    "ara": "ظل الفناء، بطل العناصر"
    },
    "descriptions": {
     "eng": "Once, while this card is in the Graveyard, 1 Level 5 or higher \"Elemental HERO\" monster you Normal Summon can be Summoned without Tributing.",
@@ -40778,7 +40778,7 @@
    "password": "90011152",
    "names": {
     "eng": "Ojama Country",
-    "ara": "أرض الأوجاما",
+    "ara": "بلدة الأوجاما",
     "spa": "Ojama Country",
     "fra": "Ojama Country",
     "ger": "Ojama Country",
@@ -40827,7 +40827,7 @@
    "password": "24643836",
    "names": {
     "eng": "Ojamagic",
-    "ara": "أوجاماجيك",
+    "ara": "سحر الأوجاما",
     "spa": "Ojamagic",
     "fra": "Ojamagic",
     "ger": "Ojamagic",
@@ -41237,11 +41237,11 @@
    "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Evil HERO Toxic Bubble",
-    "ara": "البطل الشرير الفقاعة السامة"
+    "ara": "بطل الشر ذو الفقاعات السامة"
    },
    "descriptions": {
     "eng": "You can Special Summon this card (from your hand), but you cannot Special Summon for the rest of this turn, except \"HERO\" monsters. You can only Special Summon \"Evil HERO Toxic Bubble\" once per turn this way. If this card is Special Summoned, and you control a Fusion Monster that must be Special Summoned with \"Dark Fusion\": You can draw 2 cards. You can only use this effect of \"Evil HERO Toxic Bubble\" once per turn.",
-    "ara": "يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك)، لكن لا يمكنك استدعاء وحوش بشكل خاص لبقية هذا الدور، باستثناء وحوش \"بطل\". يمكنك استدعاء \"البطل الشرير الفقاعة السامة\" بهذه الطريقة مرة واحدة فقط في الدور. إذا استُدعيت هذه البطاقة بشكل خاص، وكنت تتحكم بوحش دمج يجب استدعاؤه بشكل خاص عبر \"الدمج المظلم\": يمكنك سحب بطاقتين 2. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير الفقاعة السامة\" مرة واحدة كل دور."
+    "ara": "يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك)، لكن لا يمكنك استدعاء وحوش بشكل خاص لبقية هذا الدور، باستثناء وحوش \"بطل\". يمكنك استدعاء \"بطل الشر ذو الفقاعات السامة\" بهذه الطريقة مرة واحدة فقط في الدور. إذا استُدعيت هذه البطاقة بشكل خاص، وكنت تتحكم بوحش دمج يجب استدعاؤه بشكل خاص عبر \"الدمج المظلم\": يمكنك سحب بطاقتين 2. يمكنك فقط استخدام هذا التأثير لـ\"بطل الشر ذو الفقاعات السامة\" مرة واحدة كل دور."
    },
    "atk": 800,
    "defense": 1200,
@@ -41278,7 +41278,7 @@
    "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Destiny HERO - Captain Tenacious",
-    "ara": "بطل المصير - القبطان العنيد"
+    "ara": "بطل المصير - القائد العنيد"
    },
    "descriptions": {
     "eng": "Once per turn, during your Standby Phase: You can target 1 \"Destiny HERO\" monster in your Graveyard that was destroyed by battle since your last Standby Phase, if you controlled this face-up card when the target was destroyed; Special Summon that target.",
@@ -41358,11 +41358,11 @@
    "password": "80744121",
    "names": {
     "eng": "Destiny HERO - Fear Monger",
-    "ara": "بطل المصير - ناشر الخوف"
+    "ara": "بطل المصير - بائع الخوف"
    },
    "descriptions": {
     "eng": "During your Standby Phase, if this card is in your Graveyard because it was destroyed by battle and sent there since your last Standby Phase: Target 1 \"Destiny HERO\" monster in your Graveyard, except a \"Destiny HERO - Fear Monger\"; Special Summon that target.",
-    "ara": "خلال مرحلة استعدادك، إذا كانت هذه البطاقة في مقبرتك لأنها دُمِّرت في المعركة وأُرسلت إلى المقبرة: استدعِ بشكل خاص وحش 1 \"بطل المصير\" من مقبرتك، ما عدا \"بطل المصير - ناشر الخوف\"."
+    "ara": "خلال مرحلة استعدادك، إذا كانت هذه البطاقة في مقبرتك لأنها دُمِّرت في المعركة وأُرسلت إلى المقبرة: استدعِ بشكل خاص وحش 1 \"بطل المصير\" من مقبرتك، ما عدا \"بطل المصير - بائع الخوف\"."
    },
    "atk": 1000,
    "defense": 1000,
@@ -41399,11 +41399,11 @@
    "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Heroic Challenger - Double Lance",
-    "ara": "المتحدي البطولي - الرمح المزدوج"
+    "ara": "المتحدي البطولي - الرمح المضاعف"
    },
    "descriptions": {
     "eng": "When this card is Normal Summoned: You can Special Summon 1 \"Heroic Challenger - Double Lance\" from your hand or Graveyard in face-up Defense Position. This card cannot be used as a Synchro Material Monster. This card cannot be used as an Xyz Material, except for the Xyz Summon of a Warrior-Type monster.",
-    "ara": "عندما يتم استدعاء هذه البطاقة استدعاءً عادياً: يمكنك استدعاء وحش 1 \"المتحدي البطولي - الرمح المزدوج\" بشكل خاص من يدك أو مقبرتك في وضعية الدفاع مكشوفاً. لا يمكن استخدام هذه البطاقة كمادة سينكرو. لا يمكن استخدام هذه البطاقة كمادة إكسيز، باستثناء استدعاء إكسيز لوحش من نوع المحارب."
+    "ara": "عندما يتم استدعاء هذه البطاقة استدعاءً عادياً: يمكنك استدعاء وحش 1 \"المتحدي البطولي - الرمح المضاعف\" بشكل خاص من يدك أو مقبرتك في وضعية الدفاع مكشوفاً. لا يمكن استخدام هذه البطاقة كمادة سينكرو. لا يمكن استخدام هذه البطاقة كمادة إكسيز، باستثناء استدعاء إكسيز لوحش من نوع المحارب."
    },
    "atk": 1700,
    "defense": 900,
@@ -41440,7 +41440,7 @@
    "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Destiny HERO - Dunker",
-    "ara": "بطل المصير - الساحق"
+    "ara": "بطل المصير - دنكير"
    },
    "descriptions": {
     "eng": "You can send 1 \"Destiny HERO\" card from your hand to the Graveyard; inflict 500 damage to your opponent.",
@@ -41480,11 +41480,11 @@
    "password": "45659520",
    "names": {
     "eng": "Evil HERO Sinister Necrom",
-    "ara": "البطل الشرير نيكروم المشؤوم"
+    "ara": "شرير الفناء، بطل الشر"
    },
    "descriptions": {
     "eng": "You can banish this card from your GY; Special Summon 1 \"Evil HERO\" monster from your hand or Deck, except \"Evil HERO Sinister Necrom\". You can only use this effect of \"Evil HERO Sinister Necrom\" once per turn.",
-    "ara": "يمكنك استبعاد هذه البطاقة من مقبرتك؛ استدعِ بشكل خاص وحش 1 \"البطل الشرير\" من يدك أو مجموعتك، ما عدا \"البطل الشرير نيكروم المشؤوم\". يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير نيكروم المشؤوم\" مرة واحدة كل دور."
+    "ara": "يمكنك استبعاد هذه البطاقة من مقبرتك؛ استدعِ بشكل خاص وحش 1 \"البطل الشرير\" من يدك أو مجموعتك، ما عدا \"شرير الفناء، بطل الشر\". يمكنك فقط استخدام هذا التأثير لـ\"شرير الفناء، بطل الشر\" مرة واحدة كل دور."
    },
    "atk": 1600,
    "defense": 1800,
@@ -41520,7 +41520,7 @@
    "password": "52370835",
    "names": {
     "eng": "Heroic Challenger - Swordshield",
-    "ara": "المتحدي البطولي - السيف والدرع"
+    "ara": "المتحدي البطولي - سيف الدرع"
    },
    "descriptions": {
     "eng": "During either player's turn, if you control a face-up \"Heroic\" monster: You can send this card from your hand to the Graveyard; for the rest of this turn, you take no Battle Damage and \"Heroic\" monsters you control cannot be destroyed by battle.",
@@ -42242,7 +42242,7 @@
    "password": "98446407",
    "names": {
     "eng": "Hand of Nephthys",
-    "ara": "يد نِفتيس"
+    "ara": "خادمة نِفتيس"
    },
    "descriptions": {
     "eng": "You can Tribute this card and 1 other monster; Special Summon 1 \"Sacred Phoenix of Nephthys\" from your hand or Deck."
@@ -42405,7 +42405,7 @@
    "password": "19747827",
    "names": {
     "eng": "Red-Eyes Black Dragon Sword",
-    "ara": "سيف التنين الأسود أحمر العينين"
+    "ara": "سيف التنين الأسود أحمر العنين"
    },
    "descriptions": {
     "eng": "Must be Special Summoned with \"The Claw of Hermos\", using a Dragon monster. If this card is Special Summoned: Target 1 other face-up monster on the field; equip this card to it. It gains 1000 ATK, and 500 ATK/DEF for each Dragon monster on the field and in the GYs."
@@ -42662,7 +42662,7 @@
    "password": "21947653",
    "names": {
     "eng": "Evil HERO Lightning Golem",
-    "ara": "البطل الشرير غولم البرق",
+    "ara": "غولم البرق، بطل الشر",
     "spa": "Evil HERO Lightning Golem",
     "fra": "Evil HERO Lightning Golem",
     "ger": "Evil HERO Lightning Golem",
@@ -42751,11 +42751,11 @@
    "password": "9411399",
    "names": {
     "eng": "Destiny HERO - Malicious",
-    "ara": "بطل المصير - خبيث"
+    "ara": "بطل المصير - الشرير"
    },
    "descriptions": {
     "eng": "You can banish this card from your GY; Special Summon 1 \"Destiny HERO - Malicious\" from your Deck.",
-    "ara": "يمكنك استبعاد هذه البطاقة من مقبرتك؛ استدعِ بشكل خاص 1 \"بطل المصير - خبيث\" من مجموعتك."
+    "ara": "يمكنك استبعاد هذه البطاقة من مقبرتك؛ استدعِ بشكل خاص 1 \"بطل المصير - الشرير\" من مجموعتك."
    },
    "atk": 800,
    "defense": 800,
@@ -43604,7 +43604,7 @@
    "password": "62624486",
    "names": {
     "eng": "Masked HERO Dian",
-    "ara": "البطل المقنع ديان"
+    "ara": "ديان، البطل المقنّع"
    },
    "descriptions": {
     "eng": "Must be Special Summoned with \"Mask Change\". When this card destroys an opponent's monster by battle and sends it to the GY: You can Special Summon 1 Level 4 or lower \"HERO\" monster from your Deck.",
@@ -43647,7 +43647,7 @@
    "password": "91691605",
    "names": {
     "eng": "Destiny HERO - Drilldark",
-    "ara": "بطل المصير - دريلدارك"
+    "ara": "بطل المصير - ثاقب الظلام"
    },
    "descriptions": {
     "eng": "If this card is Normal or Special Summoned: You can Special Summon 1 \"Destiny HERO\" monster from your hand with ATK less than or equal to this card's ATK on the field. You can only use this effect of \"Destiny HERO - Drilldark\" once per turn. If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent.",
@@ -43688,11 +43688,11 @@
    "ara_source": "translation from English; no official Arabic printing found",
    "names": {
     "eng": "Evil HERO Dead-End Prison",
-    "ara": "البطل الشرير سجن الطريق المسدود"
+    "ara": "سجن الهلاك، بطل الشر"
    },
    "descriptions": {
     "eng": "If you control a Fusion Monster that must be Special Summoned with \"Dark Fusion\", you can Special Summon this card (from your hand). You can only Special Summon \"Evil HERO Dead-End Prison\" once per turn this way. You can send 1 \"HERO\" monster from your Deck to the GY; if you Fusion Summon a \"HERO\" monster this turn, this face-up card can be used as a substitute for 1 material mentioned by name, but all other Fusion Materials must be correct. You can only use this effect of \"Evil HERO Dead-End Prison\" once per turn.",
-    "ara": "إذا كنت تتحكم بوحش اندماج يجب استدعاؤه خاصًا بواسطة \"الدمج المظلم\"، يمكنك استدعاء هذه البطاقة خاصًا من يدك. يمكنك استدعاء \"البطل الشرير سجن الطريق المسدود\" بهذه الطريقة مرة واحدة فقط في الدور. يمكنك إرسال وحش 1 \"بطل\" من مجموعتك إلى المقبرة؛ إذا قمت باستدعاء اندماج لوحش \"بطل\" هذا الدور، يمكن استخدام هذه البطاقة كبديل لمادة واحدة مذكورة بالاسم، لكن يجب أن تكون جميع مواد الدمج الأخرى صحيحة. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير سجن الطريق المسدود\" مرة واحدة كل دور."
+    "ara": "إذا كنت تتحكم بوحش اندماج يجب استدعاؤه خاصًا بواسطة \"الدمج المظلم\"، يمكنك استدعاء هذه البطاقة خاصًا من يدك. يمكنك استدعاء \"سجن الهلاك، بطل الشر\" بهذه الطريقة مرة واحدة فقط في الدور. يمكنك إرسال وحش 1 \"بطل\" من مجموعتك إلى المقبرة؛ إذا قمت باستدعاء اندماج لوحش \"بطل\" هذا الدور، يمكن استخدام هذه البطاقة كبديل لمادة واحدة مذكورة بالاسم، لكن يجب أن تكون جميع مواد الدمج الأخرى صحيحة. يمكنك فقط استخدام هذا التأثير لـ\"سجن الهلاك، بطل الشر\" مرة واحدة كل دور."
    },
    "atk": 1700,
    "defense": 1100,
@@ -43937,11 +43937,11 @@
    "password": "35095329",
    "names": {
     "eng": "Evil HERO Vicious Claws",
-    "ara": "البطل الشرير المخالب الشرسة"
+    "ara": "بطل الشر ذو المخلب الشرس"
    },
    "descriptions": {
     "eng": "You can target 1 \"HERO\" monster on the field; Special Summon this card from your hand in Defense Position, and if you do, that monster gains 300 ATK. You can only use this effect of \"Evil HERO Vicious Claws\" once per turn. If a monster(s) you control is destroyed by battle or card effect, while this card is in your GY: You can Special Summon this card, then if you have a monster that mentions \"Dark Fusion\" in your GY, you can destroy 1 card on the field. You can only use this effect of \"Evil HERO Vicious Claws\" once per Duel.",
-    "ara": "(1) يمكنك استهداف وحش 1 \"بطل\" في الملعب؛ استدع هذه البطاقة بشكل خاص من يدك في وضعية الدفاع، وإذا فعلت، يكسب ذلك الوحش 300 نقطة هجوم. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير المخالب الشرسة\" مرة كل دور.\n(2) إذا تم تدمير وحش(وحوش) تتحكم به بالمعركة أو بتأثير بطاقة: فيمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك، ثم، إذا كنت تملك وحشًا في مقبرتك يتضمن \"الدمج المظلم\"، فيمكنك تدمير بطاقة 1 في الملعب. يمكنك فقط استخدام هذا التأثير لـ\"البطل الشرير المخالب الشرسة\" مرة كل مباراة."
+    "ara": "(1) يمكنك استهداف وحش 1 \"بطل\" في الملعب؛ استدع هذه البطاقة بشكل خاص من يدك في وضعية الدفاع، وإذا فعلت، يكسب ذلك الوحش 300 نقطة هجوم. يمكنك فقط استخدام هذا التأثير لـ\"بطل الشر ذو المخلب الشرس\" مرة كل دور.\n(2) إذا تم تدمير وحش(وحوش) تتحكم به بالمعركة أو بتأثير بطاقة: فيمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك، ثم، إذا كنت تملك وحشًا في مقبرتك يتضمن \"الدمج المظلم\"، فيمكنك تدمير بطاقة 1 في الملعب. يمكنك فقط استخدام هذا التأثير لـ\"بطل الشر ذو المخلب الشرس\" مرة كل مباراة."
    },
    "atk": 2500,
    "defense": 2500,
@@ -43977,7 +43977,7 @@
    "password": "50304345",
    "names": {
     "eng": "Evil HERO Infernal Prodigy",
-    "ara": "البطل الشرير التلميذ الجهنمي"
+    "ara": "الفتى الناري، بطل الشر"
    },
    "descriptions": {
     "eng": "If you control no monsters, you can Special Summon this card (from your hand) in Attack Position. Once per turn, during the End Phase, if this card was Tributed this turn to Tribute Summon a \"HERO\" monster: Draw 1 card.",
@@ -44432,7 +44432,7 @@
    "password": "74848038",
    "names": {
     "eng": "Monster Reincarnation",
-    "ara": "تجسيد الوحش",
+    "ara": "تجسد الوحش",
     "spa": "Reencarnación de Monstruo",
     "fra": "Réincarnation de Monstre",
     "ger": "Monster-Wiedergeburt",
@@ -46608,7 +46608,7 @@
    "password": "92650749",
    "names": {
     "eng": "Mature Chronicle",
-    "ara": "تاريخ النضح"
+    "ara": "تاريخ النضج"
    },
    "descriptions": {
     "eng": "Each time a monster(s) is Special Summoned that is a \"Yubel\" monster or mentions \"Yubel\", place 1 Chronicle Counter on this card. You can remove Chronicle Counters from your field to activate 1 of these effects; 1: Special Summon 1 \"Yubel\" from your GY. 2: Add 1 of your banished cards to your hand. 3: Banish 1 card from your Deck. 4: Destroy 1 card on the field. 5: Add 1 \"Super Polymerization\" from your Deck to your hand. You can only use this effect of \"Mature Chronicle\" once per turn.",
