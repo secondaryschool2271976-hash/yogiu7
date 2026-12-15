@@ -1,67 +1,73 @@
 {
-  "patch_version": 4,
+  "patch_version": 5,
   "base_apk_version": 97348382,
   "target_apk_version": 97348382,
   "engine": "4.7.2",
-  "patch_size_bytes": 897896,
-  "patch_sha256": "aee974416d562a3140a58d3486d9d07b31570ce1d262490bbbbce90d8a2339b8",
+  "patch_size_bytes": 1055488,
+  "patch_sha256": "aaf24b3ef71c3eda8363087173e847e6a957dfac964a303afdc0774c8319a9e6",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "3a78af0ff6aa4a0e80d69249fb59b1beb7e6e1f7faa39485dd7ecc06597ed3d2"
+      "sha256": "e690d03150d99b13f6f69a6e5daf0b264970a2175a8f46acee337fa4da474e7e"
     },
     {
       "index": 1,
       "offset": 262144,
       "size": 262144,
-      "sha256": "02721e9f4a5c0005c4de1e0c0c22fb88267c62275bee7097a5ca856f70653538"
+      "sha256": "37f64005460ee4137999a70d3d5c2ae25939a3bdcaa605c146091da5163b2e88"
     },
     {
       "index": 2,
       "offset": 524288,
       "size": 262144,
-      "sha256": "0a243d3308d3361e47f170e94349c70d915920046d803dcf96f375c11cfe01a6"
+      "sha256": "d161fb16d59317e97c1f788cdba2e65467518f57270fcafa1dea00dfa8e67246"
     },
     {
       "index": 3,
       "offset": 786432,
-      "size": 111464,
-      "sha256": "a2fe780d23e9994c21f40e1e49ab68151104d2870967c5a43daea4453086559f"
+      "size": 262144,
+      "sha256": "c171d712062f627bb8784a1aa52de4f58621817de50b9e8dda5bc563fe51f7b8"
+    },
+    {
+      "index": 4,
+      "offset": 1048576,
+      "size": 6912,
+      "sha256": "1631d5a42fad20b469f5a3d96af810fb524570ce4827717ef0aff3a04fb3fcc3"
     }
   ],
-  "files_count": 20,
+  "files_count": 19,
   "files": [
     {
       "path": ".godot/exported/133200997/export-379b6f5bffe3225fbab8517b43fd9982-joey_native_duel.scn",
       "size": 703,
-      "sha256": "67afd7c16034ce06e7e1fbb2d443983425aeacd4683a9a0c11b6e8ee9f2364b6",
+      "sha256": "7c6dde760a7043f42f7da7da310cd223582b2ce18c4324bee572361e1a83271e",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-b9a7aa257e6e7f4363cf6ab9707171b0-boot.scn",
       "size": 681,
-      "sha256": "5d15149ddcef98fc7e20aaaa3c0495e191cc7a6e9c5626ccdc7b3f504f4a7bff",
+      "sha256": "5888abc168a7fe05421816809f4ab780ed3efcf7fad1ecd2a56c96e490b93d90",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-d349b7dacc1bc5c68d98e9fac039ed62-card_effect_test.scn",
       "size": 904,
-      "sha256": "7d74d36db892ee9bc92f93d57383f6af7920b97c4084156e0836acfab512f2ff",
+      "sha256": "789062b80c2139299bded473cc806e2308313abce982e2d767887b152913deaa",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-e344d815c9c02851ecc031ce4d870fb4-spectate_view.scn",
       "size": 887,
-      "sha256": "7645d9cb81af55bdf80d972f2050594320b4a7af7bd0e07a950bd86a1d34c58f",
+      "sha256": "eb40312777ee9c07e9455f1c3d14fa979fc6ac8bd02a04bc5a31ca3418279b7e",
       "kind": "changed"
     },
     {
       "path": ".godot/uid_cache.bin",
       "size": 18823,
-      "sha256": "50b9dce7460d6ffdd3606cc02d697d6129b2df92f83cb018bb906e897588bb54",
+      "sha256": "fded247cc2185dc238c903005abd05217cbe3825f4ed8ead832a11280d199e99",
       "kind": "changed"
     },
     {
@@ -83,18 +89,6 @@
       "kind": "changed"
     },
     {
-      "path": "build_info.json",
-      "size": 215,
-      "sha256": "82dde8b0933c3673db32fef531881a9dcd2de022c7abe1b260f0cd889ce0ba25",
-      "kind": "changed"
-    },
-    {
-      "path": "build_version.txt",
-      "size": 8,
-      "sha256": "b40ba1e0601e2e8923ed3317c25c3fe2e0c407cd78d5ea73de8e23382f6731f4",
-      "kind": "changed"
-    },
-    {
       "path": "scenes/duel/duel_chat_panel.gdc",
       "size": 60084,
       "sha256": "f71884b1c775b9e33290292ca7ebc0ea68935027e402899222f6d5adb860e913",
@@ -104,6 +98,12 @@
       "path": "scenes/launcher/launcher.gdc",
       "size": 151128,
       "sha256": "241e545dd17a1f80ea9f576c1f8cc26a76ef51cb11d514239d0059d6c533d840",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/launcher_android.gdc",
+      "size": 157888,
+      "sha256": "635e71c5a782b9749a8e09011b4421b6082b0aefe03f288d07120844644a8ac9",
       "kind": "changed"
     },
     {
@@ -157,6 +157,14 @@
   ],
   "not_patchable": [
     {
+      "path": "build_info.json",
+      "reason": "the build identity belongs to the build, not to a patch"
+    },
+    {
+      "path": "build_version.txt",
+      "reason": "the version label belongs to the build, not to a patch"
+    },
+    {
       "path": "project.binary",
       "reason": "project settings are read before the patch mounts"
     }
@@ -165,8 +173,8 @@
   "target_commit": "",
   "notes": "زرار بلاغ على كل رسالة، وقسم البلاغات في القائمة.",
   "signature": null,
-  "patch_signature": "9EpdyiE/0KcwqXVogmfLinMnZRzwfFCWZca42ATlORmj63xDdtFBaIAPyhwuKRoXGDiGV4lEGY2oYhmAfhJK/IniCKJby6jpJysMvDO/of+7cyXIjtG94D7zlEIdM3aivxHvSLsS+u11hVEr2EJHqw7JUmQet8Nl1xdYoRDTKJtzMiF9O4bypvk6sDQrGPa6DGXZmVxQNg14UJyFPG4T8B45NoQFzT6WncHKR2HsD/jqKZS/De2sDVmt5Hea7Asbx3RSieg66wXELwumTprOuZFz9/nLM0yWFdSx/mqVEcE2+1k+UkiH0Y2fEqKUWZZWpyxtuqYF9YlZPeXwHTxY2A==",
+  "patch_signature": "cdjhleEkN+NA1O9oF5SzqusNMrVwiM5BsIWXj9vASCFXenydmTYTi0DPwZ4eYGGMvhM204IpnLPN3ZWJ7WxOYcS1IDcZRS8ndNvdW4oA8Ato1ahT3zXbDQ0S8Du02n8BvI4w5hEkoZiX3a2bAxRUxIEouuuwNAXXHI0QVRYfSxgOtJCzTSAIzAJMPkREP1RjI4qfLzynqOBtr6wiQjTV8FnuOImiss0kFoIG31AxhintVrCsVJxL1nMyge6Pxr8olMVuj2cDAKJ+p8cSIOgDG9tWDDW5Gtpdr1NnWecAxeSvIC74piGpc62hpL9pH3CcAKjJl+TcL8BdUwwmGAG6QA==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-4.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-5.pck"
 }
