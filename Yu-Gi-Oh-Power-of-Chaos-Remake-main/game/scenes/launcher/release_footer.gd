@@ -294,10 +294,12 @@ func _layout() -> void:
 
 
 func _on_status_pressed() -> void:
-	# Si hay un parche pendiente se ensena el aviso del parche - el mismo que ya conoce - y no se
-	# manda al jugador a un segundo dialogo que se parezca.
+	# La MISMA linea que el boton de actualizaciones: si hay un parche pendiente se ensena su aviso,
+	# y si no hay nada que ofrecer se le dice el estado. Antes esta linea llamaba a check() sin pedir
+	# aviso, asi que una pulsacion con todo al dia no dibujaba NADA (medido 2026-12-15).
 	if PatchBoot.show_patch_dialog():
 		return
+	_wanted_dialog = true
 	if UpdateFeed.state == "available":
 		_show_notice()
 		return
@@ -313,6 +315,9 @@ func open_update() -> void:
 		_show_notice()
 		return
 	if UpdateFeed.state == "checking":
+		# Pidio comprobar mientras ya habia una comprobacion en vuelo: se apunta el aviso y sale
+		# cuando esa termine, en vez de tragarse la pulsacion.
+		_wanted_dialog = true
 		return
 	# El jugador pidio comprobar: pase lo que pase se le dice el resultado en un aviso,
 	# no solo en la linea del pie.

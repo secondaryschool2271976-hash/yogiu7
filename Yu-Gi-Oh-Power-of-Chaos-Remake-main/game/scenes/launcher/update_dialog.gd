@@ -30,6 +30,7 @@ var _status: Label
 var _skip: Button
 var _total := 0
 var _done := 0
+var _finished := false
 
 
 func _init() -> void:
@@ -90,7 +91,7 @@ func _init() -> void:
 	box.add_child(_status)
 
 	_skip = Button.new()
-	_skip.text = "تخطي للعب الأوفلاين"
+	_skip.text = "تخطي"
 	_skip.custom_minimum_size = Vector2(0, 50)
 	_skip.add_theme_font_override("font", Assets.ui_font(700) if is_instance_valid(Assets) else null)
 	_skip.add_theme_font_size_override("font_size", 18)
@@ -137,6 +138,19 @@ func present(headline: String, notes: String, total: int, done := 0) -> void:
 func set_progress(done: int, status := "") -> void:
 	_done = clampi(done, 0, _total if _total > 0 else done)
 	_refresh(status)
+
+
+## La descarga termino. El aviso NO se cierra solo: se queda con la barra llena hasta que el
+## jugador lo cierre. La frase del estado final la escribe el dueno, no este archivo, asi que aqui
+## no hay texto inventado: la barra dice cuanto se bajo y nada mas.
+func finish(ok: bool) -> void:
+	_finished = true
+	if ok:
+		_bar.value = 100.0
+		_done = _total
+		_bytes.text = "100%%   %s" % UpdateFormat.of(_total, _total)
+	_status.text = ""
+	_skip.text = "تخطي"
 
 
 func _refresh(status: String) -> void:

@@ -41,6 +41,11 @@ var grace_seconds := DEFAULT_GRACE_SECONDS
 var update_enabled := true
 var _dialog: Control
 var _dialog_shown := false
+var _dialog_layer: CanvasLayer
+## Por encima de cualquier capa del launcher: medido 2026-12-15, el aviso del parche vivia en el
+## root y el launcher dibuja su pregunta de "juegas online?" en la capa 110, asi que el aviso estaba
+## visible=true y tapado - el jugador veia una descarga que el codigo daba por mostrada.
+const DIALOG_LAYER := 200
 
 
 ## EL MONTAJE VA EN _init, NO EN _ready. Medido 2026-12-14: con el montaje en _ready el parche
@@ -165,7 +170,10 @@ func _begin_update() -> void:
 	# Un Control nace visible: sin esto el jugador ve un dialogo vacio antes de que haya nada
 	# que contar.
 	_dialog.visible = false
-	get_tree().root.add_child.call_deferred(_dialog)
+	_dialog_layer = CanvasLayer.new()
+	_dialog_layer.layer = DIALOG_LAYER
+	get_tree().root.add_child(_dialog_layer)
+	_dialog_layer.add_child.call_deferred(_dialog)
 	_dialog.skip_pressed.connect(_on_skip)
 	# ANTES DE BAJAR UN BYTE: el aviso sale con el titular y el tamano en cuanto el manifiesto dice
 	# que hay un parche para este build. Antes salia en el primer evento de progreso y solo si el
@@ -208,14 +216,19 @@ func _on_progress(done: int, total: int) -> void:
 
 
 func _on_skip() -> void:
-	PatchFetch.cancel()
+	# Con la descarga en marcha, "saltar" la cancela. Con la descarga terminada, el mismo boton
+	# solo cierra el aviso - el parche ya esta en disco y se monta en el proximo arranque.
+	if PatchFetch.state in ["manifest", "downloading", "verifying"]:
+		PatchFetch.cancel()
 	if is_instance_valid(_dialog):
 		_dialog.visible = false
 
 
 func _on_finished(ok: bool, reason: String) -> void:
+	# NO SE CIERRA SOLO. Un parche de 3 MB puede bajar en dos segundos, y un aviso que aparece y
+	# desaparece es un aviso que el jugador no vio: el aviso se queda hasta que lo cierre el.
 	if is_instance_valid(_dialog):
-		_dialog.visible = false
+		_dialog.finish(ok)
 	print("PATCHBOOT update_finished ok=%s reason=%s" % [str(ok), reason])
 
 
