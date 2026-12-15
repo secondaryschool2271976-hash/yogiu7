@@ -5167,3 +5167,13 @@ its cell is refused for a named fixture reason. 2968 and 3049 remain unmeasured.
 monster must carry the ENGINE player number, because `_chain_targets_archetype` reads `ctx.target_p`/`target_z` and
 calls `zone_id` directly with no adapter flip. Every ctx-carrying trap cell written against joey refuses
 `can_activate` the first time, and the refusal reads exactly like a dead card.
+
+## latest-build IS NOT ONE BUILD: the PC artifacts are a day behind the APK (2026-12-15)
+
+اللينك مش بيلد واحد: ملفات الـPC (Runner.exe و Runner.pck والـsha256 بتوعهم) من 20:10 يوم 14 ديسمبر، والـAPK من 07:11 يوم 15 ديسمبر — يعني نسخة الـPC أقدم من نص الإشعارات ومش فيها. وملف BUILD_MANIFEST.json اللي كان على الريل كان بيوصف نسخة 1.10.4 وكوميت 6598a875، واتشال النهاردة لأن مفيش حاجة بتقراه وكان قاعد جنب APK مش بيوصفه.
+
+**MEASURED from the release's own asset list** (release 459813732, tag `latest-build`): `PowerOfChaos-Runner.exe` 109,380,608 B, `PowerOfChaos-Runner.pck` 92,294,088 B and both `.sha256` files all created **2026-12-14T20:10Z**; `PowerOfChaos-Android.apk` 129,979,596 B created **2026-12-15T07:11Z**, its published `.sha256` `2313f182…` = 1.10.7. So anyone who downloads Runner.exe from `latest-build` today gets a build from before the notification text, and the PC build does not carry it. Android does. "The PC build" and "the Android build" are not the same build and must not be described as if they are.
+
+**THE STALE ASSET, and what it actually said** (downloaded, not read off the asset list): `BUILD_MANIFEST.json`, 338,165 B, version `v1.10.4-ʂĦαdow-android`, commit `6598a875`, `android_apk_sha256` `ec9d020b…`, and `game/notifications/messages.json` at `95ecdd82…` — the empty file. It described a commit and an APK that were no longer on the release, so it did not merely lag by one hash. It is written by `tools/build_windows.py` and staged by the Windows workflow, and a grep of the whole tree (`.gd`, `.js`, `.py`, `.sh`, `.yml`, `.json`, `.md`) finds no reader: no game code, no relay, no update feed, no gate. REMOVED from the release on 2026-12-15 (asset id 881521681, HTTP 204); the bytes are kept at `/downloads/BUILD_MANIFEST-stale-2026-12-14T2010Z.json`, md5 `b0f0d979efab5ed0de23a04390b7ace1`.
+
+**THE FIX** `711ce64c`: filename only — `build_windows.py` writes `WINDOWS_BUILD_MANIFEST.json` and both `Copy-Item` lines stage that name. Nothing else in the workflow moved. The next Windows build publishes `WINDOWS_BUILD_MANIFEST.json` and nothing else new. The two comments in `build-windows.yml` that still say `BUILD_MANIFEST.json` were deliberately left alone in that commit.
