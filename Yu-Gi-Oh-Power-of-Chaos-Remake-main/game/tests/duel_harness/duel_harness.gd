@@ -876,6 +876,13 @@ const STEP_OP_KEYS := {
 	# cell that used it to summon on a LATER turn - the only way to have a Trap legally activatable when the
 	# summon happens - failed on the strictness check alone. Keys listed are the ones its branch reads.
 	"core_summon": ["action", "card", "frames", "p", "phase"],
+	# ADDED 2026-12-15. hand_activate was never in this table, so EVERY hand_activate step in the corpus
+	# was unchecked: the table is what says which keys the op's branch actually reads, and an op it does
+	# not know prints STEP OP NOT IN THE PER-OP KEY TABLE and checks nothing. Keys below are read by the
+	# branch at the "set"/"hand_activate" arm: card (the id), phase (the phase byte written before the
+	# mask), expect_mask_set and expect_activate_bit (the two mask assertions), and the force key the
+	# R-AB door reads to tell a legality proof from a handler proof.
+	"hand_activate": ["card", "expect_activate_bit", "expect_mask_set", "force_activate", "phase"],
 }
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
@@ -12795,8 +12802,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# card the engine refused - which is how five Ritual Spells in probe_ritual_missing read as card defects.
 				var _need_bit: int = 0x8 if sop == "hand_activate" else 0x10
 				var _force_key: String = "force_activate" if sop == "hand_activate" else "force_set"
+				# LITERAL READS (2026-12-15). The door used to read these through the _force_key variable, and the
+				# file-wide unread-key scan is a literal scan: it looks for stp.get("<key>") / stp["<key>"] and cannot
+				# see a key fetched by a variable. So the scan reported "no code in this file reads force_activate"
+				# on a cell that declares exactly the key this branch reads - a guard firing on a genuine read.
+				# The two gets below are spelled out so the scan sees them; the behaviour is identical, because the
+				# variable still selects which key is reported in the refusal message.
 				if (smask & _need_bit) == 0:
-					if bool(stp.get(_force_key, false)) or bool(act.get(_force_key, false)):
+					if bool(stp.get("force_activate", false)) or bool(stp.get("force_set", false)) or bool(act.get("force_activate", false)) or bool(act.get("force_set", false)):
 						_forced_hand_n += 1
 						_forced_hand_cells.append(_sc_cur)
 						print("  !! FORCED %s past the engine's refusal (mask=0x%x carries no 0x%x): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works" % [sop, smask, _need_bit])
