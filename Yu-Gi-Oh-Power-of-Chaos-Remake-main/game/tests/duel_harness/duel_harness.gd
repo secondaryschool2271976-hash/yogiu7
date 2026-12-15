@@ -882,7 +882,12 @@ const STEP_OP_KEYS := {
 	# branch at the "set"/"hand_activate" arm: card (the id), phase (the phase byte written before the
 	# mask), expect_mask_set and expect_activate_bit (the two mask assertions), and the force key the
 	# R-AB door reads to tell a legality proof from a handler proof.
-	"hand_activate": ["card", "expect_activate_bit", "expect_mask_set", "force_activate", "phase"],
+	# ADDED 2026-12-15 (answer wiring). The smulti loop at the "set"/"hand_activate" arm answers every window it can
+	# see while the handler re-enters - dlg_ans via _answer, ui_ans via ui_answer, list_ans via the list closer - and
+	# reads max_reenter as its bound. None of those four was in this table, so a step that declared them printed STEP
+	# KEY NOT READ BY OP on every cell that used the op (486 steps across 229 fixtures) and the declaration was
+	# unchecked. The keys below are the ones the branch actually reads; nothing new is read, so no verdict moves.
+	"hand_activate": ["card", "dlg_ans", "expect_activate_bit", "expect_mask_set", "force_activate", "list_ans", "max_reenter", "phase", "ui_ans"],
 }
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
