@@ -5854,3 +5854,22 @@ Arabic descriptions are NOT written and must not be invented):**
 clauses and each needs its own measured cell with a control, the way every other card does. A
 4000/4000 Divine-Beast that does nothing is worse for the player than no card, so the rows do not ship
 as silent bodies without the owner knowing that is what they are.
+
+### The owner's Arabic card text, verbatim, for the three fan God cards (2026-12-16 00:16)
+
+Recorded here as the source of the rows. NOT to be reworded, and not to be replaced by the official text.
+
+**زعيم الرياح** (face: reuse 2501 `ad_10000010.webp`, the existing Ra row - same monster, already 200x290):
+يتطلب ٣ تضحيات للاستدعاء العادي (لا يمكن وضعه على الملعب وجهًا لأسفل). لا يمكن إلغاء استدعائه العادي، ولا يمكن تفعيل تأثيرات الكروت عند استدعائه. لا يتأثر بتأثيرات الكروت الأخرى. هجومه ودفاعه الأصليان يساويان مجموع الهجوم والدفاع الأصليين للوحوش التي ضُحّي بها لاستدعائه. يمكنك التضحية بأي عدد من الوحوش التي تتحكم فيها لزيادة هجوم هذا الكارت بمقدار هجوم الوحوش المُضحّى بها. عند الاستدعاء العادي: يمكنك أن تدفع نقاط حياتك حتى يتبقى لك ١٠٠ فقط، ويكسب هذا الكارت هجومًا ودفاعًا بمقدار ما دفعته. يمكنك دفع ١٠٠٠ نقطة حياة لاستهداف وحش على الملعب وتدميره. مرة واحدة في الدور، أثناء الطور، إذا استُدعي هذا الكارت استدعاءً خاصًا: أرسله إلى المقبرة.
+
+**زعيم العذاب** (face: reuse 2500 `ad_10000000.webp`, the existing Obelisk row):
+يتطلب ٣ تضحيات للاستدعاء العادي (لا يمكن وضعه على الملعب وجهًا لأسفل). لا يمكن إلغاء استدعائه العادي، ولا يمكن تفعيل تأثيرات الكروت عند استدعائه. لا يتأثر بتأثيرات الكروت الأخرى إلا وحوش نوعه الأصلي. يمكنك التضحية بوحشين واختيار واحد من تأثيرين: تدمير كل وحوش خصمك، أو أن يصبح هجوم هذا الكارت ٩٩٩٩٩ لهجمة واحدة فقط. مرة واحدة في الدور، أثناء طور النهاية، إذا استُدعي هذا الكارت استدعاءً خاصًا: أرسله إلى المقبرة.
+
+**زعيم السماء** (face: reuse 2502 `ad_10000020.webp`, the existing Slifer row):
+يتطلب ٣ تضحيات للاستدعاء العادي (لا يمكن وضعه على الملعب وجهًا لأسفل). لا يمكن إلغاء استدعائه العادي، ولا يمكن تفعيل تأثيرات الكروت عند استدعائه. لا يتأثر بتأثيرات الكروت الأخرى إلا وحوش نوعه الأصلي. يكسب ١٠٠٠ هجوم ودفاع لكل كارت في يدك. إذا استُدعي وحش إلى ملعب خصمك في وضع الهجوم أو الدفاع، يخسر ذلك الوحش ٢٠٠٠ هجوم، وإذا وصل هجومه إلى ٠ بذلك يُدمَّر. مرة واحدة في الدور، أثناء طور النهاية، إذا استُدعي هذا الكارت استدعاءً خاصًا: أرسله إلى المقبرة.
+
+**Type:** Divine-Beast is type 24, and the pack's own Arabic label for it is «زعيم» (CardDB.TYPE_NAMES_AR:24) -
+so his naming choice matches the type name the game already prints, and no new label is invented.
+
+**Order the owner set:** effects first, each with its own measured cell and a control, and the three rows
+land together when all three are measured. Not rows first.
