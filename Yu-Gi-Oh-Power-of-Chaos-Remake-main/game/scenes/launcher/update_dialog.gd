@@ -149,8 +149,13 @@ func finish(ok: bool) -> void:
 		_bar.value = 100.0
 		_done = _total
 		_bytes.text = "100%%   %s" % UpdateFormat.of(_total, _total)
-	_status.text = ""
-	_skip.text = "تخطي"
+		_status.text = "خلص التنزيل. هيتفعّل لما تقفل اللعبة وتفتحها تاني."
+		# «تخطي» en una descarga terminada se lee como "sáltate lo que acaba de terminar", que es
+		# justo la frase que hace pensar al jugador que no funciono. Terminado = «تمام».
+		_skip.text = "تمام"
+	else:
+		_status.text = ""
+		_skip.text = "تخطي"
 
 
 func _refresh(status: String) -> void:
