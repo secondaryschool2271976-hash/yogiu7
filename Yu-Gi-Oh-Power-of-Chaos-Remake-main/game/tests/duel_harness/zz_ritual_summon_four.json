@@ -1,0 +1,188 @@
+{
+ "scenarios": [
+  {
+   "name": "RITUAL SUMMON 2904 White Dragon Ritual -> Blue-Eyes White Dragon: offered, activated, and the Ritual Monster is on the field with the Spell out of the hand",
+   "note": "The dynamic claim that replaces the static gate cell (parent 14:02): a claim only true AFTER the act, so it survives the static-claim refusal and is evidence a player would recognise. Named monster in hand with the Spell, tributes 81/2555/2620 on p0's field so any printed total-Level requirement is met. If this does NOT summon, that card is a real defect.",
+   "hand": [
+    [
+     2904,
+     2966
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2966,
+    "p0.hand.has:2904": false
+   }
+  },
+  {
+   "name": "RITUAL SUMMON 3018 Incandescent Ordeal: offered, activated, and the Ritual Monster is on the field with the Spell out of the hand",
+   "note": "The dynamic claim that replaces the static gate cell (parent 14:02): a claim only true AFTER the act, so it survives the static-claim refusal and is evidence a player would recognise. Named monster in hand with the Spell, tributes 81/2555/2620 on p0's field so any printed total-Level requirement is met. If this does NOT summon, that card is a real defect.",
+   "hand": [
+    [
+     3018,
+     3046
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3018,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3046,
+    "p0.hand.has:3018": false
+   }
+  },
+  {
+   "name": "RITUAL SUMMON 3047 Shinato's Ark: offered, activated, and the Ritual Monster is on the field with the Spell out of the hand",
+   "note": "The dynamic claim that replaces the static gate cell (parent 14:02): a claim only true AFTER the act, so it survives the static-claim refusal and is evidence a player would recognise. Named monster in hand with the Spell, tributes 81/2555/2620 on p0's field so any printed total-Level requirement is met. If this does NOT summon, that card is a real defect.",
+   "hand": [
+    [
+     3047,
+     3071
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3047,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3071,
+    "p0.hand.has:3047": false
+   }
+  },
+  {
+   "name": "RITUAL SUMMON 3083 Contract with the Dark Master: offered, activated, and the Ritual Monster is on the field with the Spell out of the hand",
+   "note": "The dynamic claim that replaces the static gate cell (parent 14:02): a claim only true AFTER the act, so it survives the static-claim refusal and is evidence a player would recognise. Named monster in hand with the Spell, tributes 81/2555/2620 on p0's field so any printed total-Level requirement is met. If this does NOT summon, that card is a real defect.",
+   "hand": [
+    [
+     3083,
+     3084
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3083,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p0.hand.has:3083": false
+   }
+  }
+ ]
+}
