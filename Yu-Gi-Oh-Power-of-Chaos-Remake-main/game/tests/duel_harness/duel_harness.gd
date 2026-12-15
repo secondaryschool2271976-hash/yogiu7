@@ -4414,6 +4414,17 @@ func _run() -> void:
 			# RECORD, NOT A PASS (parent ruling 2026-12-14). A declaration that was never consulted is a claim of
 			# provenance the instrument did not make, so the cell stops counting as a pass instead of reading GREEN
 			# beside a key that looks like a witness. The reason travels in the RECORD list and in the trailer.
+			# A DECLARATION THE RUN NEVER CONSULTS IS A REFUSAL, NOT A QUIET DOWNGRADE (parent ruling 2026-12-15).
+			# Until now this dropped the cell to RECORD: the cell said what it expected, the tool never asked, and the
+			# verdict changed without anyone deciding it - the same family as the R-AB refusal that took no verdict.
+			# A RECORD nobody reads is how a claim becomes nothing. Refuse, and NAME the key the declaration covers.
+			var _ase_keys: Array = []
+			if sc.get("allow_static_expect") is Array:
+				_ase_keys = sc["allow_static_expect"]
+			elif sc.get("expect") is Dictionary:
+				_ase_keys = (sc["expect"] as Dictionary).keys()
+			_sc_refused_key = "allow_static_expect declared and NEVER CONSULTED: the no-delta guard did not fire, so this declaration covers no measurement - name the keys it was meant to cover and make the act move one of them (keys: %s)" % ", ".join(_ase_keys if not _ase_keys.is_empty() else ["<none named>"])
+			print("  == REFUSED [STATIC-NOT-CONSULTED] allow_static_expect was declared and the run never consulted it (keys: %s)" % ", ".join(_ase_keys if not _ase_keys.is_empty() else ["<none named>"]))
 			_cell_record_reason = "allow_static_expect declared but NEVER CONSULTED (the no-delta guard did not fire: %d of %d keys already held before the act, %d step-level expect(s) moved, %+d failure event(s)), so the green rests on the assertion alone and on no witness" % [_no_delta_keys.size(), _ex_n, _step_moved, failures - fail_before]
 			print("  == STATIC DECLARATION NOT CONSULTED '%s': allow_static_expect is set, but the no-delta guard did not fire (keys that already held before the act: %d of %d; step-level expects that moved: %d; failure events this cell: %+d) - the declaration bought nothing, so this cell is RECORD, not a pass, and its verdict rests on the assertion alone and on no witness" % [_sc_name, _no_delta_keys.size(), _ex_n, _step_moved, failures - fail_before])
 		# ONE QUESTION, N PENDING WINDOWS (parent ruling 2026-12-10). _ask_optional_ui appends a queue entry on every
