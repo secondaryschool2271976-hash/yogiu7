@@ -6907,6 +6907,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomDuelOps.mark_continuous_spell(eng, cmp, cmz)
 		print("  crystal_mark p=%d z=%d -> mask=%s" % [cmp, cmz, str(_query(eng, "p%d.cspell_mask" % cmp))])
 	var act_kind: String = str(act.get("kind", "activate"))
+	# "net": true ARMS THE TRANSPORT FOR EVERY ACT KIND (2026-12-15). The arm used to sit further down this
+	# function, AFTER the gy_activate (:6897) and wait_for (:6936) branches - and both of those RETURN before
+	# reaching it. So a cell with net: true and either of those kinds ran the whole act at game_mode 0 with no
+	# sink installed, and every netop<NN> assertion in it read 0 on an OFFLINE path while the cell counted as a
+	# net measurement: a green that tests nothing, or a red that blames the network for an offline route.
+	# Measured on probe_net_arm_gy.json (gy_activate, net: true): before this line, "expected p0.netop23 ==
+	# 1.0, got 0" and no NET DRIVE line at all; after it, the arm prints and the packets reach the sink.
+	# ai_battle keeps its own arm at :11047 because it also runs the drive's per-frame bookkeeping.
+	if bool(act.get("net", false)) and act_kind != "ai_battle":
+		_net_arm(duel, act)
 	# AN ACT KIND THIS INSTRUMENT DOES NOT IMPLEMENT IS A FAILURE, NOT A GUARD. Unknown kinds used to fall through to
 	# the generic path, so the cell ran no act and then checked its expects against the SETUP board - a setup assertion
 	# wearing the word "ok" (measured: 12 of the 16 Dark Sanctuary cells, late=12 in the trailer, guards=26). The
@@ -7013,8 +7023,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# transport installed, recorded no packet, and every netop<NN> assertion read 0 - a cell that cannot fail,
 	# passing for the wrong reason. Reproduced before this line existed: net_activate_2760 on yugi, `!! expected
 	# p0.netop23 == 1.0, got 0`. ai_battle keeps its own arm because it also runs the drive's per-frame bookkeeping.
-	if bool(act.get("net", false)) and act_kind != "ai_battle":
-		_net_arm(duel, act)
 	if str(act.get("kind", "activate")) == "pile_view":
 		# NATIVE LIST WINDOW, opened the way the UI opens it. f571330(p, loc) is the engine's pile-view entry
 		# (duel_port_m.gd:998), the call a player's tap on a pile reaches (port_m.gd:1037: loc in [12,13,14,15]).

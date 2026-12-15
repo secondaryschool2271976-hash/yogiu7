@@ -1,0 +1,34 @@
+{
+ "file": "probe_net_arm_gy.json",
+ "scenarios": [
+  {
+   "name": "NET ARM on gy_activate: act.net=true must put the duel in GAME_NETWORK for THIS act kind too, so the engine's own packets reach the recording sink",
+   "note": "Before the arm was moved, gy_activate returned before duel_harness.gd:6969, so the sink was never installed and every netop query read 0 while the cell claimed to be a net measurement. The banish assertions are the card's own delta, carried so the cell still measures the act; the netop assertions are the point.",
+   "grave": [
+    [
+     2507
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2501
+    ],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 2507,
+    "frames": 120,
+    "net": true
+   },
+   "expect": {
+    "p0.grave.has:2507": false,
+    "p0.banish.has:2507": true,
+    "p0.netop23": 1,
+    "p0.netop24": 1
+   }
+  }
+ ]
+}
