@@ -184,9 +184,14 @@ const IDS: Array[int] = [
 	3924, 3925, 3926, 3927, 3928, 3929, 3930, # the seven Crystal Beasts (rows added 2026-12-11); each clause is below
 	3280,  # Favorite HERO Flame Wingman (2026-12-12): its clause is in on_attack_declare, and the entry is what
 	# makes the router and modify_continuous accept the card at all.
-	3281]  # Favorite HERO Shining Flare Wingman (2026-12-12): clause 1 is the Extra Deck Special Summon trigger in
+	3281,  # Favorite HERO Shining Flare Wingman (2026-12-12): clause 1 is the Extra Deck Special Summon trigger in
 	# on_summon_or_flip below and clause 2 is the battle burn in CustomEffectsMonsters1.on_battle_end. The entry is
 	# what makes handles() true, which is what the battle hook and modify_continuous read.
+	# Rainbow Dragon (3979) and Rainbow Dark Dragon (3980), added 2026-12-15 so 3310 Rainbow Neos has a legal material
+	# for its printed "1 'Ultimate Crystal' monster". Both print a Nomi summon condition and the can_normal_summon /
+	# can_special_summon / special_summon arms below enforce it. Their own ignition effects are a NAMED GAP written out
+	# above the 3979 arm: these two exist here as Fusion Materials and 4000 ATK bodies, not as finished cards.
+	3979, 3980]
 
 ## Favorite HERO Flame Wingman, added 2026-12-12. It was in the pool with NO effect code at all: its only sites in
 ## the tree were the fusion-recipe table (extra_card_effects.gd:95-96) and name lists, so it printed a clause and had no
@@ -611,6 +616,8 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 		return false
 	if cid in [3231, 3234, 3296, 3206, 3272]: # "Cannot be Normal Summoned or Set."
 		return false
+	if cid in [3979, 3980]: # Rainbow Dragon / Rainbow Dark Dragon: "Cannot be Normal Summoned/Set."
+		return false
 	if cid == 3683: # Destiny HERO - Plasma: "Cannot be Normal Summoned/Set."
 		return false
 	if cid == 3683: # Destiny HERO - Plasma: "Cannot be Normal Summoned/Set."
@@ -952,6 +959,23 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 				return false
 			return _nb_bubbleman_zone(duel, p) >= 0 \
 				and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2607) >= 0
+	# THE TWO "ULTIMATE CRYSTAL" MONSTERS (3979, 3980), added 2026-12-15 so 3310 Rainbow Neos has a legal material.
+	# WHAT IS NOT IMPLEMENTED, said here so neither card is read as finished: their ignition effects. 3979 Rainbow
+	# Dragon prints two (Quick Effect) clauses - send all face-up "Crystal Beast" monsters you control to the GY and
+	# gain 1000 ATK for each; banish all "Crystal Beast" monsters from your GY and shuffle all cards on the field into
+	# the Deck - and 3980 prints one - banish all other DARK monsters from your field and GY and gain 500 ATK for each.
+	# Neither has a can_activate/resolve arm, so activating them does nothing. 3310 does not need those clauses: it
+	# needs the card in the hand as a Fusion Material, which is what these arms and the special_summon arms provide.
+	if cid == 3979:
+		# Rainbow Dragon: "Must be Special Summoned (from your hand) by having 7 "Crystal Beast" cards with different
+		# names on your field and/or GY." The pool carries exactly one row per Crystal Beast name (3924-3930), so
+		# "different names" is "different ids", and the count is over the field (Monster OR Spell/Trap Zone - a Crystal
+		# Beast can sit face-up there as a Continuous Spell and the printed text says "cards") plus the GY. All seven.
+		return loc == CustomDuelOps.LOC_HAND and _crystal_names_owned(duel, p) >= CustomDuelOps.CRYSTAL_BEAST_IDS.size()
+	if cid == 3980:
+		# Rainbow Dark Dragon: "Must be Special Summoned (from your hand) by banishing 7 DARK monsters with different
+		# names from your GY." Attribute 2 is DARK in this tree (custom_effects_monsters_1.gd:241 records the order).
+		return loc == CustomDuelOps.LOC_HAND and _dark_names_in_gy(duel, p) >= 7
 	return false
 
 
@@ -962,6 +986,18 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	if CONTACT_FUSION_RECIPES.has(cid):
 		return _cf_start(duel, p, cid, loc, slot, 0, [])
 	match cid:
+		3979: # Rainbow Dragon: no cost to pay - the printed condition is a state ("having 7 Crystal Beast cards with
+			# different names on your field and/or GY"), already checked by can_special_summon above, so this is the
+			# plain hand summon the 3239 arm below already models.
+			return CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+		3980: # Rainbow Dark Dragon: "by banishing 7 DARK monsters with different names from your GY" - the banish IS the
+			# cost, so it is paid before the card lands. WHICH seven: the first seven distinct DARK names in GY order,
+			# because no picker is opened here. That is a NAMED GAP and it can only be seen when the GY holds MORE than
+			# seven distinct DARK names; with exactly seven the choice is not a choice and this is the printed cost.
+			var rd_paid: int = _banish_dark_names_gy(duel, p, 7)
+			if rd_paid < 7:
+				return -1
+			return CustomEffectsMonsters1._summon_after_cost(duel, p, loc, slot, cid)
 		3133:
 			# El coste es "1 monstruo Red-Eyes de tu mano o campo": con mas de uno el jugador local
 			# elige cual (Si = este, No = el siguiente). Sin jugador local se elige solo, como antes.
@@ -1138,6 +1174,69 @@ static func _crystal_faceup_zone(duel, p: int) -> int:
 		if ci != 0 and CustomDuelOps.is_face_up(duel, p, cz) and CustomDuelOps.raw_id(duel, ci) in CustomDuelOps.CRYSTAL_BEAST_IDS:
 			return cz
 	return -1
+
+
+## Rainbow Dragon (3979): how many of the seven Crystal Beast cards with DIFFERENT NAMES this player owns - on the
+## field (a Monster Zone or a Spell/Trap Zone, face-up, because a Crystal Beast can sit in a Spell/Trap Zone as a
+## Continuous Spell and the printed text says "cards") or in the GY. The pool carries one row per name (3924-3930),
+## so a distinct-id count is a distinct-name count. The ids come from CustomDuelOps.CRYSTAL_BEAST_IDS, the same list
+## 3924-3930's own clauses read, so this is one list and not a second copy of it.
+static func _crystal_names_owned(duel, p: int) -> int:
+	var seen: Dictionary = {}
+	for cz in range(0, 10):
+		var ci: int = CustomDuelOps.zone_idx(duel, p, cz)
+		if ci != 0 and CustomDuelOps.is_face_up(duel, p, cz):
+			var cc: int = CustomDuelOps.raw_id(duel, ci)
+			if cc in CustomDuelOps.CRYSTAL_BEAST_IDS:
+				seen[cc] = true
+	for gi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		var gc: int = CustomDuelOps.raw_id(duel, gx)
+		if gc in CustomDuelOps.CRYSTAL_BEAST_IDS:
+			seen[gc] = true
+	return seen.size()
+
+
+## Rainbow Dark Dragon (3980): how many DARK monsters with DIFFERENT NAMES sit in this player's GY. Attribute 2 is
+## DARK in this tree, the same read SPEC_DARK and _count_attr_in_gy make.
+static func _dark_names_in_gy(duel, p: int) -> int:
+	var seen: Dictionary = {}
+	for gi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		if CustomDuelOps.is_monster(duel, gx) and CustomDuelOps.monster_attr(duel, gx) == 2:
+			seen[CustomDuelOps.raw_id(duel, gx)] = true
+	return seen.size()
+
+
+## 3980's cost: banish `want` DARK monsters with different names from this player's GY and answer how many were
+## banished. Pile order, because this is the one place the printed text lets the player choose and no picker is
+## opened here (NAMED GAP, written out at the special_summon arm). Positions are removed HIGHEST FIRST so an earlier
+## removal cannot shift a later one.
+static func _banish_dark_names_gy(duel, p: int, want: int) -> int:
+	var seen: Dictionary = {}
+	var slots: Array = []
+	for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+		var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		if not CustomDuelOps.is_monster(duel, gx):
+			continue
+		if CustomDuelOps.monster_attr(duel, gx) != 2:
+			continue
+		var gc: int = CustomDuelOps.raw_id(duel, gx)
+		if seen.has(gc):
+			continue
+		seen[gc] = true
+		slots.append(gi)
+		if slots.size() >= want:
+			break
+	if slots.size() < want:
+		return 0
+	slots.sort()
+	slots.reverse()
+	var done: int = 0
+	for gi: int in slots:
+		if CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi) > 0:
+			done += 1
+	return done
 
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:

@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "3979 Rainbow Dragon Special Summons itself from the hand with all seven Crystal Beasts owned - three on the field and four in the GY",
+   "note": "The printed condition is a STATE, not a cost: \"by having 7 'Crystal Beast' cards with different names on your field and/or GY\". The GY half is asserted too, because a cell that only filled the field would pass on a reader that counts field only. The landing zone is MEASURED, not assumed: the run's own field print reads field={ 0: \"3924@300\", 1: \"3925@1800\", 2: \"3926@1700\", 3: \"3979@4000\" }, so the summon takes the first free Monster Zone and the GY keeps its four.",
+   "hand": [[3979, 2000, 2000], []],
+   "field": [[{"card": 3924, "zone": 0}, {"card": 3925, "zone": 1}, {"card": 3926, "zone": 2}], []],
+   "grave": [[3927, 3928, 3929, 3930], []],
+   "act": {"kind": "special_summon", "p": 0, "card": 3979, "loc": "hand"},
+   "expect_can": true,
+   "expect": {"p0.field.3": 3979, "p0.grave.has:3930": true}
+  },
+  {
+   "name": "CONTROL 3979: the same board with six of the seven Crystal Beasts - the condition is not met and the summon must be refused (must fail)",
+   "note": "One variable: 3930 Emerald Tortoise is gone from the GY. Same act, same expectation, so the cell can only be RED, and it is RED because the gate counted six. A reader that asked \"is ANY Crystal Beast owned\" would summon here and turn this GREEN.",
+   "hand": [[3979, 2000, 2000], []],
+   "field": [[{"card": 3924, "zone": 0}, {"card": 3925, "zone": 1}, {"card": 3926, "zone": 2}], []],
+   "grave": [[3927, 3928, 3929], []],
+   "act": {"kind": "special_summon", "p": 0, "card": 3979, "loc": "hand"},
+   "expect_can": false,
+   "expect": {"p0.field.3": 3979},
+   "expect_fail": true
+  },
+  {
+   "name": "3980 Rainbow Dark Dragon Special Summons itself from the hand by banishing seven DARK monsters with different names from the GY, and the seven leave the GY",
+   "note": "Two keys because the cost and the summon are two different claims this one act makes: the card lands, and the banishes happened. 2524, 2528, 2544, 2550, 3175, 3622 and 3641 are seven distinct DARK monsters read off extra_cards.json (attribute dark). WHICH seven the player picks is not measured here and cannot be on this board - there are exactly seven, so there is no choice to make; a board with more than seven is the gap named in the special_summon arm.",
+   "hand": [[3980, 2000, 2000], []],
+   "field": [[], []],
+   "grave": [[2524, 2528, 2544, 2550, 3175, 3622, 3641], []],
+   "act": {"kind": "special_summon", "p": 0, "card": 3980, "loc": "hand"},
+   "expect_can": true,
+   "expect": {"p0.field.0": 3980, "p0.banish.has:2524": true}
+  },
+  {
+   "name": "CONTROL 3980: the same board with six DARK monsters - the cost cannot be paid and the summon must be refused (must fail)",
+   "note": "One variable: 3641 Celestial is gone. If this cell goes GREEN the gate is counting DARK monsters without asking for seven, and the banishing cost would be paid with six.",
+   "hand": [[3980, 2000, 2000], []],
+   "field": [[], []],
+   "grave": [[2524, 2528, 2544, 2550, 3175, 3622], []],
+   "act": {"kind": "special_summon", "p": 0, "card": 3980, "loc": "hand"},
+   "expect_can": false,
+   "expect": {"p0.field.0": 3980, "p0.banish.has:2524": true},
+   "expect_fail": true
+  },
+  {
+   "name": "3310 Rainbow Neos Fuses from Elemental HERO Neos (2561) + Rainbow Dark Dragon (3980) - the second member of the archetype is a legal material too",
+   "note": "The recipe names the archetype, not one id, and this is the cell that says so: 3980 is the DARK member and fuses exactly as 3979 does (MEASURED field print: field={ 0: \"3310@4500\" }). Without this cell the token could have been written as the raw id 3979 and every other cell here would still be green.",
+   "hand": [[1003, 2561, 3980], []],
+   "field": [[], []],
+   "fusion": [[3310], []],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 1003, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 120,
+      "picks": [{"f": 40, "loc": 11, "i": 0}, {"f": 60, "loc": 11, "i": 1}]}
+    ]
+   },
+   "expect": {"p0.field.0": 3310},
+   "list_picks": [0],
+   "list_close_capture": true
+  },
+  {
+   "name": "CONTROL 3310 via 3980: the same hand with 2555 Avian in place of the DARK member - the fusion resolves into 2564, so 3310 must NOT appear (must fail)",
+   "note": "The same one-variable control as the 3979 pair in probe_3310_rainbow_neos.json, repeated for the DARK route so this file's claim is not left leaning on another file's control.",
+   "hand": [[1003, 2561, 2555], []],
+   "field": [[], []],
+   "fusion": [[3310, 2564], []],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 1003, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 120,
+      "picks": [{"f": 40, "loc": 11, "i": 0}, {"f": 60, "loc": 11, "i": 1}]}
+    ]
+   },
+   "expect": {"p0.field.0": 3310},
+   "expect_fail": true,
+   "list_close_capture": true
+  }
+ ]
+}

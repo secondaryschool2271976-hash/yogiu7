@@ -1489,6 +1489,14 @@
   "3949": {
    "pack": 7,
    "image": "ad_64788463.webp"
+  },
+  "3979": {
+   "pack": 7,
+   "image": "ad_79856792.webp"
+  },
+  "3980": {
+   "pack": 7,
+   "image": "ad_79407975.webp"
   }
  },
  "original_art": {
@@ -47025,6 +47033,92 @@
    "frame_type": "trap",
    "card_shape": "trap_normal",
    "custom_effect": true
+  },
+  {
+   "index": 2092,
+   "internal_id": 3979,
+   "password": "79856792",
+   "names": {
+    "eng": "Rainbow Dragon",
+    "ara": "تنين قوس قزح"
+   },
+   "descriptions": {
+    "eng": "(This card is always treated as an \"Ultimate Crystal\" card.)\nCannot be Normal Summoned/Set. Must be Special Summoned (from your hand) by having 7 \"Crystal Beast\" cards with different names on your field and/or GY. This card cannot activate the following effects the turn it is Special Summoned. (Quick Effect): You can send all face-up \"Crystal Beast\" monsters you control to the GY; this card gains 1000 ATK for each monster sent to the GY. You can banish all \"Crystal Beast\" monsters from your GY; shuffle all cards on the field into the Deck.",
+    "ara": "(تُعامل هذه البطاقة دائمًا كبطاقة \"البلور المطلق\").\n لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص (من يدك) عبر امتلاك 7 بطاقات \"حيوان البلور\" بأسماء مختلفة في ملعبك و/أو مقبرتك. لا يمكن لهذه البطاقة تفعيل التأثيرات التالية في نفس الدور الذي استُدعيَت فيه بشكل خاص. (تأثير سريع): يمكنك إرسال كل وحوش \"حيوان البلور\" التي تتحكم بها إلى المقبرة؛ تكسب هذه البطاقة 1000 نقطة هجوم لكل وحش أُرسِل للمقبرة. يمكنك استبعاد جميع وحوش \"حيوان البلور\" من مقبرتك؛ اخلط جميع البطاقات الموجودة في الملعب إلى المجموعة."
+   },
+   "atk": 4000,
+   "defense": 0,
+   "level": 10,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_79856792.webp",
+   "prop": 873930752,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/79856792"
+  },
+  {
+   "index": 2093,
+   "internal_id": 3980,
+   "password": "79407975",
+   "names": {
+    "eng": "Rainbow Dark Dragon",
+    "ara": "تنين قوس قزح المظلم"
+   },
+   "descriptions": {
+    "eng": "(This card is always treated as an \"Ultimate Crystal\" card.)\nCannot be Normal Summoned/Set. Must be Special Summoned (from your hand) by banishing 7 DARK monsters with different names from your GY. You can banish all other DARK monsters from your field and GY; this card gains 500 ATK for each card banished this way.",
+    "ara": "(تُعامل هذه البطاقة دائمًا كبطاقة \"البلور المطلق\").\n لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص (من يدك) عبر استبعاد 7 وحوش ظلام بأسماء مختلفة من مقبرتك. يمكنك استبعاد جميع وحوش الظلام الأخرى من ملعبك و مقبرتك؛ تكسب هذه البطاقة 500 نقطة هجوم لكل بطاقة تُستبعَد بهذه الطريقة."
+   },
+   "atk": 4000,
+   "defense": 0,
+   "level": 10,
+   "attribute": "dark",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_79407975.webp",
+   "prop": 1410801664,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/79407975"
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

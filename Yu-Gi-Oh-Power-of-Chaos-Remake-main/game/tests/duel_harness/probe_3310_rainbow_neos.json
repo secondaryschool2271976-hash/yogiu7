@@ -1,0 +1,88 @@
+{
+ "scenarios": [
+  {
+   "name": "MUTANT 3979 Rainbow Dragon: the same hand and the same can_normal question, claim inverted - it must be RED, because the printed text says \"Cannot be Normal Summoned/Set\"",
+   "note": "The twin the claim below needs, and it sits EARLIER in the file on purpose. Same board, same act, the opposite expectation: it asserts the engine DOES offer a Normal Summon. If the cannot-Normal-Summon line is ever removed from custom_effects_monsters_2.gd's can_normal_summon, this cell goes GREEN and the claim under it goes RED - which is the only way either cell is known to measure anything.",
+   "hand": [[3979, 2000, 2000], []],
+   "field": [[], []],
+   "act": {"kind": "can_normal", "p": 0, "card": 3979},
+   "expect": {"p0.cannormal.3979.0": true},
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "3979 Rainbow Dragon cannot be Normal Summoned: can_normal_summon answers false on a board with a free Monster Zone and nothing blocking it",
+   "note": "can_normal is a READ-ONLY act: it asks the predicate the Summon button consults and changes nothing, so allow_static_expect is declared and the MUTANT cell above is the proof this cell measures something. Key 0 is is_set=false, the Normal Summon question; key 1 is the Set question and has its own pair below.",
+   "hand": [[3979, 2000, 2000], []],
+   "field": [[], []],
+   "act": {"kind": "can_normal", "p": 0, "card": 3979},
+   "expect": {"p0.cannormal.3979.0": false},
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 3979 Rainbow Dragon: the same hand and the same can_normal question, claim inverted - it must be RED, because the printed text says \"Cannot be Normal Summoned/Set\""
+  },
+  {
+   "name": "MUTANT 3979 Rainbow Dragon, the Set question: claim inverted, must be RED - the printed text forbids the Normal Set too",
+   "note": "Same shape as the pair above for key 1 (is_set=true). A card that refuses the Normal Summon and allows the Set is half-gated, and that is what this pair exists to catch.",
+   "hand": [[3979, 2000, 2000], []],
+   "field": [[], []],
+   "act": {"kind": "can_normal", "p": 0, "card": 3979},
+   "expect": {"p0.cannormal.3979.1": true},
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "3979 Rainbow Dragon cannot be Normal Set either: the same predicate with is_set true answers false",
+   "note": "Read-only act, so allow_static_expect with the MUTANT cell directly above as its twin.",
+   "hand": [[3979, 2000, 2000], []],
+   "field": [[], []],
+   "act": {"kind": "can_normal", "p": 0, "card": 3979},
+   "expect": {"p0.cannormal.3979.1": false},
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 3979 Rainbow Dragon, the Set question: claim inverted, must be RED - the printed text forbids the Normal Set too"
+  },
+  {
+   "name": "3310 Rainbow Neos Fuses from Elemental HERO Neos (2561) + Rainbow Dragon (3979) in the hand under Polymerization (1003) and lands on the field at 4500",
+   "note": "The whole point of the row: 3310 prints \"1 'Ultimate Crystal' monster\" and until today no such card existed in the pool, so Polymerization had no legal target and the card could not be Fusion Summoned by any route. The recipe is EXTRA_FUSION_RECIPES[3310] = [2561, SPEC_ULTIMATE_CRYSTAL] and the token accepts 3979/3980 by id. The materials are picked out of the hand by the engine's own fusion list window (list_picks 0), not placed on the field. MEASURED field print: field={ 0: \"3310@4500\" }, gy=[2561, 3979, 1003].",
+   "hand": [[1003, 2561, 3979], []],
+   "field": [[], []],
+   "fusion": [[3310], []],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 1003, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 120,
+      "picks": [{"f": 40, "loc": 11, "i": 0}, {"f": 60, "loc": 11, "i": 1}]}
+    ]
+   },
+   "expect": {"p0.field.0": 3310},
+   "list_picks": [0],
+   "list_close_capture": true
+  },
+  {
+   "name": "CONTROL 3310: the same hand, the same Polymerization, the same extra deck, with 2555 Avian in place of the Ultimate Crystal - the fusion happens, into 2564, so 3310 must NOT appear (must fail)",
+   "note": "One variable: the second material. 2555 Avian is a Warrior, so 2564 Neos Knight [2561 + 1 Warrior] is a legal target and Polymerization really does activate - this is why the control is built this way and not by leaving 3310 with no target at all. A board with no legal target cannot activate Polymerization (the engine's hand mask loses the activate bit 0x8 and the harness refuses the act as R-AB), so it would measure the engine's legality rule and not the recipe. Here the act runs, the fusion resolves into 2564, and the cell fails on the claim's own key. A token that matched any Dragon or any Level 10 would put 3310 here and turn this cell GREEN.",
+   "hand": [[1003, 2561, 2555], []],
+   "field": [[], []],
+   "fusion": [[3310, 2564], []],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 1003, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 120,
+      "picks": [{"f": 40, "loc": 11, "i": 0}, {"f": 60, "loc": 11, "i": 1}]}
+    ]
+   },
+   "expect": {"p0.field.0": 3310},
+   "expect_fail": true,
+   "list_close_capture": true
+  }
+ ]
+}

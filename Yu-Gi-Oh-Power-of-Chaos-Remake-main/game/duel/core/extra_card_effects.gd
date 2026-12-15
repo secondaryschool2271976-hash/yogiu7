@@ -129,6 +129,12 @@ const EXTRA_FUSION_RECIPES := {
 	3951: [SPEC_DARK_MAGICIAN, SPEC_WARRIOR], # Dark Cavalry: "Dark Magician" + 1 Warrior monster
 	3934: [SPEC_DARK_MAGICIAN_OR_GIRL, SPEC_SPELLCASTER], # The Dark Magicians: "Dark Magician" or "Dark Magician Girl" + 1 Spellcaster monster
 	3944: [3947, 3948, 3949], # Arcana Knight Joker: "Queen's Knight" + "Jack's Knight" + "King's Knight", the three named materials and nothing else
+	# RAINBOW NEOS (3310), 2026-12-15. Its printed material is "1 'Ultimate Crystal' monster" and until this row the
+	# pool had no such card at all: a text scan of assets/cards/extra_cards.json for "Ultimate Crystal" returned
+	# exactly one row, 3310's own description. So the card could not be Fusion Summoned by any route, and adding the
+	# material rows alone would not have changed that - it needs this row as well. SPEC_ULTIMATE_CRYSTAL is the
+	# archetype, not a raw id, because 3310 prints the archetype name and BOTH Main Deck members are legal materials.
+	3310: [2561, SPEC_ULTIMATE_CRYSTAL], # Rainbow Neos: "Elemental HERO Neos" + 1 "Ultimate Crystal" monster
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
@@ -224,6 +230,17 @@ const SPEC_SPELLCASTER := 9060
 ## first, and SPEC_DRAGON alone would accept any Normal Dragon, which the card does not admit.
 const SPEC_REDEYES_OR_DRAGON_EFFECT := 9061
 const REDEYES_B_DRAGON_ID := 81
+
+## 9062 = any "Ultimate Crystal" monster (2026-12-15). The archetype, not a raw id, because 3310 Rainbow Neos prints
+## "1 'Ultimate Crystal' monster" and more than one card carries it: the two rows added beside this token carry the
+## archetype condition in their own printed text, "(This card is always treated as an 'Ultimate Crystal' card.)".
+## THE ARCHETYPE HAS FOUR MEMBERS in the OCG/TCG and only these two are in the pool: Rainbow Dragon (3979) and
+## Rainbow Dark Dragon (3980), both Main Deck monsters that can be a Fusion Material from the hand. The other two,
+## Rainbow Overdragon and Ultimate Crystal Rainbow Dragon Overdrive, are Fusion Monsters whose own summon routes do
+## not exist in this tree; adding them would have created two more unsummonable cards, which is the defect this row
+## exists to end, so they are deliberately absent and this list must not grow to include an id the pool lacks.
+const SPEC_ULTIMATE_CRYSTAL := 9062
+const ULTIMATE_CRYSTAL_IDS := [3979, 3980]
 
 ## GOD-CARD STAND-INS (2026-12-11). Ten pool rows carry a stand-in race because this engine has no spec token for the
 ## base table's Divine type at 24: 2500 Obelisk and 2505 Holactie are stored as Warrior (bits 15), 2501/2502 Ra and
@@ -335,6 +352,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in DARK_MAGICIAN_IDS or raw_id == 759 or (raw_id == 3950 and on_field) else 0
 	if spec == SPEC_SPELLCASTER:
 		return 1 if ((prop >> 20) & 0x1f) == 18 and not (raw_id in GOD_STANDIN_IDS) else 0
+	if spec == SPEC_ULTIMATE_CRYSTAL:
+		return 1 if raw_id in ULTIMATE_CRYSTAL_IDS else 0
 	if spec == SPEC_REDEYES_OR_DRAGON_EFFECT:
 		if raw_id == REDEYES_B_DRAGON_ID:
 			return 1

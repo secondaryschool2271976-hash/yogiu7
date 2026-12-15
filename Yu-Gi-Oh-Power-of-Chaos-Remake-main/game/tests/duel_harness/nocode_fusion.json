@@ -216,7 +216,7 @@
   },
   {
    "name": "NC-4 Rainbow Neos 3310 (Neos + 1 Ultimate Crystal monster): the generic route does NOT produce it, and the Ultimate Crystal material does not exist in the base card database or the custom pool",
-   "note": "Even with a correct recipe there is no material to use: neither /common/db/cards.json (1114 entries) nor extra_cards.json (840) has an Ultimate Crystal or Rainbow Dragon card.",
+   "note": "CORRECTED 2026-12-15, in place because the next reader stops at the first line. The old sentence here said \"Even with a correct recipe there is no material to use: neither /common/db/cards.json (1114 entries) nor extra_cards.json (840) has an Ultimate Crystal or Rainbow Dragon card\" - that is now FALSE and must not be quoted: the pool carries 3979 Rainbow Dragon (79856792) and 3980 Rainbow Dark Dragon (79407975), and 3310 has a recipe ([2561, SPEC_ULTIMATE_CRYSTAL]). What is still true is this cell: the hand is 2561 Neos + 2555 Avian, which holds no Ultimate Crystal monster, so the generic route does not produce 3310 and cannot. Its verdict is unchanged and was measured on both trees - REFUSED (R-AB, the engine hand mask for 1003 lacks the activate bit 0x8) on 02cc6e7 with 928 rows, and REFUSED (R-AB) with the two rows added. The two routes that DO produce 3310 are probe_3310_rainbow_neos.json and probe_3310_rainbow_neos_ss.json.",
    "hand": [
     [
      1003,
