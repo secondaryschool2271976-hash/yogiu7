@@ -23,6 +23,9 @@ var _pc := false
 var _press_check := false
 var _checked := false
 var _press_status := false
+## Deja el aviso de "juegas online?" como lo deja un arranque de verdad. Es un CanvasLayer en la
+## capa 110: si esta arriba, tapa cualquier Control anadido al root, y el aviso del parche lo es.
+var _keep_prompt := false
 
 
 func _ready() -> void:
@@ -44,10 +47,12 @@ func _ready() -> void:
 			_press_check = true
 		elif arg == "--press-status":
 			_press_status = true
+		elif arg == "--keep-prompt":
+			_keep_prompt = true
 	Assets.lang = _lang
 	# El launcher pregunta «هل تلعب أونلاين؟» en el primer arranque y tapa el aviso que queremos
 	# fotografiar. Se apaga por la MISMA compuerta que usa el juego, no escondiendo el nodo.
-	Online.startup_prompt_dismissed = true
+	Online.startup_prompt_dismissed = not _keep_prompt
 	DisplayServer.window_set_size(_size)
 	get_tree().root.size = _size
 	_menu = load("res://scenes/launcher/launcher.gd" if _pc else "res://scenes/launcher/launcher_android.gd").new()
