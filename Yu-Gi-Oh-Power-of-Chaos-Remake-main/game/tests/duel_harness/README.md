@@ -4539,6 +4539,10 @@ Two things the rewrite has already established about the table as committed, bot
   and `frames` and nothing else; the six keys belong to the `st_menu` block BELOW them, which the old branch parser
   swallowed because that block is guarded by `if str(stp.get("op", "activate")) == "st_menu":` - a comparison on an
   EXPRESSION, which is not a dispatch variable and so was not treated as a branch boundary.
-- `resolve` is not a step op at all. The only dispatch of that name is `if cdo == "resolve":` and `cdo` is assigned
-  from `stp["do"]`, a different key. No fixture uses `op: "resolve"`. Its row is a phantom, the same class as the four
-  cells that named `banish`, `setlang` and `cname`.
+- `resolve` IS a step op, and an earlier version of this paragraph called it a phantom. The arm is
+  `if s_op == "resolve":` at :14833, and `s_op` is assigned at :14818 as `str(stp.get("op", "activate"))` - the step's
+  own key - so it is a dispatch like any other; it calls `CustomCardEffects.resolve_chain_link` without the
+  `can_activate` gate, which is the thing it exists to measure. The phantom claim came from reading the `cdo ==
+  "resolve"` site at :8436 and stopping there, where `cdo` really does come from `stp["do"]`; one site is not a search.
+  What stands is the other half: no fixture uses `op: "resolve"`, so its row has no witness. `banish`, `setlang` and
+  `cname` are a different finding and unchanged - none of the three has a dispatch arm on any variable.
