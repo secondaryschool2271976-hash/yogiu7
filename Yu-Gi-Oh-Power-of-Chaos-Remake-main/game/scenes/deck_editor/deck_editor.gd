@@ -491,7 +491,12 @@ func _load_deck() -> void:
 
 func _build_trunk() -> void:
 	_trunk.clear()
+	# El dike online no ofrece las cartas que solo existen para el juego offline: la compuerta las
+	# rechaza igual, pero un dike que no se puede jugar no deberia poder construirse por accidente.
+	var offline_only: Array = CardDB.offline_only_ids() if _online else []
 	for card in CardDB.usable_in(game):
+		if _online and offline_only.has(int(card.get("internal_id", 0))):
+			continue
 		if not CardDB.is_holdable(card, game, SaveData.data.get("native_system", {})):
 			continue
 		if CardDB.has_card_art(card) and SaveData.card_count(int(card["internal_id"])) > 0:

@@ -13,6 +13,8 @@ extends RefCounted
 ##   reason "size"        el principal no esta entre 40 y 80 ("main" dice cuantas)
 ##   reason "fusion"      la fusion pasa de 15
 ##   reason "unresolved"  ids que la tabla de cartas no resuelve ("ids" los dice)
+##   reason "offline_only"  ids que existen para el juego offline y el versus local y NO pueden entrar
+##                          en un duelo online ("ids" los dice)
 ## Los textos no viven aqui: el que llama los escribe en el idioma del jugador.
 
 const MAIN_MIN := 40
@@ -25,7 +27,10 @@ static func _zone(deck: Dictionary, zone: String) -> Array:
 	return raw if raw is Array else []
 
 
-static func check(deck: Dictionary, tables = null) -> Dictionary:
+## `offline_only` son los ids marcados como solo-offline. Se pasan desde fuera a proposito: la marca
+## vive en la fila de la carta (CardDB.offline_only_ids()), y una lista escrita aqui se olvidaria al
+## anadir la carta siguiente. El receptor del paquete llama a esta misma funcion con el dike del rival.
+static func check(deck: Dictionary, tables = null, offline_only: Array = []) -> Dictionary:
 	var main: Array = _zone(deck, "main")
 	var fusion: Array = _zone(deck, "fusion")
 	var side: Array = _zone(deck, "side")
@@ -39,4 +44,12 @@ static func check(deck: Dictionary, tables = null) -> Dictionary:
 		var bad: Array = DeckCode.unresolved_ids(deck, tables)
 		if not bad.is_empty():
 			return {"ok": false, "reason": "unresolved", "main": main.size(), "ids": bad}
+	if not offline_only.is_empty():
+		var flagged: Array = []
+		for zone in ["main", "fusion", "side"]:
+			for id: Variant in _zone(deck, zone):
+				if offline_only.has(int(id)) and not flagged.has(int(id)):
+					flagged.append(int(id))
+		if not flagged.is_empty():
+			return {"ok": false, "reason": "offline_only", "main": main.size(), "ids": flagged}
 	return {"ok": true, "reason": "", "main": main.size(), "ids": []}

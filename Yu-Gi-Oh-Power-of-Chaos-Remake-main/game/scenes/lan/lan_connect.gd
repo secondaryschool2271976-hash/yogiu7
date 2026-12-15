@@ -45,6 +45,8 @@ var _sync_error := false # a577fa & 0x20
 var _deck_refused := false
 var _local_deck := {}
 var _rival_deck := {}
+## Gate del dike del RIVAL cuando trae una carta que solo existe para el juego offline.
+var _rival_deck_refusal := {}
 var _seed := -1
 var _cards: CardTables
 var _name := LineEdit.new()
@@ -500,7 +502,7 @@ func _wait_step() -> void:
 				# La siembra de una sola vez ocurre aqui tambien: quien nunca abrio el editor entra con una
 				# copia de su dike de la edicion, que es de donde arranca y luego se separa.
 				SaveData.seed_online_deck_from(game)
-				var gate: Dictionary = OnlineDeckGate.check(SaveData.online_deck(), _cards)
+				var gate: Dictionary = OnlineDeckGate.check(SaveData.online_deck(), _cards, CardDB.offline_only_ids())
 				if not bool(gate.get("ok", false)):
 					_deck_refused = true
 					_refuse_online_deck(gate)
@@ -568,6 +570,15 @@ func _sync_receive() -> bool:
 				pass
 			0xf004:
 				_rival_deck = _deck_from_packet(packet)
+				# El dike del rival pasa por la MISMA comprobacion que el propio: una carta que solo
+				# existe para el juego offline no puede entrar en un duelo online, y el cliente que la
+				# lleva puede estar modificado. Se rechaza la sala antes de empezar, no se repara.
+				var rival_gate: Dictionary = OnlineDeckGate.check(_rival_deck, _cards, CardDB.offline_only_ids())
+				if not bool(rival_gate.get("ok", false)):
+					_rival_deck_refusal = rival_gate
+					_deck_refused = true
+					_refuse_online_deck.call_deferred(rival_gate)
+					return false
 				_sync_flags |= 8
 			0xf005:
 				_seed = packet.decode_u16(2) | (packet.decode_u16(4) << 16)

@@ -656,6 +656,21 @@ static func is_card_back_image(raw_name: Variant, card: Dictionary = {}) -> bool
 	return false
 
 
+## Ids que la fila marca como solo-offline: existen para el juego offline y el versus local, y el
+## duelo online los rechaza. La marca vive en la fila ("online": "offline_only") para que la proxima
+## carta la lleve consigo y no haya una lista en codigo que se quede atras.
+const OFFLINE_ONLY_KEY := "online"
+const OFFLINE_ONLY_VALUE := "offline_only"
+
+
+func offline_only_ids() -> Array:
+	var out: Array = []
+	for card in cards:
+		if str(card.get(OFFLINE_ONLY_KEY, "")) == OFFLINE_ONLY_VALUE:
+			out.append(int(card.get("internal_id", 0)))
+	return out
+
+
 static func has_card_art(card: Dictionary) -> bool:
 	if card.is_empty():
 		return false
