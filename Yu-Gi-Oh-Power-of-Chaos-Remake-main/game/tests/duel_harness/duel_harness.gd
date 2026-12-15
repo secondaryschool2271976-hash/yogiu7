@@ -12875,6 +12875,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_forced_hand_n += 1
 						_forced_hand_cells.append(_sc_cur)
 						print("  !! FORCED %s past the engine's refusal (mask=0x%x carries no 0x%x): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works" % [sop, smask, _need_bit])
+					elif bool(stp.get("expect_refused", false)):
+						# A CELL MAY DECLARE THAT THE ENGINE REFUSES THIS HAND OP. Until now the only way to measure "the
+						# engine does not offer this card" was the refusal below, and a refusal takes NO VERDICT - so a
+						# whole class of correct refusals was unexpressible (the five Ritual Spells, 2026-12-15: mask
+						# 0x10 with the activate bit absent, all five refused and none of them able to claim it).
+						# Same shape as the attack branch's expect_refused: the non-offer IS the measurement, and the
+						# other direction is covered because a card that IS offered never reaches this branch (its
+						# expect_refused=true would then be a claim with no refusal behind it - see the note below).
+						_asserted += 1
+						_sc_checks += 1
+						print("  .. ST_NATIVE %s id=%d mask=0x%x carries no 0x%x: the engine does not offer it, which is what the step declares" % [sop, sid2, smask, _need_bit])
+						continue
 					else:
 						_sc_refused_ab = "the engine's own mask for this hand card is 0x%x, which does not carry the %s bit 0x%x, so the engine would not %s it; the op used to do it anyway. Declare %s: true in the step if the cell means to prove the handler rather than the legality" % [smask, ("activate" if sop == "hand_activate" else "set"), _need_bit, ("activate" if sop == "hand_activate" else "set"), _force_key]
 						print("  == REFUSED [R-AB] %s id=%d mask=0x%x needs 0x%x" % [sop, sid2, smask, _need_bit])
