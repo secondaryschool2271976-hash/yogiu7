@@ -13774,7 +13774,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							_credit_declared("dlg_ans", _window_sig(duel, "dlg"))
 							_log_prompt(duel, "dlg")
 							print("  CUSTOM YES/NO answered %d for the window the attack is inside (%s)" % [cy_ans, str(duel.dialog_open.get("literal", ""))])
-							duel.answer_dialog(cy_ans)
+							# THROUGH THE FUNNEL, NOT AROUND IT (2026-12-15). _answer is the one place that writes a
+							# declare dialog's ROW before answering Yes (_declare_picks, duel_harness.gd:14871-14895), and
+							# answer_dialog skips it. ask_pick raises its window exactly as a custom yes/no carrying
+							# declare_holder, so answering it here with a bare Yes is ask_pick's own "closed without
+							# picking", which RE-OPENS the question (custom_duel_ops.gd:7708-7711): measured on 2877
+							# Kryuel, 246 copies with windows=255, the call never completed and the destroy branch never
+							# ran, with the cell's declare_picks never consumed. Every other op answers through _answer, so
+							# this route was the only one where a declared row could not reach the window.
+							_answer(duel, cy_ans)
 						elif cpu_atk:
 							# A DECLARED ANSWER IS STILL DECLARED WHEN THE OP TYPES IT. This path answers every dialog
 							# itself, so a cell that declared win_kinds / end_ans had its answer delivered here and was
