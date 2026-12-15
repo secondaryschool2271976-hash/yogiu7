@@ -1,0 +1,97 @@
+{
+ "_note": "3230 Yubel, the three clauses his report names, measured on the REAL battle route. Run on the Core engine (offline yugi or kaiba), xvfb, no --headless needed unless a cell declares answers. WHY THIS FILE REPLACES yubel_repeat_attack_cells.json's CLAIM: that claim asserted \"p0.field.any:3230\": true, and in its own board 3230 is p1's card (field[p] is player p's field, duel.gd:103/:179), so the assertion could only ever read false. The RED it produced was my expect naming the wrong player, not a destroyed card, and nothing in that run read Yubel at all. IT IS ALSO THE REASON THE HANDLER ARMS CANNOT SETTLE DESTRUCTION: the damagecalc op calls on_damage_calc and nothing else (duel_harness.gd:11914), and nothing in that function destroys a monster, so a field assertion in a damagecalc cell is true whether or not the card can be destroyed by battle. The real battle is the only route that can answer it, and it now has a per-op key entry (duel_harness.gd:859, \"attack\": bp_ans, dlg_ans, dz, frames, mask_has, p, settle, ui_ans, z), so its step keys are read. SIDES, and this is what the earlier file got wrong: the board is field [[attacker p0], [Yubel p1]], so 2556 Bubbleman is the ATTACKER and 3230 is the YUBEL CONTROLLER's card, p1. What the card's text says: the controller of the attacked Yubel takes no battle damage, and the attacker's controller takes damage equal to the attacking monster's ATK. So a correct battle reads p0 8000 -> 7200, p1 stays 8000, Yubel still on p1's field. THE SHAPE OF THE BATTLE ARMS is the corpus's own (bdf_2883_falcos_deck.json): st_native, two next_turn steps, then the attack step (p, z, dz, dlg_ans, frames), then a last next_turn step that carries the expects. WHAT A GREEN DOES NOT PROVE: it does not prove the card is right in every position. These arms use Yubel in Attack Position (the only position its reflect clause names). A Yubel in Defense Position, a face-down Yubel, and the Nightmare Pain 3937 combination are separate arms and are not in this file.",
+ "scenarios": [
+  {
+   "name": "Y-R1 (real battle, the three clauses at once): 2556 Bubbleman (800 ATK, p0) attacks 3230 Yubel (0 ATK, Attack Position, p1). Yubel is NOT destroyed, the ATTACKER'S controller takes the 800 reflect (p0 8000 -> 7200), the YUBEL CONTROLLER takes no battle damage (p1 stays 8000), and nothing ends the duel or zeroes a total.",
+   "field": [
+    [{"card": 2556, "zone": 0, "c": 0}],
+    [{"card": 3230, "zone": 0, "c": 0}]
+   ],
+   "lang": "e",
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {"op": "next_turn", "n": 1},
+     {"op": "next_turn", "n": 1},
+     {"op": "attack", "p": 0, "z": 0, "dz": 0, "dlg_ans": 1, "frames": 300},
+     {"op": "next_turn", "n": 1, "expect": {
+       "p0.lp": 7200,
+       "p1.lp": 8000,
+       "p1.field.any:3230": true
+     }}
+    ]
+   },
+   "note": "THE CELL THE ROW ACTUALLY NEEDS. Each expect is one of his three clauses: p1.field.any:3230 is clause 1 (not destroyed by battle, read on the controller's side, which is p1), p0.lp 7200 is clause 2 (the reflect lands on the attacker's controller), p1.lp 8000 is the other half of clause 2 (the Yubel controller pays nothing), and the absence of a 0 anywhere is clause 3. WHERE THE CODE SHOULD DO IT: duel_port_f.gd:585 calls CustomCardEffects.on_damage_calc, whose 3230/3231 branch (custom_card_effects.gd:1216-1224) damages atk_p by the attacker's ATK; :625 clears the defender's destroy bit through CustomDuelOps.battle_indestructible, which reads YUBEL_BATTLE_IDS (custom_duel_ops.gd:3819); :637 zeroes the defender's battle damage through battle_damage_blocked -> yubel_battle_protected. All three are implemented on this route, so a RED here is a real defect on the real path and a GREEN closes the report on the handler and the engine battle both. READ THE PRINT ON A RED: the attack step prints the declaration and the battle sub-state; a battle that never declared reads as p0.lp 8000 with the zone untouched, which is a setup failure and not a card finding."
+  },
+  {
+   "name": "Y-R1M (must fail): the same battle with the damage direction INVERTED - the claim that the YUBEL CONTROLLER pays the 800. It must be RED, because p1 is at 8000 and the attacker is the one that pays.",
+   "field": [
+    [{"card": 2556, "zone": 0, "c": 0}],
+    [{"card": 3230, "zone": 0, "c": 0}]
+   ],
+   "lang": "e",
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {"op": "next_turn", "n": 1},
+     {"op": "next_turn", "n": 1},
+     {"op": "attack", "p": 0, "z": 0, "dz": 0, "dlg_ans": 1, "frames": 300},
+     {"op": "next_turn", "n": 1, "expect": {
+       "p1.lp": 7200
+     }}
+    ]
+   },
+   "expect_fail": true,
+   "note": "The mutant for Y-R1. If this ever goes green, the reflect is landing on Yubel's controller, which is exactly what his report describes as a hack, and Y-R1's p1.lp 8000 would have to be red in the same run - the pair cannot both be green on one board."
+  },
+  {
+   "name": "Y-R2 (control, must fail as written): the same battle with 3232 Spirit of Yubel, which prints no \"inflict damage equal to that monster's ATK\" clause. The claim that the attacker still pays 800 is false there.",
+   "field": [
+    [{"card": 2556, "zone": 0, "c": 0}],
+    [{"card": 3232, "zone": 0, "c": 0}]
+   ],
+   "lang": "e",
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {"op": "next_turn", "n": 1},
+     {"op": "next_turn", "n": 1},
+     {"op": "attack", "p": 0, "z": 0, "dz": 0, "dlg_ans": 1, "frames": 300},
+     {"op": "next_turn", "n": 1, "expect": {
+       "p0.lp": 7200
+     }}
+    ]
+   },
+   "expect_fail": true,
+   "note": "The control that ties the 800 to 3230's own sentence rather than to \"a Yubel is on the board\". 3232 is in YUBEL_BATTLE_IDS too, so it is protected and pays nothing on either side: if this cell goes green, the reflect clause is firing for every Yubel monster and Y-R1 is not measuring 3230."
+  },
+  {
+   "name": "Y-R3 (handler twin of Y-R1, corrected from yubel_repeat_attack_cells.json): the same board through the damagecalc op only, two battles. p0 8000 -> 6400, p1 stays 8000, and 3230 read on the side it is actually on. Handler evidence only: nothing here can destroy a monster.",
+   "field": [
+    [{"card": 2556, "zone": 0, "c": 0}],
+    [{"card": 3230, "zone": 0, "c": 0}]
+   ],
+   "lang": "e",
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2556,
+    "loc": "field",
+    "z": 0,
+    "steps": [
+     {"op": "damagecalc", "p": 0, "z": 0, "dz": 0},
+     {"op": "damagecalc", "p": 0, "z": 0, "dz": 0}
+    ]
+   },
+   "expect": {
+    "p0.lp": 6400,
+    "p1.lp": 8000,
+    "p1.field.any:3230": true
+   },
+   "note": "This is the old claim with its one defect fixed: \"p0.field.any:3230\" was the wrong player and made the cell red for nothing. Everything else is unchanged, so the two runs are comparable. It is kept beside the battle arms because it separates the handler from the engine: if Y-R1 and Y-R3 disagree, the handler is right and the battle route is where the damage goes wrong, and that is a different defect from a handler that fires twice."
+  }
+ ]
+}
