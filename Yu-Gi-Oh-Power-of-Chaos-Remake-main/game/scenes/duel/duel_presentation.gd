@@ -1251,6 +1251,14 @@ static func lp_ticks(amount: int) -> int:
 ## Los movimientos no ocultan nada: el objeto ya no esta en su origen (ver `table`).
 func hides(pos: Vector2) -> bool:
 	for overlay: Dictionary in overlays:
+		# Un efecto de destruccion oculta la zona de la carta que se fue. Si en esa zona hay OTRA carta puesta
+		# (una invocacion en la misma zona mientras la explosion sigue viva), la zona esta ocupada y tiene que
+		# dibujarse: el efecto pertenece a la carta que se fue, no a la que llega. Medido 2026-12-15 en
+		# tests/drawn_faces/summon_identity3 ARM B: el destroy_effect vive 16-22 fotogramas, ocultaba la zona y
+		# la carta nueva no se dibujaba en ninguno de ellos (blank=22 -> 0 con esta linea). La animacion de la
+		# destruccion no cambia: cuando la carta se va, la zona queda vacia y el hide sigue haciendo su trabajo.
+		if str(overlay["event"].get("mode", "")) == "destroy_effect" and _occupied(pos):
+			continue
 		if _event_hides(overlay["event"], pos): return true
 	if active.get("mode", "") == "battle_result":
 		var shake_frame = frame - (32 if active.get("reflection", false) else 0)
@@ -1260,6 +1268,17 @@ func hides(pos: Vector2) -> bool:
 	if active.get("mode", "") == "hand_shuffle" and pos.x >= 230:
 		if (active.get("p", 0) == 0 and pos.y >= 527) or (active.get("p", 0) == 1 and pos.y <= 73): return true
 	return _event_hides(active, pos)
+
+## Una carta en reposo ocupa esta posicion de la mesa. Los efectos de destruccion ocultan la zona que su carta
+## dejo; con otra carta dentro, ocultar es dibujar de menos (medido: summon_identity3 ARM B).
+func _occupied(pos: Vector2) -> bool:
+	for p in 2:
+		for z in 11:
+			if pos.distance_to(zone(p, z)) >= 1.0: continue
+			var obj: Dictionary = table.field[p][z]
+			return not obj.is_empty() and int(obj.get("card", -1)) >= 0 and not obj.has("moving")
+	return false
+
 
 func _event_hides(event: Dictionary, pos: Vector2) -> bool:
 	if event.has("hand_slot"):
