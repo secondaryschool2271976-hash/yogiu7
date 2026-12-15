@@ -8566,7 +8566,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var pre_p: int = int(pre.get("p", 0))
 			var pre_c: int = _id(pre["card"])
 			var pre_loc: int = int(LOC.get(str(pre.get("loc", "st")), 5))
-			var pre_ok: bool = CustomCardEffects.can_activate(eng, pre_p, pre_c, pre_loc, int(pre.get("z", 5)), {})
+			# CTX (2026-12-15): the act's ctx, not {}. A pre_resolve can_activate that reads ctx.event saw "free" here,
+			# so a control declaring expect_can:false against an event-gated card was green on any tree. Same object the
+			# activate path passes at the end of this function.
+			var pre_ok: bool = CustomCardEffects.can_activate(eng, pre_p, pre_c, pre_loc, int(pre.get("z", 5)), ctx)
 			print("  PRE can_activate(%d): %s" % [pre_c, str(pre_ok)])
 			_check_bool("pre can_activate", pre.get("expect_can", null), pre_ok)
 			if pre_ok:
@@ -8847,7 +8850,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var jpre_p: int = 1 - int(jpre.get("p", 0))
 			var jpre_c: int = _id(jpre["card"])
 			var jpre_loc: int = int(LOC.get(str(jpre.get("loc", "st")), 5))
-			var jpre_ok: bool = CustomCardEffects.can_activate(eng, jpre_p, jpre_c, jpre_loc, int(jpre.get("z", 5)), {})
+			# CTX (2026-12-15): the act's ctx, not {} - same reason as the Core pre_resolve above.
+			var jpre_ok: bool = CustomCardEffects.can_activate(eng, jpre_p, jpre_c, jpre_loc, int(jpre.get("z", 5)), ctx)
 			print("  PRE can_activate(%d): %s" % [jpre_c, str(jpre_ok)])
 			_check_bool("pre can_activate", jpre.get("expect_can", null), jpre_ok)
 			if jpre_ok:
