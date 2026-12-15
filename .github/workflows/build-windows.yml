@@ -201,7 +201,7 @@ jobs:
           Copy-Item "dist/windows/PowerOfChaos.exe.sha256" (Join-Path $stage "PowerOfChaos.exe.sha256")
           Copy-Item "dist/windows/WINDOWS_BUILD_MANIFEST.json" (Join-Path $stage "WINDOWS_BUILD_MANIFEST.json")
           # ONE OWNER PER ASSET. The Android workflow publishes PowerOfChaos-Android.apk, its .sha256 and
-          # ANDROID_RELEASE.json; this workflow publishes the exe, the pck and BUILD_MANIFEST.json. Both
+          # ANDROID_RELEASE.json; this workflow publishes the exe, the pck and WINDOWS_BUILD_MANIFEST.json. Both
           # workflows run on the same branch and upload to the same release, so an asset staged here and
           # also staged there is a race with a silent loser: whichever finishes last wins the name, and
           # on 2026-12-11 the Windows run's APK was the one left on the release while the Android run's
@@ -298,7 +298,7 @@ jobs:
       # ---- THE PC ARM -----------------------------------------------------------------------
       # Arm A (behaviour) already runs on every build: tools/build_windows.py boots the exported
       # exe and the split exe with --headless and fails the build on a non-zero exit or any
-      # SCRIPT ERROR, which is what BUILD_MANIFEST.json's empty_boot_passed records. What has never
+      # SCRIPT ERROR, which is what WINDOWS_BUILD_MANIFEST.json's empty_boot_passed records. What has never
       # happened is a PIXEL: every launch is --headless, and a headless engine has no framebuffer,
       # so the pack boots and nobody sees its screen.
       #
