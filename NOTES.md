@@ -5718,3 +5718,32 @@ of its button, its failed face - lives in the launcher, which is client code. A 
 client that already runs. So the order is fixed: the APK carries the notice, the patch rides on a
 client that can see it. Anyone reading this before cutting a "fix" for the updater should read the
 first line again.
+
+## 2026-12-15 late — FIVE ROWS FROM THE LAST HOUR, APPENDED AND NOT ACTED ON
+
+Recorded as they were given, with what is measured and what is only reported kept apart. Nothing here
+has been acted on in this tree.
+
+1. **A card arriving has no transition, and it is one cause for all three routes** - a card is drawn in
+   its zone from frame 0 while the summon effect plays over it, so a normal summon, an effect's special
+   summon and a Spell all look like a pop. He reported it as "the animations got worse in the update";
+   the animation code did not change in that update, so this predates it. *Status: reported by the user,
+   diagnosed by the animation lane, fix ordered on that lane, patch to be cut on top of 2.1.7.* Not
+   measured here.
+2. **A destroyed card teleports to the Graveyard** - both destruction routes pass instant and the
+   presentation turns that into one frame. A separate defect from 1, ordered second and only after 1 is
+   measured. *Status: reported, not measured here.*
+3. **Online, a non-continuous Spell stays on the opponent's field.** Reported by him tonight, code-read
+   to the ghost-card family rather than to presentation, repro ordered before any fix. *Status:
+   code-read only; there is no repro yet, so there is no verdict.*
+4. **PC build: no in-game patches, and the update line advertises an Android APK it cannot use.** Found
+   while building the PC package he asked for. The Windows build writes `build_info.json` with a version
+   and no `android_version_code` (`tools/build_windows.py:190`), so `patch_fetch` refuses every patch on
+   its base check and every PC update is a full download of the exe and pck; and because
+   `patch_pending()` compares versions without reading why a fetch failed, the footer can still claim an
+   update is available, behind which sits the Android APK. *Status: code-read, not measured on the
+   shipped pack. Same family as the Android silent refusal, on the platform nobody has looked at.*
+5. **The report system is proven end to end on the live relay** - a real client filed a report from the
+   duel chat and the panel read it back from Postgres, nine steps green, and a genuine player report at
+   19:40 was removed from the panel 18 seconds later. The announcement copy is written and waiting on
+   the owner's word. *Status: measured by the lane that owns it, on the live relay; nothing to do here.*
