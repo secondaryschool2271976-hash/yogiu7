@@ -4464,3 +4464,7 @@ harness compares a cell's name to its claim, so a cell that is named as a mutant
 does not reach is invisible in every number, including a mutant census. The two shapes to check when you write one:
 does the mutation touch a key the cell actually asserts, and does the cell go to the OTHER verdict when the mutation
 is removed. If the second answer is no, the name is claiming a test the cell does not perform.
+
+mfd_book_core (zz_lane_mfd_mutant.json, scenario 0) declares FOUR claims (p1.field.0, p1.field.1, p0.field.0,
+p0.field.1) and its expect_fail witnesses ONE of them, the first one the mutation falsifies. Its four declared claims
+are not four witnesses, and a report that says mfd_book_core is witnessed is true only of that one key.

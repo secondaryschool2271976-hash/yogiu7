@@ -50,7 +50,8 @@
    "expect": {
     "p0.cspell_mask": 3
    },
-   "note": "The witness for the control above: the input moves (one mark instead of two) and the cell must go RED. It is a mutant, not a pass and not a card finding."
+   "note": "The witness for the control above: the input moves (one mark instead of two) and the cell must go RED. It is a mutant, not a pass and not a card finding. EXPECT_FAIL ADDED 2026-12-15: this cell is named as a mutant and did not declare it, so a CAUGHT mutation printed RED like a card defect and an ESCAPED one printed GREEN like a pass. Measured both ways on this cell, same harness 5d54d77b: as declared it prints RED, with expect_fail it prints GREEN control-ok with the expected-failure line, and with the mutation removed it prints CONTROL BROKEN. A must-fail control stops at its first failing check, so it witnesses only the first claim it falsifies.",
+   "expect_fail": true
   }
  ]
 }

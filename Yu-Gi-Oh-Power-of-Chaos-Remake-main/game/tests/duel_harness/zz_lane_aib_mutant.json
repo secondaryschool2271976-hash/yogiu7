@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "MUTANT of the accept arm: same board and same expects, answer flipped to 0 - must go RED",
-   "note": "Clause 3, single defender so the AI's target is not a guess. Claim: YES pays the 1000 DEF (2000 -> 1000) and survives; BH-C-CONTROL answers NO on the same board and the card is destroyed. The prompt hook is pinned with prompt_pick: \"\" (empty label), which installs the recorder without asking for a picker: the run prints 'PROMPT opt Activate the effect of Valkyrie Brunhilde? mode=' and the cell does not trip PUMP GAP. MODE, stated because it is the price of the hook: prompt_pick sets the duel to the network solo mode before installing it, so this number comes from the net path. Compared against the same cell without the hook (plain dlg_ans): identical both arms - 1000 and alive, 2000 and destroyed - so for this clause the mode changes nothing.",
+   "note": "Clause 3, single defender so the AI's target is not a guess. Claim: YES pays the 1000 DEF (2000 -> 1000) and survives; BH-C-CONTROL answers NO on the same board and the card is destroyed. The prompt hook is pinned with prompt_pick: \"\" (empty label), which installs the recorder without asking for a picker: the run prints 'PROMPT opt Activate the effect of Valkyrie Brunhilde? mode=' and the cell does not trip PUMP GAP. MODE, stated because it is the price of the hook: prompt_pick sets the duel to the network solo mode before installing it, so this number comes from the net path. Compared against the same cell without the hook (plain dlg_ans): identical both arms - 1000 and alive, 2000 and destroyed - so for this clause the mode changes nothing. EXPECT_FAIL ADDED 2026-12-15: this cell is named as a mutant and did not declare it, so a CAUGHT mutation printed RED like a card defect and an ESCAPED one printed GREEN like a pass. Measured both ways on this cell, same harness 5d54d77b: as declared it prints RED, with expect_fail it prints GREEN control-ok with the expected-failure line, and with the mutation removed it prints CONTROL BROKEN. A must-fail control stops at its first failing check, so it witnesses only the first claim it falsifies.",
    "hand": [
     [],
     []
@@ -45,7 +45,8 @@
    },
    "answers": [
     0
-   ]
+   ],
+   "expect_fail": true
   }
  ]
 }

@@ -148,7 +148,9 @@
    },
    "answers": [
     0
-   ]
+   ],
+   "expect_fail": true,
+   "note": "EXPECT_FAIL ADDED 2026-12-15: this cell is named as a mutant and did not declare it, so a CAUGHT mutation printed RED like a card defect and an ESCAPED one printed GREEN like a pass. Measured both ways on this cell, same harness 5d54d77b: as declared it prints RED, with expect_fail it prints GREEN control-ok with the expected-failure line, and with the mutation removed it prints CONTROL BROKEN. A must-fail control stops at its first failing check, so it witnesses only the first claim it falsifies."
   },
   {
    "name": "MUTANT for: 3227 Honest Neos CONTROL - card 3227's PACK INDEX 1827 written into p0's grave slot 0 (pile_addr loc 14 = 0xa12238 = 10560056, count byte 10557768)",
@@ -188,7 +190,7 @@
    "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10557768, 1, \"set\", 1], [10560052, 4, \"set\", 3227]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ENCODING (measured): a grave entry holds the card's PACK INDEX, not its printed id. extra_cards.json gives internal_id 3227 -> index 1827. THIRD ADDRESS, read from pile_addr (duel_prims.gd:130): loc 14 -> 0xa12238 + p*PS + i*4, p0 slot 0 = 10560056. The earlier writes at 10560052 were four bytes short of the array."
   },
   {
-   "name": "3227 Honest Neos CONTROL: no HERO monster on the field -> the effect is not offered [MUTANT answers=0]",
+   "name": "3227 Honest Neos CONTROL: no HERO monster on the field -> the effect is not offered",
    "hand": [
     [
      3227
@@ -207,7 +209,7 @@
    },
    "allow_static_expect": true,
    "static_expect_mutant": "MUTANT for: 3227 Honest Neos CONTROL - card 3227's PACK INDEX 1827 written into p0's grave slot 0 (pile_addr loc 14 = 0xa12238 = 10560056, count byte 10557768)",
-   "note": "CONTROL SWEEP 2026-12-11: asserts only a value the act does not change, declared static and witnessed by the mutant twin above it."
+   "note": "CONTROL SWEEP 2026-12-11: asserts only a value the act does not change, declared static and witnessed by the mutant twin above it. NAMED [MUTANT answers=0] UNTIL 2026-12-15, WHEN IT WAS MEASURED UNDER BOTH ANSWERS: the answer flip does not touch p0.grave.has:3227, so this cell passes with answers:[0] and with answers:[1] and the suffix claimed a test the cell does not perform. It is not a mutant and it must not declare expect_fail; the mutant twin above it is what witnesses the static claim. Renaming is the fix: a name is what a reader greps for."
   },
   {
    "name": "3212 Spirit of Neos: Main Phase, shuffle it into the Deck and Special Summon Avian 2555 from the Deck",

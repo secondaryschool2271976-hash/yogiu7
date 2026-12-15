@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "MUTANT ZW-B-CONTROL with dlg_ans 1 (YES) - if the answer is read the Continuous Spell leaves the GY",
-   "note": "Control for clause 2, the NO arm on the same board. LIMITATION, as recorded: prompt text not measured. prompt_pick is deliberately NOT installed on this arm: the hook answers the yes/no prompt itself, so with it installed a NO arm would be answered YES and could not control anything.",
+   "note": "Control for clause 2, the NO arm on the same board. LIMITATION, as recorded: prompt text not measured. prompt_pick is deliberately NOT installed on this arm: the hook answers the yes/no prompt itself, so with it installed a NO arm would be answered YES and could not control anything. EXPECT_FAIL ADDED 2026-12-15: this cell is named as a mutant and did not declare it, so a CAUGHT mutation printed RED like a card defect and an ESCAPED one printed GREEN like a pass. Measured both ways on this cell, same harness 5d54d77b: as declared it prints RED, with expect_fail it prints GREEN control-ok with the expected-failure line, and with the mutation removed it prints CONTROL BROKEN. A must-fail control stops at its first failing check, so it witnesses only the first claim it falsifies.",
    "hand": [
     [],
     []
@@ -46,7 +46,8 @@
     "p0.field.0": 0,
     "p0.hand.has:3004": false,
     "p0.grave.has:3004": true
-   }
+   },
+   "expect_fail": true
   }
  ]
 }
