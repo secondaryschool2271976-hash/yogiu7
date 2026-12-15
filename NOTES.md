@@ -5793,3 +5793,16 @@ nobody downloads a PC build that still claims an update it cannot install. The P
 tonight (the mirror the owner asked for; the link lives in the message thread, not here) predates
 454fc331 and still shows the false line - it is the right thing to hand over for the nine cards and the
 emote fix, and the line in it is a known lie.
+
+### The same three, in the owner's order of record (2026-12-16 00:08) — full detail above in the 771c5371 section
+
+1. **The PC build's false update line is gone** (`454fc331`): a manifest the client cannot apply is no
+   longer a pending update, each manifest declares its platform, and a PC build reads `pc_version_code`
+   while Android reads `android_version_code`. Measured both arms - PC line empty; Android still offered
+   and installed patch 9 and then read "up to date".
+2. **The PC in-game update system is an ordered job, not a question:** he wants patches on PC the way they
+   work on Android. It needs two PC builds, the Windows preset in the patch workflow, and
+   `patch_manifest_pc.json` beside the Android one. Not started before tonight's end, and **not to be
+   called done until a PC client mounts a PC patch**.
+3. **The Windows build manifest now records `platform` and `pc_version_code`** (`10625b36`), so the patch
+   workflow can read its base from the published release instead of being told it.
