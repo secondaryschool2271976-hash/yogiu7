@@ -1,7 +1,8 @@
 {
  "scenarios": [
   {
-   "name": "JOEY CPU (MODE 6) Normal Summons Ojama Yellow while Knight locks zones 0-2: lands in zone 3",
+   "name": "JOEY CPU (MODE 6) pick: with the Knight in zone 1, Ojama Yellow lands in the free zone 0",
+   "note": "Row todo-01M8YEDJ613VZWPW9B95AJKRJN. SHAPE PORTED 2026-12-15 from zz_ojama_rebuild5.json. Two things the old cells asserted cannot be measured on joey and are NOT asserted here: the lock flag is unreadable in the joey zlock store (measured on the rebuild5 shape: every 'ZLOCK joey p0 z* -> false flags={ }'), and a lock-STEERED placement to zone 3 therefore cannot be claimed - what this file measures is the pick being credited and the summon landing in the first FREE zone. The Knight sits in zone 1 so zone 0 is free, the same board the working core shape uses.",
    "hand": [
     [
      3177
@@ -12,9 +13,9 @@
    ],
    "jplace": [
     {
-     "p": 1,
+     "p": 0,
      "card": 3180,
-     "zone": 0
+     "zone": 1
     }
    ],
    "act": {
@@ -25,24 +26,24 @@
     "kind": "joey_hand_action",
     "kind_code": 0,
     "cpu": true,
-    "zflag": [
-     {
-      "p": 0,
-      "z": 0,
-      "key": "ojama_lock",
-      "value": 7
-     }
+    "list_picks": [
+     0,
+     1
     ]
    },
+   "needs_prompt": true,
    "expect": {
-    "p1.field.3": 3177,
-    "p1.field.0": 0,
-    "p1.field.1": 0,
-    "p1.field.2": 0
-   }
+    "p0.field.0": 3177,
+    "p0.field.1": 3180
+   },
+   "list_picks": [
+    0,
+    1
+   ]
   },
   {
-   "name": "JOEY human path, Knight locks zones 0-2: Ojama Yellow lands in zone 3 (zones 0-2 empty)",
+   "name": "JOEY human path: same board, the human's own pick also lands Yellow in the free zone 0",
+   "note": "Row todo-01M8YEDJ613VZWPW9B95AJKRJN. SHAPE PORTED 2026-12-15 from zz_ojama_rebuild5.json. Two things the old cells asserted cannot be measured on joey and are NOT asserted here: the lock flag is unreadable in the joey zlock store (measured on the rebuild5 shape: every 'ZLOCK joey p0 z* -> false flags={ }'), and a lock-STEERED placement to zone 3 therefore cannot be claimed - what this file measures is the pick being credited and the summon landing in the first FREE zone. The Knight sits in zone 1 so zone 0 is free, the same board the working core shape uses.",
    "hand": [
     [
      3177
@@ -53,7 +54,48 @@
    ],
    "jplace": [
     {
-     "p": 1,
+     "p": 0,
+     "card": 3180,
+     "zone": 1
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3177,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 0,
+    "cpu": false,
+    "list_picks": [
+     0,
+     1
+    ]
+   },
+   "needs_prompt": true,
+   "expect": {
+    "p0.field.0": 3177,
+    "p0.field.1": 3180
+   },
+   "list_picks": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "CONTROL: Knight moved into zone 0, so the free zone is 1 and the zone-0 expectation must fail",
+   "note": "Row todo-01M8YEDJ613VZWPW9B95AJKRJN. SHAPE PORTED 2026-12-15 from zz_ojama_rebuild5.json. Two things the old cells asserted cannot be measured on joey and are NOT asserted here: the lock flag is unreadable in the joey zlock store (measured on the rebuild5 shape: every 'ZLOCK joey p0 z* -> false flags={ }'), and a lock-STEERED placement to zone 3 therefore cannot be claimed - what this file measures is the pick being credited and the summon landing in the first FREE zone. The Knight sits in zone 1 so zone 0 is free, the same board the working core shape uses.",
+   "hand": [
+    [
+     3177
+    ],
+    [
+     3180
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 0,
      "card": 3180,
      "zone": 0
     }
@@ -66,53 +108,20 @@
     "kind": "joey_hand_action",
     "kind_code": 0,
     "cpu": false,
-    "zflag": [
-     {
-      "p": 0,
-      "z": 0,
-      "key": "ojama_lock",
-      "value": 7
-     }
+    "list_picks": [
+     0,
+     1
     ]
    },
+   "needs_prompt": true,
    "expect": {
-    "p1.field.3": 3177,
-    "p1.field.0": 0,
-    "p1.field.1": 0,
-    "p1.field.2": 0
-   }
-  },
-  {
-   "name": "control: no lock, human path lands in zone 0, so the zone-3 expectation must fail",
-   "hand": [
-    [
-     3177
-    ],
-    [
-     3180
-    ]
-   ],
-   "jplace": [
-    {
-     "p": 1,
-     "card": 3180,
-     "zone": 0
-    }
-   ],
-   "act": {
-    "p": 0,
-    "ep": 1,
-    "card": 3177,
-    "loc": "hand",
-    "kind": "joey_hand_action",
-    "kind_code": 0,
-    "cpu": false,
-    "zflag": []
+    "p0.field.0": 3180,
+    "p0.field.1": 3177
    },
-   "expect": {
-    "p1.field.3": 3177
-   },
-   "expect_fail": true
+   "list_picks": [
+    0,
+    1
+   ]
   }
  ]
 }

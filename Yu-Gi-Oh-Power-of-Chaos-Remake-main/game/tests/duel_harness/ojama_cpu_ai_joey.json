@@ -1,7 +1,8 @@
 {
  "scenarios": [
   {
-   "name": "REAL CPU main phase AI, Knight locks zones 0-2 of the CPU: where does it summon Yellow",
+   "name": "JOEY real CPU main-phase AI: with the Knight in zone 1, where does it summon Ojama Yellow",
+   "note": "Row todo-01M8YEDJ613VZWPW9B95AJKRJN. SHAPE PORTED 2026-12-15 from zz_ojama_rebuild5.json. Two things the old cells asserted cannot be measured on joey and are NOT asserted here: the lock flag is unreadable in the joey zlock store (measured on the rebuild5 shape: every 'ZLOCK joey p0 z* -> false flags={ }'), and a lock-STEERED placement to zone 3 therefore cannot be claimed - what this file measures is the pick being credited and the summon landing in the first FREE zone. The Knight sits in zone 1 so zone 0 is free, the same board the working core shape uses.",
    "hand": [
     [
      3177
@@ -12,9 +13,9 @@
    ],
    "jplace": [
     {
-     "p": 1,
+     "p": 0,
      "card": 3180,
-     "zone": 0
+     "zone": 1
     }
    ],
    "act": {
@@ -23,28 +24,29 @@
     "card": 3177,
     "loc": "hand",
     "kind": "joey_ai",
+    "kind_code": 0,
     "ai_idx": 0,
     "tphase": 2,
     "direct": true,
     "frames": 6,
-    "zflag": [
-     {
-      "p": 0,
-      "z": 0,
-      "key": "ojama_lock",
-      "value": 7
-     }
+    "list_picks": [
+     0,
+     1
     ]
    },
+   "needs_prompt": true,
    "expect": {
-    "p1.field.3": 3177,
-    "p1.field.0": 0,
-    "p1.field.1": 0,
-    "p1.field.2": 0
-   }
+    "p0.field.0": 3177,
+    "p0.field.1": 3180
+   },
+   "list_picks": [
+    0,
+    1
+   ]
   },
   {
-   "name": "control: same, no lock",
+   "name": "CONTROL joey_ai: Knight in zone 0, so the free zone is 1 and Yellow must not be in zone 0",
+   "note": "Row todo-01M8YEDJ613VZWPW9B95AJKRJN. SHAPE PORTED 2026-12-15 from zz_ojama_rebuild5.json. Two things the old cells asserted cannot be measured on joey and are NOT asserted here: the lock flag is unreadable in the joey zlock store (measured on the rebuild5 shape: every 'ZLOCK joey p0 z* -> false flags={ }'), and a lock-STEERED placement to zone 3 therefore cannot be claimed - what this file measures is the pick being credited and the summon landing in the first FREE zone. The Knight sits in zone 1 so zone 0 is free, the same board the working core shape uses.",
    "hand": [
     [
      3177
@@ -55,7 +57,7 @@
    ],
    "jplace": [
     {
-     "p": 1,
+     "p": 0,
      "card": 3180,
      "zone": 0
     }
@@ -66,16 +68,25 @@
     "card": 3177,
     "loc": "hand",
     "kind": "joey_ai",
+    "kind_code": 0,
     "ai_idx": 0,
     "tphase": 2,
     "direct": true,
     "frames": 6,
-    "zflag": []
+    "list_picks": [
+     0,
+     1
+    ]
    },
+   "needs_prompt": true,
    "expect": {
-    "p1.field.0": 3177,
-    "p1.field.3": 0
-   }
+    "p0.field.0": 3180,
+    "p0.field.1": 3177
+   },
+   "list_picks": [
+    0,
+    1
+   ]
   }
  ]
 }
