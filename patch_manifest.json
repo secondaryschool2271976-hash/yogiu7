@@ -1,49 +1,67 @@
 {
-  "patch_version": 3,
+  "patch_version": 4,
   "base_apk_version": 97348382,
   "target_apk_version": 97348382,
   "engine": "4.7.2",
-  "patch_size_bytes": 25780,
-  "patch_sha256": "f313a4f6c54e7cf85430a105ff14b6c49d05304c95900998c21cf754b8eaf258",
+  "patch_size_bytes": 897896,
+  "patch_sha256": "aee974416d562a3140a58d3486d9d07b31570ce1d262490bbbbce90d8a2339b8",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
-      "size": 25780,
-      "sha256": "f313a4f6c54e7cf85430a105ff14b6c49d05304c95900998c21cf754b8eaf258"
+      "size": 262144,
+      "sha256": "3a78af0ff6aa4a0e80d69249fb59b1beb7e6e1f7faa39485dd7ecc06597ed3d2"
+    },
+    {
+      "index": 1,
+      "offset": 262144,
+      "size": 262144,
+      "sha256": "02721e9f4a5c0005c4de1e0c0c22fb88267c62275bee7097a5ca856f70653538"
+    },
+    {
+      "index": 2,
+      "offset": 524288,
+      "size": 262144,
+      "sha256": "0a243d3308d3361e47f170e94349c70d915920046d803dcf96f375c11cfe01a6"
+    },
+    {
+      "index": 3,
+      "offset": 786432,
+      "size": 111464,
+      "sha256": "a2fe780d23e9994c21f40e1e49ab68151104d2870967c5a43daea4453086559f"
     }
   ],
-  "files_count": 14,
+  "files_count": 20,
   "files": [
     {
       "path": ".godot/exported/133200997/export-379b6f5bffe3225fbab8517b43fd9982-joey_native_duel.scn",
       "size": 703,
-      "sha256": "f79a59944f0a7059c6e00e2400d8d9af86c53b7b17cc6f2e5953b0b8cd30ab11",
+      "sha256": "67afd7c16034ce06e7e1fbb2d443983425aeacd4683a9a0c11b6e8ee9f2364b6",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-b9a7aa257e6e7f4363cf6ab9707171b0-boot.scn",
       "size": 681,
-      "sha256": "f408b34d2ed5871f50f066300abce3bf11630e166a9230c98a85de3ecb569035",
+      "sha256": "5d15149ddcef98fc7e20aaaa3c0495e191cc7a6e9c5626ccdc7b3f504f4a7bff",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-d349b7dacc1bc5c68d98e9fac039ed62-card_effect_test.scn",
       "size": 904,
-      "sha256": "048611ffa1c400b62c1132fdb992ac5296cd1951df386d8ed3965124b09ef30d",
+      "sha256": "7d74d36db892ee9bc92f93d57383f6af7920b97c4084156e0836acfab512f2ff",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-e344d815c9c02851ecc031ce4d870fb4-spectate_view.scn",
       "size": 887,
-      "sha256": "dbbdbfba42f7edd0cf90dbce4ce1400e997586345a21d0c43a2d461dcb207261",
+      "sha256": "7645d9cb81af55bdf80d972f2050594320b4a7af7bd0e07a950bd86a1d34c58f",
       "kind": "changed"
     },
     {
       "path": ".godot/uid_cache.bin",
-      "size": 18773,
-      "sha256": "c0e6cc9fef7dc4dfbcd902f6eace1ca297f6cd7baf0dae085d696a87e7682875",
+      "size": 18823,
+      "sha256": "50b9dce7460d6ffdd3606cc02d697d6129b2df92f83cb018bb906e897588bb54",
       "kind": "changed"
     },
     {
@@ -59,15 +77,39 @@
       "kind": "changed"
     },
     {
+      "path": "autoload/online_service.gdc",
+      "size": 181828,
+      "sha256": "f2caa3d1aa2980dcad2cbcbf9f87c4351d27f3bd0c164f968635154429e9d8d4",
+      "kind": "changed"
+    },
+    {
       "path": "build_info.json",
       "size": 215,
-      "sha256": "dfcdecc25f18862b7be8a1d207a36d8018bbc8ba87a117aec1c4858b283750a0",
+      "sha256": "82dde8b0933c3673db32fef531881a9dcd2de022c7abe1b260f0cd889ce0ba25",
       "kind": "changed"
     },
     {
       "path": "build_version.txt",
       "size": 8,
-      "sha256": "a8b20859cea1de4032cd08012316a5977bc3471ce22ecc807703d1cceb588c58",
+      "sha256": "b40ba1e0601e2e8923ed3317c25c3fe2e0c407cd78d5ea73de8e23382f6731f4",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/duel_chat_panel.gdc",
+      "size": 60084,
+      "sha256": "f71884b1c775b9e33290292ca7ebc0ea68935027e402899222f6d5adb860e913",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/launcher.gdc",
+      "size": 151128,
+      "sha256": "241e545dd17a1f80ea9f576c1f8cc26a76ef51cb11d514239d0059d6c533d840",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/online_hub.gdc",
+      "size": 432456,
+      "sha256": "c669839388aa454cd5fd42b19df0f354fe4af701035dc9a9635fc89d49f8e91f",
       "kind": "changed"
     },
     {
@@ -99,6 +141,18 @@
       "size": 434,
       "sha256": "0fc5aa24c3e4071a59b344b1d1be90ce35f3d50ecc6cb13eabefa782e1ab6877",
       "kind": "added"
+    },
+    {
+      "path": "scenes/launcher/reports_panel.gd.remap",
+      "size": 56,
+      "sha256": "b85c4f4fe88140d6732c828d96a9e215b768468267dac0bee51acb4e8c3e7d7d",
+      "kind": "added"
+    },
+    {
+      "path": "scenes/launcher/reports_panel.gdc",
+      "size": 45968,
+      "sha256": "cc191c7d8992b451b6d12a9bae1c3219c341786d1d3f57aff342b2c6f4eed4fb",
+      "kind": "added"
     }
   ],
   "not_patchable": [
@@ -109,10 +163,10 @@
   ],
   "base_commit": "",
   "target_commit": "",
-  "notes": "تحديث تقني — مفيش تغييرات في اللعب.",
+  "notes": "زرار بلاغ على كل رسالة، وقسم البلاغات في القائمة.",
   "signature": null,
-  "patch_signature": "A1If6aLluSIdQ9FqqctenglZn4OgGdQhCjNfrRXUhc3K+TPcakjxrAYNslvfPr8hJmd5nm+j8jwhCNLz2rR6DZoBn52+tyjdAQb54rLOp5PfTn2Qr4l9BZFokxdLet0VzPshcVPp5ew3MiKpa+wuDWuM1PtY5yKFjF7ZY/XtlEGln/USq0R8MrKCJhslu3CJNGJ+MiVRrE5alDVICA61y4RjEWof1pjeqWKNIa36OXhRlVTWVGc+HQYWh+eTv+HJWJjqoBe1GsQ2wOKmHoRm8Ge0BDC1rzlUnIfCd2oz7S2ikZPjdL+Hj30hbDisrfSUIcCT4KQxsjQTiBbF2oAS2Q==",
+  "patch_signature": "9EpdyiE/0KcwqXVogmfLinMnZRzwfFCWZca42ATlORmj63xDdtFBaIAPyhwuKRoXGDiGV4lEGY2oYhmAfhJK/IniCKJby6jpJysMvDO/of+7cyXIjtG94D7zlEIdM3aivxHvSLsS+u11hVEr2EJHqw7JUmQet8Nl1xdYoRDTKJtzMiF9O4bypvk6sDQrGPa6DGXZmVxQNg14UJyFPG4T8B45NoQFzT6WncHKR2HsD/jqKZS/De2sDVmt5Hea7Asbx3RSieg66wXELwumTprOuZFz9/nLM0yWFdSx/mqVEcE2+1k+UkiH0Y2fEqKUWZZWpyxtuqYF9YlZPeXwHTxY2A==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-3.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-4.pck"
 }
