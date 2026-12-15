@@ -10509,6 +10509,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  RITUAL_SYNC_MONSTER id=%d NOT IN THE CARD TABLE" % m3_card)
 				continue
 			var m3_row: int = eng.f56ac20(m3_idx)
+			# INSTRUMENTED (ship, 2026-12-15): print the KEY the monster lookup hands f56ac20, so "row=none" reads
+			# as a lookup pointed in the wrong direction rather than an empty table. f56ac20 matches the row's
+			# spell_effect field, and a monster's own effect id is never in that set - measured: 363 -> 0x16b,
+			# 730 -> 0x2da, 2526 -> 0x9de, all 23 ritual monsters -1, including 363, which works through the
+			# native SPELL path and never touches this lookup at all.
+			print("  RITUAL_LOOKUP_MONSTER id=%d index=%d key_effect=0x%x in_extra=%s row=%d" % [m3_card, m3_idx, eng.effect_card_id(m3_idx), str(eng.cards.extra_id_to_index.has(m3_card)), m3_row])
 			if m3_row < 0:
 				sync_no_m += 1
 				print("  RITUAL_SYNC_MONSTER id=%d row=none" % m3_card)
