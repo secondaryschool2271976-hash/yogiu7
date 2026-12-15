@@ -110,11 +110,14 @@ async function signedInSocket(displayName) {
   return { ...s, token: g.token, playerId: g.player.id || g.player.playerId, displayName: ok.displayName || displayName, presence: ok };
 }
 
+let cachedReportsToken = "";
 async function reportsToken() {
+  if (cachedReportsToken) return cachedReportsToken;
   const [status, body] = await post("/api/reports/login", { passcode: REPORTS_PASSCODE });
   assert.equal(status, 200, "reports login failed: " + JSON.stringify(body));
   assert.ok(body.token, "no token");
-  return body.token;
+  cachedReportsToken = body.token;
+  return cachedReportsToken;
 }
 
 /** The panel row for one report id, read the way the game reads it. */
@@ -454,7 +457,7 @@ test("11. the panel has its own passcode: the admin one is refused, and its toke
   assert.equal(withAdmin, 200);
 });
 
-test("12. with REPORTS_PASSCODE unset the panel refuses instead of opening", async () => {
+test("12. with REPORTS_PASSCODE unset the ADMIN passcode opens the panel, and the token is still reports-only", async () => {
   bareDir = fs.mkdtempSync(path.join(os.tmpdir(), "relay-reports-bare-"));
   const bareBase = `http://127.0.0.1:${PORT_BARE}`;
   bareProc = spawn("node", ["server.js"], {
@@ -471,13 +474,66 @@ test("12. with REPORTS_PASSCODE unset the panel refuses instead of opening", asy
     }
   }
   const health = await (await fetch(bareBase + "/health")).json();
-  assert.equal(health.reportsConfigured, false);
+  assert.equal(health.reportsConfigured, true, "with ADMIN_PASSCODE set the panel can be opened");
   const status = await (await fetch(bareBase + "/api/reports/status")).json();
-  assert.equal(status.configured, false);
-  const login = await fetch(bareBase + "/api/reports/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ passcode: "anything" })
+  assert.equal(status.configured, true);
+
+  const barePost = async (p, body, tok) => {
+    const r = await fetch(bareBase + p, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) },
+      body: JSON.stringify(body)
+    });
+    return [r.status, await r.json().catch(() => null)];
+  };
+
+  // A wrong passcode is still refused.
+  const [wrong] = await barePost("/api/reports/login", { passcode: "not-the-passcode" });
+  assert.equal(wrong, 401);
+
+  // The admin passcode opens it, because there is no override set.
+  const [okStatus, okBody] = await barePost("/api/reports/login", { passcode: ADMIN_PASSCODE });
+  assert.equal(okStatus, 200, JSON.stringify(okBody));
+  assert.ok(okBody.token);
+
+  // ...and what it buys is reports only: the same token is refused by an admin route.
+  const gift = await fetch(bareBase + "/api/admin/gift-codes", {
+    headers: { Authorization: "Bearer " + okBody.token }
   });
-  assert.equal(login.status, 503);
+  assert.equal(gift.status, 401, "a reports token must not reach the gift codes, even when the passcode is shared");
+  const list = await fetch(bareBase + "/api/reports/list?status=all", {
+    headers: { Authorization: "Bearer " + okBody.token }
+  });
+  assert.equal(list.status, 200);
+});
+
+test("13. with neither passcode set the panel is closed, not open", async () => {
+  const dir3 = fs.mkdtempSync(path.join(os.tmpdir(), "relay-reports-none-"));
+  const port3 = PORT + 902;
+  const base3 = `http://127.0.0.1:${port3}`;
+  const proc3 = spawn("node", ["server.js"], {
+    cwd: path.join(__dirname, ".."),
+    env: { ...process.env, PORT: String(port3), STORE_DATA_DIR: dir3, ADMIN_PASSCODE: "", REPORTS_PASSCODE: "" },
+    stdio: "ignore"
+  });
+  try {
+    for (let i = 0; i < 60; i += 1) {
+      try {
+        await fetch(base3 + "/health");
+        break;
+      } catch {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    }
+    const health = await (await fetch(base3 + "/health")).json();
+    assert.equal(health.reportsConfigured, false);
+    const login = await fetch(base3 + "/api/reports/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passcode: "anything" })
+    });
+    assert.equal(login.status, 503);
+  } finally {
+    proc3.kill();
+  }
 });

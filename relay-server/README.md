@@ -41,8 +41,16 @@ banned player is refused there whether or not he reinstalls: `chat_global_send`,
 cannot then play), and both room seats (`host` and `join`). `presence_ok`
 carries the ban so a client that just launched can say so before he tries anything.
 
-**Routes**, all behind a token from `POST /api/reports/login` with `REPORTS_PASSCODE` (an admin token
-is accepted too, so the web panel can read the same list):
+**The passcode.** `REPORTS_PASSCODE` if it is set, otherwise `ADMIN_PASSCODE`, so the section opens with
+the passcode the owner already has; `REPORTS_PASSCODE` is an override for the day he wants a separate
+one, and setting it is a pure config change. What either one buys is a token scoped to reports and bans
+and nothing else: it is refused by every `/api/admin` route, so the game never holds the gift codes or
+the notification admin. Both unset means the panel is closed (503, `reportsConfigured: false`). The
+login has its own bucket at 20 attempts per address per five minutes, tighter than the shared 40, so it
+is never the cheaper door to the same passcode.
+
+**Routes**, all behind a token from `POST /api/reports/login` (an admin token is accepted too, so the
+web panel can read the same list):
 
 | route | what it does |
 | --- | --- |

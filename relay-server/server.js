@@ -170,14 +170,21 @@ const ADMIN_PASSCODE = (
   process.env.ADMIN_CODE ||
   ""
 ).trim();
-// The report panel's passcode, deliberately separate from ADMIN_PASSCODE above: the game client
-// signs in with this one, and it must not carry gift codes or card grants with it. Empty means the
-// panel is closed - the routes refuse rather than fall back to anything.
+// The report panel's passcode. It falls back to ADMIN_PASSCODE, because the owner wants the section to
+// open with the passcode he already has: REPORTS_PASSCODE is an override, not a requirement. What the
+// client gets back is still a reports-scoped token and nothing else, so sharing the passcode does not
+// hand the game the gift codes or the notification admin. Both empty means the panel is closed.
 const REPORTS_PASSCODE = (
   process.env.REPORTS_PASSCODE ||
   process.env.REPORTS_PASSWORD ||
   ""
 ).trim();
+/** The value the report login actually checks: the override when it is set, otherwise the admin one. */
+const REPORTS_LOGIN_PASSCODE = REPORTS_PASSCODE.length > 0 ? REPORTS_PASSCODE : ADMIN_PASSCODE;
+/** Whether the panel can be opened at all. False only when there is no passcode of either kind. */
+function reportsConfigured() {
+  return REPORTS_LOGIN_PASSCODE.length > 0;
+}
 /** The three surfaces a report can name. */
 const REPORT_SURFACES = new Set(["global", "dm", "duel"]);
 const REPORT_RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -799,12 +806,32 @@ function requireReports(req) {
 }
 
 function verifyReportsPasscode(passcode) {
-  if (typeof passcode !== "string" || REPORTS_PASSCODE.length === 0) return false;
+  if (typeof passcode !== "string") return false;
   const trimmed = passcode.trim();
-  if (trimmed.length === 0) return false;
+  if (trimmed.length === 0 || REPORTS_LOGIN_PASSCODE.length === 0) return false;
   const a = crypto.createHash("sha256").update(trimmed, "utf8").digest();
-  const b = crypto.createHash("sha256").update(REPORTS_PASSCODE, "utf8").digest();
+  const b = crypto.createHash("sha256").update(REPORTS_LOGIN_PASSCODE, "utf8").digest();
   return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * The report login's own bucket, tighter than the shared auth one: this route checks the same passcode
+ * /api/admin/login does, so it must never be the cheaper door of the two. 20 in five minutes per
+ * address, against the shared 40.
+ */
+const reportsAuthWindow = new Map();
+function checkReportsLoginRateLimit(req) {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+  const now = Date.now();
+  const windowMs = 5 * 60 * 1000;
+  const entries = (reportsAuthWindow.get(ip) || []).filter((t) => now - t < windowMs);
+  if (entries.length >= 20) {
+    reportsAuthWindow.set(ip, entries);
+    return false;
+  }
+  entries.push(now);
+  reportsAuthWindow.set(ip, entries);
+  return true;
 }
 
 
@@ -1532,7 +1559,7 @@ async function handleHttp(req, res) {
         googleAuthEnabled: googleAuthEnabled(),
         giftCodesEnabled: true,
         adminConfigured: adminStatus.configured,
-        reportsConfigured: REPORTS_PASSCODE.length > 0,
+        reportsConfigured: reportsConfigured(),
         registeredPlayers: totalAccounts,
         onlinePlayers: onlineSockets.size,
         rooms: rooms.size,
@@ -2081,7 +2108,7 @@ async function handleHttp(req, res) {
         writeJson(res, 405, { ok: false, error: "method_not_allowed" });
         return;
       }
-      writeJson(res, 200, { ok: true, configured: REPORTS_PASSCODE.length > 0 });
+      writeJson(res, 200, { ok: true, configured: reportsConfigured() });
       return;
     }
 
@@ -2090,11 +2117,11 @@ async function handleHttp(req, res) {
         writeJson(res, 405, { ok: false, error: "method_not_allowed" });
         return;
       }
-      if (!checkRateLimit(req)) {
+      if (!checkReportsLoginRateLimit(req)) {
         writeJson(res, 429, { ok: false, error: "rate_limited" });
         return;
       }
-      if (REPORTS_PASSCODE.length === 0) {
+      if (!reportsConfigured()) {
         writeJson(res, 503, { ok: false, error: "reports_not_configured" });
         return;
       }
