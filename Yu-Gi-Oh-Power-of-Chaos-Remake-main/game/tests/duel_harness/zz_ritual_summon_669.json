@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "RITUAL SUMMON 669 Black Luster Ritual: offered, activated, and the Ritual Summon actually happens (363 on the field, tributes in the GY)",
+   "note": "The dynamic half of the ritual row (parent 13:56): the mask half is static and lands as RECORD, so this cell claims something that can only be true AFTER the act - the Ritual Monster on the field and the tributes in the Graveyard. Monster 363 in hand with the Spell, tributes 81/2555/2620 on p0's field.",
+   "hand": [
+    [
+     669,
+     363
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 669,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 363,
+    "p0.hand.has:669": false
+   }
+  }
+ ]
+}

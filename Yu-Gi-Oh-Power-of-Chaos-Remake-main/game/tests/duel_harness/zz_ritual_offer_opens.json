@@ -1,0 +1,219 @@
+{
+ "scenarios": [
+  {
+   "name": "RITUAL OFFER OPENS 2904 White Dragon Ritual -> Blue-Eyes White Dragon: named monster in hand, tributes on the field, so the engine MUST offer it",
+   "note": "The half that decides the row (parent 13:56): with the named monster ABSENT the engine does not offer the Spell (measured, mask 0x10). With the monster in hand and tributes on the field it MUST offer it - a gate that never opens is indistinguishable from a broken feature, and five refusals plus a shut gate would look exactly like what the players report. Tributes are 81 (Lv7), 2555 and 2620 on p0's field so any printed total-Level requirement is met.",
+   "hand": [
+    [
+     2904,
+     2966
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "RITUAL OFFER OPENS 3018 Incandescent Ordeal: named monster in hand, tributes on the field, so the engine MUST offer it",
+   "note": "The half that decides the row (parent 13:56): with the named monster ABSENT the engine does not offer the Spell (measured, mask 0x10). With the monster in hand and tributes on the field it MUST offer it - a gate that never opens is indistinguishable from a broken feature, and five refusals plus a shut gate would look exactly like what the players report. Tributes are 81 (Lv7), 2555 and 2620 on p0's field so any printed total-Level requirement is met.",
+   "hand": [
+    [
+     3018,
+     3046
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3018,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "RITUAL OFFER OPENS 3047 Shinato's Ark: named monster in hand, tributes on the field, so the engine MUST offer it",
+   "note": "The half that decides the row (parent 13:56): with the named monster ABSENT the engine does not offer the Spell (measured, mask 0x10). With the monster in hand and tributes on the field it MUST offer it - a gate that never opens is indistinguishable from a broken feature, and five refusals plus a shut gate would look exactly like what the players report. Tributes are 81 (Lv7), 2555 and 2620 on p0's field so any printed total-Level requirement is met.",
+   "hand": [
+    [
+     3047,
+     3071
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3047,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "RITUAL OFFER OPENS 3083 Contract with the Dark Master: named monster in hand, tributes on the field, so the engine MUST offer it",
+   "note": "The half that decides the row (parent 13:56): with the named monster ABSENT the engine does not offer the Spell (measured, mask 0x10). With the monster in hand and tributes on the field it MUST offer it - a gate that never opens is indistinguishable from a broken feature, and five refusals plus a shut gate would look exactly like what the players report. Tributes are 81 (Lv7), 2555 and 2620 on p0's field so any printed total-Level requirement is met.",
+   "hand": [
+    [
+     3083,
+     3084
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3083,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "allow_static_expect": true
+  },
+  {
+   "name": "RITUAL OFFER OPENS 669 Black Luster Ritual -> Black Luster Soldier: named monster in hand, tributes on the field, so the engine MUST offer it",
+   "note": "The half that decides the row (parent 13:56): with the named monster ABSENT the engine does not offer the Spell (measured, mask 0x10). With the monster in hand and tributes on the field it MUST offer it - a gate that never opens is indistinguishable from a broken feature, and five refusals plus a shut gate would look exactly like what the players report. Tributes are 81 (Lv7), 2555 and 2620 on p0's field so any printed total-Level requirement is met.",
+   "hand": [
+    [
+     669,
+     363
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2620,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 669,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "allow_static_expect": true
+  }
+ ]
+}
