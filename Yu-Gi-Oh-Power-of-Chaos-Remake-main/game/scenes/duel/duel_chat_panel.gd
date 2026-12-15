@@ -73,6 +73,9 @@ var _emotes: Control
 var _badge: Label
 var _panel: PanelContainer
 var _list: RichTextLabel
+## Every message the OTHER player sent, in the order the list shows them: the report control is a link
+## on the line, and its index points here for the words it would send.
+var _received: Array = []
 ## Mensajes aceptados pero retenidos por el intervalo de envio: se envian en orden en cuanto la ventana abre.
 var _pending: Array[String] = []
 ## Momento en que el primer mensaje retenido empezo a esperar; 0 con la cola vacia.
@@ -366,6 +369,8 @@ func _build_panel() -> void:
 	row.add_child(send_btn)
 	_panel = panel
 	_list = list
+	_list.meta_underlined = false
+	_list.meta_clicked.connect(_on_chat_meta)
 	_scroll = scroll
 	_edit = edit
 
@@ -570,7 +575,45 @@ static func _escape(text: String) -> String:
 func _append(mine: bool, sender: String, text: String) -> void:
 	var color := "#d9b23f" if mine else "#6fb7ff"
 	var who := lang_text("أنا", "Yo", "Me") if mine else sender
-	_list.append_text("[color=%s]%s:[/color] %s\n" % [color, _escape(who), _escape(text)])
+	# Every message the other player sent carries a report control at its end. A duel message is never
+	# stored by the relay, so that report is this client's copy of the words plus the opponent's id
+	# from the room, and the relay files it unverified - which is the truth about it.
+	var tail := ""
+	if not mine:
+		_received.append({"sender": sender, "text": text})
+		tail = " [url=rep:%d][color=#c9a227]\u2691[/color][/url]" % (_received.size() - 1)
+	_list.append_text("[color=%s]%s:[/color] %s%s\n" % [color, _escape(who), _escape(text), tail])
+
+
+## The report link at the end of a received line. Online only: a LAN duel has no account behind the
+## other seat, so there is nobody to report to the relay.
+func _on_chat_meta(meta: Variant) -> void:
+	var tag: String = str(meta)
+	if not tag.begins_with("rep:"):
+		return
+	var idx: int = int(tag.substr(4))
+	if idx < 0 or idx >= _received.size():
+		return
+	var entry: Dictionary = _received[idx]
+	var opp_id: String = Online.opponent_id if is_instance_valid(Online) else ""
+	if opp_id == "":
+		_show_toast(lang_text("بلاغ", "Reporte", "Report"), lang_text("الإبلاغ متاح أونلاين بس", "Reportar solo en partidas online", "Reporting works in online matches only"))
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.title = lang_text("إبلاغ عن رسالة", "Reportar mensaje", "Report a message")
+	dlg.dialog_text = lang_text("تبعت بلاغ عن %s؟", "¿Enviar un reporte sobre %s?", "Send a report about %s?") % str(entry.get("sender", ""))
+	dlg.ok_button_text = lang_text("إبلاغ", "Reportar", "Report")
+	dlg.cancel_button_text = lang_text("إلغاء", "Cancelar", "Cancel")
+	add_child(dlg)
+	dlg.confirmed.connect(func() -> void:
+		var ok: bool = Online.send_report("duel", opp_id, 0, str(entry.get("text", "")))
+		_show_toast(
+			lang_text("بلاغ", "Reporte", "Report"),
+			lang_text("تم إرسال البلاغ", "Reporte enviado", "Report sent") if ok else lang_text("البلاغ مابعتش", "No se envió", "Not sent")))
+	dlg.confirmed.connect(func() -> void: dlg.queue_free())
+	dlg.canceled.connect(func() -> void: dlg.queue_free())
+	dlg.close_requested.connect(func() -> void: dlg.queue_free())
+	dlg.popup_centered(Vector2i(360, 150))
 
 
 ## Envia lo retenido, en orden y sin juntar mensajes, en cuanto el intervalo lo permite.

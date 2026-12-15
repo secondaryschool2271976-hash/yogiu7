@@ -12,6 +12,7 @@ const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
 ## through it, and without this line launcher.gd does not parse (the 50b build failed on exactly that).
 const ProfileStore := preload("res://core/profile_store.gd")
 const ProfilePanel := preload("res://scenes/launcher/profile_panel.gd")
+const ReportsPanel := preload("res://scenes/launcher/reports_panel.gd")
 ## Avatar in the top bar: 32px inside the 56px bar, at its left end.
 const AVATAR_SIZE := 32.0
 const AVATAR_X := 10.0
@@ -88,6 +89,9 @@ var _wheel_button := Button.new()
 var _special_wheel_button := Button.new()
 var _code_button := Button.new()
 var _admin_code_button := Button.new()
+## The moderation panel's entry point. Behind its own passcode, checked by the relay.
+var _reports_button := Button.new()
+var _reports_panel: CanvasLayer = null
 var _card_back_button := Button.new()
 var _ydc_button := Button.new()
 var _ydc_export_button := Button.new()
@@ -522,6 +526,14 @@ func _setup_reward_controls() -> void:
 	_style_feature_button(_admin_code_button, Color(0.28, 0.18, 0.06, 0.96), Color(0.40, 0.26, 0.10, 0.98), GOLD)
 	add_child(_admin_code_button)
 
+	# The reports panel. Its passcode is NOT the gift-code one: it is REPORTS_PASSCODE, a separate value
+	# on the relay that buys a token scoped to reports and bans, so this screen cannot touch gift codes.
+	_reports_button.focus_mode = Control.FOCUS_NONE
+	_reports_button.visible = show_ui
+	_reports_button.pressed.connect(_open_reports)
+	_style_feature_button(_reports_button, Color(0.30, 0.08, 0.10, 0.96), Color(0.44, 0.14, 0.16, 0.98), GOLD)
+	add_child(_reports_button)
+
 	# Import .ydc / Export .ydc left the main menu on 2026-12-14 by his order: the deck editor inside
 	# the game already imports and exports .ydc. Hidden and left out of _dock_visible below, so the
 	# dock never reserves a row for them.
@@ -629,6 +641,17 @@ func _open_gift_admin() -> void:
 	if _leaving or _reward_modals == null or not is_instance_valid(_reward_modals):
 		return
 	_reward_modals.call("open_gift_admin")
+
+
+## The moderation screen. Built on first use so the launcher's layout never carries a node it may
+## never open, and so the panel's own widgets are not built in a headless run.
+func _open_reports() -> void:
+	if _leaving:
+		return
+	if _reports_panel == null or not is_instance_valid(_reports_panel):
+		_reports_panel = ReportsPanel.new()
+		add_child(_reports_panel)
+	_reports_panel.call("open_panel")
 
 
 func _open_card_back() -> void:
@@ -770,6 +793,14 @@ func _refresh_reward_buttons() -> void:
 		else:
 			_ydc_export_button.text = "Export .YDC"
 		_ydc_export_button.reset_size()
+	if is_instance_valid(_reports_button):
+		if Assets.lang == "a":
+			_reports_button.text = "البلاغات"
+		elif Assets.lang == "s":
+			_reports_button.text = "Reportes"
+		else:
+			_reports_button.text = "Reports"
+		_reports_button.reset_size()
 	if is_instance_valid(_card_test_button):
 		if Assets.lang == "a":
 			_card_test_button.text = "اختبار تأثير البطاقة"
@@ -1018,7 +1049,7 @@ func _style_online_hero() -> void:
 ## Botones del dock que se ven ahora mismo, en el orden en que se colocan.
 func _dock_visible() -> Array[Button]:
 	var out: Array[Button] = []
-	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _admin_code_button, _card_test_button]:
+	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _admin_code_button, _reports_button, _card_test_button]:
 		if btn.visible:
 			out.append(btn)
 	return out

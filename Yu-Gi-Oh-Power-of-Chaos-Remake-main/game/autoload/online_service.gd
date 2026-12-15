@@ -22,6 +22,13 @@ signal dm_received(message: Dictionary)
 signal chat_error_received(code: String)
 ## The relay's answer to {"type":"watch_list"}: one entry per live match that both players allow watching.
 signal watch_list_received(matches: Array)
+## The report system's answers. A report goes over the socket the player is already signed in on; the
+## panel's reads and actions are HTTP and need the reports token, which is not the player's token.
+signal report_sent(ok: bool, code: String, verified: bool)
+signal reports_login_changed(ok: bool, code: String)
+## The ban the relay holds for this account: from presence_ok, or the live frame a ban lands on. It
+## carries banned/until/permanent/reason so a screen can say how long instead of "you cannot".
+signal ban_changed(info: Dictionary)
 
 const DEFAULT_SERVER_URL := "https://poc-online-relay.onrender.com"
 ## Per-account local saves and the remembered account list. See core/account_switcher.gd.
@@ -44,6 +51,13 @@ var friend_count := 0
 ## points) from a challenge between non-friends (points). Empty until the list has been fetched.
 var friend_ids := {}
 var google_auth_enabled := false
+## The report panel's session. Deliberately not `token`: that one is the player's, and the reports
+## routes refuse it. Memory only - it is never written to disk.
+var reports_token := ""
+## Whether the relay has a reports passcode at all. False closes the panel instead of opening it.
+var reports_configured := true
+## The ban the relay holds for this account, as last reported. Empty until a session says so.
+var ban: Dictionary = {}
 var presence_connected := false
 ## The player's answer to the launch prompt. It is a setting, not a launch flag: it is read from
 ## LauncherSettings ("online" -> online_available) at boot and written back through
@@ -1405,6 +1419,114 @@ func send_dm(to_id: String, text: String) -> bool:
 	return true
 
 
+## --- Reports -----------------------------------------------------------------------------------
+## A report goes over the socket the player is already signed in on: the relay takes the reporter's
+## id from the session, never from this frame. `message_id` is 0 when the surface has no stored row
+## (duel chat never does), and the relay stores such a report unverified rather than refusing it.
+func send_report(surface: String, reported_id: String, message_id: int, body: String) -> bool:
+	var clean_body: String = body.strip_edges()
+	var clean_id: String = reported_id.strip_edges()
+	if clean_body == "" or clean_id == "" or clean_id == player_id:
+		return false
+	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN or not _ws_authed:
+		return false
+	_ws.send_text(JSON.stringify({
+		"type": "report_send",
+		"surface": surface,
+		"reportedId": clean_id,
+		"messageId": maxi(0, message_id),
+		"body": clean_body
+	}))
+	return true
+
+
+## The panel's own session: a separate passcode, and a token scoped to reports and bans. The passcode
+## is typed here and checked by the relay; nothing about it is stored in the client.
+func reports_login(passcode: String) -> Dictionary:
+	var res: Dictionary = await _request_bearer(HTTPClient.METHOD_POST, "/api/reports/login", {"passcode": passcode}, "")
+	if bool(res.get("ok", false)) and str(res.get("token", "")) != "":
+		reports_token = str(res.get("token", ""))
+		reports_login_changed.emit(true, "")
+		return {"ok": true}
+	var code: String = str(res.get("error", "network_error"))
+	var http_status: int = int(res.get("http_status", 0))
+	if http_status == 401:
+		code = "invalid_passcode"
+	elif http_status == 503:
+		code = "not_configured"
+	reports_login_changed.emit(false, code)
+	return {"ok": false, "error": code}
+
+
+func reports_logged_in() -> bool:
+	return reports_token != ""
+
+
+func reports_logout() -> void:
+	reports_token = ""
+
+
+func fetch_reports(status := "open") -> Dictionary:
+	if reports_token == "":
+		return {"ok": false, "error": "not_logged_in"}
+	return await _request_bearer(HTTPClient.METHOD_GET, "/api/reports/list?status=" + status.uri_encode(), null, reports_token)
+
+
+func report_action(report_id: int, action: String, target := "", duration := "") -> Dictionary:
+	if reports_token == "":
+		return {"ok": false, "error": "not_logged_in"}
+	var body: Dictionary = {"action": action}
+	if target != "":
+		body["target"] = target
+	if duration != "":
+		body["duration"] = duration
+	return await _request_bearer(HTTPClient.METHOD_POST, "/api/reports/%d/action" % report_id, body, reports_token)
+
+
+func lift_ban(player_id_to_lift: String) -> Dictionary:
+	if reports_token == "":
+		return {"ok": false, "error": "not_logged_in"}
+	return await _request_bearer(
+		HTTPClient.METHOD_POST,
+		"/api/reports/players/%s/ban" % player_id_to_lift.strip_edges().uri_encode(),
+		{"clear": true},
+		reports_token
+	)
+
+
+## The same request the rest of this service makes, with the caller's token instead of the player's:
+## the reports routes refuse a player token, which is the point of having two.
+func _request_bearer(method: int, path: String, body: Variant, bearer: String) -> Dictionary:
+	var req := HTTPRequest.new()
+	req.timeout = HTTP_TIMEOUT_SEC
+	add_child(req)
+	var headers := PackedStringArray(["Accept: application/json"])
+	var payload_str := ""
+	if body != null:
+		headers.append("Content-Type: application/json")
+		payload_str = JSON.stringify(body)
+	if bearer != "":
+		headers.append("Authorization: Bearer " + bearer)
+	var err: int = req.request(server_url + path, headers, method, payload_str)
+	if err != OK:
+		req.queue_free()
+		return {"ok": false, "http_status": 0, "error": "network_error"}
+	var completed: Array = await req.request_completed
+	req.queue_free()
+	var result_code: int = int(completed[0])
+	var http_status: int = int(completed[1])
+	var raw_body: PackedByteArray = completed[3]
+	if result_code != HTTPRequest.RESULT_SUCCESS:
+		return {"ok": false, "http_status": 0, "error": "network_error"}
+	var text: String = raw_body.get_string_from_utf8()
+	var parsed: Variant = JSON.parse_string(text)
+	if parsed is Dictionary:
+		var out: Dictionary = parsed
+		out["http_status"] = http_status
+		return out
+	return {"ok": http_status >= 200 and http_status < 300, "http_status": http_status, "error": "invalid_response"}
+
+
 func mark_dm_read(friend_id: String) -> void:
 	if dm_unread.erase(friend_id):
 		session_changed.emit()
@@ -1460,6 +1582,16 @@ func _on_ws_message(text: String) -> void:
 		"presence_ok":
 			if msg.has("allCardsUnlocked") and bool(msg.get("allCardsUnlocked", false)):
 				mark_all_cards_unlocked()
+			# The ban the relay holds for this account, learned at the same moment as the session, so a
+			# screen can say it before the player tries to talk or play.
+			ban = {
+				"banned": bool(msg.get("banned", false)),
+				"until": int(msg.get("banUntil", 0)),
+				"permanent": bool(msg.get("banPermanent", false)),
+				"reason": str(msg.get("banReason", ""))
+			}
+			if bool(ban.get("banned", false)):
+				ban_changed.emit(ban)
 			if not presence_connected:
 				presence_connected = true
 				session_changed.emit()
@@ -1580,6 +1712,20 @@ func _on_ws_message(text: String) -> void:
 				dm_received.emit(dm)
 		"chat_error":
 			chat_error_received.emit(str(msg.get("code", "error")))
+		"report_ok":
+			report_sent.emit(true, "", bool(msg.get("verified", false)))
+		"report_error":
+			report_sent.emit(false, str(msg.get("code", "error")), false)
+		"banned":
+			# A ban that lands while the player is connected. The same shape presence_ok gives, so one
+			# screen can read both.
+			ban = {
+				"banned": true,
+				"until": int(msg.get("banUntil", 0)),
+				"permanent": bool(msg.get("banPermanent", false)),
+				"reason": str(msg.get("reason", ""))
+			}
+			ban_changed.emit(ban)
 		"pong":
 			pass
 

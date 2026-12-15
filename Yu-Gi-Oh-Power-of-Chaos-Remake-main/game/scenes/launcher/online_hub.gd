@@ -917,6 +917,8 @@ func _ready() -> void:
 	Online.global_chat_received.connect(_on_global_chat_received)
 	Online.dm_received.connect(_on_dm_received)
 	Online.chat_error_received.connect(_on_chat_error_received)
+	Online.report_sent.connect(_on_report_sent)
+	Online.ban_changed.connect(_on_ban_changed)
 	Online.watch_list_received.connect(_on_watch_list)
 
 
@@ -3660,7 +3662,9 @@ func _format_chat_time(ts_val: Variant) -> String:
 	return ""
 
 
-func _make_chat_bubble(msg: Dictionary, clickable_profile: bool) -> Control:
+## `surface` is what the report says it is reporting: the global chat, a DM, or (from the duel panel)
+## the duel chat. It decides nothing here except which stored row the relay can check the copy against.
+func _make_chat_bubble(msg: Dictionary, clickable_profile: bool, surface := "global") -> Control:
 	var from_id: String = str(msg.get("fromId", msg.get("senderId", "")))
 	var from_name: String = str(msg.get("senderName", msg.get("fromName", "Duelist")))
 	var body: String = str(msg.get("body", ""))
@@ -3708,6 +3712,20 @@ func _make_chat_bubble(msg: Dictionary, clickable_profile: bool) -> Control:
 		tl.add_theme_color_override("font_color", Color(0.68, 0.65, 0.58))
 		top.add_child(tl)
 
+	# The report control sits at the end of every message that is not mine, so every message he can
+	# read he can report. It is a flag rather than a word: it has to fit beside a timestamp on a phone.
+	if not is_self and from_id != "":
+		var report_btn := Button.new()
+		report_btn.flat = true
+		report_btn.focus_mode = Control.FOCUS_NONE
+		report_btn.text = "⚑"
+		report_btn.tooltip_text = _report_t("tip")
+		report_btn.add_theme_font_size_override("font_size", 13)
+		report_btn.add_theme_color_override("font_color", Color(DialogTheme.CYAN, 0.95))
+		var msg_id: int = int(msg.get("id", 0))
+		report_btn.pressed.connect(func() -> void: _confirm_report(surface, from_id, from_name, msg_id, body))
+		top.add_child(report_btn)
+
 	var bl := Label.new()
 	bl.text = body
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3740,6 +3758,57 @@ func _on_global_chat_received(msg: Dictionary) -> void:
 					c.queue_free()
 		_global_chat_list.add_child(_make_chat_bubble(msg, true))
 		_scroll_to_bottom.call_deferred(_global_chat_scroll)
+
+
+## One report per tap, with the words on screen first: a mis-tap in a busy chat must not file a report
+## against a friend. The copy of the message goes with it, because the relay trims chat rows and the
+## panel has to be able to show what was said long after.
+func _confirm_report(surface: String, reported_id: String, reported_name: String, message_id: int, body: String) -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = _report_t("title")
+	dlg.dialog_text = _report_t("confirm") % reported_name
+	dlg.ok_button_text = _report_t("send")
+	dlg.cancel_button_text = _report_t("cancel")
+	dlg.theme = DialogTheme.theme()
+	add_child(dlg)
+	dlg.confirmed.connect(func() -> void:
+		if not Online.send_report(surface, reported_id, message_id, body):
+			_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45)))
+	dlg.confirmed.connect(func() -> void: dlg.queue_free())
+	dlg.canceled.connect(func() -> void: dlg.queue_free())
+	dlg.close_requested.connect(func() -> void: dlg.queue_free())
+	dlg.popup_centered(Vector2i(380, 170))
+
+
+## The relay's answer. "Sent" is not "believed": a global or DM report comes back verified only when
+## the stored row matched, and a duel report never can, so the player is told which it was.
+func _on_report_sent(ok: bool, code: String, verified: bool) -> void:
+	if not ok:
+		_set_hub_status(_report_t("failed") if code != "network_error" else _t("err_net"), Color(1.0, 0.52, 0.45))
+		return
+	_set_hub_status(_report_t("ok_verified") if verified else _report_t("ok_unverified"), Color(0.62, 0.96, 0.68))
+
+
+## A ban that lands while he is connected, or that the session reported at launch.
+func _on_ban_changed(_info: Dictionary) -> void:
+	_set_hub_status(_moderation_ban_text(), Color(1.0, 0.52, 0.45))
+
+
+## The report words. Kept here rather than in _t(): three strings that belong to one control, and the
+## owner's Arabic is his to change without touching the rest of the table.
+func _report_t(key: String) -> String:
+	var ar: bool = is_instance_valid(Assets) and Assets.lang == "a"
+	var es: bool = is_instance_valid(Assets) and Assets.lang == "s"
+	match key:
+		"tip": return "إبلاغ" if ar else ("Reportar" if es else "Report")
+		"title": return "إبلاغ عن رسالة" if ar else ("Reportar mensaje" if es else "Report a message")
+		"confirm": return "تبعت بلاغ عن %s؟" if ar else ("¿Enviar un reporte sobre %s?" if es else "Send a report about %s?")
+		"send": return "إبلاغ" if ar else ("Reportar" if es else "Report")
+		"cancel": return "إلغاء" if ar else ("Cancelar" if es else "Cancel")
+		"failed": return "البلاغ مابعتش" if ar else ("No se envió el reporte" if es else "The report was not sent")
+		"ok_verified": return "تم إرسال البلاغ — الرسالة موثّقة" if ar else ("Reporte enviado — mensaje verificado" if es else "Report sent - message verified")
+		"ok_unverified": return "تم إرسال البلاغ — الإدارة هتراجعه" if ar else ("Reporte enviado — la administración lo revisará" if es else "Report sent - the admin will review it")
+	return key
 
 
 func _build_dm_panel() -> void:
@@ -3857,7 +3926,7 @@ func _open_dm_modal(pid: String, pname: String, is_on: bool, in_match := false) 
 	else:
 		for m_val: Variant in msgs:
 			if m_val is Dictionary:
-				_dm_list.add_child(_make_chat_bubble(m_val as Dictionary, false))
+				_dm_list.add_child(_make_chat_bubble(m_val as Dictionary, false, "dm"))
 		_scroll_to_bottom.call_deferred(_dm_scroll)
 	_dm_input.grab_focus()
 
@@ -3891,7 +3960,7 @@ func _on_dm_received(msg: Dictionary) -> void:
 		for c in _dm_list.get_children():
 			if c is Label:
 				c.queue_free()
-		_dm_list.add_child(_make_chat_bubble(msg, false))
+		_dm_list.add_child(_make_chat_bubble(msg, false, "dm"))
 		Online.mark_dm_read(_dm_friend_id)
 		_refresh_hub_header()
 		_scroll_to_bottom.call_deferred(_dm_scroll)
@@ -3900,8 +3969,26 @@ func _on_dm_received(msg: Dictionary) -> void:
 
 
 func _on_chat_error_received(code: String) -> void:
+	if code == "banned":
+		_set_hub_status(_moderation_ban_text(), Color(1.0, 0.52, 0.45))
+		return
 	var msg: String = _t("rate_limited") if code == "rate_limited" else _t("err_net")
 	_set_hub_status(msg, Color(1.0, 0.58, 0.45))
+
+
+## What a player banned FROM A REPORT is told, in one line: how long, and nothing about who decided
+## it. Kept apart from _ban_text() above, which is the relay's older account gate with a case id.
+func _moderation_ban_text() -> String:
+	var ar: bool = is_instance_valid(Assets) and Assets.lang == "a"
+	var info: Dictionary = Online.ban if is_instance_valid(Online) else {}
+	if bool(info.get("permanent", false)):
+		return "أنت محظور دائمًا" if ar else "You are banned permanently"
+	var until: int = int(info.get("until", 0))
+	if until > 0:
+		var d: Dictionary = Time.get_datetime_dict_from_unix_time(int(until / 1000))
+		var stamp: String = "%02d/%02d %02d:%02d" % [int(d.get("day", 0)), int(d.get("month", 0)), int(d.get("hour", 0)), int(d.get("minute", 0))]
+		return ("أنت محظور حتى %s" % stamp) if ar else ("You are banned until %s" % stamp)
+	return "أنت محظور" if ar else "You are banned"
 
 
 # --- 4. Direct Challenge & Live Invite Modal ---
