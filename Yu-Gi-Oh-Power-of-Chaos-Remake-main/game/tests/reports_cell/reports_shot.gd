@@ -13,6 +13,10 @@ func _ready() -> void:
 
 func _run() -> void:
 	get_window().size = Vector2i(1280, 720)
+	# The build he plays is Arabic, so the shot is taken in Arabic: a panel that only looks right in
+	# English is not the panel he will open.
+	if is_instance_valid(Assets):
+		Assets.lang = "a"
 	var panel: CanvasLayer = ReportsPanel.new()
 	add_child(panel)
 	await get_tree().process_frame
@@ -31,6 +35,9 @@ func _run() -> void:
 	var scroll: Node = panel.get("_body_scroll")
 	scroll.show()
 	list.show()
+	var filters: Node = panel.get("_filters")
+	if filters != null:
+		filters.show()
 
 	var rows := [
 		{

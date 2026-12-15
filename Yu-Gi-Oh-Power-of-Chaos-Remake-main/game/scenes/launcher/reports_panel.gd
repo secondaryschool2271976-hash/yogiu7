@@ -132,6 +132,12 @@ func _build() -> void:
 	_root.offset_bottom = -18
 	add_child(_root)
 
+	# Arabic reads right to left, so the whole panel mirrors: the title and the close button swap sides
+	# and each row of the ban ladder starts at the right with the shortest ban, which is the order it is
+	# read in. The labels keep their own bidi; this only mirrors where things sit.
+	if is_instance_valid(Assets) and Assets.lang == "a":
+		_root.layout_direction = Control.LAYOUT_DIRECTION_RTL
+
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 10)
 	_root.add_child(outer)
@@ -392,14 +398,22 @@ func _make_report_card(row: Dictionary) -> Control:
 		dismiss_btn.pressed.connect(_on_dismiss.bind(report_id))
 		tail.add_child(dismiss_btn)
 
-	var lift_btn := Button.new()
-	lift_btn.text = _t("lift")
-	lift_btn.add_theme_font_size_override("font_size", 11)
-	var lift_target: String = reported_id
-	if bool((row.get("reportedBan", {}) as Dictionary).get("banned", false)) == false and bool((row.get("reporterBan", {}) as Dictionary).get("banned", false)):
-		lift_target = reporter_id
-	lift_btn.pressed.connect(_on_lift.bind(lift_target))
-	tail.add_child(lift_btn)
+	# Lift is offered only for a player who actually has a ban, and only for that one: a Lift button on
+	# a clean player is a control that does nothing, and he would tap it and wonder.
+	var reported_ban: Dictionary = row.get("reportedBan", {}) if row.get("reportedBan", {}) is Dictionary else {}
+	var reporter_ban: Dictionary = row.get("reporterBan", {}) if row.get("reporterBan", {}) is Dictionary else {}
+	if bool(reported_ban.get("banned", false)):
+		var lift_reported := Button.new()
+		lift_reported.text = _t("lift")
+		lift_reported.add_theme_font_size_override("font_size", 11)
+		lift_reported.pressed.connect(_on_lift.bind(reported_id))
+		tail.add_child(lift_reported)
+	if bool(reporter_ban.get("banned", false)):
+		var lift_reporter := Button.new()
+		lift_reporter.text = _t("lift")
+		lift_reporter.add_theme_font_size_override("font_size", 11)
+		lift_reporter.pressed.connect(_on_lift.bind(reporter_id))
+		tail.add_child(lift_reporter)
 
 	return card
 

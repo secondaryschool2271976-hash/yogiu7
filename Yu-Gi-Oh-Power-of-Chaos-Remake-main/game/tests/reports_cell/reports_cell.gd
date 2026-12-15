@@ -198,6 +198,18 @@ func _cell_panel() -> void:
 	add_child(banned_card)
 	await get_tree().process_frame
 	_check("an active ban is shown on the reported player", _has(banned_card, str(panel.call("_t", "banned_perm"))), "")
+	# Lift only where a ban is in force: on a clean player it is a control that does nothing.
+	var lift_text: String = str(panel.call("_t", "lift"))
+	var lifts_clean := 0
+	for btn in _buttons(card):
+		if str(btn.text) == lift_text:
+			lifts_clean += 1
+	_check("no Lift button on a player with no ban", lifts_clean == 0, "lifts on the clean card: %d" % lifts_clean)
+	var lifts_banned := 0
+	for btn in _buttons(banned_card):
+		if str(btn.text) == lift_text:
+			lifts_banned += 1
+	_check("one Lift button on the player who is banned", lifts_banned == 1, "lifts on the banned card: %d" % lifts_banned)
 
 	panel.queue_free()
 	await get_tree().process_frame
