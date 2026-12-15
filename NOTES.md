@@ -5299,3 +5299,30 @@ Twelve cards print the wrong name. The fix is cut as a bundle plus a relay patch
 **TWO OF THE 14 STAY, and neither is a defect:** 95956346 keeps the name he asked for when he ordered the card redrawn, because his instruction outranks the site there and face and row agree; 74848038 keeps its current name because its pre-repaint original was not kept, so there is nothing to restore and face and row agree today.
 
 **NOT STRUCK: nothing shipped.** No build since 1.10.7 and patch 2, so no line in this ledger moves to a build today.
+
+## FOUR LANDINGS AFTER THE 1.10.9 CUT, AND ONE FINDING CORRECTED (2026-12-15 15:00)
+
+**HARNESS AND FIXTURES ONLY, IN NO BUILD.** Four commits, all pushed and ls-remote verified: `1a5054a4`
+(hand_activate's per-op key table names the four keys its branch already reads), `038fb6c7` (the 2760 mask
+control, which CREATES the fixture on main - it was relayed as a note edit and it was a new file), `2cafaaa6`
+then `11501210` (the eight static-witness cells: two extended with a board-swap twin, pumpking #1 and #5
+extended after the FW-A probe, four narrowed with reasons), and `554db404` (the attack op answers a custom
+yes/no through `_answer` instead of `answer_dialog`).
+
+**THE ONE THAT CHANGES WHAT A CELL CAN MEASURE, with both arms:** `coin_call_2877_kryuel.json` prints the
+coin-toss question 732 times on the pre-patch driver and 3 times after it, and the declare row lands
+(`CREDIT declare_picks landed on dlg:msg=-1/type=1/q=23.1853883268#0#2`). THE CELLS STILL GET NO VERDICT: they
+refuse R-AA, and the refusal names a DIFFERENT window - `dlg:msg=229/type=3#1`, the Battle Phase menu,
+answered by the engine after the step loop. So 2877's destroy branch is UNMEASURED, and the sentence "the call
+completes and 81 is destroyed" is not true on this driver.
+
+**CORRECTION, and it replaces a sentence that was wrong when it was written:** `zz_hero_poison_rose_3272.json`
+is NOT nondeterministic. That reading came from a grep that cut each cell line at 140 characters and hid the
+status column. Run in full on `11501210`, all FIVE cells refuse R-AA (`R-AA:5`), cells nobody touched
+included, every time - the same driver-side window as above. The file cannot produce a verdict on this driver
+at all, which makes its #1 UNMEASURED rather than partial, and no lane should go looking for an instability
+that does not exist.
+
+**THE PIN FOR EVERY NUMBER ABOVE:** harness `a35f8814` / 23,064 lines, `extra_cards.json` 928 rows sha256
+`91df6c0ca219939a`. The census quoted elsewhere in this log ran 917 rows on harness `34c390e8`, so a green
+here is a 928-row green on this driver and not the census's.
