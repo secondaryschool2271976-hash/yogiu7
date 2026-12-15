@@ -105,8 +105,13 @@ func _run() -> void:
 	_check("with the room code it was declining", recorder.codes.size() == 1 and recorder.codes[0] == "ABC123", str(recorder.codes))
 	_check("and the backend's answer is what the caller gets", int(out.get("step", 0)) == 1, str(out))
 	var before: int = recorder.codes.size()
+	# A prompt that ran out while he was looking at it counts by the owner's decision on 2026-12-15, so it
+	# reaches the backend exactly like a press does. A prompt he never saw still does not.
 	Online.note_challenge_decline(ChallengePenalty.REASON_EXPIRED, true, "ABC123")
-	_check("an expired decline never reaches the backend at all", recorder.codes.size() == before, str(recorder.codes))
+	_check("a timed-out prompt reaches the backend too", recorder.codes.size() == before + 1, str(recorder.codes))
+	var after_expired: int = recorder.codes.size()
+	Online.note_challenge_decline(ChallengePenalty.REASON_EXPIRED, false, "ABC123")
+	_check("an expired prompt he never saw does not reach it", recorder.codes.size() == after_expired, str(recorder.codes))
 
 	# Back to the relay backend for the last two.
 	ChallengePenalty.set_backend_for_tests(remote)

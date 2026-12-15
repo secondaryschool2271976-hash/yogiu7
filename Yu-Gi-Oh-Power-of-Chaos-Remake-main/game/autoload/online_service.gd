@@ -97,7 +97,10 @@ var _pending_invite_room_code := ""
 var _global_invite_layer: CanvasLayer = null
 var _global_invite_panel: PanelContainer = null
 var _global_invite_token := 0
-const INVITE_TOAST_SECONDS := 10
+## How long the challenge popup stays up before it declines for him. 30 seconds by the owner's decision
+## on 2026-12-15 (it was 10, and he had agreed 30 on 2026-12-14). A prompt that runs out this way now
+## counts on the ladder, so this number is the player's answer window.
+const INVITE_TOAST_SECONDS := 30
 var _global_invite_title: Label = null
 var _global_invite_body: Label = null
 var _global_invite_accept_btn: Button = null

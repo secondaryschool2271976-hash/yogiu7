@@ -18,8 +18,10 @@ extends RefCounted
 ## class's job becomes reading the answer the relay pushes instead of computing it. Nothing in the
 ## client writes a ban to the relay.
 ##
-## WHAT A DECLINE MAY NOT DO is count when it was made for him. counts_as_decline() is the gate, and
-## every automatic refusal passes a reason that can never pass it.
+## WHAT A DECLINE MAY NOT DO is count when it was made for him. counts_as_decline() is the gate. An
+## explicit press and a prompt that ran out while he was looking at it are the two that can pass it (the
+## owner made the timeout count on 2026-12-15); every refusal made for him passes a reason that still
+## cannot.
 
 ## The counter returns to the first step after this long with no decline. One line, one place.
 const DECLINE_RESET_WINDOW_SEC := 86400
@@ -29,8 +31,8 @@ const DECLINE_RESET_WINDOW_SEC := 86400
 const BAN_SECONDS := [0, 900, 3600]
 const MAX_STEP := 3
 
-## Why a challenge was declined. Only EXPLICIT can count; the others exist so a refusal made for him
-## cannot reach the ladder by accident.
+## Why a challenge was declined. EXPLICIT and EXPIRED can count; the others exist so a refusal made
+## for him cannot reach the ladder by accident.
 const REASON_EXPLICIT := "explicit"
 const REASON_OPT_OUT := "opt_out"
 const REASON_IN_MATCH := "in_match"
@@ -57,11 +59,17 @@ static func text_for_step(step: int) -> String:
 			return MSG_THIRD_DECLINE
 
 
-## THE GATE, as one condition. A decline counts only when the prompt was on screen, he was looking at
-## it, he was not in a match, and he was idle in the online lobby. Anything else is a refusal made for
-## him and leaves the ladder where it is.
+## THE GATE, as one condition. A decline counts when it was his own - an explicit press, or a prompt
+## that ran out while he could see it (owner, 2026-12-15; the timeout did not count before that) - and
+## in both cases only while the prompt was on screen, he was looking at it, he was not in a match, and
+## he was idle in the online lobby. Anything else is a refusal made for him and leaves the ladder where
+## it is.
+##
+## The pocket case that made him reject the timeout on 2026-12-14 is still excluded, by the focus test:
+## a prompt cannot run out for a phone he is not looking at, and a backgrounded app answers false.
 static func counts_as_decline(reason: String, focused: bool, in_match: bool, in_online_lobby: bool, toast_shown: bool) -> bool:
-	return reason == REASON_EXPLICIT and focused and not in_match and in_online_lobby and toast_shown
+	var his_own: bool = reason == REASON_EXPLICIT or reason == REASON_EXPIRED
+	return his_own and focused and not in_match and in_online_lobby and toast_shown
 
 
 static func _autoload(node_name: String) -> Node:

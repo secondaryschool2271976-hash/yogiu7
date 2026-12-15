@@ -69,9 +69,11 @@ func _run() -> void:
 	_check("BACKGROUNDED: the wiring reaches no step", dark.is_empty(), str(dark))
 	_check("BACKGROUNDED: the counter stays at zero", _step() == 0, str(_step()))
 
-	# Case 3, the prompt expired before he saw it.
+	# Case 3, the prompt expired before he saw it. `false` is the fixture telling the truth: no prompt was
+	# on screen in this arm. A prompt he did see and let run out is the counting case now, and it has its
+	# own cell (challenge_expired_counts_cell).
 	Online.app_focused = true
-	var gone: Dictionary = Online.note_challenge_decline(ChallengePenalty.REASON_EXPIRED, true)
+	var gone: Dictionary = Online.note_challenge_decline(ChallengePenalty.REASON_EXPIRED, false)
 	_check("EXPIRED UNSEEN: the wiring reaches no step", gone.is_empty(), str(gone))
 	_check("EXPIRED UNSEEN: the counter stays at zero", _step() == 0, str(_step()))
 
