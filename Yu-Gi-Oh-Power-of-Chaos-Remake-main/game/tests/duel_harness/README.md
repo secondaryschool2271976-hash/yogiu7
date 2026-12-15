@@ -4511,6 +4511,11 @@ deck, and every id then prints `NOT_IN_DECK`.
 
 ## DO NOT RUN gen_step_op_keys.py AND COMMIT ITS OUTPUT (2026-12-15)
 
+As of 97c190e3 this file cannot emit at all: its emit path is truncated and the file ends inside `if EMIT:`, so a run
+prints diagnostics and produces no table. Do not repair that by appending lines and committing what comes out. The emit
+path is being restored by the lane that owns this file, and the table will be verified identical to the committed one
+before this warning changes. When it changes, name the commit that restored the emit path.
+
 The committed `gen_step_op_keys.py` does NOT reproduce the committed `STEP_OP_KEYS`. Run against the current
 `duel_harness.gd` it emits 8 differing rows, every one of them ADDING keys: `want` to 8 rows and `card` to 4. The
 cause is its hardcoded shared-tail line range (14112..14462), which after one harness commit now captures `expect_fd`'s
