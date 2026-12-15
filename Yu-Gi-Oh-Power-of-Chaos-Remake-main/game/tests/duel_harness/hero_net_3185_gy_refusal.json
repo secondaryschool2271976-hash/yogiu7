@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "MUTANT 3185: the same card activated from the HAND, asserting the GY cell's readings - must go RED [NET]",
+   "note": "The witness the GY cell needs. Same card, same deck top, and the activation that works: from the hand. The GY cell's three keys are asserted about this board (nothing reaches the hand, the card is in the Graveyard, the deck top is untouched) and the first two fail, because the hand copy activates and 3638 arrives. RED by design - which is what shows the GY cell's green is the refusal and not a dead clause.",
+   "hand": [
+    [
+     3185
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3638
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3185,
+      "loc": "hand",
+      "resolve": true
+     }
+    ],
+    "net": true
+   },
+   "expect": {
+    "p0.hand.has:3638": false,
+    "p0.grave.has:3185": true,
+    "p0.decktop": 3638
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3185 Heroic Envoy POSITIVE ARM: the same card in the hand DOES activate and moves 3638 from the Deck to the hand (the clause is alive, so the refusal below is a refusal and not a dead card) [NET]",
+   "hand": [
+    [
+     3185
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3638
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3185,
+      "loc": "hand",
+      "resolve": true
+     }
+    ],
+    "net": true
+   },
+   "expect": {
+    "p0.hand.has:3638": true
+   }
+  },
+  {
+   "name": "3185 Heroic Envoy: the GY copy is not activatable - the Deck clause must not answer for the unimplemented GY clause [NET]",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3185
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3638
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3185,
+    "loc": "grave",
+    "kind": "activate",
+    "frames": 60,
+    "net": true
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.hand.has:3638": false,
+    "p0.grave.has:3185": true,
+    "p0.decktop": 3638
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 3185: the same card activated from the HAND, asserting the GY cell's readings - must go RED"
+  }
+ ],
+ "online_variant_note": "ONLINE variant of 3185 Heroic Envoy. RED on yugi online AND on kaiba online on three keys that agree - the GY copy activates on the network path - while the same cells are GREEN offline on both engines. This file is the evidence for the 3185 row, not a passing test."
+}
