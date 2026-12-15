@@ -23,6 +23,10 @@ signal finished(ok: bool, reason: String)
 signal offered(total_bytes: int)
 
 const DEFAULT_MANIFEST_URL := "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch_manifest.json"
+## El mismo feed, otro conjunto de parches. Un .pck de Android no sirve en un PC y viceversa, y el
+## cliente de PC no puede comparar su version con un base_apk_version de Android: son dos espacios de
+## numeros distintos. Por eso hay dos manifiestos, y cada uno declara su plataforma.
+const PC_MANIFEST_URL := "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch_manifest_pc.json"
 const CHUNK := 256 * 1024
 const TIMEOUT := 30.0
 const MAX_RESTARTS := 1
@@ -38,10 +42,14 @@ var _total := 0
 var _done := 0
 var _restarts := 0
 var _cancelled := false
+var _platform_override := ""
 
 
 func _ready() -> void:
-	manifest_url = _arg("--manifest-url=", DEFAULT_MANIFEST_URL)
+	# Costura de prueba: en un escritorio no hay forma de que OS.has_feature("android") sea cierto, asi
+	# que las dos ramas de plataforma solo se pueden medir con este argumento. Un build real nunca lo pasa.
+	_platform_override = _arg("--patch-platform=", "")
+	manifest_url = _arg("--manifest-url=", PC_MANIFEST_URL if _platform() == "pc" else DEFAULT_MANIFEST_URL)
 	patch_dir = _arg("--patch-dir=", "user://patch")
 	_http = HTTPRequest.new()
 	_http.timeout = TIMEOUT
@@ -105,6 +113,17 @@ func run() -> void:
 	_finish(true, "installed patch_version=%d bytes=%d" % [want, _total])
 
 
+## Que plataforma corre este cliente. El manifiesto lo declara con la misma palabra.
+func _platform() -> String:
+	if _platform_override != "":
+		return _platform_override
+	return "pc" if _is_pc() else "android"
+
+
+func _is_pc() -> bool:
+	return not OS.has_feature("android")
+
+
 func _load_manifest() -> bool:
 	# CACHE-BUSTER Y NO-CACHE, los mismos que update_feed.check(): raw.githubusercontent sirve desde
 	# un edge con cache. Sin esto, un arranque que cae en un edge con el manifiesto anterior lee
@@ -121,13 +140,23 @@ func _load_manifest() -> bool:
 	if not (parsed is Dictionary):
 		_finish(false, "manifest_not_json")
 		return false
-	manifest = parsed
-	if int(manifest.get("base_apk_version", -1)) != _build_version_code():
-		_finish(false, "base_version_mismatch want=%s have=%d" % [str(manifest.get("base_apk_version")), _build_version_code()])
+	var dict: Dictionary = parsed
+	# UN MANIFIESTO QUE NO SE PUEDE APLICAR NO ES UNA ACTUALIZACION PENDIENTE. Antes se asignaba
+	# `manifest` antes de estas comprobaciones, y patch_pending() no mira `state`: un manifiesto de
+	# otra plataforma, o de otro base, dejaba la linea del menu anunciando para siempre una
+	# actualizacion que nunca iba a llegar. Medido 2026-12-15 en el build de PC: "A new update is
+	# available" en un build que era el ultimo, con un APK de Android detras.
+	var want_platform := str(dict.get("platform", "android"))
+	if want_platform != _platform():
+		_finish(false, "platform_mismatch want=%s have=%s" % [want_platform, _platform()])
 		return false
-	if str(manifest.get("patch_url", "")) == "":
+	if int(dict.get("base_apk_version", -1)) != _build_version_code():
+		_finish(false, "base_version_mismatch want=%s have=%d" % [str(dict.get("base_apk_version")), _build_version_code()])
+		return false
+	if str(dict.get("patch_url", "")) == "":
 		_finish(false, "manifest_has_no_patch_url")
 		return false
+	manifest = dict
 	return true
 
 
@@ -301,6 +330,9 @@ func _build_version_code() -> int:
 		return 0
 	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://build_info.json"))
 	if info is Dictionary:
+		# Dos espacios de numeros distintos: el codigo de Android y el de PC no se comparan entre si.
+		if _platform() == "pc":
+			return int(info.get("pc_version_code", 0))
 		return int(info.get("android_version_code", 0))
 	return 0
 

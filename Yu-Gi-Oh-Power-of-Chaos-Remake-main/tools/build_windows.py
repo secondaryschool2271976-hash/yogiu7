@@ -187,7 +187,20 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
         import re
         configured = re.search(r'config/version="([^"]+)"', (project/"project.godot").read_text(encoding="utf-8"))
         release_version = ref if re.fullmatch(r"v\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?", ref) else "v" + configured.group(1)
-        (project/"build_info.json").write_text(json.dumps({"version": release_version}), encoding="utf-8")
+        # El build de PC necesita un codigo comparable y su propia plataforma: sin codigo, el
+        # parcheador no puede comparar nada y la linea de actualizacion del menu anunciaba una
+        # actualizacion que no existia (medido 2026-12-15). El contador del arbol es la fuente, el
+        # mismo que numera las versiones, y vive en un espacio distinto del codigo de Android.
+        counter_path = project/"tools"/"build_counter.txt"
+        pc_code = 0
+        if counter_path.exists():
+            try:
+                pc_code = int(counter_path.read_text(encoding="utf-8").strip())
+            except ValueError:
+                pc_code = 0
+        (project/"build_info.json").write_text(
+            json.dumps({"version": release_version, "platform": "pc", "pc_version_code": pc_code}),
+            encoding="utf-8")
         receipt["version"] = release_version
         bundled = project/"bundled"
         bundled.mkdir()
