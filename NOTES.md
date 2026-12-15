@@ -5421,3 +5421,36 @@ AND WHAT LANDING IT SHOWED: on `e19a239d`, `hero_net_3185_gy_refusal.json` runs 
 **AND NOT APPENDED AS LOG ENTRIES, deliberately:** `155ee881`, `c5426738` and `ab4dbfe7` are instrument and census work, and `c9bd62e8` is this repo's harness NOTES and README carrying the four sentences. None of them changes what a card does in his hand; the README section is where the four sentences belong and that is where they are.
 
 **ONE CORRECTION ON THE RECORD, one sentence as ordered:** the census line numbers are pinned at harness `2cd076f`, and the landing message for `155ee881` quoted `:9691` for the second `answer` site where the CALL is at `:9692` - `:9691` is the enclosing `if`, read off a hunk header instead of the applied file. The census file itself is right as committed; the +12 offset at `c5426738` is main_43's own four hunks.
+
+## 2026-12-15 — the per-op key table measured against the corpus (main 0589f3d8, harness 55ed7ca2)
+
+MEASURED, print only, by `game/tests/duel_harness/scan_step_op_corpus.py` (committed bb40e3d8): 1,731 fixture files,
+1,728 of them carrying a `scenarios` list; table 70 rows, 9 universal keys.
+
+- 62 of 70 rows exercised: 7,160 cells, 8,287 steps.
+- 3 ops the corpus uses with NO row, so every step of theirs prints STEP OP NOT IN THE PER-OP KEY TABLE: `banish`,
+  `cname`, `setlang`, 2 cells each, 6 steps. They are not ops - they are the three names the phantom cells used - and
+  they are counted now rather than listed.
+- 8 rows no fixture exercises: `chain_entry`, `dbgstat`, `engine_draw`, `probe`, `resolve`, `send_zone`, `spell`,
+  `trim`. A row without a witness is not a defect; it is a row nobody has ever exercised.
+- 24 key/op pairs where the corpus writes a key the row does not list, 97 steps. Measured at runtime rather than
+  inferred: `hero_3187_shadowmist.json` printed exactly two `STEP KEY NOT READ BY OP 'destroy' ... dlg_ans` warnings,
+  on the two cells the scan predicted, all four cells GREEN, rc=0.
+- 44 of 70 ops fall through to a chain tail (source: `gen_step_op_keys.py` at 97c190e3), so for most ops the shared
+  code is effectively part of the op and the per-op rows are thinner than their length suggests.
+
+RULE (ledger): one number for "the table disagrees with the corpus" reports two defects and a coverage hole as one.
+Covered-but-thin, used-but-unlisted and never-exercised are three lists needing three fixes; adding them up is how a
+reader concludes the table is 30% wrong.
+
+## 2026-12-15 — the generator landed as a 223-line prefix, and the patch was never the problem
+
+`97c190e3` landed `gen_step_op_keys.py` as the patch's post-image only: 223 lines, md5 3e4571cc. The real file is 228
+lines, md5 119885f0, because its last five lines were unchanged and sat outside the hunk - `out.append("}")`,
+`print("\n".join(out))`, `else:`, and the two-line else branch under it. So main's copy prints its diagnostics and
+emits nothing until the lane restores the emit path. Proven by appending the pre-image's own tail (at 685752d4 the
+file is 87 lines, md5 848b6fc8, and the hunk covers lines 1-82) to the post-image: md5 119885f0 exactly.
+
+RULE (ledger): a hunk's `+1,N` is the length of the changed region, not the length of the file. Rebuilding a file from
+a post-image and stopping at the last hunk line produces a plausible file that is short by its unchanged tail - and a
+Python file that ends inside a block still parses and still exits 0.
