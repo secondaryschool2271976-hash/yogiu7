@@ -841,89 +841,94 @@ func _key_registry() -> Dictionary:
 ## table does not know prints STEP OP NOT IN THE PER-OP KEY TABLE rather than passing silently.
 ## PRINT ONLY. It charges nothing: 19 corpus cells would start refusing the day it did, and that is a separate
 ## ruling. See README 2026-12-12, "Which window a cell can own".
+## PER-OP KEY MAP, NOW GENERATED RATHER THAN HAND-KEPT (2026-12-15). The file-wide registry above answers "does
+## ANY code read this key"; this table answers "does the OP this step names read it". It used to be hand-written from
+## a frozen read of the chain at fba7ac15, and by 2026-12-15 it had drifted BOTH ways: hand_activate's row omitted
+## expect_refused, which its own branch reads (5 steps carried it), activate's row omitted pick_loc, pick_i and
+## designate (read by the shared pick loop, 141/141/39 steps carried them), and four rows granted keys their branch
+## never reads. A table kept by hand drifts again the day the chain changes.
+##
+## REGENERATED from the ops' own branches by game/tests/duel_harness/gen_step_op_keys.py: it finds every
+## `if/elif <stepvar> == "op"` dispatch (typ on the p16_steps chain, sop on the st_native chain, s_op0 on the SEQ
+## chain), takes each branch body up to the next dispatch at the same indent, and lists every stp/step key read
+## inside it. A branch that does not end in continue/return falls through to its chain's shared tail, so the tail's
+## reads are added for it. An op that exists on two chains gets the union. RE-RUN THE SCRIPT after changing the chain;
+## an op the table does not know still prints STEP OP NOT IN THE PER-OP KEY TABLE rather than passing silently, and
+## that warning is kept on purpose for the day an op is added without a row (which is what happened with `set`,
+## 1,096 cells, the largest step op in the corpus).
+##
+## PRINT ONLY. It charges nothing: a step whose key the op does not read prints STEP KEY NOT READ BY OP and still runs.
 const STEP_OP_KEYS := {
-	"activate": ["can", "card", "ctx", "loc", "resolve"],
-	"resolve_window": ["card", "expect", "expect_counters_after", "expect_negated", "flags", "index", "owner", "responder_card", "responder_zone", "zone"],
-	"chainlink": ["card", "count", "flags", "index", "zone"],
-	"window": ["card", "count", "expect", "flags", "index", "owner", "p", "zone"],
-	"spell_counters": ["n", "p", "zone"],
-	"arm_st": ["clear", "p", "zone"],
-	"phase": ["phase"],
-	"draw": ["n"],
-	"spell": [],
-	"enforce": [],
-	"damage": ["direct", "n"],
-	"pump": ["answers", "list_picks", "windows"],
-	"pick_one": ["list_picks"],
-	"sent": ["card", "from", "from_loc", "opp", "opp_effect"],
-	"summon": ["card", "how", "tribute_atks", "tributes"],
-	"turn": ["n", "tp"],
-	"enter_phase": ["calls", "frames", "n"],
-	"end_battle_phase": ["expect_phase", "expect_ret", "frames", "p"],
-	"trim": ["n", "trigger"],
-	"ondestroyed": ["battle", "by_battle", "card", "opp_effect", "tributed_for", "was_tributed_for_p"],
-	"destroy": ["battle", "by_battle"],
-	"send_zone": [],
-	"engine_draw": ["n", "p"],
-	"change_control": ["forced_z", "temp", "to"],
-	"ss": ["card", "loc"],
-	"source": ["kind", "src_p", "targeted"],
-	"damagecalc": ["dz"],
+	"activate": ["answer_tail_frames", "auto_answer", "can", "can_effect", "card", "ctx", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "loc", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "resolve", "ui_ans"],
+	"activate_field": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"arm_st": ["clear", "zone"],
+	"attack": ["bp_ans", "cpu", "dbg", "dbg_frames", "designate", "dlg_ans", "dz", "eff_pick", "end_ans", "expect_refused", "mask_has", "pick_i", "picks", "script_attack_windows", "settle", "ui_ans", "win_auto", "win_kinds"],
+	"banish_pile": ["loc"],
+	"battle_rec": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "dp", "dz", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "tribute", "ui_ans"],
 	"battleend": ["atk_destroyed", "atk_idx", "def_destroyed", "def_idx", "dp", "dz"],
-	"position": ["face_up", "mode"],
-	"effon": [],
-	"dbgstat": [],
-	"probe": [],
+	"bounce": [],
+	"bp_attack": ["bp_ans", "cpu", "dbg", "dbg_frames", "dlg_ans", "dz", "eff_pick", "end_ans", "expect_refused", "mask_has", "pick_i", "script_attack_windows", "settle", "ui_ans", "win_auto", "win_kinds"],
+	"can_attack": ["a3", "def_pos", "engine", "expect_can"],
+	"chain_entry": ["answer_tail_frames", "auto_answer", "card", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "idx", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"chainlink": ["card", "count", "flags", "index", "zone"],
+	"change_control": ["forced_z", "temp", "to"],
+	"core_summon": ["action", "card", "phase"],
 	"counter": ["kind", "n"],
-	"attack": ["bp_ans", "cpu", "dlg_ans", "dz", "end_ans", "frames", "mask_has", "p", "settle", "ui_ans", "z"],
-	"p_attack": ["bp_ans", "cpu", "dlg_ans", "dz", "end_ans", "frames", "mask_has", "p", "settle", "ui_ans", "z"],
+	"damage": ["direct", "n"],
+	"damagecalc": ["dz"],
+	"dbgstat": [],
+	"destroy": ["battle", "by_battle", "ctx", "expect_can", "loc", "mask_has", "mask_not", "turn"],
+	"diag_equip": [],
+	"direct_attack": ["bp_ans", "direct_ans", "dlg_ans", "expect_legal", "expect_route", "mask_has", "settle", "ui_ans"],
+	"discard": ["card", "trigger"],
+	"draw": ["n"],
+	"effon": [],
+	"end_battle_phase": ["expect_phase", "expect_ret"],
+	"end_phase": [],
+	"end_turn": ["dlg", "dlg_ans"],
+	"enforce": [],
+	"engine_draw": ["n"],
+	"enter_phase": ["calls", "n"],
+	"expect_fd": ["answer_tail_frames", "auto_answer", "card", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans", "want"],
+	"expect_summon_source": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "log_invoke", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"ext_pos": ["def"],
+	"extra_mark": ["expect_summonable"],
+	"hand_activate": ["answer_tail_frames", "auto_answer", "card", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "max_reenter", "phase", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"mask": ["card", "mask_has", "mask_not"],
+	"next_turn": ["dlg", "dlg_ans", "n", "phase"],
+	"normal_summon": ["phase"],
+	"ondestroyed": ["battle", "by_battle", "card", "opp_effect", "tributed_for", "was_tributed_for_p"],
+	"p_attack": ["bp_ans", "cpu", "dbg", "dbg_frames", "dlg_ans", "dz", "eff_pick", "end_ans", "expect_refused", "mask_has", "pick_i", "script_attack_windows", "settle", "ui_ans", "win_auto", "win_kinds"],
+	"panel_cpu": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "plates", "ui_ans", "zone_state"],
+	"phase": ["phase"],
+	"pick_one": [],
+	"pile_menu": ["click", "click_frames", "expect_cursor_action", "expect_list_mode", "expect_list_rows", "expect_mask_has", "expect_mask_not", "i", "idle", "loc", "pick", "settle"],
+	"place_after_setup": ["card"],
+	"position": ["face_up", "mode"],
+	"probe": [],
+	"pump": ["windows"],
+	"require_st": ["card"],
+	"resolve": ["bp_ans", "list_pick", "resolve", "ui_ans"],
+	"resolve_window": ["card", "expect_counters_after", "expect_negated", "flags", "index", "owner", "responder_card", "responder_zone", "zone"],
+	"sample_pos": ["every", "expect_final", "expect_flips_max", "expect_pos_cmds_max", "flip_at", "flip_to"],
+	"send_gy": ["ctx", "expect_can", "loc", "mask_has", "mask_not", "turn"],
+	"send_zone": [],
+	"sent": ["card", "from", "from_loc", "opp", "opp_effect"],
+	"set": ["answer_tail_frames", "auto_answer", "card", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "max_reenter", "phase", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"shot": ["shot", "shot_pile"],
+	"source": ["kind", "src_p", "targeted"],
+	"spell": [],
+	"spell_counters": ["n", "zone"],
+	"ss": ["card", "loc"],
+	"st_menu": ["mask_has", "mask_not"],
+	"standby_probe": ["expect_flag_after", "expect_ret"],
+	"summon": ["card", "how", "tribute_atks", "tributes"],
 	"summon_trigger": ["card", "how", "tribute_atks", "tributes"],
-	# ADDED 2026-12-14. panel_cpu, end_turn and next_turn are st_native ops that read dlg_ans, and none of
-	# them was in this table, so nothing could name them. The keys listed are the ones each branch actually reads from stp.
-	"panel_cpu": ["dlg_ans", "frames", "plates", "zone_state"],
-	"end_turn": ["dlg", "dlg_ans", "frames"],
-	"next_turn": ["dlg", "dlg_ans", "frames", "n", "phase"],
-	# ADDED 2026-12-15. core_summon is implemented (see the op branch) but was missing from this table, so every
-	# cell that used it to summon on a LATER turn - the only way to have a Trap legally activatable when the
-	# summon happens - failed on the strictness check alone. Keys listed are the ones its branch reads.
-	"core_summon": ["action", "card", "frames", "p", "phase"],
-	# ADDED 2026-12-15. hand_activate was never in this table, so EVERY hand_activate step in the corpus
-	# was unchecked: the table is what says which keys the op's branch actually reads, and an op it does
-	# not know prints STEP OP NOT IN THE PER-OP KEY TABLE and checks nothing. Keys below are read by the
-	# branch at the "set"/"hand_activate" arm: card (the id), phase (the phase byte written before the
-	# mask), expect_mask_set and expect_activate_bit (the two mask assertions), and the force key the
-	# R-AB door reads to tell a legality proof from a handler proof.
-	# ADDED 2026-12-15 (answer wiring). The smulti loop at the "set"/"hand_activate" arm answers every window it can
-	# see while the handler re-enters - dlg_ans via _answer, ui_ans via ui_answer, list_ans via the list closer - and
-	# reads max_reenter as its bound. None of those four was in this table, so a step that declared them printed STEP
-	# KEY NOT READ BY OP on every cell that used the op (486 steps across 229 fixtures) and the declaration was
-	# unchecked. The keys below are the ones the branch actually reads; nothing new is read, so no verdict moves.
-	# "picks" IS READ (2026-12-15). Its absence here printed STEP KEY NOT READ BY OP 'hand_activate' ... picks on
-	# every step that carries a click plan, while ST_PICK_NO_READ_OPS (:14910) deliberately leaves hand_activate out -
-	# the same pick armed on hand_activate and printed NOTHING on attack (heat3615) - and the runtime guard at :14316
-	# counts picks armed during the step and names the op only when none fired. hand_activate reaches the shared pick
-	# loop at the end of the st_native frame loop, so it reads picks; the table row was the incomplete one. 209 steps
-	# across the corpus carry picks on a hand_activate step and every one of them printed a warning that was false.
-	"hand_activate": ["card", "dlg_ans", "expect_activate_bit", "expect_mask_set", "force_activate", "list_ans", "max_reenter", "picks", "phase", "ui_ans"],
-	# ADDED 2026-12-15 (unread-key scan, 1,723 fixtures / 2,603 cells / 8,282 steps). set was the LARGEST single
-	# step op in the corpus with no row here: 1,096 cells, and every key on a set step was unchecked because the op
-	# printed STEP OP NOT IN THE PER-OP KEY TABLE and checked nothing. Keys below are the ones the branch at
-	# :12939-:13006 actually reads, plus the shared st_native frame loop's own reads (dbg at :14094/:14324/:14365,
-	# dbg_frames at :13988, and the answer wiring the same loop does: dlg_ans, list_ans, max_reenter, picks, ui_ans).
-	# force_activate and force_set are BOTH read at the R-AB door for either op; expect_refused is read at :12967.
-	"set": ["card", "dbg", "dbg_frames", "dlg_ans", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "list_ans", "max_reenter", "phase", "picks", "ui_ans"],
-	# ADDED 2026-12-15. end_phase (66 cells) reads NOTHING out of the step except the universal "expect" through
-	# _check_expect at the end of its branch (:13060). Everything else it is handed - kind on 13 steps, tp on 4 -
-	# is read by nothing, and a row that listed them would be granting permission for keys no code consumes.
-	"end_phase": ["dbg", "dbg_frames"],
-	# ADDED 2026-12-15. st_menu (54 cells) reads mask_has, mask_not and z (:13601-:13629).
-	"st_menu": ["dbg", "dbg_frames", "mask_has", "mask_not"],
-	# ADDED 2026-12-15. direct_attack (17 cells) carries the most keys per cell of anything in the absent column:
-	# bp_ans, direct_ans, dlg_ans, expect_legal, expect_route, mask_has, settle, ui_ans (:13629-:13768).
-	"direct_attack": ["bp_ans", "dbg", "dbg_frames", "direct_ans", "dlg_ans", "expect_legal", "expect_route", "mask_has", "settle", "ui_ans"],
-	# ADDED 2026-12-15. sample_pos (16 cells): every, expect_final, expect_flips_max, expect_pos_cmds_max,
-	# flip_at, flip_to (:13456-:13548).
-	"sample_pos": ["dbg", "dbg_frames", "every", "expect_final", "expect_flips_max", "expect_pos_cmds_max", "flip_at", "flip_to"],
+	"sweep_probe": ["card", "label"],
+	"trim": ["n", "trigger"],
+	"turn": ["n", "tp"],
+	"watch_summon_source": [],
+	"window": ["card", "count", "flags", "index", "owner", "zone"],
 }
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
