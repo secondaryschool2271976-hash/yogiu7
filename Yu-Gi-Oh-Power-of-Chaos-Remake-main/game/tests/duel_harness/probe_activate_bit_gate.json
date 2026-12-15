@@ -1,0 +1,55 @@
+{
+ "scenarios": [
+  {
+   "name": "ACTIVATE-BIT CLAIM: 2904 White Dragon Ritual with the named monster absent - the mask carries no activate bit 0x8 AND the engine does not offer the activation. Two assertions: the bit is absent, and the non-offer is the measurement.",
+   "note": "PROOF CELL for reading expect_activate_bit ABOVE the expect_refused branch (2026-12-15). Before that change the mask branch continued before the bit assertion ran, so a step could declare the bit absent OR the refusal but never both, and the class of correct engine refusals could not be claimed. The twin beside it asserts the bit IS present and must go RED.",
+   "hand": [
+    [
+     2904
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "expect_refused": true,
+      "expect_activate_bit": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2904": true
+   }
+  },
+  {
+   "name": "ACTIVATE-BIT TWIN (must go RED): the same board, the same non-offer, but the step claims the activate bit IS present - it is absent, so the assertion must fail.",
+   "note": "PROOF CELL for reading expect_activate_bit ABOVE the expect_refused branch (2026-12-15). Before that change the mask branch continued before the bit assertion ran, so a step could declare the bit absent OR the refusal but never both, and the class of correct engine refusals could not be claimed. The twin beside it asserts the bit IS present and must go RED.",
+   "hand": [
+    [
+     2904
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "expect_refused": true,
+      "expect_activate_bit": true
+     }
+    ]
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.hand.has:2904": true
+   }
+  }
+ ]
+}
