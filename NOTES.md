@@ -74,6 +74,14 @@ digest, and the workflow's own version gate printed `assets/build_version.txt='1
 
 **Not byte-reproducible, and that is fine:** the dry run and the published run are both 3,437,968 B with different sha256 (40afa03c vs 093f10b1) because `.godot/exported/*.scn` bookkeeping differs per build. The client checks the manifest's hash, not a version string.
 
+### Arabic card names — the 463-card rename lands (2026-12-15)
+
+On main as `5ebbff19` (463 names), `8f1abaff` (14 back to what their own face prints), `6c7a69e6` (167 cross-references), `e04e488c` (28 code strings). **`640e81d5`, the relay index, is NOT landed**: `relay-server/card_index.json` on main auto-deploys and restarts the live relay, and it rides the reports deploy instead - one restart, not two.
+
+**Verified by full structural diff against main before pushing, not by eye:** 449 cards take a new Arabic name (441 in `translations/arabic-cards.json`, 8 in `assets/cards/extra_cards.json`), and `english_name` 0 changed, `password` 0, `image` 0, `pack` 0. `55256016` keeps «الغضب المرتد» - the site prints «حكم أنوبيس» but the face this game ships prints the old wording, so that one is a face swap and not a rename - and `93600443` is unchanged. The 14 corrections from `8f1abaff` are byte-identical to main's old names. `tests/card_text_3627_3647.gd` moved its 3647 literal to «المتحدي البطولي - سيف الدرع», and the cell runs GREEN with its controls: `asserted=14 controls=12 caught=12 holes=0 fails=0`.
+
+**Deliberately left alone, recorded rather than fixed:** five cross-reference occurrences (two are the common noun «شرارات» inside effect text, three sit inside another card's quoted name), two were ambiguous because card 199 still bears «التننين الصغير», and two of the four Exodia limbs were retitled while two were not - so one effect text now names that set in two different wordings. That came from the crawl.
+
 ### 2026-12-15 — on main, in no build: the blank zone fix and the penalty ladder
 
 - **a `destroy_effect` no longer hides a zone another card already fills** `38b1722a` - the overlay cleared the zone its card left without asking whether a different card now stands there. Measured on the landing tree, one arm per run: the claimed case went **22 -> 0**, and the control arm that never reproduced it stayed **0 -> 0** (stated plainly: the control is not evidence the fix works, it is evidence the arm did not break something else). The gate `python3 -m unittest tools.tests.test_ygojson_and_extra_effects` is 11 tests OK. The cost on the draw path was measured rather than argued, because the guard sits on it: `hides()` **1.225 -> 1.229 us** per call, `_occupied` **1.194 us**, worst case **26 us per frame** on a 26-slot busy board.
