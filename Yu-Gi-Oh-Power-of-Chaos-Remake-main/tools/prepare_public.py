@@ -333,6 +333,14 @@ def allowed(relative: Path) -> bool:
     # directory and this extension only, so no other data file becomes shippable by this line.
     if path.startswith("game/assets/cards/faces/") and relative.suffix == ".webpbin":
         return True
+    # THE FACE SPLITTER MUST REACH THE STAGED TREE (2026-12-15). build_apk.py runs
+    # game/tools/build_card_faces.py from inside the published source, so when this file is not in the
+    # snapshot the CARD_FACES=1 build dies with "can't open file ... build_card_faces.py" - measured in
+    # run 49455062946, the first dispatch of 1.10.5. It is a build helper with no user data in it, and
+    # game/tools/extract_cards.gd is already shipped for the same reason. Exact path, not a directory
+    # rule: no other generator under game/tools/ becomes shippable by this line.
+    if path == "game/tools/build_card_faces.py":
+        return True
     if path.startswith("game/tests/duel_harness/"):
         return relative.suffix in {".gd", ".tscn", ".json", ".md"}
     if path.startswith("game/"):
