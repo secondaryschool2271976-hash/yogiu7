@@ -4511,10 +4511,13 @@ deck, and every id then prints `NOT_IN_DECK`.
 
 ## DO NOT RUN gen_step_op_keys.py AND COMMIT ITS OUTPUT (2026-12-15)
 
-As of 97c190e3 this file cannot emit at all: its emit path is truncated and the file ends inside `if EMIT:`, so a run
-prints diagnostics and produces no table. Do not repair that by appending lines and committing what comes out. The emit
-path is being restored by the lane that owns this file, and the table will be verified identical to the committed one
-before this warning changes. When it changes, name the commit that restored the emit path.
+DO NOT RUN IT AND COMMIT ITS OUTPUT YET: it emits a table, and a table is trusted only after it is verified identical to
+the committed one. The record below - twelve false grants, `want` on 8 rows and `card` on 4 - is why. What is in THIS
+tree cannot emit at all: the file ends inside its own `if EMIT:` block, so a run prints its diagnostics and produces no
+table, and the patch this copy came from ends there too (192 added lines plus 31 of context make exactly the 223 its
+hunk header promises, so nothing was cut in transit). Do not repair that here by appending lines and committing what
+comes out: the lane that owns the file replaces it, and the replacement is verified identical to the committed table
+before this warning changes. When it changes, name the commit that made the tool safe to run.
 
 The committed `gen_step_op_keys.py` does NOT reproduce the committed `STEP_OP_KEYS`. Run against the current
 `duel_harness.gd` it emits 8 differing rows, every one of them ADDING keys: `want` to 8 rows and `card` to 4. The
