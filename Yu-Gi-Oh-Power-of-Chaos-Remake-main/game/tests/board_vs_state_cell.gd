@@ -1013,6 +1013,7 @@ func _run() -> void:
 	_turn_frames_arm()
 	_stuck_flight_arm()
 	_set_face_arm()
+	_control_change_arm()
 	_pack_miss_arm()
 	_wrong_play_arm()
 	_overlay_survival_arm()
@@ -1562,3 +1563,64 @@ func _overlay_survival_arm() -> void:
 	_check("OVERLAYSURVIVE an overlay with a lifetime is removed when it expires", expired_at > 0, "expired_at=%s" % str(expired_at))
 	_check("OVERLAYSURVIVE an overlay whose event has no native_lifetime does not stay for good", no_life_at > 0, "removed_at=%s, still held after 60 advances" % str(no_life_at))
 	_viewer._visual.overlays.clear()
+
+
+## CONTROLCHANGE: the sync_visuals call change_control's core arm now makes, at the level he
+## experiences it - what the board DRAWS. Memory is moved the way the engine's own 0x83 moves it
+## (the entry leaves p0z0 and lands in p1z0 keeping its face bit), because this cell drives the
+## presentation directly and has no engine command pump: the move is written, not issued.
+## LIMIT: this measures what the redraw request does to the drawn board after a control change's
+## move, not change_control's own call sequence. The call sequence is measured in the harness, by
+## zz_cc_sync_probe.json (event level). This arm is the pixel level of the same mechanism.
+## The scene bridges duel.events into the presentation; here that bridge is done by hand, because
+## nothing in this cell consumes duel.events.
+func _control_change_arm() -> void:
+	for face_up in [true, false]:
+		var zone0 := DuelMem.zone(0, 0)
+		var zone1 := DuelMem.zone(1, 0)
+		_duel.m.set_u16(zone0, 0)
+		_duel.m.set_u8(zone0 + 6, 0)
+		_duel.m.set_u16(zone1, 0)
+		_duel.m.set_u8(zone1 + 6, 0)
+		_viewer._visual.table.sync_from_memory(_duel)
+		_viewer._redraw()
+		var entry: int = _duel.f401ad0(CARD_ID) & 0xfff
+		_duel.m.set_u16(zone0, entry)
+		_duel.m.set_u8(zone0 + 6, 0x02 if face_up else 0x00)
+		_viewer._visual.table.sync_from_memory(_duel)
+		_viewer._redraw()
+		for n in 4: _frame()
+		var before_ok: bool = _board_id(0, 0) == CARD_ID
+		# THE MOVE: what f54d570's 0x83 does to memory, face bit carried.
+		_duel.m.set_u16(zone1, entry)
+		_duel.m.set_u8(zone1 + 6, 0x02 if face_up else 0x00)
+		_duel.m.set_u16(zone0, 0)
+		_duel.m.set_u8(zone0 + 6, 0)
+		# NO REDRAW REQUEST: the board keeps drawing the side the card left. This is his symptom.
+		var stale_frames := 0
+		for n in 6:
+			_frame()
+			if _board_id(0, 0) == CARD_ID: stale_frames += 1
+		var stale_shown: bool = _board_id(0, 0) == CARD_ID
+		# THE REDRAW REQUEST the patch adds, delivered the way the scene delivers it.
+		var from_ev: int = _duel.events.size()
+		CustomDuelOps.sync_visuals(_duel)
+		var delivered := 0
+		for i in range(from_ev, _duel.events.size()):
+			_viewer._visual.enqueue(_duel.events[i], _duel)
+			delivered += 1
+		for n in 10: _frame()
+		var drawn_p1: int = _board_id(1, 0)
+		var tz: Dictionary = _viewer._visual.table.field[1][0]
+		var tface: bool = bool(tz.get("face", true)) if not tz.is_empty() else false
+		var sprite_face := -1
+		for card in _viewer._hit_cards:
+			if int(card["p"]) == 1 and int(card["loc"]) == 0 and int(card["i"]) == 0:
+				sprite_face = 1 if bool(card["known"]) else 0
+		print("CONTROLCHANGE face_up=%s delivered=%d before_drawn=%s stale_frames=%d stale_after_move=%s p1 sprite=%d table=%d table_face=%s sprite_face=%d p0 sprite=%d" % [str(face_up), delivered, str(before_ok), stale_frames, str(stale_shown), drawn_p1, _table_id(1, 0), str(tface), sprite_face, _board_id(0, 0)])
+		_check("CONTROLCHANGE the card is drawn on the side it was placed", before_ok, _line(0, 0))
+		# stale_shown is the WITHOUT-redraw read and it is EXPECTED to be true: that is the stale image he
+		# reported. The claim is about the state after the redraw request, read on the side it left.
+		_check("CONTROLCHANGE after the redraw request the board stops drawing it on the side it left", _board_id(0, 0) == -1 and _table_id(0, 0) == -1, _line(0, 0))
+		_check("CONTROLCHANGE after the redraw request the board draws it on the new side", drawn_p1 == CARD_ID and _table_id(1, 0) == CARD_ID, _line(1, 0))
+		_check("CONTROLCHANGE the drawn face follows the face bit (face_up=%s)" % str(face_up), tface == face_up and sprite_face == (1 if face_up else 0), "table_face=%s sprite_face=%d" % [str(tface), sprite_face])
