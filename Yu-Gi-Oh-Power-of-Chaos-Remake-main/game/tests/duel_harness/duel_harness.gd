@@ -379,7 +379,14 @@ var _c_unconsumed_decl: int = 0
 var _c_wrong_window: int = 0               # this cell: ANSWER SPENT ON ANOTHER WINDOW charges
 var _c_credit_open: int = 0                # this cell: CREDITED BUT STILL OPEN charges
 var _refused_dropped: int = 0     # failure events given back because the cell was refused; printed on its line
-var _sc_refused_key: String = ""   # R-KEY: an expect key that cannot be parsed, so the assertion measures nothing
+var _sc_refused_key: String = ""
+## CELLS WHOSE STEPS ASSERT THE ACTION IS OFFERED (parent ruling 2026-12-15). A non-offer claim's delta is BETWEEN
+## boards, not within one, so it can only count when the cell names a control that differs by the one fact and is
+## asserted offered. This holds the names seen so far IN THIS RUN, which is why the control has to run BEFORE the
+## claim that cites it: a claim placed first stays UNMEASURED, which is the conservative direction - the exception can
+## refuse to apply, never wrongly grant.
+var _offered_cells: Dictionary = {}
+## R-KEY: an expect key that cannot be parsed, so the assertion measures nothing
 var _auto_answered_cells: Array[String] = []
 ## Windows the cell logged, in order, with the identity of each, plus how many of each kind a DECLARED answer actually
 ## decided. The accusation is resolved at cell end from these two facts: a window counts as the engine's choice only if
@@ -582,7 +589,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_guard_names", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
+const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -4004,6 +4011,19 @@ func _run() -> void:
 		_sc_wrong_dialect = false
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
 		_sc_cur = _sc_name
+		# THE OFFERED-CELL REGISTRY, filled before the cell runs so a LATER cell can cite it.
+		var _oc_steps: Array = ((sc.get("act", {}) as Dictionary).get("steps", []) if typeof(sc.get("act", {})) == TYPE_DICTIONARY else [])
+		var _oc_offered := false
+		var _oc_refused := false
+		for _oc_st in _oc_steps:
+			if typeof(_oc_st) != TYPE_DICTIONARY:
+				continue
+			if (_oc_st as Dictionary).has("expect_refused"):
+				_oc_refused = true
+			if bool((_oc_st as Dictionary).get("expect_activate_bit", false)) or bool((_oc_st as Dictionary).get("expect_can", false)):
+				_oc_offered = true
+		if _oc_offered and not _oc_refused:
+			_offered_cells[_sc_name] = true
 		_setup_consumes = int(sc.get("setup_consumes", 0))
 		_setup_consumes_used = false
 		_cell_kinds[_sc_name] = str(sc.get("kind", ""))
@@ -4694,6 +4714,14 @@ func _run() -> void:
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
 					print("  == ABSENCE WITHOUT A WITNESS '%s': %s." % [_sc_name, _sc_unmeasured])
+				elif str(sc.get("non_offer_control", "")) != "" and str(sc.get("non_offer_control", "")) != _sc_name and _offered_cells.has(str(sc.get("non_offer_control", ""))) and _oc_refused:
+					# NON-OFFER CLAIM (parent ruling 2026-12-15): a claim whose whole content is "the engine does not
+					# offer this action" cannot move the board - refusing IS doing nothing - so demanding an in-board
+					# delta asks the cell to prove the absence of the thing it asserts the absence of. The delta is
+					# BETWEEN boards: this cell names `non_offer_control`, which differs by the one fact and is asserted
+					# OFFERED. The exception needs all of it: a named control, that control asserted offered, and this
+					# cell actually declaring a refusal. No control, no exception, and the cell falls back to UNMEASURED.
+					print("  .. NON-OFFER WITNESSED '%s': the claim is that the engine does not offer this action, which cannot move the board; the delta is between boards and the control '%s' is asserted OFFERED in this run, so the refusal is the measurement" % [_sc_name, str(sc.get("non_offer_control", ""))])
 				else:
 					# F (2026-12-13, false-reds lane): SAY WHICH UNMEASURED THIS IS. A cell whose act RAN and resolved and
 					# whose effect correctly did nothing reads the same as a cell that never ran, and that ambiguity is
