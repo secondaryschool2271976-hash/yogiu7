@@ -8506,7 +8506,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.frame()
 				if not duel.dialog_open.is_empty():
 					print("  FG2 PLAY dialog f%d %s -> answer %d" % [_pf, str(duel.dialog_open).substr(0, 160), int(act.get("play_dlg", 1))])
-					_answer(duel, int(act.get("play_dlg", 1)), "", false)
+					_answer(duel, int(act.get("play_dlg", 1)), "", not act.has("play_dlg"))
 					_idle(duel, 2000)
 			print("  FG2 PLAY after: %s" % _state(eng))
 		if bool(act.get("enter_action1", false)):
@@ -9257,7 +9257,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  JOEY_ACT f%d chain_n=%d chain2=%d dlg=%s list=%s ui=%s unp=%s | %s" % [jf2, eng.m.u16(0xa55c84), eng.m.u16(0xa55c80), str(duel.dialog_open).substr(0, 60), str(duel.list_open).substr(0, 40), str(duel.ui_pending).substr(0, 40), str(eng.unported_calls).substr(0, 80), _state(eng).substr(0, 200)])
 				if not duel.dialog_open.is_empty():
 					print("  JOEY_ACT dialog f", jf2, " ", str(duel.dialog_open), " answered ", act.get("jdlg", 1))
-					_answer(duel, int(act.get("jdlg", 1)), "", false)
+					_answer(duel, int(act.get("jdlg", 1)), "", not act.has("jdlg"))
 			_idle(duel, 2000)
 			print("  JOEY_ACT after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
 			_check_expect(eng, sc)
@@ -9326,7 +9326,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  JOEY_ACT f%d chain_n=%d chain2=%d dlg=%s list=%s ui=%s unp=%s | %s" % [jf2, eng.m.u16(0xa55c84), eng.m.u16(0xa55c80), str(duel.dialog_open).substr(0, 60), str(duel.list_open).substr(0, 40), str(duel.ui_pending).substr(0, 40), str(eng.unported_calls).substr(0, 80), _state(eng).substr(0, 200)])
 				if not duel.dialog_open.is_empty():
 					print("  JOEY_ACT dialog f", jf2, " ", str(duel.dialog_open), " answered ", act.get("jdlg", 1))
-					_answer(duel, int(act.get("jdlg", 1)), "", false)
+					_answer(duel, int(act.get("jdlg", 1)), "", not act.has("jdlg"))
 			_idle(duel, 2000)
 			print("  JOEY_ACT after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
 			_check_expect(eng, sc)
@@ -9605,7 +9605,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							# _credit_declared does the increment and the ledger row together, so the counter is not bumped here.
 							# The window is read BEFORE the answer: _answer closes it and the signature would then read dlg:none.
 							_credit_declared("dlg_answer", _window_sig(duel, "dlg"))
-							_answer(duel, int(act.get("dlg_answer", 1)), "", false)
+							_answer(duel, int(act.get("dlg_answer", 1)), "", not act.has("dlg_answer"))
 							_idle(duel, 4000)
 						# Only re-enter the hand-action state machine while it is actually mid-action (step != 0).
 						# A prompt issued by the native chain (a set trap held by the defender) leaves step 0, and
@@ -9683,13 +9683,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.list_close(int(act.get("list_ans", 0)))
 				duel.list_gone()
 			if not duel.dialog_open.is_empty():
-				_answer(duel, int(act.get("answer", 1)), "", false)
+				_answer(duel, int(act.get("answer", 1)), "", not act.has("answer"))
 		duel.set_frame_input(0, 0, thov, -1)
 		_idle(duel, 400)
 		for ti2 in int(act.get("settle", 24)):
 			duel.frame()
 			if not duel.dialog_open.is_empty():
-				_answer(duel, int(act.get("answer", 1)), "", false)
+				_answer(duel, int(act.get("answer", 1)), "", not act.has("answer"))
 		_validated = CustomDuelOps.zone_id(eng, tp, 1)
 		print("  ZTAP after  %s" % _state(eng))
 		_check_expect(eng, sc)
@@ -10825,7 +10825,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_idle(duel, 200)
 				duel.frame()
 				if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-					_answer(duel, int(act.get("jdlg", 1)), "", false)
+					_answer(duel, int(act.get("jdlg", 1)), "", not act.has("jdlg"))
 			for fr2 in 20:
 				_idle(duel, 200)
 				duel.frame()
@@ -13706,7 +13706,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 								print("  ST_NATIVE direct_attack answers msg 0xdf %s %s as this cell's declaration (%s)" % [_dlg_say(duel, 0xdf), ("YES" if _da_val == 1 else "NO"), ("direct_ans" if not stp.has("answers") else "answers")])
 							else:
 								print("  !! ST_NATIVE direct_attack answers msg 0xdf %s YES on the op's own default: this cell declares neither direct_ans nor answers, so the answer is not the cell's and R-AA will refuse it :: %s" % [_dlg_say(duel, 0xdf), _dq_shape_hint("direct_ans")])
-							_answer(duel, _da_val, "", false)
+							_answer(duel, _da_val, "", not _da_declared)
 						elif dcurph != 3:
 							# "to Battle Phase?" -> 0 = Battle; credited when declared (see the p_attack branch).
 							if stp.has("bp_ans"):
@@ -14493,7 +14493,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						et_last = et_ph
 						print("  SEQ end_turn f%d phase=%d turn=%d tp=%d pl8&0x10=%d" % [_fr, et_ph, CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, eng.m.u8(DuelMem.pl(0) + 8) & 0x10])
 					if bool(stp.get("dlg", true)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-						_answer(duel, int(stp.get("dlg_ans", 1)), "", false)
+						_answer(duel, int(stp.get("dlg_ans", 1)), "", not stp.has("dlg_ans"))
 				print("  SEQ end_turn -> phase=%d turn=%d tp=%d pl8&0x10=%d | %s" % [(eng.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, eng.m.u8(DuelMem.pl(0) + 8) & 0x10, _state(eng)])
 				continue
 			if s_op0 == "next_turn":
@@ -14518,7 +14518,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_idle(duel, 200)
 						duel.frame()
 						if bool(stp.get("dlg", true)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-							_answer(duel, int(stp.get("dlg_ans", 1)), "", false)
+							_answer(duel, int(stp.get("dlg_ans", 1)), "", not stp.has("dlg_ans"))
 				print("  SEQ next_turn -> turn=%d turn_player=%d pl8&0x10: %d -> %d (0 means the engine cleared the summon budget) | %s" % [CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, ns0, eng.m.u8(DuelMem.pl(0) + 8) & 0x10, _state(eng)])
 				continue
 			if s_op0 == "bounce":
