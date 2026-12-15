@@ -5558,3 +5558,53 @@ person to ask "why does the footer not show the patch" gets this paragraph.
 RULE (ledger): "the player sees nothing" is not one failure mode, it is at least three - the client
 never asked, the client asked and was refused, the client asked, was refused, and told nobody. Say
 which one you measured before calling a publish broken.
+
+
+## 2026-12-15 — WHAT SHIPPED TONIGHT (2.1.3 and patch 5) AND WHAT IS OPEN
+
+**Artifacts, both read off disk rather than off a build log.** `PowerOfChaos-v2.1.3.apk`: 130,996,582
+bytes, sha256 `5f36b4686adf5b1e88301e5ce03ba8d434eb97940acd76c193c7fd43c4a0fcde`, version
+`v2.1.3-ʂĦαdow-android`, version_code 97355590, cert `5e1946af...`, built from main `5a252e55` - and
+NOT distributed: the feed stays at 1.10.10 / 97348382 by his word, and he hands out APKs himself.
+`patch-5.pck`: 1,055,488 bytes, sha256 `aaf24b3ef71c3eda8363087173e847e6a957dfac964a303afdc0774c8319a9e6`,
+base and target 97348382, 19 files, 5 chunks, published to `update-feed` at `92549756` and verified
+from the bytes the CDN served, then confirmed mounted on his own phone (seven dock buttons).
+
+**STRUCK AS SHIPPED:**
+
+- ~~The reports button on the Android launcher~~ - **SHIPPED in 2.1.3 and patch 5.** It was never in
+  `launcher_android.gd`: the dock every phone runs declared six buttons and no way into the panel,
+  because the button was added to the desktop dock and forgotten in the Android one
+  (`autoload/game.gd:786` picks `launcher_android.gd` on a phone). His device now shows seven, which
+  is the first confirmation of this feature from a phone rather than from a capture.
+- ~~The version string being shadowed by a patch~~ - **SHIPPED in patch 5.** A patch carrying
+  `build_version.txt` and `build_info.json` turned the footer into «v4-patch» and made the
+  check-for-updates dialog name the wrong version; both files are in `NEVER_PATCHABLE` now and drop
+  out of the diff. Consequence, deliberate and written into `patch-release.yml`'s header: a mounted
+  patch no longer changes the footer, so the feature it carries is the visible evidence.
+- ~~The cache-buster on the patch manifest fetch~~ - **LANDED on main `24014f98` as client code;
+  ships in the next build, not in a patch.** `patch_fetch._load_manifest()` sent neither `?t=` nor a
+  cache header while `update_feed.check()` sent both, so the one request that decides whether a patch
+  is offered could be served a stale edge copy. Measured before and after against a local server that
+  logs what it receives.
+- ~~The workflow artifact deletion that made a built patch unfetchable two minutes after its run~~ -
+  **LANDED on main `7d169a3f`.** The clean step deleted every artifact by id; it is now a deny-list on
+  `patch-*`, so it keeps deleting 799 MB APKs and leaves the ~340 KB patch artifacts alone.
+
+**APPENDED AS NEW - not shipped and not done:**
+
+- **The update bar:** the patch download presented as an update, with its size and how much has
+  downloaded, inside the panel he presses. His own words define it now: «المفروض يكون موجود في خانة
+  التحقق من وجود التحديثات».
+- **A refused mount is invisible:** `patch_boot._refuse()` writes the reason to `user://patch/state.json`
+  and the player sees nothing, on every launch, until a new manifest lands. Same class as the bar:
+  the system knows and the person does not.
+- **The summon entrance:** a narrowed `by_id` patch measures empty=0 both ways with the control
+  unmoved, waiting on a picture and on the three flight sites at `:4906` / `:5180` / `:5273` being
+  driven. Unmoved control means this is not yet evidence.
+- **Three staples are written and statically gated but NOT RUN - 3979, 3980, 3981** - and four are
+  named blockers.
+
+**AND THE LINE THAT CHANGES HOW ALL OF THE ABOVE GETS DELIVERED (his standing rule, 19:43):** every
+update gets a build and the patch goes out, with no question in between. The feed APK is excluded
+until the update bar ships.
