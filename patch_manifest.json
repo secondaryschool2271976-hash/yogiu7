@@ -1,73 +1,79 @@
 {
-  "patch_version": 5,
+  "patch_version": 6,
   "base_apk_version": 97348382,
   "target_apk_version": 97348382,
   "engine": "4.7.2",
-  "patch_size_bytes": 1055488,
-  "patch_sha256": "aaf24b3ef71c3eda8363087173e847e6a957dfac964a303afdc0774c8319a9e6",
+  "patch_size_bytes": 1193768,
+  "patch_sha256": "db335fa4d9647fa0dc2b164e0151e2349b76906c4fb167a6199b24b01384e8bf",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "e690d03150d99b13f6f69a6e5daf0b264970a2175a8f46acee337fa4da474e7e"
+      "sha256": "10f3bd24de671cc12ccf1f29a2e8c47c30b3e66fbe1006e35311e54d284dab21"
     },
     {
       "index": 1,
       "offset": 262144,
       "size": 262144,
-      "sha256": "37f64005460ee4137999a70d3d5c2ae25939a3bdcaa605c146091da5163b2e88"
+      "sha256": "67552b4a7d633bb841a15ba10241cbfdbaf03a238089134525ac703a7ef4c96d"
     },
     {
       "index": 2,
       "offset": 524288,
       "size": 262144,
-      "sha256": "d161fb16d59317e97c1f788cdba2e65467518f57270fcafa1dea00dfa8e67246"
+      "sha256": "021017bf8a38174048667abad1d5ecd0dd2d2e3d2b12a0a8351e2e905c2ab6ee"
     },
     {
       "index": 3,
       "offset": 786432,
       "size": 262144,
-      "sha256": "c171d712062f627bb8784a1aa52de4f58621817de50b9e8dda5bc563fe51f7b8"
+      "sha256": "21ab7b7bf643067ab4f232312648bd4501b29c5d0e56fa9ccc2d0927626af20c"
     },
     {
       "index": 4,
       "offset": 1048576,
-      "size": 6912,
-      "sha256": "1631d5a42fad20b469f5a3d96af810fb524570ce4827717ef0aff3a04fb3fcc3"
+      "size": 145192,
+      "sha256": "297831fbfb6ad6bdfadc3b6cf3f6212b1908fc46ad7c0944803b9b8f04a3f768"
     }
   ],
-  "files_count": 19,
+  "files_count": 26,
   "files": [
     {
       "path": ".godot/exported/133200997/export-379b6f5bffe3225fbab8517b43fd9982-joey_native_duel.scn",
       "size": 703,
-      "sha256": "7c6dde760a7043f42f7da7da310cd223582b2ce18c4324bee572361e1a83271e",
+      "sha256": "50abd3a74de287ca7c1b42a9c2a6603e7e49c42d5af9ee97e827dffcf0599933",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-b9a7aa257e6e7f4363cf6ab9707171b0-boot.scn",
       "size": 681,
-      "sha256": "5888abc168a7fe05421816809f4ab780ed3efcf7fad1ecd2a56c96e490b93d90",
+      "sha256": "135e93383dab30736f41c2229e4ca7873f6fc7e55eaf9c3185c954f6f3492879",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-d349b7dacc1bc5c68d98e9fac039ed62-card_effect_test.scn",
       "size": 904,
-      "sha256": "789062b80c2139299bded473cc806e2308313abce982e2d767887b152913deaa",
+      "sha256": "10034851bd18f1f35c25416d81ac3f1dd0f7f073364e5a974bea1bec1e52af69",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-e344d815c9c02851ecc031ce4d870fb4-spectate_view.scn",
       "size": 887,
-      "sha256": "eb40312777ee9c07e9455f1c3d14fa979fc6ac8bd02a04bc5a31ca3418279b7e",
+      "sha256": "7e3fd7e487527ff8ac2a16c24293fb41763e5898be570b354f38c76f7560fd22",
+      "kind": "changed"
+    },
+    {
+      "path": ".godot/global_script_class_cache.cfg",
+      "size": 26459,
+      "sha256": "086655da58d84fb622ce6017c1495829d9d02b9b41a8ee87c9db8b569fa5b214",
       "kind": "changed"
     },
     {
       "path": ".godot/uid_cache.bin",
-      "size": 18823,
-      "sha256": "fded247cc2185dc238c903005abd05217cbe3825f4ed8ead832a11280d199e99",
+      "size": 18862,
+      "sha256": "7b1285d382f7aceae6dfa1aab639c414f927f2f819654abd9d2aa525420398da",
       "kind": "changed"
     },
     {
@@ -86,6 +92,18 @@
       "path": "autoload/online_service.gdc",
       "size": 181828,
       "sha256": "f2caa3d1aa2980dcad2cbcbf9f87c4351d27f3bd0c164f968635154429e9d8d4",
+      "kind": "changed"
+    },
+    {
+      "path": "autoload/patch_boot.gdc",
+      "size": 26324,
+      "sha256": "7d1e7a163cbaf35eba5170f87bd42eb9e201b96239bb713b365eb04687b1c22b",
+      "kind": "changed"
+    },
+    {
+      "path": "autoload/patch_fetch.gdc",
+      "size": 23580,
+      "sha256": "59db94219720dcbd7af1675ac7077e59b3c78973df3f7baf2549dd60cb800f03",
       "kind": "changed"
     },
     {
@@ -111,6 +129,30 @@
       "size": 432456,
       "sha256": "c669839388aa454cd5fd42b19df0f354fe4af701035dc9a9635fc89d49f8e91f",
       "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/release_footer.gdc",
+      "size": 45892,
+      "sha256": "fed80651b39176a128cac5a4d21301e0b0a1647c952d33a4bfb09792e82f108a",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/update_dialog.gdc",
+      "size": 14136,
+      "sha256": "9eb113635c64698619c8354d842c19b9a1897c9f0f65bca936f16f7f4820aa89",
+      "kind": "changed"
+    },
+    {
+      "path": "core/update_format.gd.remap",
+      "size": 45,
+      "sha256": "06094992de084ad73ebe5ea9a030ce2857b955da7950c9cf9b840a61de330dca",
+      "kind": "added"
+    },
+    {
+      "path": "core/update_format.gdc",
+      "size": 1236,
+      "sha256": "3d5d63b789cd6e448a593214d7aaeacb9483d7cb2bd5d971fb88a8d20aa246d9",
+      "kind": "added"
     },
     {
       "path": "scenarios/route_fgate_two.json",
@@ -171,10 +213,10 @@
   ],
   "base_commit": "",
   "target_commit": "",
-  "notes": "زرار بلاغ على كل رسالة، وقسم البلاغات في القائمة.",
+  "notes": "التحديث بقى ظاهر. بتشوف حجمه وكام نزل، والشريط بيمشي قدامك.",
   "signature": null,
-  "patch_signature": "cdjhleEkN+NA1O9oF5SzqusNMrVwiM5BsIWXj9vASCFXenydmTYTi0DPwZ4eYGGMvhM204IpnLPN3ZWJ7WxOYcS1IDcZRS8ndNvdW4oA8Ato1ahT3zXbDQ0S8Du02n8BvI4w5hEkoZiX3a2bAxRUxIEouuuwNAXXHI0QVRYfSxgOtJCzTSAIzAJMPkREP1RjI4qfLzynqOBtr6wiQjTV8FnuOImiss0kFoIG31AxhintVrCsVJxL1nMyge6Pxr8olMVuj2cDAKJ+p8cSIOgDG9tWDDW5Gtpdr1NnWecAxeSvIC74piGpc62hpL9pH3CcAKjJl+TcL8BdUwwmGAG6QA==",
+  "patch_signature": "lym0Pfu2i8fvpTHg+/soFbocUGl8IbmqGAsr5KBUvh/XTQPS8Zmx9kRHnNwFZQKF6//YQ5zppmBu+8FUZlUelTKi8z3A+3xi8DH2soUF5gI1vivda/rVKpkf40SzuNcojCrVH67JMke8ForqdttpHc9JP1x75hzONMqQ+9EI3bZ7VwjnvzsFGJmXhR1hFfCtQNujy9H8MIx/gWGzADPxYe+4qwQ8UNs8FgnP4Ewpk8yhZwmro1JdcWXHmhxWpqKDBCYjMgymZ9XFcK4sT2jj0WGrtIrly8HnlUWVCoH5TLjP2a905kNbyzpYSFdXsWAPsux3p2yn4LBv7RfroBPurA==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-5.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-6.pck"
 }
