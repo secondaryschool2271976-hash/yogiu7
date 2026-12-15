@@ -480,6 +480,21 @@ func f544e00(p: int) -> int:
 ## `route` is supplied by the caller and names how the card got here. Only a caller that knows no port has run the
 ## sent-to-the-Graveyard hooks for this card passes "send"; every other caller leaves it empty and the write site
 ## dispatches nothing, so a destroyed card is never announced twice.
+## Does THIS duel commit the Shadow Mist "sent to the Graveyard" record? OFFLINE and ONLINE both do; a REPLAY does
+## not. The gate here used to be `game_mode == GAME_NORMAL and not commands_from_outside()`, and
+## commands_from_outside() is true for MODE_NETWORK as well as MODE_REPLAY (duel_base.gd:464-466) - so in a net duel
+## the record was never committed, on_destroyed was never called and 3187's "sent to the GY, add 1 HERO" clause never
+## fired. Measured 2026-12-15 on the same board and the same act: offline ended hand 4 / deck 37 / decktop 2521 (the
+## card was added), online ended hand 3 / deck 38 / decktop 2557 (the card the search should have taken was still on
+## top), with the fusion landed and both materials in the GY in both runs - so only the trigger dispatch differed.
+## REPLAY IS EXCLUDED ON PURPOSE: a replay re-issues the duel's own commands, and committing a send record there would
+## fire a clause that already fired when the duel was played. This is the route question and nothing wider.
+func _sm_send_route_commits() -> bool:
+	if duel_mode() == MODE_REPLAY:
+		return false
+	return game_mode == GAME_NORMAL or game_mode == GAME_NETWORK
+
+
 func f544300(entry_addr: int, destruction: Dictionary = {}, route := "") -> int:
 	var entry := m.u32(entry_addr)
 	var owner := (entry >> 12) & 1
@@ -501,7 +516,7 @@ func f544300(entry_addr: int, destruction: Dictionary = {}, route := "") -> int:
 	if not destruction.is_empty():
 		CustomDuelOps.commit_core_grave(self, destruction, owner, n, "battle")
 		CustomDuelOps.flush_core_grave_callbacks(self)
-	elif route == "send" and cards.id_of(entry & 0xfff) == 3187 and game_mode == GAME_NORMAL and not commands_from_outside():
+	elif route == "send" and cards.id_of(entry & 0xfff) == 3187 and _sm_send_route_commits():
 		# A bare Graveyard write - the custom send_zone_to_gy, a pile move, a mill - reaches no port that calls
 		# on_destroyed for the card, so this write site supplies the record itself. The record carries its route
 		# and the callback the landed Shadow Mist clause-2 arm is reached through, so the clause keeps one body.
