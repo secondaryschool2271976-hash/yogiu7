@@ -3497,6 +3497,22 @@ not, so on that build a reverted player is still flagged and is refused.
 Population: only players who redeemed an unlock-all gift code. The server side is in and tested on main (relay
 test `unlock_revert_marker`, suite 47 of 47).
 
+### 4. Twelve continuous traps no longer answer the incoming-effect-damage window (LANDED 806f82f3, NOT IN A BUILD)
+
+A CPU face-down trap - Life Absorbing Machine, Coffin Seller, Rivalry of Warlords and the other nine - no longer
+activates and bins itself for no reason when damage is dealt. The gate was `return true`, so the effect-damage
+window resolved these twelve from face-down with nobody asked, and a yes activated them; on the CPU seat nothing
+asked at all. It has never been in an APK he holds.
+
+VERIFIED ON MAIN rather than taken from the lane: 806f82f3 is an ancestor of main, the case label in
+`custom_effects_traps.gd` carries all twelve ids (2707, 2734, 2745, 2750, 2769, 2828, 2860, 2867, 2927, 2979,
+3037, 3103) followed by `return str(ctx.get("event", "free")) != "effect_damage_incoming"`, and
+`twelve_traps_damage_window.json` is on main with 16 cells.
+
+WHAT IT IS NOT: not one of the twelve is proven to answer this window where its printed text says it should - the
+fix says they do not answer it at all, and every other activation path is unchanged. "The window no longer takes a
+false yes" is the claim; "the card is fixed" is not.
+
 ### Not appended, and the rule is the file's own
 31530be2 (a harness step-key guard), b271d929 and 749b1679 (README and NOTES), ad313b32 (a test fixture) and
 0d572cc7 (a relay test) are harness, docs or tests. They change nothing the APK is built from and will never be
