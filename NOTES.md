@@ -5486,3 +5486,30 @@ fixes, and only the second justifies deleting a row. The scan reports the first;
 RULE (ledger): a negative claim about a dispatch needs a grep on EVERY dispatch variable (sop, s_op, s_op0, typ, and any
 other assigned from the step's own keys), not a read of the first site that matches the name. "resolve is not a step op"
 survived an hour and reached a commit and a README section because one site was read and three variables were not.
+
+## 2026-12-15 — the chain-link entry IS removed, by the frame step and not by the activation path
+
+CODE-READ at main 9d2d1c25, no run, no fix. The row's premise ("the chain-link entry is never removed") is true only for
+one shape and false for the normal one.
+
+CREATED in two places, both writing the active list at 0xa15e80 + counter*0x14 and incrementing the u16 at 0xa15fc0:
+- `duel_port_b.gd:206-218` - the engine's own activation route (`f53b960`), which also notes the card
+  (`note_native_chain_card`) and fires `CustomCardEffects.on_chain_link_added`.
+- `duel_port_f.gd:1163-1171` - the network route, which copies an entry in and increments the same counter.
+
+REMOVED in two places, neither of them on the activation path:
+- `duel_port_f.gd:1105` in `f53d550` (the chain transfer): `m.set_u16(0xa15fc0, 0)` and then the pending list is copied
+  over. IT EARLY-RETURNS at :1099-1101 WHEN THE PENDING COUNTER 0xa15fc2 IS ZERO, before that clear.
+- `duel_port_f.gd:1941` in the resolve state machine: `m.set_u16(0xa15fc0, count - 1)` per resolved link, with
+  `_f_resolve_remove(entry, ...)` (`:1714`) clearing the entry's slot bit at `:1930`.
+
+REACHED EVERY FRAME, not from the activation: `duel.gd:373` calls `f53dbf0()`, whose stage 5 calls `f53d550()`
+(`duel_port_f.gd:1049`), which calls `f53ca00()`.
+
+SO: a custom card's activation path does NOT itself reach a removal - and it does not need to. The engine's own chain step
+drains the list every frame whenever a pending link exists. The one shape that survives is an entry written straight into
+the ACTIVE list while the pending counter is 0, because `f53d550` returns before the clear; that is the shape the row was
+written about, and it is also why nothing shows in play - the ordinary case always has a pending link behind it.
+
+RULE (ledger): "created here, never removed" needs the removal sites read to their early returns. A clear that sits
+behind an early return is not a clear for every caller, and the difference is the whole finding.
