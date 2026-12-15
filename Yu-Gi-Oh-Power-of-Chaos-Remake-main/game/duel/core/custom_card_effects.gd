@@ -17,7 +17,7 @@ static func all_registered_ids() -> Array[int]:
 		out.append(cid)
 	for cid in CustomEffectsHorus.IDS:
 		out.append(cid)
-	for cid in CustomEffectsStaples.IDS:
+	for cid in CustomDuelOps.staples().IDS:
 		out.append(cid)
 	return out
 
@@ -67,7 +67,7 @@ static func handles(cid: int) -> bool:
 		or CustomEffectsHorus.handles(cid)
 		or CustomEffectsHeroRemoval.handles(cid)
 		or CustomLegendary.handles(cid)
-		or CustomEffectsStaples.handles(cid)
+		or CustomDuelOps.staples().handles(cid)
 		or CustomDuelOps.COPY_BINDINGS.has(cid)
 	)
 
@@ -439,14 +439,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) ->
 		return false
 	# Called by the Grave and Crossout Designator lock a card NAME for a turn. One reader, called here so every custom
 	# card is covered on both engines; the two port validators carry the same line for the base-set cards.
-	if CustomEffectsStaples.name_lock_refuses(duel, cid):
+	if CustomDuelOps.staples().name_lock_refuses(duel, cid):
 		return false
 	# A monster whose effects are negated (Effect Veiler, Infinite Impermanence) cannot activate them. Same reader the
 	# two port validators consult for the base-set cards, so one question is answered in one place.
-	if loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomEffectsStaples.effects_negated_at(duel, p, z):
+	if loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.staples().effects_negated_at(duel, p, z):
 		return false
-	if CustomEffectsStaples.handles(cid):
-		return CustomEffectsStaples.can_activate(duel, p, cid, loc, z, ctx)
+	if CustomDuelOps.staples().handles(cid):
+		return CustomDuelOps.staples().can_activate(duel, p, cid, loc, z, ctx)
 	if (loc == CustomDuelOps.LOC_FIELD_ST or loc == CustomDuelOps.LOC_FIELD_SPELL) and z >= 5 and z <= 10 \
 			and CustomDuelOps.is_face_up(duel, p, z):
 		if cid in PASSIVE_FACEUP_IDS:
@@ -571,10 +571,10 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	var prev_ds: bool = bool(st_src.get("in_damage_step", false))
 	if ds_ev:
 		st_src["in_damage_step"] = true
-	if CustomEffectsStaples.handles(cid):
+	if CustomDuelOps.staples().handles(cid):
 		# The three Spells are real Spell activations, so the spell-immunity paths read them like any other Spell.
-		st_src["effect_source"] = "spell" if CustomEffectsStaples.is_spell_card(cid) else ""
-		handled = CustomEffectsStaples.resolve(duel, p, cid, loc, z, ctx)
+		st_src["effect_source"] = "spell" if CustomDuelOps.staples().is_spell_card(cid) else ""
+		handled = CustomDuelOps.staples().resolve(duel, p, cid, loc, z, ctx)
 		st_src["effect_source"] = ""
 	if CustomEffectsHeroRemoval.handles(cid):
 		if cid == 3675:
@@ -1074,7 +1074,7 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 		_run_delayed_tasks(duel, t, ph, turn_p)
 	# Effect Veiler's timing is "during your opponent's Main Phase" and a quiet Main Phase opens no chain, so the
 	# window is opened here - once per phase per player, and only when the card is in that player's hand.
-	CustomEffectsStaples.on_main_phase(duel, turn_p, ph)
+	CustomDuelOps.staples().on_main_phase(duel, turn_p, ph)
 	on_continuous_enforce(duel)
 	check_and_apply_win(duel)
 

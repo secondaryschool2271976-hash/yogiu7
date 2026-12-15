@@ -202,8 +202,21 @@ const HORUS_IDS := [2590, 2591, 2592, 2593, 3401, 3402, 3403, 3404]
 ## como 1, y "speed == 1" se rechaza siempre: sin esto no pueden encadenarse nunca. Curado por el texto impreso.
 ## 3970 Ash Blossom, 3971 Ghost Ogre and 3972 Ghost Belle are hand traps: their whole effect is a Quick Effect
 ## activated from the hand in response to the opponent's activation, so they need speed 2 from this table or the
-## validator refuses them against every chain link (see CustomEffectsStaples).
+## validator refuses them against every chain link (see CustomDuelOps.staples(), the lazy accessor).
 const CHAIN_RESPONSE_IDS := [2545, 2593, 2635, 2638, 2639, 2643, 2648, 2660, 2741, 2772, 2785, 2965, 2823, 3970, 3971, 3972]
+
+## LAZY STAPLES ACCESSOR (2026-12-15). custom_effects_staples.gd used to carry a class_name and be named from
+## fourteen call sites, which made it a STATIC dependency of every module boot compiles - the boot-reach gate
+## charged it as a new reachable script (BOOTDUELREACH new=1, custom_card_effects.gd:20) and boot paid to compile a
+## file nothing needs until a staple is asked about. A load() inside a function is latent, not boot cost, so every
+## site now goes through this accessor and the module compiles on first use. Do NOT put the class_name back and do
+## not preload it here: either one reinstates the dependency this accessor exists to remove.
+static var _staples_script: GDScript = null
+static func staples() -> GDScript:
+	if _staples_script == null:
+		_staples_script = load("res://duel/core/custom_effects_staples.gd")
+	return _staples_script
+
 
 static func chain_response_speed(duel, idx: int) -> int:
 	return 2 if raw_id(duel, idx) in CHAIN_RESPONSE_IDS else 0

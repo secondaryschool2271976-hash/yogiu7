@@ -1,4 +1,3 @@
-class_name CustomEffectsStaples
 extends RefCounted
 ## Staple batch of 14 Dec 2026: three hand traps and three self-contained board breakers the owner sent as Arabic
 ## prints. Internal ids are rows 3970-3975 of game/assets/cards/extra_cards.json.

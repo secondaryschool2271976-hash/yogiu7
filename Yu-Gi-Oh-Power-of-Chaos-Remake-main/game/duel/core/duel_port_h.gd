@@ -824,13 +824,13 @@ func f551a40(e: int, other: int, hand: int) -> int:
 	var raw_id := cards.id_of(idx) & 0xffff
 	# A name locked by Called by the Grave or Crossout Designator cannot be activated by either player, base-set cards
 	# included: the custom facade carries the same line for the extra pool.
-	if CustomEffectsStaples.name_lock_refuses(self, raw_id):
+	if CustomDuelOps.staples().name_lock_refuses(self, raw_id):
 		return 0
 	# A monster whose effects are negated cannot activate them (Effect Veiler, Infinite Impermanence). Read here so a
 	# BASE-SET monster answers the same question as an extra-pool one, which the facade covers.
 	if hand == 0:
 		var _nz: int = (m.u16(e + 2) >> 4) & 0x3f
-		if _nz < 5 and CustomEffectsStaples.effects_negated_at(self, p, _nz):
+		if _nz < 5 and CustomDuelOps.staples().effects_negated_at(self, p, _nz):
 			return 0
 	if (CustomDuelOps.activation_locked(self, p) or CustomDuelOps.response_locked(self, p)) and not CustomDuelOps.is_divine_beast(self, idx):
 		return 0  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
