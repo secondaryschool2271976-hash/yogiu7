@@ -1,0 +1,348 @@
+{
+ "scenarios": [
+  {
+   "name": "489 Needle Ball FLIP: pay 2000 LP, inflict 1000 damage",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 489,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p1.lp": 6000,
+    "p0.lp": 7000
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:2020 (on_summon_or_flip). Must-fail control is the mutant run with that arm's condition replaced by false: both LP keys stay 8000."
+  },
+  {
+   "name": "540 Hane-Hane FLIP: returns 1 monster to its owner's hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200,
+    "ui_ans": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:37": true
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:2135. Mutant control: with the arm off, 37 stays on the field."
+  },
+  {
+   "name": "585 Greenkappa FLIP: the two set Spell/Traps are destroyed",
+   "field": [
+    [
+     {
+      "card": 585,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p1.field.5": 0,
+    "p1.field.6": 0,
+    "p1.grave.has:2971": true
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:2076. Driven on the flip-summon route on purpose: 585 is NOT in NATIVE_OVERRIDES, so on the card-effect route the ported engine's own row destroys the two cards (measured: with this arm off, 2830 Book of Taiyou still destroys them). Mutant control: with the arm off, both stay on the flip-summon route."
+  },
+  {
+   "name": "729 Dark-Eyes Illusionist FLIP via Book of Taiyou: the designated monster cannot attack",
+   "field": [
+    [
+     {
+      "card": 96,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 729,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p0.canatk.0": false
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:2099, on the card-effect flip route that was dead before 729 was added to NATIVE_OVERRIDES. Mutant control: with the arm off, canatk stays true."
+  },
+  {
+   "name": "1048 The Stern Mystic FLIP: reveals the opponent's face-down monster and returns it face-down",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1048,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.up.0": false,
+    "p0.field.0": 37,
+    "p0.events.flip.0": 2
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:2027. Mutant control: with the arm off the revealed monster stays face-up, so p0.up.0 reads true."
+  },
+  {
+   "name": "1330 Bite Shoes FLIP: the opponent's monster changes to Defence",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1330,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 200
+   },
+   "expect": {
+    "p0.atkpos.0": false
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:2089. Mutant control: with the arm off, 37 stays in Attack Position."
+  },
+  {
+   "name": "1337 Bombardment Beetle FLIP via Book of Taiyou: the opponent's set Effect Monster is destroyed",
+   "field": [
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1337,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "declare_picks": [
+    1
+   ],
+   "expect": {
+    "p1.up.0": true,
+    "p0.field.0": 0,
+    "p0.grave.has:427": true
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:2109, on the card-effect flip route that was dead before 1337 was added to NATIVE_OVERRIDES. Mutant control: with the arm off, 427 stays face-down on the field."
+  },
+  {
+   "name": "1521 Tornado Bird FLIP: 2 Spell/Traps return to their owner's hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2859,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1521,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.6": 0
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:2062. Mutant control: with the arm off, both stay set."
+  },
+  {
+   "name": "796 Total Defense Shogun in Defence Position is offered the attack",
+   "field": [
+    [
+     {
+      "card": 796,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "can_attack_probe",
+    "def_pos": true,
+    "engine": true,
+    "a3": 1,
+    "expect_can": true
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:3616 can_attack_defense, called by the engine's own gate (duel_port_e.gd:871). Mutant control: with that case removed the probe answers false."
+  },
+  {
+   "name": "954 Toon World destroyed: the Toons that print the clause die on both sides",
+   "field": [
+    [
+     {
+      "card": 2667,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 954,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2669,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 5,
+    "card": 954,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.grave.has:954": true,
+    "p0.grave.has:2667": true,
+    "p1.grave.has:2669": true
+   },
+   "note": "Arm: custom_effects_monsters_1.gd:2799 on_destroyed, reached from CustomCardEffects.on_destroyed. Mutant control: with that match label removed, both Toons stay on the field."
+  }
+ ]
+}

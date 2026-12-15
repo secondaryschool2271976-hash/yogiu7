@@ -1,0 +1,238 @@
+{
+ "scenarios": [
+  {
+   "name": "585 CLAIM (card-effect flip route): Book of Taiyou flips p1's set Greenkappa and its FLIP destroys the two set Spell/Traps",
+   "field": [
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 585,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p0.field.5": 0,
+    "p0.field.6": 0,
+    "p0.grave.has:2971": true
+   },
+   "note": "The card-effect route, not the flip-summon route: 2830 Book of Taiyou turns 585 face-up through CustomDuelOps.change_position, which dispatches the custom FLIP arm only when CustomCardEffects.handles(585). 585 is base-pack and was not in NATIVE_OVERRIDES, so handles() answered false and the arm never ran on this route while flip_nofixture.json#0 (native_flip_summon) was green. Must-fail control is the mutant run: with CustomEffectsMonsters1.on_summon_or_flip not dispatched for this id the two Spell/Traps stay."
+  },
+  {
+   "name": "585 CONTROL (change): the same Book of Taiyou flips a vanilla face-down and nothing is destroyed",
+   "field": [
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p0.field.5": 2971,
+    "p0.field.6": 2971
+   },
+   "note": "Same board and same act with only the flipped card changed: 37 has no FLIP effect, so the two Spell/Traps stay. It proves the destruction in the claim comes from 585's flip and not from Book of Taiyou."
+  },
+  {
+   "name": "729 CLAIM (card-effect flip route): Book of Taiyou flips p1's set Dark-Eyes Illusionist, which designates p0's monster and it cannot attack",
+   "field": [
+    [
+     {
+      "card": 96,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 729,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p0.canatk.0": false
+   },
+   "note": "Same defect and same gate as the 585 claim: 729 is base-pack, not in NATIVE_OVERRIDES, so handles() answered false and change_position did not dispatch its FLIP arm. canatk is CustomCardEffects.can_attack, the gate the engine consults for attack legality, and the arm reads 729's own zone flag (custom_card_effects.gd:1770)."
+  },
+  {
+   "name": "729 CONTROL (must fail): with 729 never flipped nothing is designated and the same monster can attack",
+   "field": [
+    [
+     {
+      "card": 96,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 729,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 10
+   },
+   "expect": {
+    "p0.canatk.0": false
+   },
+   "expect_fail": true,
+   "note": "Same board, no flip: the gate must answer true, so this inverted claim must go RED. It proves the false in the claim comes from the designation and not from a board where that monster cannot attack anyway."
+  },
+  {
+   "name": "1337 CLAIM (card-effect flip route): Book of Taiyou flips p1's set Bombardment Beetle, which flips p0's set Effect Monster and destroys it",
+   "field": [
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1337,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p0.field.0": 0,
+    "p0.grave.has:427": true
+   },
+   "note": "Same defect and same gate: 1337 is base-pack and was not in NATIVE_OVERRIDES, so the card-effect flip route never dispatched its arm. 427 Magician of Faith is an Effect Monster on the side the printed text names (the opponent of the card's controller, i.e. p0 here).",
+   "declare_picks": [
+    1
+   ]
+  },
+  {
+   "name": "1337 CONTROL (change): the same flip turns a vanilla face-down back face-down and destroys nothing",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1337,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.up.0": true,
+    "p0.field.0": 37,
+    "p0.up.0": false
+   },
+   "note": "A Normal Monster goes back to its original position face-down, which is the second half of 1337's printed text and the arm a handler that destroyed everything would fail.",
+   "declare_picks": [
+    1
+   ]
+  }
+ ]
+}

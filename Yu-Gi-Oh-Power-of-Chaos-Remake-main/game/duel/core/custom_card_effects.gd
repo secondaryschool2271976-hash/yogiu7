@@ -26,7 +26,15 @@ static func all_registered_ids() -> Array[int]:
 ## personalizado: los dos motores las tratan como cartas sin fila nativa (ver f59dbe0 / f56e540).
 ## Native cards (id < 2500) whose effect the port implements in GDScript: the engine's dispatch only reaches
 ## the custom hook for these ids. 1048 The Stern Mystic and 1521 Tornado Bird had no flip effect at all.
-const NATIVE_OVERRIDES: Array[int] = [1532, 489, 540, 1048, 1330, 1521]
+## 729 Dark-Eyes Illusionist and 1337 Bombardment Beetle added 2026-12-16: both have a custom FLIP arm and no working
+## engine row, so they were the same shape as the five above EXCEPT that they were never overridden - and that showed up
+## on one route only. A flip raised by a CARD EFFECT goes through CustomDuelOps.change_position, which dispatches the
+## custom arm only when handles() answers true (custom_duel_ops.gd:5527, the same gate f54d420 uses), so a base-pack row
+## was posted instead of the arm and 2830 Book of Taiyou flipped both cards into nothing: 729's designation never
+## happened (p0.canatk stayed true) and 1337's Beetle never flipped or destroyed the opponent's set monster. Measured
+## RED before this line and GREEN after it on tests/duel_harness/zz_flip_effect_route.json; the flip-summon and battle
+## routes dispatch unconditionally and were already green (flip_nofixture.json, fl2_1.json) and stay green.
+const NATIVE_OVERRIDES: Array[int] = [1532, 489, 540, 729, 1048, 1330, 1337, 1521]
 
 
 static func overrides(cid: int) -> bool:

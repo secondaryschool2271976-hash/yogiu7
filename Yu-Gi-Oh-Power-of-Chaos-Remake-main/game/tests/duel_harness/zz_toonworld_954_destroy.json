@@ -1,0 +1,36 @@
+{
+ "scenarios": [
+  {
+   "name": "954 CLAIM: destroying Toon World destroys the Toons that print the clause, on both sides of the field",
+   "field": [
+    [
+     {"card": 2667, "zone": 0, "c": 0},
+     {"card": 954, "zone": 5, "c": 0}
+    ],
+    [
+     {"card": 2669, "zone": 0, "c": 0}
+    ]
+   ],
+   "hand": [[], []],
+   "act": {"kind": "native_destroy", "p": 0, "z": 5, "card": 954, "loc": "field"},
+   "expect": {"p0.field.5": 0, "p0.grave.has:954": true, "p0.grave.has:2667": true, "p1.grave.has:2669": true},
+   "note": "954 Toon World has one arm, the on_destroyed sweep in custom_effects_monsters_1.gd:2789, and no cell measured it before this file. Printed text of 2667 and 2669: 'If Toon World on the field is destroyed, destroy this card.' Both sides are swept because the print names the card on the field, not the owner. Must-fail control is the mutant run: with CustomEffectsMonsters1.on_destroyed not dispatched the two Toons stay on the field."
+  },
+  {
+   "name": "954 CONTROL (clause list): 2668 Toon Cyber Dragon does not print the clause, so destroying Toon World leaves it",
+   "field": [
+    [
+     {"card": 2667, "zone": 0, "c": 0},
+     {"card": 954, "zone": 5, "c": 0}
+    ],
+    [
+     {"card": 2668, "zone": 0, "c": 0}
+    ]
+   ],
+   "hand": [[], []],
+   "act": {"kind": "native_destroy", "p": 0, "z": 5, "card": 954, "loc": "field"},
+   "expect": {"p0.grave.has:2667": true, "p1.field.0": 2668, "p1.grave.has:2668": false},
+   "note": "The same act with 2669 replaced by 2668: 2668 is a Toon and does NOT print the destruction clause, so it stays while 2667 still dies. It proves the sweep reads TOON_DEATH_IDS (the printed clause list) and not every Toon."
+  }
+ ]
+}

@@ -45,7 +45,17 @@ const UNION_MONSTERS_M1 := [2690, 2692]
 ## the hook ran. MEASURED 2026-12-12 at main 42113bd: 3188 Rampart Blaster is GREEN in hero_3188_defpos_damage.json
 ## (DEF-position direct attack halves the damage) and handles() said false.
 ## Keep in step with tools/audit_custom_effects_ids.py: an id named in a non-routing function belongs here.
-const HOOK_ONLY_IDS: Array[int] = [3188, 3248, 3704]
+## 2026-12-16: the ten base-pack ids below were counted as "unroutable through every module's handles()" by
+## tools/audit_custom_effects_ids.py, and that line was read as "the clause compiles and never fires". It is not: every
+## one of them has a live arm that dispatches by EVENT, not through the router, and each is measured by a cell -
+## 489/540/585/729/1048/1330/1337/1521 in on_summon_or_flip (flip_summon, battle and, for the ones in
+## CustomCardEffects.NATIVE_OVERRIDES, the card-effect flip route), 796 in can_attack_defense (called by the engine's
+## own attack gate at duel_port_e.gd:871), 954 in on_destroyed. The audit already prints them under "hook-only ids with
+## no route (informational, they dispatch by event)"; registering them here is what makes handles() and the census
+## agree so the next reader does not file them as dead code again. MEASURED 2026-12-16 on aa2b4a5e:
+## tests/duel_harness/zz_flip_effect_route.json, zz_toonworld_954_destroy.json, hero_defpos_gate_hook.json, and the
+## pre-existing flip cells named in the report.
+const HOOK_ONLY_IDS: Array[int] = [3188, 3248, 3704, 489, 540, 585, 729, 796, 954, 1048, 1330, 1337, 1521]
 
 
 static func handles(cid: int) -> bool:
