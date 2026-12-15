@@ -230,6 +230,8 @@ var _red_accounting_cells: Array = []
 ## there and the cell is refused. It used to raise a guard and CONTINUE to the next step, so the act drove
 ## whatever state the previous step left and the cell still got a verdict - a 3188 cell whose "position" step
 ## did not exist attacked at full ATK and was read as "the halving does not fire".
+var _late_prompt_n: int = 0   # windows that opened after this cell's assertions were read (not charged)
+var _sc_assert_seen: bool = false   # an assertion of THIS cell was already read when a window opened (2026-12-15)
 var _sc_refused_op: String = ""
 ## R-EK (2026-12-12): an act kind that cannot exist on the engine this run selected. st_native's ops write the
 ## yugi/kaiba memory map through DuelMem; the joey_* kinds drive the Joey adapter. A cell that mixes them RUNS,
@@ -3739,6 +3741,7 @@ func _run() -> void:
 			continue
 		_cur = null
 		_sc_checks = 0
+		_sc_assert_seen = false
 		_ran_keys.clear()
 		_act_refused = false
 		_sc_refused_op = ""
@@ -7238,6 +7241,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  !! EP ENTRIES expected %d End Phase entr(ies), the act delivered %d" % [ep_declared, ep_produced])
 		if act.has("expect_phase"):
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			var ep_want_raw: Variant = act["expect_phase"]
@@ -9429,6 +9433,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# needs to assert the bit, because core_hand_action calls f53a400 directly and never reads this mask.
 		for cb2 in act.get("expect_mask_has", []):
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			if (cmask & int(cb2)) == 0:
@@ -9436,6 +9441,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! CMENU mask 0x%x is missing bit 0x%x, expected it present" % [cmask, int(cb2)])
 		for cb3 in act.get("expect_mask_not", []):
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			if (cmask & int(cb3)) != 0:
@@ -9606,6 +9612,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_validated = sp_got
 		print("  SETPHASE engine=%s reg=0x%x before=%d asked=%d read_back=%d" % ["joey" if sp_joey else "core", sp_reg, sp_before, sp_want, sp_got])
 		_asserted += 1
+		_sc_assert_seen = true
 		_asserted_claim += 1
 		_sc_checks += 1
 		if sp_got != sp_want:
@@ -9702,6 +9709,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  ZMENU p=%d z=%d phase=%d id=%d hover=%s flags=0x%x mask=0x%x bit8=%s f570850=%d" % [zp, zz2, zphase, CustomDuelOps.raw_id(eng, zidx2), str(eng.ui_hover_object), eng.m.u16(DuelMem.zone(zp & 1, zz2) + 6), zmask, str((zmask & 8) != 0), zf850])
 		for zb2 in act.get("expect_mask_has", []):
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			if (zmask & int(zb2)) == 0:
@@ -9709,6 +9717,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! ZMENU mask 0x%x is missing bit 0x%x, expected it present" % [zmask, int(zb2)])
 		for zb3 in act.get("expect_mask_not", []):
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			if (zmask & int(zb3)) != 0:
@@ -9716,6 +9725,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! ZMENU mask 0x%x carries bit 0x%x, expected it absent" % [zmask, int(zb3)])
 		if act.has("expect_f850"):
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			if (zf850 != 0) != bool(act["expect_f850"]):
@@ -9768,6 +9778,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var terms: Variant = act.get("expect_text", sc.get("expect_text", []))
 		for wt in (terms if typeof(terms) == TYPE_ARRAY else [terms]):
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			if dgtxt.find(str(wt)) < 0:
@@ -9808,6 +9819,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if CustomDuelOps.raw_id(eng, eidx2) == int(act.get("card", -1)):
 				for jb2 in act.get("expect_mask_has", []):
 					_asserted += 1
+					_sc_assert_seen = true
 					_asserted_claim += 1
 					_sc_checks += 1
 					if (a_norm & int(jb2)) == 0:
@@ -9815,6 +9827,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  !! MENU f5aab90=0x%x is missing bit 0x%x, expected it present" % [a_norm, int(jb2)])
 				for jb3 in act.get("expect_mask_not", []):
 					_asserted += 1
+					_sc_assert_seen = true
 					_asserted_claim += 1
 					_sc_checks += 1
 					if (a_norm & int(jb3)) != 0:
@@ -10368,6 +10381,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  SUMMON_SOURCE p=%d z=%d state=%s cid=%d zone_id=%d" % [ss_p, ss_z, ss_state, ss_cid, CustomDuelOps.zone_id(eng, ss_p, ss_z)])
 		if act.has("expect_state"):
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			if ss_state != str(act["expect_state"]):
@@ -10375,6 +10389,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! SUMMON_SOURCE state=%s, expected %s" % [ss_state, str(act["expect_state"])])
 		if act.has("expect_cid"):
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			if ss_cid != int(act["expect_cid"]):
@@ -10652,6 +10667,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_et_entries = sc["expect_text"] if typeof(sc["expect_text"]) == TYPE_ARRAY else [sc["expect_text"]]
 		for want in _et_entries:
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			var hit: bool = false
@@ -11294,6 +11310,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if act.has("expect_list"):
 			# The player's choice window must have been offered, with every candidate in it.
 			_asserted += 1
+			_sc_assert_seen = true
 			_asserted_claim += 1
 			_sc_checks += 1
 			var want: Array = act["expect_list"]
@@ -11655,6 +11672,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# A step that declares a claim about either reader is a real check, so it counts as an assertion.
 					# Without this a cell whose only check is "can": true reports unasserted and is not evidence.
 					_asserted += 1
+					_sc_assert_seen = true
 					_asserted_claim += 1
 					_sc_checks += 1
 				if step.has("can") and ok != bool(step["can"]):
@@ -11712,6 +11730,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var rw_want: Variant = step.get("expect_negated", step.get("expect", null))
 				if rw_want != null:
 					_asserted += 1
+					_sc_assert_seen = true
 					_asserted_claim += 1
 					_sc_checks += 1
 					if ((rw_flag & 0x04) != 0) != bool(rw_want):
@@ -11719,6 +11738,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print(" !! STEP resolve_window: negated=%s, expected %s" % [str((rw_flag & 0x04) != 0), str(bool(rw_want))])
 				if step.has("expect_counters_after"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_asserted_claim += 1
 					_sc_checks += 1
 					if rw_after != int(step["expect_counters_after"]):
@@ -11836,6 +11856,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# so it counts in _asserted AND _sc_checks, never in guard_failures.
 				if step.has("expect"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if (wgot == 1) != wexp:
 					failures += 1
@@ -12035,6 +12056,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if step.has("expect_ret"):
 					_cov_note_asserted("act.end_battle_phase.ret")
 					_asserted += 1
+					_sc_assert_seen = true
 					_asserted_claim += 1
 					_sc_checks += 1
 					if ebp_ret != bool(step["expect_ret"]):
@@ -12043,6 +12065,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if step.has("expect_phase"):
 					_cov_note_asserted("act.end_battle_phase.phase")
 					_asserted += 1
+					_sc_assert_seen = true
 					_asserted_claim += 1
 					_sc_checks += 1
 					if ebp_to != int(step["expect_phase"]):
@@ -12215,6 +12238,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  P16 attack z=%d id=%d atk=%d mask=0x%x" % [az3, CustomDuelOps.zone_id(eng, ap3, az3), CustomDuelOps.eff_atk(eng, ap3, az3), amask3])
 						if step.has("mask_has"):
 							_asserted += 1
+							_sc_assert_seen = true
 							_asserted_claim += 1
 							_sc_checks += 1
 							if (amask3 & int(step["mask_has"])) != int(step["mask_has"]):
@@ -12404,6 +12428,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# nobody checks, which is the asserted=0 failure this harness already paid for once.
 		if act.has("expect_state"):
 			_asserted += 1
+			_sc_assert_seen = true
 			_sc_checks += 1
 			var got_st: int = eng.m.u8(0xa16180)
 			if got_st != int(act["expect_state"]):
@@ -12411,6 +12436,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! expected state %d, got %d" % [int(act["expect_state"]), got_st])
 		if act.has("expect_turn"):
 			_asserted += 1
+			_sc_assert_seen = true
 			_sc_checks += 1
 			var got_tn: int = eng.m.u16(0xa133f0)
 			if got_tn != int(act["expect_turn"]):
@@ -12655,6 +12681,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# The number of engine dialogs the player policy had to answer. A window that the engine opens and the policy
 			# answers is otherwise invisible to every query key (auto_turn answers by a direct answer_dialog call).
 			_asserted += 1
+			_sc_assert_seen = true
 			_sc_checks += 1
 			if int(act["expect_dialogs"]) != at_dlg_msgs.size():
 				failures += 1
@@ -12663,6 +12690,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  AT PASS dialogs answered == %d" % at_dlg_msgs.size())
 		if act.has("expect_phases"):
 			_asserted += 1
+			_sc_assert_seen = true
 			_sc_checks += 1
 			var at_want: Array = []
 			for _wp in act["expect_phases"]:
@@ -12852,6 +12880,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				for _wk in ["state", "cid", "src_loc"]:
 					if _we.has(_wk):
 						_asserted += 1
+						_sc_assert_seen = true
 						_asserted_claim += 1
 						_sc_checks += 1
 						var _wok: bool = (int(_wc[_wk]) == int(_we[_wk])) if _wk in ["cid", "src_loc"] else (str(_wc[_wk]) == str(_we[_wk]))
@@ -12900,6 +12929,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						# other direction is covered because a card that IS offered never reaches this branch (its
 						# expect_refused=true would then be a claim with no refusal behind it - see the note below).
 						_asserted += 1
+						_sc_assert_seen = true
 						_sc_checks += 1
 						print("  .. ST_NATIVE %s id=%d mask=0x%x carries no 0x%x: the engine does not offer it, which is what the step declares" % [sop, sid2, smask, _need_bit])
 						continue
@@ -12909,6 +12939,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						continue
 				if stp.has("expect_mask_set"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if stp.has("expect_mask_set") and bool(stp["expect_mask_set"]) != ((smask & 0x10) != 0):
 					print("  !! ST_NATIVE expected set-bit ", stp["expect_mask_set"], " mask=0x%x" % smask)
@@ -12918,6 +12949,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# hand card: it reads true for a mask of 0x10, where Activate is absent. This key asserts bit 8.
 				if stp.has("expect_activate_bit"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if bool(stp["expect_activate_bit"]) != ((smask & 0x8) != 0):
 						print("  !! ST_NATIVE expected activate-bit ", stp["expect_activate_bit"], " mask=0x%x" % smask)
@@ -13136,6 +13168,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if wver.begins_with("BAD"):
 					failures += 1
 				_asserted += 1
+				_sc_assert_seen = true
 				_sc_checks += 1  # scope2: the sweep verdict is a real comparison that can go red, so it must register as a check (trap-15 rule)
 				continue
 			elif sop == "standby_probe":
@@ -13150,12 +13183,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  STANDBY_PROBE p=%d flag_before=%s ret=%d (1=skipped) flag_after=%s state=%d" % [sbp, str(flag_before), sbret, str(flag_after), eng.m.u8(0xa133fc)])
 				if stp.has("expect_ret"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if stp.has("expect_ret") and int(stp["expect_ret"]) != sbret:
 					print("  !! STANDBY_PROBE expected ret ", stp["expect_ret"], " got ", sbret)
 					failures += 1
 				if stp.has("expect_flag_after"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if stp.has("expect_flag_after") and bool(stp["expect_flag_after"]) != flag_after:
 					print("  !! STANDBY_PROBE expected flag_after ", stp["expect_flag_after"], " got ", flag_after)
@@ -13243,30 +13278,35 @@ func _scenario(data: String, sc: Dictionary) -> void:
 								print("  PILE_MENU pick row=%d of %d card=%d list_open=%s field=[%s]" % [pm_row, pm_rows_before, pm_pick_card, str(not eng.list_open.is_empty()), pm_field2])
 				if stp.has("expect_cursor_action"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if int(stp["expect_cursor_action"]) != pm_act:
 						print("  !! PILE_MENU cursor_action %d, expected %d" % [pm_act, int(stp["expect_cursor_action"])])
 						failures += 1
 				if stp.has("expect_mask_has"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if (pm_mask & int(stp["expect_mask_has"])) != int(stp["expect_mask_has"]):
 						print("  !! PILE_MENU mask 0x%x is missing bits 0x%x" % [pm_mask, int(stp["expect_mask_has"])])
 						failures += 1
 				if stp.has("expect_mask_not"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if (pm_mask & int(stp["expect_mask_not"])) != 0:
 						print("  !! PILE_MENU mask 0x%x carries bits 0x%x, expected none" % [pm_mask, pm_mask & int(stp["expect_mask_not"])])
 						failures += 1
 				if stp.has("expect_list_mode"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if int(stp["expect_list_mode"]) != pm_mode:
 						print("  !! PILE_MENU list_mode %d, expected %d (-1 = no window)" % [pm_mode, int(stp["expect_list_mode"])])
 						failures += 1
 				if stp.has("expect_list_rows"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if int(stp["expect_list_rows"]) != pm_rows:
 						print("  !! PILE_MENU list_rows %d, expected %d" % [pm_rows, int(stp["expect_list_rows"])])
@@ -13281,6 +13321,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var em_got: bool = bool(eng.extra_deck_summonable(0))
 				print("  EXTRA_MARK p0 summonable=%s expected=%s extra_pile=%d turn=%d" % [str(em_got), str(em_want), int(CustomDuelOps.pile_count(eng, 0, CustomDuelOps.LOC_FUSION)), CustomDuelOps.turn_number(eng)])
 				_asserted += 1
+				_sc_assert_seen = true
 				_sc_checks += 1
 				if em_got != em_want:
 					failures += 1
@@ -13431,6 +13472,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# same cell goes RED when the guard is removed, which the pos_pending-window-to-0 run demonstrates.
 				if stp.has("expect_flips_max"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if sp_flips > int(stp["expect_flips_max"]):
 						failures += 1
@@ -13439,6 +13481,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  OK position flips %d <= %d" % [sp_flips, int(stp["expect_flips_max"])])
 				if stp.has("expect_pos_cmds_max"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if sp_cmd_7f > int(stp["expect_pos_cmds_max"]):
 						failures += 1
@@ -13447,6 +13490,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  OK native position commands %d <= %d" % [sp_cmd_7f, int(stp["expect_pos_cmds_max"])])
 				if stp.has("expect_final"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					var sp_want: String = str(stp["expect_final"])
 					var sp_got: String = "def" if (sp_last & 1) else "atk"
@@ -13470,6 +13514,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if bool(stp.get("tribute", false)):
 					CustomDuelOps.set_zflag_net(eng, brp & 1, brz, "tribute_summoned", true)
 				print("  BATTLE_REC p=%d z=%d dp=%d dz=%d tribute=%s -> 0x%x" % [brp, brz, brd, brdz, str(stp.get("tribute", false)), bval])
+				# READ BACK WHAT THE ENGINE HOLDS, NOT WHAT THIS OP PASSED IN (parent ruling 2026-12-15). A setup arm
+				# writes memory and prints the value it WROTE, so it cannot report that the write did not land - and a
+				# cell built on it then measures its own write. This reads the same address back through the engine's
+				# memory and fails the cell when the two differ, so the op can say it failed.
+				var br_read: int = eng.m.u32(0xa114c0)
+				if br_read != bval:
+					print("  !! BATTLE_REC read-back: wrote 0x%x and the engine holds 0x%x at 0xa114c0 - the write did not land, so a cell built on this arm measures nothing" % [bval, br_read])
+					_guard_raise("battle-rec-read-back")
+					failures += 1
+					continue
+				print("  BATTLE_REC read-back 0xa114c0=0x%x (matches what was written)" % br_read)
 			elif sop == "chain_entry":
 				# BUILD A REAL CHAIN LINK, not a cell that pretends one exists. negate_chain_entry() decodes
 				# u16(entry+2) as (player | zone<<4) and destroys that zone, so a negate cell with no entry was
@@ -13487,6 +13542,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u8(cebase + 7, cez & 0x3f)
 				eng.m.set_u16(0xa15fc0, ceidx + 1)
 				print("  CHAIN_ENTRY link %d -> target p%d z%d (card %d) entry+2=0x%x count=%d" % [ceidx, cep & 1, cez, cecid, eng.m.u16(cebase + 2), eng.m.u16(0xa15fc0)])
+				# READ BACK WHAT THE ENGINE HOLDS (parent ruling 2026-12-15), same reason as BATTLE_REC above: the
+				# entry+2 in the line above is the value this op wrote. These reads are the engine's own view, and a
+				# mismatch means the link a negate cell is about to target was never live.
+				var ce_rb_entry: int = eng.m.u16(cebase + 2)
+				var ce_rb_count: int = eng.m.u16(0xa15fc0)
+				var ce_want_entry: int = (cep & 1) | ((cez & 0x3f) << 4)
+				if ce_rb_entry != ce_want_entry or ce_rb_count != ceidx + 1:
+					print("  !! CHAIN_ENTRY read-back: wrote entry+2=0x%x count=%d and the engine holds entry+2=0x%x count=%d - the link is not live, so a cell targeting it measures nothing" % [ce_want_entry, ceidx + 1, ce_rb_entry, ce_rb_count])
+					_guard_raise("chain-entry-read-back")
+					failures += 1
+					continue
+				print("  CHAIN_ENTRY read-back entry+2=0x%x count=%d (matches what was written)" % [ce_rb_entry, ce_rb_count])
 			elif sop == "st_menu":
 				# native on-field S/T menu mask (f5710d0 -> f570e50) for the card in zone z (5..9); 0x4 etc per engine, bits checked by mask_has/mask_not
 				var mz: int = int(stp["z"])
@@ -13502,12 +13569,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# a control that fails on exactly this check read CONTROL BROKEN.
 				if stp.has("mask_has"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if stp.has("mask_has") and (fm & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! ST_NATIVE st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), fm])
 					failures += 1
 				if stp.has("mask_not"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if stp.has("mask_not") and (fm & int(stp["mask_not"])) != 0:
 					print("  !! ST_NATIVE st_menu has forbidden bits 0x%x (mask 0x%x)" % [fm & int(stp["mask_not"]), fm])
@@ -13545,12 +13614,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE direct_attack legal=%s f571600=%d opp_monsters=%d atk_mask=0x%x id=%d atk=%d" % [str(dleg), int(eng.f571600(dap, daz)), dopp, dmask, CustomDuelOps.zone_id(eng, dap, daz), CustomDuelOps.eff_atk(eng, dap, daz)])
 				if stp.has("expect_legal"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if bool(stp["expect_legal"]) != dleg:
 						print("  !! ST_NATIVE direct_attack expected legal=", stp["expect_legal"], " f571600=", int(eng.f571600(dap, daz)))
 						failures += 1
 				if stp.has("mask_has"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if (dmask & int(stp["mask_has"])) != int(stp["mask_has"]):
 						print("  !! ST_NATIVE direct_attack attack mask missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), dmask])
@@ -13643,6 +13714,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE direct_attack route a114c0=0x%x direct_bit=%d msg_df_seen=%s lp0=%d lp1=%d" % [eng.m.u32(0xa114c0), droute, str(droute_seen), CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)])
 				if stp.has("expect_route"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					if bool(stp["expect_route"]) != (droute != 0):
 						print("  !! ST_NATIVE direct_attack expected route direct=%s, a114c0=0x%x" % [str(bool(stp["expect_route"])), eng.m.u32(0xa114c0)])
@@ -13857,6 +13929,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  ST_NATIVE attack z=%d id=%d atk=%d mask=0x%x" % [az2, CustomDuelOps.zone_id(eng, ap, az2), CustomDuelOps.eff_atk(eng, ap, az2), amask])
 						if stp.has("mask_has"):
 							_asserted += 1
+							_sc_assert_seen = true
 							_sc_checks += 1
 						if stp.has("mask_has") and (amask & int(stp["mask_has"])) != int(stp["mask_has"]):
 							print("  !! ST_NATIVE attack mask missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), amask])
@@ -13890,6 +13963,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# is expect_refused=false on a step whose attack never happened.
 				if stp.has("expect_refused"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 					var want_refused: bool = bool(stp["expect_refused"])
 					var no_declare_reason := "was refused in the current Battle Phase" if inside_bp else "never reached a Battle Phase"
@@ -13919,12 +13993,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE mask id=%s mask=0x%x" % [str(stp["card"]), mmask])
 				if stp.has("mask_has"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if stp.has("mask_has") and (mmask & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! ST_NATIVE mask missing bits 0x%x" % int(stp["mask_has"]))
 					failures += 1
 				if stp.has("mask_not"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if stp.has("mask_not") and (mmask & int(stp["mask_not"])) != 0:
 					print("  !! ST_NATIVE mask has forbidden bits 0x%x" % (mmask & int(stp["mask_not"])))
@@ -13953,6 +14029,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# hit, so a cell whose only check was expect_fd could never go green (UNASSERTED + UNDECLARED GUARD) and a failing
 				# one was charged as a guard twice (here and via UNDECLARED GUARD).
 				_asserted += 1
+				_sc_assert_seen = true
 				_sc_checks += 1
 				if okfd != bool(stp.get("want", true)):
 					print("  !! ST_NATIVE expect_fd mismatch")
@@ -14505,12 +14582,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  SEQ st_menu z=%d id=%d turn=%d face_up=%s mask=0x%x" % [smz, CustomDuelOps.zone_id(eng, sp, smz), CustomDuelOps.turn_number(eng), str(CustomDuelOps.is_face_up(eng, sp, smz)), smm])
 				if stp.has("mask_has"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if stp.has("mask_has") and (smm & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! SEQ st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), smm])
 					failures += 1
 				if stp.has("mask_not"):
 					_asserted += 1
+					_sc_assert_seen = true
 					_sc_checks += 1
 				if stp.has("mask_not") and (smm & int(stp["mask_not"])) != 0:
 					print("  !! SEQ st_menu has forbidden bits 0x%x (mask 0x%x)" % [int(stp["mask_not"]), smm])
@@ -14618,7 +14697,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# moment a link is added, and a cell that writes an entry into the chain list by hand has to fire the same hook
 		# or it is modelling something the game never does. Without this, every "when a card is activated" witness would
 		# read nothing no matter which card it declared - the hook would simply never run.
+		# READ BACK WHAT THE ENGINE HOLDS, TWICE (parent ruling 2026-12-15). The CHAIN_ENTRY line above prints the value
+		# this arm WROTE, so it cannot report that the write did not land, and a cell built on it then measures its own
+		# write. This read is the engine view right after the write; the one after the link hook is the view a negate
+		# cell inherits - a link the hook consumed is a link that cell cannot target.
+		var _ce_want: int = (_cep & 1) | ((_cez & 0x3f) << 4)
+		var _ce_rb1: int = eng.m.u16(_cebase + 2)
+		var _ce_rb1c: int = eng.m.u16(0xa15fc0)
+		if _ce_rb1 != _ce_want or _ce_rb1c != _ceidx + 1:
+			print("  !! CHAIN_ENTRY read-back: wrote entry+2=0x%x count=%d and the engine holds entry+2=0x%x count=%d - the write did not land" % [_ce_want, _ceidx + 1, _ce_rb1, _ce_rb1c])
+			_guard_raise("chain-entry-read-back")
+			failures += 1
+		else:
+			print("  CHAIN_ENTRY read-back entry+2=0x%x count=%d (matches what was written)" % [_ce_rb1, _ce_rb1c])
 		CustomCardEffects.on_chain_link_added(eng)
+		var _ce_rb2: int = eng.m.u16(_cebase + 2)
+		var _ce_rb2c: int = eng.m.u16(0xa15fc0)
+		if _ce_rb2 != _ce_want or _ce_rb2c != _ceidx + 1:
+			print("  !! CHAIN_ENTRY read-back AFTER the link hook: entry+2=0x%x count=%d (wrote 0x%x/%d) - the link is no longer live, so a negate cell targeting it has nothing to negate" % [_ce_rb2, _ce_rb2c, _ce_want, _ceidx + 1])
+		else:
+			print("  CHAIN_ENTRY read-back after the link hook entry+2=0x%x count=%d (still live)" % [_ce_rb2, _ce_rb2c])
 	if act.has("chain_run"):
 		# CHAIN_RUN: start the engine's own chain machine and pump it. f53d550 (duel_port_f.gd:981) calls
 		# f53c2a0 only while bit 0 of 0xa15fce is set, and it sets that bit itself from the chain count
@@ -15443,7 +15541,7 @@ func _note_prompt(kind: String) -> void:
 			_sig = "dlg:msg=%d/type=%d%s" % [int(_sp.get("msg", -1)), int(_sp.get("type", -1)), _sig_tok(str(_sp.get("text", "")), int(_sp.get("oi", -1)))]
 		else:
 			_sig = "list:loc=%d/mode=%d" % [int(_sp.get("loc", -1)), int(_sp.get("mode", -1))]
-	_accuse_pending.append({"kind": kind, "ident": _ident, "sig": _sig})
+	_accuse_pending.append({"kind": kind, "ident": _ident, "sig": _sig, "after_assert": _sc_assert_seen})
 	if _sig != "":
 		_sig_live_seen[_sig] = int(_sig_live_seen.get(_sig, 0)) + 1
 
@@ -15548,6 +15646,17 @@ func _resolve_accusations(duel = null) -> void:
 	# still open"). A credit now names the window it landed on, and only a credit that NAMES this window pays for it.
 	var _used: Array = []
 	for _ac in _accuse_pending:
+		# A WINDOW THAT OPENED AFTER THIS CELL'S ASSERTIONS WERE READ DECIDED NOTHING THE CELL CLAIMED (parent ruling
+		# 2026-12-15). R-AA exists to stop a cell measuring a choice the ENGINE made on the player's behalf; a menu
+		# that opens after the last check was read is not that, and charging it voids a cell that was already complete
+		# (the attack branch: the main-phase menu msg 229 opens after the attack resolved and after the checks).
+		# OBSERVED, NOT INFERRED FROM LOG ORDER: the flag is set the moment an assertion of this cell is read and is
+		# captured here as the window opens. A cell that MEANT to answer such a menu declares an answer, that answer
+		# goes unconsumed, and R-DU refuses it by name - so this exemption cannot buy a silent pass.
+		if bool(_ac.get("after_assert", false)):
+			_late_prompt_n += 1
+			print("  .. WINDOW AFTER THE LAST ASSERTION (%s, %s): this window opened after this cell's assertions were read, so it decided nothing the cell claimed - NOT charged as an engine-answered choice" % [str(_ac.get("kind", "")), str(_ac.get("sig", ""))])
+			continue
 		var _k: String = str(_ac.get("kind", ""))
 		var _sig: String = str(_ac.get("sig", ""))
 		var _hit: int = -1
@@ -17908,6 +18017,7 @@ func _count_prompt_option_assert(key: String) -> void:
 		return
 	_opt_keys_counted[key] = true
 	_asserted += 1
+	_sc_assert_seen = true
 	# A prompt-option claim (expect_prompt_options, expect_cancel_offered, forbid_prompt_options) IS a declared claim
 	# evaluated, so coverage must see it: without this line every cancel cell read as a coverage mismatch while its
 	# guard was satisfied (measured on fd_optional_batch1_joey 2680, 2026-12-06).
@@ -18191,6 +18301,7 @@ func _hold_screen(ui, sc: Dictionary, was_dialog: bool) -> bool:
 		return false
 	_sc_checks += 1
 	_asserted += 1
+	_sc_assert_seen = true
 	_asserted_claim += 1
 	print("  BLOCK_SCREEN held %d frame(s), %s still open, answering it now" % [n, shape])
 	return true
@@ -18799,6 +18910,7 @@ func _nohandler_claim(sc: Dictionary, sc_name: String) -> int:
 	# side has to count it or a claim that DID run prints "declared=1 evaluated=0 NEVER RAN 1 of 1". Both are charged
 	# only where the table is actually consulted: a nameless cell and a named blind spot evaluate nothing.
 	_asserted += 1
+	_sc_assert_seen = true
 	_sc_checks += 1
 	if cid <= 0:
 		failures += 1
@@ -19090,6 +19202,7 @@ func _joey_standby_probe(duel, sc: Dictionary) -> void:
 			if pr.has("expect_skip"):
 				_sc_checks += 1
 				_asserted += 1
+				_sc_assert_seen = true
 				_asserted_claim += 1
 			if pr.has("expect_skip") and bool(pr["expect_skip"]) != (jph == 200):
 				print("  !! JOEY_STANDBY_PROBE expected skip=", pr["expect_skip"], " got phase ", jph)
@@ -19283,6 +19396,7 @@ func _stop_arm(duel, sa: Dictionary) -> void:
 			if (k2 == "change_position" or k2 == "flip") and int((e as Dictionary).get("p", -1)) == p and int((e as Dictionary).get("zone", -1)) == z:
 				flips += 1
 	_asserted += 1
+	_sc_assert_seen = true
 	_asserted_claim += 1
 	_sc_checks += 1
 	_cov_note_asserted("stop_arm")
@@ -19431,6 +19545,7 @@ func _check_bool(label: String, want: Variant, got: bool) -> void:
 	_sc_checks += 1
 	_ran_keys[label] = true
 	_asserted += 1
+	_sc_assert_seen = true
 	_asserted_claim += 1
 	if bool(want) != got:
 		print("  !! expected %s == %s" % [label, want])
@@ -19457,6 +19572,7 @@ func _check_num(label: String, want: Variant, got: int) -> void:
 		return
 	_sc_checks += 1
 	_asserted += 1
+	_sc_assert_seen = true
 	_asserted_claim += 1
 	var w: int = int(want)
 	if w != got:
@@ -20183,6 +20299,7 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 	# exactly as it was (the record_only cell in the tree asserts nothing and must keep asserting nothing).
 	if sc.has("expect_prompt"):
 		_asserted += 1
+		_sc_assert_seen = true
 		_sc_checks += 1
 		var want_prompt: bool = bool(sc.get("expect_prompt"))
 		if bool(cr_prompt_after) == want_prompt:
@@ -20192,6 +20309,7 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 			print("  !! RESP expected response_prompt_pending == %s, got %s (prompt set and no packet leaving the machine points at the arming path; no prompt at all points upstream of it)" % [str(want_prompt), str(cr_prompt_after)])
 	if sc.has("expect_sent"):
 		_asserted += 1
+		_sc_assert_seen = true
 		_sc_checks += 1
 		var want_sent: int = int(sc.get("expect_sent"))
 		if net.outbox.size() == want_sent:
@@ -21908,6 +22026,7 @@ func _core_net(data: String, sc: Dictionary) -> void:
 				var w2: Variant = sc["expect_pump"][pk2]
 				var g2: Variant = _query(da, str(pk2))
 				_asserted += 1
+				_sc_assert_seen = true
 				if _same(g2, w2):
 					print("  PUMP ok %s == %s" % [str(pk2), str(g2)])
 				else:
@@ -21944,6 +22063,7 @@ func _core_net(data: String, sc: Dictionary) -> void:
 				var want_d: Variant = sc["expect_declare"][dk]
 				var got_d: Variant = _query(da, str(dk))
 				_asserted += 1
+				_sc_assert_seen = true
 				if _same(got_d, want_d):
 					print("  DECLARE ok %s == %s" % [str(dk), str(got_d)])
 				else:
@@ -22836,6 +22956,7 @@ func _tc_expect(eng, d: Variant, side: String) -> void:
 		var want: Variant = (d as Dictionary)[k]
 		var got: Variant = _query(eng, str(k))
 		_asserted += 1
+		_sc_assert_seen = true
 		_sc_checks += 1
 		if _same(got, want):
 			print("  TC %s ok %s == %s" % [side, str(k), str(got)])
@@ -22896,6 +23017,7 @@ func _tc_end(da, db, sc: Dictionary, base_a: Dictionary, base_b: Dictionary, pk0
 	_tc_expect(da, sc.get("expect_a", null), "A")
 	_tc_expect(db, sc.get("expect_b", null), "B")
 	_asserted += 1
+	_sc_assert_seen = true
 	_sc_checks += 1
 	if bad.is_empty():
 		print("  TC OK: baseline mirrored, delta equal on both sides, %d packet(s) crossed, converged in %d frame(s), post state mirrored" % [pk, drain])
