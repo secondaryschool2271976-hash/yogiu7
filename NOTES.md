@@ -34,11 +34,11 @@ digest, and the workflow's own version gate printed `assets/build_version.txt='1
 
 **WHAT THIS BUILD DOES NOT DO, in the same paragraph so it cannot be read as a footnote:** it does not make updates small on a real install. The 232,660-byte batch is two exports of one commit, not a patch taken from a real install, and no install carrying the faces existed before this one. It does not prove a patched duel finishes, and it does not prove the faces decode on a phone - the gate ran on a desktop tree with the real data, failed=0, and the APK proves the bytes are in the right place, not that a phone reads them.
 
-### 1.10.6 — BUILT, NOT SHIPPED (2026-12-15)
+### 1.10.6 — BUILT, SUPERSEDED BEFORE DELIVERY (2026-12-15)
 
 **Artifact:** `PowerOfChaos-v1.10.6.apk` (also published as `PowerOfChaos-Android.apk`), **129,979,596 bytes**, version `v1.10.6-ʂĦαdow-android`, version_code **97311564**, sha256 `84b3b54d08eec58d25a776a092f083e93d87e2917431b0dabffc2ea722417ea5` (matches the published `.sha256` asset), signing cert `5e1946afaf90157db432e0733e9ae37f9d0424b112f52d03de66e889b992ee60` (the pinned key). Built by run `49469040294` from main `5b237797` (release commit, counter 72).
 
-**BUILT AND ON THE ROLLING RELEASE, NOT IN THE FEED.** Every automated build is published to the `latest-build` release by the workflow itself, so the APK is downloadable; what tells the app there is a newer version is the update feed, and it still declares 1.9.10 / 97255282. Nothing in this block has reached a player: a later reader must not read "built" as "in his hands".
+**BUILT AND ON THE ROLLING RELEASE, NOT IN THE FEED.** Every automated build is published to the `latest-build` release by the workflow itself, so the APK is downloadable; what tells the app there is a newer version is the update feed, and it still declares 1.9.10 / 97255282. Nothing in this block has reached a player: a later reader must not read "built" as "in his hands". **SUPERSEDED: 1.10.7 was cut from `757305a0`, after this build, and 1.10.7 is the one that was delivered - so 1.10.6 never reached him and every fact in this block is historical.**
 
 **THE SIZE: 129,979,596 bytes, 23,572,411 B (22.5 MB) SMALLER than 1.10.5**, while carrying 26 redrawn card faces. Two changes in opposite directions: the Android preset stopped pulling `assets/cards/*.zip` (`92da74d6`), so the 25,145,611 B `arabic_cards.zip` that sat beside the loose faces in 1.10.5 is **no longer in the APK at all** - checked by opening the artifact, zero `.zip` under `assets/cards`, 2005 loose faces plus `stems.txt` still there - and the redrawn faces are bigger than the placeholder scans they replaced.
 
@@ -50,9 +50,11 @@ digest, and the workflow's own version gate printed `assets/build_version.txt='1
 
 **NOT IN IT, because they landed after the cut:** the blank-zone fix `38b1722a` and the penalty ladder `44d41a7`+`318196a`. The 1.10.6 APK was exported from `5b237797`, which is their parent, not their child.
 
-### 1.10.7 — BUILT, ON THE ROLLING RELEASE, NOT IN THE FEED (2026-12-15)
+### 1.10.7 — DELIVERED (2026-12-15)
 
 **Artifact:** `PowerOfChaos-v1.10.7.apk` (also published as `PowerOfChaos-Android.apk`, same bytes), **129,979,596 bytes**, version `v1.10.7-ʂĦαdow-android`, version_code **97318572**, sha256 `2313f18220b9920622487d8d5b5bb73dd46ae624e24c5a45e6f026be8fa31a7e`, signing cert `5e1946af…` (the pinned key). Built by run `49485364040` from main `757305a0` (counter 73), `card_faces=1`. The update feed still declares 1.9.10 / 97255282.
+
+**DELIVERED AND INSTALLED:** main sent him the link at 09:14 and he installed it (his word, reported by main). Everything that was on main at `757305a0` is therefore in a build he has. The APK update feed itself was NOT touched and still declares 1.9.10 / 97255282.
 
 **THE SIZE DID NOT MOVE AND THE BYTES DID.** 1.10.7 is 129,979,596 B, the same count as 1.10.6 to the byte, with a different sha256, a higher version_code and the new strings inside - a container-padding coincidence, not a republished 1.10.6. Checked because an identical size is exactly what a stale artifact would look like.
 
@@ -64,6 +66,8 @@ digest, and the workflow's own version gate printed `assets/build_version.txt='1
 
 **Artifact:** `patch-2.pck`, **3,437,968 bytes**, sha256 `093f10b1d21fe2001f95224f487139de6518dd16c27ad2b83e8e5e1271f1e731`, base_apk_version **97318572** (1.10.7), patch_version 2, 14 chunks. Manifest at `update-feed/patch_manifest.json`, feed commit `b421af6f` 07:27:15Z. Notes are the owner's own line. **The APK update feed is untouched and still declares 1.9.10 / 97255282** - this is the patch manifest, not the app feed.
 
+**THE FIRST REAL PATCH ON THE UPDATE PATH.** It is live on the feed and the client's own fetch reads that manifest, so the pipeline is no longer unproven *as a pipeline*. The half still unproven is the MOUNT over the APK's loose assets (below); the answer is his 3208 check, and until he answers, "published" is not "working on his phone".
+
 **What it carries:** the eleven arab-duelists faces (`ad_*.webpbin`, 79,144-93,698 B each) and `extra_cards.json`, in which five HERO rows (3208, 3218, 3219, 3238, 3248) go from pack 0 / image null to pack 7 / a face. 27 files in the manifest, **no .gd and no .gdc** - the first real patch is script-free on purpose, so a failure on a phone has one explanation.
 
 **TWO FAILURES ON THE WAY, both recorded because both will happen again:**
@@ -74,7 +78,16 @@ digest, and the workflow's own version gate printed `assets/build_version.txt='1
 
 **Not byte-reproducible, and that is fine:** the dry run and the published run are both 3,437,968 B with different sha256 (40afa03c vs 093f10b1) because `.godot/exported/*.scn` bookkeeping differs per build. The client checks the manifest's hash, not a version string.
 
+### Held: built or verified, not on main, not in any build (2026-12-15 10:00)
+
+- **relay card index** `af5cba9b`, patch md5 `40b4c1581c38f71934393cc117b2e2b2`, 448 of 1453 rows take the wording printed on the card face. **HELD for the reports deploy window**: a `relay-server/` commit on main auto-deploys and restarts the live relay, so it rides the reports deploy - one restart instead of two. Verified clean on main before holding: same row count, same order, same passcodes and English titles, every changed row differing only at index 1.
+- **staples lazy accessor** `f700544`, patch md5 `3f662e0abdfaeaa13e3b1044c6f04a12`. Takes `BOOTDUELREACH` from FAIL new=1 to **OK reachable=95 baseline=95** with the baseline untouched, by removing the `class_name` that made fourteen call sites static edges at boot and routing all of them through one lazy accessor. **HELD until the owner confirms patch 2**, then it lands and the gate and the staples cells are re-run on the landing tree.
+- **the reports system**, six commits on branch `reports` at `f570d37` - built and measured, **NOT live**. He was told it exists, so it must not read as shipped.
+- **R-AB, the harness hand-activation mask as a gate** `e17d8a8`, patch md5 `1c35fcb4b92e85ff1c2ee4eab7fda8e7`. Test tooling, **not a ledger item and not shipped to him**. It is also blocked: it does not apply on main because the lane's harness revision carries `expect_pre_atk` in `KNOWN_KEYS` and main's does not (main's harness: 22,849 lines, md5 `789c19c61f4909c2c8f888a38c412796`). The lane is re-cutting it against main's harness.
+
 ### Arabic card names — the 463-card rename lands (2026-12-15)
+
+**Not in 1.10.7** - these landed after the cut (`757305a0`), so the 449 names arrive with the next build or a patch, not with the build he installed.
 
 On main as `5ebbff19` (463 names), `8f1abaff` (14 back to what their own face prints), `6c7a69e6` (167 cross-references), `e04e488c` (28 code strings). **`640e81d5`, the relay index, is NOT landed**: `relay-server/card_index.json` on main auto-deploys and restarts the live relay, and it rides the reports deploy instead - one restart, not two.
 
@@ -82,14 +95,14 @@ On main as `5ebbff19` (463 names), `8f1abaff` (14 back to what their own face pr
 
 **Deliberately left alone, recorded rather than fixed:** five cross-reference occurrences (two are the common noun «شرارات» inside effect text, three sit inside another card's quoted name), two were ambiguous because card 199 still bears «التننين الصغير», and two of the four Exodia limbs were retitled while two were not - so one effect text now names that set in two different wordings. That came from the crawl.
 
-### 2026-12-15 — on main, in no build: the blank zone fix and the penalty ladder
+### 2026-12-15 — the blank zone fix, the penalty ladder and setup_failed: SHIPPED IN 1.10.7
 
 - **a `destroy_effect` no longer hides a zone another card already fills** `38b1722a` - the overlay cleared the zone its card left without asking whether a different card now stands there. Measured on the landing tree, one arm per run: the claimed case went **22 -> 0**, and the control arm that never reproduced it stayed **0 -> 0** (stated plainly: the control is not evidence the fix works, it is evidence the arm did not break something else). The gate `python3 -m unittest tools.tests.test_ygojson_and_extra_effects` is 11 tests OK. The cost on the draw path was measured rather than argued, because the guard sits on it: `hides()` **1.225 -> 1.229 us** per call, `_occupied` **1.194 us**, worst case **26 us per frame** on a 26-slot busy board.
 - **the ladder counts a prompt that runs out** `44d41a7` + `318196a` - `ChallengePenalty.counts_as_decline` now accepts `REASON_EXPIRED` beside `REASON_EXPLICIT` as "his own", and still requires `focused`, `not in_match`, `in_online_lobby` and `toast_shown` - **the `in_online_lobby` term is superseded by `online_on` two bullets down (`f797f81d`)**, so read the gate from that bullet, not this one. The pocket case that made him reject the timeout on 2026-12-14 stays excluded by the focus test, not by the reason: a backgrounded app answers `focused=false`. `INVITE_TOAST_SECONDS` **10 -> 30**, so the popup he answers is the popup that counts. The first message in the bell is `m-penalty-1`, pinned, `kind: "rules"`, Arabic as he wrote it with English beside it.
 - **PROVENANCE OF THE GREEN, stated so it is not read cleaner than it is:** the six cells (`challenge_expired_counts_cell`, `challenge_toast_thirty_cell`, `challenge_decline_gate_cell`, `challenge_remote_backend_cell`, `challenge_decline_button_cell`, `challenge_penalty_ladder_cell`) were run by the penalty lane on an imported tree at `38b1722a` plus these changes, red before and green after. The ship lane read the diff and traced the timeout path (countdown pauses while a modal holds the screen, `shown` captured before the toast hides, `app_focused` set from the real focus/pause notifications) but **did not re-run a cell**, so the red-then-green numbers are the lane's.
 - **the gate widened and the text corrected, on his word** `f797f81d` + `56e74fed` - a decline now counts anywhere in the game while play-online is on: `counts_as_decline` takes `online_on` (the `play_online_this_session` toggle) in place of `in_online_lobby()`, so a challenge declined in the deck editor, in the main menu or over an offline duel is the same decline as one declined in the hub. The pocket case is still excluded, and now by `focused` alone - the code says why in the same comment: nothing outside the settings doors writes the online toggle, so backgrounding the game does not switch it off, and the focus flag is the only thing separating a player looking at a challenge from a phone in a pocket. With the gate no longer reading the screen, the notification's line 7 dropped its background clause in both languages; the other seven lines of the Arabic body and of the English are byte for byte what they were, and only the `updated` stamp moved. New cell `challenge_penalty_scope_cell` with `challenge_decline_gate_cell` and `challenge_decline_button_cell` updated beside it - the lane's runs, not re-run here. `in_online_lobby()` now has no production caller, and **it stays - do not delete it**: the scope cell reads it to prove its stub screen really is outside the online section, and a dead function a test reads is not dead code. Deleting it would cost two cell edits to buy nothing (owner of this lane, 2026-12-15).
 - **a setup failure gets its own sentence** - `Online.lan_failure_text()` gained `setup_failed` in the three languages, and `Game.lan_exit_notice()` now takes the sync failure it used to fold into `peer_left`: a handoff that dies in the deck/seed sync says the duel failed to set up instead of blaming the opponent or the server. The three things that had to stay true, kept: a silent handoff with nothing broken on our side is still `peer_left`, his own cancel still says nothing, and an unknown code still falls back to a sentence rather than going quiet. Cell `lan_setup_failed_text_cell` - 13 assertions GREEN, and RED `failures=4` with the three `setup_failed` lines deleted; the four that go red are exactly the setup assertions, and the silence, cancel, real-reason and unknown-code controls stay green in both arms.
-- **NONE OF THE FOUR IS IN ANY BUILD.** 1.10.6 was cut from `5b237797`, before all four.
+- **ALL FOUR ARE IN 1.10.7.** That build was cut from `757305a0`, which carries every one of them, and he installed it at 09:14. 1.10.6, cut from `5b237797` before all four, never reached him.
 
 ### الباقي من الليلة — مش في أي بيلد (2026-12-14)
 
