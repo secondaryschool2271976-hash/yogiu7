@@ -28,6 +28,7 @@ import zipfile
 
 IMAGE_EXTS = {".webp", ".png", ".jpg", ".jpeg", ".bmp"}
 OUT_EXT = ".webpbin"
+MANIFEST_NAME = "stems.txt"
 
 
 def faces(zip_path):
@@ -52,6 +53,7 @@ def main() -> int:
     written = 0
     total = 0
     missing = []
+    stems = []
     for stem, entry, data in faces(args.zip):
         total += len(data)
         if args.check:
@@ -61,6 +63,7 @@ def main() -> int:
         os.makedirs(args.out, exist_ok=True)
         with open(os.path.join(args.out, stem + OUT_EXT), "wb") as f:
             f.write(data)
+        stems.append(stem)
         written += 1
 
     if args.check:
@@ -72,7 +75,12 @@ def main() -> int:
         print("OK every entry in the archive has a face file")
         return 0
 
-    print("wrote %d face files, %d bytes of image data -> %s" % (written, total, args.out))
+    # El manifiesto es lo que hace que el chequeo no sea vacio: con el archivo borrado la lista de
+    # cartas que deben existir tiene que seguir en algun lado, y el archivo ya no esta.
+    with open(os.path.join(args.out, MANIFEST_NAME), "w", encoding="utf8", newline="\n") as f:
+        f.write("\n".join(sorted(stems)) + "\n")
+    print("wrote %d face files, %d bytes of image data -> %s (manifest %s)" % (
+        written, total, args.out, MANIFEST_NAME))
     return 0
 
 

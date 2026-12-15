@@ -44,34 +44,37 @@ exist and decode to a texture of the expected size: the big face at `res://commo
 (200x290) and the mini at `res://common/mini/<stem>` (50x72). A face that exists and does not decode
 looks like a hole on the table, which is the failure this check exists to catch.
 
-**How to run it.**
+**How to run it.** The probe is a SCENE, not a `--script`: it needs the autoloads, and with
+`--script` they do not exist. Import once, then run it against the real data tree.
 
-    python3 game/tools/build_card_faces.py --zip game/assets/cards/arabic_cards.zip --out game/assets/cards/faces --check
-    godot --headless --path game --script res://tests/card_faces_check.gd
+    python3 game/tools/build_card_faces.py --zip game/assets/cards/arabic_cards.zip --out game/assets/cards/faces
+    godot --headless --path game --editor --import
+    godot --headless --path game res://tests/card_faces_check.tscn -- --data=/path/to/data
 
-The first command fails with `MISSING <n> face files` and lists the first twenty entries when an
-archive entry has no loose file. The second prints one line per failing stem with its reason
-(`big_missing`, `mini_missing`, `big_undecodable`, `big_size=...`) and ends with:
+The first command writes the faces and `stems.txt`, the manifest that lists every card that must
+exist. The probe enumerates from `stems.txt` first, then from the archive, and it does NOT enumerate
+the faces directory: an earlier version did, and removing one face simply removed it from the list,
+so the check reported a green pass with a card missing. `card_ura` is excluded on purpose - it is the
+card back, and the loader deliberately keeps it out of the loose-face path.
 
-    CARD_FACES stems=<n> pack_count=<n> big_ok=<n> mini_ok=<n> failed=<n>
+The trailer is:
 
-`failed=0` is the only pass. It exits non-zero otherwise, so it can gate a release.
+    CARD_FACES stems=<n> loose=<n> big_ok=<n> mini_ok=<n> failed=<n>
 
-**Unrun.** Both commands are written and the build script was run on the real archive (2,005 files,
-and `--check` passes); the Godot probe has never executed, because this sandbox has no copy of the
-game's data files. Treat the probe as a checklist that still needs its first run, not as a green
-light.
+`loose` is how many of the resolved faces came from a loose file rather than the archive.
+`failed=0` is the only pass; it exits non-zero otherwise, so it can gate a release.
 
-## What is deliberately not in this change
+**Measured 2026-12-15** on the real data tree (313 MB, 8,336 files, unpacked from
+`YU_GI_OH_DATA.pck`, md5 25c970ccefa30bb49e661e3e05916ecd), headless 4.7.2:
 
-- **Removing the Android mirror.** On Android the game mirrors the whole 25 MB zip to storage
-  before opening it, because seeking a zip inside the APK stalls. Once the faces cover everything
-  the mirror is dead weight, but removing it is a separate commit, on its own, so it can be dropped
-  without losing the face work. Not written yet.
-- **`extra_cards.json`, 2.4 MB, changes as one file on every card addition.** Same shape of problem,
-  different loader. Its own change.
-- **Deleting `arabic_cards.zip`.** Not until the faces have shipped in a release and a release after
-  it. A patch cannot delete a file, so the archive has to leave with a full APK.
+| tree | trailer | meaning |
+| --- | --- | --- |
+| faces + archive | `stems=2004 loose=2004 big_ok=2004 mini_ok=2004 failed=0` | every card resolves from its loose file, both sizes |
+| faces, archive deleted | `stems=2004 loose=2004 big_ok=2004 mini_ok=2004 failed=0` | the state after the migration passes |
+| faces minus one, archive deleted | `FAIL ad_10000000 big_missing`, `failed=1` | the check names the missing card and exits non-zero |
+
+That third row is the one that matters: it proves the check bites. The first version of the probe
+passed all three cases, including the missing card, which is why the manifest exists.
 
 ## Rollout, and the one cost that is easy to miss
 
