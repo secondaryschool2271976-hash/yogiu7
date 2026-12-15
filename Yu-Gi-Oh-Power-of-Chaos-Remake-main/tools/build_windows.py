@@ -296,7 +296,7 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
         receipt["android_tools_prepared_by_launcher"] = True
         if not receipt["godot"].startswith(GODOT_VERSION + ".stable"):
             raise ValueError("El manifiesto no identifica correctamente la versión del motor")
-        (output/"BUILD_MANIFEST.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+        (output/"WINDOWS_BUILD_MANIFEST.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
         if split_out is not None:
             split_dir = split_out.resolve()
             if split_dir.exists():
@@ -322,7 +322,7 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
         configure(output)
         receipt["android_builder_configured"] = True
         receipt["android_builder_requires_local_toolchain"] = True
-        (output/"BUILD_MANIFEST.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
+        (output/"WINDOWS_BUILD_MANIFEST.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
     executable.with_suffix(".exe.sha256").write_text(hashlib.sha256(executable.read_bytes()).hexdigest() + "  " + executable.name + "\n")
     print(executable)
     return executable

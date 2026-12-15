@@ -187,7 +187,7 @@ jobs:
 
           Copy-Item "dist/windows/PowerOfChaos.exe" (Join-Path $stage "PowerOfChaos.exe")
           Copy-Item "dist/windows/PowerOfChaos.exe.sha256" (Join-Path $stage "PowerOfChaos.exe.sha256")
-          Copy-Item "dist/windows/BUILD_MANIFEST.json" (Join-Path $stage "BUILD_MANIFEST.json")
+          Copy-Item "dist/windows/WINDOWS_BUILD_MANIFEST.json" (Join-Path $stage "WINDOWS_BUILD_MANIFEST.json")
           # ONE OWNER PER ASSET. The Android workflow publishes PowerOfChaos-Android.apk, its .sha256 and
           # ANDROID_RELEASE.json; this workflow publishes the exe, the pck and BUILD_MANIFEST.json. Both
           # workflows run on the same branch and upload to the same release, so an asset staged here and
