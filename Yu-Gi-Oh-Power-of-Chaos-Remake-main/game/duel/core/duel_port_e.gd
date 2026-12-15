@@ -134,6 +134,14 @@ func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
 			if (m.u32(rzone) & 0xfff) != 0 and (m.u8(rzone + 6) & 2) != 0:
 				f54de00(rp, rz, 1, 1)
 	if other:
+		# BANISHER OF THE LIGHT (0x453) TURNS THE GY SEND INTO A BANISH, AND THIS EARLY RETURN TOOK THE "DESTROYED"
+		# HOOKS WITH IT. The destruction still happens - the zone is emptied and the card lands in the banish pile -
+		# but every card whose printed trigger is "if this card is destroyed" stopped answering the moment a Banisher
+		# was face-up on either side, because the only site in this function that announces a destruction sat below
+		# this return. 2787 Blast with Chain is the measured case: equipped, then Banisher arrives, then the Trap is
+		# destroyed by a card effect, and the Trap must still destroy 1 face-up monster while itself being banished.
+		# The GY route below is untouched, so a normal destruction still runs the hooks exactly once.
+		CustomCardEffects.on_destroyed(self, p, cards.id_of(ix) & 0xffff, by_battle, int(CustomDuelOps.state(self).get("effect_source_p", -1)) == 1 - p, -1, z)
 		return 0
 	f56e2e0(p, 1)
 	if a4 == 0:

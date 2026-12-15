@@ -1,0 +1,91 @@
+{
+ "file": "bwc_2787_banisher_positive.json",
+ "scenarios": [
+  {
+   "name": "2787 Blast with Chain: equipped FIRST, then Banisher of the Light 1107 arrives, then the Trap is destroyed by a card effect - the printed trigger must still fire and destroy 1 face-up monster, although the Trap itself is banished instead of buried",
+   "lang": "e",
+   "hand": [
+    [
+     2787,
+     1107
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1339,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": 0,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2787,
+      "phase": 2,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.field.5": 2787,
+       "p0.up.5": true,
+       "p0.atk.0": 1700,
+       "p0.equip_link.5": 2787,
+       "p0.equip_link_tgt.5": 0
+      }
+     },
+     {
+      "op": "diag_equip",
+      "p": 0,
+      "frames": 5
+     },
+     {
+      "op": "place_after_setup",
+      "card": 1107,
+      "p": 0,
+      "frames": 60,
+      "expect": {
+       "p0.field.1": 1107,
+       "p0.up.1": true
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5,
+      "frames": 90
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.banish.has:2787": true,
+    "p1.field.0": 0,
+    "p1.banish.has:81": true
+   },
+   "note": "THE POSITIVE ARM, written before the fix. ORDER MATTERS AND IS MEASURED: with Banisher already face-up, Blast with Chain's own activation sends it to the banish pile instead of equipping (measured on the first draft: activate zone 5 -> banish=[2787], zone 5 empty, 1339 stays 1200), so the card is equipped FIRST and Banisher arrives after through the engine's own summon route (place_after_setup). auto_answer=0 answers the card's own 'choose a card to destroy' prompt; with no answer the clause is offered and never resolved, which is an instrument gap, not a card gap. DESTINATION IS THE BANISH PILE AND THAT IS CORRECT RULES: Banisher of the Light sends the destroyed monster to the banish pile, so the assertion is p1.banish.has:81, NOT p1.grave.has:81 - an earlier draft asserted the GY and failed on a card that had worked. p0.banish.has:2787 is the control that Banisher is really in play, so a green on it alone does not mean the clause fired; p1.field.0 -> 0 is the clause firing."
+  }
+ ]
+}
