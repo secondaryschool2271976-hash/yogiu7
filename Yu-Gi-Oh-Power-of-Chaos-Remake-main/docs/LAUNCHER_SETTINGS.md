@@ -1,6 +1,6 @@
 # Ajustes del launcher
 
-El engranaje ofrece volumen y cinco selectores. El silencio se controla con el botón
+El engranaje ofrece volumen y siete selectores. El silencio se controla con el botón
 de sonido exterior, sin una casilla duplicada en ajustes. Se conserva el idioma de la
 esquina superior; el selector redundante del panel se ha retirado.
 
@@ -32,6 +32,23 @@ Las preferencias se guardan en la sección `launcher` de `PoC Data/content.cfg`,
 conservando los otros ajustes, incluso antes de importar recursos. Valores iniciales:
 Overlay, Display, velocidad Normal, Juego rápido desactivado y traducciones Originales.
 Volumen y silencio mantienen su guardado existente.
+
+## Recompensa de un duelo ganado
+
+- **Cartas por victoria:** un duelo suelto offline paga 3 cartas, un match completo 6 y un
+duelo online 8. El recuento y el reparto viven en `core/card_reward.gd`, que es el único
+sitio que los decide; la pantalla de resultado los pide y no los vuelve a escribir.
+- **3 y luego 3 / 4 y luego 4:** la pantalla de premio coloca sus cartas en una sola fila,
+con posiciones fijas para 1, 2, 3 o 4 cartas. Un pago mayor que una fila se muestra en
+páginas: 3 por página offline y 4 por página online. Las cartas se conceden todas a la vez
+en el momento del resultado; pasar la página es sólo la presentación.
+- **كسب ورق جديد فقط (Ganar solo cartas nuevas):** fila de ajustes, apagada por defecto.
+Encendida, la oferta se saca únicamente de las cartas de las que el jugador no tiene
+ninguna copia, así que un pago puede quedarse corto si no quedan cartas nuevas en ese
+juego, pero nunca rellena con una carta que ya tiene. Este juego no tiene tope de copias
+por carta (el contador llega a 255), así que "nueva" significa no tener ninguna copia.
+Apagada, el comportamiento es el que el juego tenía: la oferta sale del repertorio
+completo y puede repetir cartas que ya tiene.
 
 Clic sobre un selector avanza su valor. Arriba/abajo eligen fila, izquierda/derecha
 cambian el valor, Enter activa la fila y Escape cierra el panel.

@@ -82,7 +82,7 @@ const SLIDER_KEYS := ["slider", "voice_slider", "sfx_slider"]
 ## panel on 2026-12-14 because the main menu's "Cards & BG" entry already carries all three, and two
 ## doors to one setting is what made him think the panel duplicated the menu. The settings and their
 ## setters are untouched - only this panel's rows are gone.
-const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "dub"]
+const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "dub", "new_cards_only"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const TOOLTIP_DELAY := 0.45
 
@@ -639,7 +639,7 @@ func _input(event: InputEvent) -> void:
 				_focused_row = _drag_row
 				_dragging = true
 				_set_volume_from(local_pos.x, _drag_row)
-			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub":
+			"aspect", "fps", "speed", "fast_play", "translations", "dub", "new_cards_only":
 				_focused_row = OPTION_KEYS.find(_hit(local_pos)) + SLIDERS
 				_cycle_option(_focused_row - SLIDERS, 1)
 			"panel":
@@ -1105,36 +1105,19 @@ func _cycle_option(row: int, step: int) -> void:
 		4:
 			LauncherSettings.improved_card_texts = not LauncherSettings.improved_card_texts
 		5:
-			var card_choices := LauncherSettings.CARD_STYLES
-			var next_style: String = card_choices[wrapi(card_choices.find(LauncherSettings.card_style) + step, 0, card_choices.size())]
-			LauncherSettings.set_card_style(next_style)
-			changed.emit()
-			queue_redraw()
-			return
-		6:
-			var bg_choices := LauncherSettings.BG_STYLES
-			var next_bg: String = bg_choices[wrapi(bg_choices.find(LauncherSettings.bg_style) + step, 0, bg_choices.size())]
-			LauncherSettings.set_bg_style(next_bg)
-			changed.emit()
-			queue_redraw()
-			return
-		7:
-			var back_choices := LauncherSettings.CARD_BACKS.duplicate()
-			if not LauncherSettings.has_custom_card_back():
-				back_choices.erase("custom")
-			var back_idx := back_choices.find(LauncherSettings.card_back)
-			LauncherSettings.set_card_back(back_choices[wrapi(back_idx + step, 0, back_choices.size())])
-			changed.emit()
-			queue_redraw()
-			return
-		8:
 			# Dub: only the voice set. UI language and card text language are not touched.
 			var dub_now := Assets.dub_lang()
 			LauncherSettings.set_dub_language("e" if dub_now == "a" else "a")
 			changed.emit()
 			queue_redraw()
 			return
-		9:
+		6:
+			# «كسب ورق جديد فقط». Two states, default off; the reward offer reads the flag itself.
+			LauncherSettings.set_new_cards_only(not LauncherSettings.new_cards_only)
+			changed.emit()
+			queue_redraw()
+			return
+		7:
 			pointer_mode = "menu"
 			_save_pointer_mode()
 	LauncherSettings.save_preferences()
@@ -1375,9 +1358,9 @@ func _draw_panel() -> void:
 	var spanish := Assets.lang == "s"
 	var names := [Assets.port_label(2), _tr("صوت الشخصيات", "Voces", "Voices"), _tr("المؤثرات الصوتية", "Efectos", "Effects")]
 	names.append_array(
-		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "الدبلجة"] if arabic else (
-		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Doblaje"] if spanish else
-		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Dubbing"]))
+		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "الدبلجة", "كسب ورق جديد فقط"] if arabic else (
+		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Doblaje", "Ganar solo nuevas"] if spanish else
+		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Dubbing", "New cards only"]))
 	var values := option_values()
 	var keys := SLIDER_KEYS + OPTION_KEYS
 	for row in OPTION_KEYS.size() + SLIDERS:
@@ -1473,7 +1456,8 @@ func option_values() -> Array:
 		_tr("عادي", "Normal", "Normal") if LauncherSettings.simulation_speed == 1.0 else "2×",
 		_tr("مفعّل", "Activado", "On") if LauncherSettings.fast_play else _tr("معطّل", "Desactivado", "Off"),
 		trans_label,
-		"العربية" if Assets.dub_lang() == "a" else "English"]
+		"العربية" if Assets.dub_lang() == "a" else "English",
+		_tr("مفعّل", "Activado", "On") if LauncherSettings.new_cards_only else _tr("معطّل", "Desactivado", "Off")]
 	return values
 
 

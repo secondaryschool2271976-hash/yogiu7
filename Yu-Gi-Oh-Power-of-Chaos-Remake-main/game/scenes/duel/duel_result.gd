@@ -54,6 +54,10 @@ var _surrendered := false
 ## The record is written once per duel, and only for a real duel.
 var _recorded := false
 var _online_reward := false
+## Which page of the payout is on screen. A payout bigger than one row is shown in pages
+## (core/card_reward.gd explains why a match's 6 is 3+3 and an online 8 is 4+4). The cards are
+## granted in full when the result is set up, so paging is the reveal and never the grant.
+var _page := 0
 
 
 ## `winner`: 1 gana el jugador, 2 la CPU, 3 empate (0x53d650).
@@ -70,7 +74,7 @@ func setup(game_id: String, winner: int, duel_flags: int = 0, surrendered := fal
 	_owns_banner = winner == 1 or _match
 	_outcome = Game.match_outcome if Game.duel_mode in [0, 1, 3] else winner
 	if _outcome == 1 and game != "joey":
-		_cards = _choose_cards(4 if _online_reward else (3 if _match else 1))   # 0x434ba0 en match
+		_cards = _choose_cards(_reward_total())   # 0x434ba0 en match
 		_save_cards()
 	# 435410 estado1, DAT_a114b4 bit8. Joey 447000 estado1: tras rendirse (a54e5c & 0x40)
 	# tampoco pregunta por la repetición.
@@ -127,31 +131,45 @@ func _record(duel_flags := 0) -> void:
 		Online.record_online_match(result, game, Lan.online_pool if is_instance_valid(Lan) else "")
 
 
+## How many cards this win pays. The count and the new-only rule live in core/card_reward.gd so the
+## offline duel, the match and the online duel cannot drift apart, and so a cell can measure them
+## without a duel. 0x434ba0 decided this inline before, at this call site and again in the Joey offer.
+func _reward_total() -> int:
+	return CardReward.total(_online_reward, _match)
+
+
 ## 0x434cc0: n cartas al azar entre las que se ganan en este juego (CARD_Pack.bin, orden de
 ## indice); 1-3 tiradas segun el % de coleccion (>= 80 %, >= 90 %) hasta que salga una nueva.
 func _choose_cards(n: int) -> Array:
 	var pool := CardDB.obtainable_in(game)
 	pool.sort_custom(func(a, b): return int(a["index"]) < int(b["index"]))
-	var owned := 0
-	for card in pool:
-		if SaveData.card_count(int(card["internal_id"])) > 0:
-			owned += 1
-	var pct := owned * 100 / maxi(1, pool.size())
-	var tries := 1 + int(pct > 79) + int(pct > 89)
-	var pick: Array = []
-	for attempt in tries:
-		pick = []
-		var any_new := false
-		while pick.size() < mini(n, pool.size()):
-			var id := int(pool[UiRandom.draw_mod(pool.size())]["internal_id"])   # 0x434d5d
-			if pick.any(func(c): return c["id"] == id):
-				continue
-			var fresh := SaveData.card_count(id) == 0
-			any_new = any_new or fresh
-			pick.append({"id": id, "new": fresh})
-		if any_new:
-			break
-	return pick
+	return CardReward.choose(pool, n, SaveData.card_count, UiRandom.draw_mod,
+			LauncherSettings.new_cards_only)   # 0x434d5d draws
+
+
+## The cards on the current page. Everything that draws, labels, sparks or counts the offer reads
+## this, so a payout of 6 or 8 can never be laid out as one row of more than four.
+func _shown() -> Array:
+	var size := CardReward.page_size(_online_reward)
+	var from := _page * size
+	if from >= _cards.size():
+		return []
+	return _cards.slice(from, mini(from + size, _cards.size()))
+
+
+func _has_next_page() -> bool:
+	return (_page + 1) * CardReward.page_size(_online_reward) < _cards.size()
+
+
+## Turn the page of the reveal: the next cards fly in from zero, with the same timing the first page
+## used, and the labels of the page that just left are freed instead of stacking on the next one.
+func _next_page() -> void:
+	_page += 1
+	_t = 0
+	for label in _names:
+		label.free()
+	_names.clear()
+	_sparks.clear()
 
 
 func _save_cards() -> void:
@@ -366,8 +384,12 @@ func _step() -> void:
 					s["f"] += 0x10
 				_sparks = _sparks.filter(func(s): return s["f"] < 0x100)
 				_spawn_sparks()
-				if _t >= (_cards.size() + 4) * 0x100 and _clicked:
-					_state = 7
+				if _t >= (_shown().size() + 4) * 0x100 and _clicked:
+					# A payout bigger than one row turns the page here instead of leaving the screen.
+					if _has_next_page():
+						_next_page()
+					else:
+						_state = 7
 		7:
 			for label in _names:
 				label.visible = false
@@ -388,7 +410,7 @@ func _joey_sample_input() -> void:
 
 ## Jo444eb0/445640: una oferta completa; el MT extra depende del estado persistente.
 func _joey_choose_reward() -> void:
-	_cards = _choose_cards(4 if _online_reward else (3 if _match else 1))
+	_cards = _choose_cards(_reward_total())
 	_joey_counter = SaveData.native_option_byte(0x10ed)
 	if _online_reward:
 		_joey_retry = false
@@ -411,7 +433,7 @@ func _joey_choose_reward() -> void:
 	_joey_reward_ready = true
 
 func _joey_dialog_factor() -> int:
-	return mini(256, _joey_wait * 4) if _joey_wait > 0 else clampi((_t - (_cards.size() + 4) * 256) * 4, 0, 256)
+	return mini(256, _joey_wait * 4) if _joey_wait > 0 else clampi((_t - (_shown().size() + 4) * 256) * 4, 0, 256)
 
 func _joey_button_rect(index: int) -> Rect2:
 	var texture := _tex("retry_%s1_%s" % ["y" if index == 0 else "n", _lang])
@@ -424,6 +446,13 @@ func _joey_focus(index: int) -> void:
 		get_viewport().warp_mouse(get_global_transform_with_canvas() * _joey_pointer)
 
 func _joey_accept() -> void:
+	if not _joey_saved and _has_next_page():
+		# The offer is bigger than one row: the first accept turns the page, the last one takes it.
+		# _cards is not empty, so the next step rebuilds the labels of the new page instead of
+		# rolling a fresh offer (_joey_reward_step's explicit-offer branch).
+		_next_page()
+		_joey_reward_ready = false
+		return
 	if not _joey_saved:
 		SaveData.set_native_option_byte(0x10ed, _joey_counter)
 		_save_cards()
@@ -436,7 +465,7 @@ func _joey_reward_step() -> void:
 		else:
 			_joey_reward_ready = true # fixtures con oferta explícita.
 			_build_names()
-	var limit := (_cards.size() + 4) * 256
+	var limit := (_shown().size() + 4) * 256
 	if _joey_wait > 0:
 		_joey_wait -= 8
 		if _joey_wait == 0:
@@ -479,15 +508,15 @@ func _joey_decide(limit: int) -> void:
 
 
 func _card_w() -> int:
-	return 160 if _cards.size() >= 4 else CARD_W
+	return 160 if _shown().size() >= 4 else CARD_W
 
 
 func _card_h() -> int:
-	return 232 if _cards.size() >= 4 else CARD_H
+	return 232 if _shown().size() >= 4 else CARD_H
 
 
 func _card_x(k: int) -> int:
-	var n := _cards.size()
+	var n := _shown().size()
 	if n <= 1:
 		return 400
 	if n == 2:
@@ -520,12 +549,13 @@ func _build_names() -> void:
 	if classic and Assets.lang == "e":
 		return
 	var ch := _card_h()
-	var compact := _cards.size() >= 4
+	var compact := _shown().size() >= 4
 	var label_w := 172 if compact else 0x10a
 	var name_center = _card_y() - ch / 2 - int({"joey": 17, "kaiba": 11}.get(game, 16))
-	for k in _cards.size():
+	var shown := _shown()
+	for k in shown.size():
 		var label := Label.new()
-		label.text = CardDB.name_of(_cards[k]["id"])
+		label.text = CardDB.name_of(shown[k]["id"])
 		label.add_theme_font_size_override("font_size", 12 if compact else (14 if game == "joey" else 13))
 		label.add_theme_color_override("font_color", Color.YELLOW if classic else Color.WHITE)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -545,8 +575,9 @@ func _build_names() -> void:
 func _spawn_sparks() -> void:
 	var cw := _card_w()
 	var ch := _card_h()
-	for k in _cards.size():
-		if not _cards[k]["new"]:
+	var shown := _shown()
+	for k in shown.size():
+		if not shown[k]["new"]:
 			continue
 		var tc := _t - 0x100 * k
 		if tc >= 0x280 and tc < 0x300 and (tc - 0x280) % 16 == 0:
@@ -572,11 +603,11 @@ func _draw() -> void:
 	if _state == 6:
 		if _banner >= 0x100 and _t > 0:
 			_draw_title()
-			for k in _cards.size():
+			for k in _shown().size():
 				_draw_card(k)
 			for s in _sparks:
 				_draw_spark(s)
-			if game == "joey" and _joey_retry and _t > (_cards.size() + 4) * 256:
+			if game == "joey" and _joey_retry and _t > (_shown().size() + 4) * 256:
 				_draw_joey_retry()
 	if _fade > 0:
 		draw_rect(Rect2(0, 0, 800, 600), Color(0, 0, 0, minf(1.0, _blend.at("fade", _fade) / 256.0)))
@@ -646,7 +677,7 @@ func _build_sprites() -> void:
 			c.free()
 	if _state != 6 or _banner < 0x100 or _t <= 0:
 		return
-	var stem := "you_get_%s" % _lang if _cards.size() == 1 else "you_gets_%s" % _lang
+	var stem := "you_get_%s" % _lang if _shown().size() == 1 else "you_gets_%s" % _lang
 	var normal := _tex(stem + "2")
 	var mask := _tex(stem + "_mask")
 	var ref := _tex("you_get_ref1")
@@ -658,7 +689,8 @@ func _build_sprites() -> void:
 	var ref2 := _tex("you_get_ref2")
 	var cw := _card_w()
 	var ch := _card_h()
-	for k in _cards.size():
+	var shown := _shown()
+	for k in shown.size():
 		var tb := _t - 0x100 * k
 		if ref2 == null or tb <= 0x200 or tb > 0x300:
 			continue
@@ -678,9 +710,9 @@ func _build_sprites() -> void:
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		s.material = add
 		add_child(s)
-	for k in _cards.size():
+	for k in shown.size():
 		var tc := _t - 0x100 * k
-		if not _cards[k]["new"] or tc <= 0x300 or tc > 0x500:
+		if not shown[k]["new"] or tc <= 0x300 or tc > 0x500:
 			continue
 		var label := _tex("card_new_%s" % _lang)
 		var nmask := _tex("card_new_%s_mask" % _lang)
@@ -707,7 +739,7 @@ func _sprite(tex: Texture2D, rect: Rect2, alpha: float, mat: Material) -> void:
 
 ## 0x433260: rotulo YOU GET (base 0 con 1 carta, 3 con tres).
 func _draw_title() -> void:
-	var stem := "you_get_%s" % _lang if _cards.size() == 1 else "you_gets_%s" % _lang
+	var stem := "you_get_%s" % _lang if _shown().size() == 1 else "you_gets_%s" % _lang
 	var white := _tex(stem + "1")
 	var normal := _tex(stem + "2")
 	if white == null or normal == null:
@@ -775,13 +807,14 @@ func _draw_scattered(tex: Texture2D, origin: Vector2, p: float) -> void:
 
 ## 0x433520: aparicion del reverso, giro, reflejo y nombre de la carta k.
 func _draw_card(k: int) -> void:
+	var shown := _shown()
 	var ta := _t - 0x40 * k
 	var tb := _t - 0x100 * k
 	var cx := _card_x(k)
 	var cw := _card_w()
 	var ch := _card_h()
 	var back := Assets.texture("common/card/card_ura.png")
-	var face := CardDB.card_texture(_cards[k]["id"])
+	var face := CardDB.card_texture(shown[k]["id"])
 	var rect := Rect2(cx - cw / 2, _card_y() - ch / 2, cw, ch)
 	if ta <= 0x80:
 		return
@@ -801,7 +834,7 @@ func _draw_card(k: int) -> void:
 		pass  # reflejo aditivo en _build_sprites
 	elif k < _names.size():
 		_names[k].visible = true
-	if _cards[k]["new"]:
+	if shown[k]["new"]:
 		_draw_new(k, tb)
 
 

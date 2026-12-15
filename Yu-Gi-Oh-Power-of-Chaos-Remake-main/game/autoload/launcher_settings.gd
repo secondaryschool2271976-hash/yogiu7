@@ -39,6 +39,11 @@ var allow_watch := true
 ## allowed when true; red mark and no challenges when false.
 var online_available := true
 var improved_card_texts := false
+## «كسب ورق جديد فقط»: on, a won duel only hands over cards the player owns zero copies of; off (the
+## default, and what the game did before the setting existed) the offer is drawn from the whole pool
+## and can repeat cards he already has. Read where the offer is drawn (scenes/duel/duel_result.gd ->
+## core/card_reward.gd), so the offline duel, the match and the online duel obey one switch.
+var new_cards_only := false
 ## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
 var music_percent := 100
 var voice_percent := 100
@@ -102,6 +107,7 @@ func reload_preferences() -> void:
 		voice_percent = Audio.voice_percent
 		sfx_percent = Audio.sfx_percent
 	improved_card_texts = bool(config.get_value("launcher", "improved_card_texts", false))
+	new_cards_only = bool(config.get_value("launcher", "new_cards_only", false))
 	dub_language = str(config.get_value("launcher", "dub_language", ""))
 	if dub_language not in ["a", "e"]: dub_language = ""
 	Assets.dub_override = dub_language
@@ -140,6 +146,7 @@ func save_preferences() -> void:
 	config.set_value("launcher", "voice_percent", voice_percent)
 	config.set_value("launcher", "sfx_percent", sfx_percent)
 	config.set_value("launcher", "improved_card_texts", improved_card_texts)
+	config.set_value("launcher", "new_cards_only", new_cards_only)
 	config.set_value("launcher", "dub_language", dub_language)
 	for g: String in ["yugi", "kaiba", "joey"]:
 		config.set_value("offline", g + "_difficulty", str(offline_difficulty.get(g, "auto")))
@@ -166,6 +173,14 @@ func set_net_trace(on: bool) -> void:
 	net_trace = on
 	save_preferences()
 	NetLatencyTrace.set_enabled(on)
+
+
+## The new-cards-only switch. Written here rather than left to save_preferences() alone so the
+## panel has one call that means "he changed this" and so a caller cannot set the flag without it
+## reaching the disk.
+func set_new_cards_only(on: bool) -> void:
+	new_cards_only = on
+	save_preferences()
 
 
 func set_dub_language(code: String) -> void:
