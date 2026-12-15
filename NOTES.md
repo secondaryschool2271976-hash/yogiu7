@@ -5672,6 +5672,41 @@ cleverness closes it. If a publish has to be visible immediately, the feed must 
 `raw.githubusercontent.com`. The `?t=` cache-buster in `patch_fetch` stays because it is harmless, but
 it must not be read as protection.
 
+## 2026-12-15 late — 2.1.7 AND PATCH 9: nine cards, their faces, and the emote in the left column
+
+**Artifact:** `PowerOfChaos-v2.1.7.apk` (also `PowerOfChaos-Android.apk`), **131,149,290 bytes**, version
+`v2.1.7-ʂĦαdow-android`, version_code **97363678**, sha256
+`5ea04c8c80bcf69b5c7675424c3761f74dc756579089f3a62c2e8820c1dfdb97`, signing cert `5e1946af...` (the pinned
+key). Built by run `49630012887` from main `c26eab89` (release commit, counter 83).
+
+**Read off the artifact, not off the log:** the sha256 was recomputed from the downloaded APK and matches
+the published `.sha256` asset and `ANDROID_RELEASE.json`; `assets/build_info.json` inside reads v2.1.7 and
+code 97363678; all nine new faces are inside as loose `assets/assets/cards/faces/ad_<passcode>.webpbin`
+with byte sizes identical to the sources; `assets/scenes/duel/duel_emotes.gdc` (the emote placement fix)
+and `assets/duel/core/extra_card_effects.gdc` (the two fusion recipes) are both in it.
+
+**WHAT IS IN IT** - two changes, one build:
+- **the emote placement fix** (`02ded842`): a playing expression draws in the left column, right edge at
+  the card preview's 205, bottom 6 px above the instructions box, lifted above the open picker. Measured
+  at the landing tree with the failing arm as its control: unfixed `(304,168)-(496,360)` 16 checks 8
+  failed; fixed `(10,167)-(202,359)` 16/0; picker open `(10,109)-(202,301)`; the 22-check regression 22/0
+  on both trees.
+- **nine cards** (`b8180d7a`): internal_id 3981-3989, index 2094-2102, pack 7, faces packed with
+  `pack_art.py` (2018 -> 2027, added 9, skipped 0, replaced 0, all ZIP_STORED). Geo Gremlina and Geo
+  Kraken are fusable and that is measured (`probe_earthbound_fusions`: 3 scenarios, 0 failed, the
+  must-fail control stopped at its first failure). **None of the nine has an effect arm** - they are
+  rows and art that do nothing when activated, and the user was told so before it shipped.
+
+**NOT IN IT:** Unchained Soul Lord of Yama (a LINK-2, and this engine has no Link Summoning at all), and
+the One Day of Peace arm, which is WIP and measured red on its damage half - a card that draws two cards
+and then lets damage through looks like it half-works, which is worse than one that does nothing.
+
+**Patch 9, published to `update-feed` (`b9d3b3a3`):** 2,782,792 bytes, sha256
+`a1b2776be7ecbdce4f077810a807c03a9308d3eacfb8a9c954fdcd8627f31c21`, base and target version_code
+**97361034** (2.1.6, the build the user confirmed he is on), 25 files. Raw answered patch 9 at 21:46:53,
+eleven seconds after the publish - the edge was already fresh on that path, so the five-minute window
+did not apply this time. Do not read that as the window being gone.
+
 ### THE DELIVERY RULE, written here because a message between two agents is not a place the next person reads (2026-12-15, from the owner)
 
 **A change to how updates are delivered has to arrive in an APK, never in an update. A patch cannot
