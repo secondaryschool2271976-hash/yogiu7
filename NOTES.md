@@ -60,6 +60,20 @@ digest, and the workflow's own version gate printed `assets/build_version.txt='1
 
 **NOT IN IT:** `a3565d61`, the patch-release workflow header correction, which landed after the cut and changes no behaviour. And no patch has been applied to it: this build reports version_code 97318572, and a patch applied on top keeps that number and moves only the version name.
 
+### patch 2 — THE FIRST REAL PATCH, PUBLISHED (2026-12-15)
+
+**Artifact:** `patch-2.pck`, **3,437,968 bytes**, sha256 `093f10b1d21fe2001f95224f487139de6518dd16c27ad2b83e8e5e1271f1e731`, base_apk_version **97318572** (1.10.7), patch_version 2, 14 chunks. Manifest at `update-feed/patch_manifest.json`, feed commit `b421af6f` 07:27:15Z. Notes are the owner's own line. **The APK update feed is untouched and still declares 1.9.10 / 97255282** - this is the patch manifest, not the app feed.
+
+**What it carries:** the eleven arab-duelists faces (`ad_*.webpbin`, 79,144-93,698 B each) and `extra_cards.json`, in which five HERO rows (3208, 3218, 3219, 3238, 3248) go from pack 0 / image null to pack 7 / a face. 27 files in the manifest, **no .gd and no .gdc** - the first real patch is script-free on purpose, so a failure on a phone has one explanation.
+
+**TWO FAILURES ON THE WAY, both recorded because both will happen again:**
+- The first dry run (49486916492) died on `make_patch.py`'s own guard: *"--notes is not publishable: pure ASCII: the player reads Arabic"*. A placeholder note is refused at signing time. The guard working, not a defect.
+- The second (49487221220) died in the diff: *"target is missing files the base ships, and a mounted pack cannot delete a file"* - 2005 `assets/cards/faces/*.webpbin`. The Android build splits the faces out of `arabic_cards.zip` when `CARD_FACES=1`; `tools/patch/build_export.sh` did not, so the base had loose faces and the target had the zip. Fixed in `b7e76606` by running the same splitter in the export, and the split is deterministic: against the 1.10.7 APK's own faces, **2005 byte-identical and 11 new**, so the patch carries eleven faces and not two thousand "changed" ones.
+
+**THE UNPROVEN THING, and it is the whole point of this patch:** on a phone the base is the APK's own loose assets, and nobody has proven that a patch pack mounted with `replace_files=true` overrides loose assets inside an APK. Desktop proved it against a .pck base. If it mounts and nothing changes, that is the finding, not a test failure - and the watchdog cannot catch it: it counts boots that never reach a known screen, and a no-op patch still reaches the launcher, confirms and clears the counter. A mount that cannot be observed from inside the game is a success signal that cannot fail.
+
+**Not byte-reproducible, and that is fine:** the dry run and the published run are both 3,437,968 B with different sha256 (40afa03c vs 093f10b1) because `.godot/exported/*.scn` bookkeeping differs per build. The client checks the manifest's hash, not a version string.
+
 ### 2026-12-15 — on main, in no build: the blank zone fix and the penalty ladder
 
 - **a `destroy_effect` no longer hides a zone another card already fills** `38b1722a` - the overlay cleared the zone its card left without asking whether a different card now stands there. Measured on the landing tree, one arm per run: the claimed case went **22 -> 0**, and the control arm that never reproduced it stayed **0 -> 0** (stated plainly: the control is not evidence the fix works, it is evidence the arm did not break something else). The gate `python3 -m unittest tools.tests.test_ygojson_and_extra_effects` is 11 tests OK. The cost on the draw path was measured rather than argued, because the guard sits on it: `hides()` **1.225 -> 1.229 us** per call, `_occupied` **1.194 us**, worst case **26 us per frame** on a 26-slot busy board.
