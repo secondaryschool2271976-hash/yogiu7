@@ -12,11 +12,11 @@ name: patch release
 # matches. The right stamp is whatever the APK build's own version scheme assigns to this content;
 # until that is wired in, a patch does not advance version_code, only the version name.
 #
-# NOT YET EXECUTED. Every step below is the same command that was run and measured by hand on
-# 2026-12-14 (base pack from the 1.9.10 APK: 996 files, byte-identical to the hand-built pack;
-# patch for the same base: 241,240 bytes), but this workflow itself has never run, because the
-# branch it lived on had no push credential. Treat the first run as a test of the workflow, not of
-# the pipeline.
+# RUN TWICE ON 2026-12-14, BOTH GREEN: runs 49341461208 (73abfd1b) and 49341977181 (6e52a5e5), each
+# dispatched by hand from the branch the pipeline lived on. Every step below is the same command that
+# was measured by hand the same day (base pack from the 1.9.10 APK: 996 files, byte-identical to the
+# hand-built pack; patch for the same base: 241,240 bytes). What those two runs prove is that this
+# workflow works end to end; what is still unproven is a patch applied by an install on a phone.
 
 on:
   workflow_dispatch:
