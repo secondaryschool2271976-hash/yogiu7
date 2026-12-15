@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/repaint_holes/repaint_holes.gd" id="1"]
+
+[node name="RepaintHoles" type="Node"]
+script = ExtResource("1")

@@ -114,6 +114,9 @@ var _hand_counts := [0, 0]
 ## hasta que otra cosa fuerce un redibujo completo: la carta "todavia no esta", que es el informe del
 ## jugador. Medido en tests/duel_harness/hand_row_gate_test (F1): memoria 6 -> 7, fila 6 -> 6.
 var _drawn_hand_counts := [-1, -1]
+## Lo que la fila pedia y lo que dibujo en ESTE redibujo (:1375).
+var _layout_rows := [0, 0]
+var _drawn_rows := [0, 0]
 var _hand_clock := 0.0
 ## Las manos se recolocan 3/4 por tick: se dibujan mezcladas entre ticks (clave p * 256 + i).
 var _hand_blend := NativeBlend.new()
@@ -209,6 +212,27 @@ func _collect_visual_events() -> bool:
 		_redraw(not table_moved)
 	return _visual.busy() or (_tutorial != null and _tutorial.busy())
 
+## Cuándo un redibujo tiene que REHACER el tablero entero en vez de repintar los sprites que ya hay.
+## La referencia tiene un solo `_redraw()` (ref replay_viewer.gd:799) y todos sus disparadores -ref
+## :146, y el anfitrion en vivo ref normal_duel.gd:391-396- rehacen el tablero: crear o destruir un
+## sprite siempre esta permitido. El camino ligero que anadimos aqui NO puede crear sprites (:1233
+## sale antes del borrado y de la creacion de la fila), asi que solo vale mientras un vuelo CONTINUA.
+## Si el motivo del redibujo es un cambio de estado -un vuelo que termina, un overlay que se va, la
+## mano que cambio de recuento, la cara del rival- el objeto que dejo de estar `moving` necesita
+## sprite, y un ligero lo deja sin dibujar hasta el siguiente completo: en un tablero quieto eso es
+## un toque, que es lo que el jugador reporta (1.10.5: la mano y la carta que baja).
+static func repaint_needs_full(hands_changed: bool, table_changed: bool, visibility_changed: bool, state_changed: bool) -> bool:
+	return hands_changed or table_changed or visibility_changed or state_changed
+
+
+## Lo que se anota como "dibujado" para una fila de la mano al final de un completo: el recuento que
+## se dibujo de verdad, o -1 si la fila no se dibujo entera (una carta en vuelo se salta en :1333, o
+## la mesa va corta respecto del recuento de la mano). Anotar el recuento completo con una carta sin
+## sprite hace que el guardian ligero (:1237) mienta y no vuelva a redibujar esa fila.
+static func drawn_row_record(layout_count: int, drawn: int) -> int:
+	return layout_count if drawn >= layout_count else -1
+
+
 func _advance_visual(delta: float) -> bool:
 	if _cursor_visual != null: _cursor_visual.advance(delta)
 	var hands_changed := _advance_hands(delta)
@@ -242,8 +266,16 @@ func _advance_visual(delta: float) -> bool:
 		or (prev_active_mode != str(_visual.active.get("mode", ""))) \
 		or (prev_active_center != _visual.active.get("center", Vector2.ZERO)) \
 		or (prev_overlay_count != _visual.overlays.size())
+	# Un cambio de CENTRO no es una transicion: el objeto activo se mueve en cada tick de un vuelo y
+	# no crea ni destruye nada, asi que sigue por el camino ligero. Todo lo demas -un vuelo que
+	# empieza o termina, un overlay que aparece o se va, la zona activa que cambia, la mano- si lo es.
+	var transition_changed: bool = (was_busy != _visual.busy()) \
+		or (had_overlays != (not _visual.overlays.is_empty())) \
+		or (prev_active_empty != _visual.active.is_empty()) \
+		or (prev_active_mode != str(_visual.active.get("mode", ""))) \
+		or (prev_overlay_count != _visual.overlays.size())
 	if hands_changed or table_changed or visibility_changed or visual_state_changed or (native_advanced and (was_busy or had_overlays)):
-		_redraw(not table_changed and not visibility_changed)
+		_redraw(not repaint_needs_full(hands_changed, table_changed, visibility_changed, transition_changed))
 	_show_hands(_hand_clock)
 	if _field_visual != null: _field_visual.show_between(_visual.between())
 	# El despacho precede a la cola incluso con otro efecto dibujándose.
@@ -1314,6 +1346,9 @@ func _redraw(light := false) -> void:
 		# corrida con la memoria por delante, hasta 2 cartas, y 7 errores de indice. El recuento de
 		# memoria sigue mandando en la POSICION (:1254 usa layout_n), que es lo que evita el baile.
 		var layout_n: int = _hand_counts[p] if _hand_counts[p] > 0 else table.hand[p].size()
+		# Lo que esta fila dibuja DE VERDAD, para anotarlo al final (:1375) y no mentir al guardian.
+		_layout_rows[p] = layout_n
+		_drawn_rows[p] = 0
 		# UNA SOLA FUENTE POR FILA. Mientras la mesa va por detras de la memoria -lo normal durante un
 		# vuelo, un robo por efecto, o con la reparacion de :1652 cerrada- los indices de las dos NO se
 		# corresponden si la carta que falta salio del MEDIO (descarte, tributo): el indice i de una no
@@ -1335,6 +1370,7 @@ func _redraw(light := false) -> void:
 			var pos: Vector2 = _hand_positions.get(p * 256 + i, DuelGeometry.hand(p, i, layout_n))
 			var sprite := _card(hid, pos, HAND_SIZE, face_up, false, p == 1)
 			if sprite != null:
+				_drawn_rows[p] += 1
 				sprite.position = _hand_blend.at(p * 256 + i, pos)
 				_hand_sprites.append([p * 256 + i, sprite, pos])
 				# Joey rodea la carta levantada con card_waku#l (108x153, 4 px por lado): visible
@@ -1372,8 +1408,8 @@ func _redraw(light := false) -> void:
 		else:
 			_info.text = "%s  %d/%d · Turn: %s · %s" % [_files[_index].get_file().get_basename(), _index + 1, _files.size(), "rival" if (turn & 1) != 0 else "player", phase_label]
 	_log.text = _text
-	_drawn_hand_counts[0] = _hand_counts[0]
-	_drawn_hand_counts[1] = _hand_counts[1]
+	_drawn_hand_counts[0] = drawn_row_record(_layout_rows[0], _drawn_rows[0])
+	_drawn_hand_counts[1] = drawn_row_record(_layout_rows[1], _drawn_rows[1])
 	_perf_board_us += Time.get_ticks_usec() - perf_t0
 
 ## Un fotograma empieza aqui: cierra el anterior y, cada segundo, reescribe la etiqueta.
