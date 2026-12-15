@@ -353,8 +353,20 @@ func has_active_root_dialog(skip_invite := false) -> bool:
 					return true
 	if get_tree() != null and get_tree().root != null:
 		for subwin: Window in get_tree().root.get_embedded_subwindows():
-			if is_instance_valid(subwin) and subwin.visible:
-				return true
+			if not is_instance_valid(subwin) or not subwin.visible:
+				continue
+			# The engine's own tooltip is a PopupPanel parented to the control it describes, and it is
+			# not a dialog. Counting it as one is not a cosmetic error: this function gates every
+			# hand-rolled hit test in the game, so while a tooltip was on screen the launcher's three
+			# edition cards were dead while every real Button on the same screen still worked
+			# (measured 2026-12-15: a click at the card's drawn centre reaches _unhandled_input with
+			# the right position and _hit() answers 0, and launcher_android.gd:1569 returns before
+			# _hit is ever asked; hiding the tooltip popup and re-sending the same click opens the
+			# card). A real dialog here is a Window subclass (ConfirmationDialog / AcceptDialog), or
+			# one of the panels checked above.
+			if subwin is PopupPanel and subwin.get_parent() is Control:
+				continue
+			return true
 	return false
 
 

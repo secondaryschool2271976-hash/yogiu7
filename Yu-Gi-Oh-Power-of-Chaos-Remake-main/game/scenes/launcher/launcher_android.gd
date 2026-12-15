@@ -1565,6 +1565,27 @@ func _draw_title() -> void:
 			Vector2(mid, y + d), Vector2(mid - d, y)]), GOLD_LIGHT)
 
 
+## A finger tap opens the card the same way a click does. This hit test used to live only in
+## _unhandled_input, which never sees a touch on the phone: project.godot turns
+## input_devices/pointing/emulate_mouse_from_touch off, so a finger produces InputEventScreenTouch and
+## no mouse button at all, and the phone's pointer layer (core/mobile_pointer.gd) swallows every touch
+## before the unhandled stage and re-sends it as a synthetic click. That click is not reliable - measured
+## 2026-12-15 on this tree, the synthetic PRESS never reached the selector while its release did, so a
+## tap on any of the three cards did nothing at all while every real Button on the same screen worked.
+## _input runs before that layer, so the tap is taken here, on the same _hit() rects the mouse uses.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventScreenTouch):
+		return
+	if not event.pressed or event.canceled:
+		return
+	if _leaving or Game.has_active_root_dialog():
+		return
+	var hit := _hit(event.position)
+	if hit != -1:
+		get_viewport().set_input_as_handled()
+		_choose(hit)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if Game.has_active_root_dialog():
 		return
