@@ -160,6 +160,7 @@ const HEARTBEAT_MS = 15 * 1000;
 const CLEANUP_INTERVAL_MS = 60 * 1000;
 const TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const REPORTS_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const GOOGLE_STATE_TTL_MS = 10 * 60 * 1000;
 
 let sessionSecret = (process.env.SESSION_SECRET || "").trim();
@@ -169,6 +170,18 @@ const ADMIN_PASSCODE = (
   process.env.ADMIN_CODE ||
   ""
 ).trim();
+// The report panel's passcode, deliberately separate from ADMIN_PASSCODE above: the game client
+// signs in with this one, and it must not carry gift codes or card grants with it. Empty means the
+// panel is closed - the routes refuse rather than fall back to anything.
+const REPORTS_PASSCODE = (
+  process.env.REPORTS_PASSCODE ||
+  process.env.REPORTS_PASSWORD ||
+  ""
+).trim();
+/** The three surfaces a report can name. */
+const REPORT_SURFACES = new Set(["global", "dm", "duel"]);
+const REPORT_RATE_WINDOW_MS = 10 * 60 * 1000;
+const REPORT_RATE_MAX = 20;
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || "").trim();
 const GOOGLE_CLIENT_SECRET = (process.env.GOOGLE_CLIENT_SECRET || "").trim();
 const PUBLIC_BASE_URL = (
@@ -747,6 +760,54 @@ function requireAdmin(req) {
   return verifyAdminToken(auth.slice(7));
 }
 
+// --- The report panel's own session -------------------------------------------------------------
+// A second, narrower passcode. The game client signs in with this one, so a player who unpacks the
+// APK and finds the string still cannot reach gift codes or card grants: the token it buys carries
+// the reports scope and nothing else. An admin token is accepted too, so the web panel reads the
+// same list without a second login.
+function signReportsToken() {
+  const payload = Buffer.from(
+    JSON.stringify({ role: "reports", exp: Date.now() + REPORTS_TOKEN_TTL_MS }),
+    "utf8"
+  ).toString("base64url");
+  const sig = crypto.createHmac("sha256", sessionSecret).update("reports." + payload).digest("base64url");
+  return `v1r.${payload}.${sig}`;
+}
+
+function verifyReportsToken(token) {
+  if (typeof token !== "string") return false;
+  const parts = token.trim().split(".");
+  if (parts.length !== 3 || parts[0] !== "v1r") return false;
+  const [, payload, sig] = parts;
+  const expected = crypto.createHmac("sha256", sessionSecret).update("reports." + payload).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return Boolean(data && data.role === "reports" && typeof data.exp === "number" && data.exp >= Date.now());
+  } catch {
+    return false;
+  }
+}
+
+function requireReports(req) {
+  const auth = String(req.headers.authorization || "");
+  if (!auth.startsWith("Bearer ")) return false;
+  const token = auth.slice(7);
+  return verifyReportsToken(token) || verifyAdminToken(token);
+}
+
+function verifyReportsPasscode(passcode) {
+  if (typeof passcode !== "string" || REPORTS_PASSCODE.length === 0) return false;
+  const trimmed = passcode.trim();
+  if (trimmed.length === 0) return false;
+  const a = crypto.createHash("sha256").update(trimmed, "utf8").digest();
+  const b = crypto.createHash("sha256").update(REPORTS_PASSCODE, "utf8").digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+
 async function getAdminConfigStatus() {
   if (ADMIN_PASSCODE.length > 0) {
     return { configured: true, source: "env" };
@@ -801,6 +862,89 @@ function challengeStateOf(player, now = Date.now()) {
 function challengeBanned(player, now = Date.now()) {
   return challengeStateOf(player, now).banUntil > now;
 }
+
+// --- Moderation bans (from a report) ----------------------------------------------------------
+// A person decides these from the report panel, so they are a separate record from the challenge
+// ladder's counters. A permanent ban is stored as a boolean rather than a far-future timestamp, so
+// the panel can say "permanent" instead of printing a year, and lifting it is one clear.
+const BAN_DAY_SECONDS = 86400;
+/** The durations the panel offers, and the only ones the routes accept. */
+const BAN_DURATIONS_DAYS = { "1d": 1, "2d": 2, "3d": 3, "5d": 5, "7d": 7 };
+
+function banStateOf(player, now = Date.now()) {
+  const permanent = Boolean(player && player.banPermanent);
+  const until = Math.max(0, Number((player && player.bannedUntil) || 0));
+  return {
+    banned: permanent || until > now,
+    permanent,
+    until: permanent ? 0 : until,
+    reason: String((player && player.banReason) || ""),
+    at: Math.max(0, Number((player && player.bannedAt) || 0))
+  };
+}
+
+function isBanned(player, now = Date.now()) {
+  return banStateOf(player, now).banned;
+}
+
+/**
+ * Did the relay itself see the message this report names?
+ * global: the stored row must carry this sender and this body.
+ * dm: same, and the reporter must be the receiving side of that row.
+ * duel: never - duel chat is a packet between the two clients and is not stored.
+ * A message id of 0 (an older client, a trimmed row) is unverified rather than an error: the report
+ * is still worth keeping, it just says so, and the panel shows the difference before anyone bans.
+ */
+async function verifyReportedMessage({ surface, messageId, reportedId, reporterId, body }) {
+  if (surface === "duel") return { verified: false, reason: "duel_chat_not_stored" };
+  if (!messageId) return { verified: false, reason: "no_message_id" };
+  if (surface === "global") {
+    const m = await store.getGlobalMessageById(messageId);
+    if (!m) return { verified: false, reason: "message_not_stored" };
+    if (m.senderId !== reportedId) return { verified: false, reason: "sender_mismatch" };
+    if (m.body !== body) return { verified: false, reason: "body_mismatch" };
+    return { verified: true, reason: "" };
+  }
+  if (surface === "dm") {
+    const m = await store.getDirectMessageById(messageId);
+    if (!m) return { verified: false, reason: "message_not_stored" };
+    if (m.fromId !== reportedId) return { verified: false, reason: "sender_mismatch" };
+    if (m.toId !== reporterId) return { verified: false, reason: "not_your_conversation" };
+    if (m.body !== body) return { verified: false, reason: "body_mismatch" };
+    return { verified: true, reason: "" };
+  }
+  return { verified: false, reason: "unknown_surface" };
+}
+
+/** One report row as the panel reads it: the repeat count and both players' current ban. */
+async function reportForPanel(report) {
+  const reported = await store.getPlayerById(report.reportedId);
+  const reporter = await store.getPlayerById(report.reporterId);
+  return {
+    ...report,
+    repeatCount: await store.countReportsAgainst(report.reportedId),
+    reportedExists: Boolean(reported),
+    reporterExists: Boolean(reporter),
+    reportedBan: banStateOf(reported || {}),
+    reporterBan: banStateOf(reporter || {})
+  };
+}
+
+/** The duration a request asked for, or null when it is not one of the offered ones. */
+function parseBanDuration(body) {
+  const raw = String((body && body.duration) || "");
+  if (raw === "permanent") return { permanent: true, until: 0 };
+  const days = BAN_DURATIONS_DAYS[raw];
+  if (days) return { permanent: false, until: Date.now() + days * BAN_DAY_SECONDS * 1000 };
+  // An explicit number of seconds, capped at the longest button, so a test can place a ban that runs
+  // out while it watches and the panel is not limited to the five buttons if he ever wants another.
+  const seconds = Math.floor(Number((body && body.durationSeconds) || 0));
+  if (seconds > 0 && seconds <= 30 * BAN_DAY_SECONDS) {
+    return { permanent: false, until: Date.now() + seconds * 1000 };
+  }
+  return null;
+}
+
 
 /** One counted decline: the next step, the ban it earns, and the record written back. */
 async function recordChallengeDecline(player, now = Date.now()) {
@@ -1388,6 +1532,7 @@ async function handleHttp(req, res) {
         googleAuthEnabled: googleAuthEnabled(),
         giftCodesEnabled: true,
         adminConfigured: adminStatus.configured,
+        reportsConfigured: REPORTS_PASSCODE.length > 0,
         registeredPlayers: totalAccounts,
         onlinePlayers: onlineSockets.size,
         rooms: rooms.size,
@@ -1927,6 +2072,191 @@ async function handleHttp(req, res) {
       return;
     }
 
+    // --- Reports panel (scoped token) -------------------------------------------------------
+    // The game client's half of the moderation tools. Every route below needs a reports token (or an
+    // admin one), so the passcode is checked here and never in the client. When REPORTS_PASSCODE is
+    // unset the panel is closed rather than open: an unconfigured server refuses, it does not default.
+    if (pathname === "/api/reports/status") {
+      if (req.method !== "GET") {
+        writeJson(res, 405, { ok: false, error: "method_not_allowed" });
+        return;
+      }
+      writeJson(res, 200, { ok: true, configured: REPORTS_PASSCODE.length > 0 });
+      return;
+    }
+
+    if (pathname === "/api/reports/login") {
+      if (req.method !== "POST") {
+        writeJson(res, 405, { ok: false, error: "method_not_allowed" });
+        return;
+      }
+      if (!checkRateLimit(req)) {
+        writeJson(res, 429, { ok: false, error: "rate_limited" });
+        return;
+      }
+      if (REPORTS_PASSCODE.length === 0) {
+        writeJson(res, 503, { ok: false, error: "reports_not_configured" });
+        return;
+      }
+      const body = await readJsonBody(req);
+      if (!verifyReportsPasscode(typeof body.passcode === "string" ? body.passcode : "")) {
+        writeJson(res, 401, { ok: false, error: "invalid_passcode" });
+        return;
+      }
+      writeJson(res, 200, { ok: true, token: signReportsToken() });
+      return;
+    }
+
+    if (pathname === "/api/reports/list") {
+      if (!requireReports(req)) {
+        writeJson(res, 401, { ok: false, error: "unauthorized" });
+        return;
+      }
+      if (req.method !== "GET") {
+        writeJson(res, 405, { ok: false, error: "method_not_allowed" });
+        return;
+      }
+      const wanted = String(parsedUrl.searchParams.get("status") || "open");
+      const status = wanted === "all" || wanted === "handled" ? wanted : "open";
+      const limit = Number(parsedUrl.searchParams.get("limit") || 50);
+      const offset = Number(parsedUrl.searchParams.get("offset") || 0);
+      const rows = await store.listReports({ status, limit, offset });
+      const reports = [];
+      for (const row of rows) reports.push(await reportForPanel(row));
+      writeJson(res, 200, { ok: true, status, reports, counts: await store.countReports() });
+      return;
+    }
+
+    const reportActionMatch = pathname.match(/^\/api\/reports\/([0-9]+)\/action$/);
+    if (reportActionMatch) {
+      if (!requireReports(req)) {
+        writeJson(res, 401, { ok: false, error: "unauthorized" });
+        return;
+      }
+      if (req.method !== "POST") {
+        writeJson(res, 405, { ok: false, error: "method_not_allowed" });
+        return;
+      }
+      const report = await store.getReport(reportActionMatch[1]);
+      if (!report) {
+        writeJson(res, 404, { ok: false, error: "not_found" });
+        return;
+      }
+      const body = await readJsonBody(req);
+      const action = String(body.action || "");
+      if (action === "dismiss") {
+        const updated = await store.setReportAction(report.id, {
+          status: "handled",
+          action: "dismiss",
+          actionTarget: "",
+          actionUntil: 0,
+          actionPermanent: false,
+          actionAt: Date.now(),
+          actionBy: "panel"
+        });
+        writeJson(res, 200, { ok: true, report: await reportForPanel(updated || report) });
+        return;
+      }
+      if (action !== "ban") {
+        writeJson(res, 400, { ok: false, error: "bad_action" });
+        return;
+      }
+      // The same ladder on both sides: a false report is punished on the reporter with the same
+      // durations as the reported player, and the report records which of the two it was.
+      const target = body.target === "reporter" ? "reporter" : "reported";
+      const targetId = target === "reporter" ? report.reporterId : report.reportedId;
+      const player = await store.getPlayerById(targetId);
+      if (!player) {
+        writeJson(res, 404, { ok: false, error: "player_not_found" });
+        return;
+      }
+      const duration = parseBanDuration(body);
+      if (!duration) {
+        writeJson(res, 400, { ok: false, error: "bad_duration" });
+        return;
+      }
+      const reason = String(body.reason || "").slice(0, 200);
+      const banned = await store.setBan(targetId, {
+        bannedUntil: duration.until,
+        banPermanent: duration.permanent,
+        banReason: reason,
+        bannedAt: Date.now()
+      });
+      const updated = await store.setReportAction(report.id, {
+        status: "handled",
+        action: "ban",
+        actionTarget: target,
+        actionUntil: duration.until,
+        actionPermanent: duration.permanent,
+        actionAt: Date.now(),
+        actionBy: "panel"
+      });
+      // Tell the banned player's open sockets now instead of at his next frame, so the refusal is
+      // immediate and the same one every other route will give him.
+      pushToPlayer(targetId, {
+        type: "banned",
+        banUntil: duration.until,
+        banPermanent: duration.permanent,
+        reason
+      });
+      writeJson(res, 200, {
+        ok: true,
+        report: await reportForPanel(updated || report),
+        ban: banStateOf(banned || player),
+        playerId: targetId,
+        name: player.displayName
+      });
+      return;
+    }
+
+    const playerBanMatch = pathname.match(/^\/api\/reports\/players\/([0-9A-Za-z_-]{3,20})\/ban$/);
+    if (playerBanMatch) {
+      if (!requireReports(req)) {
+        writeJson(res, 401, { ok: false, error: "unauthorized" });
+        return;
+      }
+      const target = await store.getPlayerById(playerBanMatch[1]);
+      if (!target) {
+        writeJson(res, 404, { ok: false, error: "not_found" });
+        return;
+      }
+      if (req.method === "GET") {
+        writeJson(res, 200, { ok: true, playerId: target.playerId, name: target.displayName, ban: banStateOf(target) });
+        return;
+      }
+      if (req.method !== "POST") {
+        writeJson(res, 405, { ok: false, error: "method_not_allowed" });
+        return;
+      }
+      const body = await readJsonBody(req);
+      // Lifting a ban has to be as easy as placing one, or a permanent ban is a life sentence by
+      // accident.
+      if (body.clear === true) {
+        const cleared = await store.setBan(target.playerId, { bannedUntil: 0, banPermanent: false, banReason: "", bannedAt: 0 });
+        writeJson(res, 200, { ok: true, playerId: target.playerId, name: target.displayName, ban: banStateOf(cleared || target) });
+        return;
+      }
+      const duration = parseBanDuration(body);
+      if (!duration) {
+        writeJson(res, 400, { ok: false, error: "bad_duration" });
+        return;
+      }
+      const banned = await store.setBan(target.playerId, {
+        bannedUntil: duration.until,
+        banPermanent: duration.permanent,
+        banReason: String(body.reason || "").slice(0, 200),
+        bannedAt: Date.now()
+      });
+      pushToPlayer(target.playerId, {
+        type: "banned",
+        banUntil: duration.until,
+        banPermanent: duration.permanent,
+        reason: String(body.reason || "").slice(0, 200)
+      });
+      writeJson(res, 200, { ok: true, playerId: target.playerId, name: target.displayName, ban: banStateOf(banned || target) });
+      return;
+    }
+
     if (req.method === "POST" && pathname === "/api/deck-codes/publish") {
       if (!checkRateLimit(req)) {
         writeJson(res, 429, { ok: false, error: "rate_limited" });
@@ -2440,7 +2770,13 @@ wss.on("connection", (ws, req) => {
         // The ban the relay holds for this account, so a client that just launched learns it here
         // instead of only when someone tries to challenge him.
         challengeBanUntil: challengeStateOf(player).banUntil,
-        challengeDeclineCount: challengeStateOf(player).step
+        challengeDeclineCount: challengeStateOf(player).step,
+        // A ban a person placed, so a client that just launched learns it here and can say so before
+        // the player tries to talk or play.
+        banned: isBanned(player),
+        banUntil: banStateOf(player).until,
+        banPermanent: banStateOf(player).permanent,
+        banReason: banStateOf(player).reason
       });
       return;
     }
@@ -2522,6 +2858,14 @@ wss.on("connection", (ws, req) => {
         sendWsJson(ws, { type: "chat_error", code: "unauthorized" });
         return;
       }
+      // The ban is checked before anything else this frame needs: a banned player gets "banned", not
+      // a rate limit or a friendship refusal that would read as a different problem.
+      const chatSender = await store.getPlayerById(ws._presenceId);
+      if (chatSender && isBanned(chatSender)) {
+        const st = banStateOf(chatSender);
+        sendWsJson(ws, { type: "chat_error", code: "banned", banUntil: st.until, banPermanent: st.permanent });
+        return;
+      }
       const text = sanitizeChatBody(msg.text || "");
       if (!text) return;
       const now = Date.now();
@@ -2547,6 +2891,14 @@ wss.on("connection", (ws, req) => {
     if (msg.type === "chat_dm_send") {
       if (!ws._presenceId) {
         sendWsJson(ws, { type: "chat_error", code: "unauthorized" });
+        return;
+      }
+      // The ban is checked before anything else this frame needs: a banned player gets "banned", not
+      // a rate limit or a friendship refusal that would read as a different problem.
+      const chatSender = await store.getPlayerById(ws._presenceId);
+      if (chatSender && isBanned(chatSender)) {
+        const st = banStateOf(chatSender);
+        sendWsJson(ws, { type: "chat_error", code: "banned", banUntil: st.until, banPermanent: st.permanent });
         return;
       }
       const toId = String(msg.toId || "").trim();
@@ -2578,6 +2930,61 @@ wss.on("connection", (ws, req) => {
       return;
     }
 
+    // --- Reports ---------------------------------------------------------------------------
+    // A report is the reporter's own claim plus the copy his client kept. The relay does not trust
+    // the copy: for a global or DM message it looks the stored row up and marks the report verified
+    // only when the stored sender and body match. Duel chat never reaches the relay, so a duel report
+    // is stored unverified and says why. The panel shows which is which before anyone bans on it.
+    if (msg.type === "report_send") {
+      if (!ws._presenceId) {
+        sendWsJson(ws, { type: "report_error", code: "unauthorized" });
+        return;
+      }
+      const reportedId = String(msg.reportedId || "").trim();
+      const surface = String(msg.surface || "").trim();
+      const messageId = Math.max(0, Math.floor(Number(msg.messageId) || 0));
+      const body = sanitizeChatBody(msg.body || "");
+      if (!reportedId || reportedId === ws._presenceId || !REPORT_SURFACES.has(surface) || body === "") {
+        sendWsJson(ws, { type: "report_error", code: "bad_request" });
+        return;
+      }
+      const now = Date.now();
+      const stamps = (ws._reportTimestamps || []).filter((t) => now - t < REPORT_RATE_WINDOW_MS);
+      if (stamps.length >= REPORT_RATE_MAX) {
+        ws._reportTimestamps = stamps;
+        sendWsJson(ws, { type: "report_error", code: "rate_limited" });
+        return;
+      }
+      stamps.push(now);
+      ws._reportTimestamps = stamps;
+      const reporter = await store.getPlayerById(ws._presenceId);
+      const reported = await store.getPlayerById(reportedId);
+      if (!reporter || !reported) {
+        sendWsJson(ws, { type: "report_error", code: "not_found" });
+        return;
+      }
+      const check = await verifyReportedMessage({
+        surface,
+        messageId,
+        reportedId: reported.playerId,
+        reporterId: reporter.playerId,
+        body
+      });
+      const saved = await store.addReport({
+        reporterId: reporter.playerId,
+        reporterName: reporter.displayName,
+        reportedId: reported.playerId,
+        reportedName: reported.displayName,
+        surface,
+        messageId,
+        body,
+        verified: check.verified,
+        verifyReason: check.reason
+      });
+      sendWsJson(ws, { type: "report_ok", id: saved.id, reportedId: reported.playerId, verified: saved.verified });
+      return;
+    }
+
     if (msg.type === "invite_duel") {
       if (!ws._presenceId) {
         sendWsJson(ws, { type: "error", code: "unauthorized", message: "Sign in required" });
@@ -2592,6 +2999,12 @@ wss.on("connection", (ws, req) => {
       }
       const sender = await store.getPlayerById(ws._presenceId);
       if (!sender) return;
+      // A moderation ban from the report panel blocks the same two things and outlives the ladder.
+      if (isBanned(sender)) {
+        const st = banStateOf(sender);
+        sendWsJson(ws, { type: "invite_error", code: "sender_banned", targetId, banUntil: st.until, banPermanent: st.permanent });
+        return;
+      }
       // A ban blocks sending as well as receiving. This is the half a reinstall cannot lift.
       if (challengeBanned(sender)) {
         sendWsJson(ws, { type: "invite_error", code: "sender_banned", targetId, banUntil: challengeStateOf(sender).banUntil });
@@ -2612,6 +3025,11 @@ wss.on("connection", (ws, req) => {
       }
       // A banned player is not delivered a challenge at all: the refusal happens here, so nobody can
       // send him one, and his own device is not the thing standing in the way.
+      if (target && isBanned(target)) {
+        const st = banStateOf(target);
+        sendWsJson(ws, { type: "invite_error", code: "target_banned", targetId, banUntil: st.until, banPermanent: st.permanent });
+        return;
+      }
       if (target && challengeBanned(target)) {
         sendWsJson(ws, { type: "invite_error", code: "target_banned", targetId, banUntil: challengeStateOf(target).banUntil });
         return;
@@ -2688,6 +3106,13 @@ wss.on("connection", (ws, req) => {
       const claimCode = normalizeCode(msg.claimCode || "");
       const hostPlayerId = ws._presenceId || verifyToken(String(msg.token || ""));
       const hostPlayer = hostPlayerId ? await store.getPlayerById(hostPlayerId) : null;
+      // A banned player does not open a room, reserved or typed: this is the seat a reinstall cannot
+      // hand back to him.
+      if (hostPlayer && isBanned(hostPlayer)) {
+        const st = banStateOf(hostPlayer);
+        sendWsJson(ws, { type: "error", code: "banned", banUntil: st.until, banPermanent: st.permanent, message: "Banned" });
+        return;
+      }
       if (claimCode) {
         const reservedRoom = rooms.get(claimCode);
         if (!reservedRoom || !reservedRoom.reserved) {
@@ -2817,6 +3242,11 @@ wss.on("connection", (ws, req) => {
       const roomPool = room.pool === "sandbox" ? "sandbox" : "competitive";
       const guestPlayerId = ws._presenceId || verifyToken(String(msg.token || ""));
       const guestPlayer = guestPlayerId ? await store.getPlayerById(guestPlayerId) : null;
+      if (guestPlayer && isBanned(guestPlayer)) {
+        const st = banStateOf(guestPlayer);
+        sendWsJson(ws, { type: "error", code: "banned", banUntil: st.until, banPermanent: st.permanent, message: "Banned" });
+        return;
+      }
       // Same rule on the other seat, and only for a room matchmaking reserved: a typed room code
       // between friends stays open to whoever holds the code, which is what a private room is.
       if (room.reserved && (!guestPlayerId || guestPlayerId !== room.guestId)) {

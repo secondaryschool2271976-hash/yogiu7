@@ -17,6 +17,47 @@ Full online backend for **Yu-Gi-Oh! Power of Chaos Remake**:
 2. **Google Sign-In**: Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Web OAuth Client with redirect URI `https://poc-online-relay.onrender.com/auth/google/callback`) and `PUBLIC_BASE_URL=https://poc-online-relay.onrender.com`.
 3. **Stable Login Sessions**: Add `SESSION_SECRET` (any long random string) so player tokens remain valid across server restarts.
 
+## Reports and bans (the in-game moderation panel)
+
+A player can report any chat message he can see. The report carries a copy of the words, because chat
+rows are trimmed and duel chat is never stored at all, plus the id of the reported player.
+
+Storage: a `reports` table (Postgres) or a `reports` array in the JSON store, capped at 2,000 rows.
+Both players' names and ids are written at report time, so a later rename does not rewrite history,
+and the table has no foreign key on purpose: a report is evidence and outlives the account it names.
+
+**Verified or not.** The relay answers that itself rather than trusting the client:
+- `global` / `dm`: the stored row for the message id must carry this sender and this body. A DM report
+  also has to come from the receiving side. Verified only when all of that holds, with the reason
+  written down when it does not (`message_not_stored`, `sender_mismatch`, `body_mismatch`, ...).
+- `duel`: never verified (`duel_chat_not_stored`). Duel chat is a packet between the two clients.
+The panel shows which is which, because banning on an unverified report is how a moderation system
+gets a reputation.
+
+**Bans** are a separate record from the challenge ladder's counters (`banned_until`,
+`ban_permanent`, `ban_reason`, `banned_at` on the player). They are enforced in four places, and a
+banned player is refused there whether or not he reinstalls: `chat_global_send`, `chat_dm_send`,
+`invite_duel` (as sender and as target), and both room seats (`host` and `join`). `presence_ok`
+carries the ban so a client that just launched can say so before he tries anything.
+
+**Routes**, all behind a token from `POST /api/reports/login` with `REPORTS_PASSCODE` (an admin token
+is accepted too, so the web panel can read the same list):
+
+| route | what it does |
+| --- | --- |
+| `GET /api/reports/status` | `{configured}` - whether a reports passcode is set |
+| `POST /api/reports/login` | `{passcode}` -> `{token}`, scope `reports` only, 12 h |
+| `GET /api/reports/list?status=open\|handled\|all` | the list, each row with `repeatCount` and both players' current ban |
+| `POST /api/reports/:id/action` | `{action:"dismiss"}` or `{action:"ban", target:"reported"\|"reporter", duration:"1d"\|"2d"\|"3d"\|"5d"\|"7d"\|"permanent"}` |
+| `GET/POST /api/reports/players/:id/ban` | read, place (`duration`), or lift (`{clear:true}`) a ban directly |
+
+The client sends a report over the socket as `{type:"report_send", surface:"global"|"dm"|"duel",
+reportedId, messageId, body}` and gets `report_ok` or `report_error`.
+
+Tests: `cd relay-server && node --test test/reports.test.js` - twelve cells that start the relay and
+drive it over the wire, including the red side of every one (they all fail against the server without
+this change).
+
 ## Spectators
 
 A match can be watched. Watching is on for every room by default and the host can switch it off for

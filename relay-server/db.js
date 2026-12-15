@@ -49,6 +49,7 @@ class JsonStore {
       giftCodes: {},
       giftRedemptions: [],
       deckCodes: {},
+      reports: [],
       meta: {}
     };
   }
@@ -68,6 +69,7 @@ class JsonStore {
           this.state.giftRedemptions = Array.isArray(parsed.giftRedemptions) ? parsed.giftRedemptions : [];
           this.state.deckCodes = parsed.deckCodes && typeof parsed.deckCodes === "object" ? parsed.deckCodes : {};
           this.state.meta = parsed.meta && typeof parsed.meta === "object" ? parsed.meta : {};
+          this.state.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
         }
       } catch {
         // Start clean if local file was corrupt.
@@ -164,6 +166,13 @@ class JsonStore {
       challengeBanUntil: 0,
       challengeDeclineCount: 0,
       challengeLastDeclineAt: 0,
+      // Moderation bans from the report panel. Deliberately separate from the challenge ladder above:
+      // this one is decided by a person reading a report, not by a count of declines, and it covers
+      // chat, invites and room entry too. bannedUntil 0 with banPermanent false means not banned.
+      bannedUntil: 0,
+      banPermanent: false,
+      banReason: "",
+      bannedAt: 0,
       createdAt: now,
       lastSeenAt: now
     };
@@ -267,6 +276,109 @@ class JsonStore {
     if (lastDeclineAt !== undefined) p.challengeLastDeclineAt = Math.max(0, Number(lastDeclineAt) || 0);
     this._persist();
     return { ...p };
+  }
+
+  // --- Reports (moderation) ---------------------------------------------------------------------
+  // A report carries a COPY of what was said, not a pointer: chat rows are trimmed, and duel chat
+  // never reaches the relay at all, so the panel has to be able to show the words later. `verified` is
+  // the relay's own answer to "did I see this message": true only when the stored row for messageId
+  // carries this sender and this body. A duel report is always false, because nothing was stored.
+  async addReport({ reporterId, reporterName, reportedId, reportedName, surface, messageId, body, verified, verifyReason }) {
+    let max = 0;
+    for (const r of this.state.reports) max = Math.max(max, Number(r.id) || 0);
+    const entry = {
+      id: max + 1,
+      reporterId,
+      reporterName,
+      reportedId,
+      reportedName,
+      surface,
+      messageId: Number(messageId) || 0,
+      body,
+      verified: verified === true,
+      verifyReason: String(verifyReason || ""),
+      createdAt: Date.now(),
+      status: "open",
+      action: "",
+      actionTarget: "",
+      actionUntil: 0,
+      actionPermanent: false,
+      actionAt: 0,
+      actionBy: ""
+    };
+    this.state.reports.push(entry);
+    if (this.state.reports.length > 2000) {
+      this.state.reports = this.state.reports.slice(-2000);
+    }
+    this._persist();
+    return { ...entry };
+  }
+
+  async getReport(id) {
+    const r = this.state.reports.find((x) => Number(x.id) === Number(id));
+    return r ? { ...r } : null;
+  }
+
+  async listReports({ status = "open", limit = 50, offset = 0 } = {}) {
+    const all = this.state.reports.slice().sort((a, b) => Number(b.createdAt) - Number(a.createdAt) || Number(b.id) - Number(a.id));
+    const filtered = status === "all" ? all : all.filter((r) => r.status === status);
+    const n = Math.max(1, Math.min(200, Number(limit) || 50));
+    const o = Math.max(0, Number(offset) || 0);
+    return filtered.slice(o, o + n).map((r) => ({ ...r }));
+  }
+
+  async countReports() {
+    let open = 0;
+    for (const r of this.state.reports) if (r.status === "open") open += 1;
+    return { open, total: this.state.reports.length };
+  }
+
+  /** How many reports name this player, in any status. This is the "repeated" flag the panel shows. */
+  async countReportsAgainst(reportedId) {
+    let n = 0;
+    for (const r of this.state.reports) if (r.reportedId === reportedId) n += 1;
+    return n;
+  }
+
+  async setReportAction(id, patch = {}) {
+    const r = this.state.reports.find((x) => Number(x.id) === Number(id));
+    if (!r) return null;
+    if (patch.status !== undefined) r.status = String(patch.status);
+    if (patch.action !== undefined) r.action = String(patch.action);
+    if (patch.actionTarget !== undefined) r.actionTarget = String(patch.actionTarget);
+    if (patch.actionUntil !== undefined) r.actionUntil = Math.max(0, Number(patch.actionUntil) || 0);
+    if (patch.actionPermanent !== undefined) r.actionPermanent = patch.actionPermanent === true;
+    if (patch.actionAt !== undefined) r.actionAt = Math.max(0, Number(patch.actionAt) || 0);
+    if (patch.actionBy !== undefined) r.actionBy = String(patch.actionBy);
+    this._persist();
+    return { ...r };
+  }
+
+  /** The ban a person placed, or a clear of it. Kept apart from the challenge ladder's fields. */
+  async setBan(playerId, { bannedUntil, banPermanent, banReason, bannedAt } = {}) {
+    const p = this.state.players[playerId];
+    if (!p) return null;
+    if (bannedUntil !== undefined) p.bannedUntil = Math.max(0, Number(bannedUntil) || 0);
+    if (banPermanent !== undefined) p.banPermanent = banPermanent === true;
+    if (banReason !== undefined) p.banReason = String(banReason || "");
+    if (bannedAt !== undefined) p.bannedAt = Math.max(0, Number(bannedAt) || 0);
+    this._persist();
+    return { ...p };
+  }
+
+  // Lookups the intake uses to check a claimed message against what the relay actually stored.
+  async getGlobalMessageById(id) {
+    const n = Number(id) || 0;
+    if (n <= 0) return null;
+    const m = this.state.globalMessages.find((x) => Number(x.id) === n);
+    return m ? { ...m } : null;
+  }
+
+  async getDirectMessageById(id) {
+    const n = Number(id) || 0;
+    if (n <= 0) return null;
+    const m = this.state.directMessages.find((x) => Number(x.id) === n);
+    return m ? { ...m } : null;
   }
 
   // The ids the one-time revert took away, and when it ran. Written only by the revert itself.
@@ -645,6 +757,12 @@ class PostgresStore {
       ALTER TABLE players ADD COLUMN IF NOT EXISTS challenge_last_decline_at BIGINT NOT NULL DEFAULT 0;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS collection_ceiling JSONB NOT NULL DEFAULT '{}'::jsonb;
       ALTER TABLE players ADD COLUMN IF NOT EXISTS unlock_reverted_at BIGINT NOT NULL DEFAULT 0;
+      -- Moderation bans from the report panel. Separate from the challenge ladder's columns: a person
+      -- decides these from a report, and they cover chat, invites and room entry as well.
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS banned_until BIGINT NOT NULL DEFAULT 0;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS ban_permanent BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS ban_reason TEXT NOT NULL DEFAULT '';
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS banned_at BIGINT NOT NULL DEFAULT 0;
       ALTER TABLE players ALTER COLUMN allow_copy SET DEFAULT TRUE;
       CREATE TABLE IF NOT EXISTS friendships (
         player_a TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
@@ -700,6 +818,30 @@ class PostgresStore {
       CREATE INDEX IF NOT EXISTS idx_dm_pair ON direct_messages (LEAST(from_id, to_id), GREATEST(from_id, to_id), created_at DESC, id DESC);
       CREATE INDEX IF NOT EXISTS idx_gift_codes_created ON gift_codes (created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_gift_redemptions_code ON gift_code_redemptions (code, redeemed_at DESC);
+      -- Reports. No foreign key on purpose: a report is evidence and has to outlive the account it
+      -- names. The two names are the ones at report time, so the panel still reads after a rename.
+      CREATE TABLE IF NOT EXISTS reports (
+        id BIGSERIAL PRIMARY KEY,
+        reporter_id TEXT NOT NULL,
+        reporter_name TEXT NOT NULL,
+        reported_id TEXT NOT NULL,
+        reported_name TEXT NOT NULL,
+        surface TEXT NOT NULL,
+        message_id BIGINT NOT NULL DEFAULT 0,
+        body TEXT NOT NULL,
+        verified BOOLEAN NOT NULL DEFAULT FALSE,
+        verify_reason TEXT NOT NULL DEFAULT '',
+        created_at BIGINT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open',
+        action TEXT NOT NULL DEFAULT '',
+        action_target TEXT NOT NULL DEFAULT '',
+        action_until BIGINT NOT NULL DEFAULT 0,
+        action_permanent BOOLEAN NOT NULL DEFAULT FALSE,
+        action_at BIGINT NOT NULL DEFAULT 0,
+        action_by TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS idx_reports_reported ON reports (reported_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_reports_status ON reports (status, created_at DESC);
       CREATE TABLE IF NOT EXISTS deck_codes (
         code TEXT PRIMARY KEY,
         name TEXT NOT NULL DEFAULT '',
@@ -814,6 +956,10 @@ class PostgresStore {
       challengeBanUntil: Number(row.challenge_ban_until || 0),
       challengeDeclineCount: Number(row.challenge_decline_count || 0),
       challengeLastDeclineAt: Number(row.challenge_last_decline_at || 0),
+      bannedUntil: Number(row.banned_until || 0),
+      banPermanent: row.ban_permanent === true,
+      banReason: String(row.ban_reason || ""),
+      bannedAt: Number(row.banned_at || 0),
       decks: row.decks && typeof row.decks === "object" ? row.decks : {},
       createdAt: Number(row.created_at || 0),
       lastSeenAt: Number(row.last_seen_at || 0)
@@ -954,6 +1100,155 @@ class PostgresStore {
       ]
     );
     return res.rowCount > 0 ? this._rowToPlayer(res.rows[0]) : null;
+  }
+
+  // --- Reports (moderation) ---------------------------------------------------------------------
+  // Same contract as the JSON store's half: a copy of the message, the relay's own verified flag, and
+  // a ban a person placed kept apart from the challenge ladder's columns.
+  _rowToReport(row) {
+    if (!row) return null;
+    return {
+      id: Number(row.id),
+      reporterId: row.reporter_id,
+      reporterName: row.reporter_name,
+      reportedId: row.reported_id,
+      reportedName: row.reported_name,
+      surface: row.surface,
+      messageId: Number(row.message_id || 0),
+      body: row.body,
+      verified: row.verified === true,
+      verifyReason: row.verify_reason || "",
+      createdAt: Number(row.created_at || 0),
+      status: row.status,
+      action: row.action || "",
+      actionTarget: row.action_target || "",
+      actionUntil: Number(row.action_until || 0),
+      actionPermanent: row.action_permanent === true,
+      actionAt: Number(row.action_at || 0),
+      actionBy: row.action_by || ""
+    };
+  }
+
+  async addReport({ reporterId, reporterName, reportedId, reportedName, surface, messageId, body, verified, verifyReason }) {
+    const res = await this.pool.query(
+      `INSERT INTO reports (
+         reporter_id, reporter_name, reported_id, reported_name, surface,
+         message_id, body, verified, verify_reason, created_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       RETURNING *`,
+      [
+        reporterId,
+        reporterName,
+        reportedId,
+        reportedName,
+        surface,
+        Number(messageId) || 0,
+        body,
+        verified === true,
+        String(verifyReason || ""),
+        Date.now()
+      ]
+    );
+    return this._rowToReport(res.rows[0]);
+  }
+
+  async getReport(id) {
+    const res = await this.pool.query("SELECT * FROM reports WHERE id = $1", [Number(id) || 0]);
+    return res.rowCount > 0 ? this._rowToReport(res.rows[0]) : null;
+  }
+
+  async listReports({ status = "open", limit = 50, offset = 0 } = {}) {
+    const n = Math.max(1, Math.min(200, Number(limit) || 50));
+    const o = Math.max(0, Number(offset) || 0);
+    const res = status === "all"
+      ? await this.pool.query("SELECT * FROM reports ORDER BY created_at DESC, id DESC LIMIT $1 OFFSET $2", [n, o])
+      : await this.pool.query(
+        "SELECT * FROM reports WHERE status = $1 ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3",
+        [String(status), n, o]
+      );
+    return res.rows.map((r) => this._rowToReport(r));
+  }
+
+  async countReports() {
+    const res = await this.pool.query(
+      "SELECT count(*) FILTER (WHERE status = 'open') AS open_count, count(*) AS total FROM reports"
+    );
+    return { open: Number(res.rows[0].open_count || 0), total: Number(res.rows[0].total || 0) };
+  }
+
+  async countReportsAgainst(reportedId) {
+    const res = await this.pool.query("SELECT count(*) AS n FROM reports WHERE reported_id = $1", [reportedId]);
+    return Number(res.rows[0].n || 0);
+  }
+
+  async setReportAction(id, patch = {}) {
+    const res = await this.pool.query(
+      `UPDATE reports SET
+         status = COALESCE($2, status),
+         action = COALESCE($3, action),
+         action_target = COALESCE($4, action_target),
+         action_until = COALESCE($5, action_until),
+         action_permanent = COALESCE($6, action_permanent),
+         action_at = COALESCE($7, action_at),
+         action_by = COALESCE($8, action_by)
+       WHERE id = $1
+       RETURNING *`,
+      [
+        Number(id) || 0,
+        patch.status === undefined ? null : String(patch.status),
+        patch.action === undefined ? null : String(patch.action),
+        patch.actionTarget === undefined ? null : String(patch.actionTarget),
+        patch.actionUntil === undefined ? null : Math.max(0, Number(patch.actionUntil) || 0),
+        patch.actionPermanent === undefined ? null : patch.actionPermanent === true,
+        patch.actionAt === undefined ? null : Math.max(0, Number(patch.actionAt) || 0),
+        patch.actionBy === undefined ? null : String(patch.actionBy)
+      ]
+    );
+    return res.rowCount > 0 ? this._rowToReport(res.rows[0]) : null;
+  }
+
+  async setBan(playerId, { bannedUntil, banPermanent, banReason, bannedAt } = {}) {
+    const res = await this.pool.query(
+      `UPDATE players SET
+         banned_until = COALESCE($2, banned_until),
+         ban_permanent = COALESCE($3, ban_permanent),
+         ban_reason = COALESCE($4, ban_reason),
+         banned_at = COALESCE($5, banned_at)
+       WHERE player_id = $1
+       RETURNING *`,
+      [
+        playerId,
+        bannedUntil === undefined ? null : Math.max(0, Number(bannedUntil) || 0),
+        banPermanent === undefined ? null : banPermanent === true,
+        banReason === undefined ? null : String(banReason || ""),
+        bannedAt === undefined ? null : Math.max(0, Number(bannedAt) || 0)
+      ]
+    );
+    return res.rowCount > 0 ? this._rowToPlayer(res.rows[0]) : null;
+  }
+
+  async getGlobalMessageById(id) {
+    const n = Number(id) || 0;
+    if (n <= 0) return null;
+    const res = await this.pool.query(
+      "SELECT id, sender_id, sender_name, body, created_at FROM global_messages WHERE id = $1",
+      [n]
+    );
+    if (res.rowCount === 0) return null;
+    const r = res.rows[0];
+    return { id: Number(r.id), senderId: r.sender_id, senderName: r.sender_name, body: r.body, createdAt: Number(r.created_at) };
+  }
+
+  async getDirectMessageById(id) {
+    const n = Number(id) || 0;
+    if (n <= 0) return null;
+    const res = await this.pool.query(
+      "SELECT id, from_id, to_id, sender_name, body, created_at FROM direct_messages WHERE id = $1",
+      [n]
+    );
+    if (res.rowCount === 0) return null;
+    const r = res.rows[0];
+    return { id: Number(r.id), fromId: r.from_id, toId: r.to_id, senderName: r.sender_name, body: r.body, createdAt: Number(r.created_at) };
   }
 
   async widenCollectionCeiling(playerId, ids, copies) {
