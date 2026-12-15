@@ -35,6 +35,16 @@ from pck import read_pack, rel_path  # noqa: E402
 # autoload, a display mode, a feature tag) needs a full APK; the report says so out loud.
 NEVER_PATCHABLE = {
     "project.binary": "project settings are read before the patch mounts",
+    # A PATCH IS NOT A VERSION (2026-12-15). These two files are how the app says which build it is:
+    # BuildInfo.text() reads res://build_version.txt first (game/core/build_info.gd:8,14-19) and the
+    # update check reads res://build_info.json (autoload/update_feed.gd:34-42). A mounted pack wins
+    # over the APK, so a patch that shipped its own stamp made the footer read "v4-patch" instead of
+    # the build the player is on, on 27 phones, and nothing on the screen said 1.10.10 any more.
+    # They are stamped for the base build (build_export.sh) and skipped here, so a patch can never
+    # change what version the player is told they are running. build_info.json's version_code stays
+    # the base code in the APK's own copy, which is what patch_boot's gate compares against.
+    "build_version.txt": "the version label belongs to the build, not to a patch",
+    "build_info.json": "the build identity belongs to the build, not to a patch",
 }
 CHUNK_SIZE = 256 * 1024
 

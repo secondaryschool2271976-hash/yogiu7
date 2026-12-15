@@ -4,6 +4,7 @@ extends Node2D
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const RewardModals := preload("res://scenes/launcher/reward_modals.gd")
 const CardBackModal := preload("res://scenes/launcher/card_back_modal.gd")
+const ReportsPanel := preload("res://scenes/launcher/reports_panel.gd")
 const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
 const ProfilePanel := preload("res://scenes/launcher/profile_panel.gd")
 const NotificationBell := preload("res://scenes/launcher/notification_bell.gd")
@@ -97,6 +98,11 @@ var _special_wheel_button := Button.new()
 var _code_button := Button.new()
 var _admin_code_button := Button.new()
 var _card_back_button := Button.new()
+## El panel de reportes. La misma pantalla que la del escritorio (launcher.gd): el boton se
+## anadio aqui el 2026-12-15 porque este archivo es el que corre en un telefono (game.gd:786,
+## Paths.android_platform) y sin el la funcion llegaba a Android por dentro y sin puerta.
+var _reports_button := Button.new()
+var _reports_panel: CanvasLayer = null
 var _ydc_button := Button.new()
 var _ydc_export_button := Button.new()
 var _card_test_button := Button.new()
@@ -418,7 +424,7 @@ func _layout_online_hero(below_y: float) -> void:
 ## Botones del dock que se ven ahora mismo, en el orden en que se colocan.
 func _dock_visible() -> Array[Button]:
 	var out: Array[Button] = []
-	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _admin_code_button, _card_test_button]:
+	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _admin_code_button, _reports_button, _card_test_button]:
 		if btn.visible:
 			out.append(btn)
 	return out
@@ -733,6 +739,14 @@ func _setup_reward_controls() -> void:
 	_style_feature_button(_admin_code_button, Color(0.28, 0.18, 0.06, 0.96), Color(0.40, 0.26, 0.10, 0.98), GOLD)
 	add_child(_admin_code_button)
 
+	# El mismo boton, los mismos colores y el mismo sitio en la fila que en launcher.gd:534, para que
+	# un telefono y un PC muestren el mismo menu y no dos menus parecidos.
+	_reports_button.focus_mode = Control.FOCUS_NONE
+	_reports_button.visible = show_ui
+	_reports_button.pressed.connect(_open_reports)
+	_style_feature_button(_reports_button, Color(0.30, 0.08, 0.10, 0.96), Color(0.44, 0.14, 0.16, 0.98), GOLD)
+	add_child(_reports_button)
+
 	# Import .ydc / Export .ydc left the main menu on 2026-12-14 by his order: the deck editor inside
 	# the game already imports and exports .ydc, and the two buttons here were a second door to it.
 	# The nodes stay in the tree, hidden, so nothing that looks them up by name changes shape; they are
@@ -1003,6 +1017,15 @@ func _open_gift_admin() -> void:
 		modals.call("open_gift_admin")
 
 
+func _open_reports() -> void:
+	if _leaving:
+		return
+	if _reports_panel == null or not is_instance_valid(_reports_panel):
+		_reports_panel = ReportsPanel.new()
+		add_child(_reports_panel)
+	_reports_panel.call("open_panel")
+
+
 func _open_card_back() -> void:
 	if _leaving:
 		return
@@ -1071,6 +1094,14 @@ func _refresh_reward_buttons() -> void:
 			_card_back_button.text = " Cards & BG"
 		_card_back_button.tooltip_text = Tips.text("card_back", Assets.lang)
 		_card_back_button.reset_size()
+	if is_instance_valid(_reports_button):
+		if Assets.lang == "a":
+			_reports_button.text = "البلاغات"
+		elif Assets.lang == "s":
+			_reports_button.text = "Reportes"
+		else:
+			_reports_button.text = "Reports"
+		_reports_button.reset_size()
 	if is_instance_valid(_admin_code_button):
 		if Assets.lang == "a":
 			_admin_code_button.text = "إنشاء كود"
