@@ -5806,3 +5806,51 @@ emote fix, and the line in it is a known lie.
    called done until a PC client mounts a PC patch**.
 3. **The Windows build manifest now records `platform` and `pc_version_code`** (`10625b36`), so the patch
    workflow can read its base from the published release instead of being told it.
+
+## 2026-12-16 00:16 — THE THREE FAN GOD CARDS: source text recorded, and the three things that block the rows
+
+**Owner's decision:** names use زعيم, never إله. Available offline and in local versus like any other
+card, refused in online duels by the gate built at `4168c9ae` (both sides of the wire). No earning gate.
+
+**The refusal sentence, his, verbatim:** «ديك الأونلاين فيه كارت من كروت الزعماء — الكروت دي للأوفلاين
+واللعب المحلي بس.» It replaces the generic sentence for the `offline_only` reason.
+
+**Passcodes:** fan cards with no official passcode, so ids in the free range, and the row must say so so
+nobody later mistakes them for Konami cards.
+
+**The source text, transcribed by the owner from the fan cards (recorded here so it cannot be lost; the
+Arabic descriptions are NOT written and must not be invented):**
+
+1. **زعيم الرياح — THE WINGED DRAGON OF RA** — DIVINE-BEAST — ATK ? / DEF ? — 3 tributes, cannot be
+   Normal Set; its Normal Summon cannot be negated; when it is Normal Summoned, card effects cannot be
+   activated; unaffected by other card effects; original ATK/DEF equals the combined original ATK/DEF
+   of the monsters Tributed for its Summon; you can Tribute any number of monsters you control to
+   increase its ATK by their ATK; when Normal Summoned you can pay LP down to 100 and it gains ATK/DEF
+   equal to the LP paid; you can pay 1000 LP, then target 1 monster on the field and destroy it; once
+   per turn, during the End Phase, if it was Special Summoned, send it to the GY.
+2. **زعيم العذاب — OBELISK THE TORMENTOR** — DIVINE-BEAST — ATK 4000 / DEF 4000 — 3 tributes, cannot be
+   Normal Set; Normal Summon cannot be negated; when Normal Summoned, card effects cannot be activated;
+   unaffected by other card effects except originally Divine-Beast monsters; you can Tribute 2 monsters
+   and choose one: destroy all monsters your opponent controls, or this card's ATK becomes 99999 for one
+   attack; once per turn, during the End Phase, if it was Special Summoned, send it to the GY.
+3. **زعيم السماء — SLIFER THE SKY DRAGON** — DIVINE-BEAST — ATK X000 / DEF X000 — 3 tributes, cannot be
+   Normal Set; Normal Summon cannot be negated; when Normal Summoned, card effects cannot be activated;
+   unaffected by other card effects except originally Divine-Beast monsters; gains 1000 ATK/DEF for each
+   card in your hand; if a monster(s) is Normal, Special or Flip Summoned to your opponent's field, that
+   monster loses 2000 ATK and is destroyed if its ATK becomes 0; once per turn, during the End Phase, if
+   it was Special Summoned, send it to the GY.
+
+**THE THREE THINGS THAT BLOCK THE ROWS, none of them mine to decide:**
+1. **The Arabic descriptions.** Player-facing Arabic is the owner's to write. The English above is the
+   source; the Arabic must come from him, or he gives permission to draft it for his correction.
+2. **The faces.** The deck builder lists a card only when `CardDB.has_card_art(card)` AND the player owns
+   at least one copy (`deck_editor.gd:503`). A row with no art is invisible to a player no matter what
+   else is right, so the three need faces before they can be "available like any other card".
+3. **Ownership.** Cards are not granted automatically - the one-time extra-card grant was reverted and
+   both save keys remain. "Available offline" therefore needs a decision: a one-time grant of 3 copies
+   for these ids (a save migration), or placing them in the reward pool. Not chosen here.
+
+**AND THE EFFECTS ARE A SEPARATE JOB, said so it is not read as done:** the three carry long anime
+clauses and each needs its own measured cell with a control, the way every other card does. A
+4000/4000 Divine-Beast that does nothing is worse for the player than no card, so the rows do not ship
+as silent bodies without the owner knowing that is what they are.
