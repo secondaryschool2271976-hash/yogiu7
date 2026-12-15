@@ -5454,3 +5454,29 @@ file is 87 lines, md5 848b6fc8, and the hunk covers lines 1-82) to the post-imag
 RULE (ledger): a hunk's `+1,N` is the length of the changed region, not the length of the file. Rebuilding a file from
 a post-image and stopping at the last hunk line produces a plausible file that is short by its unchanged tail - and a
 Python file that ends inside a block still parses and still exits 0.
+
+## 2026-12-15 — the eight rows no fixture exercises: seven are reachable, one is a phantom (harness 50e15266)
+
+MEASURED by reading each op's dispatch arm in `game/tests/duel_harness/duel_harness.gd`, after the corpus scan at
+50e15266 reported eight `STEP_OP_KEYS` rows with no step anywhere in the corpus. The scan can only say "no fixture uses
+this"; this read says whether a cell COULD.
+
+- `spell` - :12060 `elif typ == "spell":` - p16_steps chain (`for step in act.get("steps")`, dispatched on `typ`) -
+  reachable, unexercised.
+- `trim` - :12241 - p16_steps - reachable, unexercised.
+- `send_zone` - :12264 - p16_steps - reachable, unexercised.
+- `engine_draw` - :12268 - p16_steps - reachable, unexercised.
+- `dbgstat` - :12345 - p16_steps - reachable, unexercised.
+- `probe` - :12349 - p16_steps - reachable, unexercised.
+- `chain_entry` - :13708 `elif sop == "chain_entry":` - st_native chain (`for stp in ...`, dispatched on `sop`) -
+  reachable, unexercised.
+- `resolve` - no dispatch arm anywhere - PHANTOM. Its only mention is `if cdo == "resolve":`, and `cdo` is assigned
+  from `stp["do"]`, a different key.
+
+SO THE DISPOSITION IS NOT "not reachable from a cell" FOR ANY OF THE SEVEN. Each is one step dict away: `{"op": "trim",
+"n": 30}` inside a `seq` act's steps, and the same shape for the other six. The seven rows describe ops a cell can drive
+and no fixture drives, which is fixture debt rather than a dead row. `resolve` is the only one of the eight that should
+leave the table, and that is the harness lane's edit, not this lane's.
+
+RULE (ledger): "no fixture exercises this row" and "no cell can reach this row" are different findings with different
+fixes, and only the second justifies deleting a row. The scan reports the first; this read reports the second.
