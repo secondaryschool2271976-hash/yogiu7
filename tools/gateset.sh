@@ -54,6 +54,22 @@ if [ "$boot_script_errors" != "0" ] || [ "$boot_parse_errors" != "0" ]; then
   exit 1
 fi
 echo "BOOT rc=$rc script_errors=$boot_script_errors parse_errors=$boot_parse_errors" | tee -a "$OUT/timings.txt"
+# LAUNCHERCARDGATE is a REQUIRED step: the three edition cards on the launcher must open on a click
+# with no mouse motion in between, and a real ConfirmationDialog must still make
+# Game.has_active_root_dialog() true. It goes red when 48373f41's tooltip-popup skip is removed
+# (measured both ways 2026-12-15: with the fix the click opens card 0 and the gate reads false with
+# the tooltip up; with game.gd taken from 48373f41^ the click is dropped and current_game stays empty).
+# The probe needs a REAL game data folder with inventory.json inside it - see README, "Game data".
+LAUNCHER_GATE_DATA=${LAUNCHER_GATE_DATA:-/tmp/data}
+if [ ! -d "$LAUNCHER_GATE_DATA" ]; then
+  echo "LAUNCHERCARDGATE VOID: $LAUNCHER_GATE_DATA is not a game data folder - set LAUNCHER_GATE_DATA to one holding the pack plus inventory.json (inventory.json alone makes the launcher not open, and the probe then HANGS instead of failing)" | tee -a "$OUT/timings.txt"
+  RED+=(LAUNCHERCARDGATE)
+else
+  DATA="$LAUNCHER_GATE_DATA" GODOT="$G" LOG="$OUT/launchercardgate.log" bash "$GAME/tests/launcher_card_gate_check.sh" > "$OUT/launchercardgate.out" 2>&1
+  rc=$?; [ $rc -ne 0 ] && RED+=(LAUNCHERCARDGATE)
+  echo "LAUNCHERCARDGATE rc=$rc $(grep -E '^LAUNCHER_GATE ' "$OUT/launchercardgate.out" | tail -1)" | tee -a "$OUT/timings.txt"
+  if [ $rc -ne 0 ]; then grep -E '^(FAIL|NOTE)' "$OUT/launchercardgate.out" | sed 's/^/LAUNCHERCARDGATE /' | tee -a "$OUT/timings.txt"; fi
+fi
 # BOOTDUELREACH is a RATCHET, not a wall: the tree already compiles part of the duel engine at boot
 # (95 scripts, 471.5 MB of static memory on 2026-12-14) and a gate that fails on that would be
 # allowlisted within a day. It fails only when the set GROWS, and it prints the file and line that

@@ -43,6 +43,7 @@ In the report, say for each mode whether it was run, how (harness scenario, full
 
 - [Download YU_GI_OH_DATA.pck](https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file)
 - Testing tools and bug lessons: read `/REFERENCE.md` first.
+- The launcher card gate check (`game/tests/launcher_card_gate_check.sh`, run by gateset as LAUNCHERCARDGATE) needs a REAL game data folder with `inventory.json` inside it, e.g. `DATA=/tmp/data_full/data` and `{"games":{"yugi":{},"kaiba":{},"joey":{}}}` written to `inventory.json` in that folder. `inventory.json` ALONE IS NOT ENOUGH: with a folder holding only that file `Game.open_launcher()` does not open, `Game._screen` stays null, the probe dies on `scr._logos[0]` and the process HANGS instead of failing - a 90-second timeout with no output. With the real pack it runs in about 11 seconds. gateset takes the folder from `LAUNCHER_GATE_DATA` (default `/tmp/data`) and prints VOID with that reason when the folder is missing.
 
 ## 1. خطوات العمل الإلزامية بالترتيب عند بدء أي مهمة جديدة
 
