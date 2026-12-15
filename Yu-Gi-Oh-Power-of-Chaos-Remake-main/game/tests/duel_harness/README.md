@@ -4364,6 +4364,20 @@ only when the cell declared what it measured and a control or a twin was there t
 above is how to read one. Nothing in the peer's five words replaces the seven rules a green is judged by; the words say
 what a verdict IS, the rules say when it counts.
 
+## A CARD THAT "DOES NOT PAY ITS COST" UNDER THE AUTO PATH IS A STATEMENT ABOUT auto_answer, NOT ABOUT THE CARD (2026-12-15)
+
+When `auto_answer` answers the port's own windows, a summon can complete with `paid=false` and read as a working card.
+`zz_bls_cost_probe.gd` is the witness: on ONE board, ARM B (`auto_answer=0`) lands Black Luster Soldier 363 with BOTH
+Level-4 Tributes still in hand and `stars` still 8 - "CONTROL port paid=false summoned=true (a summon with paid=false is
+the free ritual)" - while ARM A, the same board through the clicks a player makes, pays 2 of 2 and takes stars 8 -> 0.
+This is the same family as the eleven refusals closed this afternoon: an instrument measuring its own default and
+reporting it as the card's behaviour. The run and its numbers are in `bls_cost_probe_run.log` beside this file.
+
+AND A SHAPE LIMIT THAT LOOKS LIKE A CARD FINDING AND IS NOT: a cell cannot address dialog 2 when dialog 1 is a click
+window with no options. The ritual's cost window is type=9 msg=207 with `buttons=0` - its only exit is a click on a board
+card - so the pump answers msg 207 with 0, the window re-opens, and the cell is refused R-UW with both answers
+unconsumed. That is why the `[0, x]` shape never reached dialog 2; see `bls_harness_answers_run.log`.
+
 ## LIMITATION: the damage window holds ONE question per battle (2026-12-13)
 
 `damage_window_ask` returns false as soon as `w["asked"]` is set (`custom_duel_ops.gd:887`), so a battle carries exactly one
