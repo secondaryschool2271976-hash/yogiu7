@@ -5354,3 +5354,13 @@ here is a 928-row green on this driver and not the census's.
 **THE CAVEAT TRAVELS WITH THE LINE OR THE LINE BURNS SOMEONE:** that file exits with 2 failed because its other two cells are the known-RED rows (3255 Ojama, 3002 Zolga). The claim cell is green; the file is not.
 
 **SO THE HONEST SENTENCE ABOUT THE BUILD IS:** the claims were measured, and the measurements were not written down where the hourly walk reads. Nothing in the 1.10.9 delivery to him needs correcting.
+
+## R-AA IS FIXED FOR THE ATTACK BRANCH, AND 2877 WAS NEVER BROKEN (2026-12-15 15:24)
+
+**`867f260b` LANDS main_38: harness `6afdf78e` -> `e19a239d` / 23,212 lines.** The charge is now keyed on whether a STEP was running when the window opened, added IN FRONT OF the assertion-keyed rule from `2ab5cd00` rather than replacing it, because both orders are real in the corpus and either observation exempts. Every exempted window prints its kind, signature and the option the engine took, the count goes on the cell's own line, and R-DU still refuses any declared answer that went unconsumed.
+
+**MEASURED ON THIS COMMIT, not taken from a lane:** `zz_2760_mask_control.json` GREEN, asserted+1, refused_by_rule all zero, printing "CELL WINDOWS INSIDE A RUNNING STEP: 1 auto-answered by the engine (option 0) and NOT charged" - the control has a verdict for the first time in its life and its note is amended to say the documented refusal is gone. `coin_call_2877_kryuel.json` 3 scenarios 0 failed EXIT 0: THE DESTROY BRANCH IS MEASURED AND GREEN - the control that expects the pre-fix outcome fails on exactly "p1.field.0 == 81 got 0" and "p1.grave.has:81 == false got true", which is 81 destroyed and in the Graveyard. The card was never broken; the route was.
+
+**STILL OWED AND NAMED, not skipped:** `yubel_3230_battle_cells_v2.json` is NOT in this repo (only `yubel_3230_ep.json` is), so the lane's four-arm result has to be reproduced here once the fixture is handed over as an attachment; and the eleven refused cells from the other lane still owe their re-run with REFUSED -> VERDICTS as the only number allowed to move.
+
+**PIN FROM HERE:** harness `e19a239d` / 23,212 lines. Everything measured earlier today carries `855d599b`, `419437dd`, `a35f8814`, `6afdf78e` or `ca60b47b` and must be quoted with that pin or not at all.
