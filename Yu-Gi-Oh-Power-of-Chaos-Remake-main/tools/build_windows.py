@@ -202,6 +202,10 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
             json.dumps({"version": release_version, "platform": "pc", "pc_version_code": pc_code}),
             encoding="utf-8")
         receipt["version"] = release_version
+        # El recibo lleva el codigo que el parcheador tiene que igualar: sin el, un patch de PC no
+        # tiene contra que compararse y la unica salida seria inventarlo.
+        receipt["platform"] = "pc"
+        receipt["pc_version_code"] = pc_code
         bundled = project/"bundled"
         bundled.mkdir()
         android_data = []
