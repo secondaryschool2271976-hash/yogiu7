@@ -15526,6 +15526,21 @@ func _resolve_accusations(duel = null) -> void:
 
 
 
+## The CARD ids a dialog carries in its subs entries. A response prompt (msg 250) names the card that may respond as
+## {"card": <id>}; other windows carry TEXT ids under "append" (msg 253's subs is [{"append": 204}]), which are not card
+## ids and are deliberately not collected here. Read by pN.dlgsub, which is separate from pN.dlghas on purpose.
+func _dlg_sub_card_ids(d: Dictionary) -> Array:
+	var out: Array = []
+	var subs_v: Variant = d.get("subs", [])
+	if typeof(subs_v) == TYPE_ARRAY:
+		for sub in subs_v:
+			if typeof(sub) == TYPE_DICTIONARY and (sub as Dictionary).has("card"):
+				var cv: Variant = (sub as Dictionary)["card"]
+				if typeof(cv) == TYPE_INT:
+					out.append(int(cv))
+	return out
+
+
 func _log_prompt(target, kind: String) -> void:
 	if target == null:
 		return
@@ -15535,7 +15550,7 @@ func _log_prompt(target, kind: String) -> void:
 			var d: Dictionary = dv
 			var _lit: String = str(d.get("literal", ""))
 			var _st: Dictionary = _win_stamp(target, "dlg")
-			_prompt_log.append({"k": "dlg", "msg": int(d.get("msg", -1)), "type": int(d.get("type", -1)), "text": _lit, "oi": int(_st["ord"]), "sig": str(_st["sig"]), "ord": int(_st["ord"])})
+			_prompt_log.append({"k": "dlg", "msg": int(d.get("msg", -1)), "type": int(d.get("type", -1)), "text": _lit, "subcards": _dlg_sub_card_ids(d), "oi": int(_st["ord"]), "sig": str(_st["sig"]), "ord": int(_st["ord"])})
 			_win_logged = true
 	else:
 		var lv: Variant = target.get("list_open")
@@ -17024,6 +17039,17 @@ func _query(duel, q: String) -> Variant:
 			for e in _prompt_log:
 				if str((e as Dictionary).get("k", "")) == "dlg" and int((e as Dictionary).get("msg", -2)) == int(parts[2]):
 					return 1
+			return 0
+		"dlgsub":
+			# pN.dlgsub.<card id> = 1 when an answered dialog carried that CARD id in a subs entry keyed "card".
+			# Separate from dlghas (msg ids) and with NO fallback to it: a cell that asks whether the window named a
+			# card gets 0 when it did not, even if some msg id happened to match the number.
+			var _ds_want: int = int(parts[2])
+			for e in _prompt_log:
+				if str((e as Dictionary).get("k", "")) == "dlg":
+					for _ds_c in (e as Dictionary).get("subcards", []):
+						if int(_ds_c) == _ds_want:
+							return 1
 			return 0
 		"dlgtext":
 			var want_t: String = q.substr(q.find("has:") + 4) if q.find("has:") >= 0 else ""

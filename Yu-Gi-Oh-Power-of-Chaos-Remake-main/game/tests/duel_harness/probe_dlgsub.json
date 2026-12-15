@@ -1,0 +1,104 @@
+{
+ "scenarios": [
+  {
+   "name": "DLGSUB: the response window offers the set Trap 1031 - dlgsub.1031 must be 1",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1031,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "core_summon",
+      "card": 77,
+      "p": 1,
+      "frames": 400
+     }
+    ]
+   },
+   "answers": [
+    0
+   ],
+   "expect_guards": 1,
+   "expect": {
+    "p0.dlghas.250": 1,
+    "p0.dlgsub.1031": 1
+   },
+   "note": "First consumer of pN.dlgsub: the message and the card are two claims."
+  },
+  {
+   "name": "DLGSUB CONTROL: the same window claimed to offer card 9999 - must fail, so dlgsub is not always 1",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1031,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "core_summon",
+      "card": 77,
+      "p": 1,
+      "frames": 400
+     }
+    ]
+   },
+   "answers": [
+    0
+   ],
+   "expect_guards": 1,
+   "expect": {
+    "p0.dlgsub.9999": 1
+   },
+   "expect_fail": true,
+   "note": "Control: a counter that returned 1 for any id would make the cell above pass for the wrong reason."
+  }
+ ]
+}

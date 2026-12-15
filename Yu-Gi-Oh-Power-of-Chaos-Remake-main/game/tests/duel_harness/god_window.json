@@ -116,12 +116,13 @@
    },
    "expect": {
     "p0.dlghas.250": 1,
+    "p0.dlgsub.1031": 1,
     "p1.field.any:77": true
    },
    "answers": [
     0
    ],
-   "note": "FIXED 2026-12-15. This control used to set 1031 and summon in the SAME turn through core_hand_action, so the Trap was not legally activatable (a Trap cannot be activated the turn it is Set) and the silence it measured was the rule, not the window. It now advances a turn first (op next_turn) and summons through op core_summon, the engine's own core action handler, and keeps the original assertion p0.dlghas.250 == 1, which is a MESSAGE id (250), not a card id: the window that opens here is msg 250 and dlghas compares against msg. Measured 2026-12-15: dlgmsg.0 read 250. Old expectation kept here: {\"p0.dlghas.250\": 1, \"p1.field.any:77\": true} on a core_hand_action act with no turn advance. The op core_summon answers no dialogs, so the response window it leaves open raises the harness guard core-summon-left-a-dialog-open; this cell declares expect_guards 1 for that known instrument fact, not for a card.",
+   "note": "FIXED 2026-12-15. This control used to set 1031 and summon in the SAME turn through core_hand_action, so the Trap was not legally activatable (a Trap cannot be activated the turn it is Set) and the silence it measured was the rule, not the window. It now advances a turn first (op next_turn) and summons through op core_summon, the engine's own core action handler, and keeps the original assertion p0.dlghas.250 == 1, which is a MESSAGE id (250), not a card id: the window that opens here is msg 250 and dlghas compares against msg. Measured 2026-12-15: dlgmsg.0 read 250. Old expectation kept here: {\"p0.dlghas.250\": 1, \"p1.field.any:77\": true} on a core_hand_action act with no turn advance. The op core_summon answers no dialogs, so the response window it leaves open raises the harness guard core-summon-left-a-dialog-open; this cell declares expect_guards 1 for that known instrument fact, not for a card. 2026-12-15: now carries TWO separate claims - dlghas.250 for the MESSAGE the window is, and dlgsub.1031 for the CARD the window offers (its subs entry is {\"card\": 1031}). Neither stands in for the other.",
    "expect_guards": 1
   }
  ]
