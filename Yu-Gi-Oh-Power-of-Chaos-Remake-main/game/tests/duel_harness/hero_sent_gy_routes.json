@@ -2,8 +2,71 @@
  "_note": "The three routes of the on_sent_to_gy class as cells that assert the CORRECT behaviour: fusion material, a hand discard, and a Tribute Summon. Each is expected RED today; the notes say so, so a red here is the finding and not a card defect. Custom layer only - base-pack cards are unmeasured.",
  "scenarios": [
   {
-   "name": "KNOWN-RED 3187 SHADOW MIST AS FUSION MATERIAL: the fusion lands, 3187 reaches the GY, and its 'sent to the GY, add 1 HERO' clause must fire - it does not",
-   "note": "KNOWN RED, and the red is the finding, not a card defect. Printed: 'If this card is sent to the GY: You can add 1 HERO monster from your Deck to your hand, except Elemental HERO Shadow Mist.' Route: Polymerization 1003 in hand, 3187 (DARK HERO) + 2555 Avian (WIND HERO) for 3182 Sunrise, picks at loc 11, Burstinatrix 2557 on top of the Deck as the legal target. The cell asserts the CORRECT behaviour - 2557 in hand after the fusion - so it is RED today because the fusion route never reaches CustomCardEffects.on_sent_to_gy. Measured 2026-12-14: the same card's clause fires on a destroy and on a bare send_gy write (hero_3187_shadowmist.json, green), and is silent here.",
+   "name": "TWIN (must fail) on a Deck with no legal HERO left: the same keys read against a board where the search cannot happen",
+   "note": "Must-fail twin for the cell above. Same board and same act, but the Deck top is 2000 instead of the HERO 2557, so the clause has no legal target and never asks. The expect is the CLAIM's own expect, unchanged: if these keys could pass on this board they would be measuring the fixture and not the clause. expect_fail turns that into the pass condition. No answer is declared: the clause finds no legal HERO, so it opens no window at all (measured: declared=1 consumed=0 was the only reason this twin was refused under R-DU before the declaration was dropped).",
+   "hand": [
+    [
+     1003,
+     3187,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3182
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 400,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3182,
+    "p0.grave.has:3187": true,
+    "p0.hand.has:2557": true,
+    "p0.hand.count": 4,
+    "p0.deck.count": 37
+   },
+   "expect_fail": true,
+   "static_expect_mutant": "3187 SHADOW MIST AS FUSION MATERIAL (route b, op 0xc0): the hand-material Fusion Summon lands, 3187 reaches the GY through the hand send, and its 'sent to the GY, add 1 HERO' clause fires EXACTLY ONCE - one Deck search, one card added to the hand"
+  },
+  {
+   "name": "3187 SHADOW MIST AS FUSION MATERIAL (route b, op 0xc0): the hand-material Fusion Summon lands, 3187 reaches the GY through the hand send, and its 'sent to the GY, add 1 HERO' clause fires EXACTLY ONCE - one Deck search, one card added to the hand",
+   "note": "The materials are in the HAND, so this is the engine's own Fusion Summon, not custom_fusion_extra.fuse: Polymerization (1003) resolves and each material leaves the hand through op 0xc0 (duel_port_d.gd f54a590 -> f544300). That call named no route, so the write site dispatched nothing and Shadow Mist's clause never fired (measured red on 2026-12-15 before the fix). The two count keys are the EXACTLY-ONCE assertion: a second announce would move a second card out of the Deck and into the hand (hand 5 / deck 36), so the counts, not just the membership keys, say the clause ran once.",
    "hand": [
     [
      1003,
@@ -38,7 +101,7 @@
       "list_ans": 0,
       "dlg_ans": 1,
       "ui_ans": 0,
-      "frames": 300,
+      "frames": 400,
       "picks": [
        {
         "f": 40,
@@ -57,8 +120,13 @@
    "expect": {
     "p0.field.0": 3182,
     "p0.grave.has:3187": true,
-    "p0.hand.has:2557": true
-   }
+    "p0.hand.has:2557": true,
+    "p0.hand.count": 4,
+    "p0.deck.count": 37
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "KNOWN-RED 3255 OJAMAGIC SENT FROM THE HAND: discarded as a cost, its 'add Ojama Green, Yellow and Black' clause must fire - does it?",

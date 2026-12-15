@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "3187 SHADOW MIST AS FUSION MATERIAL (route b, op 0xc0): the hand-material Fusion Summon lands, 3187 reaches the GY through the hand send, and its 'sent to the GY, add 1 HERO' clause fires EXACTLY ONCE - one Deck search, one card added to the hand [NET]",
+   "note": "The materials are in the HAND, so this is the engine's own Fusion Summon, not custom_fusion_extra.fuse: Polymerization (1003) resolves and each material leaves the hand through op 0xc0 (duel_port_d.gd f54a590 -> f544300). That call named no route, so the write site dispatched nothing and Shadow Mist's clause never fired (measured red on 2026-12-15 before the fix). The two count keys are the EXACTLY-ONCE assertion: a second announce would move a second card out of the Deck and into the hand (hand 5 / deck 36), so the counts, not just the membership keys, say the clause ran once. NET VARIANT: the same board and act with act.net=true, so the same claim is asked on the network path. Green here proves the clause resolves on the net route; it does NOT prove the peer machine sees the same board (the harness runs one machine).",
+   "hand": [
+    [
+     1003,
+     3187,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3182
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 400,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ],
+    "net": true
+   },
+   "expect": {
+    "p0.field.0": 3182,
+    "p0.grave.has:3187": true,
+    "p0.hand.has:2557": true,
+    "p0.hand.count": 4,
+    "p0.deck.count": 37
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

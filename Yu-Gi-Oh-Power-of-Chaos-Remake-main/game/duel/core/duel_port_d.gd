@@ -604,7 +604,14 @@ func f54a590() -> int:
 		f544e00(p)
 		var mv := m.u32(_D_MV)
 		m.set_u32(_D_MV, mv ^ (((c << 20) ^ mv) & 0x100000))
-		f544300(_D_MV)
+		# This is a card SENT from the hand to the Graveyard by an effect (f54d930 issues 0xc0 for exactly that), and
+		# no port announces it: the write site dispatches nothing for a bare write unless the caller names the route.
+		# Measured 2026-12-15 on the class lane: a hand-material Fusion Summon runs this op once per material, so
+		# Elemental HERO Shadow Mist (3187) reached the Graveyard and its "sent to the GY, add 1 HERO" clause never
+		# fired (hero_sent_gy_routes.json, KNOWN-RED 3187). Naming the route here is the same call the custom send path
+		# makes (custom_duel_ops.gd:3279): the write site owns the sent-to-the-Graveyard trigger, the caller only says
+		# that the card was sent rather than destroyed.
+		f544300(_D_MV, {}, "send")
 	finish()
 	return 0
 
