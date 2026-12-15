@@ -38,7 +38,7 @@ digest, and the workflow's own version gate printed `assets/build_version.txt='1
 
 **Artifact:** `PowerOfChaos-v1.10.6.apk` (also published as `PowerOfChaos-Android.apk`), **129,979,596 bytes**, version `v1.10.6-ʂĦαdow-android`, version_code **97311564**, sha256 `84b3b54d08eec58d25a776a092f083e93d87e2917431b0dabffc2ea722417ea5` (matches the published `.sha256` asset), signing cert `5e1946afaf90157db432e0733e9ae37f9d0424b112f52d03de66e889b992ee60` (the pinned key). Built by run `49469040294` from main `5b237797` (release commit, counter 72).
 
-**NOT ON THE BUILD LINK AND NOT IN THE FEED.** The update feed still declares 1.9.10 / 97255282, and the freeze holds until the owner says the word. Nothing in this block is shipped; a later reader must not read "built" as "in his hands".
+**BUILT AND ON THE ROLLING RELEASE, NOT IN THE FEED.** Every automated build is published to the `latest-build` release by the workflow itself, so the APK is downloadable; what tells the app there is a newer version is the update feed, and it still declares 1.9.10 / 97255282. Nothing in this block has reached a player: a later reader must not read "built" as "in his hands".
 
 **THE SIZE: 129,979,596 bytes, 23,572,411 B (22.5 MB) SMALLER than 1.10.5**, while carrying 26 redrawn card faces. Two changes in opposite directions: the Android preset stopped pulling `assets/cards/*.zip` (`92da74d6`), so the 25,145,611 B `arabic_cards.zip` that sat beside the loose faces in 1.10.5 is **no longer in the APK at all** - checked by opening the artifact, zero `.zip` under `assets/cards`, 2005 loose faces plus `stems.txt` still there - and the redrawn faces are bigger than the placeholder scans they replaced.
 
@@ -49,6 +49,16 @@ digest, and the workflow's own version gate printed `assets/build_version.txt='1
 **WHAT THIS BUILD DOES NOT PROVE, in the same paragraph:** the faces decode on a phone (the APK proves the bytes are in the right place, not that a phone reads them), a patched duel finishes, or that the installer hand-off works on a device. All three are still unmeasured.
 
 **NOT IN IT, because they landed after the cut:** the blank-zone fix `38b1722a` and the penalty ladder `44d41a7`+`318196a`. The 1.10.6 APK was exported from `5b237797`, which is their parent, not their child.
+
+### 1.10.7 — BUILT, ON THE ROLLING RELEASE, NOT IN THE FEED (2026-12-15)
+
+**Artifact:** `PowerOfChaos-v1.10.7.apk` (also published as `PowerOfChaos-Android.apk`, same bytes), **129,979,596 bytes**, version `v1.10.7-ʂĦαdow-android`, version_code **97318572**, sha256 `2313f18220b9920622487d8d5b5bb73dd46ae624e24c5a45e6f026be8fa31a7e`, signing cert `5e1946af…` (the pinned key). Built by run `49485364040` from main `757305a0` (counter 73), `card_faces=1`. The update feed still declares 1.9.10 / 97255282.
+
+**THE SIZE DID NOT MOVE AND THE BYTES DID.** 1.10.7 is 129,979,596 B, the same count as 1.10.6 to the byte, with a different sha256, a higher version_code and the new strings inside - a container-padding coincidence, not a republished 1.10.6. Checked because an identical size is exactly what a stale artifact would look like.
+
+**WHAT IS IN IT, opened rather than assumed:** 2005 loose faces at `assets/assets/cards/faces/`, zero `.zip` under `assets/assets/cards`, `stems.txt` present; the corrected notification text is in the APK's own `messages.json` (line 7 ends "أو انت مش في قسم الأونلاين." and the background clause is absent in both languages, so `56e74fed` is in the build); and `setup_failed` with all three of its sentences is inside `assets/autoload/online_service.gdc`. It also carries everything from 1.10.6 and the widened gate `f797f81d` - the gate itself cannot be string-checked inside the compiled script because local names are stripped, so its evidence is the run's sha, `757305a0`, with `f797f81d` as an ancestor.
+
+**NOT IN IT:** `a3565d61`, the patch-release workflow header correction, which landed after the cut and changes no behaviour. And no patch has been applied to it: this build reports version_code 97318572, and a patch applied on top keeps that number and moves only the version name.
 
 ### 2026-12-15 — on main, in no build: the blank zone fix and the penalty ladder
 
