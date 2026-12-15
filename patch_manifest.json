@@ -1,139 +1,49 @@
 {
-  "patch_version": 2,
-  "base_apk_version": 97318572,
-  "target_apk_version": 97318572,
+  "patch_version": 3,
+  "base_apk_version": 97348382,
+  "target_apk_version": 97348382,
   "engine": "4.7.2",
-  "patch_size_bytes": 3437968,
-  "patch_sha256": "093f10b1d21fe2001f95224f487139de6518dd16c27ad2b83e8e5e1271f1e731",
+  "patch_size_bytes": 25780,
+  "patch_sha256": "f313a4f6c54e7cf85430a105ff14b6c49d05304c95900998c21cf754b8eaf258",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
-      "size": 262144,
-      "sha256": "1fcf9856b1b501a904eb5540da69e0cdcb45cff79582fe05d0233de5e2822056"
-    },
-    {
-      "index": 1,
-      "offset": 262144,
-      "size": 262144,
-      "sha256": "76335ae9bbddf846e58a970e9497f40f137b503652f87c2f97181d6ce4354696"
-    },
-    {
-      "index": 2,
-      "offset": 524288,
-      "size": 262144,
-      "sha256": "16cd37e22b2844075bad1ce3865c0dc7a2917de0e3345c4fc2d9bd5cca6a30d1"
-    },
-    {
-      "index": 3,
-      "offset": 786432,
-      "size": 262144,
-      "sha256": "2913882cfde1a92dae0bee3380511d33cb4ef8e0f4483bd657ad8cb2d87749ff"
-    },
-    {
-      "index": 4,
-      "offset": 1048576,
-      "size": 262144,
-      "sha256": "c85497db21c4833117fad537120286da59387ab32a25b6fbf0acdbc8d31e267f"
-    },
-    {
-      "index": 5,
-      "offset": 1310720,
-      "size": 262144,
-      "sha256": "793e642028b1cf508d4ec2506ad3c87745703177666f375e2205b418d946e597"
-    },
-    {
-      "index": 6,
-      "offset": 1572864,
-      "size": 262144,
-      "sha256": "74cc630928941b17809a8cd1a9920c43072b820ab14d212cb6c493b695a61da3"
-    },
-    {
-      "index": 7,
-      "offset": 1835008,
-      "size": 262144,
-      "sha256": "7381ecf343a8843c83db0ad0f0667e91ef61a864f11583adfbae99b2fce603d5"
-    },
-    {
-      "index": 8,
-      "offset": 2097152,
-      "size": 262144,
-      "sha256": "b359219426adca2712bbb1fb38d867421704d00c54c5e9f7117c7f6093a38b15"
-    },
-    {
-      "index": 9,
-      "offset": 2359296,
-      "size": 262144,
-      "sha256": "39f23be47b0ae4b72d4e3ae064771c9465cbb50872145707691fbd3b6b2124fa"
-    },
-    {
-      "index": 10,
-      "offset": 2621440,
-      "size": 262144,
-      "sha256": "cdfa98c065883600215f671d365148fe2da8896683094121f5b1a1b75c22e287"
-    },
-    {
-      "index": 11,
-      "offset": 2883584,
-      "size": 262144,
-      "sha256": "c43cedaf3be4c64d90ce052662f445a274248a54f262f664b8ed85e55e357fc2"
-    },
-    {
-      "index": 12,
-      "offset": 3145728,
-      "size": 262144,
-      "sha256": "45f92968b83496b7925b597d5fbf5e83cee86044e99e8ae0a869cea09297d91b"
-    },
-    {
-      "index": 13,
-      "offset": 3407872,
-      "size": 30096,
-      "sha256": "450350e4912dfc266eeb461ba970c8352c9629f2cd8389475f80873a0432569b"
+      "size": 25780,
+      "sha256": "f313a4f6c54e7cf85430a105ff14b6c49d05304c95900998c21cf754b8eaf258"
     }
   ],
-  "files_count": 27,
+  "files_count": 14,
   "files": [
     {
       "path": ".godot/exported/133200997/export-379b6f5bffe3225fbab8517b43fd9982-joey_native_duel.scn",
       "size": 703,
-      "sha256": "a74291575e0b52e2a9d6449ce730d75484537328c08a32e64d7f9c8e834672c1",
+      "sha256": "f79a59944f0a7059c6e00e2400d8d9af86c53b7b17cc6f2e5953b0b8cd30ab11",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-b9a7aa257e6e7f4363cf6ab9707171b0-boot.scn",
       "size": 681,
-      "sha256": "0bbad43fb69cf306cdbc87c80bc948a59635b6f539d07bedd0e40453e099d897",
+      "sha256": "f408b34d2ed5871f50f066300abce3bf11630e166a9230c98a85de3ecb569035",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-d349b7dacc1bc5c68d98e9fac039ed62-card_effect_test.scn",
       "size": 904,
-      "sha256": "9141b46a45420e1b522ce4c3efd687c404ec60bcbf8b2604e2b3aa7dc560de50",
+      "sha256": "048611ffa1c400b62c1132fdb992ac5296cd1951df386d8ed3965124b09ef30d",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-e344d815c9c02851ecc031ce4d870fb4-spectate_view.scn",
       "size": 887,
-      "sha256": "687f75b150bf7b1e33d4b1755b4e8c83270a2305b01b28e1eb25f61a31429095",
+      "sha256": "dbbdbfba42f7edd0cf90dbce4ce1400e997586345a21d0c43a2d461dcb207261",
       "kind": "changed"
     },
     {
       "path": ".godot/uid_cache.bin",
       "size": 18773,
-      "sha256": "1449c94afe61951f51f8b2893eeadf7d15b16e670567e2ced857aacee2a38790",
-      "kind": "changed"
-    },
-    {
-      "path": "assets/cards/extra_cards.json",
-      "size": 2423294,
-      "sha256": "91cf45644e320e2e159901a253895c8801c6aacd82a4c3ef00efb888ebc33b65",
-      "kind": "changed"
-    },
-    {
-      "path": "assets/cards/faces/stems.txt",
-      "size": 23933,
-      "sha256": "c0a8f5cc3504c9436ae2eb7e2662c7db34d7722328298c7d43c2db354fb51954",
+      "sha256": "c0e6cc9fef7dc4dfbcd902f6eace1ca297f6cd7baf0dae085d696a87e7682875",
       "kind": "changed"
     },
     {
@@ -151,80 +61,14 @@
     {
       "path": "build_info.json",
       "size": 215,
-      "sha256": "ba3d15aaa356b32d1ee3345da01135583422e42ace31175fbbc169b1f3328294",
+      "sha256": "dfcdecc25f18862b7be8a1d207a36d8018bbc8ba87a117aec1c4858b283750a0",
       "kind": "changed"
     },
     {
       "path": "build_version.txt",
       "size": 8,
-      "sha256": "212e7723696ae9963e59a93f4195cf4c5259617f5c18e1cb2e824b0ddd1fd6b3",
+      "sha256": "a8b20859cea1de4032cd08012316a5977bc3471ce22ecc807703d1cceb588c58",
       "kind": "changed"
-    },
-    {
-      "path": "assets/cards/faces/ad_13650422.webpbin",
-      "size": 87166,
-      "sha256": "3e7df0459a2256922bfee7483c49405efda6bf873214212e273fba3dccc8cc87",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_24299458.webpbin",
-      "size": 82688,
-      "sha256": "4217ae9744c11fb1ed3e5a8280cd7e69ba5dbdfea02bb24310fd484c1b903ce9",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_25311006.webpbin",
-      "size": 85200,
-      "sha256": "87efd50209e5d90510fe3d5ee450985a7f432d75aba00da7c823ca94bfc8b159",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_48130397.webpbin",
-      "size": 79144,
-      "sha256": "407c4f82a89870fe273534cca23141db8ab2ed728a5d391b53ca83ddb5e9e40f",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_59438930.webpbin",
-      "size": 89774,
-      "sha256": "0ff66781ddb8abbca27448eaceda9f272898cf74c20d3b9d6182f242ad8d8717",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_59642500.webpbin",
-      "size": 88060,
-      "sha256": "8652e78ab89e79b31fab9d463f06c2cf252c5e889d1c168715eebad120188dd3",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_62542673.webpbin",
-      "size": 89366,
-      "sha256": "cd751c3c0650eca9348b2eaa9e0dcb29bd08a311790fb8cae2910bad64077735",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_64599569.webpbin",
-      "size": 93698,
-      "sha256": "262645f7cddc1fc4ac96047f4958539ca1dc0db901fca0147ebf93a8896c56f0",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_76978105.webpbin",
-      "size": 89396,
-      "sha256": "4cdbe99ab6a5c6f253dea1230b27a7b313d3d85e69dbd10b0f372d10fa962382",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_81034083.webpbin",
-      "size": 91210,
-      "sha256": "3557647dc36fdf43c9a7de169b3ef4c42ab49a45ddf10d29a4b087fb727a2209",
-      "kind": "added"
-    },
-    {
-      "path": "assets/cards/faces/ad_87116928.webpbin",
-      "size": 88090,
-      "sha256": "18217489bcef5f0343803fdcc2ab4c7cc09ca6c41e154e0224bd6e3da80bcf5a",
-      "kind": "added"
     },
     {
       "path": "scenarios/route_fgate_two.json",
@@ -257,13 +101,18 @@
       "kind": "added"
     }
   ],
-  "not_patchable": [],
+  "not_patchable": [
+    {
+      "path": "project.binary",
+      "reason": "project settings are read before the patch mounts"
+    }
+  ],
   "base_commit": "",
   "target_commit": "",
-  "notes": "خمس كروت إيرو بقى لهم وش، و١١ صورة كرت جديدة اتضافت.",
+  "notes": "تحديث تقني — مفيش تغييرات في اللعب.",
   "signature": null,
-  "patch_signature": "wveHwLmku7Rd9UG0Y6rmGCdDxzn48wtLjLjuG3gPgu+qmOehb7dBGkPvAKVFZPdV1zUt1V7k64Wl7guHxiiczoTYP4YmhH5lLIlRdNfCM6LmkrGgKR/C3qUMzES49c85eelaMER1SVnaJyWPNtWaff6tPFHr31FHlUSZk6HTY1eVNDtFvarfhZz4tWod3Z1bGCBKVqiRHaxypzSGRMC6hcEN5igysVEgFS1bWMp2IdClOH8yADLdEC9Jux9RS+jYpF2OivRDLDcayC1gQ9kM9hyzxxtlF0uHUXFAwStjl/qnGwKpNWaV5rtLe6eByiyykrZZyXApAyRbUVneHntU7A==",
+  "patch_signature": "A1If6aLluSIdQ9FqqctenglZn4OgGdQhCjNfrRXUhc3K+TPcakjxrAYNslvfPr8hJmd5nm+j8jwhCNLz2rR6DZoBn52+tyjdAQb54rLOp5PfTn2Qr4l9BZFokxdLet0VzPshcVPp5ew3MiKpa+wuDWuM1PtY5yKFjF7ZY/XtlEGln/USq0R8MrKCJhslu3CJNGJ+MiVRrE5alDVICA61y4RjEWof1pjeqWKNIa36OXhRlVTWVGc+HQYWh+eTv+HJWJjqoBe1GsQ2wOKmHoRm8Ge0BDC1rzlUnIfCd2oz7S2ikZPjdL+Hj30hbDisrfSUIcCT4KQxsjQTiBbF2oAS2Q==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-2.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-3.pck"
 }
