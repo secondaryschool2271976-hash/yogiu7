@@ -230,7 +230,9 @@ var _red_accounting_cells: Array = []
 ## there and the cell is refused. It used to raise a guard and CONTINUE to the next step, so the act drove
 ## whatever state the previous step left and the cell still got a verdict - a 3188 cell whose "position" step
 ## did not exist attacked at full ATK and was read as "the halving does not fire".
+var _late_prompt_total: int = 0   # windows exempted across the run
 var _late_prompt_n: int = 0   # windows that opened after this cell's assertions were read (not charged)
+var _sc_step_running: bool = false   # a step op is executing right now (window scope for R-AA, 2026-12-15)
 var _sc_assert_seen: bool = false   # an assertion of THIS cell was already read when a window opened (2026-12-15)
 var _sc_refused_op: String = ""
 ## R-EK (2026-12-12): an act kind that cannot exist on the engine this run selected. st_native's ops write the
@@ -3741,6 +3743,8 @@ func _run() -> void:
 			continue
 		_cur = null
 		_sc_checks = 0
+		_sc_step_running = false
+		_late_prompt_n = 0
 		_sc_assert_seen = false
 		_ran_keys.clear()
 		_act_refused = false
@@ -5001,6 +5005,8 @@ func _run() -> void:
 		_decl_unused_total += _c_decl_unused
 		_pump_at_end_total += _c_pump_at_end
 		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""])
+	if _late_prompt_n > 0:
+		print("  .. CELL WINDOWS INSIDE A RUNNING STEP: %d auto-answered by the engine (option 0) and NOT charged - this cell's claims do not depend on them; R-DU still refuses any declared answer that went unconsumed" % _late_prompt_n)
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
@@ -12828,6 +12834,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u16(_dpz + 6, eng.m.u16(_dpz + 6) | 3)
 			print("  DEF_POS p=%d z=%d flags=0x%x (bit0=1 defence, bit1=1 face-up, both written directly)" % [int(_dpd.get("p", p)), int(_dpd.get("z", 0)), eng.m.u16(_dpz + 6)])
 		for stp in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
+			# WINDOW SCOPE FOR R-AA (parent ruling 2026-12-15, option (a)). Cleared at the top of every step and set
+			# again immediately before the op dispatch below, so a window that opens BETWEEN steps or before the act
+			# is still charged while a window that opens WHILE a step runs is not - an observation, not log order.
+			_sc_step_running = false
 			var sop: String = str(stp["op"])
 			# THE PER-OP MAP NOW SPEAKS ON THIS CHAIN (2026-12-14). _check_step_op_keys was called only from the
 			# p16_steps loop (:10871), so every st_native step - where panel_cpu, end_turn and next_turn live - was never
@@ -12854,6 +12864,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				for dpk in stp["designate"]:
 					_designate_picks.append(dpk)
 				_designate_clicking = false
+			_sc_step_running = true
 			if sop == "watch_summon_source":
 				_ss_caps.clear()
 				CustomDuelOps.summon_source_watch = func(_wd, _wp, _wz):
@@ -14398,11 +14409,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if str(act.get("kind", "activate")) == "seq":
 		# Core: several activate steps in one duel; per-step expect_can optional.
 		for stp in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
+			# WINDOW SCOPE FOR R-AA (parent ruling 2026-12-15, option (a)). Cleared at the top of every step and set
+			# again immediately before the op dispatch below, so a window that opens BETWEEN steps or before the act
+			# is still charged while a window that opens WHILE a step runs is not - an observation, not log order.
+			_sc_step_running = false
 			var sp: int = int(stp.get("p", 0))
 			# A step that carries no card (next_turn) must not be a hard error here: the ops that need a card say so
 			# in their own guard, and one that does not is scid 0 by construction.
 			var scid: int = _id(stp["card"]) if stp.has("card") else 0
 			var s_op0: String = str(stp.get("op", "activate"))
+			_sc_step_running = true
 			if s_op0 == "normal_summon":
 				# The engine's own Normal Summon: the core_hand_action action 0 body (same writes as the single-act
 				# kind at 5474), inside the seq step loop so ONE duel can Normal Summon a card, bounce it, and Normal
@@ -15541,7 +15557,7 @@ func _note_prompt(kind: String) -> void:
 			_sig = "dlg:msg=%d/type=%d%s" % [int(_sp.get("msg", -1)), int(_sp.get("type", -1)), _sig_tok(str(_sp.get("text", "")), int(_sp.get("oi", -1)))]
 		else:
 			_sig = "list:loc=%d/mode=%d" % [int(_sp.get("loc", -1)), int(_sp.get("mode", -1))]
-	_accuse_pending.append({"kind": kind, "ident": _ident, "sig": _sig, "after_assert": _sc_assert_seen})
+	_accuse_pending.append({"kind": kind, "ident": _ident, "sig": _sig, "after_assert": _sc_assert_seen, "step_running": _sc_step_running})
 	if _sig != "":
 		_sig_live_seen[_sig] = int(_sig_live_seen.get(_sig, 0)) + 1
 
@@ -15653,6 +15669,16 @@ func _resolve_accusations(duel = null) -> void:
 		# OBSERVED, NOT INFERRED FROM LOG ORDER: the flag is set the moment an assertion of this cell is read and is
 		# captured here as the window opens. A cell that MEANT to answer such a menu declares an answer, that answer
 		# goes unconsumed, and R-DU refuses it by name - so this exemption cannot buy a silent pass.
+		# OPTION (a), THE RULE THAT STANDS (parent ruling 2026-12-15, after the assertion-keyed rule measured zero on
+		# the attack branch): the scope is the STEP, not the assertion. A window that opens while a step runs is the
+		# route progressing, and the engine answering it with the default is what a phone would do too. The
+		# assertion-keyed branch below stays as a second observation because both orders occur in the corpus; either
+		# one exempts, and R-DU still refuses a declared answer that went unconsumed, so neither is a silent pass.
+		if bool(_ac.get("step_running", false)):
+			_late_prompt_n += 1
+			_late_prompt_total += 1
+			print("  .. WINDOW INSIDE A RUNNING STEP (%s, %s): the engine took option 0 (auto_answer=0 -> scripted_answer returns auto_answer, duel_base.gd:166) - not charged, and this cell asserts nothing about it" % [str(_ac.get("kind", "")), str(_ac.get("sig", ""))])
+			continue
 		if bool(_ac.get("after_assert", false)):
 			_late_prompt_n += 1
 			print("  .. WINDOW AFTER THE LAST ASSERTION (%s, %s): this window opened after this cell's assertions were read, so it decided nothing the cell claimed - NOT charged as an engine-answered choice" % [str(_ac.get("kind", "")), str(_ac.get("sig", ""))])
