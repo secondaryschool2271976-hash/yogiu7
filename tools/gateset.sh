@@ -15,6 +15,9 @@ G=/tmp/Godot_v4.7.2-stable_linux.x86_64
 ROOT=${1:-/tmp/wfix}
 OUT=${2:-/tmp/gates_run}
 GAME=$ROOT/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
+# One game-data folder for every step that needs the pack. ONE variable on purpose: if the path is
+# wrong, every step that reads it goes red together instead of one gate quietly testing nothing.
+DATA=${DATA:-/tmp/data}
 BASE=/tmp/wbase/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
 mkdir -p "$OUT"
 cd "$ROOT" || exit 1
@@ -60,12 +63,11 @@ echo "BOOT rc=$rc script_errors=$boot_script_errors parse_errors=$boot_parse_err
 # (measured both ways 2026-12-15: with the fix the click opens card 0 and the gate reads false with
 # the tooltip up; with game.gd taken from 48373f41^ the click is dropped and current_game stays empty).
 # The probe needs a REAL game data folder with inventory.json inside it - see README, "Game data".
-LAUNCHER_GATE_DATA=${LAUNCHER_GATE_DATA:-/tmp/data}
-if [ ! -d "$LAUNCHER_GATE_DATA" ]; then
-  echo "LAUNCHERCARDGATE VOID: $LAUNCHER_GATE_DATA is not a game data folder - set LAUNCHER_GATE_DATA to one holding the pack plus inventory.json (inventory.json alone makes the launcher not open, and the probe then HANGS instead of failing)" | tee -a "$OUT/timings.txt"
+if [ ! -d "$DATA" ]; then
+  echo "LAUNCHERCARDGATE VOID: $DATA is not a game data folder - set DATA to one holding the pack plus inventory.json (inventory.json alone makes the launcher not open, and the probe then HANGS instead of failing)" | tee -a "$OUT/timings.txt"
   RED+=(LAUNCHERCARDGATE)
 else
-  DATA="$LAUNCHER_GATE_DATA" GODOT="$G" LOG="$OUT/launchercardgate.log" bash "$GAME/tests/launcher_card_gate_check.sh" > "$OUT/launchercardgate.out" 2>&1
+  DATA="$DATA" GODOT="$G" LOG="$OUT/launchercardgate.log" bash "$GAME/tests/launcher_card_gate_check.sh" > "$OUT/launchercardgate.out" 2>&1
   rc=$?; [ $rc -ne 0 ] && RED+=(LAUNCHERCARDGATE)
   echo "LAUNCHERCARDGATE rc=$rc $(grep -E '^LAUNCHER_GATE ' "$OUT/launchercardgate.out" | tail -1)" | tee -a "$OUT/timings.txt"
   if [ $rc -ne 0 ]; then grep -E '^(FAIL|NOTE)' "$OUT/launchercardgate.out" | sed 's/^/LAUNCHERCARDGATE /' | tee -a "$OUT/timings.txt"; fi
@@ -83,16 +85,16 @@ rc=$?
 [ $selftest_rc -ne 0 ] && RED+=(BOOTDUELREACH)
 echo "BOOTDUELREACH rc=$rc selftest=$selftest_rc $(grep -E 'BOOTDUELREACH (OK|FAIL|VOID)' "$OUT/bootduelreach.log" | tail -1)" | tee -a "$OUT/timings.txt"
 if [ $rc -ne 0 ]; then grep -E '^  NEW ' "$OUT/bootduelreach.log" | sed 's/^/BOOTDUELREACH /' | tee -a "$OUT/timings.txt"; fi
-xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(CELLS)
 echo "CELLS rc=$rc $(grep -E '== CHUNK' "$OUT/cells.log" | tail -1)" | tee -a "$OUT/timings.txt"
-xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=res://tests/duel_harness/ritual_tribute_choice.json > "$OUT/ritualcells.log" 2>&1
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/ritual_tribute_choice.json > "$OUT/ritualcells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(RITUALCELLS)
 echo "RITUALCELLS rc=$rc $(grep -E '== CHUNK' "$OUT/ritualcells.log" | tail -1)" | tee -a "$OUT/timings.txt"
 # PREFLIGHT: fixture rejects only. The harness has no walk-only mode (duel_harness.gd:547 walks, then
 # refuses rc=2 on a reject and otherwise falls through to running the default scenarios), so the reject
 # count is parsed from the walk line and the fall-through run gets its own REDEYES line below.
-xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --preflight=res://tests/duel_harness > "$OUT/pf.log" 2>&1
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --preflight=res://tests/duel_harness > "$OUT/pf.log" 2>&1
 pf_rc=$?
 walk=$(grep -E 'PRE-FLIGHT WALK complete' "$OUT/pf.log" | tail -1)
 if [ -z "$walk" ]; then
