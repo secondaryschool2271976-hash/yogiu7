@@ -215,6 +215,11 @@ var _sc_refused_ac: String = ""
 ## used to compute the mask, print it and proceed - which let a cell make ANY hand card look broken. A cell that means
 ## to drive the handler regardless declares force_activate / force_set and says so in its own output.
 var _sc_refused_ab: String = ""
+## R-SEQ (2026-12-15): THE SEQ STUB DID NOT EXECUTE, SO THE CELL MEASURED THE STUB. The seq hand_activate arm writes
+## the action words and the engine does not run the activation (card still in hand, chain=0), so the cell reads its
+## claim against a board that never changed - a RED naming a CARD for a failure of the instrument. The guard that
+## detects it already existed; this gives it a rule, so the cell is refused instead of judged.
+var _sc_refused_seq: String = ""
 ## Forced hand actions this run: counted and printed even at zero.
 var _forced_hand_n: int = 0
 var _forced_hand_cells: Array[String] = []
@@ -3969,6 +3974,7 @@ func _run() -> void:
 		_sc_refused_ua = ""
 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
 		_sc_refused_ab = ""   # R-AB likewise: per cell
+		_sc_refused_seq = ""   # R-SEQ likewise: per cell
 		_aa_recorded_note = ""   # R-AA recorded into a record_only cell's body: per cell, same reason
 		_sc_refused_pw = ""
 		_sc_refused_uw = ""
@@ -4826,6 +4832,10 @@ func _run() -> void:
 			# Same rule, different defect: an impossible board is not a measurement either. Registered in the same
 			# place, in the same voice, so == REFUSED cells=N and the exit code see it without a second mechanism.
 			_refused_cells[_sc_name] = "R-SENT :: %s" % _sc_refused_sent
+		if _sc_refused_seq != "":
+			# Registered with the other refusals: _refused_cells holds one reason per cell, and this is the most
+			# specific fact about the run - the step the cell was written around never executed at all.
+			_refused_cells[_sc_name] = "R-SEQ :: %s" % _sc_refused_seq
 		if _sc_refused_guard != "":
 			_refused_cells[_sc_name] = "R-GA :: %s" % _sc_refused_guard
 		if _sc_refused_decl != "":
@@ -4947,7 +4957,9 @@ func _run() -> void:
 			if _final_bucket != "refused":
 				_instrument_fail_events += int(_cell_ev.get(_sc_name, 0))
 		var _cell_verdict: String = "GREEN"
-		if _engine_dead:
+		if _sc_refused_seq != "":
+			_cell_verdict = "REFUSED (R-SEQ: %s - the cell measured the SEQ stub, not the card)" % _sc_refused_seq
+		elif _engine_dead:
 			_cell_verdict = "INSTRUMENT (%s - the engine never came up, so nothing in this run is a measurement and nothing here is a card finding)" % _engine_dead_line
 		elif _sc_refused_ek != "":
 			_cell_verdict = "REFUSED (R-EK: %s - neither a pass nor a card finding)" % _sc_refused_ek
@@ -5345,12 +5357,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0}
+	var _rbr: Dictionary = {"R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-SEQ": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-SEQ:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-SEQ"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
@@ -14576,6 +14588,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_guard_raise("seq-hand-activate-the-action-words")
 					_instrument_guards += 1
 					failures += 1
+					# R-SEQ: NAME WHAT WAS MEASURED. "The engine never executed" is true and does not say whose fault that is,
+					# so a reader who skims lands on the card. "Still in hand" is the fact that cannot be read as a card
+					# verdict: a card that never left the hand cannot have landed in a Spell/Trap zone, whatever the mask says.
+					_sc_refused_seq = "the SEQ hand_activate stub wrote the action words (mask=0x%02X) but never executed the activation - the card is still in hand, so this cell measured the stub, not the card" % hsmask
 					continue
 				_check_expect(eng, stp)
 				continue
