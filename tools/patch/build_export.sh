@@ -53,6 +53,24 @@ if tag == "proof":
 print("staged", dst, "tag", tag)
 PY
 
+# THE FACES SPLIT, or the patch cannot be built at all. The Android build runs
+# game/tools/build_card_faces.py when CARD_FACES=1, so the APK ships 2005 loose
+# assets/cards/faces/*.webpbin and the preset's include_filter drops arabic_cards.zip. An export that
+# skips the split ships the zip and no faces, and make_patch.py then refuses the pair outright:
+# "target is missing files the base ships, and a mounted pack cannot delete a file" - 2005 faces.
+# Measured 2026-12-15 on the first real patch: run 49487221220 failed exactly there. Same script,
+# same zip, same output directory as the APK build, so both sides of a patch have the same layout.
+if [ -f "$FIXED/assets/cards/arabic_cards.zip" ]; then
+  python3 "$FIXED/tools/build_card_faces.py" \
+    --zip "$FIXED/assets/cards/arabic_cards.zip" \
+    --out "$FIXED/assets/cards/faces" > "$OUT/card_faces.log" 2>&1 || {
+      echo "card faces split failed; a patch built without it cannot match the APK layout" >&2
+      tail -20 "$OUT/card_faces.log" >&2
+      exit 1
+    }
+  echo "card faces: $(ls "$FIXED/assets/cards/faces" | wc -l) files"
+fi
+
 cd "$FIXED"
 "$GODOT" --headless --path "$FIXED" --editor --import > "$OUT/import.log" 2>&1
 "$GODOT" --headless --path "$FIXED" --editor --import > "$OUT/import2.log" 2>&1
