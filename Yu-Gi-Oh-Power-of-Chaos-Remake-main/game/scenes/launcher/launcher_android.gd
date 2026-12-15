@@ -57,6 +57,15 @@ var _music := AudioStreamPlayer.new()
 var _music_stream: AudioStream = null
 var _controls: Node2D = preload("res://scenes/launcher/launcher_controls.gd").new()
 var _leaving := false
+## THE EDITION CARDS WAIT FOR THE LAUNCH QUESTION. While the question is up its backdrop is a full-rect
+## Control with mouse_filter STOP (_show_online_launch_prompt), so a tap on a card lands on the backdrop
+## and the card cannot answer - measured 2026-12-15: with the question up, _hit() at the card's drawn
+## centre still returns 0 and a click there opens nothing. A card that is visible and cannot be pressed
+## is the defect; a card that has not been dealt yet cannot be mis-tapped. ONE SWITCH: set it false and
+## the screen behaves exactly as it did before. The backdrop is not touched, so that change and this one
+## revert independently.
+var _cards_wait_for_prompt := true
+var _cards_hidden := false
 var _started := false
 var _looped := false
 var _logos: Array[Sprite2D] = []
@@ -1508,7 +1517,22 @@ func _draw_top_bar() -> void:
 	draw_string(_font, Vector2(WORDMARK_X, cy + 5.5), "Yu-Gi-Oh!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
 
 
+## Shows or hides the three edition cards AND their hit rects together, so the drawn state and the
+## pressable state cannot disagree: _hit() answers -1 while they are hidden.
+func _set_cards_hidden(hidden: bool) -> void:
+	if not _cards_wait_for_prompt:
+		return
+	_cards_hidden = hidden
+	for i in _logos.size():
+		_logos[i].visible = (not hidden) and _available(i)
+	if _halo != null:
+		_halo.visible = not hidden
+	queue_redraw()
+
+
 func _draw_edition_pedestals() -> void:
+	if _cards_hidden:
+		return
 	var labels: Array[String] = ["YUGI", "KAIBA", "JOEY"]
 	for i in _logos.size():
 		if not _available(i):
@@ -1622,6 +1646,8 @@ func _move(step: int) -> void:
 
 ## Cada juego responde en toda su ranura, no solo sobre los pixeles del logo.
 func _hit(screen_pos: Vector2) -> int:
+	if _cards_hidden:
+		return -1
 	var local := get_global_transform_with_canvas().affine_inverse() * screen_pos
 	for i in _logos.size():
 		if _available(i) and Rect2(_logos[i].position - SLOT / 2.0, SLOT).has_point(local):
@@ -1673,6 +1699,8 @@ func _show_online_launch_prompt() -> void:
 		return
 	_online_launch_prompt = CanvasLayer.new()
 	_online_launch_prompt.layer = 110
+	# The cards go away with the question, not behind it.
+	_set_cards_hidden(true)
 	var backdrop := ColorRect.new()
 	backdrop.color = Color(0.012, 0.015, 0.045, 0.78)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1756,6 +1784,8 @@ func _on_online_launch_choice(will_play_online: bool) -> void:
 	Online.startup_prompt_dismissed = true
 	if is_instance_valid(LauncherSettings):
 		LauncherSettings.save_preferences()
+	# Answered: the cards are dealt. Before the free is queued, so the two never overlap.
+	_set_cards_hidden(false)
 	if _online_launch_prompt != null and is_instance_valid(_online_launch_prompt):
 		# HIDDEN BEFORE the free is queued and before the deferred login: queue_free marks the node for deletion at the
 		# END of the frame, so without this the question (CanvasLayer 110) can still draw over the sign-in screen inside
