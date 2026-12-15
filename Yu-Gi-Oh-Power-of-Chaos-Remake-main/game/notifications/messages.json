@@ -1,5 +1,30 @@
 {
   "schema": 1,
-  "updated": "",
-  "messages": []
+  "updated": "2026-12-15T06:55:00Z",
+  "messages": [
+    {
+      "id": "m-penalty-1",
+      "created": "2026-12-15T06:55:00Z",
+      "updated": "2026-12-15T06:55:00Z",
+      "kind": "rules",
+      "pinned": true,
+      "langs": {
+        "a": {
+          "title": "عقوبات رفض التحديات في الأونلاين",
+          "body": "لو انت مفعّل اللعب أونلاين وحد بعتلك تحدي وانت رفضت، الرفض بيتحسب عليك.\nأول رفض: تحذير وبس.\nتاني رفض: حظر ١٥ دقيقة.\nتالت رفض وأي رفض بعده: حظر ساعة.\nوانت محظور مش هتقدر تبعت تحديات، ومحدش هيقدر يبعتلك. باقي اللعبة شغالة عادي.\nالحظر مش دايم، بيخلص لوحده. ولو عدّى ٢٤ ساعة من غير رفض، ترجع من الأول تاني.\nبيتحسب عليك: لو التحدي قفل لوحده لأن وقته خلص، أو انت مش في قسم الأونلاين، أو اللعبة في الخلفية.\nمش عايز تحديات؟ اقفل \"اللعب أونلاين\" من الإعدادات ومحدش هيبعتلك."
+        },
+        "e": {
+          "title": "Penalties for refusing challenges online",
+          "body": "If you play online and someone challenges you, refusing counts against you.\nFirst refusal: a warning.\nSecond: a 15-minute ban.\nThird and every one after: a 1-hour ban.\nWhile you are banned you cannot send challenges and nobody can send you one. The rest of the game works as usual.\nA ban is not forever, it ends by itself. And if 24 hours pass with no refusal, you start again from the first step.\nIt counts against you: if the challenge closes by itself because its time ran out, or you are not in the online section, or the game is in the background.\nDo not want challenges? Turn off \"Play online\" in settings and nobody can send you one."
+        }
+      },
+      "missing_langs": [
+        "s",
+        "g",
+        "f",
+        "i",
+        "j"
+      ]
+    }
+  ]
 }
