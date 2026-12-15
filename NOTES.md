@@ -5403,3 +5403,21 @@ AND WHAT LANDING IT SHOWED: on `e19a239d`, `hero_net_3185_gy_refusal.json` runs 
 **(d) R-AC (`97c1f097`).** WRONG: "its run opened N question(s) that the PORT answered itself ... the cell measured the port's choice, not a player's". RIGHT: "its run had N question(s) ANSWERED BY THE HARNESS ITSELF - windows this cell declared no answer for ... the cell measured answers it never declared". **The port holds no reference to `_dlg_seen` and never could.**
 
 **PIN FROM HERE:** harness `2cd076f` / 23,254 lines, main `155ee881`; the census that makes the last two countable is committed as `game/tests/duel_harness/answer_census_2cd076f.md` (14 drive, 41 answer, every site with its line).
+
+## 34c73348 - SHIELD OF THE MILLENNIUM DYNASTY (2634) NOW SURVIVES A SPELL/TRAP, AND IT IS NOT IN A BUILD (2026-12-15 16:05)
+
+**THE CARD, by name and id:** Shield of the Millennium Dynasty, **2634**. Its printed clause is that it cannot be destroyed by Spell/Trap effects, and it died to a native Spell.
+
+**THE CAUSE, in one sentence a later reader can act on:** the flag the gate read, `indest_st_effect`, is written only by the continuous-enforcement pass, which the engine's own resolution does not run - so the gate was asked, entered with the right source type (0x16), and answered false because the flag was not there. The fix reads the card standing in the zone, the way the sibling protection `spell_immune_from_card` already did.
+
+**THE MEASUREMENT, BOTH WAYS (pin: harness `971a3af` / 23,254 lines, `native_st_overblock.json` DH335):** RED before, `p0.field.0 == 2634` got 0. **4/4 GREEN after, with `p0.field.0 == 2634` and `p1.field.0 == 0` in the same step**, so the Dark Hole demonstrably resolved and destroyed the filler on the same board - the survival is a BLOCK, not an activation that never happened. The twin fails on the same key. Arms A and B are still GREEN, so a native monster effect still destroys it and the fix does not over-block the class the file exists to catch.
+
+**THE THREE LINE NUMBERS, FROM MAIN AND NOT FROM THE LANE:** helper defined at `custom_duel_ops.gd:8607`, the gate calls it at `:3819`, sibling `spell_immune_from_card` at `:8581`. The lane's 8585 and 8553 are its own tree's and are wrong on main by 22 and 28.
+
+**THE SCOPE, because a one-card fix gets over-claimed later:** exactly two ids carry the flag, **2634 and 2573**. **2573 is UNWITNESSED** - the fixture refuses to place it. The custom `destroy_zone` path still reads only the flag. **None of that is covered by this commit.**
+
+**NOT IN A BUILD.** main is not what he holds; **1.10.9** is. The feed and the patch still hold his word.
+
+**AND NOT APPENDED AS LOG ENTRIES, deliberately:** `155ee881`, `c5426738` and `ab4dbfe7` are instrument and census work, and `c9bd62e8` is this repo's harness NOTES and README carrying the four sentences. None of them changes what a card does in his hand; the README section is where the four sentences belong and that is where they are.
+
+**ONE CORRECTION ON THE RECORD, one sentence as ordered:** the census line numbers are pinned at harness `2cd076f`, and the landing message for `155ee881` quoted `:9691` for the second `answer` site where the CALL is at `:9692` - `:9691` is the enclosing `if`, read off a hunk header instead of the applied file. The census file itself is right as committed; the +12 offset at `c5426738` is main_43's own four hunks.
