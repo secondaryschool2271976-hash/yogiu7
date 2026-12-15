@@ -1732,6 +1732,18 @@ func _f_resolve_remove(entry: int, negated: bool) -> void:
 	# Winged Kuriboh LV9 (2684): las Magicas activadas se excluyen en vez de ir al Cementerio.
 	var lv9_banish: bool = ctype(moving & 0xfff) == 0x16 and CustomDuelOps.lv9_banish_active(self)
 	var alternate := f543010(0, 0x453) > 0 or f543010(1, 0x453) > 0 or lv9_banish
+	# 2608 Millennium Ankh: "despues de activarse, baraja esta carta en el Deck en vez de mandarla al
+	# Cementerio". Tercera excepcion del MISMO tipo que las dos de arriba (1107 -> destierro, LV9 ->
+	# destierro de Magicas): el destino se elige AQUI, despues de que el cuerpo del efecto retorna, asi
+	# que la carta no puede hacerlo por su cuenta. 0x82 (f5484b0) devuelve la carta de la zona a la
+	# PARTE SUPERIOR del mazo, y el barajado es la llamada siguiente - sin el, la carta estaria en la
+	# zona correcta y en el sitio equivocado.
+	if effect_card_id(moving & 0xfff) == 2608:
+		issue((flags << 15) | 0x82, loc, 0, 0)
+		CustomDuelOps.shuffle_deck(self, p)
+		if not alternate:
+			f56e2e0((moving >> 12) & 1, 1)
+		return
 	if alternate:
 		issue((flags << 15) | 0x7e, moving & 0xffff, moving >> 16, loc)
 	else:
