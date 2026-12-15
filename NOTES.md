@@ -5742,7 +5742,11 @@ has been acted on in this tree.
    its base check and every PC update is a full download of the exe and pck; and because
    `patch_pending()` compares versions without reading why a fetch failed, the footer can still claim an
    update is available, behind which sits the Android APK. *Status: code-read, not measured on the
-   shipped pack. Same family as the Android silent refusal, on the platform nobody has looked at.*
+   shipped pack - **NOW MEASURED on the shipped pack itself**: the Windows build's own PC-arm screenshot
+   (run 49645690504, artifact pc-arm-c993bd67) boots the launcher and shows `v2.1.7-ʂĦαdow-android` in the
+   footer beside "A new update is available · Press to update" on a build that IS the latest. So the PC
+   client advertises an update on first launch and the only thing behind that line is the Android APK.
+   Same family as the Android silent refusal, on the platform nobody had looked at.*
 5. **The report system is proven end to end on the live relay** - a real client filed a report from the
    duel chat and the panel read it back from Postgres, nine steps green, and a genuine player report at
    19:40 was removed from the panel 18 seconds later. The announcement copy is written and waiting on
