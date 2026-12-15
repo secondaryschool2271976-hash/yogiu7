@@ -1,0 +1,70 @@
+{
+ "file": "probe_rab_control_main.json",
+ "scenarios": [
+  {
+   "name": "R-AB CONTROL ON MAIN: field spell 2760 (mask 0x18) activates, answers its own declare window, and reaches the field",
+   "hand": [
+    [
+     2760,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2760,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2760,
+      "frames": 200,
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.10": 2760,
+    "p0.hand.has:2760": false
+   },
+   "note": "Green control for R-AB: the engine's own mask for 2760 carries bit 8, so the door has nothing to refuse. The activation opens Array of Revealing Light's own type-declaration list; the cell declares row 0 so the choice measured is a player's, not the pump's. Pair with the 2904 refusal in probe_r_ab.json."
+  },
+  {
+   "name": "R-AB REFUSAL ON MAIN: ritual spell 2904 with the named monster absent - mask 0x10 has no activate bit, so the cell is REFUSED",
+   "hand": [
+    [
+     2904,
+     2556,
+     2566
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2904,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2904": false
+   },
+   "note": "The closed half of the pair."
+  }
+ ]
+}
