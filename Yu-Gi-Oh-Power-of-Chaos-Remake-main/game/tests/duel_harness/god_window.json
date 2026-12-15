@@ -75,7 +75,7 @@
    }
   },
   {
-   "name": "CONTROL 77 normal summon vs set 1031: response window OPENS",
+   "name": "CONTROL 77 normal summon vs set 1031: the response window OPENS (trap set on a PREVIOUS turn, so it is legally activatable)",
    "hand": [
     [],
     [
@@ -99,20 +99,30 @@
     []
    ],
    "act": {
-    "kind": "core_hand_action",
+    "kind": "st_native",
     "p": 1,
-    "pile_card": 77,
-    "action": 0,
-    "phase": 2,
-    "turn_p": 1,
-    "dlg_answer": 0,
-    "picks": [],
-    "post_frames": 300
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "core_summon",
+      "card": 77,
+      "p": 1,
+      "frames": 400
+     }
+    ]
    },
    "expect": {
     "p0.dlghas.250": 1,
     "p1.field.any:77": true
-   }
+   },
+   "answers": [
+    0
+   ],
+   "note": "FIXED 2026-12-15. This control used to set 1031 and summon in the SAME turn through core_hand_action, so the Trap was not legally activatable (a Trap cannot be activated the turn it is Set) and the silence it measured was the rule, not the window. It now advances a turn first (op next_turn) and summons through op core_summon, the engine's own core action handler, and keeps the original assertion p0.dlghas.250 == 1, which is a MESSAGE id (250), not a card id: the window that opens here is msg 250 and dlghas compares against msg. Measured 2026-12-15: dlgmsg.0 read 250. Old expectation kept here: {\"p0.dlghas.250\": 1, \"p1.field.any:77\": true} on a core_hand_action act with no turn advance. The op core_summon answers no dialogs, so the response window it leaves open raises the harness guard core-summon-left-a-dialog-open; this cell declares expect_guards 1 for that known instrument fact, not for a card.",
+   "expect_guards": 1
   }
  ]
 }

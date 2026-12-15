@@ -872,6 +872,10 @@ const STEP_OP_KEYS := {
 	"panel_cpu": ["dlg_ans", "frames", "plates", "zone_state"],
 	"end_turn": ["dlg", "dlg_ans", "frames"],
 	"next_turn": ["dlg", "dlg_ans", "frames", "n", "phase"],
+	# ADDED 2026-12-15. core_summon is implemented (see the op branch) but was missing from this table, so every
+	# cell that used it to summon on a LATER turn - the only way to have a Trap legally activatable when the
+	# summon happens - failed on the strictness check alone. Keys listed are the ones its branch reads.
+	"core_summon": ["action", "card", "frames", "p", "phase"],
 }
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
