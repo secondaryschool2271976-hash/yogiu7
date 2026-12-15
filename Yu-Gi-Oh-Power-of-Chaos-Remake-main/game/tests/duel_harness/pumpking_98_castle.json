@@ -43,8 +43,66 @@
    "expect_fail": true
   },
   {
-   "name": "98 + 82 Castle, no Standby yet for that side: 1900 = 1800 + the printed 100 while Castle is face-up",
-   "note": "Measured on the same rig that this file ships with: placement writes zone+6 = 0x1200 (duel_prims.gd:616), so a card that has just arrived has counter 0 and bit 12 set. f56dc40 (duel_port_l.gd:851) is called two ways: with -1 from the continuous pass f53b8b0 (duel_port_f.gd:1070) it only clears bit 12, which is the printed +100 while Castle is face-up; with the turn player from the Standby handler f577670 state 102 (duel_port_m.gd:446-450) it adds one to the counter, which is the printed +100 per own Standby Phase. The arm at duel_port_c.gd:721 pays (n + up) * 100, n capped at 4, so the ceiling is 500 = 100 flat + 4 Standbys. zb.1.6 is the low flags byte: 0x02 face-up plus the counter in bits 2-5, so 2 means counter 0 and 6 means counter 1. zb.1.7 is the high byte; the bit that matters here is 0x10, which is bit 12 of the word - set means the flat +100 is NOT established. The byte also carries 0x02 for a card that changed hands or position, so the number is 2 on the P1 board and 16 on the bare board; the 0x10 bit is the claim. This is the arm's value at arrival: 100 and not 200. P1 is not the turn player, so P1's Standby pass has not run; the flat 100 comes from the continuous pass, which does not look at whose turn it is. NOT PROVEN here: any per-Standby accumulation, which needs a second Standby (this rig's setup runs one). NARROWED 2026-12-15 (static witness, PARTIAL cell): the title no longer claims the ZONE FLAG WORD (p1.zb.1.6 (counter 0) and p1.zb.1.7 (bit 12 clear)). Those keys are still ASSERTED here; they are DECLARED-ONLY, and the run prints them as 'it DECLARES but did not fail on p1.zb.1.6, p1.zb.1.7'. Why no twin reaches them: the named twin moves the claimed ATK only, and the flag word is not moved by an ATK claim. The two boards that DO move it are siblings in this file, not controls of this cell: cell #5 is the same cards with a Standby already passed for that side (counter 1, zb.1.6 = 6) and cell #3 is the same card with no Castle (bit 12 set, zb.1.7 = 16). A twin built on either would leave this cell's ATK key declared-only instead, so no single twin can carry both halves, and the flag word needs its own instrument (a control that writes or drives the zone flag directly) rather than a different twin. Neither of those boards was measured as a twin of THIS cell, and neither is named here. BOARD ASSERTED, not just the stat: p1.field.0=82, p1.field.1=98, p0.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names.",
+   "name": "98 MUTANT (flag word): the same p1 Castle board with both zone flag bytes written (zone+6 = 6, counter 1; zone+7 = 16, bit 12 set), claiming the next cell's 1900 / counter 0 / bit 12 clear",
+   "note": "The witness the 98 + 82 Castle cell needs for the zone-flag-word half of its title. Same board, same act, two writes to the flag bytes of p1's zone 1 (DuelMem.zone(1,1) = 10561348: zone+6 = 0xa1274a, zone+7 = 0xa1274b), and the cell's own three stat keys are claimed unchanged, so the run names what moved. Measured on 855d599b: p1.atk.1 2000, p1.zb.1.6 6, p1.zb.1.7 0 - all three red. The two halves are different kinds of evidence and the note on the cell says so: the counter is the write's value, bit 12 is the act's continuous pass recomputing the high byte (it lands 0, not the 0x10 written). It declares the cell's three board keys too, at the cell's values, because the harness requires a witness to declare every key the claim asserts; they hold on this twin's board and print as declared-only.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 82,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 98,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561354,
+      1,
+      "set",
+      6
+     ],
+     [
+      10561355,
+      1,
+      "set",
+      16
+     ]
+    ]
+   },
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.1": 1900,
+    "p1.zb.1.6": 2,
+    "p1.zb.1.7": 2,
+    "p1.field.0": 82,
+    "p1.field.1": 98,
+    "p0.field.0.present": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "98 + 82 Castle, no Standby yet for that side: 1900 = 1800 + the printed 100 while Castle is face-up, counter 0, bit 12 clear",
+   "note": "Measured on the same rig that this file ships with: placement writes zone+6 = 0x1200 (duel_prims.gd:616), so a card that has just arrived has counter 0 and bit 12 set. f56dc40 (duel_port_l.gd:851) is called two ways: with -1 from the continuous pass f53b8b0 (duel_port_f.gd:1070) it only clears bit 12, which is the printed +100 while Castle is face-up; with the turn player from the Standby handler f577670 state 102 (duel_port_m.gd:446-450) it adds one to the counter, which is the printed +100 per own Standby Phase. The arm at duel_port_c.gd:721 pays (n + up) * 100, n capped at 4, so the ceiling is 500 = 100 flat + 4 Standbys. zb.1.6 is the low flags byte: 0x02 face-up plus the counter in bits 2-5, so 2 means counter 0 and 6 means counter 1. zb.1.7 is the high byte; the bit that matters here is 0x10, which is bit 12 of the word - set means the flat +100 is NOT established. The byte also carries 0x02 for a card that changed hands or position, so the number is 2 on the P1 board and 16 on the bare board; the 0x10 bit is the claim. This is the arm's value at arrival: 100 and not 200. P1 is not the turn player, so P1's Standby pass has not run; the flat 100 comes from the continuous pass, which does not look at whose turn it is. NOT PROVEN here: any per-Standby accumulation, which needs a second Standby (this rig's setup runs one). EXTENDED 2026-12-15 (static witness, PARTIAL cell): the title's zone-flag-word half is now WITNESSED, by a memory-write twin placed FIRST in static_expect_mutant. Measured on 855d599b: writing the two flag bytes of DuelMem.zone(1,1) = 10561348 (zone+6 = 0xa1274a set 6, zone+7 = 0xa1274b set 16) makes the run read p1.atk.1 2000, p1.zb.1.6 6 and p1.zb.1.7 0 against this cell's 1900 / 2 / 2 - all three go red. WHO OWNS WHICH NUMBER, because the two are not the same kind of evidence: the COUNTER is the write's own value (the log prints mem[0xa1274a] u1 set 0x6 -> 0x6, was 0x2, and the arm pays it as 2000), while BIT 12 is decided by the act's continuous pass, which recomputed the high byte to 0x00 rather than keeping the 0x10 written - so the reading is live and the key goes red, but the pass, not the write, produces the number. The three BOARD keys this cell also asserts (p1.field.0 = 82, p1.field.1 = 98, p0.field.0.present = false) stay DECLARED-ONLY on the twin: its field is this cell's field, so they hold at the claim's value there, and the run prints them as 'DECLARES but did not fail on'. They are the board the number came off, not a claim about the arm. BOARD ASSERTED, not just the stat: p1.field.0=82, p1.field.1=98, p0.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names.",
    "hand": [
     [],
     []
@@ -83,7 +141,7 @@
     "p0.field.0.present": false
    },
    "allow_static_expect": true,
-   "static_expect_mutant": "98 MUTANT (must fail): 82 Castle face-up with 98 on the side that has had no Standby yet, claiming 2000"
+   "static_expect_mutant": ["98 MUTANT (flag word): the same p1 Castle board with both zone flag bytes written (zone+6 = 6, counter 1; zone+7 = 16, bit 12 set), claiming the next cell's 1900 / counter 0 / bit 12 clear", "98 MUTANT (must fail): 82 Castle face-up with 98 on the side that has had no Standby yet, claiming 2000"]
   },
   {
    "name": "98 MUTANT (must fail): 98 alone on the field claiming 1900",
@@ -123,7 +181,7 @@
   },
   {
    "name": "98 alone, no Castle: 1800 - the 0x62 arm pays nothing without Castle",
-   "note": "Measured on the same rig that this file ships with: placement writes zone+6 = 0x1200 (duel_prims.gd:616), so a card that has just arrived has counter 0 and bit 12 set. f56dc40 (duel_port_l.gd:851) is called two ways: with -1 from the continuous pass f53b8b0 (duel_port_f.gd:1070) it only clears bit 12, which is the printed +100 while Castle is face-up; with the turn player from the Standby handler f577670 state 102 (duel_port_m.gd:446-450) it adds one to the counter, which is the printed +100 per own Standby Phase. The arm at duel_port_c.gd:721 pays (n + up) * 100, n capped at 4, so the ceiling is 500 = 100 flat + 4 Standbys. zb.1.6 is the low flags byte: 0x02 face-up plus the counter in bits 2-5, so 2 means counter 0 and 6 means counter 1. zb.1.7 is the high byte; the bit that matters here is 0x10, which is bit 12 of the word - set means the flat +100 is NOT established. The byte also carries 0x02 for a card that changed hands or position, so the number is 2 on the P1 board and 16 on the bare board; the 0x10 bit is the claim. The control the contrast arm in the brief asked for: no Castle, no bonus, and the counter stays at 0 because f56dc40 returns before it looks at any 0x62. NARROWED 2026-12-15 (static witness, PARTIAL cell): the title no longer claims the ZONE FLAG WORD (p0.zb.1.6 (counter 0) and p0.zb.1.7 (bit 12 set)). Those keys are still ASSERTED here; they are DECLARED-ONLY, and the run prints them as 'it DECLARES but did not fail on p0.zb.1.6, p0.zb.1.7'. Why no twin reaches them: the named twin moves the claimed ATK only, and the flag word is not moved by an ATK claim. The two boards that DO move it are siblings in this file, not controls of this cell: cell #5 (a Standby already passed, counter 1) and cell #1 (Castle face-up, bit 12 cleared by the continuous pass). A twin built on either would leave this cell's ATK key declared-only instead, so no single twin can carry both halves, and the flag word needs its own instrument (a control that writes or drives the zone flag directly) rather than a different twin. Neither of those boards was measured as a twin of THIS cell, and neither is named here. BOARD ASSERTED, not just the stat: p0.field.1=98, p0.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names.",
+   "note": "Measured on the same rig that this file ships with: placement writes zone+6 = 0x1200 (duel_prims.gd:616), so a card that has just arrived has counter 0 and bit 12 set. f56dc40 (duel_port_l.gd:851) is called two ways: with -1 from the continuous pass f53b8b0 (duel_port_f.gd:1070) it only clears bit 12, which is the printed +100 while Castle is face-up; with the turn player from the Standby handler f577670 state 102 (duel_port_m.gd:446-450) it adds one to the counter, which is the printed +100 per own Standby Phase. The arm at duel_port_c.gd:721 pays (n + up) * 100, n capped at 4, so the ceiling is 500 = 100 flat + 4 Standbys. zb.1.6 is the low flags byte: 0x02 face-up plus the counter in bits 2-5, so 2 means counter 0 and 6 means counter 1. zb.1.7 is the high byte; the bit that matters here is 0x10, which is bit 12 of the word - set means the flat +100 is NOT established. The byte also carries 0x02 for a card that changed hands or position, so the number is 2 on the P1 board and 16 on the bare board; the 0x10 bit is the claim. The control the contrast arm in the brief asked for: no Castle, no bonus, and the counter stays at 0 because f56dc40 returns before it looks at any 0x62. NARROWED 2026-12-15 (static witness, PARTIAL cell): the title no longer claims the ZONE FLAG WORD (p0.zb.1.6 counter 0 and p0.zb.1.7 bit 12 set). Both keys are still ASSERTED; they are DECLARED-ONLY and the run prints them as 'DECLARES but did not fail on p0.zb.1.6, p0.zb.1.7'. MEASURED, not assumed, because the same probe was run on both Castle boards in this file and it splits: on THIS bare board (no Castle) a write of the counter bits (zone+6 = 6) does NOT take - the arm's own bookkeeping resets it to 0, the same 'f56dc40 returns before it looks at any 0x62' this note already documents - while a write of bit 12 (zone+7 = 2) does, and the pass sets it back to 0x12, so the run reads 18 against the claim's 16. So bit 12 is reachable by a write here and the counter is not: a twin could carry the bit-12 half, but the claim's ATK (1800) would then stay declared-only, and the counter half has no witness on this board at all. The one-line reason stands: no single twin carries both halves of this claim. BOARD ASSERTED, not just the stat: p0.field.1=98, p0.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names.",
    "hand": [
     [],
     []
@@ -200,8 +258,59 @@
    "expect_fail": true
   },
   {
-   "name": "98 + 82 Castle on the turn player's side: 2000 = 1800 + 100 while Castle + 100 for the one Standby the setup runs",
-   "note": "Measured on the same rig that this file ships with: placement writes zone+6 = 0x1200 (duel_prims.gd:616), so a card that has just arrived has counter 0 and bit 12 set. f56dc40 (duel_port_l.gd:851) is called two ways: with -1 from the continuous pass f53b8b0 (duel_port_f.gd:1070) it only clears bit 12, which is the printed +100 while Castle is face-up; with the turn player from the Standby handler f577670 state 102 (duel_port_m.gd:446-450) it adds one to the counter, which is the printed +100 per own Standby Phase. The arm at duel_port_c.gd:721 pays (n + up) * 100, n capped at 4, so the ceiling is 500 = 100 flat + 4 Standbys. zb.1.6 is the low flags byte: 0x02 face-up plus the counter in bits 2-5, so 2 means counter 0 and 6 means counter 1. zb.1.7 is the high byte; the bit that matters here is 0x10, which is bit 12 of the word - set means the flat +100 is NOT established. The byte also carries 0x02 for a card that changed hands or position, so the number is 2 on the P1 board and 16 on the bare board; the 0x10 bit is the claim.The setup runs one Standby pass for the turn player (the harness README :1358-1367 measures the same pass on Exodia Necross). That is why the P0 board reads one increment more than the P1 board with the same cards: it is a real Standby Phase, not the arm's initial value. NARROWED 2026-12-15 (static witness, PARTIAL cell): the title no longer claims the ZONE FLAG WORD (p0.zb.1.6 (counter 1)). Those keys are still ASSERTED here; they are DECLARED-ONLY, and the run prints them as 'it DECLARES but did not fail on p0.zb.1.6'. Why no twin reaches them: the named twin moves the claimed ATK only, and the flag word is not moved by an ATK claim. The two boards that DO move it are siblings in this file, not controls of this cell: cell #1 (no Standby for that side, counter 0) and cell #3 (no Castle, bit 12 set). A twin built on either would leave this cell's ATK key declared-only instead, so no single twin can carry both halves, and the flag word needs its own instrument (a control that writes or drives the zone flag directly) rather than a different twin. The counter the claim reads IS the setup's own Standby count, so moving it is a different setup, not a mutation of this one. This is the 2000 the brief calls a defect: it is base + flat + one real Standby Phase, which is what the card's own text pays. BOARD ASSERTED, not just the stat: p0.field.0=82, p0.field.1=98, p1.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names.",
+   "name": "98 MUTANT (counter): the same turn-player Castle board with the counter written to 2 (zone+6 = 10), claiming the next cell's 2000 and counter 1",
+   "note": "The witness the 98 + 82 Castle on the turn player's side cell needs for the counter half of its title. Same board, same act, one write to the low flag byte of p0's zone 1 (DuelMem.zone(0,1) = 10557936, zone+6 = 0xa119f6 set 10 = counter 2), and the cell's own keys are claimed unchanged. Measured on 855d599b: p0.atk.1 2100 and p0.zb.1.6 10 - both red, and the counter is the arm's own input, so this is the setup's Standby count moved by one. It declares the cell's three board keys too, at the cell's values; they hold here and print as declared-only.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 82,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 98,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557942,
+      1,
+      "set",
+      10
+     ]
+    ]
+   },
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.1": 2000,
+    "p0.zb.1.6": 6,
+    "p0.field.0": 82,
+    "p0.field.1": 98,
+    "p1.field.0.present": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "98 + 82 Castle on the turn player's side: 2000 = 1800 + 100 while Castle + 100 for the one Standby the setup runs (counter 1)",
+   "note": "Measured on the same rig that this file ships with: placement writes zone+6 = 0x1200 (duel_prims.gd:616), so a card that has just arrived has counter 0 and bit 12 set. f56dc40 (duel_port_l.gd:851) is called two ways: with -1 from the continuous pass f53b8b0 (duel_port_f.gd:1070) it only clears bit 12, which is the printed +100 while Castle is face-up; with the turn player from the Standby handler f577670 state 102 (duel_port_m.gd:446-450) it adds one to the counter, which is the printed +100 per own Standby Phase. The arm at duel_port_c.gd:721 pays (n + up) * 100, n capped at 4, so the ceiling is 500 = 100 flat + 4 Standbys. zb.1.6 is the low flags byte: 0x02 face-up plus the counter in bits 2-5, so 2 means counter 0 and 6 means counter 1. zb.1.7 is the high byte; the bit that matters here is 0x10, which is bit 12 of the word - set means the flat +100 is NOT established. The byte also carries 0x02 for a card that changed hands or position, so the number is 2 on the P1 board and 16 on the bare board; the 0x10 bit is the claim.The setup runs one Standby pass for the turn player (the harness README :1358-1367 measures the same pass on Exodia Necross). That is why the P0 board reads one increment more than the P1 board with the same cards: it is a real Standby Phase, not the arm's initial value. EXTENDED 2026-12-15 (static witness, PARTIAL cell): the title's counter half is now WITNESSED, by a memory-write twin placed FIRST in static_expect_mutant. Measured on 855d599b: writing the counter bits of DuelMem.zone(0,1) = 10557936 (zone+6 = 0xa119f6 set 10, i.e. counter 2) makes the run read p0.atk.1 2100 and p0.zb.1.6 10 against this cell's 2000 / 6 - both go red, and the write is the arm's own input, so the counter the claim reads is the setup's Standby count and the mutation is one increment of it. The three BOARD keys this cell also asserts (p0.field.0 = 82, p0.field.1 = 98, p1.field.0.present = false) stay DECLARED-ONLY on the twin: its field is this cell's field, so they hold there, and the run prints them as 'DECLARES but did not fail on'. This is the 2000 the brief calls a defect: it is base + flat + one real Standby Phase, which is what the card's own text pays. BOARD ASSERTED, not just the stat: p0.field.0=82, p0.field.1=98, p1.field.0.present=false - the zone ids and the presence flags are what say the board this number came off is the board the cell names.",
    "hand": [
     [],
     []
@@ -239,7 +348,7 @@
     "p1.field.0.present": false
    },
    "allow_static_expect": true,
-   "static_expect_mutant": "98 MUTANT (must fail): 82+98 on the turn player's side claiming 1900"
+   "static_expect_mutant": ["98 MUTANT (counter): the same turn-player Castle board with the counter written to 2 (zone+6 = 10), claiming the next cell's 2000 and counter 1", "98 MUTANT (must fail): 82+98 on the turn player's side claiming 1900"]
   },
   {
    "name": "98 MUTANT (must fail): Castle sent to the GY and the card claimed to keep 2000",

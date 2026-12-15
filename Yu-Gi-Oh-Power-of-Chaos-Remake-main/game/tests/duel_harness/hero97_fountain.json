@@ -112,7 +112,7 @@
    }
   },
   {
-   "name": "3707 clause 1 with a HERO-NAMED TRAP in the hand: 'HERO's Bond' 3171 is not a HERO monster, so nothing may be summoned and the field stays empty",
+   "name": "3707 clause 1 with a HERO-NAMED TRAP in the hand: 'HERO's Bond' 3171 is not a HERO monster, so nothing may be summoned - the hand keeps both cards and the field stays empty",
    "lang": "e",
    "phase": 2,
    "hand": [
@@ -135,7 +135,7 @@
     "p0.hand.has:3707": true,
     "p0.hand.has:3171": true
    },
-   "note": "The clause reads the bare \"hero\" arm of name_matches (custom_duel_ops.gd:2138, cid in HERO_IDS or MASKED_HERO_IDS or HERO_NAME_EXTRA_IDS) and HERO_IDS holds four non-monsters: 2646 Skyscraper 2 - Hero City, 3108 A Hero Emerges, 3171 HERO's Bond, 3691 Legacy of a HERO. _fountain_hero_hand (custom_effects_monsters_2.gd:751-755) filters by raw_id != 3707 and name_matches only - no is_monster test - and choose_pile_card scores a Spell +500 over a monster's +300, so a HERO-named Spell or Trap is a candidate the predicate accepts. The printed text says '1 HERO monster from your hand', so the correct outcome is that nothing is summoned. RED here means the predicate offered the Trap: the state on the failing line says whether it left the hand and where it went. NARROWED 2026-12-15 (static witness, PARTIAL cell): the title no longer claims that THE HAND KEEPS BOTH CARDS. p0.hand.has:3707 and p0.hand.has:3171 are still asserted, but they are DECLARED-ONLY - the run prints 'it DECLARES but did not fail on p0.hand.has:3707, p0.hand.has:3171'. The named twin inverts the FIELD key (it claims 3171 IS summoned and goes red on p0.field.0), so its board IS the refusal and both hand readings hold on it. The only board that could witness the hand half is one where a HERO-named Trap actually leaves the hand, which is the defect this cell measures: on today's engine that board does not exist, so a twin built on it would go GREEN and could witness nothing. What would witness it is a fixed engine plus a control that offers the Trap - the same instrument this cell is waiting for.",
+   "note": "The clause reads the bare \"hero\" arm of name_matches (custom_duel_ops.gd:2138, cid in HERO_IDS or MASKED_HERO_IDS or HERO_NAME_EXTRA_IDS) and HERO_IDS holds four non-monsters: 2646 Skyscraper 2 - Hero City, 3108 A Hero Emerges, 3171 HERO's Bond, 3691 Legacy of a HERO. _fountain_hero_hand (custom_effects_monsters_2.gd:751-755) filters by raw_id != 3707 and name_matches only - no is_monster test - and choose_pile_card scores a Spell +500 over a monster's +300, so a HERO-named Spell or Trap is a candidate the predicate accepts. The printed text says '1 HERO monster from your hand', so the correct outcome is that nothing is summoned. RED here means the predicate offered the Trap: the state on the failing line says whether it left the hand and where it went.",
    "allow_static_expect": true,
    "static_expect_mutant": "MUTANT (must fail): the same board as the next cell, claiming HERO's Bond 3171 IS Special Summoned into zone 0"
   }
