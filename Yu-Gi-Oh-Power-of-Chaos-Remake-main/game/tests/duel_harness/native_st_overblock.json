@@ -122,11 +122,14 @@
     "auto_answer": -1,
     "steps": [
      {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
       "op": "hand_activate",
       "card": 335,
       "list_ans": 0,
-      "dlg_ans": 1,
-      "ui_ans": 0,
       "frames": 200,
       "expect": {
        "p1.field.0": 0,
@@ -134,7 +137,8 @@
       }
      }
     ]
-   }
+   },
+   "note": " AMENDED 2026-12-15 (R-AB): the cell drove a Normal Spell from the OPPONENT's hand on the PLAYER's turn, which f551a40 refuses (a speed-1 activation belongs to the turn player), so it measured nothing once the op stopped forcing it. The act now opens with next_turn n=1 phase=2 - one flip, so the opponent really is the turn player - and the same claim is measured on a board that can occur. Measured: mask 0x18 (offered) on the opponent's turn, 0x10 (refused) on ours."
   }
  ]
 }

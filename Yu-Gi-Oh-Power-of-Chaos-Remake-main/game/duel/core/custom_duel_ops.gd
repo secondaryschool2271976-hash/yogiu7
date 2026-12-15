@@ -3810,8 +3810,14 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	if bool(zf.get("indest_effect", false)):
 		return true
 	# "Cannot be destroyed by Spell/Trap effects" stops only a Spell/Trap source, not a native monster effect.
-	if bool(zf.get("indest_st_effect", false)) and (src_type < 0 or src_type == 0x15 or src_type == 0x16):
-		return true
+	if src_type < 0 or src_type == 0x15 or src_type == 0x16:
+		if bool(zf.get("indest_st_effect", false)):
+			return true
+		# The flag is written by on_continuous_enforce, which the engine's own resolution does not run: read the card
+		# standing in the zone as well, the split native_spell_immune / spell_immune_from_card already uses. Only when
+		# the port can NAME the source as a Spell/Trap: an unknown source keeps the flag-only behaviour it had.
+		if (src_type == 0x15 or src_type == 0x16) and indest_st_effect_from_card(duel, p, z):
+			return true
 	# Four protections destroy_zone reads and this gate did not, so a native Spell destroyed a card that prints them.
 	# Measured on this tree (harness md5 7aedd965, data /tmp/data card_id.bin 0012952772): 3036 vs Raigeki 336 and vs
 	# Dark Hole 335, a Normal monster under 3004 vs Raigeki, and 3512 vs Raigeki were all destroyed before this block
@@ -8584,6 +8590,27 @@ static func spell_immune_from_card(duel, p: int, z: int) -> bool:
 	# answers for the destroy path BEFORE on_continuous_enforce has written the zone flag, so it has to carry the
 	# drain test itself: fixing the flag writer alone would leave this read granting the immunity.
 	if cid == 2592 or cid == 2993:
+		return not is_skill_drain_active(duel)
+	return false
+
+
+## "Cannot be destroyed by Spell/Trap effects" read from the card standing in the zone instead of from the flag
+## on_continuous_enforce writes - the same split, and the same reason, as spell_immune_from_card above: the engine's
+## own gates run from its resolution, where that pass has not visited the zone. Measured 2026-12-15 on this tree
+## (main 8702a58, harness d346113c, card_id 0012952772): native_st_overblock.json DH335 - Dark Hole 335 resolving
+## against Shield of the Millennium Dynasty 2634 face-up in p0 zone 0 - read zflags(0, 0) == {} INSIDE
+## native_effect_destroy_blocked, with src_type 0x16, so the flag branch answered false and f54e250 took the Shield
+## to the GY. Exactly two ids carry indest_st_effect (2634 written at custom_effects_monsters_1.gd:3259, 2573 Exodia
+## Necross at :3303); both are a face-up monster's own continuous effect and both writers are gated on Skill Drain,
+## so this read carries the drain test itself. Not covered: nothing else that prints the clause, and no card whose
+## protection is granted by another card (that half of the flag is not a card-identity read).
+static func indest_st_effect_from_card(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	var cid: int = zone_id(duel, p & 1, z)
+	if cid == 0 or not is_face_up(duel, p & 1, z):
+		return false
+	if cid == 2634 or cid == 2573:
 		return not is_skill_drain_active(duel)
 	return false
 
