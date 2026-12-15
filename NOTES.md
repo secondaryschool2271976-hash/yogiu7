@@ -5193,3 +5193,19 @@ calls `zone_id` directly with no adapter flip. Every ctx-carrying trap cell writ
 **THE STALE ASSET, and what it actually said** (downloaded, not read off the asset list): `BUILD_MANIFEST.json`, 338,165 B, version `v1.10.4-ʂĦαdow-android`, commit `6598a875`, `android_apk_sha256` `ec9d020b…`, and `game/notifications/messages.json` at `95ecdd82…` — the empty file. It described a commit and an APK that were no longer on the release, so it did not merely lag by one hash. It is written by `tools/build_windows.py` and staged by the Windows workflow, and a grep of the whole tree (`.gd`, `.js`, `.py`, `.sh`, `.yml`, `.json`, `.md`) finds no reader: no game code, no relay, no update feed, no gate. REMOVED from the release on 2026-12-15 (asset id 881521681, HTTP 204); the bytes are kept at `/downloads/BUILD_MANIFEST-stale-2026-12-14T2010Z.json`, md5 `b0f0d979efab5ed0de23a04390b7ace1`.
 
 **THE FIX** `711ce64c`: filename only — `build_windows.py` writes `WINDOWS_BUILD_MANIFEST.json` and both `Copy-Item` lines stage that name. Nothing else in the workflow moved. The next Windows build publishes `WINDOWS_BUILD_MANIFEST.json` and nothing else new. The two comments in `build-windows.yml` that still say `BUILD_MANIFEST.json` were deliberately left alone in that commit.
+
+## TWELVE CARDS PRINT THE WRONG NAME — OWED, NOT SHIPPED (2026-12-15 13:00)
+
+Twelve cards print the wrong name. The fix is cut as a bundle plus a relay patch and has NOT landed on main, so the twelve wrong names are what he sees in 1.10.7 today. He has been told they are being fixed.
+
+**WHY THIS IS IN THE LOG AND NOT ONLY ON ITS ROW:** the fix exists as a bundle in a filesystem, not as a commit on main, and a bundle nobody applies is indistinguishable from no fix at all. The ledger is the thing the hourly walk reads, so an item that only lives on a row is an item that can be lost.
+
+**THE ARTIFACTS, so the next reader can apply them without the row:** cardnames-fix12.bundle, 867,868 B, md5 d62672294a9ed43017d9145bae9f6b67, ref fix12 = 5c52eae3 (the 12 faces and their names, on top of 1eff11fb) with prerequisite 8702a58f; and the relay commit alone as 0001-relay-444-card_index-rows-take-the-name-the-card-fac-708ab630.patch, 187,533 B, md5 3bc9f1c764e4c2997e9e01ad471eb544, for the reports deploy window.
+
+**WHAT WENT WRONG, in one sentence, because the rule outlives the twelve cards:** in the 26-card repaint pass the lane replaced each illustration AND repainted each title bar with the name its table carried at that moment, and for 12 of the 14 cards A reverted that table was stale — so the bar prints the lane's own font with the wrong wording while the site's own face prints the right one. The pixel gate then compared the shipped face to the site's image and read the lane's own paint back. A FACE THAT HAS BEEN TOUCHED IS NOT EVIDENCE ABOUT THE SITE.
+
+**THE FIX, as measured rather than as intended:** each of the 12 faces is the pre-repaint original with only the illustration window taken from the repaint — 0 pixels differ outside (22,51)-(175,203) and 0 differ inside it from the repaint, so the title bars are the site's own glyphs. The zip keeps 2,016 entries in order, 2,004 untouched entries byte-identical, 12 replaced. The relay file takes those names too: 444 of 1,453 rows, only index 1 of each changed.
+
+**TWO OF THE 14 STAY, and neither is a defect:** 95956346 keeps the name he asked for when he ordered the card redrawn, because his instruction outranks the site there and face and row agree; 74848038 keeps its current name because its pre-repaint original was not kept, so there is nothing to restore and face and row agree today.
+
+**NOT STRUCK: nothing shipped.** No build since 1.10.7 and patch 2, so no line in this ledger moves to a build today.
