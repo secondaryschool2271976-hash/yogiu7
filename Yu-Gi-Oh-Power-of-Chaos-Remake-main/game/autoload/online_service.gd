@@ -1676,6 +1676,11 @@ var _top_notice_token := 0
 ## funnel in Game.open_lan_online() and the hub's room errors both read it, so the two cannot drift.
 ## A code it does not know falls back to "could not reach the server" - never to silence, because a
 ## silent return to the main menu is indistinguishable from a crash to the player.
+##
+## `setup_failed` is the duel's own setup failing - the deck/seed sync closing the session with nothing
+## written to status_error - and it is a different thing from `peer_left`, which is a handoff that ended
+## silently with nothing on our side broken (owner, 2026-12-15: the generic line was never the right
+## answer for a setup failure, and neither was the opponent's).
 func lan_failure_text(code: String, detail := "", game_label := "") -> String:
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	var c: String = code.strip_edges()
@@ -1689,6 +1694,7 @@ func lan_failure_text(code: String, detail := "", game_label := "") -> String:
 			"expired": return "انتهت مهلة الغرفة أو أغلقها المضيف."
 			"version_mismatch": return "إصدار اللعبة عندك أو عند خصمك قديم أو مختلف. حدّث اللعبة لآخر إصدار عند الطرفين حتى تقدروا تلعبوا أونلاين."
 			"peer_left": return "انقطع الاتصال بالخصم قبل ما المباراة تبدأ."
+			"setup_failed": return "تجهيز المبارزة فشل. اعمل غرفة جديدة وجرّب تاني."
 			"sender_banned": return "مش هتقدر تبعت تحديات لحد ما الحظر يخلص."
 			"target_banned": return "اللاعب ده مش بيستقبل تحديات دلوقتي."
 			_: return "تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى."
@@ -1701,6 +1707,7 @@ func lan_failure_text(code: String, detail := "", game_label := "") -> String:
 			"expired": return "La sala expiró o fue cerrada."
 			"version_mismatch": return "La versión del juego tuya o de la de tu rival es distinta. Actualicen el juego a la última versión para jugar en línea."
 			"peer_left": return "Se perdió la conexión con el rival antes de empezar."
+			"setup_failed": return "No se pudo preparar el duelo. Crea una sala nueva e inténtalo otra vez."
 			"sender_banned": return "No puedes enviar retos hasta que termine el bloqueo."
 			"target_banned": return "Ese jugador no acepta retos ahora."
 			_: return "No se pudo conectar al servidor."
@@ -1712,6 +1719,7 @@ func lan_failure_text(code: String, detail := "", game_label := "") -> String:
 		"expired": return "Room expired or closed by host."
 		"version_mismatch": return "Your game version and your opponent's do not match. Both players must update to the latest version to play online."
 		"peer_left": return "The connection with the opponent dropped before the match started."
+		"setup_failed": return "Duel setup failed. Create a new room and try again."
 		"sender_banned": return "You cannot send challenges until the ban ends."
 		"target_banned": return "That player is not accepting challenges right now."
 		_: return "Could not reach server. Check your internet connection."
