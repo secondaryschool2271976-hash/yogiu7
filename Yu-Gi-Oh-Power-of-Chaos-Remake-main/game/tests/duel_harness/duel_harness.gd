@@ -2528,6 +2528,54 @@ func _pf_file(path: String, fname: String) -> void:
 		print("== PF-STATIC-WITNESS DEAD NAME %s: %d cell(s) name a twin that resolved AND a name that did not (the claim is witnessed; the dead name is printed so it is never read as evidence)" % [fname, _pf_sw_dead.size()])
 		for _w in _pf_sw_dead:
 			print("   %s" % str(_w))
+	# PF-STATIC-WITNESS REFUSED (parent ruling 2026-12-15): a cell that NAMES a twin which exists but cannot witness
+	# it is REFUSED here; a cell that names NO twin at all keeps the printed line above. A named twin reads as evidence
+	# to every later reader, so naming an unusable one is a claim of provenance the file cannot back. FORWARD RULE, not
+	# a repair: on the 2026-12-15 corpus this refuses exactly one cell (jfpos_proof.json #0, whose twin sits AFTER it)
+	# and changes no verdict. Naming no twin stays a print because that is MISSING COVERAGE, not a false green, and the
+	# run-time guard already marks those cells UNMEASURED - refusing 69 files over a coverage gap would teach every
+	# lane to ignore the refusal. Dropping allow_static_expect to satisfy this guard is the same class as editing the
+	# cell that refused to make a gate green, and is banned.
+	var _pf_sw_ref: Array = []
+	for _ir in range((scs as Array).size()):
+		var _cr: Variant = (scs as Array)[_ir]
+		if typeof(_cr) != TYPE_DICTIONARY:
+			continue
+		var _cdr: Dictionary = _cr as Dictionary
+		if not _cdr.has("allow_static_expect"):
+			continue
+		if bool(_cdr.get("expect_fail", false)):
+			continue
+		var _nms_r: Array = _static_witness_names(_cdr.get("static_expect_mutant", ""))
+		if _nms_r.is_empty():
+			continue
+		var _usable_r := false
+		var _why_r: Array = []
+		for _nr in _nms_r:
+			var _nrs := str(_nr)
+			var _ti_r: int = -1
+			for _jr in range((scs as Array).size()):
+				var _or: Variant = (scs as Array)[_jr]
+				if typeof(_or) == TYPE_DICTIONARY and str((_or as Dictionary).get("name", "")) == _nrs:
+					_ti_r = _jr
+					break
+			if _ti_r < 0:
+				_why_r.append("the named twin '%s' is not in this file" % _nrs.substr(0, 60))
+			elif _ti_r == _ir:
+				_why_r.append("the named twin '%s' is ITSELF" % _nrs.substr(0, 60))
+			elif _ti_r > _ir:
+				_why_r.append("the named twin '%s' sits at #%d, AFTER this cell (#%d)" % [_nrs.substr(0, 60), _ti_r, _ir])
+			elif not bool(((scs as Array)[_ti_r] as Dictionary).get("expect_fail", false)):
+				_why_r.append("the named twin '%s' does not declare expect_fail" % _nrs.substr(0, 60))
+			else:
+				_usable_r = true
+		if not _usable_r:
+			_pf_sw_ref.append("#%d '%s': %s" % [_ir, str(_cdr.get("name", "")).substr(0, 70), "; ".join(_why_r)])
+			_pf_rej(fname, str(_cdr.get("name", "")), "allow_static_expect + static_expect_mutant", "; ".join(_why_r), "PF-STATIC-WITNESS")
+	if not _pf_sw_ref.is_empty():
+		print("== PF-STATIC-WITNESS REFUSED %s: %d cell(s) NAME a twin that exists but cannot witness them - the census refuses the run, because a named twin reads as evidence" % [fname, _pf_sw_ref.size()])
+		for _wr in _pf_sw_ref:
+			print("   %s" % str(_wr))
 	# PF-STATIC-KEYS / PF-STATIC-COVERAGE (parent ruling 2026-12-13): the two questions the witness rule was missing.
 	# The run-time guard refuses a green when the twin's failing keys do not intersect the claim's keys (:3836-3858),
 	# and now also when the twin does not DECLARE every key the claim asserts. Neither was visible before a run: a cell
