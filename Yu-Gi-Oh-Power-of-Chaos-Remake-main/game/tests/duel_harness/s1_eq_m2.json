@@ -1,8 +1,8 @@
 {
  "scenarios": [
   {
-   "name": "S1 CONTROL (must fail) 1046: the same linked board must not read the un-drained 1400",
-   "note": "Same board as the 1100 cell (fixture link 1046 -> zone 0, one standby pass). The un-drained number must be REJECTED here, which is what makes that green falsifiable. It does NOT test the Machine-Type exclusion: that control could not be built (the fixture refused to place 1046 in zone 5 next to a machine monster, FIELD CHECK z5 got=0), so the exclusion is UNMEASURED.",
+   "name": "S1 RETIRED CONTROL 1046: the un-drained 1400 IS read on this build, so this control can no longer fail",
+   "note": "RETIRED 2026-12-16, and the reason is measured rather than argued. This was a must-fail control asserting p0.atk.0 == 1400 on a board where 1046 Germ Infection is preequipped to 40, so the un-drained number had to be REJECTED for the claim it guarded (a 1100 cell) to be falsifiable. It read CONTROL BROKEN: got_check=0, guards=0, act clean. THE THREE-WAY SPLIT, in the order the question was asked: THE BOARD DID NOT DRIFT - the equip link is established, measured on the real equip route as \"ST_EQ eq0=1 link0=500 atk0=1400 base0=1400\" in s1_eq_probe3, so the fixture preequip does what it says. THE CARD IS WHY: 1046 Germ Infection has no arm in game/duel/ at all (grep for 1046 in *.gd returns nothing) and its standby drain does not fire on either route - the real equip route and this fixture link both read atk 1400 against base 1400 after a standby pass. THE CONTROL IS THEREFORE AN ORPHAN: the 1100 claim it was built to make falsifiable no longer exists in the tree (s1_eq_m.json now holds a single RECORD probe, and s1_eq_probe3/5 are probes), so it was protecting nothing while reading as protection. WHAT IS KEPT: the measurement. Germ Infection not draining is a CARD finding and belongs in a card row, not in a control; the probe cells carry the same numbers. This cell is record-only and asserts nothing, so it can neither pass nor fail - it is here to say why the control above it is gone.",
    "field": [
     [
      {
@@ -31,10 +31,8 @@
     "turn_p": 0,
     "z": 0
    },
-   "expect": {
-    "p0.atk.0": 1400
-   },
-   "expect_fail": true
+   "record_only": true,
+   "record_reason": "records that 1046 Germ Infection's standby drain does not fire on this build: with the equip link established (ST_EQ eq0=1 link0=500) the ATK still reads base 1400, so the un-drained number this retired control was built to reject is the number the board actually holds. Kept as the measurement, not as protection."
   }
  ]
 }
