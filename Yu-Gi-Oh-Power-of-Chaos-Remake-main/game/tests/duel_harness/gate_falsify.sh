@@ -19,6 +19,14 @@
 #   C  a true RED in batch one, clean second batch      -> the RED cell must be printed AND the exit must be RED
 #   D  the engine exits 124 with every path finished    -> the verdicts decide, not the kill
 #   E  one path still cut at the end                    -> INCOMPLETE, never GREEN
+#
+# CASES F-H DRIVE --census-log, THE ENTRY POINT THE CASES ABOVE NEVER TOUCHED. A, B, C, D and E all go through the
+# corpus phase with the stub engine, so when `--census-log` was broken - it died at the RESULT line with
+# "RUN_TOTAL: unbound variable", because that branch skips the block that defines it - every case here passed and the
+# self-test stayed green. A test surface the test does not enter is the same defect as a cell that measures nothing.
+#   F  a clean one-path synthetic log                   -> GREEN, rc 0
+#   G  two paths, one with no FILE END                  -> INCOMPLETE, rc 3
+#   H  the log's path is not in the supplied selection  -> INCOMPLETE identity, rc 3
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 GATE=${1:-$HERE/corpus_gate.sh}
@@ -49,3 +57,23 @@ one() {
   grep -h -A1 "== RED - the list" "$dir/run2.log" | head -2 | sed 's/^/    /'
 }
 for c in A B C D E; do one "$c"; done
+
+# THE CENSUS ENTRY POINT: no engine, no fixtures, no stub - the gate reads a log written here.
+census() {
+  local case=$1 dir=/tmp/gate_falsify_census_$1 rc
+  rm -rf "$dir"; mkdir -p "$dir"
+  case "$case" in
+    F) printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in.log";;
+    G) printf "== FILE START path=res://tests/duel_harness/a.json scenarios=1\n== CELL 'a A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/a.json declared=1 executed=1\n== FILE START path=res://tests/duel_harness/b.json scenarios=1\n== CELL 'b B1' GREEN (x)\n== TRAILER pf21_warn=0\n" > "$dir/in.log";;
+    H) printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in.log"
+       printf "res://tests/duel_harness/other.json\n" > "$dir/sel.txt";;
+  esac
+  local extra=""
+  [ "$case" = "H" ] && extra="--census-files $dir/sel.txt"
+  OUT=$dir/out DATA=$DATA GODOT=/bin/true \
+    timeout 25 bash "$GATE" "$TREE" --census-log "$dir/in.log" $extra > "$dir/run.log" 2>&1
+  rc=$?
+  echo "--- case $case  rc=$rc"
+  grep -h "GATE RESULT\|GATE:\|CENSUS-LOG\|unbound" "$dir/run.log" | sed 's/^/    /'
+}
+for c in F G H; do census "$c"; done

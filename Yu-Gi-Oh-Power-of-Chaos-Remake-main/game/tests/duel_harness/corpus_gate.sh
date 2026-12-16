@@ -37,6 +37,7 @@ RESUME=0
 SKIP_FIRST=0
 FILES_FROM=""
 CENSUS_LOG=""
+CENSUS_FILES=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --batch) BATCH=$2; shift 2;;
@@ -44,6 +45,7 @@ while [ $# -gt 0 ]; do
     --cells-only) CELLS_ONLY=1; shift;;
     --files) FILES_FROM=$2; shift 2;;
     --census-log) CENSUS_LOG=$2; shift 2;;
+    --census-files) CENSUS_FILES=$2; shift 2;;
     --self-test) SELF_TEST=1; shift;;
     --changed) CHANGED=$2; shift 2;;
     --dry-select) DRY_SELECT=1; shift;;
@@ -109,7 +111,36 @@ PYPARSE_END
 CENSUS_ONLY=0
 if [ -n "${CENSUS_LOG:-}" ]; then
   cp "$CENSUS_LOG" "$OUT/run.log" || exit 2
-  N=0; STATIC_PROBLEMS=0; elapsed=0; CENSUS_ONLY=1; started=$(date +%s)
+  STATIC_PROBLEMS=0; elapsed=0; CENSUS_ONLY=1; started=$(date +%s)
+  # THE CENSUS ENTRY POINT OWNS THE SAME RUN SCOPE AS A REAL RUN (parent order 2026-12-16). It skips the corpus
+  # phase, so the roster, files.run and run_selection.txt were never built here - and finish_census reads RUN_TOTAL
+  # under `set -u`, so `--census-log` died at the RESULT line with "RUN_TOTAL: unbound variable" on a log it had
+  # parsed perfectly. A synthetic log is how every rule in this file is falsified, so a broken entry point makes
+  # every later fix unfalsifiable. THE ROSTER IS THE LOG'S OWN PATHS (a path that STARTed or ENDed), because that
+  # is all a synthetic log knows; --census-files supplies a selection instead, which is how the identity check is
+  # falsified without an engine.
+  if [ -n "${CENSUS_FILES:-}" ]; then
+    cp "$CENSUS_FILES" "$OUT/run_selection.txt" || exit 2
+  else
+    python3 - "$OUT/run.log" > "$OUT/run_selection.txt" <<'PYCEN'
+import re, sys
+seen, out = set(), []
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    if line.startswith("== FILE END") and "GROUP" in line:
+        continue
+    m = re.match(r"== FILE (?:START|END) path=(\S+)", line)
+    if m:
+        p = m.group(1)
+        if p not in seen:
+            seen.add(p); out.append(p)
+sys.stdout.write("".join(l + "\n" for l in out))
+PYCEN
+  fi
+  cp "$OUT/run_selection.txt" "$OUT/files.run"
+  N=$(grep -c . "$OUT/files.run" || true)
+  N=${N:-0}
+  RUN_TOTAL=$N
+  echo "== CENSUS-LOG $(basename "$CENSUS_LOG") -> $N path(s) in the roster"
 fi
 
 if [ "$CENSUS_ONLY" = "0" ]; then
