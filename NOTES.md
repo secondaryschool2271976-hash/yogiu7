@@ -6603,3 +6603,18 @@ THE EXCEPTION: the Joey path sets `local_native_player = int(engine.network_tran
 The effect-row table is not a file in the pack's card DB: `common/db/cards.json` is card rows only (1,114 rows, no effect or handler column). The table is 430 rows of 24 bytes at 0x5aaa38 in `common/duel/yugi_image.bin` (BASE 0x59a000, so offset 68152), which `duel.gd` loads and `duel_mem.gd` copies into DuelMem verbatim. Columns: +0 key, +4 resolution handler, +8 target, +0xc condition, +0x10 and +0x14 chain selections - the handler addresses are in +4, not in the columns the caller at `duel_port_l.gd:1961` reads.
 
 `game/tests/duel_harness/effect_row_lookup.py <image.bin> <address>` prints the row count first (430 of 430 keys, 409 with a handler) and then the row, column, effect id and card for each address asked for. Sanity: 0x562400 returns row 390 +0x4 effect id 1512, and 0x565580 returns 49 rows all in +0x14 and all Equip Spells.
+
+## 2026-12-16: the static gate went red on main and the 2.2.3 build refused to ship - that is the gate working
+
+The 2.2.3 build (release commit 6ba88b77, counter 88 -> 89, run 49785467948) failed in 43 seconds at "Run Android toolchain tests", before any export. `tools/tests/test_ygojson_and_extra_effects.py` had three failures: ids [12, 16, 300, 730, 2026] in `NATIVE_OVERRIDES` with no dispatch case in any module, [730, 1046, 1068] in the extra_cards count check, and "Mixed tabs and spaces at custom_effects_spells.gd:25".
+
+Bisected, not guessed: the suite is OK at f17adac7 (the 2.2.2 release commit, which built green at 10:00) and every commit from fbee437b onward fails; `git bisect run` names **fbee437b** the first bad commit - the equip-arms landing whose own message says 730 is in `NATIVE_OVERRIDES` with its arm not written. No artifact was produced and 2.2.3 was never published, so nothing was burned: the counter commit stays on main and a re-dispatch after the fix costs nothing.
+
+Recorded on purpose, because it cost a build: a gate that lets this through is the failure mode to fear, not a gate that stops the build. The fix belongs to the lane that wrote the overrides - a formatting edit from another lane to make the number go green would be the same defect wearing a different hat.
+
+## 2026-12-16: four things landed that the red gate does not touch
+
+- **a52b70fb** - the `summon_shot` case `card_2556`, the case the hand-flight fix was written for and which was missing from main. Re-measured on the landing tree: `CELL card_2556 pass=1 blank=7 blank_frames=[0..6] first_zone_ink=7 identified=63 verdict=identified`, and the arm that already worked `CELL hand pass=1 blank=2 first_zone_ink=2 identified=68`. Before the fix the same case read blank=70, first_zone_ink=-1, verdict=nothing_drawn. The animation fix is now provable on the tree a build is cut from, not only on the lane's own rig.
+- **b526e664** - 2563 Neos Kluger's summon arm. Run on main: 3/3, hand claim GREEN, Deck claim GREEN, and the twin control-ok with its must-fail line printed.
+- **b4b13962** - the `st_activate` scenario key, its README section, and four record-only probe cells that assert nothing.
+- **936695e0** - the fixtures README section on facts that go stale in place: a table filled from a pack scan carries the scan's date and row count, an arm disabled for a missing card carries the name of what it waits for, and a retired stand-in leaves no call site for either instrument to find.
