@@ -1015,6 +1015,17 @@ const STEP_OP_FALLS_THROUGH := {
 
 ## THE SHARED CODE'S KEYS, ONCE (parent ruling 2026-12-15). Read in the code after the dispatch chain's
 ## `else:` arm; an op may declare them only when STEP_OP_FALLS_THROUGH says its arm reaches that code.
+## THE CHARGED KEYS (parent ruling 2026-12-15, rebased onto main 2026-12-16): a step key in this map is not merely
+## printed, it REFUSES the cell. Two classes, both measured by scan_step_keys.py: keys nothing in this file reads at all,
+## and keys that work but are read at a level the fixture does not write them on. A key nothing reads is worse than a
+## missing assertion - the cell reports safety for a claim no code evaluated - so it cannot keep a verdict.
+const STEP_KEY_CHARGE := {
+	"expect_target_refused": "no code in this file reads it, so the refusal this step claims to check was never evaluated",
+	"designate_frames": "retired key (NOTES 2026-12-15): nothing in this file reads it",
+	"allow_missing": "no code in this file reads it",
+	"pick_yes": "read at ACT level only (act.get(\"pick_yes\", sc.get(\"pick_yes\", 1))), so on a step nothing reads it",
+}
+
 const STEP_SHARED_KEYS := ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"]
 
 ## Keys any step may carry whatever its op: read before the chain (answers, list_picks), by _check_expect
@@ -1047,15 +1058,16 @@ const DECL_CREDIT_KEYS := {
 ## list, or - only when that op's arm FALLS THROUGH - the shared code's one key set (STEP_SHARED_KEYS). An arm that ends
 ## in continue/return never reaches the shared code, so for that op those keys are exactly as dead as any other key it
 ## does not read. That is the whole reason the boolean exists: without it the shared set would be a blanket permission.
-func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> void:
+## Returns TRUE when the step may run, FALSE when a charged key refuses the cell. Print-only findings still return true.
+func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> bool:
 	if not STEP_OP_KEYS.has(op):
 		print("  !! STEP OP NOT IN THE PER-OP KEY TABLE '%s' in '%s': no row exists for this op, so nothing is checked for this step (regenerate the table)" % [op, cell])
-		return
+		return true
 	# NEVER DEFAULTED. A missing entry would silently answer "does not fall through" and call a live key dead, so a hole
 	# in the map is reported as the generator defect it is instead of being filled in here.
 	if not STEP_OP_FALLS_THROUGH.has(op):
 		print("  !! STEP OP HAS NO FALLS_THROUGH ENTRY '%s' in '%s': the map is emitted with the table and must cover every op; without the entry this step's shared-code keys cannot be judged (regenerate the table)" % [op, cell])
-		return
+		return true
 	var falls: bool = bool(STEP_OP_FALLS_THROUGH[op])
 	var allowed: Array = (STEP_OP_KEYS[op] as Array).duplicate()
 	if falls:
@@ -1068,6 +1080,12 @@ func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> void:
 		bad.append(ks)
 	if not bad.is_empty():
 		print("  !! STEP KEY NOT READ BY OP '%s' in '%s': %s - this op never reads %s, so nothing consumes the declaration%s (a key another op reads still passes the file-wide check; see README 2026-12-12)" % [op, cell, ",".join(bad), "it" if bad.size() == 1 else "them", "" if falls else "; its arm ends in continue/return, so the shared code below the chain never runs for it either"])
+		for ks2 in bad:
+			if STEP_KEY_CHARGE.has(ks2):
+				_sc_refused_key = "step key '%s' on op '%s' in '%s': %s. The step would run and the cell would still produce a verdict, so it is refused instead - drop the key, move it to where the code reads it, or give the op a read" % [ks2, op, cell, STEP_KEY_CHARGE[ks2]]
+				print("== REFUSED [R-KEY] %s :: %s" % [cell, _sc_refused_key])
+				return false
+	return true
 ## A CONTROL MUST NAME THE CLAIM THAT MUST FAIL (2026-12-16). `expect_fail: true` on a cell that declares no
 ## expect key anywhere absorbs a failure it never named - the control reads GREEN because something failed, and nothing
 ## says which something. Measured before this: of 786 controls in the corpus, 16 declare no expect key at all, and 9 of
@@ -11957,7 +11975,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var sp: int = int(step.get("p", p))
 			var sz: int = int(step.get("z", 0))
 			var typ: String = str(step["op"])
-			_check_step_op_keys(step, typ, name)
+			if not _check_step_op_keys(step, typ, name):
+				_sc_ok = true
+				return
 			if typ == "activate":
 				var sid: int = int(step["card"])
 				var sl: int = int(LOC.get(str(step.get("loc", "hand")), 11))
@@ -13159,7 +13179,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# THE PER-OP MAP NOW SPEAKS ON THIS CHAIN (2026-12-14). _check_step_op_keys was called only from the
 			# p16_steps loop (:10871), so every st_native step - where panel_cpu, end_turn and next_turn live - was never
 			# checked against it: an op absent from the table read as coverage that did not exist. Print only, like the table.
-			_check_step_op_keys(stp, sop, str(name))
+			if not _check_step_op_keys(stp, sop, str(name)):
+				_sc_ok = true
+				return
 			# A PICK ON AN OP THAT NEVER READS PICKS (2026-12-11). Checked at the step PROLOGUE, not after the frame loop,
 			# because the op that never reaches the pick loop is also the op that leaves the step body before the loop
 			# ends - a post-loop check never runs for exactly the case it is meant to catch (measured: a pick on
