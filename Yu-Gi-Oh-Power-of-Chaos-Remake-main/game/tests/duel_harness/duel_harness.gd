@@ -14862,6 +14862,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_guard_raise("seq-op-not-in-the-seq-dispatch")
 				_sc_refused_seq = "the SEQ dispatch has no '%s' op - the step executed nothing, so the cell measured a route that does not exist (SEQ ops: %s)" % [s_op0, ", ".join(seq_ops)]
 				continue
+			# AN UNSUPPORTED KEY ON A RECOGNISED SEQ OP IS A DIFFERENT HOLE FROM AN UNSUPPORTED OP (parent
+			# order 2026-12-16). The list above refuses an op that does not exist; nothing refused a KEY the op
+			# never reads. _check_step_op_keys was called only from p16_steps (:12031) and st_native (:13235), so
+			# every SEQ step skipped it: 21 seq cells across 16 files could declare a dead key and still produce a
+			# verdict that reads like a card result. Measured instance: lane_hi_seq_handactivate.json puts
+			# `designate` on seq.hand_activate while the route pumps `sc` and not the step.
+			if not _check_step_op_keys(stp, s_op0, str(sc.get("name", ""))):
+				_sc_ok = true
+				return
 			if s_op0 == "normal_summon":
 				# The engine's own Normal Summon: the core_hand_action action 0 body (same writes as the single-act
 				# kind at 5474), inside the seq step loop so ONE duel can Normal Summon a card, bounce it, and Normal
