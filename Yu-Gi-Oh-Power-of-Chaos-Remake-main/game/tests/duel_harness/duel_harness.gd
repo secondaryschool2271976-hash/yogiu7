@@ -16111,7 +16111,7 @@ func _resolve_accusations(duel = null) -> void:
 		if bool(_ac.get("step_running", false)):
 			_late_prompt_n += 1
 			_late_prompt_total += 1
-			print("  .. WINDOW INSIDE A RUNNING STEP (%s, %s): the engine took option 0 (auto_answer=0 -> scripted_answer returns auto_answer, duel_base.gd:166) - not charged, and this cell asserts nothing about it" % [str(_ac.get("kind", "")), str(_ac.get("sig", ""))])
+			print("  .. WINDOW INSIDE A RUNNING STEP (%s, %s): answered while the step ran - not charged, and this cell asserts nothing about it. WHO ANSWERED IS NOT READ HERE: duel.auto_answer defaults to -1 (duel_base.gd:110), which makes f540db0 open the window and wait for the drive to answer it through answer_dialog(), so the answer is the drive's dlg_ans and not scripted_answer() - do not read a value or a mechanism into this line" % [str(_ac.get("kind", "")), str(_ac.get("sig", ""))])
 			continue
 		if bool(_ac.get("after_assert", false)):
 			_late_prompt_n += 1
