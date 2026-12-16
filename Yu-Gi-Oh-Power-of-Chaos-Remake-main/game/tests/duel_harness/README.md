@@ -4891,6 +4891,28 @@ and `git apply --3way` cannot help because three-way needs the pre-image blob. T
 mismatch in a header, but a patch that has to be re-cut. So: fetch, cut from `origin/main`, and say in the patch header
 which sha it was cut on.
 
+**AND THE TWO-CLIENT SHAPE DOES NOT COMPLETE THE TURN HANDOVER (2026-12-16, measured).** State 8's handler branches
+on a net bit: clear, it rewinds the state by 6 and the walk continues; set, it waits on a handshake this harness never
+performs. With that bit cleared on both machines the same fixture walks all four turns and stops by its own rule. So
+every cross-machine number produced here sits on a transport that never passes the turn: a MOVE packet crossing the
+wire and its receiving byte following it is a real measurement (the position proof is one), but anything that needs the
+turn to actually change hands is measuring a shape the real client does not have. Say which of the two a result is.
+
+## Three ways a patch cut goes wrong, all caught by the file list (2026-12-16)
+
+Three near-misses in one evening, each caught by looking at WHICH FILES a patch touches rather than at the patch:
+
+- **`git format-patch origin/main -3` takes the last three commits BY DATE across the range**, so it packaged two of
+  main's own gate commits and dropped the first of the lane's - a patch that would have applied cleanly and landed
+  somebody else's work. Use an explicit range: `git format-patch <base>..HEAD`.
+- **A post-image HASH is not a commit.** Using one as the range base (`git format-patch <blob>..HEAD`) produced 547
+  patches, the whole repository history. The range base is a commit; the post-image in a patch header is a blob, and
+  they look alike in a report.
+- **A patch whose pre-image is not an object in this repo** is a patch cut on a base that was never here (see the
+  base-drift section). `git cat-file -t <pre-image>` answers it in one command.
+
+The check in all three cases is the same one line: does the file list match what the patch is supposed to touch.
+
 ## A cross-machine cell must FIND its subject before it reads it (2026-12-16)
 
 Three wrong verdicts in one lane, all from a probe reading a place its subject was not:
