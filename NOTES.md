@@ -6664,3 +6664,13 @@ MEASURED, all VERDICT B (rows clear in layout), hand rect bottom 101.0 against S
 - 1080x2400 (phone aspect): +3.0 logical = 4.1 px at stretch 1.35
 - 1600x900: +3.0 logical = 4.5 px at stretch 1.5
 The gap is constant in logical units because the layout is, and the stretch only scales the pixels. The narrowest margin is the hover arm at 1.0 logical px.
+
+## 2026-12-16: two lanes wrote two correct designs for the same probe eight minutes apart, and they compose
+
+543e4245 gave hand_row_clear_probe.gd a `--sizes=WxH[,WxH...]` flag read from the raw `OS.get_cmdline_user_args()`. Eight minutes later a probe-only patch arrived cut on a tip from before it, carrying a per-size table in the header, the canvas centring, and two phone aspects in `CONFIGS`, plus a note explaining why a flag cannot work: the harness's own `_arg()` reads only ARG_VALUE_NAMES and silently drops the rest, so `--w=750` would have measured the default while reading as if the flag had been honoured.
+
+Both were right. The note was right about the harness's reader; the flag was right because it bypasses that reader instead of trusting it. They solve the same trap from opposite ends.
+
+The blob check turned a conflict into a decision: the patch's pre-image was 43aa39d, main's probe blob was 83d22f8a because of 543e4245, and `git apply --check` failed at line 21 - so nothing landed, nothing was hand-merged, and the choice went back to the parent. The decision was keep both: `CONFIGS` for the default five sizes, the flag for any size nobody thought of yet. That is strictly more than either design alone, and the only thing a revert would have cost is the ability to answer a question nobody has asked.
+
+THE LESSON: a stale patch and a conflicting design look identical in `git apply` output. What separates them is the blob comparison - post-image against main for a duplicate, pre-image against main for a moved file - and it is one command.
