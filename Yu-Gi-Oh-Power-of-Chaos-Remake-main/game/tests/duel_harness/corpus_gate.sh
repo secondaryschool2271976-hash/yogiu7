@@ -132,16 +132,50 @@ PYB
   rc_break=$?
   if [ "$rc_break" != "0" ]; then cp "$BAK" "$SRC"; rm -f "$BAK"; echo "SELF-TEST: cannot apply the break (rc=$rc_break) - the self-test itself is stale" >&2; exit 2; fi
   echo "$FIX" > "$OUT/self_files.txt"
+  # THE BEFORE ARM (parent order 2026-12-16). The target must PASS on the clean tree first, or a red
+  # after the break proves nothing about the break - the fixture could have been red all along.
+  OUT="$OUT/selftest_pre" FILES_FROM="$OUT/self_files.txt" bash "$0" "$TREE" --files "$OUT/self_files.txt" > "$OUT/selftest_pre.log" 2>&1
+  pre_rc=$?
+  if [ "$pre_rc" != "0" ]; then
+    cp "$BAK" "$SRC"; rm -f "$BAK"
+    echo "SELF-TEST FAILED: the target cell does not pass on the CLEAN tree (gate rc=$pre_rc) - a red after the break would prove nothing. See $OUT/selftest_pre.log" >&2
+    tail -5 "$OUT/selftest_pre.log" >&2
+    exit 2
+  fi
+  echo "SELF-TEST before arm: the target cell passes on the clean tree (gate rc=0)"
   OUT="$OUT/selftest" FILES_FROM="$OUT/self_files.txt" bash "$0" "$TREE" --files "$OUT/self_files.txt" > "$OUT/selftest.log" 2>&1
   st_rc=$?
   cp "$BAK" "$SRC"; rm -f "$BAK"
   AFTER=$(md5sum "$SRC" | cut -d' ' -f1)
   [ "$BEFORE" = "$AFTER" ] || { echo "SELF-TEST ERROR: the card file was NOT restored (md5 $BEFORE -> $AFTER) - stop and check the tree by hand" >&2; exit 2; }
-  if [ "$st_rc" = "1" ] && grep -q "$CELL_HINT" "$OUT/selftest.log"; then
+  # THE TARGET'S OWN VERDICT MUST BE RED, NOT A SUBSTRING ANYWHERE IN THE OUTPUT (parent order
+  # 2026-12-16): rc 1 plus the hint appearing in a static failure used to satisfy this, so a gate that
+  # never measured the cell could pass its own falsification. Parsed with the gate's own parser.
+  TARGET_RED=$(python3 - "$OUT/selftest.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$CELL_HINT" <<'PYST'
+import re, sys
+exec(open(sys.argv[3], encoding="utf-8").read())
+pat = re.compile(sys.argv[2])
+hint = sys.argv[4]
+ok = 0
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    if verdict_of(pat, line) == "RED" and hint in line:
+        ok = 1
+print(ok)
+PYST
+)
+  if [ "$st_rc" = "1" ] && [ "$TARGET_RED" = "1" ]; then
     echo "SELF-TEST broke the value the cell ASSERTS: card 2660's clause 'Lose 1000 LP' on the turn player, changed 1000 -> 0."
     echo "  $CELL_HINT asserts p0's LP total, so that number is on its measured path. A break elsewhere (the activation"
     echo "  gate, the ATK gain) reads GREEN and is NOT a falsification - measured twice on 2026-12-16."
-    echo "SELF-TEST PASSED: a deliberately broken card read RED and named $CELL_HINT; the tree is restored (md5 $AFTER)"
+    OUT="$OUT/selftest_post" FILES_FROM="$OUT/self_files.txt" bash "$0" "$TREE" --files "$OUT/self_files.txt" > "$OUT/selftest_post.log" 2>&1
+    post_rc=$?
+    if [ "$post_rc" != "0" ]; then
+      echo "SELF-TEST FAILED: after restoring the source the target cell still does not pass (gate rc=$post_rc) - the restore is not proven. See $OUT/selftest_post.log" >&2
+      tail -5 "$OUT/selftest_post.log" >&2
+      exit 2
+    fi
+    echo "SELF-TEST after arm: with the source restored the target cell passes again (gate rc=0)"
+    echo "SELF-TEST PASSED: target RED with its own verdict after the break, GREEN before and after, tree restored (md5 $AFTER)"
     exit 0
   fi
   echo "SELF-TEST FAILED: a deliberately broken card did not produce a RED naming $CELL_HINT (gate rc=$st_rc) - the gate is not fit to report a green" >&2
@@ -391,7 +425,7 @@ while [ "$done_files" -lt "$N" ]; do
   # counts these (pf21_warn in the trailer); the gate charges them.
   PF21=$(grep -oE "pf21_warn=[0-9]+" "$BLOG" | tail -1 | cut -d= -f2)
   if [ -n "${PF21:-}" ] && [ "$PF21" != "0" ]; then
-    grep -oE "PF21[^\"]{0,160}" "$BLOG" | head -5 >> "$OUT/reds.txt"
+    grep -E '^== PF21' "$BLOG" | head -5 >> "$OUT/reds.txt"
     echo "PF21 batch@$done_files warnings=$PF21 (a cell asserts a player its declarations never gave the card to)" >> "$OUT/reds.txt"
   fi
   python3 - "$BLOG" "$OUT/reds.txt" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" <<'PY2'
