@@ -128,6 +128,7 @@ const IDS: Array[int] = [
 	# Summon), a hand Special Summon, a Main Phase ignition and the continuous enforce pass, so handles() has to
 	# accept it or the router skips the card before any of its clauses is asked.
 	3683,
+	730, # Relinquished (base id, NATIVE_OVERRIDE): the equip-to-the-opponent arm, same move as 3683. Registered 2026-12-16.
 	# ...and the ones whose clause is continuous or a trigger reached through handles(): modify_post_stats only
 	# consults modify_continuous for a card handles() accepts (3261 Air Neos arrives through its contact recipe;
 	# 3266 Electrum has none, which is why its first cell read the printed 2900).
@@ -1289,6 +1290,18 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if CustomDuelOps.zone_idx(duel, p, mz) != 0 and CustomDuelOps.is_face_up(duel, p, mz) and CustomDuelOps.zone_id(duel, p, mz) != 3662 and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, p, mz), "hero"):
 				return true
 		return false
+	if cid == 730: # Relinquished (base id, NATIVE_OVERRIDE): "Once per turn: You can target 1 monster your opponent
+		# controls; equip that target to this card." Same gate as 3683 - face-up on the field, not negated, the once-per-turn
+		# mark, a free S/T zone, and something on the other side to take.
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+			return false
+		if not CustomDuelOps.can_opt(duel, p, 730, z):
+			return false
+		if CustomDuelOps.free_st_zone(duel, p) < 0:
+			return false
+		return CustomDuelOps.count_monsters(duel, 1 - p, true) > 0
 	if cid == 3683: # Destiny HERO - Plasma: once per turn, equip 1 monster the opponent controls to this card (max. 1).
 		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
 			return false
@@ -1854,6 +1867,29 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		return
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 730: # Relinquished (base id): the same move 3683 makes, onto this card. The ATK/DEF gain is read from
+		# the link by extra_card_effects, so it is not stamped here.
+		CustomDuelOps.mark_opt(duel, p, 730, z)
+		CustomDuelOps.choose_zone_then(duel, p, func(_d, pl: int, zz: int, idx: int) -> bool: return pl == 1 - p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(_d, 1 - p, zz), true, true, func(pick: Dictionary) -> void:
+			var pe_t: int = int(pick["z"])
+			var pe_idx: int = CustomDuelOps.zone_idx(duel, 1 - p, pe_t)
+			var pe_z: int = CustomDuelOps.free_st_zone(duel, p)
+			if pe_idx == 0 or pe_z < 0:
+				return
+			var pe_cid: int = CustomDuelOps.raw_id(duel, pe_idx)
+			var pe_tmp: int = duel.m.local(4)
+			duel.m.set_u32(pe_tmp, CustomDuelOps.zone_entry(duel, 1 - p, pe_t))
+			if CustomDuelOps.is_joey(duel):
+				duel.f570790(1 - p, pe_t, 0)
+				duel.f5686e0(p, pe_z, pe_tmp, 1)
+			else:
+				duel.f542c40(1 - p, pe_t)
+				duel.f5423a0(p, pe_z - 5, pe_tmp, 1)
+			CustomDuelOps.net_rep_monster_to_st(duel, 1 - p, pe_t, p, pe_z, pe_cid)
+			CustomDuelOps.net_rep_send_move(duel, 9, p, pe_z, 0, p, 0, false, pe_cid, 0, z)
+			CustomDuelOps.link_equip(duel, p, pe_z, p, z)
+			CustomDuelOps.set_zflag_net(duel, p, pe_z, "relinquished_equip", true))
+		return
 	if cid == 3683: # Destiny HERO - Plasma: equip 1 monster the opponent controls to this card, and gain half its
 		# ORIGINAL ATK. The move is the precedent at monsters_1.gd:1351-1372 (Millennium-Eyes Illusionist equipping the
 		# opponent's monster to Relinquished): the opponent's zone entry is moved into MY S/T zone by the engine's own
