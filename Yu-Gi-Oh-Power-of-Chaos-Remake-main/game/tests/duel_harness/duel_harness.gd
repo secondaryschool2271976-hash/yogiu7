@@ -20930,6 +20930,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# PUMP ANSWERS declare=row0->0, p0.lp 7300 and p1.atk.0 1600 both tracking the row, and still accused.
 		# ONE ENTRY, ONE WINDOW: the row is TAKEN from the queue (non-destructive, one cursor shared with the
 		# end-of-cell pump and with every other route) instead of popped out of the cell's own declaration.
+		var _ph_pre: Dictionary = _plan_head() if _plan_on else {}
 		var _dpick: Dictionary = _dq_take(picks, "list_picks", _pl_lvl, "LIVE_CHOICE declare")
 		var _dans: Dictionary = {"ok": false, "val": null}
 		if not bool(_dpick["ok"]):
@@ -20956,7 +20957,20 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# Credit a declared row the way the answer pass does: this route consumes the declaration too, and without
 		# the credit _resolve_accusations accuses the engine for a window the cell had already answered.
 		if had_row:
-			_credit_declared("declare_picks", _window_sig(duel, "dlg"))
+			# A PLAN ENTRY IS CREDITED UNDER ITS OWN CHANNEL (2026-12-16). A plan's entries name the channel they
+			# answer (list_picks, answers, ...), and the declaration accounting matches a credit against a DECLARED
+			# key: crediting the literal "declare_picks" on a cell that declared `plan` reads as a credit under a
+			# key it never declared, so the plan's own consumption stayed invisible and R-DU refused the cell as
+			# "declared and never read" while the plan line beside it printed consumed 2 of 2. Measured on
+			# lane_fz_3797_dreadmaster_chain.json's CLAIM cell.
+			# THE CREDIT IS UNDER THE DECLARED CHANNEL, WHICH IS `plan` - not the entry's own ch. The accounting
+			# matches a credit against a key the cell DECLARED, and a plan-declaring cell declared `plan`; crediting
+			# list_picks (the entry's channel) leaves the same mismatch one level down. Measured: crediting the entry's
+			# ch still refused with the same sentence.
+			if _plan_on:
+				_credit_declared("plan", _window_sig(duel, "dlg"))
+			else:
+				_credit_declared("declare_picks", _window_sig(duel, "dlg"))
 		# declare_options are the option LABELS ("Dragon", "Zombie", ...) and the picker's buttons carry the
 		# id: for a type/name declare that is row+1 (RACE_IDS starts at 1, Dragon=1). int("Zombie") is 0, which
 		# is why a naive int() here declares nothing.
