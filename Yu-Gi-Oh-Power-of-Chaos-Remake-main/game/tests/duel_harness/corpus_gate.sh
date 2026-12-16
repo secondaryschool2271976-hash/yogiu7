@@ -115,6 +115,20 @@ if [ "$SELF_TEST" = "1" ]; then
   BAK=$(mktemp) || exit 2
   cp "$SRC" "$BAK" || exit 2
   BEFORE=$(md5sum "$SRC" | cut -d' ' -f1)
+  # THE BEFORE ARM RUNS BEFORE THE BREAK (parent order 2026-12-16). It was written after the break in the
+  # first cut of this patch, so it measured the broken card and failed with the break's own red - the arm
+  # that exists to prove the target was green all along was reading the mutant. The order is the whole point:
+  # clean run, then break, then the same run, then restore.
+  echo "$FIX" > "$OUT/self_files.txt"
+  OUT="$OUT/selftest_pre" FILES_FROM="$OUT/self_files.txt" bash "$0" "$TREE" --files "$OUT/self_files.txt" > "$OUT/selftest_pre.log" 2>&1
+  pre_rc=$?
+  if [ "$pre_rc" != "0" ]; then
+    cp "$BAK" "$SRC"; rm -f "$BAK"
+    echo "SELF-TEST FAILED: the target cell does not pass on the CLEAN tree (gate rc=$pre_rc) - a red after the break would prove nothing. See $OUT/selftest_pre.log" >&2
+    tail -5 "$OUT/selftest_pre.log" >&2
+    exit 2
+  fi
+  echo "SELF-TEST before arm: the target cell passes on the clean tree (gate rc=0)"
   python3 - "$SRC" <<'PYB'
 import re, sys
 p = sys.argv[1]
@@ -137,17 +151,6 @@ PYB
   rc_break=$?
   if [ "$rc_break" != "0" ]; then cp "$BAK" "$SRC"; rm -f "$BAK"; echo "SELF-TEST: cannot apply the break (rc=$rc_break) - the self-test itself is stale" >&2; exit 2; fi
   echo "$FIX" > "$OUT/self_files.txt"
-  # THE BEFORE ARM (parent order 2026-12-16). The target must PASS on the clean tree first, or a red
-  # after the break proves nothing about the break - the fixture could have been red all along.
-  OUT="$OUT/selftest_pre" FILES_FROM="$OUT/self_files.txt" bash "$0" "$TREE" --files "$OUT/self_files.txt" > "$OUT/selftest_pre.log" 2>&1
-  pre_rc=$?
-  if [ "$pre_rc" != "0" ]; then
-    cp "$BAK" "$SRC"; rm -f "$BAK"
-    echo "SELF-TEST FAILED: the target cell does not pass on the CLEAN tree (gate rc=$pre_rc) - a red after the break would prove nothing. See $OUT/selftest_pre.log" >&2
-    tail -5 "$OUT/selftest_pre.log" >&2
-    exit 2
-  fi
-  echo "SELF-TEST before arm: the target cell passes on the clean tree (gate rc=0)"
   OUT="$OUT/selftest" FILES_FROM="$OUT/self_files.txt" bash "$0" "$TREE" --files "$OUT/self_files.txt" > "$OUT/selftest.log" 2>&1
   st_rc=$?
   cp "$BAK" "$SRC"; rm -f "$BAK"
@@ -156,7 +159,12 @@ PYB
   # THE TARGET'S OWN VERDICT MUST BE RED, NOT A SUBSTRING ANYWHERE IN THE OUTPUT (parent order
   # 2026-12-16): rc 1 plus the hint appearing in a static failure used to satisfy this, so a gate that
   # never measured the cell could pass its own falsification. Parsed with the gate's own parser.
-  TARGET_RED=$(python3 - "$OUT/selftest.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$CELL_HINT" <<'PYST'
+  # THE TARGET IS READ FROM THE CHILD'S OWN run.log, not from its summary: the summary's red list prints
+# "'name' RED (...)" with no "== CELL " prefix, so a parser that only accepts CELL lines finds nothing there
+# and the arm fails while the gate is working perfectly (measured 2026-12-16 on the first run of this arm).
+SELFTEST_CELLS="$OUT/selftest/run.log"
+[ -f "$SELFTEST_CELLS" ] || SELFTEST_CELLS="$OUT/selftest.log"
+TARGET_RED=$(python3 - "$SELFTEST_CELLS" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$CELL_HINT" <<'PYST'
 import re, sys
 exec(open(sys.argv[3], encoding="utf-8").read())
 pat = re.compile(sys.argv[2])
