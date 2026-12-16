@@ -78,16 +78,22 @@ func is_open() -> bool:
 func _build_name_items() -> void:
 	var seen := {}
 	for card: Dictionary in CardDB.cards:
-		var names: Dictionary = card.get("names", {})
+		# El nombre se lee por CardDB.text y no de la fila: hay filas del pack sin nombre en la
+		# fila misma que solo lo tienen por el override de visualizacion (1250, 1251, 1257, 1258).
+		# Leido en crudo, label salia "" y la carta desaparecia del selector, que es un fallo que
+		# el jugador vive como que la carta no existe.
 		var local_key: String = str({"a": "ara", "s": "spa"}.get(Assets.lang, "eng"))
-		var label: String = str(names.get(local_key, names.get("eng", "")))
+		var eng_name: String = str(CardDB.text(card, "names", "eng")).strip_edges()
+		var label: String = str(CardDB.text(card, "names", local_key)).strip_edges()
+		if label == "":
+			label = eng_name
 		if label == "":
 			continue
 		var cid := int(card.get("internal_id", 0))
 		if cid <= 0 or seen.has(label):
 			continue
 		seen[label] = true
-		var hay := norm(label + " " + str(names.get("eng", "")) + " " + str(cid))
+		var hay := norm(label + " " + eng_name + " " + str(cid))
 		_items.append({"id": cid, "label": label, "norm": hay})
 	_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["label"]).naturalnocasecmp_to(str(b["label"])) < 0)
 
