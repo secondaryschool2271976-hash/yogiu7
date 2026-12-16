@@ -6632,3 +6632,15 @@ PROCESS RULE, from here on: before a commit lands, its message is read against t
 ## 2026-12-16: dd71654d addendum - the amended message's own words, kept here because the commit keeps the old ones
 
 The lane re-cut the ledger with a correct message (md5 a8c92e3ee6d6e46eb7107fc33dc1e848, sha 110c2039). It was deliberately NOT landed: its tree content is identical to dd71654d, so it would have produced an empty commit. What it says, in its words: "the DIFFER CLASS IS NOW EMPTY ... the family's residual is NOT zero - it is the 8 PARTIAL cells". That is the sentence that belongs beside dd71654d in git log, and this is the only place it can live without rewriting history.
+
+## 2026-12-16: battle_result's interpolation landed with the lane's numbers, not mine - and the attack effect's 28.1% is a NON-DEFECT
+
+6ec95655 lands the battle_result fix in duel_basic_effects.gd and duel_presentation.gd: the reflection crop, the shake and the damage digits now take the float tick, plus the `_draw_between_ticks` branch for mode battle_result. Deadlines untouched (shake_frame < 16, the reflection branch's frame < 16, end at frames=64), normalize untouched, so the jitter table's rng count is exactly as it was.
+
+ITS NUMBERS ARE THE LANE'S, NOT MEASURED HERE: 128 rendered / 84 advanced / interior 16 = 12.5% RED before, 128 / 100 / interior 0 = 0.0% GREEN after, measured by the duel-stability lane on dc410f13 with its tail-metric rig. The harness cannot produce that number - a harness run against this change would be a number about a different thing.
+
+THE WHOLE TABLE, because a list of REDs with no reasons is how the next person starts fixing what works: summon 40.9% -> 1.5% FIXED and already on main; set 2.3% and activation 6.1% need nothing; attack 28.1% is NOT a defect - it is atk_icon2's full-brightness plateau (clamped alpha, fixed scale and angle, counter 256..384), which is the original's own hold and not a missing interpolation; damage digits converted with this patch, but their own arm (lp_change / lp_total) is still unmeasured and stays a named blank.
+
+THE METRIC CHANGED AND THAT MATTERS: the cell now separates INTERIOR repeats from the presentation's tail, because counting the tail punished every effect for ending - 28 frames of battle_result's 128 repeat by definition. A metric that penalises an effect for finishing would have driven the wrong fix.
+
+AND THE FIXTURE FACT THAT MADE ALL EARLIER READINGS EMPTY: normalize builds a battle_result out of the last attack it saw, so a duel with no attack returns frames=0 and the effect never runs. Every earlier "battle_result is fine" was a cell that never ran the effect. Same class as a cell asserting an activation the board cannot support, and a cell declaring answers to a window that never opens.
