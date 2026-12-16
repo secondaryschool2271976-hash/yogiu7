@@ -31,6 +31,10 @@ name: patch release
 on:
   workflow_dispatch:
     inputs:
+      base_pck_url:
+        description: "DURABLE BASE: URL of a base .pck for exactly this version_code (e.g. a patch-bases release asset). When set, the APK inputs are ignored and no APK is needed."
+        required: false
+        default: ""
       base_apk_version_code:
         description: "version_code of the APK the patch is built for (e.g. 97255282 for 1.9.10)"
         required: true
@@ -85,17 +89,53 @@ jobs:
           chmod +x "$GODOT"
           "$GODOT" --version
 
+      # THE DURABLE BASE (2026-12-16). A patch is cut against the base's CODE, and the APK that
+      # code came in stops existing the moment a newer APK takes its place on the tag - which is
+      # exactly what blocked patch 11: 2.1.6 was superseded on latest-build and no asset for it
+      # remained. A base .pck kept under a version-named asset never stops existing, so this path
+      # is preferred whenever it is given, and the APK path stays for the versions that only
+      # exist as an APK.
+      - name: Fetch the base pack (durable path)
+        if: ${{ inputs.base_pck_url != '' }}
+        run: |
+          set -euo pipefail
+          curl -sSL -o "$RUNNER_TEMP/base.pck" "${{ inputs.base_pck_url }}"
+          ls -l "$RUNNER_TEMP/base.pck"
+
       - name: Fetch the base APK the players have
+        if: ${{ inputs.base_pck_url == '' }}
         run: |
           set -euo pipefail
           curl -sSL -o base.apk "https://github.com/${{ github.repository }}/releases/download/${{ inputs.base_apk_tag }}/${{ inputs.base_apk_asset }}"
           ls -l base.apk
 
       - name: Build the base pack from that APK
+        if: ${{ inputs.base_pck_url == '' }}
         run: |
           set -euo pipefail
           python3 tools/patch/base_from_apk.py --apk base.apk --assets-out "$RUNNER_TEMP/base/assets" \
             --out "$RUNNER_TEMP/base.pck" --godot "$GODOT"
+
+      # THE BASE IS PINNED BY VERSION, NOT BY WHATEVER THE TAG HOLDS. base_apk_tag defaults to
+      # latest-build, which moves; without this check a run could cut a patch against a base the
+      # players do not have and only the client would notice, at mount time, on a phone.
+      - name: The base pack must BE the version this patch declares
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/base.pck" "${{ inputs.base_apk_version_code }}" <<'PY'
+          import json, sys
+          sys.path.insert(0, "tools/patch")
+          from pck import read_pack
+          pack, want = sys.argv[1], int(sys.argv[2])
+          files = read_pack(pack)["files"]
+          if "build_info.json" not in files:
+              raise SystemExit("base pack carries no build_info.json: " + pack)
+          info = json.loads(files["build_info.json"]["data"].decode("utf8"))
+          got = int(info.get("android_version_code", 0))
+          if got != want:
+              raise SystemExit("base pack is %d, the patch declares %d" % (got, want))
+          print("base pack version_code", got, "version", info.get("version", "?"))
+          PY
 
       - name: Export the target tree
         run: |
