@@ -909,6 +909,7 @@ const STEP_OP_KEYS := {
 	"next_turn": ["dlg", "dlg_ans", "n", "phase"],
 	"normal_summon": ["phase"],
 	"ss_by_id": ["atk", "def", "def_v", "dlg_ans", "up"],
+	"ss_from_st": ["def_pos", "expect_atk_pos", "face_up", "p", "st"],
 	"ondestroyed": ["battle", "by_battle", "card", "opp_effect", "tributed_for", "was_tributed_for_p"],
 	"p_attack": ["bp_ans", "cpu", "dbg", "dbg_frames", "dlg_ans", "dz", "eff_pick", "end_ans", "expect_refused", "mask_has", "pick_i", "script_attack_windows", "settle", "ui_ans", "win_auto", "win_kinds"],
 	"panel_cpu": ["dlg_ans", "plates", "zone_state"],
@@ -987,6 +988,7 @@ const STEP_OP_FALLS_THROUGH := {
 	"next_turn": false,
 	"normal_summon": false,
 	"ss_by_id": false,
+	"ss_from_st": false,
 	"ondestroyed": true,
 	"p_attack": false,
 	"panel_cpu": true,
@@ -13794,6 +13796,30 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var _zst: int = CustomDuelOps.st_zone_state(eng, _zp, _zz)
 						_zparts.append("%d.%d=%s id=%d faceup=%d f8f=0x%02x" % [_zp, _zz, CustomDuelOps.st_zone_state_name(_zst), CustomDuelOps.zone_id(eng, _zp, _zz), 1 if CustomDuelOps.is_face_up(eng, _zp, _zz) else 0, eng.m.u8(CustomDuelOps.zone_addr(eng, _zp, _zz) + 0x8f)])
 					print("  ZONE STATE %s" % ", ".join(_zparts))
+			elif sop == "ss_from_st":
+				# SPECIAL SUMMON FROM THE S/T ZONE with the position it asks for (parent order 2026-12-16). The wire
+				# carries def_pos on bit 1 of byte 9 of op 10 and the receiver decodes it into this same function, so
+				# this op is what lets a cell SEND it. The position is read back with the engine's own reader,
+				# is_atk_pos (bit 0 of zone byte 6: 0 attack, 1 defence), never with a second reader invented here.
+				var ss_p: int = int(stp.get("p", 0)) & 1
+				var ss_st: int = int(stp.get("st", 5))
+				var ss_fu: bool = bool(stp.get("face_up", true))
+				var ss_dp: bool = bool(stp.get("def_pos", false))
+				var ss_mz: int = CustomDuelOps.special_summon_from_st(eng, ss_p, ss_st, ss_fu, -1, ss_dp)
+				_idle(duel, 2000)
+				var ss_atk: bool = CustomDuelOps.is_atk_pos(eng, ss_p, ss_mz) if ss_mz >= 0 else false
+				print("  SS_FROM_ST p%d st=%d face_up=%s def_pos=%s -> mz=%d is_atk_pos=%s" % [ss_p, ss_st, str(ss_fu), str(ss_dp), ss_mz, str(ss_atk)])
+				if ss_mz < 0:
+					failures += 1
+					print("  !! SS_FROM_ST the summon returned no monster zone (st=%d, is there a card there?)" % ss_st)
+				if stp.has("expect_atk_pos"):
+					_asserted += 1
+					_sc_assert_seen = true
+					_asserted_claim += 1
+					_sc_checks += 1
+					if ss_atk != bool(stp["expect_atk_pos"]):
+						failures += 1
+						print("  !! SS_FROM_ST is_atk_pos=%s, expected %s" % [str(ss_atk), str(bool(stp["expect_atk_pos"]))])
 			elif sop == "next_turn":
 				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
 				# command (0x01, f54bab0), which is what arms face-down S/T activation (zone+0x8f bit 1).
