@@ -105,6 +105,11 @@ var is_host := false
 var game := ""
 var local_name := ""
 var remote_name := ""
+## La version del rival tal como vino en su saludo, o vacio si su compilacion no la manda: el
+## saludo de 4 campos es el de cualquier cliente anterior a este, y contra el se juega igual. Se
+## lee SOLO del cable; una compilacion vieja nunca la envia, asi que vacio significa "no lo se",
+## no "es la misma que la mia".
+var peer_build := ""
 var online_url := ""
 var room_code := ""
 var online_pool := "competitive"
@@ -502,7 +507,11 @@ func _send_hello() -> void:
 	var payload := PackedByteArray()
 	payload.resize(2)
 	payload.encode_u16(0, HELLO)
-	payload.append_array(("%s\n%s\n%s\n%d" % [HELLO_MAGIC, game, local_name, PROTOCOL_VERSION]).to_utf8_buffer())
+	# El quinto campo es la version de ESTA compilacion, y va al final a proposito: un cliente
+	# anterior lee parts[2] y parts[3] y solo exige size>=4, asi que ignora lo que venga detras.
+	# Sin salto de linea en el valor: el sello es una sola palabra con guiones.
+	payload.append_array(("%s\n%s\n%s\n%d\n%s" % [HELLO_MAGIC, game, local_name, PROTOCOL_VERSION,
+		BuildInfo.text().strip_edges().replace("\n", " ")]).to_utf8_buffer())
 	if _put_raw_packet(payload):
 		_hello_sent = true
 
@@ -783,6 +792,7 @@ func _reset(player_name: String, game_id: String) -> void:
 	local_name = PlayerName.cap(player_name)
 	game = game_id
 	remote_name = ""
+	peer_build = ""
 	sessions.clear()
 	in_flight = 0
 	error = 0
@@ -1127,6 +1137,9 @@ func _on_peer_connected(id: int) -> void:
 
 func _on_hello(packet: PackedByteArray) -> void:
 	var parts := packet.slice(2).get_string_from_utf8().split("\n")
+	# Sin quinto campo el rival es anterior a la version en el saludo: no se sabe su version y se
+	# juega igual. Esto NO se toca en la rama de abajo porque ahi ya se decidio el saludo.
+	peer_build = parts[4].strip_edges() if parts.size() >= 5 else ""
 	if parts.size() >= 3 and parts[0] == MAGIC and parts[1] == game:
 		# Compilacion antigua (saludo sin version): se acepta y se avisa. El usuario pidio que una
 		# version nueva pueda jugar contra una vieja; el rechazo se cambio por un aviso (ver VERSION-WARN).

@@ -1287,6 +1287,21 @@ func _collect_events() -> void:
 
 ## Use the same full stamp sent to the relay. Matching just the numeric prefix hides
 ## differences between builds from the same release. An old peer's missing stamp stays hidden.
+## The strip carries BOTH versions, because the question it answers is "is his code the same as
+## mine", and one number alone cannot answer it: the reader would have to find his own elsewhere.
+## Full stamps do not fit 340 px (they carry the channel suffix), so the visible text is the
+## version core and the comparison stays on the whole stamp: two builds whose cores match but whose
+## suffix differs are still different builds and still flag.
+func _peer_version_core(stamp: String) -> String:
+	var text := stamp.strip_edges()
+	if text.begins_with("v"):
+		text = text.substr(1)
+	var dash := text.find("-")
+	if dash > 0:
+		text = text.substr(0, dash)
+	return text
+
+
 func _draw_peer_build(value: String) -> void:
 	var peer := value.strip_edges()
 	if _peer_build == null or peer == _peer_displayed_stamp:
@@ -1298,13 +1313,14 @@ func _draw_peer_build(value: String) -> void:
 		return
 	var different := not _peer_local_stamp.is_empty() and peer != _peer_local_stamp
 	# LTR isolate keeps the digits, punctuation and suffix in order inside Arabic copy.
-	var stamp := "\u2066%s\u2069" % peer
+	var mine := "\u2066%s\u2069" % _peer_version_core(_peer_local_stamp)
+	var theirs := "\u2066%s\u2069" % _peer_version_core(peer)
 	if Assets.lang == "a":
-		_peer_build.text = ("نسخة مختلفة: %s" if different else "نسخة الخصم: %s") % stamp
+		_peer_build.text = "نسختك %s · الخصم %s" % [mine, theirs]
 	elif Assets.lang == "s":
-		_peer_build.text = ("Versión distinta: %s" if different else "Versión del rival: %s") % stamp
+		_peer_build.text = "Tuya %s · Rival %s" % [mine, theirs]
 	else:
-		_peer_build.text = ("Different build: %s" if different else "Opponent build: %s") % stamp
+		_peer_build.text = "Yours %s · Opponent %s" % [mine, theirs]
 	_peer_build.add_theme_color_override("font_color", Color(1.0, 0.81, 0.30) if different else Color(0.93, 0.93, 0.90))
 	_peer_pill.color = Color(0.19, 0.105, 0.025, 0.96) if different else Color(0.07, 0.08, 0.10, 0.86)
 
