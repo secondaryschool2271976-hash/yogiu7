@@ -135,6 +135,29 @@ write_manifest() {
   { echo "# identity $IDENT"; echo "# run_id $RUNID"; echo "# frozen $(date -Is)"; cat "$OUT/files.run"; } > "$MANIFEST"
 }
 manifest_paths() { grep -v '^#' "$MANIFEST" 2>/dev/null; }
+# THE SELECTION'S BYTES ARE PART OF THE IDENTITY (residual R2, parent order 2026-12-16). HEAD does not change when a
+# fixture is edited in the working tree, so a digest of HEAD let an edited fixture pass a resume unmeasured: measured,
+# edit one fixture between invocations and the resume reported 0 pending and went GREEN without re-running it. This
+# digests the SELECTED FILES' contents, so an edit between invocations is an identity change like a changed tree.
+selection_digest() {
+  python3 - "$HD" "$OUT/files.run" <<'PYDIG'
+import hashlib, os, sys
+hd, lst = sys.argv[1], sys.argv[2]
+h = hashlib.md5()
+try:
+    paths = [l.strip() for l in open(lst, encoding="utf-8") if l.strip()]
+except FileNotFoundError:
+    paths = []
+for p in paths:
+    name = p.rsplit("/", 1)[-1]
+    h.update(name.encode())
+    try:
+        h.update(open(os.path.join(hd, name), "rb").read())
+    except OSError:
+        h.update(b"<missing>")
+print(h.hexdigest())
+PYDIG
+}
 manifest_identity_ok() {
   [ "$(grep -m1 '^# identity ' "$MANIFEST" 2>/dev/null | sed 's/^# identity //')" = "$IDENT" ]
 }
@@ -189,6 +212,7 @@ if [ -n "${CENSUS_LOG:-}" ]; then
       exit 3
     fi
     manifest_paths > "$OUT/files.run"
+    IDENT="$IDENT selection=$(selection_digest)"
     echo "== CENSUS-RESUME keeps the frozen selection"
   else
     if [ -n "${CENSUS_FILES:-}" ]; then
@@ -208,6 +232,7 @@ for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
 sys.stdout.write("".join(l + "\n" for l in out))
 PYCEN
     fi
+    IDENT="$IDENT selection=$(selection_digest)"
     write_manifest
   fi
   N=$(manifest_paths | grep -c . || true)
@@ -472,6 +497,7 @@ elif [ "$LIMIT" -gt 0 ]; then head -n "$LIMIT" "$OUT/files.txt" > "$OUT/files.ru
 # skipped and is never counted finished; everything else is pending. That is what closes the case the offset
 # arithmetic could not: invocation one skips A and finishes B, invocation two resumes [A,B,C] - the old
 # `tail -n +$((DONE+1))` dropped A and ran B a second time, and the file read complete.
+IDENT="$IDENT selection=$(selection_digest)"
 if [ "$RESUME" = "1" ] && [ ! -f "$MANIFEST" ]; then
   # RESIDUAL R3. This check used to be `[ -f "$MANIFEST" ]`, so deleting the manifest turned a resume into a fresh
   # freeze: measured with a DIFFERENT pack on the second invocation, the run re-froze to the new pack, went GREEN,
