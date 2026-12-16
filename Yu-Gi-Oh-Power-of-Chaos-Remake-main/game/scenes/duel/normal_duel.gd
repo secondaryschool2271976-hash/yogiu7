@@ -434,6 +434,11 @@ func _ready() -> void:
 		add_child(_wait_label)
 	else:
 		_duel.start_normal(decks, first, rand_seed)
+		if _duel.deck_refusal != "":
+			# El mazo no se pudo cargar: el duelo NO empezo (duel.gd _load_deck). Se le dice que
+			# carta falta y se vuelve al titulo, en vez de ensenar un tablero vacio con derrota.
+			_show_deck_refusal(_duel.deck_refusal)
+			return
 	_replay_decks = decks
 	_replay_options = first
 	_replay_seed = rand_seed
@@ -790,6 +795,50 @@ func make_replay() -> Ydr:
 	r.decks = _replay_decks.duplicate(true)
 	r.commands = _duel.recorded.duplicate()
 	return r
+
+
+## El mazo no se pudo cargar (duel.gd deck_refusal): el duelo no empezo. Un panel con la carta
+## que falta y un boton para volver al titulo; no hay tablero vacio ni derrota detras.
+func _show_deck_refusal(text: String) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 200
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.02, 0.05, 0.88)
+	dim.size = Vector2(800, 600)
+	layer.add_child(dim)
+	var panel := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.06, 0.08, 0.13, 0.98)
+	box.set_corner_radius_all(6)
+	box.content_margin_left = 18.0
+	box.content_margin_right = 18.0
+	box.content_margin_top = 14.0
+	box.content_margin_bottom = 14.0
+	panel.add_theme_stylebox_override("panel", box)
+	panel.position = Vector2(50, 210)
+	panel.size = Vector2(700, 0)
+	layer.add_child(panel)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	panel.add_child(vbox)
+	var body := RichTextLabel.new()
+	body.bbcode_enabled = false
+	body.fit_content = true
+	body.scroll_active = false
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_font_override("normal_font", Assets.ui_font())
+	body.add_theme_font_size_override("normal_font_size", 13)
+	body.add_theme_color_override("default_color", Color(0.95, 0.95, 0.98))
+	body.text = text
+	vbox.add_child(body)
+	var back := Button.new()
+	back.text = "رجوع"
+	back.add_theme_font_override("font", Assets.ui_font(700))
+	back.add_theme_font_size_override("font_size", 13)
+	back.pressed.connect(func() -> void: Game.goto(load("res://scenes/title/title_screen.gd").new()))
+	vbox.add_child(back)
+	add_child(layer)
 
 
 ## 0x4379d0 -> escena de resultado (0x435410) cuando el duelo termina y acaba el cartel.

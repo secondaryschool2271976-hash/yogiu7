@@ -18,6 +18,15 @@ var seed := 0
 ## when the per-game image is missing, so rules_game alone cannot prove which engine is running.
 var loaded_image_path := ""
 
+## Texto del rechazo cuando un mazo no se puede cargar; vacio = el duelo empezo.
+##
+## Un duelo sin cartas no es lo que nadie quiso, y hasta hoy se llegaba a el por dos caminos
+## silenciosos: un dike que nombra cartas que el paquete no trae (abajo, _load_deck) y un dike
+## que llega vacio desde el guardado. En los dos casos la partida arrancaba con las pilas a
+## cero y el jugador leia una derrota sobre un tablero vacio. Ahora NO arranca: este texto es
+## lo que el jugador lee (normal_duel.gd _show_deck_refusal), con el nombre de la carta.
+var deck_refusal := ""
+
 
 func hand_face_up(p: int) -> bool:
 	return f5450e0(p) != 0
@@ -92,8 +101,15 @@ func start_normal(decks: Array[Dictionary], opts: int, rand_seed: int, mode := G
 	dialog_open = {}
 	list_open = {}
 	executed = 0
+	deck_refusal = ""
 	for p in 2:
-		_load_deck(p, decks[p])
+		var refusal := _load_deck(p, decks[p])
+		if refusal != "" and deck_refusal == "":
+			deck_refusal = refusal
+	if deck_refusal != "":
+		# El unico comportamiento nuevo: con un mazo que no se puede cargar el duelo no
+		# empieza (f5418a0 no se llama). Un mazo legal recorre las mismas lineas de antes.
+		return
 	f5418a0(options, seed)
 
 
@@ -245,7 +261,7 @@ func _place_scenario_field() -> void:
 
 
 ## FUN_00436900 (lectura): ids del archivo -> indices en 0xa112c0, rellenando con ceros.
-func _load_deck(p: int, deck: Dictionary) -> void:
+func _load_deck(p: int, deck: Dictionary) -> String:
 	var at := DuelMem.DECKS + p * DuelMem.DECK_SIZE
 	m.clear(at, DuelMem.DECK_SIZE)
 	# index_of() no devuelve -1 (card_tables.gd:100): un id que el paquete no trae cae en
@@ -254,8 +270,13 @@ func _load_deck(p: int, deck: Dictionary) -> void:
 	var unresolved: Array = DeckCodeLib.unresolved_ids(deck, cards)
 	if not unresolved.is_empty():
 		push_error("_load_deck: jugador %d: el dike nombra cartas que este paquete no trae: %s" % [p, DeckCodeLib.describe(unresolved)])
-		return
+		return _deck_refusal_text(unresolved, false)
 	var main: PackedInt32Array = deck["main"]
+	# Un mazo vacio (guardado que no devuelve nada) tampoco es un duelo: la misma negativa, con
+	# su propia frase, en vez de repartir cero cartas y perder.
+	if main.is_empty():
+		push_error("_load_deck: jugador %d: el mazo llega vacio" % p)
+		return _deck_refusal_text([], true)
 	var fusion: PackedInt32Array = deck["fusion"]
 	var side: PackedInt32Array = deck["side"]
 	m.set_u16(at + 0xdc, main.size())
@@ -267,6 +288,22 @@ func _load_deck(p: int, deck: Dictionary) -> void:
 	m.set_u16(at + 0xde, side.size())
 	for i in mini(side.size(), 15):
 		m.set_u16(at + 0xa0 + i * 2, cards.index_of(side[i]))
+	return ""
+
+
+## Texto que el jugador lee cuando el mazo no se puede cargar. Nombra la carta por su nombre
+## del paquete y, si el paquete no la conoce (es justo el caso que rechaza), por su id: "el
+## mazo no se pudo cargar" sin decir cual manda al jugador a mandar la misma queja manana.
+func _deck_refusal_text(unresolved: Array, empty: bool) -> String:
+	if empty:
+		return "الديک فاضي — مفيش بطاقات تتحمل، فالمباراة مش هتبدأ. راجع الديک في محرر الأديک."
+	var names := PackedStringArray()
+	for cid: Variant in unresolved:
+		# CardDB.name_of devuelve "?" cuando no conoce el id, y el caso que se rechaza es
+		# justo ese: sin nombre se dice el id, nunca "?".
+		var nm := str(CardDB.name_of(int(cid), "a"))
+		names.append(nm if nm != "" and nm != "?" else str(int(cid)))
+	return "الديک فيه بطاقة مش موجودة في النسخة دي: %s. المباراة مش هتبدأ لحد ما تشيلها." % ", ".join(names)
 
 
 ## FUN_005418a0: empieza el duelo.
