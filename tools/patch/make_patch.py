@@ -154,6 +154,8 @@ def main():
     ap.add_argument("--out", required=True, help="patch .pck to write")
     ap.add_argument("--work", required=True, help="scratch dir, must not exist yet")
     ap.add_argument("--godot", required=True, help="Godot 4.7.2 binary (PCKPacker writer)")
+    ap.add_argument("--platform", default="android", choices=["android", "pc"],
+                    help="which client the patch is for; the manifest carries it and the client refuses a mismatch")
     ap.add_argument("--base-commit", default="")
     ap.add_argument("--target-commit", default="")
     ap.add_argument("--apk-size", type=int, default=0, help="full APK bytes this patch replaces")
@@ -239,6 +241,7 @@ def main():
         })
     manifest = {
         "patch_version": args.patch_version,
+        "platform": args.platform,
         "base_apk_version": args.base_apk_version,
         "target_apk_version": args.target_apk_version,
         "engine": target["engine"],

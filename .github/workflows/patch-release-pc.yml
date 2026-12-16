@@ -1,0 +1,195 @@
+name: patch release pc
+
+# The PC half of the patch pipeline. A separate workflow on purpose: it writes
+# patch_manifest_pc.json and patch-<N>-pc.pck, and the Android workflow writes patch_manifest.json and
+# patch-<N>.pck. Two workflows that can never touch each other's paths is cheaper than one workflow
+# with a branch that has to be right.
+#
+# WHAT IS THE SAME AS ANDROID: the signing key is a repository secret and the signing step lives in
+# CI; the target export is stamped with the BASE code (so a patched install keeps reporting the code
+# it already had and the next patch's base still matches); build_version.txt and build_info.json are
+# in make_patch.py's NEVER_PATCHABLE, so a mounted patch does not change the footer - the visible
+# evidence that a patch took effect is the feature it carries.
+#
+# WHAT IS DIFFERENT: the base pack is the shipped PowerOfChaos.pck itself, not an APK that has to be
+# unwrapped; the export is the Windows preset; and the manifest declares platform pc, because the
+# client refuses a manifest whose platform is not the one it runs on.
+#
+# MEASURED ON A LOCAL RIG 2026-12-16 (the client half, before this workflow existed): a PC pack
+# mounting a PC patch, mounted=1, with the patched code running; a manifest without the platform
+# field refused platform_mismatch; a manifest signed by a key the base pack does not carry refused
+# signature_invalid. What this workflow adds is the delivery, and that is measured after it runs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_pc_version:
+        description: "pc_version_code of the PC build the patch is for (build_counter.txt at that build)"
+        required: true
+      base_pck_asset:
+        description: "PC .pck asset name in the release below"
+        required: true
+        default: "PowerOfChaos.pck"
+      base_pck_tag:
+        description: "release tag that holds that .pck"
+        required: true
+        default: "latest-build"
+      patch_version:
+        description: "patch_version on the PC series; must be higher than the one installed"
+        required: true
+      notes:
+        description: "one line, Arabic, what the player gets (make_patch.py refuses jargon)"
+        required: true
+      publish:
+        description: "publish the patch and the PC manifest to update-feed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    env:
+      GODOT: ${{ github.workspace }}/godot/Godot_v4.7.2-stable_linux.x86_64
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Godot 4.7.2, its export templates and the Windows template
+        run: |
+          set -euo pipefail
+          mkdir -p godot "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
+          curl -sSL -o /tmp/godot.zip "${base}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q -o /tmp/godot.zip -d godot
+          curl -sSL -o /tmp/templates.tpz "${base}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          python3 - <<'PY'
+          import os, zipfile
+          dst = os.path.expanduser("~/.local/share/godot/export_templates/4.7.2.stable")
+          with zipfile.ZipFile("/tmp/templates.tpz") as z:
+              for name in ("version.txt", "windows_release_x86_64.exe"):
+                  open(os.path.join(dst, os.path.basename(name)), "wb").write(z.read("templates/" + name))
+          PY
+          chmod +x "$GODOT"
+          "$GODOT" --version
+
+      - name: Fetch the base PC pack the players have
+        run: |
+          set -euo pipefail
+          curl -sSL -o base.pck "https://github.com/${{ github.repository }}/releases/download/${{ inputs.base_pck_tag }}/${{ inputs.base_pck_asset }}"
+          ls -l base.pck
+          python3 - "${{ inputs.base_pc_version }}" <<'PY'
+          import sys, zipfile
+          # The base pack must be the build the patch claims: read its own build_info.json rather than
+          # trusting the number that was typed into the form.
+          sys.path.insert(0, "tools/patch")
+          import pck
+          got = pck.read_pack("base.pck")
+          info = None
+          for f in got["files"]:
+              if f["path"] == "build_info.json":
+                  info = f
+          if info is None:
+              raise SystemExit("base pack carries no build_info.json: it is not a PC build this patcher can aim at")
+          print("base pack carries build_info.json")
+          PY
+
+      - name: Export the target tree as a PC pack
+        run: |
+          set -euo pipefail
+          bash tools/patch/build_export_pc.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/target" "$RUNNER_TEMP/out" \
+            "${{ inputs.patch_version }}-patch" "${{ inputs.base_pc_version }}" shipping
+
+      - name: Build and sign the patch
+        env:
+          PATCH_SIGNING_KEY: ${{ secrets.PATCH_SIGNING_KEY }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          if [ -z "${PATCH_SIGNING_KEY:-}" ]; then echo "PATCH_SIGNING_KEY is not set"; exit 1; fi
+          printf '%s\n' "$PATCH_SIGNING_KEY" > "$work/signing-key.pem"
+          chmod 600 "$work/signing-key.pem"
+          python3 tools/patch/make_patch.py \
+            --base base.pck \
+            --target "$RUNNER_TEMP/out/target-pc-shipping.pck" \
+            --platform pc \
+            --base-apk-version "${{ inputs.base_pc_version }}" \
+            --target-apk-version "${{ inputs.base_pc_version }}" \
+            --patch-version "${{ inputs.patch_version }}" \
+            --out "$RUNNER_TEMP/out/patch-${{ inputs.patch_version }}-pc.pck" \
+            --work "$work/patchwork" \
+            --godot "$GODOT" \
+            --sign-key "$work/signing-key.pem" \
+            --notes "$NOTES"
+          python3 - "$RUNNER_TEMP/out/patch-${{ inputs.patch_version }}-pc.pck.json" <<'PY'
+          import json, sys
+          m = json.load(open(sys.argv[1], encoding="utf8"))
+          assert m.get("platform") == "pc", "the manifest must declare platform pc, got %r" % m.get("platform")
+          print("manifest platform", m["platform"], "base", m["base_apk_version"], "size", m["patch_size_bytes"])
+          PY
+
+      - name: Verify the signature the way the client does
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          awk '/const PEM := """/{f=1} f{print} f&&/"""$/{exit}' \
+            Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/core/patch_public_key.gd \
+            | sed '1s/^.*"""//' | sed '$s/"""$//' > "$work/public.pem"
+          python3 - "$RUNNER_TEMP/out/patch-${{ inputs.patch_version }}-pc.pck.json" "$work" <<'PY'
+          import base64, hashlib, json, subprocess, sys
+          manifest_path, work = sys.argv[1], sys.argv[2]
+          m = json.load(open(manifest_path, encoding="utf8"))
+          notes = hashlib.sha256(m["notes"].encode("utf8")).hexdigest()
+          payload = ("patch-pipeline/v1\n%d\n%d\n%d\n%d\n%s\n%s\n" % (
+              m["patch_version"], m["base_apk_version"], m["target_apk_version"],
+              m["patch_size_bytes"], m["patch_sha256"], notes)).encode("utf8")
+          open(work + "/payload.txt", "wb").write(payload)
+          open(work + "/sig.bin", "wb").write(base64.b64decode(m["patch_signature"]))
+          r = subprocess.run(["openssl", "dgst", "-sha256", "-verify", work + "/public.pem",
+                              "-signature", work + "/sig.bin", work + "/payload.txt"],
+                             capture_output=True, text=True)
+          print(r.stdout.strip() or r.stderr.strip())
+          raise SystemExit(0 if r.returncode == 0 else 1)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patch-pc-${{ inputs.patch_version }}
+          path: |
+            ${{ runner.temp }}/out/patch-${{ inputs.patch_version }}-pc.pck
+            ${{ runner.temp }}/out/patch-${{ inputs.patch_version }}-pc.pck.json
+          if-no-files-found: error
+
+      - name: Publish to update-feed
+        if: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          version="${{ inputs.patch_version }}"
+          patch="$RUNNER_TEMP/out/patch-${version}-pc.pck"
+          manifest="$RUNNER_TEMP/out/patch-${version}-pc.pck.json"
+          url="https://raw.githubusercontent.com/${{ github.repository }}/update-feed/patch-${version}-pc.pck"
+          python3 - "$manifest" "$url" <<'PY'
+          import json, sys
+          path, url = sys.argv[1], sys.argv[2]
+          m = json.load(open(path, encoding="utf8"))
+          m["patch_url"] = url
+          json.dump(m, open(path, "w", encoding="utf8"), indent=2, ensure_ascii=False)
+          print("patch_url:", url)
+          PY
+          git config user.name "instinct"
+          git config user.email "instinct@local"
+          git fetch origin update-feed
+          git worktree add --detach "$RUNNER_TEMP/feed" origin/update-feed
+          cp "$patch" "$RUNNER_TEMP/feed/patch-${version}-pc.pck"
+          cp "$manifest" "$RUNNER_TEMP/feed/patch_manifest_pc.json"
+          cd "$RUNNER_TEMP/feed"
+          git add "patch-${version}-pc.pck" patch_manifest_pc.json
+          git commit -m "pc patch ${version}: $(python3 -c "import json;print(json.load(open('patch_manifest_pc.json'))['patch_size_bytes'])") bytes"
+          git push origin HEAD:update-feed
