@@ -2627,6 +2627,27 @@ Four rules, learned the hard way, in the order they bite:
    in strict mode is not tainted by it - and nobody learns that from a single-mode run. Every before/after for this
    class of fix runs in both modes and names the one where the cell changes colour.
 
+WHAT AN UNREAD KEY AND AN UNNAMED GUARD COST (2026-12-16). Both are now charged at the cell, not at the run:
+
+- An unread key is an INSTRUMENT guard at BOTH levels. A top-level key no code reads prints `!! UNKNOWN SCENARIO KEY`
+  and charges a guard; a key buried in `act` or in a step prints `!! UNKNOWN ACT KEY` / `!! UNKNOWN STEP KEY` and
+  charges the same kind of guard. Neither can be absorbed by `expect_guards` (measured 2026-12-16, one cell, five
+  runs: unmodified GREEN, plus either key RED, plus either key with `expect_guards: 1` still RED).
+- An allowance must NAME the guard it covers. `expect_guards: N` is a ceiling; a guard is absorbed only when the
+  cell lists its name in `expect_guard_names`. A count alone absorbs nothing and the cell is charged - the same mute
+  button, one notch narrower, closed 2026-12-16.
+- A control must name the claim that must fail. `expect_fail: true` on a cell that declares no `expect` key anywhere
+  is charged "CONTROL NAMES NO CLAIM": it absorbed a failure it never named.
+- An absence claim's `red_witness` must be a cell that went RED earlier in the same file. A witness that ran and did
+  not go red leaves the claim UNMEASURED, and a GREEN claim named as a witness proves the opposite of what an absence
+  witness must prove (god_slime_2554_clauses B2554-0C, 2026-12-16).
+
+AND EVERY NEW `expect*` KEY HAS THREE PLACES TO GO, NOT ONE. The runtime registry derives its keys from this file's
+own `.get("...")` and `["..."]` reads, so a key that is read is registered for free. The audit guard at :5687 keeps
+its OWN hardcoded list of expect* keys, and a key missing there is stopped with "assertion would never run" and
+charged a guard - measured on `expect_guard_names` on the first attempt, 2026-12-16. Add each new key to KNOWN_KEYS
+(:585) and to the list at :5687, or the key will be treated as a typo by the one place that is meant to catch typos.
+
 Measured cases behind each rule: the declared `allow_open_prompt` exemption (invisible until a9e1a97c), the PF12
 id-existence declaration (counted from 5910f8c3), the suppressed-prompt guard (absorbable in lenient mode only,
 fixed in d28dddc2), and the port-answered windows (`AUTO_SCRIPT`), which are the one class still uncounted.

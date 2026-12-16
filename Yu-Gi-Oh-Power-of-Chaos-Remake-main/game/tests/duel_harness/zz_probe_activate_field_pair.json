@@ -40,6 +40,9 @@
      1003
     ],
     []
+   ],
+   "expect_guard_names": [
+    "st-native-activate-needs-z-in"
    ]
   },
   {

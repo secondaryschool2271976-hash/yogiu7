@@ -94,7 +94,7 @@
    },
    "absence": true,
    "red_witness": "3209 C2 RED-BEFORE in this same file: the same steps with 3209 in the GY are the arm that must move p0.banish and p1.field.0.",
-   "note": "Control: 3209 is in the hand, not the GY, so the same summon trigger must change nothing. 3209 has to be declared somewhere in the fixture or the pre-flight rejects a claim about a card the fixture never places.",
+   "note": "Control: 3209 is in the hand, not the GY, so the same summon trigger must change nothing. 3209 has to be declared somewhere in the fixture or the pre-flight rejects a claim about a card the fixture never places. WITNESS MISSING, 2026-12-16: the red_witness names no cell in this file - it reads as a description of the arm ('the same steps with 3209 in the GY are the arm') rather than a cell name. Marked missing rather than satisfied: this cell is UNMEASURED until a real red-before cell exists beside it.",
    "hand": [
     [
      3209

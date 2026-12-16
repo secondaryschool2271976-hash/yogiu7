@@ -65,9 +65,9 @@
     "p1.lp": 8000,
     "p1.field.any:3243": true
    },
-   "note": "The arm in can_attack_target asked the SOURCE side by its own id (has_effect_id now, formerly has_faceup_id / find_zone_of_id), so a copier holding 2702's clause was not its subject. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED copy binding to 2702 (act.zflag, panther_copy_cid / panther_copy_until=2), the protected monster at z1. The click goes at the protected monster and must be refused.  The no-binding control below is the twin that keeps this attributable.",
+   "note": "The arm in can_attack_target asked the SOURCE side by its own id (has_effect_id now, formerly has_faceup_id / find_zone_of_id), so a copier holding 2702's clause was not its subject. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED copy binding to 2702 (act.zflag, panther_copy_cid / panther_copy_until=2), the protected monster at z1. The click goes at the protected monster and must be refused.  The no-binding control below is the twin that keeps this attributable. Witness declaration corrected 2026-12-16: it read '2702-0C copier: a Dark Panther copying 2702 carries its atta', which is no cell in this file; the cell it meant is '2702-0C CONTROL: the same board with no binding - the click lands', which runs earlier. The declaration was the stale side.",
    "absence": true,
-   "red_witness": "2702-0C copier: a Dark Panther copying 2702 carries its attack restriction (Warrior) - the same board with no binding, where the click lands"
+   "red_witness": "2702-0C CONTROL: the same board with no binding - the click lands"
   },
   {
    "name": "2702-0C CONTROL: the same board with no binding - the click lands",
@@ -184,9 +184,9 @@
     "p1.lp": 8000,
     "p1.field.any:3243": true
    },
-   "note": "The arm in can_attack_target asked the SOURCE side by its own id (has_effect_id now, formerly has_faceup_id / find_zone_of_id), so a copier holding 2907's clause was not its subject. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED copy binding to 2907 (act.zflag, panther_copy_cid / panther_copy_until=2), the protected monster at z1. The click goes at the protected monster and must be refused.  The no-binding control below is the twin that keeps this attributable.",
+   "note": "The arm in can_attack_target asked the SOURCE side by its own id (has_effect_id now, formerly has_faceup_id / find_zone_of_id), so a copier holding 2907's clause was not its subject. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED copy binding to 2907 (act.zflag, panther_copy_cid / panther_copy_until=2), the protected monster at z1. The click goes at the protected monster and must be refused.  The no-binding control below is the twin that keeps this attributable. Witness declaration corrected 2026-12-16: it read '2907-0C copier: a Dark Panther copying 2907 carries its atta', which is no cell in this file; the cell it meant is '2907-0C CONTROL: the same board with no binding - the click lands', which runs earlier. The declaration was the stale side.",
    "absence": true,
-   "red_witness": "2907-0C copier: a Dark Panther copying 2907 carries its attack restriction (Amazoness) - the same board with no binding, where the click lands"
+   "red_witness": "2907-0C CONTROL: the same board with no binding - the click lands"
   },
   {
    "name": "2907-0C CONTROL: the same board with no binding - the click lands",
@@ -303,9 +303,9 @@
     "p1.lp": 8000,
     "p1.field.any:3243": true
    },
-   "note": "The arm in can_attack_target asked the SOURCE side by its own id (has_effect_id now, formerly has_faceup_id / find_zone_of_id), so a copier holding 3058's clause was not its subject. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED copy binding to 3058 (act.zflag, panther_copy_cid / panther_copy_until=2), the protected monster at z1. The click goes at the protected monster and must be refused. 2694 Black Skull Dragon is an ARCHFIEND_IDS member; its ATK is 3200, so the control's damage is 1300 and its LP claim is left out rather than guessed. The no-binding control below is the twin that keeps this attributable.",
+   "note": "The arm in can_attack_target asked the SOURCE side by its own id (has_effect_id now, formerly has_faceup_id / find_zone_of_id), so a copier holding 3058's clause was not its subject. Board: p0 2620 (4500) at z0; p1 3243 at z0 with a STAGED copy binding to 3058 (act.zflag, panther_copy_cid / panther_copy_until=2), the protected monster at z1. The click goes at the protected monster and must be refused. 2694 Black Skull Dragon is an ARCHFIEND_IDS member; its ATK is 3200, so the control's damage is 1300 and its LP claim is left out rather than guessed. The no-binding control below is the twin that keeps this attributable. Witness declaration corrected 2026-12-16: it read '3058-0C copier: a Dark Panther copying 3058 carries its atta', which is no cell in this file; the cell it meant is '3058-0C CONTROL: the same board with no binding - the click lands', which runs earlier. The declaration was the stale side.",
    "absence": true,
-   "red_witness": "3058-0C copier: a Dark Panther copying 3058 carries its attack restriction (Archfiend) - the same board with no binding, where the click lands"
+   "red_witness": "3058-0C CONTROL: the same board with no binding - the click lands"
   },
   {
    "name": "3058-0C CONTROL: the same board with no binding - the click lands",

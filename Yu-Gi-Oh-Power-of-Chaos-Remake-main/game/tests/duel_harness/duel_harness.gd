@@ -582,7 +582,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state"]
+const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_guard_names", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -1066,6 +1066,42 @@ func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> void:
 		bad.append(ks)
 	if not bad.is_empty():
 		print("  !! STEP KEY NOT READ BY OP '%s' in '%s': %s - this op never reads %s, so nothing consumes the declaration%s (a key another op reads still passes the file-wide check; see README 2026-12-12)" % [op, cell, ",".join(bad), "it" if bad.size() == 1 else "them", "" if falls else "; its arm ends in continue/return, so the shared code below the chain never runs for it either"])
+## A CONTROL MUST NAME THE CLAIM THAT MUST FAIL (2026-12-16). `expect_fail: true` on a cell that declares no
+## expect key anywhere absorbs a failure it never named - the control reads GREEN because something failed, and nothing
+## says which something. Measured before this: of 786 controls in the corpus, 16 declare no expect key at all, and 9 of
+## those read GREEN on b96c3bce. This is the minimal rule; the fuller one (the failure must be attributable to a
+## declared key) needs act-level attribution and is its own row.
+func _declares_expect_key(sc: Dictionary) -> bool:
+	if sc.get("expect") is Dictionary and not (sc.get("expect") as Dictionary).is_empty():
+		return true
+	var _act: Variant = sc.get("act", {})
+	if _act is Dictionary:
+		for _k in (_act as Dictionary).keys():
+			if str(_k).begins_with("expect") and _truthy_decl((_act as Dictionary).get(_k)):
+				return true
+		var _as: Variant = (_act as Dictionary).get("steps")
+		for _st in (_as if _as is Array else []):
+			if _st is Dictionary:
+				for _k2 in (_st as Dictionary).keys():
+					if str(_k2).begins_with("expect") and _truthy_decl((_st as Dictionary).get(_k2)):
+						return true
+	var _ss: Variant = sc.get("steps")
+	for _st2 in (_ss if _ss is Array else []):
+		if _st2 is Dictionary:
+			for _k3 in (_st2 as Dictionary).keys():
+				if str(_k3).begins_with("expect") and _truthy_decl((_st2 as Dictionary).get(_k3)):
+					return true
+	return false
+
+func _truthy_decl(v: Variant) -> bool:
+	if v == null or v == false:
+		return false
+	if v is Dictionary:
+		return not (v as Dictionary).is_empty()
+	if v is Array:
+		return not (v as Array).is_empty()
+	return true
+
 ## Refuses a key nothing in this file reads. Called for the act dict and for every step dict, because both are
 ## dictionaries a fixture writes gates into and the driver reads keys out of.
 func _check_dict_keys(d: Dictionary, where: String, sc_name: String) -> void:
@@ -4160,6 +4196,7 @@ func _run() -> void:
 		var _uh_before: int = _unhonoured_guards
 		var _ua_before: int = _unasserted_guards
 		_ctl_broken_this_cell = false
+		_ctl_nameless_this_cell = false
 		_ctl_designed_red = false
 		_ctl_designed_events = 0
 		if _is_synthetic_question(sc):
@@ -4336,6 +4373,15 @@ func _run() -> void:
 				failures += 1
 				_ctl_broken_this_cell = true
 				print("  !! CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a guard): no check of its own failed, so this control cannot detect a wrong result (guard failures kept: %d)" % got_guard)
+			elif not _declares_expect_key(sc):
+				# A CONTROL THAT NAMES NO CLAIM IS NOT A CONTROL (2026-12-16). It absorbed a failure it never declared,
+				# so it cannot say what it is watching for. Charged like a broken control: its own RED, never folded
+				# into guards or assertion failures.
+				_broken += 1
+				failures += 1
+				_ctl_broken_this_cell = true
+				_ctl_nameless_this_cell = true
+				print("  !! CONTROL NAMES NO CLAIM (RED, its own verdict): expect_fail is set and the cell declares no expect key anywhere, so the %d failure(s) it absorbed name nothing - declare the key that must fail" % got_check)
 			else:
 				_excluded += got_check
 				# The exclusion above is what makes a false-expect cell a pass: its own failing check is taken back
@@ -4381,7 +4427,20 @@ func _run() -> void:
 			# claim, which is the number a lane uses to decide a card is broken. The run's non-zero exit carries it.
 			pass  # counted by _cell_bucket(_sc_name, "no_declared_claim") at the verdict
 		var _ig_here: int = _instrument_guards - _ig_before
-		var _absorbable: int = maxi(0, guards_here - _ua_here - _ig_here)
+		# AN ALLOWANCE MUST NAME WHAT IT COVERS (2026-12-16). expect_guards was a count, so a cell could carry a guard it
+		# never named and stay green: the same mute button the instrument floor closed for unread keys, one notch
+		# narrower. A guard is absorbed only when the cell names it in expect_guard_names; the count stays as the ceiling.
+		# Measured before this change: 6 of the 44 cells that declare expect_guards actually absorb a guard, all of them
+		# controls, and each one knows the name it expects.
+		var _eg_names: Array = sc.get("expect_guard_names", []) if typeof(sc.get("expect_guard_names", [])) == TYPE_ARRAY else []
+		var _cell_guard_names: Array = _guard_log.slice(_glog_start)
+		var _named_here: int = 0
+		for _gn in _cell_guard_names:
+			if str(_gn) in _eg_names:
+				_named_here += 1
+		var _absorbable: int = maxi(0, mini(guards_here - _ua_here - _ig_here, _named_here))
+		if allowed_guards > 0 and _eg_names.is_empty() and (guards_here - _ua_here - _ig_here) > 0:
+			print("  !! EXPECT_GUARDS NAMES NOTHING: the cell declares expect_guards=%d but no expect_guard_names, so no guard can be absorbed - name the guard the cell expects" % allowed_guards)
 		# A declared allowance never reduces guard_failures (that counter is increment-only), so the guards it covers are
 		# counted here and printed: a cell that stays green under an allowance must still say how many guards it covered.
 		var _absorbed_here: int = mini(_absorbable, allowed_guards)
@@ -4535,9 +4594,20 @@ func _run() -> void:
 							_abs_res = _best
 						else:
 							_abs_why = "red_witness '%s' names no cell that ran earlier in this file (closest: '%s', shared leading label %d chars), so nothing witnesses that the absence can go red - an unresolvable witness is not a witness" % [_abs_w, _best, _best_n]
-				if bool(sc.get("absence", false)) and _abs_res != "":
+				if bool(sc.get("absence", false)) and _abs_res != "" and not bool(_cell_mutant_red.get(_abs_res, false)):
+					# THE WITNESS MUST HAVE GONE RED (2026-12-16). Resolving the name proves only that a cell with that
+					# name ran earlier; it says nothing about whether it failed. Until this check the line could be read
+					# as "the witness was checked for redness" when nothing was checked at all. A witness that ran and
+					# did not go red witnesses nothing, so the absence claim is UNMEASURED rather than satisfied.
+					_sc_unmeasured = "red_witness '%s' ran earlier in this file but did not go RED, so nothing shows this absence claim can fail when the thing it denies is present" % _abs_res
+					_sc_unmeasured_nodelta = true
+					_sc_unmeasured_count += 1
+					_unmeasured_cells.append(_sc_name)
+					print("  == ABSENCE WITNESS NOT RED '%s': %s." % [_sc_name, _sc_unmeasured])
+				elif bool(sc.get("absence", false)) and _abs_res != "":
 					# An absence claim is RIGHT when nothing moves, so "no delta" is its passing shape, not a hole. The
-					# witness is the price of the bucket: the cell names the arm or run that turns it red.
+					# witness is the price of the bucket: the cell names the arm or run that turns it red, AND that cell
+					# must have gone red earlier in this file (the check above).
 					_absence_this_cell = _abs_res
 					_absence_cells[_sc_name] = _abs_res
 					_absence_order.append(_sc_name)
@@ -5135,11 +5205,11 @@ func _run() -> void:
 			# The mirror of the bug above: a broken control bumps `failures`, so it IS red here, and the control
 			# branch below printed CONTROL on the CELL line while the diagnostic above said CONTROL BROKEN and the
 			# bucket said controls_broken. The verdict line now agrees with both.
-			_cell_verdict = "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)"
+			_cell_verdict = ("CONTROL NAMES NO CLAIM (RED, its own verdict: expect_fail is set and the cell declares no expect key anywhere, so the failure it absorbed names nothing)" if _ctl_nameless_this_cell else "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)")
 		elif _cell_role == "control" and (_cell_red or _ctl_designed_red):
 			_cell_verdict = "CONTROL (goes RED as designed: this cell exists to prove the claim beside it can fail - %d failure event(s), not a card finding)" % ((failures - fail_before) + _ctl_designed_events)
 		elif _cell_role == "control":
-			_cell_verdict = "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)"
+			_cell_verdict = ("CONTROL NAMES NO CLAIM (RED, its own verdict: expect_fail is set and the cell declares no expect key anywhere, so the failure it absorbed names nothing)" if _ctl_nameless_this_cell else "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)")
 		elif _cell_weak_reason != "" and not _cell_red:
 			_cell_verdict = "WEAK (asserted, but its own declaration says the claim cannot catch a defect: %s - not a pass, not a card finding)" % _cell_weak_reason
 		elif _absence_this_cell != "":
@@ -5671,7 +5741,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_guard_names", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			_guard_raise("harness-scenario-s-has-unread-key")
 			failures += 1
@@ -16485,6 +16555,7 @@ var _sc_passed := 0
 # it must never sit in judged_rejected - a lane reading that number has to be able to tell a card from a harness.
 var _sc_ctl_broken := 0
 var _ctl_broken_this_cell := false
+var _ctl_nameless_this_cell := false   # a control that declared expect_fail and no expect key anywhere (2026-12-16)
 # A role="control" cell whose own failing check was taken back out by expect_fail: the designed red the role needs.
 var _ctl_designed_red := false
 var _ctl_designed_events := 0

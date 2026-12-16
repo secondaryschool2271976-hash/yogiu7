@@ -48,7 +48,10 @@
     "p0.dlghas.250": 1,
     "p0.dlgsub.1031": 1
    },
-   "note": "First consumer of pN.dlgsub: the message and the card are two claims."
+   "note": "First consumer of pN.dlgsub: the message and the card are two claims.",
+   "expect_guard_names": [
+    "core-summon-left-a-dialog-open"
+   ]
   },
   {
    "name": "DLGSUB CONTROL: the same window claimed to offer card 9999 - must fail, so dlgsub is not always 1",
@@ -98,7 +101,10 @@
     "p0.dlgsub.9999": 1
    },
    "expect_fail": true,
-   "note": "Control: a counter that returned 1 for any id would make the cell above pass for the wrong reason."
+   "note": "Control: a counter that returned 1 for any id would make the cell above pass for the wrong reason.",
+   "expect_guard_names": [
+    "core-summon-left-a-dialog-open"
+   ]
   }
  ]
 }

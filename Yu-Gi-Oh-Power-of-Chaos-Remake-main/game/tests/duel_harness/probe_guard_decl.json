@@ -85,7 +85,10 @@
     "p1.field.any:2686": true
    },
    "expect_guards": 1,
-   "note": "Proof 2 of 3. Same act, same board, one key different: expect_guards 1. The guard still fires and is absorbed, so the cell must be GREEN with failure_events+0."
+   "note": "Proof 2 of 3. Same act, same board, one key different: expect_guards 1. The guard still fires and is absorbed, so the cell must be GREEN with failure_events+0.",
+   "expect_guard_names": [
+    "core-summon-left-a-dialog-open"
+   ]
   },
   {
    "name": "GUARD C: expect_guards 1 on a board where NO guard fires - a declared guard that never happens must be RED",

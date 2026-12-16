@@ -61,6 +61,9 @@
    },
    "answers": [
     0
+   ],
+   "expect_guard_names": [
+    "st-native-attack-need-main-phase"
    ]
   },
   {
