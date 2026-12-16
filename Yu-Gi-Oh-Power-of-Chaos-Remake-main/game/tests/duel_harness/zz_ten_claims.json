@@ -171,7 +171,7 @@
     "p0.field.0": 37,
     "p0.events.flip.0": 2
    },
-   "note": "Arm: custom_effects_monsters_1.gd:2027. Mutant control: with the arm off the revealed monster stays face-up, so p0.up.0 reads true."
+   "note": "KNOWN RED, PRE-EXISTING, NOT CAUSED BY THE 2026-12-16 DISPATCH CHANGE. Measured at the landing tree and at the parent commit with the same fixture: at aa2b4a5e (before 524e1ccd) zz_ten_claims.json reads 10 scenarios, 3 FAILED - 729, 1337 and this cell; at d74b9ea2 (after) it reads 10 scenarios, 1 failed - only this cell. So the change turned 729 and 1337 green and left this one exactly as it was. The failing claim is expect p0.events.flip.0 == 2.0, got 1: the FLIP event count, not the reveal. DO NOT edit this expectation here - the row that owns pre-existing reds on the flip route re-cuts it and decides per cell whether the event count changed or the cell is stale. Arm: custom_effects_monsters_1.gd:2027. Mutant control: with the arm off the revealed monster stays face-up, so p0.up.0 reads true."
   },
   {
    "name": "1330 Bite Shoes FLIP: the opponent's monster changes to Defence",
