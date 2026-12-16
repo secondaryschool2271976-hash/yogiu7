@@ -1087,11 +1087,27 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 				return true
 			if ev2622 != "free":
 				return false
-			for zz in 5:
-				var idx = CustomDuelOps.zone_idx(duel, p, zz)
-				if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.EXODIA_IDS and CustomDuelOps.monster_level(duel, idx) >= 10:
-					return true
-			return false
+			# THE RULING, NOT THE PRINTED TEXT ALONE. OCG Card Database ruling (db #20234, via
+			# yugipedia.com/wiki/Card_Rulings:Obliterate!!!_Blaze): "It can be activated if there is at least 1 card in
+			# either player's Spell & Trap Zone AND you have 5 or more 'Forbidden One' monsters in your hand and/or
+			# Deck." The gate that stood here asked for a face-up Exodia monster ON THE FIELD, which the ruling does
+			# not require and which is not what the cost clause needs either - the five pieces come from hand and Deck.
+			var st_any: bool = false
+			for st_pl in 2:
+				for st_z in range(5, 10):
+					if CustomDuelOps.zone_idx(duel, st_pl, st_z) != 0:
+						st_any = true
+						break
+				if st_any:
+					break
+			if not st_any:
+				return false
+			var fo_n: int = 0
+			for fo_loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
+				for fo_i in CustomDuelOps.pile_count(duel, p, fo_loc):
+					if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, fo_loc, fo_i)) in CustomDuelOps.FORBIDDEN_ONE_IDS:
+						fo_n += 1
+			return fo_n >= 5
 		2647: # Smashing Ground
 			return CustomDuelOps.count_monsters(duel, opp, true) > 0
 		2649: # Soul Crossing
@@ -2461,22 +2477,34 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					break
 			if ez >= 0:
 				CustomDuelOps.set_zflag_net(duel, p, ez, "pierce", true)
-				# COST BEFORE TARGET, closed 2026-12-13. The paid half and the sweep of both back rows used to run before
-				# the equip loop knew whether there was a "Forbidden One" monster to equip at all, and the loop's first
-				# break is exactly that case - so one activation could take half the player's LP and every other Spell and
-				# Trap on both sides in exchange for an equip count of zero. The equip draws only from the hand and the
-				# Deck (the loop below), so those are the two piles the gate reads; a Forbidden One that is only on the
-				# field cannot be equipped and does not open the clause. The pierce grant above is a separate printed
-				# bullet and is not gated by this.
-				if _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.FORBIDDEN_ONE_IDS) < 0 \
-						and _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.FORBIDDEN_ONE_IDS) < 0:
-					return true
-				CustomDuelOps.pay_half_lp(duel, p)
-				for pl in 2:
-					for sz in range(5, 10):
-						if CustomDuelOps.zone_idx(duel, pl, sz) != 0 and not (pl == p and sz == z):
-							CustomDuelOps.destroy_zone(duel, pl, sz)
-				var eq_cnt = 0
+			# COST BEFORE TARGET, closed 2026-12-13. The paid half and the sweep of both back rows used to run before
+			# the equip loop knew whether there was a "Forbidden One" monster to equip at all, and the loop's first
+			# break is exactly that case - so one activation could take half the player's LP and every other Spell and
+			# Trap on both sides in exchange for an equip count of zero. The equip draws only from the hand and the
+			# Deck (the loop below), so those are the two piles the gate reads; a Forbidden One that is only on the
+			# field cannot be equipped and does not open the clause. The pierce grant above is a separate printed
+			# bullet and is not gated by this.
+			if _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.FORBIDDEN_ONE_IDS) < 0 \
+					and _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.FORBIDDEN_ONE_IDS) < 0:
+				return true
+			CustomDuelOps.pay_half_lp(duel, p)
+			# RULING: "At resolution, apply 'destroy as many cards in the Spell & Trap Zones as possible'. Then, IF AT
+			# LEAST 1 CARD WAS DESTROYED and you have 5 Spell & Trap Zones that can be used, apply 'equip 5 Forbidden
+			# One monsters'." And: "Destroying cards and equipping cards do not happen at the same time." So the
+			# equip is conditional on the destroy having taken something, and it is read after the sweep.
+			var destroyed_n: int = 0
+			for pl in 2:
+				for sz in range(5, 10):
+					if CustomDuelOps.zone_idx(duel, pl, sz) != 0 and not (pl == p and sz == z):
+						CustomDuelOps.destroy_zone(duel, pl, sz)
+						destroyed_n += 1
+			var free_st_n: int = 0
+			for fz in range(5, 10):
+				if CustomDuelOps.zone_idx(duel, p, fz) == 0:
+					free_st_n += 1
+			var eq_cnt = 0
+			# RULING: the equip half applies only if at least one card was destroyed and five S/T zones are usable.
+			if destroyed_n > 0 and free_st_n >= 5:
 				for _k in 5:
 					var slot = CustomDuelOps.free_st_zone(duel, p)
 					if slot < 0:
@@ -2492,14 +2520,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if tz >= 0:
 						CustomDuelOps.link_equip(duel, p, tz, p, ez)
 						eq_cnt += 1
-				CustomDuelOps.add_stat_mod(duel, p, ez, eq_cnt * 2000, 0, false)
-				CustomDuelOps.set_pflag_net(duel, p, "locked_st_until_ep", t)
-				# Printed: "also you cannot activate other cards' effects for the rest of this turn". locked_st_until_ep
-				# only reaches the Spell and Trap can_activate gates, so on its own it left every MONSTER effect
-				# activatable; this flag is the one CustomCardEffects.can_activate reads for every card the custom layer
-				# gates. Both are set: the S/T gates keep their own reader, and the audit line that said nothing set the
-				# lock at all was wrong about the S/T half (docs/custom-cards-audit.md, corrected with this change).
-				CustomDuelOps.set_pflag_net(duel, p, "no_other_effects_turn", t)
+			CustomDuelOps.add_stat_mod(duel, p, ez, eq_cnt * 2000, 0, false)
+			CustomDuelOps.set_pflag_net(duel, p, "locked_st_until_ep", t)
+			# Printed: "also you cannot activate other cards' effects for the rest of this turn". locked_st_until_ep
+			# only reaches the Spell and Trap can_activate gates, so on its own it left every MONSTER effect
+			# activatable; this flag is the one CustomCardEffects.can_activate reads for every card the custom layer
+			# gates. Both are set: the S/T gates keep their own reader, and the audit line that said nothing set the
+			# lock at all was wrong about the S/T half (docs/custom-cards-audit.md, corrected with this change).
+			CustomDuelOps.set_pflag_net(duel, p, "no_other_effects_turn", t)
 			return true
 		2645, 2646: # Skyscraper / Skyscraper 2 - Hero City
 			if cid == 2646 and CustomDuelOps.can_opt(duel, p, 2646, z) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
