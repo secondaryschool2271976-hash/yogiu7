@@ -60,6 +60,28 @@ all of them compiled scripts, which is what the reference's 82 compiled scripts 
    The corollary for the reader: never hand-edit `current.pck` to "add" a fix on top of an installed
    patch, and never build a patch whose base is a patched install rather than the shipped base.
 
+8. **A patch ships the WHOLE delta from the base, so any commit that lands between verification and
+   dispatch is in the patch.** The base is fixed; the target is a ref, and a ref moves. `--ref main`
+   names a branch, not a tree, so a dispatch an hour after the verification builds a tree nobody
+   verified. Measured 2026-12-16: a patch verified on target `f5cc339` was 11,111,416 B / 84 files;
+   the same build against main 39 commits later was 11,111,704 B, and the only file whose bytes
+   moved was `duel/core/custom_duel_ops.gdc` (`2ec397b2`, a special-summon position change, landed
+   4h53m after the base was cut) - an engine change reaching a 2.1.6 base inside a patch whose notes
+   line is about deck refusal, with nothing in the manifest saying so.
+   **The control: pin the target to a tag at verification time, never to a branch that keeps
+   moving.** Verify the tree at the tag, dispatch with `--ref <tag>`. GitHub workflow dispatch takes
+   a branch or tag name and nothing else - a 40-character commit SHA is not a documented `--ref`
+   value and there is no dry run, so the first test of a bad ref is a failed dispatch on the live
+   feed. If no tag can be created, re-verify the tree you are actually about to dispatch, and say in
+   the report that the target moved.
+   Two smaller things this depends on. The base's tree is what the base pack says it is, not the
+   commit that was HEAD when the asset was uploaded: the pack carries `build_info.json`, and the
+   release asset for `base-97361034.pck` was uploaded at 11:27 while the pack inside it is 2.1.6
+   built from `37fbd9ee` - reading the upload time as the base's tree understated the delta by 226
+   commits. And the diff cannot be read off `.gdc` bytes across pipelines: inside one build pipeline
+   an unchanged script exports byte-identical (measured: `normal_duel.gdc` and `duel.gdc` match
+   exactly across two exports), which is what makes a differing file a real signal.
+
 ## Client side: `game/autoload/patch_boot.gd`
 
 - **First autoload in `project.godot`**, and it mounts in `_init`, not `_ready`. Measured
