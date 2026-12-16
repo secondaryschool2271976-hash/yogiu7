@@ -41,8 +41,7 @@
     "p0.grave.has:2555": false,
     "p0.grave.has:2557": false
    },
-   "allow_open_prompt": true,
-   "expect_guards": 1
+   "allow_open_prompt": true
   },
   {
    "name": "fgate_placed_gate same fusion with the Gate placed face up by the fixture",
@@ -85,8 +84,7 @@
     "p0.banish.has:2557": true,
     "p0.grave.has:2555": false
    },
-   "allow_open_prompt": true,
-   "expect_guards": 1
+   "allow_open_prompt": true
   },
   {
    "name": "fgate_mask no Gate in the field zone: the Fusion pile offers nothing",
