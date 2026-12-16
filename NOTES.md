@@ -6771,3 +6771,26 @@ Two cells carry the honest state: ft_skip_draw is red and names the gap without 
 **AND THE OPERATIONAL FACT THAT OUTRANKS ALL OF IT.** `android_update.json` on branch `update-feed` (top level) still declares version 1.10.10-<suffix>, version_code 97348382, and points at `PowerOfChaos-v1.10.10.apk`. So a fresh install lands on a build patch 12 cannot mount on - patch 12 targets base 97361034 and reaches 2.1.6 clients only. Advancing that feed is an open decision and is not this lane's to take.
 
 **NOTHING IN THIS SECTION IS "SHIPPED" IN THE SENSE OF A PLAYER HOLDING IT.** 2.2.5 exists as an APK - 132,876,344 bytes, sha256 cf8131f7..., built from da5b1ffc, version code 97440147, carrying the wire-type gate fix and the whose-deck refusal - and it is on nobody's phone. No line anywhere should say a build reached a player when what happened is that an artifact was published.
+
+## 2026-12-16 (night): what tonight actually shipped, and what carries it
+
+Every line here names the artifact or feed commit that carries the item, because tonight produced three kinds of "done" that look alike in a log and are not: an APK published, a patch published, and a commit on main that no player can reach yet.
+
+**THE FEED MOVED, AND THAT IS THE LINE THAT CHANGES THE OTHERS.** `android_update.json` on branch `update-feed` now declares version 2.2.6-<suffix>-android, version_code 97446913, url `.../latest-build/PowerOfChaos-v2.2.6.apk`, sha256 c1493ba9e63592ac91b0a7226ee2fd034a3e4173a8785d440f1a40cede6e69bc, size 132,876,344. Feed commit 1b5cbaa1, written by `tools/publish_update_feed.py` and not by hand, with the notice lines supplied by the user. **Read back from the raw URL a phone reads at 22:31:15 Cairo**: published 22:23:31, still serving 1.10.10 at 22:25:18, serving 2.2.6 at 22:31:15 - about eight minutes of edge cache, not five. The url was then downloaded and its sha256 matched the feed's, so the notice leads to a file the app can verify.
+**THIS SUPERSEDES THE "OPERATIONAL FACT THAT OUTRANKS ALL OF IT" PARAGRAPH ABOVE.** That paragraph said the feed still declared 1.10.10 / 97348382 and that a fresh install landed on a build patch 12 cannot mount on. As of 22:31:15 that is no longer true: a fresh install is offered 2.2.6, whose base is itself, and patches mount on it. What the move costs is recorded there and was accepted: anyone on 2.1.6 or 2.2.5 is offered one ~130 MB download, once.
+
+**SHIPPED AS ARTIFACTS, each verified from its own bytes:**
+- **2.2.6** - APK published 18:50:58Z, versionCode 97446913, versionName 2.2.6, 132,876,344 bytes, sha256 c1493ba9..., built from main 6531e95c. It is the build the feed now offers. Whether any player has installed it is not known and is not claimed.
+- **Patch 12** - update-feed commit c50876a0, 11,122,744 bytes, sha256 1e6dd8ba..., 84 files, 43 chunks, cut from a tag at da5b1ffc. Carries the wire-type gate fix (26731212) and the whose-deck refusal (98273954); its four fixed files are byte-identical to the 2.2.5 APK's copies.
+- **Patch 13** - update-feed commit f0018060, 11,338,272 bytes, sha256 bb1b527a..., 86 files, 44 chunks, cut from a tag at 6531e95c. Carries 40f767a5.
+- **2.2.5** was published as an APK and was never offered to anyone: the feed went from 1.10.10 straight to 2.2.6. It is a superseded artifact, not a release.
+
+**ON MAIN AND REACHABLE NOW, because 2.2.6 and patch 13 carry them:**
+- **40f767a5** - 2527 Chaos Emperor Dragon's fourth clause writes the tree-wide lock through `set_pflag_net`, and the two base-set validators read it. **The Joey half is NOT proven**: the harness has no assertable route for a base-set effect activation on Joey (the p16 activate op reads f570450, absent in that engine; joey_menu prints f5a02f0 without an assertable bit), and the Joey cell's own control is REFUSED under R-UW. What is proven on Joey is the shared gate through can_activate, not the line the patch adds.
+- **2ec397b2** - Guardian Slime and Millennium King's Shield land in Defence. The earlier paragraph that listed this as "landed on main and in no build he has" is superseded: it is in 2.2.5 and in 2.2.6. The Arabic prompt title for the player's position choice is still owed and is still the user's to write.
+
+**HARNESS AND INSTRUMENT WORK - no build, no patch, and the ledger says so rather than leaving them to look shipped:**
+- **6579d688 (plan_credit_v2) with a17cf3b7 (its NOTES line)** - credits a plan's consumption to the channel the cell declared. **Its green is NOT mutant-backed in the tree**: the review pass found no mutant file on main, so nothing in this repository can show that green turning red. Treat the claim as measured by the cells it ran and unproven against a deliberate break.
+- **a2795c5c** - the harness README's driver stamp now says HISTORICAL and names the current driver (6e713495 / 24,102 lines against the stamp's 707eea5c / 21,657).
+- **d07056b3** - R8, skip-then-resume, wired into `gate_falsify.sh` as r8(); suite 12 passed 0 failed on the current gate; on the pre-manifest gate e6d3ec87 the case reports two FILE ENDs, which is the defect it exists to catch.
+- **seq_key_check is CUT AND VERIFIED BUT NOT ON MAIN.** `git ls-tree` on main finds no such file. It is not shipped, it is not a build item, and it must not be read as landed anywhere.
