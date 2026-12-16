@@ -21,6 +21,9 @@ const IDS: Array[int] = [
 	3952, # One for One: send a monster from hand to GY, Special Summon a Level 1 from hand or Deck.
 	3953, # Mature Chronicle: Chronicle Counters on Yubel Special Summons, five removable effects.
 	3691,
+	1068, 1046, # base-pack ids (NATIVE_OVERRIDES): the equip-to-the-opponent shape. 1068 Snatch Steal
+	            # and 1046 Germ Infection. Registered 2026-12-16 after the native path was measured offering the
+	            # activation and then linking nothing (custom_effects_monsters_2.gd:1857-1876 is the worked example).
 	2507, 2517, 2520, 2522, 2530, 2547, 2548, 2549, 2571, 2576,
 	2577, 2579, 2597, 2598, 2599, 2604, 2607, 2608, 2610, 2615,
 	2619, 2622, 2645, 2646, 2647, 2649, 2653, 2654, 2655, 2656,
@@ -1307,6 +1310,15 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.can_pay_lp(duel, p, 2000)
 		3095: # Ojama Delta Hurricane!!: only while "Ojama Green", "Ojama Yellow" and "Ojama Black" are all face-up on your field
 			return CustomDuelOps.has_faceup_id(duel, p, 2999) and CustomDuelOps.has_faceup_id(duel, p, 3177) and CustomDuelOps.has_faceup_id(duel, p, 3178) and CustomDuelOps.total_field_cards(duel, opp) > 0
+		1068: # Snatch Steal (base id): "Equip this card to a face-up monster on your opponent's field to take control of it"
+			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.count_monsters(duel, opp, true) > 0
+		1046: # Germ Infection (base id): "Can be equipped to a NON-MACHINE monster on your opponent's field"
+			if loc != CustomDuelOps.LOC_HAND:
+				return false
+			for gz in 5:
+				if CustomDuelOps.zone_idx(duel, opp, gz) != 0 and CustomDuelOps.is_face_up(duel, opp, gz) and CustomDuelOps.is_monster(duel, CustomDuelOps.zone_idx(duel, opp, gz)) and CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, opp, gz)) != 20:
+					return true
+			return false
 		3181: # Ojama Match
 			return CustomOjama.can_activate(duel, p, loc, z, ctx)
 		3254: # Ojama Country (face-up, once per turn)
@@ -3367,6 +3379,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
 					CustomDuelOps.destroy_zone(duel, opp, zz)
 			return true
+		1068: # Snatch Steal (base id): take the monster and hold it as an equip in my own S/T zone
+			_equip_from_opponent(duel, p, 1068, false)
+			return true
+		1046: # Germ Infection (base id): the same move, non-Machine only; the -300 is a standby tick, not here
+			_equip_from_opponent(duel, p, 1046, true)
+			return true
 		3110: # Ultra Evolution Pill
 			if _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 9) >= 0:
 				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == 20, false, false, func(sac: Dictionary) -> void:
@@ -3426,8 +3444,48 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	return false
 
 
+## THE EQUIP-TO-THE-OPPONENT MOVE, ONCE. 1068 Snatch Steal and 1046 Germ Infection both take a monster the OPPONENT
+## controls and hold it as an equip in the activator's own S/T zone. The four steps are the ones 3683 Destiny HERO -
+## Plasma already uses (custom_effects_monsters_2.gd:1857-1876): pick the opponent's monster, move that zone entry
+## with the engine's own pair, replicate the move to the peer, then link the equip. `non_machine_only` is 1046's own
+## clause ("a NON-MACHINE monster"); race 20 is Machine in this engine's race table.
+static func _equip_from_opponent(duel, p: int, cid: int, non_machine_only: bool) -> void:
+	var f := func(d, pl: int, zz: int, idx: int) -> bool: return pl == 1 - p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, 1 - p, zz) and CustomDuelOps.is_monster(d, idx) and (not non_machine_only or CustomDuelOps.monster_race(d, idx) != 20)
+	CustomDuelOps.choose_zone_then(duel, p, f, true, true, func(pick: Dictionary) -> void:
+		var tz: int = int(pick["z"])
+		var tidx: int = CustomDuelOps.zone_idx(duel, 1 - p, tz)
+		var my_st: int = CustomDuelOps.free_st_zone(duel, p)
+		if tidx == 0 or my_st < 0:
+			return
+		var tcid: int = CustomDuelOps.raw_id(duel, tidx)
+		var tmp: int = duel.m.local(4)
+		duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, 1 - p, tz))
+		if CustomDuelOps.is_joey(duel):
+			duel.f570790(1 - p, tz, 0)
+			duel.f5686e0(p, my_st, tmp, 1)
+		else:
+			duel.f542c40(1 - p, tz)
+			duel.f5423a0(p, my_st - 5, tmp, 1)
+		CustomDuelOps.net_rep_monster_to_st(duel, 1 - p, tz, p, my_st, tcid)
+		CustomDuelOps.net_rep_send_move(duel, 9, p, my_st, 0, p, 0, false, tcid, 0, my_st)
+		CustomDuelOps.link_equip(duel, p, my_st, p, my_st)
+		CustomDuelOps.set_zflag_net(duel, p, my_st, "equip_from_opponent", cid))
+
+
 static func on_standby_tick(duel, tp: int) -> void:
 	for pl in 2:
+		# 1068 Snatch Steal and 1046 Germ Infection, the two base ids whose equip is held in the controller's S/T zone
+		# with the "equip_from_opponent" flag. Both clauses are the OPPONENT's Standby Phase, which from the card's
+		# controller is pl != tp - the same reading Clock Tower Prison uses above.
+		if pl != tp:
+			for ez in range(5, 11):
+				if CustomDuelOps.zone_idx(duel, pl, ez) == 0:
+					continue
+				var eq_cid: int = int(CustomDuelOps.zflags(duel, pl, ez).get("equip_from_opponent", 0))
+				if eq_cid == 1046: # "during each of your opponent's Standby Phases the equipped monster loses 300 ATK"
+					CustomDuelOps.add_stat_mod(duel, pl, ez, -300, 0, false)
+				elif eq_cid == 1068: # "your opponent gains 1000 LP during each of their Standby Phases"
+					CustomDuelOps.heal(duel, 1 - pl, 1000)
 		if pl == tp: # Wave-Motion Cannon: each face-up copy counts its own Standby Phases
 			for wz in range(5, 11):
 				if CustomDuelOps.zone_idx(duel, pl, wz) != 0 and CustomDuelOps.is_face_up(duel, pl, wz) and CustomDuelOps.zone_id(duel, pl, wz) == 2679:

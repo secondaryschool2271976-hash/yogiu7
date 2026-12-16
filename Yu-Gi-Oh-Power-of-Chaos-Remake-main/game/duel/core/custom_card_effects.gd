@@ -34,7 +34,13 @@ static func all_registered_ids() -> Array[int]:
 ## happened (p0.canatk stayed true) and 1337's Beetle never flipped or destroyed the opponent's set monster. Measured
 ## RED before this line and GREEN after it on tests/duel_harness/zz_flip_effect_route.json; the flip-summon and battle
 ## routes dispatch unconditionally and were already green (flip_nofixture.json, fl2_1.json) and stay green.
-const NATIVE_OVERRIDES: Array[int] = [1532, 489, 540, 729, 1048, 1330, 1337, 1521]
+const NATIVE_OVERRIDES: Array[int] = [1532, 489, 540, 729, 1048, 1330, 1337, 1521,
+	1068, # Snatch Steal: equip to a face-up monster the OPPONENT controls. The native path offers the activation and
+	      # then links nothing and takes nothing (measured on the legal board, core route, 2026-12-16), while the same
+	      # shape is implemented for 2613/2614/3683 through CustomDuelOps.link_equip.
+	1046, # Germ Infection: same shape, non-Machine on the opponent field, plus the per-standby -300 ATK.
+	730]  # Relinquished: the same equip as a MONSTER effect, onto itself.
+
 
 
 static func overrides(cid: int) -> bool:
