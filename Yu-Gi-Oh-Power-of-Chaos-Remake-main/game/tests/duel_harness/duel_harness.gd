@@ -14179,6 +14179,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# otherwise; an accepted window then needs a cursor pick of the S/T zone (pick_i, loc 5).
 				if not inside_bp:
 					eng.m.set_u8(0xa133fc, 10)
+				# A WINDOW OPENING IS NOT THE CARD FIRING. The card's own condition must hold or the engine correctly
+				# declines, and a fixture that puts a body on the board with `field` never sets a zone flag such as
+				# tribute_summoned - so a reactive Trap reads "cannot fire" when the fixture, not the harness, is the
+				# reason. See RIG-NOTES.md, "A reactive-Trap cell must make the card's own condition true".
 				var win_kinds: Array = []
 				for wkx in stp.get("win_kinds", [16]):
 					win_kinds.append(int(wkx))

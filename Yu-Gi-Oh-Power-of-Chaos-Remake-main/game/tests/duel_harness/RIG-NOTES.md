@@ -1226,3 +1226,29 @@ HOOK-ANSWERED 1 cell(s) ... (hook_answered=4) and SYNTHETIC QUESTION 1 cell(s). 
 its "(+N more)" tail all come from the same remainder array; they were three different arrays before this change.
 
 The two md5s above are the pair the change was measured with. On main today the harness hashes 4910939a9d721ae051d8281dd2eb4b87, because net_trap and the NET ACT-END histogram landed after it; the counters and the verdicts are the part that does not move.
+
+## A REACTIVE-TRAP CELL MUST MAKE THE CARD'S OWN CONDITION TRUE (2026-12-16)
+
+A set Trap that never activates looks exactly like a harness that cannot fire one. On 3073 Blast Held by a Tribute the
+first probe read RED twice - the window opened (kind 0x10 off 0xa1608a & 0x3f, msg 183, two buttons), the answer was
+taken - and the card did nothing. The cause was the FIXTURE, not the harness and not the card.
+
+3073's condition (custom_effects_traps.gd:489) is `ev == "attack_declare" and atk_p == opp and ctx["tribute_summoned"]`.
+ctx["tribute_summoned"] is read off the ATTACKER's zone flag (custom_card_effects.gd:157, 280, 394), and that flag is set
+only by a real tribute summon (custom_card_effects.gd:911). A monster placed with `field` - the usual way a fixture puts a
+body on the board - never sets it. The engine was RIGHT to decline: the window opened, the condition was false, option 0
+was the correct answer. auto_answer, scripted_answer and win_kinds were never involved; duel.auto_answer defaults to -1
+(duel_base.gd:110), so the port opens the window and the drive answers it.
+
+THE RULE: before calling a reactive-Trap cell broken, make the card's condition true in the fixture and show it holding.
+For a tribute-summon condition that means a real tribute summon, or `set_zflags: [{p, z, flags: {...}}]` naming the flag
+the condition reads - the harness prints "set_zflags scenario p%d z%d -> engine p%d z%d: [...]", so the log shows the
+flag landed. A cell whose condition is false measures the engine's correct refusal, not the card.
+
+MEASURED (same fixture, harness fc86db4b, FILE END rc=0 in every run):
+  with tribute_summoned set:       3073 GREEN - attacker destroyed, 1000 lands, p0 8000 -> 7000
+  the same fixture minus the flag: RED - attacker survives, nothing activates, p0 stays 8000
+  trap not on the field (control): GREEN on a moving key - the attack resolves, p1 takes battle damage, p0 stays 8000
+  no dlg_ans declared at all:      GREEN - the drive's default answer to this window is 1, so the Trap fires anyway,
+                                   with auto_answered=0 and unconsumed_decl=0. A GREEN on this route therefore cannot
+                                   tell "the cell asked and the engine activated" from "the drive said yes by default".
