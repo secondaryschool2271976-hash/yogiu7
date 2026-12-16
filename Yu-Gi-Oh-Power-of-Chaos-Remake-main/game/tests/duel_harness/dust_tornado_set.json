@@ -1,0 +1,21 @@
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "record_reason": "DUST TORNADO on the set-then-activate route: 1094 is placed SET on A's S/T zone 0 by the fixture (0xf4, c!=0 = face down, so it was set before this turn and activating it is legal), and A activates it from the field (mask 8) at f60, targeting 347 on B's S/T zone. Two engines, one relay. Verdict from the printed boards: does 1094 leave A's field for the GY after resolving, and does 347 leave B's field.",
+   "name": "dust_tornado_set 1094 set on the board, activated at f60, targets B's 347",
+   "kind": "core_net",
+   "game": "yugi",
+   "hand": [[], []],
+   "field": [[{"card": 1094, "zone": 5, "c": 1}], [{"card": 347, "zone": 5}]],
+   "phase": 2,
+   "card": 1094,
+   "clicks": 0,
+   "click_mask": 8,
+   "st_activate": {"at": 60, "zone": 0, "clicks": 4, "click_mask": 8, "targets": [{"p": 1, "loc": 5, "i": 0, "z": 5}]},
+   "frames": 400,
+   "every": 20,
+   "trace": true
+  }
+ ]
+}

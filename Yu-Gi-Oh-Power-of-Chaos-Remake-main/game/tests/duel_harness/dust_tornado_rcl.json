@@ -1,0 +1,21 @@
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "record_reason": "DUST TORNADO resolution probe: 1094 sits SET on A's S/T zone 0 and 347 face-up on B's S/T zone 0. The synth rcl op runs the card's own resolution block (CustomCardEffects.resolve_chain_link) at f20, without the pointer path. Verdict: after it resolves, does 1094 leave A's field for the GY, and does 347 leave B's field.",
+   "name": "dust_tornado_rcl 1094 set, resolution block run directly at f20, target B 347",
+   "kind": "core_net",
+   "game": "yugi",
+   "hand": [[], []],
+   "field": [[{"card": 1094, "zone": 5, "c": 1}], [{"card": 347, "zone": 5}]],
+   "phase": 2,
+   "card": 1094,
+   "clicks": 0,
+   "click_mask": 8,
+   "synth": [{"op": "rcl", "at": 20, "p": 1, "card": 1094, "loc": 5, "z": 0, "label": "dust_tornado_rcl"}],
+   "frames": 200,
+   "every": 20,
+   "trace": true
+  }
+ ]
+}

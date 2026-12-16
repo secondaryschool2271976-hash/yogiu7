@@ -22447,6 +22447,20 @@ func _core_net(data: String, sc: Dictionary) -> void:
 			sc["targets"] = p2.get("targets", [])
 			tgi = 0
 			print("  f%d PHASE2 click %s hi=%d" % [f, str(p2["card"]), hi2])
+		# ST_ACTIVATE (2026-12-16): a SECOND click stage on a card that is already on A's board instead of in
+		# its hand - the set-then-activate route, which no cell could drive before. Hovers A's S/T zone
+		# (loc 5, index = zone) and re-arms the click budget, so "set this turn, activate a later turn"
+		# is a drive and not a fixture trick. Test-only: reads sc, changes nothing in the engine.
+		if sc.has("st_activate") and f == int(sc["st_activate"].get("at", 120)):
+			var sa: Dictionary = sc["st_activate"]
+			var sz: int = int(sa.get("zone", 0))
+			hv = {"p": 0, "loc": 5, "i": sz, "card": da.f541a90(0, 5 + sz, 0)}
+			budget = int(sa.get("clicks", 4))
+			cmask = int(sa.get("click_mask", 8))
+			sc = sc.duplicate()
+			sc["targets"] = sa.get("targets", [])
+			tgi = 0
+			print("  f%d ST_ACTIVATE zone=%d hover=%s mask=0x%x mask_now=0x%x" % [f, sz, str(hv), cmask, da.m.u16(0xa1340a)])
 		if da.ui_target_selection_mask != 0 and sc.has("targets") and sc["targets"].size() > 0:
 			var tgl: Array = sc["targets"]
 			var tg: Dictionary = tgl[tgi % tgl.size()]

@@ -183,6 +183,31 @@ a window the engine answers because only one candidate existed consumes no decla
 per window it EXPECTS therefore refuses R-DU when a one-candidate window answers itself - measured on the 3931 cell, which
 declared 2 and consumed 1. Declare only the windows that really open, and read `decl_unused` before believing the board.
 
+## `st_activate` CLICKS A CARD THAT IS ALREADY ON THE BOARD, so a SET Trap can be activated (2026-12-16)
+
+Until this key existed the rig could not drive a second click stage on a card that was already on the board: the click
+drive hovers the card named in `card`, looked up in the HAND, and `phase2` re-reads the hand again. A Trap that must be
+SET first and activated later therefore could not be activated from the board at all - the one state the online
+Spell/Trap row needed, and the reason a set Trap stayed unresolved through four different drives.
+
+    "st_activate": {"at": 60, "zone": 0, "clicks": 4, "click_mask": 8, "targets": [{"p": 1, "loc": 5, "i": 0, "z": 5}]}
+
+It hovers A's Spell/Trap zone (`loc` 5, `i` = the zone index), re-arms the click budget, and sets `targets` for the
+target-selection window exactly as `phase2` does. Test-only: it reads the scenario and changes nothing in the engine.
+It closes a CAPABILITY gap, not a defect - the engine's own activation of a base Trap still has no route here (see the
+named gap below), so a cell that uses this can prove what the pointer does and not what a base card's resolution does.
+
+TWO THINGS THAT COST AN AFTERNOON EACH, both measured on the same row:
+
+- A set S/T placed BEFORE the engine's opening pass is flipped FACE-UP by that pass. The fixture's `c` flag is honoured
+  only for entries placed after the opening (the harness prints `SET/TRAP ENTRIES PLACED AFTER THE OPENING: N entry(ies)
+  in zones 5-9 (c honoured...)`), and command 0xf4 is where the flag lives: zones 0-4 are monster (position `c % 10`,
+  face down if `c >= 10`), zones 5-10 are Spell/Trap and are face down when `c != 0` (duel_port_a.gd:334-349). A cell
+  that places a set Trap before the opening measures a face-up card and will not say so.
+- `f541a90(p, loc, i)` returns the RAW id (332 for 1094 Dust Tornado), not the internal id. The state printer maps it
+  through `cards.id_of`, so a hover value compared against the internal id looks like the hover is on the wrong card
+  when it is exactly right. Compare raw to raw, or map first.
+
 ## A DECLARE PICKER IS ANSWERED WITH `list_picks`, AND `allow_open_prompt` MAKES ANY ANSWER UNCREDITABLE (2026-12-11)
 
 Two halves of one rule, because a lane that fixes only the first spends a second round on the second. That is what

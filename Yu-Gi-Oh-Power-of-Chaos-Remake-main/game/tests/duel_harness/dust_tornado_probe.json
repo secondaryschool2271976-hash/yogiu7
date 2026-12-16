@@ -1,0 +1,20 @@
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "record_reason": "PROBE: which pointer masks A is offered for a trap in the hand, and what the board reads after each click. 1094 Dust Tornado (Normal Trap, whirlwind art, destroys 1 Spell/Trap the opponent controls); 347 Swords of Revealing Light sits on B's S/T zone 5 as the target.",
+   "name": "dust_tornado_probe 1094 from the hand, mask sweep",
+   "kind": "core_net",
+   "game": "yugi",
+   "hand": [[1094], []],
+   "field": [[], [{"card": 347, "zone": 5}]],
+   "phase": 2,
+   "card": 1094,
+   "clicks": 8,
+   "click_mask": 1,
+   "frames": 300,
+   "every": 25,
+   "trace": true
+  }
+ ]
+}

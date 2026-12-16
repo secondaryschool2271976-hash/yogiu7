@@ -1,0 +1,25 @@
+{
+ "scenarios": [
+  {
+   "name": "1094 Dust Tornado: set on A's S/T, activated, destroys B's 347 - does 1094 leave the field",
+   "note": "Written to observe, not to assert: the act block activates the SET trap through the engine's own activation gate (same shape as activation_2774.json), with 347 Swords of Revealing Light face-up on B's S/T zone as the legal target. The claim under test is the departure: a resolved Normal Trap must go to its owner's GY. Read the printed state after the activation.",
+   "hand": [[], []],
+   "field": [
+    [{"card": 1094, "zone": 5, "c": 1}],
+    [{"card": 347, "zone": 5, "c": 0}]
+   ],
+   "grave": [[], []],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 1094,
+    "loc": "st",
+    "z": 5,
+    "ctx": {"is_trap": true}
+   },
+   "expect_can": true,
+   "expect": {},
+   "answers": [0]
+  }
+ ]
+}
