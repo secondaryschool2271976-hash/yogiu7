@@ -186,7 +186,10 @@ PYSKIP
 CENSUS_ONLY=0
 if [ -n "${CENSUS_LOG:-}" ]; then
   cp "$CENSUS_LOG" "$OUT/run.log" || exit 2
-  STATIC_PROBLEMS=0; elapsed=0; CENSUS_ONLY=1; started=$(date +%s)
+  # A CENSUS-LOG RUN SKIPS THE STATIC PHASE, SO ITS STATIC COUNTERS MUST EXIST BEFORE THEY ARE PRINTED. The RESULT
+  # line reads them and `set -u` refused the run with "STATIC_NEW: unbound variable" - measured as R5 and R6 going
+  # red the first time the baseline landed, because the census entry point died before it could print a verdict.
+  STATIC_PROBLEMS=0; STATIC_CELLS=0; STATIC_NEW=0; STATIC_STALE=0; elapsed=0; CENSUS_ONLY=1; started=$(date +%s)
   # THE CENSUS ENTRY POINT OWNS THE SAME RUN SCOPE AS A REAL RUN (parent order 2026-12-16). It skips the corpus
   # phase, so the roster, files.run and run_selection.txt were never built here - and finish_census reads RUN_TOTAL
   # under `set -u`, so `--census-log` died at the RESULT line with "RUN_TOTAL: unbound variable" on a log it had
@@ -461,6 +464,7 @@ PY
 grep -q '^STATIC' "$OUT/static.txt" || { echo "GATE ERROR: static pass did not complete"; sed -n '1,20p' "$OUT/static.txt"; exit 2; }
 STATIC_LINE=$(grep '^STATIC' "$OUT/static.txt")
 STATIC_PROBLEMS=$(echo "$STATIC_LINE" | sed -n 's/.*problems=\([0-9]*\).*/\1/p')
+STATIC_CELLS=$(echo "$STATIC_LINE" | sed -n 's/.*cells=\([0-9]*\).*/\1/p')
 echo "== $STATIC_LINE"
 [ "$STATIC_PROBLEMS" != "0" ] && grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
 
@@ -496,7 +500,7 @@ if [ "$STATIC_BASELINE_WRITE" = "1" ]; then
 fi
 STATIC_NEW=0; STATIC_STALE=0
 if [ -f "$BASELINE_FILE" ]; then
-  read -r STATIC_NEW STATIC_STALE <<< $(python3 - "$OUT/static.txt" "$BASELINE_FILE" "$OUT/scope.txt" <<'PYBASE'
+  read -r STATIC_NEW STATIC_STALE <<< $(python3 - "$OUT/static.txt" "$BASELINE_FILE" "$OUT/scope.txt" "${STATIC_CELLS:-0}" <<'PYBASE'
 import sys
 now = set(l[len("  KEY "):].rstrip("\n") for l in open(sys.argv[1], encoding="utf-8") if l.startswith("  KEY "))
 try:
@@ -505,7 +509,12 @@ except FileNotFoundError:
     base = set()
 scope = set(l.strip() for l in open(sys.argv[3], encoding="utf-8") if l.strip()) if sys.argv[3] else set()
 new = sorted(now - base)
-stale = sorted(k for k in base - now if k.split("|")[0] in scope)
+# STALE IS A FACT ABOUT THE CORPUS, SO IT NEEDS A RUN THAT READ THE CORPUS. A --census-log run reads a log and
+# examines no cell, so every baselined key would look "gone" and the gate would go red for having been handed a log.
+# Measured: this fired on R5 and R6 the first time the baseline landed. A run that examined no cell has nothing to
+# say about a key that is missing, so it says nothing.
+cells = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4].isdigit() else 0
+stale = sorted(k for k in base - now if k.split("|")[0] in scope) if cells > 0 else []
 for k in new:
     print("  !! STATIC NEW: " + k, file=sys.stderr)
 for k in stale:
