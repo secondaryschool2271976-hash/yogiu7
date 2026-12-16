@@ -4838,6 +4838,65 @@ WHAT THIS SUITE IS NOT, YET: it prints each case's rc and lines and leaves the v
 
 A lane that changes the gate runs this first. A lane that weakens one of these cases to make a patch pass has removed the only thing that tests the rule it is changing.
 
+## The frozen manifest: what it refuses, and why a refusal is the feature (2026-12-16)
+
+Every run freezes `run_manifest.txt` at start: the exact selected paths plus `tree`, `tree_rev`, `driver`, `pack` and
+`selection` (an md5 over each selected file's name and bytes). A `--resume` compares all five and refuses when any of
+them differs.
+
+**A MISSING MANIFEST IS NOT A FRESH START - IT IS IDENTITY UNKNOWN.** Delete the manifest and resume, and the gate exits
+3 rather than freezing a new one. It used to re-freeze, which meant a resume against a different pack silently went
+green over a log carrying file ends from two packs. To begin a new run, drop `--resume`; there is no flag that makes a
+resume ignore identity, and that is deliberate.
+
+**ANY CHANGE UNDER A FROZEN RUN REFUSES THE RESUME, INCLUDING YOUR OWN.** Editing a fixture, rebuilding the driver,
+swapping the pack, or landing a commit that touches the tree all move one of the five fields, so an existing `$OUT`
+stops being resumable and the answer is a fresh run directory. This is the check working on real changes rather than on
+synthetic ones, and the first person to hit it should read it as a feature - a run resumed across two trees is two runs
+wearing one result line.
+
+**A SKIP IS A SKIPPED, AND IT IS COUNTED.** A path recorded in `skipped.txt` is read back on every later invocation,
+never counted finished, and reported as `skipped=N`; `INCOMPLETE = total - finished - skipped`. A partial skip exits 0
+with the skip named - that is by design and a case pins it. A run that skipped its WHOLE selection refuses, because a
+skip is not a pass.
+
+## Cutting a patch against a moving main: check the changed lines, not the blob id (2026-12-16)
+
+Two lanes cutting against a moving main is normal here, so a patch regularly arrives whose `index` line names a
+pre-image this repo does not have. Two very different things look identical from the blob ids alone:
+
+1. a FUZZY APPLY, where the hunks landed somewhere they do not belong; and
+2. a BASE THE PATCH WAS NOT CUT ON, where the hunks are exact but the tree moved underneath.
+
+The procedure that tells them apart:
+
+    git apply --check <patch>          # does it apply at all
+    git am <patch>                     # then compare what LANDED against what the patch SAYS
+    git diff HEAD~1 HEAD -- <file> > /tmp/applied.diff
+    # compare the +/- lines of the patch with the +/- lines of the applied commit
+
+A difference in count or content is the signal. Identical changed lines with a different post-image blob means the base
+drifted and the hunks are exact; different changed lines means the patch was applied somewhere it does not belong.
+
+AND THE CONSEQUENCE OF SKIPPING THE CHECK IS WORSE THAN A WRONG SHA. A patch cut on the un-drifted base will not merge
+onto the drifted one at all: `git cat-file -t <pre-image>` returns "not a valid object name", `git apply --check` fails,
+and `git apply --3way` cannot help because three-way needs the pre-image blob. That is the real cost - not a cosmetic
+mismatch in a header, but a patch that has to be re-cut. So: fetch, cut from `origin/main`, and say in the patch header
+which sha it was cut on.
+
+## A cross-machine cell must FIND its subject before it reads it (2026-12-16)
+
+Three wrong verdicts in one lane, all from a probe reading a place its subject was not:
+
+- an EMPTY ZONE'S POSITION BYTE READS AS ATTACK, so a card that never arrived reads as "attack position, position lost";
+- the ft branch MIRRORS the field for B (`fa[p]` / `fb[1-p]`), so B's copy of a card sits on the other player and a
+  zone-index read finds nothing;
+- a record-only probe that printed nothing could not be told apart from a cell that ran nothing.
+
+The rule: a cross-machine cell FINDS its subject by id across both players' zones before it reads any field of it, and
+"the subject is not there" is its own named charge. A probe that answers a question it cannot reach is worse than no
+probe, because its answer looks like a measurement.
+
 ## What the gate's own selection and naming cannot tell you (2026-12-16)
 
 Two scope limits found by the review pass, both documentation rather than code, both the kind that get quoted as
