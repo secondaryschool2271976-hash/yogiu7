@@ -239,7 +239,8 @@ var _red_accounting_cells: Array = []
 ## whatever state the previous step left and the cell still got a verdict - a 3188 cell whose "position" step
 ## did not exist attacked at full ATK and was read as "the halving does not fire".
 var _late_prompt_total: int = 0   # windows exempted across the run
-var _late_prompt_n: int = 0   # windows that opened after this cell's assertions were read (not charged)
+var _late_prompt_n: int = 0
+var _late_kinds: Array = []   # windows that opened after this cell's assertions were read (not charged)
 var _sc_step_running: bool = false   # a step op is executing right now (window scope for R-AA, 2026-12-15)
 var _sc_assert_seen: bool = false   # an assertion of THIS cell was already read when a window opened (2026-12-15)
 var _sc_refused_op: String = ""
@@ -3998,6 +3999,7 @@ func _run() -> void:
 		_sc_checks = 0
 		_sc_step_running = false
 		_late_prompt_n = 0
+		_late_kinds = []
 		_sc_assert_seen = false
 		_ran_keys.clear()
 		_act_refused = false
@@ -5381,12 +5383,11 @@ func _run() -> void:
 		_decl_unused_total += _c_decl_unused
 		_pump_at_end_total += _c_pump_at_end
 		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""])
-	if _late_prompt_n > 0:
-		# WHAT THIS NUMBER IS (corrected 2026-12-16, same class as the :16114 sentence): _late_prompt_n counts the
-		# skips taken above - a window that opened while a step ran AND a window that opened after the last assertion -
-		# so it is neither "inside a running step" nor "auto-answered by the engine", and no answer value was read to
-		# print it. It is a count of uncharged windows, with the per-window lines above naming which kind each was.
-		print("  .. CELL UNCHARGED WINDOWS: %d window(s) opened while a step ran or after the last assertion, not charged - the per-window lines above name which kind each was and WHO ANSWERED IS NOT READ HERE; R-DU still refuses any declared answer that went unconsumed" % _late_prompt_n)
+		if _late_prompt_n > 0:
+			# NAMES THE CELL AND SAYS WHAT IT READ (parent order 2026-12-16). This used to print OUTSIDE the cell
+			# loop from a per-cell counter, so it described only the last processed cell, named none of them, and
+			# omitted every earlier cell's windows. The count, the kinds and the cell are the same three facts now.
+			print("  .. CELL UNCHARGED WINDOWS '%s': %d window(s) not charged (%s) - a window that opened while a step ran or after this cell's last assertion. WHO ANSWERED IS NOT READ HERE; R-DU still refuses any declared answer that went unconsumed" % [_sc_name, _late_prompt_n, ", ".join(_late_kinds)])
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
@@ -16176,10 +16177,12 @@ func _resolve_accusations(duel = null) -> void:
 		if bool(_ac.get("step_running", false)):
 			_late_prompt_n += 1
 			_late_prompt_total += 1
+			_late_kinds.append("in-step:" + str(_ac.get("kind", "")))
 			print("  .. WINDOW INSIDE A RUNNING STEP (%s, %s): answered while the step ran - not charged, and this cell asserts nothing about it. WHO ANSWERED IS NOT READ HERE: duel.auto_answer defaults to -1 (duel_base.gd:110), which makes f540db0 open the window and wait for the drive to answer it through answer_dialog(), so the answer is the drive's dlg_ans and not scripted_answer() - do not read a value or a mechanism into this line" % [str(_ac.get("kind", "")), str(_ac.get("sig", ""))])
 			continue
 		if bool(_ac.get("after_assert", false)):
 			_late_prompt_n += 1
+			_late_kinds.append("after-assert:" + str(_ac.get("kind", "")))
 			print("  .. WINDOW AFTER THE LAST ASSERTION (%s, %s): this window opened after this cell's assertions were read, so it decided nothing the cell claimed - NOT charged as an engine-answered choice" % [str(_ac.get("kind", "")), str(_ac.get("sig", ""))])
 			continue
 		var _k: String = str(_ac.get("kind", ""))
