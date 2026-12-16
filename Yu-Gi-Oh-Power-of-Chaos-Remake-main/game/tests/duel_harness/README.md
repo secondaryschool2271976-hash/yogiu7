@@ -3,6 +3,14 @@
 memory through the harness. No cell draws a frame, and none measures pixels, animation, sound or anything that appears
 on screen. A claim about presentation needs the rendering rig in `tests/summon_shot` or the real scene, never a cell.
 
+**A GREEN STILL CANNOT TELL YOU THAT THE ORIGINAL TREE AND PACK AND ALL SELECTED PATHS AND CELLS WERE TESTED, THAT A
+CONTROL FAILED FOR ITS INTENDED REASON, OR THAT THE TEST'S DECLARED ACTION AND ANSWER WERE WHAT REACHED THE ENGINE.**
+That sentence is the acceptance review's, kept in its own words, and it is the standard this file is read against:
+GREEN means the gate read its own log correctly and found no red in it, and nothing more. The gap it names is closed in
+pieces - a frozen manifest with tree, driver and pack identity, per-path driver diagnostics, and a roster
+reconciliation - and until each piece is in the code, a green from `corpus_gate.sh` may not be quoted as evidence that
+the corpus was measured.
+
 ## Before you report a result: name the commit you measured on
 
 **Driver stamp, measured 2026-12-14.** This file is stamped to `duel_harness.gd` md5
