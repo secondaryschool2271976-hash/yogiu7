@@ -138,3 +138,150 @@ idcase() {
 }
 skipcase
 idcase
+
+# ============================ THE RESIDUAL CASES: SEVEN DEFECTS THE SUITE COULD NOT SEE ============================
+# WRITTEN TO FAIL FIRST (parent order 2026-12-16). Each of these names a defect the acceptance review reproduced on the
+# shipped gate, so on a tree that still has it the case must go red. A case that passes on a tree with the defect is
+# itself the finding: either the defect is not what we think, or the case cannot see it.
+#
+# THESE ASSERT, UNLIKE A-M. Each case declares an expected exit code and the substrings its log must carry, and a
+# mismatch is counted and named at the end with a non-zero exit. The older cases still print and leave the verdict to
+# the reader; converting them is separate work, and until it happens this suite is two halves with different
+# guarantees - which is said here rather than left for someone to discover.
+R_PASS=0; R_FAIL=0; R_NAMES=""
+r_assert() { # name expected_rc log needle...
+  local name=$1 want=$2 got=$3 log=$4; shift 4
+  local why="" n
+  if [ "$want" = "!0" ]; then
+    [ "$got" != "0" ] || why="rc 0, expected NON-ZERO"
+  else
+    [ "$want" = "$got" ] || why="rc $got, expected $want"
+  fi
+  for n in "$@"; do
+    grep -qF -- "$n" "$log" || why="$why${why:+; }missing: $n"
+  done
+  if [ -z "$why" ]; then
+    echo "    PASS $name"; R_PASS=$((R_PASS+1))
+  else
+    echo "    FAIL $name ($why)"; R_FAIL=$((R_FAIL+1)); R_NAMES="$R_NAMES $name"
+  fi
+}
+
+# R1 SUBSTITUTION: an absolute --files entry whose basename matches a fixture, pointing at a DIFFERENT file. The gate
+# normalises it to res://.../<basename> before freezing, so the manifest records a path that was not selected and the
+# run measures the tree's file. Identity by exact path cannot see a substitution the gate made itself.
+r1() {
+  local dir=/tmp/gate_resid_r1 rc
+  rm -rf "$dir"; mkdir -p "$dir/other"; echo 0 > "$dir/stub_state"
+  { cat "$FIX1"; echo " "; } > "$dir/other/$(basename "$FIX1")"
+  printf '%s\n' "$dir/other/$(basename "$FIX1")" > "$dir/list.txt"
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=R1 STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" > "$dir/run.log" 2>&1
+  rc=$?
+  echo "--- R1 substitution  rc=$rc"
+  grep -h "GATE RESULT\|GATE:" "$dir/run.log" | sed 's/^/    /'
+  echo "    manifest holds: $(grep -v '^#' "$dir/out/run_manifest.txt" 2>/dev/null | tr '\n' ' ')"
+  r_assert "R1 substitution refused or recorded" "!0" "$rc" "$dir/run.log"
+}
+
+# R2 WORKING TREE: a fixture edited between the invocations. Identity binds HEAD, not the bytes that were selected, so
+# the resume passes and the edited fixture is never re-run.
+r2() {
+  local dir=/tmp/gate_resid_r2 rc1 rc2 fix
+  rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
+  fix="$HERE/$(basename "$FIX2")"
+  cp "$fix" "$dir/orig.json"
+  printf '%s\n' "$FIX2" > "$dir/list.txt"
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=R2 STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" > "$dir/run1.log" 2>&1
+  rc1=$?
+  printf '\n' >> "$fix"   # the tree's bytes change; HEAD does not
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=R2 STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --resume --batch 1 --files "$dir/list.txt" > "$dir/run2.log" 2>&1
+  rc2=$?
+  cp "$dir/orig.json" "$fix"   # restored before anything else can read it
+  echo "--- R2 working tree  rc1=$rc1 rc2=$rc2  (fixture restored)"
+  grep -h "GATE RESULT\|GATE:" "$dir/run2.log" | sed 's/^/    /'
+  r_assert "R2 edited fixture refused on resume" "3" "$rc2" "$dir/run2.log" "INCOMPLETE - identity"
+}
+
+# R3 MANIFEST MISSING: the manifest deleted, then a resume against a DIFFERENT pack. A missing manifest is identity
+# UNKNOWN, not a fresh start, and today it re-freezes to the new pack and goes green over a log from two packs.
+r3() {
+  local dir=/tmp/gate_resid_r3 rc2
+  rm -rf "$dir"; mkdir -p "$dir" "$dir/pack2"; echo 0 > "$dir/stub_state"
+  echo "not the pack the run froze" > "$dir/pack2/dummy.bin"
+  printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=R3 STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" > "$dir/run1.log" 2>&1
+  rm -f "$dir/out/run_manifest.txt"
+  OUT=$dir/out DATA=$dir/pack2 GODOT=$STUB STUB_CASE=R3 STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --resume --batch 1 --files "$dir/list.txt" > "$dir/run2.log" 2>&1
+  rc2=$?
+  echo "--- R3 manifest missing  rc2=$rc2"
+  grep -h "GATE RESULT\|GATE:" "$dir/run2.log" | sed 's/^/    /'
+  r_assert "R3 missing manifest refused" "3" "$rc2" "$dir/run2.log" "INCOMPLETE - identity"
+}
+
+# R4 CENSUS RESUME: the census entry point re-freezes its selection on every invocation, so a resume with a wider log
+# adopts a path the run never selected. The two entry points are supposed to share one selection story.
+r4() {
+  local dir=/tmp/gate_resid_r4 rc1 rc2 before after
+  rm -rf "$dir"; mkdir -p "$dir"
+  printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in1.log"
+  printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== FILE START path=res://tests/duel_harness/two.json scenarios=1\n== CELL 'two B1' GREEN (x)\n== FILE END path=res://tests/duel_harness/two.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in2.log"
+  OUT=$dir/out DATA=$DATA GODOT=/bin/true timeout 25 bash "$GATE" "$TREE" --census-log "$dir/in1.log" > "$dir/run1.log" 2>&1
+  rc1=$?
+  before=$(grep -v '^#' "$dir/out/run_manifest.txt" | tr '\n' ' ')
+  OUT=$dir/out DATA=$DATA GODOT=/bin/true timeout 25 bash "$GATE" "$TREE" --resume --census-log "$dir/in2.log" > "$dir/run2.log" 2>&1
+  rc2=$?
+  after=$(grep -v '^#' "$dir/out/run_manifest.txt" | tr '\n' ' ')
+  echo "--- R4 census resume  rc1=$rc1 rc2=$rc2"
+  echo "    manifest before: $before"
+  echo "    manifest after:  $after"
+  grep -h "GATE RESULT\|GATE:" "$dir/run2.log" | sed 's/^/    /'
+  r_assert "R4 census resume keeps the frozen selection" "3" "$rc2" "$dir/run2.log" "INCOMPLETE - identity"
+}
+
+# R5 PF21 vs CUT: a charge the run DID make, plus one path that never finished. PF21 is charged and printed, and the
+# exit belongs to the missing path - the same masking the RED case had before it was fixed.
+r5() {
+  local dir=/tmp/gate_resid_r5 rc
+  rm -rf "$dir"; mkdir -p "$dir"
+  printf "== FILE START path=res://tests/duel_harness/a.json scenarios=1\n== CELL 'a A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/a.json declared=1 executed=1\n== TRAILER pf21_warn=1\n== FILE START path=res://tests/duel_harness/b.json scenarios=1\n== CELL 'b B1' GREEN (x)\n" > "$dir/in.log"
+  OUT=$dir/out DATA=$DATA GODOT=/bin/true timeout 25 bash "$GATE" "$TREE" --census-log "$dir/in.log" > "$dir/run.log" 2>&1
+  rc=$?
+  echo "--- R5 pf21 vs cut  rc=$rc"
+  grep -h "GATE RESULT\|GATE:\|PF21" "$dir/run.log" | sed 's/^/    /'
+  r_assert "R5 pf21 is not masked by a cut" "1" "$rc" "$dir/run.log" "pf21=1"
+}
+
+# R6 GREEN TOKEN: every green must say so. Restored in 9ffa998a, so this case PASSES today - it is here to keep it so.
+r6() {
+  local dir=/tmp/gate_resid_r6 rc
+  rm -rf "$dir"; mkdir -p "$dir"
+  printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in.log"
+  OUT=$dir/out DATA=$DATA GODOT=/bin/true timeout 25 bash "$GATE" "$TREE" --census-log "$dir/in.log" > "$dir/run.log" 2>&1
+  rc=$?
+  echo "--- R6 green token  rc=$rc"
+  r_assert "R6 a green announces itself" "0" "$rc" "$dir/run.log" "GATE: GREEN"
+}
+
+# R7 PARTIAL SKIP: a skip beside a finished path exits 0 with skipped=1. This is BY DESIGN, so the case PINS it - the
+# only one of the seven written to hold a behaviour still rather than to catch a defect.
+r7() {
+  local dir=/tmp/gate_resid_r7 rc
+  rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
+  printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=R7 STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" --skip-first 1 > "$dir/run.log" 2>&1
+  rc=$?
+  echo "--- R7 partial skip  rc=$rc"
+  grep -h "GATE RESULT\|GATE:" "$dir/run.log" | sed 's/^/    /'
+  r_assert "R7 partial skip stays green and says skipped=1" "0" "$rc" "$dir/run.log" "skipped=1" "GATE: GREEN"
+}
+
+r1; r2; r3; r4; r5; r6; r7
+echo
+echo "== RESIDUAL CASES: $R_PASS passed, $R_FAIL failed${R_NAMES:+ - failing:$R_NAMES}"
+[ "$R_FAIL" = "0" ] || exit 1
