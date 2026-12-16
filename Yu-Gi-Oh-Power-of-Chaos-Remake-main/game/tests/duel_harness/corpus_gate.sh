@@ -461,6 +461,15 @@ PY2
 done
 fi
 elapsed=$(( $(date +%s) - started ))
+# THE HARNESS ALREADY SAID THE PACK WAS NOT VERIFIED - THE GATE MUST READ IT (parent order 2026-12-16). With both
+# catalogs present and the engine tables missing, the harness prints PF12 UNVERIFIED and CONTINUES; the Core loader
+# then returns null and startup failure is labelled INSTRUMENT rather than a card finding. Honest at the cell level,
+# and still a run whose numbers are about the environment. A run that says its pack is unverified has told you it
+# cannot answer the question, so this refuses instead of reporting.
+if grep -q "PF12 UNVERIFIED" "$OUT/run.log" 2>/dev/null; then
+  echo "GATE ERROR: the harness reported PF12 UNVERIFIED - the pack has catalogs but no engine tables, so no cell in this run can answer a question about the game. Fix the pack, not the gate." >&2
+  exit 2
+fi
 
 finish_census() {
 read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" <<'PY3'
