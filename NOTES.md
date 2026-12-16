@@ -5977,3 +5977,31 @@ both read CONTROL NAMES NO CLAIM at e165fcea with the script-error line (rc=1); 
 "CONTROL OK: false expectation failed as intended" at f885a3f1 with the line gone (rc=0). A false
 red on a control doing exactly what a control should do. The corrected census itself comes from the
 harness lane in its own commit.
+
+## 2026-12-16 02:47 — THE CONTROL-NAMES-NO-CLAIM CENSUS, CORRECTED, AND THE SEVEN MINUTES IT LIVED BROKEN
+
+The commit `61346db7` carried a census measured with a helper that compared a Dictionary to `false`, which
+raises "Invalid operands" and made every control whose expect is a dict read as declaring no claim. Its
+numbers are VOID and replaced here, not reconciled. `7002ce49` then `c7e01c13` fixed the helper.
+
+**The exposure window was seven minutes** (`61346db7` 02:38 to `7002ce49` 02:45). The false red was real,
+and it was caught by running three cells AT THEIR OWN FILE instead of in a copied fixture - which is the
+argument for the copied-fixture caveat being loud in every commit body.
+
+**Corrected census, all 16 controls that declare no expect key anywhere, run at harness `f885a3f1`:**
+- 7 charged CONTROL NAMES NO CLAIM: dark factory 3143, "CONTROL expects offered", 2773 Burst Breath Pyro,
+  2773 Dragon refused, 2773 Dragon legal, 2646 empty GY, DS6 Skill Drain
+- 6 REFUSED (no verdict to close): Bead face-up, CORE leak-check, CORE Cancel-2585, JOEY leak-check,
+  JOEY Cancel-2585, "god in hand ... NOT activatable" (R-UW)
+- 3 SETUP: the three `st_native` RECORD controls - SETUP at their own file BOTH before and after the fix,
+  so the charge printed above them but never moved their verdict; they were never false reds there.
+
+**Blast radius, not damage:** 593 cells carry `expect_fail` and a non-empty dict at top level, in 380
+files, so all 593 were EXPOSED to the false red. The number actually misread is the number that RAN while
+the broken helper was loaded, and every one of those is already named above or covered by the series
+re-run at `f885a3f1`. 593 is the population to sample if that re-run moves anything we do not expect, not
+a list to run end to end.
+
+**Measured pair, for the record:** `st_native` "1306 CONTROL false-expect: discard while still face-down
+... expects 7700" (its expect sits in `act.steps[1]`) was charged CONTROL NAMES NO CLAIM at `e165fcea`
+and reads "CONTROL OK: false expectation failed as intended", GREEN, at `f885a3f1`.
