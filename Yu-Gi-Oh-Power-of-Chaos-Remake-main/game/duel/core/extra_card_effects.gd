@@ -619,6 +619,15 @@ static func _card_db_node():
 
 
 static func _eng_name(card: Dictionary) -> String:
+	# Por CardDB.text, no por la fila: hay filas del pack cuyo names.eng esta vacio y que solo
+	# tienen nombre por el override de visualizacion (1250, 1251, 1257, 1258). Leido en crudo,
+	# una carta ritual como 1257 no se encontraba a si misma en la busqueda por nombre y su Magia
+	# de Ritual no la alcanzaba. El nombre que se compara es el que el jugador ve impreso.
+	var db = _card_db_node()
+	if db != null and db.has_method("text"):
+		var shown := str(db.text(card, "names", "eng")).strip_edges()
+		if shown != "":
+			return shown
 	var names: Variant = card.get("names", {})
 	if names is Dictionary:
 		return str((names as Dictionary).get("eng", "")).strip_edges()
