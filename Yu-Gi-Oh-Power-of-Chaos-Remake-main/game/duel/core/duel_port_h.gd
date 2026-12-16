@@ -826,6 +826,12 @@ func f551a40(e: int, other: int, hand: int) -> int:
 	# included: the custom facade carries the same line for the extra pool.
 	if CustomDuelOps.staples().name_lock_refuses(self, raw_id):
 		return 0
+	# Chaos Emperor Dragon - Envoy of the End (2527) clause 4: "you cannot activate other cards or effects during the
+	# turn you activate this card's effect". The flag is written by that resolve; read here for BASE-SET cards and in
+	# CustomCardEffects.can_activate for the extra pool, so one question has one answer. Same shape as the two locks
+	# above, which is why it sits beside them.
+	if CustomDuelOps.other_effects_locked(self, p):
+		return 0
 	# A monster whose effects are negated cannot activate them (Effect Veiler, Infinite Impermanence). Read here so a
 	# BASE-SET monster answers the same question as an extra-pool one, which the facade covers.
 	if hand == 0:

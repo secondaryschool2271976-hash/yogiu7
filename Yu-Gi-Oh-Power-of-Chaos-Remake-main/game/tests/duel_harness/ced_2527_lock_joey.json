@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "2527 lock JOEY control: no lock, the hand Spell is offered by the shared gate",
+   "first": 0,
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2599
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2599,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "2527 lock JOEY claim: no_other_effects_turn set for this turn, the same card is refused",
+   "first": 0,
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2599
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "no_other_effects_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "p": 0,
+    "card": 2599,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false
+  }
+ ]
+}

@@ -1326,6 +1326,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2527: # Chaos Emperor Dragon
 			CustomDuelOps.mark_opt(duel, p, 2527, z)
 			if CustomDuelOps.pay_lp(duel, p, 1000):
+				# CLAUSE 4, "you cannot activate other cards or effects during the turn you activate this card's effect":
+				# this is the TREE-WIDE lock, the same flag 2622 Obliterate!!! writes and CustomDuelOps.other_effects_locked
+				# reads - consulted by CustomCardEffects.can_activate (extra pool, both engines) and by the two port
+				# validators (duel_port_h.gd f551a40, joey_port_y.gd f59dd90) for base-set cards. Until 2026-12-16 the
+				# only flag written here was ced_locked_turn, which nothing but this card's own can_activate read, so the
+				# printed clause did nothing at all. Measured: zz_ced_2527_lock.json.
+				CustomDuelOps.set_pflag_net(duel, p, "no_other_effects_turn", t)
 				CustomDuelOps.set_pflag_net(duel, p, "ced_locked_turn", t)
 				var opp_sent = 0
 				for pl in 2:

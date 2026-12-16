@@ -1,0 +1,94 @@
+{
+ "scenarios": [
+  {
+   "name": "2527 lock CONTROL: with no CED activated, the hand card's engine mask offers the activation",
+   "first": 0,
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2599
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2599,
+      "loc": "hand",
+      "can": true,
+      "resolve": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "2527 lock CLAIM: after CED resolves the same hand card is refused by the engine mask, and allowed on the next turn",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2527,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2599
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2527,
+      "loc": "field",
+      "z": 0
+     },
+     {
+      "op": "engine_draw",
+      "n": 1
+     },
+     {
+      "op": "activate",
+      "card": 2599,
+      "loc": "hand",
+      "can": false,
+      "resolve": false
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "activate",
+      "card": 2599,
+      "loc": "hand",
+      "can": true,
+      "resolve": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p0.hand.has:2599": true
+   }
+  }
+ ]
+}

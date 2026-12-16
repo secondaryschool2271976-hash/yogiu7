@@ -285,6 +285,10 @@ func f59dd90(effect: int, target: int, flag: int) -> int:
 	# Name lock (Called by the Grave, Crossout Designator), same line as the Core validator's.
 	if CustomDuelOps.staples().name_lock_refuses(self, cards.id_of(idx) & 0xffff):
 		return 0
+	# Chaos Emperor Dragon (2527) clause 4, same reader as the Core validator: no other activation for the player who
+	# activated it, for the rest of that turn. Keyed on the card's controller, the same player the two locks above use.
+	if CustomDuelOps.other_effects_locked(self, sc_cp):
+		return 0
 	# Same reader as Core's: a negated monster's effect is not offered, base-set cards included.
 	if flag == 0:
 		var _jnz: int = (m.u16(effect + 2) >> 1) & 31
