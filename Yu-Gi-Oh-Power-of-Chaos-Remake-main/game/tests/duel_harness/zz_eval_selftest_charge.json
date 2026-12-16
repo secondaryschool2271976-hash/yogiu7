@@ -1,0 +1,85 @@
+{
+ "scenarios": [
+  {
+   "name": "EVAL-A CONTROL: an ordinary cell, declares no self-test, must stay GREEN",
+   "hand": [
+    [
+     47
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2780,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false,
+   "note": "Self-test control for the cross-type comparison charge (zz_eval_selftest). It declares nothing unusual: the instrument must leave it exactly as it was."
+  },
+  {
+   "name": "EVAL-B MUTANT: hands the evaluator a NUMBER where a bool belongs, which would raise 'Invalid operands'",
+   "hand": [
+    [
+     47
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2780,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false,
+   "note": "Self-test mutant for the cross-type comparison charge (zz_eval_selftest). 1 is the value that raises 'Invalid operands int and bool' at a real comparison site; the cell must read RED-or-charged, never green.",
+   "zz_eval_selftest": 1
+  }
+ ]
+}

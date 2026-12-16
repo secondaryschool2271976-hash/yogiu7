@@ -582,7 +582,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_guard_names", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state"]
+const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_guard_names", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -2030,6 +2030,29 @@ func _pf_where(dec: Dictionary, cid: int) -> String:
 	else:
 		parts.append(str(raw))
 	return "+".join(parts)
+
+
+## A CROSS-TYPE COMPARISON IS A SCRIPT ERROR, NOT A FALSE (2026-12-16). In GDScript `1 == true` or `d == false`
+## RAISES "Invalid operands" - and where it is raised inside a helper, the helper ABORTS and returns its default, so
+## the caller reads a plausible answer that no rule produced. That is how the "a control that names no claim" rule
+## charged the controls it was written to protect (7baf8a94 -> c7e01c13, _truthy_decl), and how the terrain guard
+## never fired for the 12 cells it existed for (2026-12-06, _pf_truthy). A throw cannot be caught in GDScript, so the
+## only place a throw can be retired is BEFORE it: every comparison that takes a fixture value is type-tested here,
+## and a value of the wrong type is RECORDED AND CHARGED instead of silently producing the default. A charge is the
+## whole point: an evaluator that could not run must not be able to look like a rule that passed.
+var _eval_tm := 0                                  # cross-type comparisons caught before they could raise
+var _eval_tm_sites: Array[String] = []             # where they happened, one entry per catch
+var _eval_tm_cell0 := 0                            # _eval_tm at the start of the current cell
+
+
+func _bool_lit(v: Variant, site: String) -> bool:
+	if typeof(v) == TYPE_BOOL:
+		return bool(v)
+	_eval_tm += 1
+	var _t := type_string(typeof(v))
+	_eval_tm_sites.append("%s (got %s)" % [site, _t])
+	print("  !! EVAL TYPE MISMATCH at %s: expected a bool, got %s. A comparison of this value against true/false RAISES in GDScript and the code that ran it returns a default that reads as an answer - this cell is charged, not passed" % [site, _t])
+	return false
 
 
 ## Is a FIXTURE VALUE claiming something? Zero, false, "0", "" and null mean no; anything else means yes. Written as
@@ -3972,6 +3995,13 @@ func _run() -> void:
 		_seen.append(_sc_name)
 		var _t_sc: int = Time.get_ticks_msec()
 		print("== RUN %d/%d '%s' (t+%.1fs)" % [_seen.size(), _declared, _sc_name, (_t_sc - _t_start) / 1000.0])
+		_eval_tm_cell0 = _eval_tm
+		# SELF-TEST HOOK (2026-12-16). A cell may hand the instrument a value of the WRONG TYPE on purpose, which is
+		# the value that would have raised at a real comparison site. It exists so the charge above has a failing arm
+		# that has actually been run: a rule whose own failing arm was never run is the thing this audit exists to
+		# retire. A cell that does not declare it is untouched by it.
+		if sc.has("zz_eval_selftest"):
+			_bool_lit(sc["zz_eval_selftest"], "zz_eval_selftest")
 		# A CELL MAY NAME THE ABSENCE OF A HANDLER (2026-12-10). "NOHANDLER <id>" claims the port has no custom effect
 		# handler for that card - a weaker and different statement than "the card does nothing", and the one a sweep of
 		# silent cards actually needs. Keyed on the NAME, because the claim is about the port's coverage, not about an
@@ -4997,6 +5027,11 @@ func _run() -> void:
 			failures += 1
 			print("  !! RECORD EMPTY '%s': record_only and R-AA was recorded, but nothing was logged - no window, no prompt - so there is no record to read and this cell is not a pass" % _sc_cur)
 		_charge_budget_red()
+		# AN EVALUATOR THAT COULD NOT COMPARE MUST NOT READ AS A RULE THAT PASSED. The charge is a failure event, so
+		# the cell is RED, the trailer counts it, and the verdict line names it.
+		var _eval_tm_here: int = _eval_tm - _eval_tm_cell0
+		if _eval_tm_here > 0:
+			failures += 1
 		var _cell_red: bool = failures > fail_before
 		if _cell_red and not _done_failed:
 			_sc_failed += 1
@@ -5257,6 +5292,8 @@ func _run() -> void:
 			# the verdict cannot tell that apart from a card finding, so the line now says which. Nothing about the verdict
 			# moves: same bucket, same exit code, same failure_events - only the sentence a reader sees.
 			_cell_verdict = ("RED (STALE ALLOWANCE: this cell declares expect_guards=%d and raised no guard, so the charge is for the allowance it never used, not for a claim that failed - read the EXPECT_GUARDS line, not the card)" % allowed_guards) if _eg_dead_this_cell else "RED"
+		if _eval_tm_here > 0:
+			_cell_verdict = "RED (EVALUATOR TYPE MISMATCH: %d comparison(s) in this cell were handed a value of the wrong type; in GDScript that comparison RAISES and the code that ran it returns a default that reads as an answer, so this cell is charged, not passed - the !! EVAL line above names the site)" % _eval_tm_here
 		_verdict_names[_sc_name] = true
 		# controls_broken is counted by _cell_bucket at the verdict below
 		# CLAIM NEVER RAN, on the verdict line itself: a cell whose every failure event was a harness guard measured
@@ -5507,7 +5544,7 @@ func _run() -> void:
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells))])
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | eval_type_mismatch=%d (a cross-type comparison that would have raised)" % _eval_tm) + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
@@ -22409,7 +22446,7 @@ func _core_net(data: String, sc: Dictionary) -> void:
 	# mirror_break comes from THIS scenario's dictionary only (no static, no carry-over). It takes true (LP)
 	# or {"dim": "lp" | "field" | "gy" | "hand"}, so each arm of the compare has its own control.
 	var mb_raw: Variant = sc.get("mirror_break", false)
-	var mb_on: bool = (mb_raw == true) or typeof(mb_raw) == TYPE_DICTIONARY
+	var mb_on: bool = true if typeof(mb_raw) == TYPE_DICTIONARY else _bool_lit(mb_raw, "mirror_break (core_net)")
 	if mb_on:
 		var mb: Dictionary = mb_raw if typeof(mb_raw) == TYPE_DICTIONARY else {}
 		var mbdim: String = str(mb.get("dim", "lp"))
