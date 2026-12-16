@@ -6558,3 +6558,9 @@ slot cells - fixtures, no product code).
 latest-version dialog on a tab press: two tabs (live, settings) were provably aimed at, fired, switched, and did not open the
 dialog - a real negative for those two. Six tabs could not be aimed at all in that run, so they are unmeasured, and the
 earlier eight-press negative is withdrawn.
+
+**Correction, 12:27, and it changes how a witness is read.** A must-fail cell that fails as designed reads **GREEN**,
+not RED: the harness prints `PF-STATIC-WITNESS EXEMPT ... a control that must fail is its own witness` and marks the
+cell `control-ok`. The evidence that the witness is doing its job is the line `!! expected (CONTROL, must fail) <key>,
+got <value>`, not the verdict word. Two lanes were asked for "the twin must read RED" and that request was wrong; a
+check written against the verdict word would fail a witness that works.
