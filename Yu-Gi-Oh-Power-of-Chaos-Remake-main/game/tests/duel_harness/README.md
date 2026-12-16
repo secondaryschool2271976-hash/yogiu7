@@ -1040,6 +1040,34 @@ looks exactly like a broken release and it is nothing of the kind. One `godot --
 same tree then ran `hero_2683_pick_pair.json` to `2 scenarios, 2 judged_passed, EXIT code=0`. Read that before you
 report a tree as broken: the cache is a precondition of the instrument, not a property of the engine.
 
+### A COPIED `.godot` IS THE SAME TRAP AND IT IS QUIETER (measured 2026-12-16)
+
+The two sections above describe a worktree with NO cache: every autoload parse-fails at once, nothing runs, and the
+log is a wall of errors. A worktree whose `.godot` was COPIED from a tree at a different commit is the same trap with
+the evidence removed: the cache exists, so the tree boots, the cells run, and the only sign is one line per run -
+
+    SCRIPT ERROR: Parse Error: Identifier "UpdateFormat" not declared in the current scope.
+              at: GDScript::reload (res://autoload/patch_boot.gd:199)
+
+That is not a product defect and it is not on main. `class_name UpdateFormat` is at `core/update_format.gd:1` and
+resolves through `.godot/global_script_class_cache.cfg`; a cache copied from an older commit simply predates the class
+and does not list it. Measured on one tree, a fresh worktree of f7b1371, three ways:
+
+- no `.godot` at all: 10,817 `SCRIPT ERROR` lines in 45 seconds (rc=124, not one `== RUN`), starting with UpdateFormat,
+  then `BuildInfo`, then `Layout` - the wall the sections above describe.
+- after `godot --headless --path . --import` (the cache then lists `UpdateFormat`, `grep -c` = 1): 0 `SCRIPT ERROR`
+  lines, 2 cells executed, rc=0.
+- `.godot` copied from a tree on another commit (`grep -c UpdateFormat` in the cache = 0): the cache exists, the cells
+  run normally, and exactly ONE parse error is printed per run - the quiet shape.
+
+So: import the worktree itself before you read any log out of it, and never copy `.godot` across commits. And when a
+log names a `class_name` that "does not exist", one line settles whether it is the code or the cache:
+
+    grep -c <ClassName> .godot/global_script_class_cache.cfg     # 0 means the cache, not the release
+
+A lane read that one line as a product defect and cost a build ten minutes. A false product defect is as expensive as
+a false green, in the other direction.
+
 ### Which banish route a cell drives (rig rule, 2026-12-09)
 
 A row whose subject is what happens when a card is banished needs at least one cell through `route: "engine"` on the
