@@ -6069,3 +6069,40 @@ do with one is play it.
 Same rule for 3990 and 3991: a card enters a build when its printed clauses are measured, not when its first arm
 is green. If a build ever must carry one early, the condition is that he is told in the same message which parts
 work and which do not.
+
+## 2026-12-16 05:10 - ONE DAY OF PEACE IS A CARD, AND 3992 IS IN THE TREE BUT NOT A CARD YET
+
+Two entries this hour, and they are not the same kind of thing.
+
+**1. `c48d38c5` - One Day of Peace (3983) has code and cells.** Neither player takes damage until the end of the
+opponent's next turn, implemented as a TURN NUMBER rather than a phase callback, so there is no scheduling across
+a turn boundary and the open next-turn-Battle-Phase row is untouched. Which gate a direct attack reaches was
+measured, not assumed: the engine's damage step calls battle_damage_final and applies each half only when non-zero,
+so returning (0,0) suppresses the battle with no LP command issued. Four runs, all measured: the claim (GREEN, the
+card resolves and the attack deals nothing), a must-fail control (the same attack with no card takes 2300 and lands
+p1 at 5700), the window ending (two turns later the same attack takes its 2300 again, so it is not "forever"), and
+a reverted run that goes RED on exactly one key, `p1.lp == 5700` instead of 8000 - which I ran myself rather than
+taking on trust.
+**Gaps, stated with it:** the effect-damage half (a burn card inside the window) is gated in code but has no cell,
+and the draw half is NOT asserted because the harness pads every hand to six, so a hand-count key would be
+decoration. What the cells do assert is that the card resolved and that the same attack which takes 2300 in the
+control takes nothing here.
+
+**2. `2f5d0e9b`, `ea1e889c`, `d6dbae2f` - 3992 زعيم السماء is IN THE TREE, and it is NOT a finished card.** Two of its
+clauses are measured, each with a control that fails for the right reason: +1000 ATK/DEF per card in hand (the
+reading falls 5000 -> 4000 when a summon spends a card), and the -2000 on a monster summoned to the opponent's
+field, both halves - the loss (2400 -> 400) and the destroy when it reaches zero (a 1000-ATK monster leaves the
+field and arrives in its own grave). Its row is in `extra_cards.json` at index 2105 with his Arabic name and text
+copied verbatim from the ledger, and its face is the existing Slifer art by reference.
+**OWED BEFORE IT IS A CARD:** the protection clause ("unaffected by other card effects except originally
+Divine-Beast"), the End Phase send-to-GY after a Special Summon, and the three-tribute Normal Summon wiring. The
+build gate above holds it out until those are measured. **It must not be read as "a new card shipped": a card that
+half-works is worse than an absent one, because he will pull it in a duel, see the missing half and report it as a
+bug - and he would be right.** The three زعيم cards are his, so this is the first entry in a while he will care
+about by name, but only when they are whole.
+
+**Also found and fixed on the way, because it reaches past these three:** `base_atk`/`base_def` return 4000 for
+ctype 0x18 (Divine-Beast) before any row is read, so every type-24 card reads 4000/4000 whatever it prints; and
+`prop` carries the printed stats in bits 9..17 (ATK/10) and 0..8 (DEF/10). A fan god row that prints X000 or ?/?
+would read a god's stats before its own clause ran. The carve-out is `FAN_GOD_IDS` in `custom_duel_ops.gd`, with a
+comment saying it is load-bearing and that 3991 agrees with 4000 by coincidence rather than correctness.
