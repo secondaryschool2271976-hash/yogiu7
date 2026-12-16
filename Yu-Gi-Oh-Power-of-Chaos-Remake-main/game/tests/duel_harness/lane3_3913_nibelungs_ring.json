@@ -72,8 +72,7 @@
     "p0.field.5": 3913
    },
    "expect_fail": true,
-   "expect_guards": 1,
-   "note": "The red control: same board, no Ring, the same claim."
+   "note": "The red control: same board, no Ring, the same claim. [16 Dec: expect_guards 1 removed - it was a stale allowance copied from the file's real arm; the act here is hold and no guard can fire. Measured: the control goes GREEN asserted+1 without it.]"
   }
  ]
 }

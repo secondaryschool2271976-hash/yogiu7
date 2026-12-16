@@ -41,7 +41,8 @@
    "expect": {
     "p1.field.any:2686": true
    },
-   "note": "Proof 1 of 3 for the expect_guards rules. The set Trap opens a response window, core_summon leaves it open, the guard core-summon-left-a-dialog-open fires, and nothing declares it. Must be RED."
+   "note": "Proof 1 of 3 for the expect_guards rules. The set Trap opens a response window, core_summon leaves it open, the guard core-summon-left-a-dialog-open fires, and nothing declares it. Must be RED. [16 Dec: role=control added, and NOT expect_fail - the designed red here is a GUARD charge, not a false expect, and expect_fail on a cell whose expect holds reads CONTROL BROKEN (measured). role=control alone buckets a red control correctly and keeps its failure lines.]",
+   "role": "control"
   },
   {
    "name": "GUARD B: identical act and board, expect_guards 1 - the declared guard must NOT fail the cell",
@@ -123,7 +124,8 @@
     "p1.field.any:2558": true
    },
    "expect_guards": 1,
-   "note": "Proof 3 of 3, and the one that stops expect_guards being a mute button. No Trap is set, so no window opens, core_summon leaves nothing open, and the guard never fires. The cell declares it anyway, so it must be RED."
+   "note": "Proof 3 of 3, and the one that stops expect_guards being a mute button. No Trap is set, so no window opens, core_summon leaves nothing open, and the guard never fires. The cell declares it anyway, so it must be RED. [16 Dec: role=control added, and NOT expect_fail - the designed red here is a GUARD charge, not a false expect, and expect_fail on a cell whose expect holds reads CONTROL BROKEN (measured). role=control alone buckets a red control correctly and keeps its failure lines.]",
+   "role": "control"
   }
  ]
 }
