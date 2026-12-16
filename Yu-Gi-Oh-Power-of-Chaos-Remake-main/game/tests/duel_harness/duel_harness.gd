@@ -21790,6 +21790,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	for _le in tb.log:
 		if str(_le).contains("recv op=0xf002"):
 			ft_f002_rb += 1
+	print("  FT PUMP at the end: inbox A=%d B=%d | 0xa15a44 A=0x%x B=0x%x (bit 0x80 is what f578a70 waits on; bit 0x100 makes f53eda0 return 1 without dispatching)" % [ta.inbox.size(), tb.inbox.size(), da.m.u32(0xa15a44), db.m.u32(0xa15a44)])
 	print("  FT PACKET 0xf002 sent: A=%d B=%d | recv: A=%d B=%d (the handover notice; the transport log is the record, not a register sample)" % [ft_f002_a, ft_f002_b, ft_f002_ra, ft_f002_rb])
 	print("  FT ENDED BY %s: %d of %d frames used, last counters A=%d B=%d, stop needs both counters spent AND both at turn %d (A skip0=%d skip1=%d, B skip0=%d skip1=%d)" % [
 		ft_ended_by, ft_used, ft_frames, last_t_a, last_t_b, ft_turns,
