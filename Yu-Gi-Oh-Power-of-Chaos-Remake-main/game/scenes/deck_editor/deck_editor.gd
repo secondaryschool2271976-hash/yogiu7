@@ -499,7 +499,7 @@ func _build_trunk() -> void:
 			continue
 		if not CardDB.is_holdable(card, game, SaveData.data.get("native_system", {})):
 			continue
-		if CardDB.has_card_art(card) and SaveData.card_count(int(card["internal_id"])) > 0:
+		if CardDB.has_card_art(card) and SaveData.card_count(int(card["internal_id"])) > 0 and CardDB.is_released(card):
 			_trunk.append(card)
 
 

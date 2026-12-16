@@ -671,6 +671,27 @@ func offline_only_ids() -> Array:
 	return out
 
 
+## Ids que la fila marca como INCOMPLETAS: la carta existe, se puede medir en el arnes, y no se
+## puede ganar, ni desbloquear, ni meter en un dike hasta que sus clausulas impresas esten
+## medidas. La marca vive en la fila ("release": "incomplete") por la misma razon que
+## OFFLINE_ONLY_KEY: se levanta borrando un campo del dato y no hay lista en codigo que se quede
+## atras. Medido 2026-12-16: 3992 se ganaba en la ruleta con dos de sus tres clausulas sin medir.
+const INCOMPLETE_KEY := "release"
+const INCOMPLETE_VALUE := "incomplete"
+
+
+func incomplete_ids() -> Array:
+	var out: Array = []
+	for card in cards:
+		if str(card.get(INCOMPLETE_KEY, "")) == INCOMPLETE_VALUE:
+			out.append(int(card.get("internal_id", 0)))
+	return out
+
+
+static func is_released(card: Dictionary) -> bool:
+	return str(card.get(INCOMPLETE_KEY, "")) != INCOMPLETE_VALUE
+
+
 static func has_card_art(card: Dictionary) -> bool:
 	if card.is_empty():
 		return false

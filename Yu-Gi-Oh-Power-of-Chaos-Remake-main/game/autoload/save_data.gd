@@ -323,7 +323,7 @@ static func is_playable_card(cid: int) -> bool:
 	var card := CardDB.by_id(cid)
 	if card.is_empty():
 		return false
-	return int(card.get("pack", 0)) != 0 and CardDB.has_card_art(card)
+	return int(card.get("pack", 0)) != 0 and CardDB.has_card_art(card) and CardDB.is_released(card)
 
 
 ## Equivalente al parche "Desbloquear todas las cartas": 3 copias de cada carta con arte.
@@ -333,7 +333,7 @@ func unlock_all() -> void:
 		data["pre_unlock"] = data["collection"].duplicate(true)
 	data.erase("starter_pending")
 	for card in CardDB.cards:
-		if CardDB.has_card_art(card) and int(card.get("pack", 0)) != 0:
+		if CardDB.has_card_art(card) and int(card.get("pack", 0)) != 0 and CardDB.is_released(card):
 			var key := str(int(card["internal_id"]))
 			data["collection"][key] = maxi(3, card_count(int(card["internal_id"])))
 	save()

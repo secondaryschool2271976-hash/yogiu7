@@ -899,7 +899,7 @@ func _resolve_card_id(raw_entry: String) -> int:
 	if is_num:
 		for card: Dictionary in CardDB.cards:
 			var cid := int(card.get("internal_id", -1))
-			if cid < 0 or card.get("image") == null or int(card.get("pack", 0)) == 0:
+			if cid < 0 or card.get("image") == null or int(card.get("pack", 0)) == 0 or not CardDB.is_released(card):
 				continue
 			var pwd := str(card.get("password", "")).strip_edges()
 			if pwd != "" and pwd.to_lower() != "ffffffff":
@@ -907,7 +907,7 @@ func _resolve_card_id(raw_entry: String) -> int:
 					return cid
 		var parsed_id := cleaned.to_int()
 		var direct := CardDB.by_id(parsed_id)
-		if not direct.is_empty() and direct.get("image") != null and int(direct.get("pack", 0)) != 0:
+		if not direct.is_empty() and direct.get("image") != null and int(direct.get("pack", 0)) != 0 and CardDB.is_released(direct):
 			return parsed_id
 	var needle := _normalize_card_name(cleaned)
 	if needle.is_empty():
@@ -918,7 +918,7 @@ func _resolve_card_id(raw_entry: String) -> int:
 	var best_sub_len := 9999
 	for card: Dictionary in CardDB.cards:
 		var cid := int(card.get("internal_id", -1))
-		if cid < 0 or card.get("image") == null or int(card.get("pack", 0)) == 0:
+		if cid < 0 or card.get("image") == null or int(card.get("pack", 0)) == 0 or not CardDB.is_released(card):
 			continue
 		for lang_code: String in ["ara", "eng", "spa"]:
 			var nm := _normalize_card_name(CardDB.name_of(cid, lang_code))
@@ -1432,7 +1432,7 @@ func _ensure_pool() -> void:
 	if CardDB.cards.is_empty():
 		CardDB.load_db()
 	for card: Dictionary in CardDB.cards:
-		if card.get("image") != null and int(card.get("pack", 0)) != 0:
+		if card.get("image") != null and int(card.get("pack", 0)) != 0 and CardDB.is_released(card):
 			_eligible_pool.append(card)
 	_eligible_pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.get("internal_id", 0)) < int(b.get("internal_id", 0)))
