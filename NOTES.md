@@ -6722,3 +6722,17 @@ NOT IN THE CODE, and here the body states the opposite:
 - Pending paths are still `tail -n +$((DONE+1))`, positional by the count of past FILE ENDs (`:371-373`). `skipped.txt` is written at `:379` and never read back, and `RUN_TOTAL` is counted after the skip, so a skipped file leaves the total instead of being counted SKIPPED.
 
 STILL LIVE BECAUSE OF THAT: invocation one skips A and finishes B; invocation two resumes [A,B,C]; `DONE=1` drops A and runs B again. A is silently skipped and the file reads complete. The falsifier case for it does not exist yet, and the falsifier's case B is wrong in the other direction (the stub's second batch assumes two scenario paths while the gate passes one), so the falsifier suite is not evidence for or against this until case B is fixed.
+
+## 2026-12-16: the 3916 Dreadmaster rows were never blocked on a card - they were blocked on an instrument
+
+6579d688 credits a plan's consumption to the channel the cell DECLARED (`plan`) instead of the entry's own channel, in the declare-picker branch of `_pump_live`. Nothing about the card changed. What changed is that R-DU can now see the channel it was already reading.
+
+THE MEASURED TRIPLE, on `lane_fz_3797_dreadmaster_chain.json`, same tree and pack, FILE END reached each time:
+- BEFORE: REFUSED, "the cell declared plan and no window of any kind read them".
+- AFTER: REFUSED, R-KEY "allow_static_expect declared and NEVER CONSULTED" - which is what removing the stale allowance exposed.
+- FINAL: GREEN, asserted+5, failure_events+0, guards+0.
+- MUTANT: RED, failure_events+2, guards+1, "expected p0.grave.has:3641 == false, got true" and "PROMPT LEFT OPEN at scenario end".
+
+THE FINDING, and it is the reason this line exists: THE CARD WORKS. The final board is p0 field {0: 3613@1600, 1: 3916@3200, 2: 3641@1600}, graveyard [3797, 2555]. Avian destroyed, both Destiny HERO monsters Special Summoned out of the GY, Dreadmaster reading 3200, and 3797 stamping its own mark at its summon site. Eight rows sat open on the belief that the card was broken; none of them was. They were open on an instrument that could not see a channel it was reading, which is the same defect as a run that judged nothing reading as green, one layer up.
+
+AND THE CELL'S OWN NOTE WAS THE LAST STALE RECORD: it said "THE CELL STILL GETS NO VERDICT ... There is no shape that works today" in the commit that gives it one. The rewrite is in the same patch, and the lane re-ran the claim cell AFTER the note changed so the evidence belongs to the file that shipped rather than the version before it.
