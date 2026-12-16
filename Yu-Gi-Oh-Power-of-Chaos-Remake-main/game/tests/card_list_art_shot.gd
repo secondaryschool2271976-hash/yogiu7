@@ -26,7 +26,11 @@ func _ready() -> void:
 	if size_arg != "":
 		var parts := size_arg.split("x")
 		_size = Vector2i(int(parts[0]), int(parts[1]))
-	Assets.lang = "a"
+	# El idioma se puede pedir por argumento: la prueba del contrato de arte necesita la MISMA
+	# tarjeta en ingles y en arabe, y fijarlo a "a" hacia que las dos fotos fueran la misma.
+	var lang_arg := _arg("lang", "")
+	Assets.lang = lang_arg if lang_arg != "" else "a"
+	print("ART_LANG lang=%s" % Assets.lang)
 	if get_tree().current_scene == self:
 		get_tree().current_scene = null
 	DisplayServer.window_set_size(_size)
