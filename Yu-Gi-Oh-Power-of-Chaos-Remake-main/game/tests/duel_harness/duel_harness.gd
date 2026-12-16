@@ -900,6 +900,7 @@ const STEP_OP_KEYS := {
 	"mask": ["card", "mask_has", "mask_not"],
 	"next_turn": ["dlg", "dlg_ans", "n", "phase"],
 	"normal_summon": ["phase"],
+	"ss_by_id": ["atk", "def", "def_v", "dlg_ans", "up"],
 	"ondestroyed": ["battle", "by_battle", "card", "opp_effect", "tributed_for", "was_tributed_for_p"],
 	"p_attack": ["bp_ans", "cpu", "dbg", "dbg_frames", "dlg_ans", "dz", "eff_pick", "end_ans", "expect_refused", "mask_has", "pick_i", "script_attack_windows", "settle", "ui_ans", "win_auto", "win_kinds"],
 	"panel_cpu": ["dlg_ans", "plates", "zone_state"],
@@ -977,6 +978,7 @@ const STEP_OP_FALLS_THROUGH := {
 	"mask": false,
 	"next_turn": false,
 	"normal_summon": false,
+	"ss_by_id": false,
 	"ondestroyed": true,
 	"p_attack": false,
 	"panel_cpu": true,
@@ -14765,6 +14767,42 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var nret: int = eng.f53a400()
 				_idle(duel, 3000)
 				print("  SEQ normal_summon ret=%d | %s" % [nret, _state(eng)])
+				continue
+			if s_op0 == "ss_by_id":
+				# A SPECIAL SUMMON BY CARD ID, INSIDE THE SEQ STEP LOOP (2026-12-16). ss_prims has by_id but its act
+				# returns when its case loop ends, so a cell could special summon and never reach a later phase; seq
+				# has end_turn and next_turn but no special summon. A clause of the shape "if this card was Special
+				# Summoned, during the End Phase send it to the Graveyard" needs both in ONE duel, and neither act
+				# could express it - the ship lane hit that building 3992's End Phase clause and refused to add the
+				# op to make its own card measurable, which is the right call: the op belongs to the instrument, with
+				# its own cell and its own control, and it serves every card with a turn-boundary clause after a
+				# special summon, not one card.
+				# The call is ss_prims' own (CustomDuelOps.special_summon_by_id) and the answer pump is the same one,
+				# so a summon that opens a window is answered inside the step it belongs to instead of at cell end.
+				eng.events.clear()
+				if duel != eng: duel.events.clear()
+				var ss_ret: int = CustomDuelOps.special_summon_by_id(eng, sp, scid, int(stp.get("atk", -1)), int(stp.get("def_v", -1)), bool(stp.get("up", true)), bool(stp.get("def", false)))
+				_idle(duel, 1000)
+				for _sf in 8:
+					if duel.dialog_open.is_empty() and duel.list_open.is_empty():
+						break
+					if _answer_open_picker(duel, eng, sc, act, "SSBYID"):
+						_idle(duel, 1000)
+						continue
+					_answer(duel, int(stp.get("dlg_ans", 1)), "", false)
+					_idle(duel, 1000)
+				var ss_z: int = -1
+				for _z in 5:
+					if CustomDuelOps.zone_id(eng, sp, _z) == scid:
+						ss_z = _z
+						break
+				print("  SEQ ss_by_id p%d id=%d ret=%d zone=%d faceup=%s | %s" % [sp, scid, ss_ret, ss_z, str(ss_z >= 0 and CustomDuelOps.is_face_up(eng, sp, ss_z)), _state(eng)])
+				# A STEP THAT SAYS IT SUMMONED AND DID NOT IS A FAILURE, NOT A QUIET NO-OP: the whole point of the
+				# op is that the clause measured afterwards depends on this summon having happened.
+				if ss_ret < 0 or ss_z < 0:
+					print("  !! seq ss_by_id: the engine did not special summon %d (ret=%d, no zone holds it)" % [scid, ss_ret])
+					_guard_raise("seq-ss-by-id-engine-did-not")
+					failures += 1
 				continue
 			if s_op0 == "end_turn":
 				# Let the ENGINE run its own turn transition: write the End Phase byte and pump frames, answering any

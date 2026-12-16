@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "SSOP-3992 CLAIM: special summoned by id, then the End Phase sends it to the GY",
+   "note": "Proves the new seq op ss_by_id against a real clause. 3992's printed text: 'once per turn, during the End Phase, if this card was Special Summoned: send it to the GY.' The op special summons the card through CustomDuelOps.special_summon_by_id (the engine's own f5422b0 route, the same call ss_prims' by_id case makes) and the next step reaches the End Phase through the engine's own turn loop, which is what neither act could express before: ss_prims cannot end a turn and seq had no special summon. If the op does not summon, the harness raises seq-ss-by-id-engine-did-not and charges the cell; if it summons and the clause does not fire, the expect below is false and the cell is RED.",
+   "lang": "e",
+   "p": 0,
+   "hand": [
+    [
+     3992
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss_by_id",
+      "card": 3992,
+      "p": 0
+     },
+     {
+      "op": "end_turn",
+      "frames": 220,
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3992": true
+   }
+  },
+  {
+   "name": "SSOP-3992 CONTROL: never special summoned, so the End Phase must leave it on the field",
+   "note": "The negative arm of the pair. 3992 is on the field by setup, NEVER special summoned, and the act special summons a DIFFERENT card (2521) and then reaches the End Phase - so the board does change and the cell is not asserting the board it set up. 3992's clause is conditioned on ss_turn_hist, so it must not fire: if 3992 ever reads in the GY here, the clause fires on something other than its own special summon and the CLAIM cell above proves nothing.",
+   "lang": "e",
+   "p": 0,
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3992,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss_by_id",
+      "card": 2521,
+      "p": 0
+     },
+     {
+      "op": "end_turn",
+      "frames": 220,
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3992": false,
+    "p0.field.0": 3992,
+    "p0.field.1": 2521
+   }
+  }
+ ]
+}
