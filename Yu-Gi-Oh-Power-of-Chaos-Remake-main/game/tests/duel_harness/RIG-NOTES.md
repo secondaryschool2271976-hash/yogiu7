@@ -1276,9 +1276,11 @@ where eight cards turned out to be working and every failure before that was the
    the Trap still set, and the board looks exactly like a card that failed. dz: 0 is a real attack on that zone. This
    produced a false "3163 did nothing" reading before it was caught.
 
-5. TWO BATTLES IN ONE TURN ARE NOT EXPRESSIBLE YET. After a p_attack the engine sits in the battle phase and the next
-   p_attack step is refused: "!! ST_NATIVE attack: need main phase of player 0 (turn=0 phase=3)". Measured on 3286 Hero
-   Spirit, whose condition needs a HERO destroyed by battle EARLIER IN THE SAME TURN, so it needs two attacks in one
-   turn. Variants tried in one run: a second step with op "attack", with bp: true, and with phase: 2 - all three refused
-   by the same guard, and the two extra keys were rejected as not read by the op. A card of that shape is unmeasurable
-   until an op can declare a second attack inside the battle phase; that is a harness capability, not a card finding.
+5. TWO BATTLES IN ONE TURN NEED bp_attack, NOT A SECOND p_attack - CORRECTED THE SAME DAY, BY MEASUREMENT.
+   The first version of this rule said two battles in one turn were not expressible. That was WRONG and it was
+   measured wrong: it came from trying a second p_attack step three ways (op "attack", bp: true, phase: 2), all
+   refused with "!! ST_NATIVE attack: need main phase of player 0 (turn=0 phase=3)". The route exists - the p0
+   bp_attack op - and the second attack runs through it with no guard. Measured on 3286 Hero Spirit, same fixture,
+   only the op changed: p_attack for the first battle, bp_attack for the second, both battles resolve (p1 8000 ->
+   6500 -> 5000, two 1500 hits), and 3286 leaves the S/T zone. A rule that says a thing is impossible when the
+   route exists is worse than no rule, because it stops the next reader looking.
