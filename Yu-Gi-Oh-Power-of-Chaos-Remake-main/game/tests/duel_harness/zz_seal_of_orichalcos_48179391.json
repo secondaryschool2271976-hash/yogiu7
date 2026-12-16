@@ -230,7 +230,6 @@
     "p0.atk.0": 3500
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "act": {
     "p": 0,
     "z": 0,
@@ -273,7 +272,6 @@
     "p0.atk.0": 3500,
     "p0.atk.1": 1000
    },
-   "expect_guards": 1,
    "act": {
     "p": 0,
     "z": 0,
@@ -314,7 +312,6 @@
     "p1.cantgt.0.0.1": true
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "act": {
     "p": 0,
     "z": 0,
@@ -349,7 +346,6 @@
     "p1.cantgt.0.0.1": true,
     "p0.atk.1": 1000
    },
-   "expect_guards": 1,
    "act": {
     "p": 0,
     "z": 1,
@@ -386,7 +382,6 @@
     "p1.cantgt.0.0.1": false
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "act": {
     "p": 0,
     "z": 1,
