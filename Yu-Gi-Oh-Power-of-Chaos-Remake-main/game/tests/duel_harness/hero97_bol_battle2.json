@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3709 revived copy destroyed in battle: banished, not sent to the GY (route 3)",
-   "note": "The revive arms the rider (zone counter), then the copy is destroyed BY BATTLE with the attack op from 0007: p0's 3709 attacks p1's 2500 Obelisk (4000 ATK) and dies. Route 3 is f54cf50 -> 0x7a -> f4054b0 -> f544300, which never passes f4052b0, so this cell is red until the diversion is also placed at the write (duel_prims.gd f544300).",
+   "note": "The revive arms the rider (a per-player, per-card-id counter), then the copy is destroyed BY BATTLE with the attack op: p0's 3709 attacks p1's 2500 Obelisk (4000 ATK) and dies. Route 3 is f54cf50 -> 0x7a -> f4054b0 -> f544300, which never passes f4052b0, so this cell is red until the diversion is also placed at the write (duel_prims.gd f544300). FIXTURE DRIFT REPAIRED 2026-12-16: the attack op now leaves the engine's Main Phase menu open at cell end (dlg msg 229, 'Enter Battle Phase / Complete turn / Continue Main Phase'), which the cell declared no answer for, so the whole cell was REFUSED R-AA with both of its asserts already passing. The menu is not what this cell measures - the banish is - so the cell now declares allow_open_prompt, and the same two keys are judged GREEN. Nothing about the board, the steps or the expects changed.",
    "field": [
     [
      {
@@ -65,11 +65,12 @@
    "expect": {
     "p0.banish.has:3709": true,
     "p0.grave.has:3709": false
-   }
+   },
+   "allow_open_prompt": true
   },
   {
    "name": "control for the banish-on-battle rider: a 3709 that was never revived dies in the same battle and goes to the GY",
-   "note": "Same board, same attacker, same defender, same steps minus the destroy+revive that arms the rider. If the banish were a property of battle destruction rather than of the revived copy, this cell would be red. Fixture note: the first version kept the revive cell's pump step with answers [1,1]; with no revive there is no prompt, so it printed PUMP GAP and the cell went red on a fixture fault while its two asserts had already passed (gy=[3709], banish=[]). The pump step is removed; nothing else changed.",
+   "note": "Same board, same attacker, same defender, same steps minus the destroy+revive that arms the rider. If the banish were a property of battle destruction rather than of the revived copy, this cell would be red. Fixture note: the first version kept the revive cell's pump step with answers [1,1]; with no revive there is no prompt, so it printed PUMP GAP and the cell went red on a fixture fault while its two asserts had already passed (gy=[3709], banish=[]). The pump step is removed; nothing else changed. FIXTURE DRIFT (2026-12-16): the attack op now leaves an 'End your Main Phase?' window open at the end of the battle (dlg msg 229, three options) and the cell declared no answer for it, so it was REFUSED R-AA/R-AC with both asserts already passed. The attack step now declares dlg_ans 1 (Complete turn), which is the value the op's own end_ans default delivered before the window was reported. STILL REFUSED 2026-12-16 (R-AC): this cell declares no answer anywhere, and the Main Phase menu the attack op now leaves open is answered by the port, so the cell gets no verdict even though both of its asserts pass. allow_open_prompt does not exempt it (that flag only covers a window left OPEN), and a declared answer has nothing to consume here because the control has no prompt. Named as an instrument gap, not a card finding: the control for the battle route is unmeasured until the attack op stops opening that menu or the harness gains a way to declare an answer for it.",
    "field": [
     [
      {

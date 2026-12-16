@@ -5455,19 +5455,20 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 				if mc_has_deck or mc_has_gy:
 					CustomDuelOps.optional_effect(duel, p, 3707, mc_body)
 		3709: # Destiny HERO - Drawhand clause 2: "During the next Standby Phase after this card was sent to the GY"
-			# Rider first: "but banish it when it leaves the field". The flag is armed by the revive itself (see
-			# _execute_delayed "revive_drawhand"), so it is already set when this copy is sent here, whichever hook the
-			# engine calls first. The card is in the GY by the time this runs, so it is found and banished.
-			# NAMED GAP: "but banish it when it leaves the field" is NOT implemented, and the hook it needs EXISTS:
-			# CustomDuelOps.arm_banish_on_leave / banishes_on_leave_entry arm a destination redirect per (player,
-			# card id) that the write path (duel_prims.gd f544300) and the 0x79 removal handler both consult - 3709
-			# and 3256 already use it. What is missing is arming it for this copy; the engine's destroy route puts the
+			# Rider: "but banish it when it leaves the field". IMPLEMENTED - this note said NAMED GAP until 2026-12-16 and
+			# was wrong on both halves. The arming happens in _execute_delayed "revive_drawhand"
+			# (CustomDuelOps.arm_banish_on_leave(duel, p, 3709)), and the redirect is consulted by the write itself
+			# (duel_prims.gd f544300 -> banishes_on_leave_entry), which covers every route into the Graveyard including
+			# battle, with the 0x79 removal handler beside it for the animation. Measured, not inferred: the destroy
+			# route in hero97_drawhand.json (cell 3) and the battle route in hero97_bol_battle2.json (cell 1), both
+			# GREEN. The arming is a COUNT keyed by (player, card id), so two copies of 3709 under one player share it -
+			# that is why the key is a count rather than a flag, and it is unmeasured.
+			# What the old note had right: the arming cannot be done from HERE. The engine's destroy route puts the
 			# card in the Graveyard AFTER this hook runs (measured: grave_count=0 and find_pile_index_by_id -1 at hook
-			# time, and the same again from after_queue), which is why the redirect cannot be done from here.
-			# (This note used to say no destination-redirect hook exists, and cited a custom_duel_ops.gd line that has
-			# since moved; both stale, corrected 2026-12-10 on bec28405.) The destruction-replacement entry
-			# (CustomDuelOps.destruction_replacement_picks / replace_destruction) covers the other shape: a
-			# destruction PREVENTED by banishing from the Graveyard, not a destroyed card sent elsewhere.
+			# time, and the same again from after_queue), so this hook schedules the revive and the revive arms the
+			# rider. The destruction-replacement entry (CustomDuelOps.destruction_replacement_picks /
+			# replace_destruction) covers the other shape: a destruction PREVENTED by banishing from the Graveyard,
+			# not a destroyed card sent elsewhere.
 			# The schedule is the card's own turn only (schedule_delayed_on_turn_of), because "the next Standby Phase"
 			# is the controller's, and a plain turn counter cannot tell whose Standby it is.
 			CustomDuelOps.schedule_delayed_on_turn_of(duel, CustomDuelOps.turn_number(duel) + 1, CustomDuelOps.PHASE_SP, p, 3709, "revive_drawhand", {})
