@@ -2937,7 +2937,7 @@ func _pf_file(path: String, fname: String) -> void:
 ## could not get an id: a count has no id in it, a stat has no id in it, and a zone read carries whatever value the
 ## fixture wrote.
 func _pf_reader_of(rest: String) -> String:
-	for r in ["hand.count", "grave.count", "deck.count", "banish.count", "decktop.count", "field.count", "lp", "atk.", "def.", "canatk.", "canattack.", "field.", "hand.", "grave.", "deck.", "banish.", "up.", "events.", "chainlast"]:
+	for r in ["hand.count", "grave.count", "deck.count", "banish.count", "decktop.count", "field.count", "lp", "atk.", "def.", "canatk.", "canattack.", "field.", "hand.", "grave.", "deck.", "banish.", "up.", "armed.", "events.", "chainlast"]:
 		if rest.begins_with(r):
 			return r.rstrip(".") + " (no card id in the claim)"
 	# Named by its own head rather than "unclassified": a dump that says "unclassified" 208 times tells a reader
@@ -17732,6 +17732,15 @@ func _query(duel, q: String) -> Variant:
 			# A later cell needing the actual count gets its own key.
 			return int(duel.f5bbfd0(p)) if CustomDuelOps.is_joey(duel) else int(duel.f53d6c0(p))
 		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
+		"armed":
+			# pP.armed.Z = 1 when the S/T card in P's zone Z carries the ARM bit (zone +0x8f, bit 1), 0 otherwise.
+			# THE ARM BIT IS WRITTEN ONLY BY THE ENGINE'S TURN-START COMMAND 0x01 (duel_cmds.gd:356, f54bab0); placing
+			# a card does not write it (duel_prims.gd:659-667). Both offer gates read it (duel_port_h.gd:890
+			# `marks & 0x200`; duel_port_m.gd:1193 `a+0x8f & 2`), so every verdict of the form "could this Trap
+			# activate on the turn it was Set" rests on this byte - and until this key existed NO CELL COULD ASSERT IT:
+			# the harness only printed it in the ZONE STATE diagnostic, so the 45-cell Trap census had to classify by
+			# inference from the card's behaviour. With this key a cell asserts the state instead of inferring it.
+			return 1 if (duel.m.u8(CustomDuelOps.zone_addr(duel, p, int(parts[2])) + 0x8f) & 2) != 0 else 0
 		"eq":
 			# pP.eq.Z = how many cards the engine has linked to the monster at (p,z) as EQUIPS: zone word +0x88 is the
 			# link count f546470 walks when it adds the equipped cards' bonuses. A designate window's whole result is
