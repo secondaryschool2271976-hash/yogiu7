@@ -733,6 +733,11 @@ if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCO
   exit 1
 fi
 if [ "$JUDGED" = "0" ]; then echo "GATE: NO JUDGED CLAIMS (not a green)"; exit 2; fi
+# A GREEN MUST ANNOUNCE ITSELF (review, 2026-12-16). This line was dropped when the exit block was rewritten for
+# item 5, leaving `exit 0` alone at the end: a green run then printed only "== GATE RESULT ..." and no GATE: token
+# at all, while every failure path still named itself. Green became the one outcome a reader - or a workflow - had
+# to infer from a missing line, which is the same shape as a run that judged nothing reading as a pass.
+echo "GATE: GREEN"
 exit 0
 }
 
