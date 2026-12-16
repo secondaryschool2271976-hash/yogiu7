@@ -1441,3 +1441,24 @@ stand; what falls is the sentence "the arm bit is why".
 THE CONSEQUENCE, IN ONE SENTENCE THAT SHOULD NOT BE MISSED: no cell in this corpus can currently test the arming gate,
 because neither placement route leaves a card unarmed, and a cell that wants to test it needs the bit cleared AFTER
 placement - a harness change, not a fixture. A fixture cannot express "set but not armed" today.
+
+## WHAT THE HARNESS CANNOT MEASURE YET (2026-12-16)
+
+1. THE ARM BYTE OF A SET TRAP. A face-down S/T is armed only by the engine's turn-start command 0x01
+   (duel_cmds.gd:356, f54bab0), which writes zone+0x8f bit 1; placing a card does not write it (duel_prims.gd:659-667).
+   The offer gates read that byte (duel_port_h.gd:890 `marks & 0x200`; duel_port_m.gd:1193 `a+0x8f & 2`), so every
+   verdict of the form "could this Trap activate on the turn it was Set" rests on it. NO CELL CAN ASSERT IT: the
+   harness only ever PRINTS it, in the ZONE STATE diagnostic (duel_harness.gd:13782, `f8f=0x%02x`). The consequence is
+   the one that matters for the 45-cell list: a cell cannot distinguish "the Trap did not fire because it was unarmed"
+   from "because its own condition was false", so the classification of every one of those cells is an inference from
+   the card's behaviour rather than a read of the flag.
+   THE FIX SHAPE, small: an expect key that reads the byte per zone - `st_armed.<p>.<z>` as 0/1, in the same family as
+   `p0.field.5` and `p0.up.5` - so a cell can assert the armed state before the turn-start command, after it, and after
+   a Trap resolves. That turns the whole Trap class from inferred to measured.
+
+2. NOT A GAP ANY MORE, recorded so nobody re-opens it: a second battle in the same turn runs through `bp_attack`
+   (rule 5, corrected in FOUR MORE FIXTURE RULES above).
+
+3. OPEN RULES QUESTION, not a harness gap: an attacked face-down monster is flipped at the declaration in this engine
+   and only then asked (rule 6, same section). Whether it should flip that early or stay face-down until damage calculation is the
+   game owner's call; the gate must not be changed for it.
