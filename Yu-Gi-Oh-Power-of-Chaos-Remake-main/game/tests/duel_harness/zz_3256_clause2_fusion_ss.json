@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "3256 Masked HERO Furnace clause 2: a non-FIRE HERO Fusion is Special Summoned, so Furnace Special Summons itself from the GY",
+   "note": "Printed text (extra_cards.json internal_id 3256): 'If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field.' The route is Mask Change 3697, which the card itself searches and which really does Special Summon a HERO Fusion out of the Extra Deck - the harness's own ss step cannot, because can_special_summon refuses to Special Summon a Fusion that was never Fusion Summoned (measured 2026-12-16: STEP ss loc=12 can=false). The pair: the field monster is 3187 Elemental HERO Shadow Mist, DARK, and Mask Change summons 3248 Masked HERO Anki, DARK - a non-FIRE HERO Fusion, which is what the clause asks for. 3256 sits in the GY, one copy only: the rider's arming is a COUNT keyed by (player, card id), so two 3256s under one player would share it and that board is unmeasured, named here rather than measured. The claim's keys are 3256's own - it leaves the GY onto the field - because Mask Change is the route, not the subject. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "hand": [
+    [
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3256
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3248
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3697,
+    "loc": "hand"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.any:3256": true,
+    "p0.grave.has:3256": false
+   }
+  },
+  {
+   "name": "3256 MUST-FAIL TWIN: the HERO Fusion Special Summoned is FIRE, so Furnace stays in the GY - the claim's two keys must fail",
+   "note": "Same board, same route, same two asserted keys; the only difference is the Attribute pair. The field monster is 3213 (FIRE HERO Fusion) and Mask Change summons 3660 Masked HERO Goka, FIRE - a FIRE HERO Fusion, which the printed condition excludes. If the claim's two keys passed here the cell would be measuring any Special Summon, not this card's clause. The twin fails on exactly the claim's keys (3256 still in the GY and not on the field), not on a third key that happens to differ. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "hand": [
+    [
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3256
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3660
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3697,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.any:3256": true,
+    "p0.grave.has:3256": false
+   },
+   "expect_fail": true
+  }
+ ]
+}

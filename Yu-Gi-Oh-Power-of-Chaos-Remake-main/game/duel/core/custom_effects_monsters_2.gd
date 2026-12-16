@@ -1809,11 +1809,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# written in CustomCardEffects.can_special_summon, where 3915 The Seal of Orichalcos refuses loc == LOC_FUSION.
 		# What is missing is a kind that reads the source location. This line used to say the tree has no
 		# Extra-Deck-only summon lock; stale, corrected 2026-12-11 on dd07cbe7.
-		# Clause 2 (Special Summon this card from the GY or hand when a non-FIRE "HERO" Fusion is Special Summoned) is
-		# NOT implemented, but NOT for want of a hook: the kind == "special" branch of CustomEffectsMonsters1's
-		# on_summon_or_flip runs on every Special Summon and already calls CustomFusionN.on_special_summon there, which
-		# is where a 3256 read belongs. This line used to say no card provides such a hook; that was stale (corrected
-		# 2026-12-10 on bec28405).
+		# Clause 2 (Special Summon this card from the GY or hand when a non-FIRE "HERO" Fusion is Special Summoned) IS
+		# implemented, in the kind == "special" branch further down this file (:2968): it reads ss_src_loc ==
+		# LOC_FUSION as the Fusion Summon discriminator, tests the summoned card for HERO by name, Extra Deck by zone
+		# and attribute != FIRE, and arms arm_banish_on_leave for the rider on the copy that lands. This line said
+		# NOT implemented until 2026-12-16, after the clause had been built - the note was the stale half, not the
+		# code. Armed by zz_3256_clause2_fusion_ss.json (claim plus must-fail twin on a FIRE Fusion).
 		CustomDuelOps.mark_opt(duel, p, 3256, 0)
 		var fur_i: int = _furnace_deck_index(duel, p)
 		if fur_i < 0:
@@ -3795,7 +3796,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				cr_destroy.call()
 		3259: # Subterror Behemoth Phospheroglacier FLIP: send 1 card from the Deck to the GY
 			# Clause 1 only. Clause 2 needs a hook on every flip-face-down, which no card here provides yet
-			# - named gap, same shape as 3256 clause 2. Clause 3 is the FLIP_DOWN_CYCLE_IDS entry below.
+			# - named gap - and NOT the same shape as 3256 clause 2, which is implemented at :2968 and is the model for what this needs. Clause 3 is the FLIP_DOWN_CYCLE_IDS entry below.
 			if (kind == "flip_summon" or kind == "flipped") and CustomDuelOps.can_hopt(duel, p, 3259):
 				CustomDuelOps.optional_effect(duel, p, 3259, func() -> void:
 					CustomDuelOps.mark_hopt(duel, p, 3259)
