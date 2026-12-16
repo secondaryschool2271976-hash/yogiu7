@@ -6467,3 +6467,40 @@ the source and the dialog. A reader whose font lacks ʂ sees a different glyph; 
 the handover. Spanish and English are translations of the same lines.
 
 **Not measured: any of it on a phone.**
+
+---
+
+## 2026-12-16 12:06 — THE TOUCH INSTRUMENT IS BROKEN, AND EVERY TAP NUMBER FROM IT IS WORTHLESS
+
+Found while trying to measure the online hub's six complaints at runtime. The launcher-composition probe
+(`tests/hub_tab_tap_launcher_probe.gd`) reports `fired=0` for all eight hub tabs, and that zero means nothing,
+because a control the harness owns does not fire either:
+
+    MOUSE_CONTROL duel_tab_fired_logical=0 fired_physical=0   (mobile_pointer._press, both coordinate spaces)
+    MOUSE_CONTROL direct_push_fired=0                          (InputEventMouseButton -> get_viewport().push_input)
+    MOUSE_CONTROL parse_input_mouse_fired=0                    (InputEventMouseButton -> Input.parse_input_event)
+    MOUSE_CONTROL parse_input_touch_fired=0                    (InputEventScreenTouch -> Input.parse_input_event)
+    OWN_BUTTON   parse_input_fired=0                           (a Button this probe creates, in its own tree)
+
+The last line is the one that decides it: a button made by the harness, at a known point in the harness's own
+tree, takes none of the four paths. So this rig cannot tell a working button from a dead one, and **no tap result
+taken through it is evidence** - not the hub tabs, not the chat tab, not the dead-buttons row, and not the other
+touch rows that were measured the same way (the card-list drag, and pressing one card activating another).
+
+What that costs, said plainly: five of the six hub complaints cannot be measured from here (profile scroll,
+latest-version dialog on a tab press, the public-chat curtain, resigning and points, and the dead chat/online
+buttons). What CAN be said about them is code-level only:
+
+- the profile is built inside a page-level `ScrollContainer` (`_add_page_scroll`, online_hub.gd:1735/2965), so the
+  page scrolls rather than the card area - unmeasured on an artifact;
+- the "you are on the latest version" dialog cannot be raised by the hub at all (no `open_update`,
+  `update_requested` or footer reference anywhere in online_hub.gd) and the footer's version chip does not sit
+  under the tab bar - measured by geometry: chip at y=518..541, tab bar at y=68..114, no intersection, chip
+  visible. The cause of that complaint is still unnamed;
+- deck copying defaults open (`_privacy_get("allow_copy")` returns true, his 18:20 ruling);
+- the live-matches watch button is not a client defect: the tab renders a stub saying the watch channel is
+  waiting on the server, and there is no watch channel.
+
+**The next step is the instrument, not the hub.** A working injection is worth more than any of those six items,
+because it is the only way any touch row can be measured at all. Start from `OWN_BUTTON` in the probe: until a
+button the harness owns fires, nothing below it may be read as a result.
