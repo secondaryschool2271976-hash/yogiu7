@@ -26,6 +26,10 @@ var loaded_image_path := ""
 ## cero y el jugador leia una derrota sobre un tablero vacio. Ahora NO arranca: este texto es
 ## lo que el jugador lee (normal_duel.gd _show_deck_refusal), con el nombre de la carta.
 var deck_refusal := ""
+## De QUIEN era el mazo que no se pudo cargar: 0 = el mio, 1 = el del rival, -1 = ninguno. El motivo
+## solo no basta: la frase que se le ensena al jugador no es la misma si el que falla es el suyo
+## (se arregla en el editor) que si es el del rival (no se arregla desde este telefono).
+var deck_refusal_player := -1
 
 
 func hand_face_up(p: int) -> bool:
@@ -102,10 +106,12 @@ func start_normal(decks: Array[Dictionary], opts: int, rand_seed: int, mode := G
 	list_open = {}
 	executed = 0
 	deck_refusal = ""
+	deck_refusal_player = -1
 	for p in 2:
 		var refusal := _load_deck(p, decks[p])
 		if refusal != "" and deck_refusal == "":
 			deck_refusal = refusal
+			deck_refusal_player = p
 	if deck_refusal != "":
 		# El unico comportamiento nuevo: con un mazo que no se puede cargar el duelo no
 		# empieza (f5418a0 no se llama). Un mazo legal recorre las mismas lineas de antes.

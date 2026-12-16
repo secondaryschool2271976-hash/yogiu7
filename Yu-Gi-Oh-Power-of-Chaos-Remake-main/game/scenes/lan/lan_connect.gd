@@ -575,6 +575,10 @@ func _sync_receive() -> bool:
 				# lleva puede estar modificado. Se rechaza la sala antes de empezar, no se repara.
 				var rival_gate: Dictionary = OnlineDeckGate.check(_rival_deck, _cards, CardDB.offline_only_ids())
 				if not bool(rival_gate.get("ok", false)):
+					# De QUIEN es el dike que no vale. El aviso de abajo no puede ser el mismo en los dos
+					# casos: cuando el que falla es el del RIVAL, el jugador no puede arreglarlo, y mandarle
+					# al editor de SU dike le dice que arregle uno que esta bien.
+					rival_gate["side"] = "rival"
 					_rival_deck_refusal = rival_gate
 					_deck_refused = true
 					_refuse_online_deck.call_deferred(rival_gate)
@@ -632,16 +636,26 @@ func _deck_packet(deck: Dictionary) -> PackedByteArray:
 
 
 func _deck_from_packet(packet: PackedByteArray) -> Dictionary:
-	var n := packet[2]
-	var k := packet[3]
+	return deck_from_packet(packet, _cards)
+
+
+## El dike del rival tal como llega por el cable: indices de la tabla DEL QUE LO MANDA, traducidos
+## con la tabla de ESTE lado. Un indice que esta tabla no alcanza sale como el centinela de "no hay
+## carta" (card_tables.gd:163-167), y eso es lo unico que el portero de 0xf004 puede rechazar; un
+## indice que si alcanza pero apunta a otra carta es silencioso y juega la carta equivocada.
+## Estatico y con las tablas como parametro para que una celda pueda medir ESTE paso con tablas de
+## mentira: sin sala, sin paquete de datos y sin las dos mitades del cable.
+static func deck_from_packet(packet: PackedByteArray, tables) -> Dictionary:
+	var n := packet[2] if packet.size() > 2 else 0
+	var k := packet[3] if packet.size() > 3 else 0
 	var main := PackedInt32Array()
 	var fusion := PackedInt32Array()
 	for i in n:
 		if 4 + i * 2 + 1 < packet.size():
-			main.append(_cards.id_of(packet.decode_u16(4 + i * 2) & 0xfff))
+			main.append(tables.id_of(packet.decode_u16(4 + i * 2) & 0xfff))
 	for i in k:
 		if 4 + (n + i) * 2 + 1 < packet.size():
-			fusion.append(_cards.id_of(packet.decode_u16(4 + (n + i) * 2) & 0xfff))
+			fusion.append(tables.id_of(packet.decode_u16(4 + (n + i) * 2) & 0xfff))
 	return {"main": main, "side": PackedInt32Array(), "fusion": fusion}
 
 
@@ -688,18 +702,24 @@ func _refuse_online_deck(gate: Dictionary) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", 10)
 	box.add_child(row)
-	var edit := Button.new()
-	edit.text = _online_deck_button_text("edit")
-	edit.custom_minimum_size = Vector2(210, 38)
-	edit.pressed.connect(func() -> void:
-		Lan.close()
-		Game.duel_mode = 0
-		Game.open_online_deck_editor(game))
-	row.add_child(edit)
+	# El boton de editar solo existe cuando el dike que falla es el MIO: el del rival no se arregla
+	# desde este telefono. Y la sesion se cierra en LAS DOS salidas, tambien al volver: antes,
+	# "volver" dejaba la sala abierta y el rival esperando un dike que este lado ya no iba a mandar.
+	var rival_side := str(gate.get("side", "")) == "rival"
+	if not rival_side:
+		var edit := Button.new()
+		edit.text = _online_deck_button_text("edit")
+		edit.custom_minimum_size = Vector2(210, 38)
+		edit.pressed.connect(func() -> void:
+			Lan.close()
+			Game.duel_mode = 0
+			Game.open_online_deck_editor(game))
+		row.add_child(edit)
 	var back := Button.new()
 	back.text = _online_deck_button_text("back")
 	back.custom_minimum_size = Vector2(120, 38)
 	back.pressed.connect(func() -> void:
+		Lan.close()
 		finished.emit(""))
 	row.add_child(back)
 
@@ -709,6 +729,8 @@ func _online_deck_refusal_text(gate: Dictionary) -> String:
 	var main_count := int(gate.get("main", 0))
 	var ids_raw: Variant = gate.get("ids", [])
 	var list := DeckCode.describe(ids_raw if ids_raw is Array else [])
+	if str(gate.get("side", "")) == "rival":
+		return _online_rival_deck_refusal_text(reason, main_count, list)
 	if Assets.lang == "a":
 		match reason:
 			"empty": return "لا يوجد ديك أونلاين بعد. اعمل ديك أونلاين (من 40 إلى 80 ورقة) وبعدين جرّب تاني."
@@ -729,6 +751,68 @@ func _online_deck_refusal_text(gate: Dictionary) -> String:
 		"fusion": return "Your online deck has more than 15 fusion cards. Open the online deck and trim the fusion deck."
 		"unresolved": return "Your online deck names cards this version cannot read: %s. Remove them from the online deck." % list
 		_: return "Your online deck can't start an online duel."
+
+
+## El dike que no se puede jugar es el del RIVAL. El jugador no puede arreglarlo y no tiene por que
+## saber que el problema esta al otro lado, asi que esta frase no le manda al editor de SU dike: dice
+## de quien es, que el duelo no empieza, y la unica salida que tiene (actualizar, o jugar contra
+## alguien de su misma version). La version del rival se nombra cuando el saludo la trae; un rival
+## anterior a 2.2.4 no la manda, y entonces el aviso lo dice en vez de inventarla.
+func _online_rival_deck_refusal_text(reason: String, main_count: int, list: String) -> String:
+	var text := ""
+	if Assets.lang == "a":
+		match reason:
+			"unresolved":
+				text = "مبارزة الخصم فيها بطاقات النسخة اللي عندك ما تعرفهاش: %s.\nالمبارزة مش هتبدأ، ومفيش حاجة تتصلح من عندك. الخصم غالبًا على نسخة أحدث — حدّث اللعبة، أو العب مع حد على نفس نسختك." % list
+			"offline_only":
+				text = "مبارزة الخصم فيها بطاقة مش مسموحة في الأونلاين: %s.\nالمبارزة مش هتبدأ، ومفيش حاجة تتصلح من عندك." % list
+			"empty":
+				text = "الخصم بعت مبارزة من غير ديك.\nالمبارزة مش هتبدأ، ومفيش حاجة تتصلح من عندك. اطلب منه يظبط ديك الأونلاين ويرجع يعزمك."
+			"size":
+				text = "ديك الخصم فيه %d ورقة في الأساسي، ومبارزة الأونلاين من 40 لـ 80.\nالمبارزة مش هتبدأ." % main_count
+			"fusion":
+				text = "ديك الخصم فيه دمج أكتر من 15 ورقة.\nالمبارزة مش هتبدأ."
+			_:
+				text = "ديك الخصم مش صالح لمبارزة أونلاين.\nالمبارزة مش هتبدأ."
+	elif Assets.lang == "s":
+		match reason:
+			"unresolved":
+				text = "El mazo del rival tiene cartas que esta version no reconoce: %s.\nEl duelo no puede empezar y no hay nada que arreglar de tu lado. Lo mas probable es que el rival este en una version mas nueva: actualiza el juego, o juega contra alguien en tu misma version." % list
+			"offline_only":
+				text = "El mazo del rival lleva una carta que no vale en online: %s.\nEl duelo no puede empezar y no hay nada que arreglar de tu lado." % list
+			"empty":
+				text = "El rival mando un duelo sin mazo.\nEl duelo no puede empezar y no hay nada que arreglar de tu lado. Pidele que arme su mazo online y te vuelva a invitar."
+			"size":
+				text = "El mazo del rival tiene %d cartas en el principal, y el duelo online va de 40 a 80.\nEl duelo no puede empezar." % main_count
+			"fusion":
+				text = "El mazo del rival lleva mas de 15 cartas de fusion.\nEl duelo no puede empezar."
+			_:
+				text = "El mazo del rival no sirve para un duelo online.\nEl duelo no puede empezar."
+	else:
+		match reason:
+			"unresolved":
+				text = "The rival's deck has cards this version cannot read: %s.\nThe duel cannot start, and there is nothing to fix on your side. The rival is most likely on a newer build: update the game, or play against someone on your build." % list
+			"offline_only":
+				text = "The rival's deck has a card that is not allowed online: %s.\nThe duel cannot start, and there is nothing to fix on your side." % list
+			"empty":
+				text = "The rival sent a duel with no deck.\nThe duel cannot start, and there is nothing to fix on your side. Ask them to build their online deck and invite you again."
+			"size":
+				text = "The rival's deck has %d cards in the main deck, and an online duel is 40 to 80.\nThe duel cannot start." % main_count
+			"fusion":
+				text = "The rival's deck has more than 15 fusion cards.\nThe duel cannot start."
+			_:
+				text = "The rival's deck cannot be used in an online duel.\nThe duel cannot start."
+	var peer := ""
+	var raw: Variant = Lan.get("peer_build")
+	if raw is String:
+		peer = (raw as String).strip_edges()
+	if Assets.lang == "a":
+		text += "\n" + (("نسخة الخصم: %s." % peer) if peer != "" else "نسخة الخصم مش معروفة (أقدم من 2.2.4).")
+	elif Assets.lang == "s":
+		text += "\n" + (("Version del rival: %s." % peer) if peer != "" else "La version del rival no se conoce (anterior a 2.2.4).")
+	else:
+		text += "\n" + (("Rival's build: %s." % peer) if peer != "" else "The rival's build is not known (older than 2.2.4).")
+	return text
 
 
 func _online_deck_button_text(which: String) -> String:

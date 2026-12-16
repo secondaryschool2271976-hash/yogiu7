@@ -199,8 +199,28 @@ func _deck_error_dialog(n: int) -> void:
 ## el jugador, con el nombre de la carta. Y si hay un parche descargado esperando, la frase es la
 ## otra: esa carta existe, esta a un reinicio - que es el caso que el jugador describio (baja el
 ## parche, entra a un duelo, mano vacia, derrota; sale y vuelve a entrar y esta bien).
-func _deck_refusal_phrase(marker: String) -> String:
+func _deck_refusal_phrase(marker: String, for_rival := false) -> String:
 	var lang := Assets.lang
+	if for_rival:
+		# El mazo que falla es el del RIVAL: el jugador no puede arreglarlo, asi que la frase no le
+		# manda al editor ni le dice que su dike esta mal.
+		if marker == "empty":
+			if lang == "a":
+				return "ديك الخصم وصل فاضي، فالمبارزة مش هتبدأ. مفيش حاجة تتصلح من عندك."
+			elif lang == "s":
+				return "El mazo del rival llego vacio, asi que el duelo no puede empezar. No hay nada que arreglar de tu lado."
+			return "The rival's deck arrived empty, so the duel cannot start. There is nothing to fix on your side."
+		var rnames := PackedStringArray()
+		for part in marker.trim_prefix("unresolved:").split(",", false):
+			var rcid := int(part)
+			var rnm := str(CardDB.name_of(rcid, lang))
+			rnames.append(rnm if rnm != "" and rnm != "?" else str(rcid))
+		var rjoined := ", ".join(rnames)
+		if lang == "a":
+			return "ديك الخصم فيه بطاقة النسخة اللي عندك ما تعرفهاش: %s. المبارزة مش هتبدأ، ومفيش حاجة تتصلح من عندك." % rjoined
+		elif lang == "s":
+			return "El mazo del rival tiene una carta que esta version no reconoce: %s. El duelo no puede empezar, y no hay nada que arreglar de tu lado." % rjoined
+		return "The rival's deck has a card this version cannot read: %s. The duel cannot start, and there is nothing to fix on your side." % rjoined
 	if marker == "empty":
 		if lang == "a":
 			return "الديک فاضي — مفيش بطاقات تتحمل، فالمباراة مش هتبدأ. راجع الديک في محرر الأديک."
@@ -463,6 +483,13 @@ func _ready() -> void:
 			scenario = null
 		_duel.start_network(decks, first, rand_seed, Lan)
 		_duel.command_popping.connect(_on_command_popping)
+		if _duel.deck_refusal != "":
+			# El motor NO arranco (duel.gd _load_deck: f5418a0 no se llama). Antes esto solo se miraba
+			# en la rama offline, asi que un duelo en red con un mazo que no carga dejaba un tablero
+			# con el motor a cero, sin turno, sin resultado y sin una palabra que dijera por que, y al
+			# rival esperando una partida que este lado no iba a jugar. Se cierra la sesion y se dice.
+			_online_deck_refusal(_duel.deck_refusal, _duel.deck_refusal_player)
+			return
 		# Espectadores: solo el anfitrion emite la vista publica, y solo mientras el rele diga que
 		# hay un observador enganchado (ver Lan._send_public_view). El invitado no emite nada: una
 		# sola fuente, para que dos tableros no puedan contradecirse.
@@ -1922,6 +1949,16 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 	_collect_events()
 	if _finished or before != _duel.executed:
 		_redraw()
+
+
+## Un duelo en red cuyo mazo no se pudo cargar no empieza: el motor no arranco (f5418a0 no se
+## llamo). Se cierra la sesion - el rival no puede quedarse esperando una partida que este lado no
+## va a jugar - y se dice QUE mazo fallo y por que, en vez de dejar un tablero mudo con un motor a
+## cero. El aviso vuelve al titulo; el editor solo se ofrece si el mazo que falla es el mio.
+func _online_deck_refusal(marker: String, player: int) -> void:
+	Lan.close()
+	var mine := player != 1
+	_show_deck_error_text(_deck_refusal_phrase(marker, not mine), mine)
 
 
 func _handle_online_disconnect() -> void:
