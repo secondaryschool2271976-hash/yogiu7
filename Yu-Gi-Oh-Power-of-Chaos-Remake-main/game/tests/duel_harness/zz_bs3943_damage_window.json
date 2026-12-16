@@ -1,0 +1,182 @@
+{
+ "scenarios": [
+  {
+   "name": "BS3943 A: a 1000 direct attack opens the window in the Battle Phase, the hand is discarded, and a non-monster on top stops the loop and stays on top",
+   "note": "Berserker Soul 3943, Quick-Play, driven on the published 2.1.10 pack. Printed: when a monster you control inflicts 1500 or less damage by a direct attack, discard your entire hand (min 1), excavate the top card of your Deck, if it is a monster send it to the GY and inflict 500 damage, repeat up to 7 more times or until you excavate a non-monster. Avian 2555 (1000 ATK) attacks directly for 1000. WHAT THIS CELL DOES NOT CONTROL: the excavate order. deck_top places one card on top of the deck and the rest of the deck is the harness filler, whose order the cell does not set; the fillers 2521/2522 are non-monsters (measured: scenario A burns 0). So the cell asserts only what holds in every run of each scenario: the whole hand goes to the GY, the loop stops on the first non-monster and that card STAYS on top (deck count and decktop unchanged across the resolution), and the burn is 500 per excavated monster. THE MASK: hand_activate needs the engine's 0x8 activate bit, which f570450 (duel_port_l.gd:223) takes from CustomCardEffects.can_activate for a custom card, and custom_effects_spells.gd:777 gates that on phase == 3 plus a qualifying direct attack this turn. The step declares phase 3 for that reason: at the step's default phase 2 the mask is 0x10 and the harness refuses (correctly - the printed window is the Battle Phase). UNMEASURED HERE: the once-per-turn clause, and the repeated 500s beyond the first monster (a deck with two monsters on top cannot be declared because deck_top takes one card and the deal draws from the rest).",
+   "hand": [
+    [
+     3943,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 300,
+      "bp_ans": 0
+     },
+     {
+      "op": "hand_activate",
+      "p": 0,
+      "card": 3943,
+      "phase": 3,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 0,
+    "p1.lp": 7000,
+    "p0.deck.count": 38,
+    "p0.decktop": 2521,
+    "p0.grave.has:3943": true
+   },
+   "allow_open_prompt": true
+  },
+  {
+   "name": "BS3943 B: with a monster on top the loop sends it to the GY and burns 500, then stops on the non-monster",
+   "note": "Berserker Soul 3943, Quick-Play, driven on the published 2.1.10 pack. Printed: when a monster you control inflicts 1500 or less damage by a direct attack, discard your entire hand (min 1), excavate the top card of your Deck, if it is a monster send it to the GY and inflict 500 damage, repeat up to 7 more times or until you excavate a non-monster. Avian 2555 (1000 ATK) attacks directly for 1000. WHAT THIS CELL DOES NOT CONTROL: the excavate order. deck_top places one card on top of the deck and the rest of the deck is the harness filler, whose order the cell does not set; the fillers 2521/2522 are non-monsters (measured: scenario A burns 0). So the cell asserts only what holds in every run of each scenario: the whole hand goes to the GY, the loop stops on the first non-monster and that card STAYS on top (deck count and decktop unchanged across the resolution), and the burn is 500 per excavated monster. THE MASK: hand_activate needs the engine's 0x8 activate bit, which f570450 (duel_port_l.gd:223) takes from CustomCardEffects.can_activate for a custom card, and custom_effects_spells.gd:777 gates that on phase == 3 plus a qualifying direct attack this turn. The step declares phase 3 for that reason: at the step's default phase 2 the mask is 0x10 and the harness refuses (correctly - the printed window is the Battle Phase). UNMEASURED HERE: the once-per-turn clause, and the repeated 500s beyond the first monster (a deck with two monsters on top cannot be declared because deck_top takes one card and the deal draws from the rest).",
+   "hand": [
+    [
+     3943
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 300,
+      "bp_ans": 0
+     },
+     {
+      "op": "hand_activate",
+      "p": 0,
+      "card": 3943,
+      "phase": 3,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 0,
+    "p1.lp": 6500,
+    "p0.grave.has:2556": true
+   },
+   "allow_open_prompt": true
+  },
+  {
+   "name": "BS3943 C CONTROL: a direct attack for 1800 is above the printed 1500, so the window must NOT open - the hand stays full and the hand menu carries no activate bit",
+   "note": "Berserker Soul 3943, Quick-Play, driven on the published 2.1.10 pack. Printed: when a monster you control inflicts 1500 or less damage by a direct attack, discard your entire hand (min 1), excavate the top card of your Deck, if it is a monster send it to the GY and inflict 500 damage, repeat up to 7 more times or until you excavate a non-monster. Avian 2555 (1000 ATK) attacks directly for 1000. WHAT THIS CELL DOES NOT CONTROL: the excavate order. deck_top places one card on top of the deck and the rest of the deck is the harness filler, whose order the cell does not set; the fillers 2521/2522 are non-monsters (measured: scenario A burns 0). So the cell asserts only what holds in every run of each scenario: the whole hand goes to the GY, the loop stops on the first non-monster and that card STAYS on top (deck count and decktop unchanged across the resolution), and the burn is 500 per excavated monster. THE MASK: hand_activate needs the engine's 0x8 activate bit, which f570450 (duel_port_l.gd:223) takes from CustomCardEffects.can_activate for a custom card, and custom_effects_spells.gd:777 gates that on phase == 3 plus a qualifying direct attack this turn. The step declares phase 3 for that reason: at the step's default phase 2 the mask is 0x10 and the harness refuses (correctly - the printed window is the Battle Phase). UNMEASURED HERE: the once-per-turn clause, and the repeated 500s beyond the first monster (a deck with two monsters on top cannot be declared because deck_top takes one card and the deal draws from the rest). CONTROL: card 11 attacks for 1800 (measured; the pack's atk field is not the ATK the engine uses, and 1800 is still above 1500), so the printed '1500 or less' is false; the mask must carry no 0x8 and the hand must not be discarded. This is the negative control for scenario A: same steps, same phase, only the damage amount differs.",
+   "hand": [
+    [
+     3943,
+     2556
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 11,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 300,
+      "bp_ans": 0
+     },
+     {
+      "op": "hand_activate",
+      "p": 0,
+      "card": 3943,
+      "phase": 3,
+      "expect_refused": true,
+      "frames": 120
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6200,
+    "p0.hand.count": 6
+   },
+   "allow_open_prompt": true
+  }
+ ]
+}
