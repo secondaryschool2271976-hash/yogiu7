@@ -1,0 +1,25 @@
+{
+ "scenarios": [
+  {
+   "name": "3992 SKY DESTROY CONTROL: the same summon claimed to LEAVE the 1000 monster on the field must FAIL, so the destruction is the clause",
+   "seed_deck40": true,
+   "hand": [[], [2555]],
+   "field": [[{"card": 3992, "zone": 0, "c": 0}], []],
+   "act": {"kind": "ss_prims", "p": 1, "cases": [{"do": "by_id", "card": 2555, "p": 1}]},
+   "expect": {"p1.field.any:2555": true},
+   "expect_fail": true,
+   "lang": "e",
+   "note": "Must-fail control: same board and same summon, claiming the 1000-ATK monster survives. With the destroy half disabled it does survive and this cell goes GREEN, so it fails only while the clause destroys it."
+  },
+  {
+   "name": "3992 SKY DESTROY ARM: a monster whose ATK would reach 0 (1000 - 2000) is destroyed and goes to its own grave",
+   "seed_deck40": true,
+   "hand": [[], [2555]],
+   "field": [[{"card": 3992, "zone": 0, "c": 0}], []],
+   "act": {"kind": "ss_prims", "p": 1, "cases": [{"do": "by_id", "card": 2555, "p": 1}]},
+   "expect": {"p0.field.any:3992": true, "p1.field.any:2555": false, "p1.grave.has:2555": true},
+   "lang": "e",
+   "note": "The destroy half: 2555 prints 1000, the clause takes 2000, so it is destroyed rather than left at 0."
+  }
+ ]
+}
