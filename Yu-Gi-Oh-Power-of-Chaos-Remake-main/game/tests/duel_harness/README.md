@@ -15,8 +15,13 @@ the corpus was measured.
 
 **Driver stamp, measured 2026-12-14.** This file is stamped to `duel_harness.gd` md5
 `707eea5c87933dc2c8d65b0284f5a55d`, 21,657 lines - the driver it ships with, which is the `main` tip `d10d5572`
-driver (`519868af4de3d9a31b477901a9b81cce`, 21,628 lines) plus the 2026-12-14 audit patch. Every line reference
-below is re-measured against the patched file. The same file at `origin/build-135` tip `ba3f02e0` is
+driver (`519868af4de3d9a31b477901a9b81cce`, 21,628 lines) plus the 2026-12-14 audit patch.
+Every line reference below was measured against that 21,657-line file, and is HISTORICAL as of 2026-12-16: the
+driver at main tip 6531e95c is 6e71349561e3643fe033d859b8884ad1, 24,102 lines, so a duel_harness.gd:<line>
+below names a line in the older cut and may land on unrelated code in the current one. Measured: the
+:12103-12126 reference in rule 18 now points at the responder/rewind code, and the hand_activate op it
+describes is at :13316-13375. Follow a line reference only after locating its exact text in the current file -
+the text is the address, the number is the historical one. The same file at `origin/build-135` tip `ba3f02e0` is
 `3f29005bb0963558b7c32c1699f9b813`, 15,614 lines. Two live refs 6,000 lines apart, so a note that says "the shipping
 harness" without naming its ref cannot be read. The figure this file used to carry (076656a6 / 14,336 lines) matches
 neither ref and is withdrawn.
