@@ -21,6 +21,15 @@ func _deck(ids: Array) -> Dictionary:
 	return {"main": ids.duplicate(), "fusion": [], "side": []}
 
 
+## La forma en la que el dike del rival LLEGA DE VERDAD: lan_connect._deck_from_packet devuelve
+## PackedInt32Array en las tres zonas, no Arrays. Esta celda medía el dike del rival con la forma
+## GUARDADA y por eso pasaba mientras el producto rechazaba todo dike de rival como "empty"
+## (medido 2026-12-16: {"ok":false,"reason":"empty","main":0} para un dike de 40 cartas recien
+## llegado por el cable). Las dos formas se miden ahora, con su control en las dos.
+func _wire_deck(ids: Array) -> Dictionary:
+	return {"main": PackedInt32Array(ids), "fusion": PackedInt32Array(), "side": PackedInt32Array()}
+
+
 func _ready() -> void:
 	var plain: Array = []
 	for i in 40:
@@ -37,9 +46,15 @@ func _ready() -> void:
 	_check("own deck: refused with reason offline_only", str(own.get("reason", "")) == "offline_only")
 	_check("own deck: the refusal names the marked id (%s)" % str(own.get("ids", [])), (own.get("ids", []) as Array).has(marked))
 
-	# THE RIVAL'S DECK GOES THROUGH THE SAME FUNCTION, so the same deck must be refused there too.
-	var rival: Dictionary = Gate.check(_deck(with_marked), null, [marked])
-	_check("rival deck: the same rule refuses the same deck", str(rival.get("reason", "")) == "offline_only")
+	# THE RIVAL'S DECK GOES THROUGH THE SAME FUNCTION, IN A DIFFERENT TYPE. The saved deck is an
+	# Array; the deck off the wire is PackedInt32Array. Both arms run, and the control runs in the
+	# wire's type too, so a gate that reads one type and not the other cannot pass this cell again.
+	var rival: Dictionary = Gate.check(_wire_deck(with_marked), null, [marked])
+	_check("rival deck, the wire's type: the same rule refuses it", str(rival.get("reason", "")) == "offline_only")
+	var rival_saved: Dictionary = Gate.check(_deck(with_marked), null, [marked])
+	_check("rival deck, the saved type: the same rule refuses it", str(rival_saved.get("reason", "")) == "offline_only")
+	var rival_plain: Dictionary = Gate.check(_wire_deck(plain), null, [marked])
+	_check("rival deck, the wire's type, no mark: passes, so the refusal is the mark and not the type (%s)" % str(rival_plain.get("reason", "")), bool(rival_plain.get("ok", false)))
 
 	# And with no marks configured at all - today's state until the three rows land - nothing is refused.
 	var inert: Dictionary = Gate.check(_deck(with_marked), null, [])

@@ -22,9 +22,21 @@ const MAIN_MAX := 80
 const FUSION_MAX := 15
 
 
+## Una zona del dike, como Array, venga como venga. El dike guardado llega como Array (SaveData
+## _deck_zones) y el del RIVAL llega como PackedInt32Array (lan_connect _deck_from_packet), asi que
+## exigir `is Array` leia el dike del rival como vacio y la sala se cerraba sola con el aviso de
+## "no tienes dike online". El tipo del que llega no es una regla del juego.
 static func _zone(deck: Dictionary, zone: String) -> Array:
 	var raw: Variant = deck.get(zone)
-	return raw if raw is Array else []
+	if raw is Array:
+		return raw
+	if raw is PackedInt32Array:
+		return Array(raw)
+	if raw is PackedInt64Array:
+		return Array(raw)
+	if raw is PackedByteArray:
+		return Array(raw)
+	return []
 
 
 ## `offline_only` son los ids marcados como solo-offline. Se pasan desde fuera a proposito: la marca
