@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "WITNESS 2634: the same custom Spell on a board with NO Shield of the Millennium Dynasty, asserting the claim's own key - it must go RED here",
+   "lang": "e",
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2647
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2647,
+    "loc": "hand",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2647,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2634": true
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "Must-fail twin for the claim below: same act, same destroy route, the protected card absent. It fails on p1.field.any:2634, which is the key the claim asserts, so the claim's green is a measurement and not a board it set up."
+  },
+  {
+   "name": "2634 Shield of the Millennium Dynasty: a custom Spell (2647 Smashing Ground) does not destroy it while it is face-up on the CUSTOM path",
+   "lang": "e",
+   "field": [
+    [],
+    [
+     {
+      "card": 2634,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2647
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2647,
+    "loc": "hand",
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2647,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2634": true
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS 2634: the same custom Spell on a board with NO Shield of the Millennium Dynasty, asserting the claim's own key - it must go RED here",
+   "note": "The destroy arrives through CustomDuelOps.destroy_zone with effect_source spell, the path that reads ONLY the zflag. 2634 stands face-up from the fixture, so the question this answers is whether the flag was written before the resolution; it was, and the card survived."
+  }
+ ]
+}
