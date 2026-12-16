@@ -1,0 +1,89 @@
+{
+ "scenarios": [
+  {
+   "name": "2535 Cyber Dragon Nachster TWO CLAUSES IN ONE TURN, real sequence: the discard Special Summon is used (slot 1), then the summon trigger still revives a 2100 Machine from the GY (slot 0)",
+   "note": "Printed text (extra_cards.json internal_id 2535): 'You can only use each effect of \"Cyber Dragon Nachster\" once per turn' - two effects, two slots, so the discard-SS must not close the revive. Step 1 is the card's own hand Special Summon through can_special_summon/special_summon, whose cost is discarding another monster; step 2 is NOT needed because the summon itself fires the trigger, which is the real sequence. The revive target is 2531 Cyber Dragon (Machine, 2100 ATK) in the GY. No hopt_seed: slot 1 is spent by the card's own handler. RED on a tree where the revive reads slot 1 (the mutant this cell was cut for); the harness reports that direction as a refusal plus failed assertions where the declared pick has no window, which is stated here so a later reader does not read it as unmeasured. Declarations: none for the two pile picks - the hand held exactly one other monster and the GY exactly one 2100 Machine, so each window answered itself and a declared pick would have been refused R-DU (measured). The one declared answer is clause 2's optional Yes/No.",
+   "first": 0,
+   "hand": [
+    [
+     2535,
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2531
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2535,
+      "loc": "hand",
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2535": true,
+    "p0.field.any:2531": true,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:2531": false
+   }
+  },
+  {
+   "name": "2535 MUST-FAIL TWIN: the revive's own slot (slot 0) is spent, so the summon trigger cannot revive - the claim's keys must fail",
+   "note": "Same field goal, but hopt_seed pre-marks slot 0, which is the revive's slot, and the summon trigger is fired directly (how=special). The claim's expect is kept with expect_fail: true, so a pass here would mean the seed proved nothing. Together with the claim it isolates the revive to slot 0 and the discard to slot 1. No declarations: with slot 0 spent clause 2 never opens a window, so a declared answer or pick is refused R-DU (measured) and the failure of the claim's keys is the evidence.",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2535,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2531
+    ],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     2535,
+     0
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 2535,
+      "z": 0,
+      "how": "special"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2535": true,
+    "p0.field.any:2531": true,
+    "p0.grave.has:2555": true,
+    "p0.grave.has:2531": false
+   },
+   "expect_fail": true
+  }
+ ]
+}
