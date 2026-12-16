@@ -111,8 +111,64 @@
    }
   },
   {
+   "name": "NC-1-MUTANT",
+   "note": "The witness for NC-1. Identical board, hand, picks and act to NC-CTRL; the only change is the assertion, which claims the fusion did not happen. It must go RED or NC-1's static expectation is unwitnessed.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3685
+   },
+   "expect_fail": true
+  },
+  {
    "name": "NC-1 Contrast HERO Chaos 3278 (2 Masked HERO monsters, both on the field): the generic route does NOT produce it",
-   "note": "The materials are themselves Fusion monsters, so they can only be on the field. No recipe entry for 3278 exists.",
+   "note": "The materials are themselves Fusion monsters, so they can only be on the field. No recipe entry for 3278 exists. Offered-then-nothing (recorded, not a claim): the picker offered 3278 as its only row, the pick was accepted (list closed on row 0), and no fusion resolved - the field was identical before and after. 3278 has no recipe entry and only a fixture can put it on a board, so no player-reachable path to this shape is known; revisit only if one is shown.",
    "hand": [
     [
      1003
@@ -159,8 +215,11 @@
     ]
    },
    "expect": {
-    "p0.field.0": 3278
-   }
+    "p0.field.0": 3685
+   },
+   "list_close_capture": true,
+   "allow_static_expect": true,
+   "static_expect_mutant": "NC-1-MUTANT"
   },
   {
    "name": "NC-3 Favorite HERO Shining Flare Wingman 3281 (1 Fusion Monster + 1 face-up monster on the field): the generic route does NOT produce it",
