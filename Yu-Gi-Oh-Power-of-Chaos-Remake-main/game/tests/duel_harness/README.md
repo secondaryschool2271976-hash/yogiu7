@@ -995,6 +995,15 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
     [--only=<text in scenario name>] [--game=yugi|joey]
 ```
 
+### `--only` IS CHEAPER THAN A FILE WHEN THE FILE CAPS OUT (measured 2026-12-16)
+
+A single cell under `--only="<text in the scenario name>"` costs about 20 s against the 25 s engine start, so three
+cells in three `--only` runs took 57 s while the same three, inside their files, took 85 s and the files hit the run
+cap before reaching them. When a file holds ten cells and only the last four matter, `--only` is the way to reach
+them; when the whole file matters, one merged `--scenarios` run is still cheaper than one run per cell. The filter
+prints `filter_skipped=` on the CELLS line, so a filtered run states how many cells it did not judge - a filtered
+cell is not a missing cell.
+
 ### A fresh worktree does not boot until `--headless --import` has run once (measured 2026-12-10)
 
 A new worktree has no `.godot` import cache, so `BuildInfo`, `Layout`, `ArabicDialogs` and `NativeClock` are
