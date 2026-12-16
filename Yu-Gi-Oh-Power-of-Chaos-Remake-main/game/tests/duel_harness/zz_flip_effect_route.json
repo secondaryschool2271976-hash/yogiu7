@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "585 CLAIM (card-effect flip route): Book of Taiyou flips p1's set Greenkappa and its FLIP destroys the two set Spell/Traps",
+   "name": "585 WITNESS (card-effect route, THE ENGINE ROW, NOT the custom arm): Book of Taiyou flips p1's set Greenkappa and the ported engine's own row destroys the two set Spell/Traps",
    "field": [
     [
      {
@@ -41,7 +41,46 @@
     "p0.field.6": 0,
     "p0.grave.has:2971": true
    },
-   "note": "The card-effect route, not the flip-summon route: 2830 Book of Taiyou turns 585 face-up through CustomDuelOps.change_position, which dispatches the custom FLIP arm only when CustomCardEffects.handles(585). 585 is base-pack and was not in NATIVE_OVERRIDES, so handles() answered false and the arm never ran on this route while flip_nofixture.json#0 (native_flip_summon) was green. Must-fail control is the mutant run: with CustomEffectsMonsters1.on_summon_or_flip not dispatched for this id the two Spell/Traps stay."
+   "note": "THIS CELL DOES NOT MEASURE THE CUSTOM ARM, AND ITS FIRST NOTE SAID IT DID - corrected 2026-12-16. Measured: with CustomEffectsMonsters1.on_summon_or_flip's 585 arm disabled (its condition replaced by false) this cell is STILL GREEN on the same board, because the ported engine's own row for 585 destroys the two set Spell/Traps without it (duel_port_n.gd:45, :1471). A cell that stays green when the thing it names is removed proves nothing about that thing, so this one is kept only as a witness that the card-effect route DOES destroy them on a card whose arm is 585's. The arm itself is measured by the next cell, on the flip-summon route, where the engine row does not stand in for it."
+  },
+  {
+   "name": "585 ARM CLAIM (flip-summon route): with the custom arm in, the two set Spell/Traps are destroyed; with the arm removed the cell cannot pass",
+   "field": [
+    [
+     {
+      "card": 585,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.up.0": true,
+    "p1.field.5": 0,
+    "p1.field.6": 0,
+    "p1.grave.has:2971": true
+   },
+   "note": "The arm this cell names: custom_effects_monsters_1.gd:2076. MEASURED 2026-12-16 on aa2b4a5e, harness md5 b96c3bce91ec66e69f3aecfb40abaafe: GREEN with the arm in; with the arm's condition replaced by false the run is REFUSED R-DU (the picker never opens, so the declared list_picks is unused) - a refusal, not a RED, and the cell cannot pass without the arm. That is weaker evidence than a must-fail RED and it is stated rather than dressed up: the arm's absence is charged by the harness, not measured as a wrong board. On this route the engine's own row does not stand in for the arm (unlike the card-effect route above)."
   },
   {
    "name": "585 CONTROL (change): the same Book of Taiyou flips a vanilla face-down and nothing is destroyed",
