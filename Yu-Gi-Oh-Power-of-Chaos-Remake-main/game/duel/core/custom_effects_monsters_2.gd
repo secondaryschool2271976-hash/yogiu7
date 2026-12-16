@@ -4774,14 +4774,14 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 					CustomDuelOps.special_summon_from_pile(duel, atk_p, CustomDuelOps.LOC_DECK, dn_i, atk_p, true, false)))
 
 
-## Spell/Trap cards in the pool whose printed text mentions "Yubel". MEASURED 2026-12-07: all 816 rows of
-## assets/cards/extra_cards.json were searched and NO Spell or Trap prints it (the only hits are the five Yubel
-## monsters plus Elemental HERO Neos Kluger and Neos Wiseman). 3232's add-or-Set clause is written against this table
+## Spell/Trap cards in the pool whose printed text mentions "Yubel". The 2026-12-07 line that stood here said
+## "all 816 rows were searched and NO Spell or Trap prints it" - superseded 2026-12-16: the pack is 942 rows
+## and four of them print it (see below). The old conclusion was true of the pack it measured and false of this one.
 # FILLED 2026-12-16: the four Spell/Trap rows in the pack whose printed text names "Yubel" are 3937 Nightmare
 ## Pain, 3940 Eternal Favorite, 3941 Nightmare Throne and 3953 Mature Chronicle. The table was empty while all four
 ## shipped, so the clause answered false for every card and the effect could never offer anything - armed by
 ## zz_3232_yubel_mention.json, whose claim cell was red on the empty table and green after it.
-## clause starts working with no other change.
+
 const YUBEL_MENTIONING_ST: Array[int] = [3937, 3940, 3941, 3953]
 
 ## Cards whose name IS "Yubel": 3230 Yubel, 3231 Yubel - Terror Incarnate and 3234 Yubel - The Ultimate Nightmare
