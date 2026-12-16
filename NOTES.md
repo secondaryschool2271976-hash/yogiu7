@@ -6736,3 +6736,18 @@ THE MEASURED TRIPLE, on `lane_fz_3797_dreadmaster_chain.json`, same tree and pac
 THE FINDING, and it is the reason this line exists: THE CARD WORKS. The final board is p0 field {0: 3613@1600, 1: 3916@3200, 2: 3641@1600}, graveyard [3797, 2555]. Avian destroyed, both Destiny HERO monsters Special Summoned out of the GY, Dreadmaster reading 3200, and 3797 stamping its own mark at its summon site. Eight rows sat open on the belief that the card was broken; none of them was. They were open on an instrument that could not see a channel it was reading, which is the same defect as a run that judged nothing reading as green, one layer up.
 
 AND THE CELL'S OWN NOTE WAS THE LAST STALE RECORD: it said "THE CELL STILL GETS NO VERDICT ... There is no shape that works today" in the commit that gives it one. The rewrite is in the same patch, and the lane re-ran the claim cell AFTER the note changed so the evidence belongs to the file that shipped rather than the version before it.
+
+## 2026-12-16 (late): the ledger delta - what 2.2.4 shipped, what is landed and dark, and one standing note
+
+**SHIPPED IN 2.2.4** (version code 97424981, built from run 49799160905 on 8a0ebda3, delivered 14:46):
+- THE OPPONENT-VERSION DIVIDER STRIP. One caveat that belongs wherever this is described: an EMPTY strip against a pre-2.2.4 peer means "his build is too old to say", not "his version is the same as yours".
+- THE TWIN DRAGONS (3979/3980 clause 1), THE SMOOTHER BATTLE-RESULT ANIMATION (12.5% interior RED to 0.0%), and 3709's Drawhand rider - the three things the Arabic notes line names.
+
+**LANDED ON MAIN AND IN NO BUILD HE HAS** - 2.2.4 was cut at 8a0ebda3, and `git merge-base --is-ancestor 2ec397b2 8a0ebda3` says no:
+- GUARDIAN SLIME AND MILLENNIUM KINGS SHIELD LAND IN DEFENCE INSTEAD OF ATTACK. Mechanism 2ec397b2, and it now has its wire proof: two Core instances over LoopT, def_pos=1 reads defence on BOTH machines, def_pos=0 reads attack on both, and the transport log shows op 0xf0c2 crossing at f119 on both sides. It ships in the NEXT build and not before.
+  THE ONE-LINE VERSION FOR HIM WHEN THAT BUILD GOES OUT: Guardian Slime now lands in defence, measured on both clients in an online duel.
+  STILL OWED BEFORE IT IS COMPLETE: the player's choice of position needs a prompt title in Arabic, which is his to write. The two answers under it already exist in his tree (Combination Attack's Attack Position / Defense Position); the title does not.
+
+**NOT LEDGER MATERIAL, AND THE LEDGER SHOULD SAY SO IF IT CARRIES A "nothing to ship" LINE:** today's other twenty-odd landings are the regression gate (residual suite 7/7), the harness README, and harness/fixture work. No player can feel any of it, so it is neither ledger nor build material. The ledger's job is what he can feel.
+
+**A STANDING NOTE, because it will be asked again: THE FREEZE INVESTIGATION ENDED AS OUR INSTRUMENT, NOT HIS GAME.** The harness never sends the 0xf002 handshake, so state 8's turn handover waits forever on 0xa15a44 bit 0x80. That is not a defect in the port and it must never appear on a list of his bugs. What it does mean is that any cross-machine measurement made before tonight speaks for a shape the real client does not have - a MOVE packet and its receiving byte is a real reading, but anything needing the turn to change hands is not. Two cells now carry the honest state of it: ft_skip_draw is red on the missing handshake and names the cause, ft_skip_draw_netoff walks all four turns and is red on a turn-1 draw divergence, because the network path is also what keeps the two machines aligned.
