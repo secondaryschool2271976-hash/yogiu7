@@ -6057,3 +6057,15 @@ should not.
 **Why it is queued and not done:** it is a relay deploy, and a relay deploy is a restart, not a seamless swap - the
 18:55 restart took onlinePlayers 27 -> 19. So it needs a window where dropping players is acceptable, and it sits
 after the cards on that lane's list.
+
+## 2026-12-16 04:27 - GATE: a زعيم card enters a build when its printed clauses are measured, not when its first arm is green
+
+3992 is on main (`2f5d0e9b`) with ONE clause measured - the +1000 per card in hand - and it must not ride a build
+until the -2000-and-destroy, the protection clause ("except originally Divine-Beast") and the End Phase
+send-to-GY are measured too. A half-working card is worse than an absent one: he will pull it in a duel, see the
+missing half and report it as a bug, and he would be right. These three are his cards and the first thing he will
+do with one is play it.
+
+Same rule for 3990 and 3991: a card enters a build when its printed clauses are measured, not when its first arm
+is green. If a build ever must carry one early, the condition is that he is told in the same message which parts
+work and which do not.
