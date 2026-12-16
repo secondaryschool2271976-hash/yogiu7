@@ -6345,3 +6345,49 @@ an APK ASSET - and there is no 2.1.6 APK anywhere: every APK on this box was sca
 and the releases list has no v2.1.6 tag, `latest-build` holds 2.1.10. Unblock by putting the 2.1.6 APK
 back as an asset, or by teaching the workflow to take a base `.pck`. A hand-built manifest the client
 refuses to mount is not a delivery.
+
+## 2026-12-16 11:43 - 2.2.1 shipped, and three corrections to things said earlier today
+
+**2.2.1 IS UP.** Built from `79ed7b3d` (run `49765336177`, static suite and Card pool gates green on
+that sha), published to `latest-build` as `PowerOfChaos-v2.2.1.apk` and `PowerOfChaos-Android.apk`.
+Read out of the APK, not the log: version name `2.2.1-ʂĦαdow-android`, version code **97413721**,
+package `com.powerofchaos.arabic.edition`, signing sha256 `5e1946af...` (same cert as 2.1.9/2.1.10),
+**131,157,482 bytes**, sha256 `143decd3c85b74c8eee57871aeaa21e35e103ace4aae14ca4d55e6c4fd103ff3`.
+Handed out at `https://gofile.io/d/yDprm2w1`.
+It is 2.2.1 and not 2.1.11 because the scheme carries: `version_scheme.py` decodes counter 86 to
+2.1.10 and counter 87 to 2.2.1, and its own docstring says it is never 1.3.11. The counter is a
+small number (86), not a version code - the versionCode comes from the CI formula
+`max(1000 + run_number, unix_seconds - 1700000000)`.
+Carries: the deck refusal with both messages, the refusal routed to the deck editor, the patch level
+in the footer, the deck-refusal log, the opponent hand-row geometry fix and its probe.
+
+**CORRECTION 1 - the 2.1.6 APK never went missing.** `PowerOfChaos-v2.1.6.apk` (131,033,783 bytes) is
+an asset on `latest-build` and always was. The "no 2.1.6 APK anywhere" that blocked patch 11 for an
+hour came from an API listing truncated at six assets per release - a page read as if it were the
+release. The durable base `.pck` is still the better route (a base that only gains files cannot be
+truncated away or overwritten by a rolling tag) and `patch-bases/base-97361034.pck` stays, but the
+blocker was a reading error, not a fact about the repository.
+
+**CORRECTION 2 - the skip button already says «تخطي».** `update_dialog.gd:94` and `:162` set
+`_skip.text = "تخطي"`; the long form «تخطي للعب الأوفلاين» survives only in a comment, and
+`910df5dd` removed it from the code path. The measurement that found it was taken on the
+**v1.10.10** APK - the old feed build - so it described a build nobody is running.
+
+**CORRECTION 3 - the three god-card images are not on this box.** The 15 Dec 21:25 app-chat message
+(«بعتلك صور تضيفها، ظبطها ونعمل تست التحديث») is recorded with an EMPTY `media_urls`, the
+attachments table has no rows for that evening, and no image file on the box is newer than 15 Dec
+20:00 except the evening's UI screenshots and nine `ad_*.webp`. Telegram is not a connected source,
+so 143710630/143716445 are not reachable from here. The rows for 3990/3991/3992 still point at the
+existing god art; they change when the real faces exist.
+
+**OBTAINABILITY, for the record:** offline, a card reaches a player only through `SaveData.add_card`,
+and offline its callers are the duel result screen (drawing from `CardDB.obtainable_in(game)`) and
+the launcher reward modals (a typed code, the prize wheel). That pool is filtered by the row's
+`pack` bitfield and then by the copy limit - a row with limit 0 in that game cannot be held at all,
+which is the case OLD_FORBIDDEN already makes for the base God rows. So 3990/3991 need their row
+marked obtainable for the game plus the owner's Arabic prompt lines; 3992 needs the same and its
+gate released on top.
+
+**Also landed:** `d4c369b8` the peer strip (HELLO's fifth field, empty peer_build for a 4-field
+peer, per-session reset, "نسختك %s · الخصم %s") WITHOUT the lane's footer half, because
+`d11ed1b1` already put that label on main from the same `state.json` - one implementation, not two.
