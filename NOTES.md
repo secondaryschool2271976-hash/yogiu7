@@ -6524,3 +6524,37 @@ in y here, which is the difference between a Button and the container above it.
 card-list drag and the one-card-activates-another row. The earlier statement that they were unmeasurable was wrong
 and is corrected here rather than left standing. `OWN_BUTTON` never fired because the button this probe creates
 sits under the hub's full-screen layer, so it was never a fair control - the hovered-control sweep replaced it.
+
+---
+
+## 2026-12-16 — LEDGER, HOUR OF 12:00
+
+**Shipped in a build, so struck out of the open list.** 2.2.1, code 97413721, published 11:39 - carried the work up to
+that point. 2.2.2, code 97415298, 132,197,866 bytes, sha256 60a0b76e7b810128052982d59f12fdb4bceacf0f5103f4651deaa4769ea3a7fc,
+published 12:06 and delivered to him - carried the update-bar status panel (one dialog, both press targets, «تمام» while a
+download runs), the seq-op refusal, the 3992 reward-draw release check, and 3992's name reading «زعيم السماء» from its own row.
+
+**On main and not yet in a build, so they stay open with the commit named.** 8c1d1efa (3992 release check on the duel-win
+draw), c3cb44a3 (seq-op refusal in the harness), ad1c2ebd (the status panel and its correction; 6985a284 is reverted by it),
+d987cf39 (the dropped-player notice), 793d5dee (the panel-name fix and its audit of 942 rows), 24700354 (the 3187 and 3208
+slot cells - fixtures, no product code).
+
+**New this hour, appended rather than accumulated.**
+
+- **The regression gate exists** (`corpus_gate.sh`) and it already fails on today's tree. A full pass is 11-12 hours, so it is
+  a weekend pass plus a per-change smoke subset, not a nightly.
+- **2613 Millennium-Eyes Illusionist is the one real shared-slot defect** out of thirteen candidates: its two clauses share
+  slot 0, so using the quick effect locks out its mandatory GY recovery for the turn.
+- **2664 keeps its Arabic face.** The only clean source is the Japanese print, so an English title over a Japanese text box
+  gives a player a card they still cannot read.
+- **The hub item-6 label.** A resign in a non-ranked match and a loss at the zero floor both print nothing, so a player cannot
+  tell "this did not count" from "it counted and moved nothing". The write itself is real: `settle_forfeit` scores a loss,
+  gated by `active()` and `_last_token`.
+- **The touch-probe recipe.** Press where `gui_get_hovered_control()` reports the control you meant, never at
+  `get_global_rect()`'s centre inside rebuilt content, where it is about nine pixels off. A press whose aim is not asserted
+  is not a measurement.
+
+**One result that must stay partial, and is recorded here so it is not summarised as more than it is.** The hub's
+latest-version dialog on a tab press: two tabs (live, settings) were provably aimed at, fired, switched, and did not open the
+dialog - a real negative for those two. Six tabs could not be aimed at all in that run, so they are unmeasured, and the
+earlier eight-press negative is withdrawn.
