@@ -6291,3 +6291,57 @@ every other launch downloads it and the next removes it. Named, not fixed.
 
 RULE (ledger): a refusal that only exists in `state.json` is not a refusal the player had - and the branch that
 refuses has to set the field its own notice reads, or the notice is silent about the very thing it was built for.
+
+## 2026-12-16 11:26 - the empty duel: refusal, restart, and why patch 11 cannot be cut yet
+
+**What the player saw:** enter a duel, no cards, both players at 8000, "YOU LOSE" over it, and the
+loss counted. His own account by voice note: the patch downloads and reports itself downloaded, the
+duel after that is empty, and leaving and re-entering fixes it.
+
+**Cause, two halves.** `duel/core/duel.gd _load_deck` cleared the deck area and then RETURNED when
+the deck named cards the pack could not resolve, so the duel started with every pile at zero; a deck
+that arrives empty from the save path did the same with no error at all. And a downloaded patch only
+mounts at the next start (`PatchBoot._init`, measured 2026-12-14: with the mount in `_ready` the game
+ran the old script), while the download itself is deliberately non-blocking - so a duel started in
+between runs base code with a patch-era deck.
+
+**Landed:** `e2075410` the refusal (a deck that cannot be loaded does not start a duel; the message
+names the card, Arabic first), `d11ed1b1` the refusal routed through the deck dialog the copy-limit
+refusal already used, with the destination the DECK EDITOR; the footer now prints the patch level
+from `PatchBoot.mounted_patch_version()` (same `state.json` the mount wrote), and a refused duel is
+recorded in `user://deck_refusal.log`; `b106d0b7` the refusal tells a WAITING PATCH apart from a card
+this version never had, reading `PatchFetch.patch_pending()`.
+
+**Measured:** `tests/deck_refusal_cell.gd` OK on the 2.1.10 pack data - an unknown id refused and
+named, an empty deck refused, and a legal 40-card deck untouched (deck 40, no refusal). Harness corpus
+green with all of it in the tree.
+
+**Facts worth keeping:**
+- A patch CAN carry script changes. `NEVER_PATCHABLE` is exactly `project.binary`, `build_version.txt`,
+  `build_info.json`. Measured on the PC rig: a one-file patch carrying `content_setup.gdc` mounted and
+  the patched code ran. An autoload's early init cannot be patched, because autoloads load before the mount.
+- The quarantine is NOT silent: `QUARANTINE_TITLE`/`QUARANTINE_LINE` (patch_boot.gd:237-238) are shown
+  once per (reason:patch_version) at the next start. What the player is not told is the consequence -
+  their deck may name cards this build does not have - and that is what the refusal now says.
+- The restart line already existed: `update_dialog.gd:152` says the download takes effect on the next
+  start. It is not read: the player downloaded, read "downloaded", and duelled. A sentence that exists
+  and is not noticed is not a fix; the refusal is what stops the duel now.
+
+**Rows closed on a check, not a word:** `d1d016d6` (wrong_player_labels_and_2505) - all eight files are
+byte-identical on origin/main, so there is nothing to re-land. `title_screen.gd:383` level strip - on
+origin/main, introduced by `02cc6e7e`; the local is `strip_base`, not `base_tex`.
+
+**Other landings this hour:** `bbe80367` the opponent's hand row clears his S/T row (HAND_INSET 48 -> 28,
+derived from the row edge, plus a clamp on the rival hover lift; the own hand is untouched) with its
+probe `aef42c14`; `bbf47128` three harness patches - the auto_answer charge text, dw_reset's move of
+auto_answer to the act (run whole: R-KEY 0, C1 green, C2 red on its own setup), and the OC6c cell using
+the offer shape. The seal file run reached 8 of 18 cells, all ok or control-ok, before a 100 s run
+budget cut it - a budget, not a verdict.
+
+**PATCH 11 IS BLOCKED, and not on code.** Base `/tmp/base216.pck` is here (2.1.6, 97361034) and a fresh
+export of the current tree is ready to diff against it. But the manifest must be signed, the key is a
+repo secret held only by `.github/workflows/patch-release.yml`, and that workflow builds its base from
+an APK ASSET - and there is no 2.1.6 APK anywhere: every APK on this box was scanned (none is 97361034)
+and the releases list has no v2.1.6 tag, `latest-build` holds 2.1.10. Unblock by putting the 2.1.6 APK
+back as an asset, or by teaching the workflow to take a base `.pck`. A hand-built manifest the client
+refuses to mount is not a delivery.
