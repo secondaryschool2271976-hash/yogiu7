@@ -1301,3 +1301,85 @@ where eight cards turned out to be working and every failure before that was the
    face-down until damage calculation (in which case the gate should read the `was_fd_before_ds` flag the engine
    already sets at custom_card_effects.gd:1163 for Marshmallon) is a rules question for the game owner, not a
    fixture rule. Do not "fix" it in the gate until that is answered.
+
+## 63. RIG RULE 7: THE ARM BIT GATES A SET TRAP ON THE PORT ROUTE - AND THE FIRST VERSION OF THIS RULE OVER-GENERALISED (2026-12-16, tip `d79997d3`)
+
+THE RULE. A set Trap is armed only by the turn-start command `f54bab0` (`duel_cmds.gd:324` documents it as "inicio de
+turno", registered as command `0x01` at `duel_cmds.gd:9`), which writes bit 1 of the high byte at `zone+0x8f`
+(`duel_cmds.gd:356`, `m.set_u8(zone + 0x8f, m.u8(zone + 0x8f) | 2)`) - that is `0x200` in the u16 at `zone+0x8e`. The
+write covers both players, S/T zones 5-10, face-down cards only; Traps (`ctype 0x15` = 21) unconditionally, Spells
+(`ctype 0x16` = 22) only when the zone's owner is the turn player or no `0x49c` lock is active. Placement arms nothing
+for a Trap: `f5423a0` clears the upper half first (`duel_prims.gd:674`,
+`m.set_u16(zone + 0x8e, (m.u8(zone + 0x8e) & 0x1f) | 0x1e0)`) and then arms only a set SPELL (`duel_prims.gd:682`,
+Quick-Play excluded). The type convention is not a guess: `f551990` (`duel_port_f.gd:840-849`) gives `0x15` the Trap
+speed ladder and `0x16` the Spell one.
+
+THE TWO GATES, AND THE DISTINCTION THAT COST TWO LANES AN HOUR. In `f551dc0` the face-up test and the arm test are
+separate statements reading different bytes:
+- `duel_port_h.gd:871` `var flags := m.u8(a + 6)` - zone+6, the position/face-up word.
+- `duel_port_h.gd:885` `if not (id in [0x594, 0x3f9, 0x52c, 0x5fc]) and not CustomCardEffects.handles(raw_id) and (flags & 2): return 0`
+  - the id list and the `handles()` exemption sit on the FACE-UP test: a face-up card cannot respond unless it is one of
+  those four ids or custom-handled.
+- `duel_port_h.gd:889` `var marks := m.u16(a + 0x8e)` - zone+0x8e, the arm word.
+- `duel_port_h.gd:890` `if (marks & 0x200) and not (marks & 0x400) and (...): return f551a40(e, other, 0)` - the arm test,
+  with NO id list, NO `handles()` call and no exemption of any kind.
+`f543b90` (`duel_port_g.gd:60`, the armed count behind the summon box, reached through `f543cd0`) requires
+`(m.u16(info) & 0x200) != 0` with `(m.u16(info) & 0x400) == 0` and the face-up bit at `info-0x88` clear - the same two
+flag words, combined in a different order, and equally without an exemption.
+
+THE FIRST VERSION OF THIS RULE WAS WRONG AND HERE IS HOW. It said "both offer gates skip an unarmed card", full stop. That
+over-generalised twice. First, it read the exemption list at `:885` as if it qualified the arm test, which made the arm
+bit look conditional for custom-handled cards; it is not, the exemption is on the face-up test and the arm test at `:890`
+has none. Second, it called the two gates "the same test" when they are the same flags combined differently. What the
+first version missed is not in either gate but in the ROUTE: `f551dc0` is the port's chain-response pass, and a card the
+custom layer dispatches can be offered by a window that never consults it. So the arm bit gates a set Trap ON THE PORT
+ROUTE; it cannot be given as the reason for a card offered by a custom window. A same-turn cell's verdict must name the
+route it went through, and the population has to be split by route, not by card id.
+
+THE MEASURED CARVE-OUT (observed, not read). `hero8_2798_2875_window.json`, fixture md5
+`b5c92a7c4806fbb17c6cbc9a3cd42db8`: `steps` is ABSENT in all three cells - there is no `next_turn` anywhere in the file -
+the act is `{kind: activate, p: 0, card: 2695, loc: hand, drive: 300}`, answers `[1]`, and a custom-pool Trap (>= 2500)
+is SET on the seat that is not activating. 2798 Trap of Board Eraser logs `LIVE_CHOICE dialog 1: Activate Trap of Board
+Eraser?`, p1 stays at 8000, 2798 goes to the GY, p0 discards 1: GREEN, asserted+4. 2875 Barrel Behind the Door logs
+`LIVE_CHOICE dialog 1: Activate Barrel Behind the Door?`, the 800 is reflected, p0 8000 -> 7200, 2875 to the GY: GREEN.
+The control with nothing set is GREEN. Both directions are measured - here p0 activates and p1's trap answers, and in
+`zz_2622_payhalf.json` p1 activates and p0's set card answers - and neither needed a turn pass.
+
+THE OPEN QUESTION, NAMED AS OPEN. 969 Chain Destruction is in `custom_effects_traps.gd`'s IDS, but
+`CustomCardEffects.handles(969)` is FALSE: `handles()` short-circuits at `custom_card_effects.gd:68` on `cid < 2500` and
+returns `overrides(cid)`, and `NATIVE_OVERRIDES` (`:37`) is the eight ids `1532, 489, 540, 729, 1048, 1330, 1337, 1521`
+and does not contain 969 - so for every base-pack id the module tables are unreachable from that function. Yet the
+harness lane ran `lane_t1_batch1.json --only=969` and the card FIRED: "969: 1 same-name copy of 77 destroyed from the
+summoner's hand/Deck", cell GREEN, FILE END rc=0. So 969 is dispatched by some route that does not ask `handles()`.
+WHICH route is unresolved and is not to be assumed; a rule built on a guess about it would be the same mistake as the
+first version of this one.
+
+WHAT FOLLOWS FOR A CELL. A cell that sets a Trap and acts in the same turn with no turn pass, on a card that goes through
+the port route, is measuring the printed rule - a Trap cannot be activated the turn it is Set - and not the card. A cell
+whose card the custom layer dispatches is not measuring the arm bit at all, and its verdict needs a different
+explanation. The false-green half of that population is the worse half: such a cell passes for a rule it never tested.
+
+RULED OUT, so the next lane does not redo the search: `duel_port_a.gd:982` (`bits |= 0x200`) is the LIST WINDOW's icon
+word in `f407440`, whose own comment says `0x100`/`0x200` are "excluida con la marca 1/2"; `duel_port_d.gd:911`
+(`f54b350`) writes bit 9 of `zone+6`, not of `zone+0x8e`; `duel_port_l.gd:1863` writes `0xa16092`, the chain state byte,
+and `:1698` packs a descriptor; every `0xa114b4 & 0x200` hit (`duel_port_f`, `duel_port_m`, `duel_port_n`, `duel.gd:321`)
+is the network-mode bit; `duel_prims.gd:623` and `duel_port_c.gd:938` set bit 3 (`0x8`) at placement/return, a different
+flag, and `duel_port_m.gd:25` clears it at turn start.
+
+THE WRONG LINE THIS NOTE CARRIES ON PURPOSE. The first pass cited `duel_cmds.gd:355` as the writer. The write is
+`duel_cmds.gd:356` - right file, right function, wrong line by one. It is recorded rather than silently fixed, because a
+note that quotes a line that does not exist sends the next lane down a dead path.
+
+THIS GROUNDS, AND DOES NOT REPLACE, `README.md:1379` ("Same-turn rule for set traps (st_native)"), which already says the
+guard lives in the UI menu mask (`f5710d0 -> f570e50`, `zone+0x8f` bit 1, armed at turn start by command `0x01`) and not
+in the activation handler.
+
+THE POPULATION, MEASURED AND NOT REMEMBERED. Rules: "places a Trap" = a field entry in zones 5-10 whose card is a Trap by
+the pack's own table (`common/bin/card_prop.bin`, `(prop >> 20) & 0x1f == 21`, 105 ids) plus the extra pool's traps, or
+a `set` / `hand_activate` / `expect_fd` step naming one; "no turn start" = no `next_turn` / `turn` / `panel_cpu` /
+`engine_standby` / `standby` anywhere in the cell; `record_only` excluded. Corpus-wide, 1,716 files and 6,346 cells: 1,164
+place a Trap; 262 place it on the side that is not acting; 96 of those assert the trap's departure; 74 of those have no
+turn start - an UPPER BOUND, not a defect count, because the fixtures carry no discriminator between a Trap that left its
+zone by its own activation and one destroyed by an effect. Inside the 18 files the 2026-12-13 note named, the auditable
+set is 45 cells (31 claim the trap fires, 9 claim it does not, 2 record-only, 3 misclassified and measured working). THE
+2026-12-13 COUNT OF 27 DOES NOT REPRODUCE and should not be quoted; it was taken by a scan whose rule is not in the tree.
