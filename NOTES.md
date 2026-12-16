@@ -6628,3 +6628,7 @@ THE TRUE FRAMING: the DIFFER class is now empty. What remains is 8 PARTIAL cells
 WHY IT HAPPENED, precisely: the patch's md5, the apply and the file it touched were all verified; the commit message was never read against the diff. That is the same failure as the 492 count and the gate's four phantom ids - the artefact was verified and the claim about it was not. The message is what survives a file being rewritten, so it is the part a reader meets first.
 
 PROCESS RULE, from here on: before a commit lands, its message is read against the diff the way a claim is read against its cell. There is a gate for code and none for prose; today prose was wrong three times.
+
+## 2026-12-16: dd71654d addendum - the amended message's own words, kept here because the commit keeps the old ones
+
+The lane re-cut the ledger with a correct message (md5 a8c92e3ee6d6e46eb7107fc33dc1e848, sha 110c2039). It was deliberately NOT landed: its tree content is identical to dd71654d, so it would have produced an empty commit. What it says, in its words: "the DIFFER CLASS IS NOW EMPTY ... the family's residual is NOT zero - it is the 8 PARTIAL cells". That is the sentence that belongs beside dd71654d in git log, and this is the only place it can live without rewriting history.
