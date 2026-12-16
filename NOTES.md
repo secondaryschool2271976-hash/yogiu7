@@ -6036,3 +6036,24 @@ fix, so these two lines say what they fix and nothing more.
 
 **Not items, and they ship nothing to a player:** the harness series (`61346db7`, `7002ce49`, `52f2112b`, and the
 NOTES corrections in `c7e01c13` and `f85eab86`), the README rule paragraph, and every notes commit tonight.
+
+## 2026-12-16 04:26 - QUEUED, not started: the relay has no way to retract a published deck code
+
+Found while checking the throwaway test residue against the live relay. `relay-server/server.js` has exactly two
+deck-code routes, `POST /api/deck-codes/publish` (:2287) and `GET /api/deck-codes/get` (:2317). The only DELETE in
+the file is for gift codes (:2046) and the other is a friend removal. So a published share code cannot be
+unpublished through the API at all - not by its author, not by the admin.
+
+**The residue it leaves live:** `TESTZERO2466` still answers 200 with {"name":"id-0 proof", deck main
+[0,1,2,3,0,4,5,6,7,8,9,10]}. `TESTZ249747` is already gone (404). The five test accounts (TESTCPY, TESTID0,
+TESTZERO, TESTREP, TESTTGT) are unverified - /api/players is 401 and /api/reports/list needs the admin passcode -
+and stay as they are, because an inert account is better than a botched store edit.
+
+**The item, in Main's shape:** an admin-only unpublish route on the same passcode gate the reports panel uses
+(`POST` or `DELETE /api/deck-codes/unpublish` with the code), then use it on TESTZERO2466. It is not only about
+our residue: a relay that cannot retract a code will matter the first time a player publishes something they
+should not.
+
+**Why it is queued and not done:** it is a relay deploy, and a relay deploy is a restart, not a seamless swap - the
+18:55 restart took onlinePlayers 27 -> 19. So it needs a window where dropping players is acceptable, and it sits
+after the cards on that lane's list.
