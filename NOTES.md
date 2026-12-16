@@ -6391,3 +6391,32 @@ gate released on top.
 **Also landed:** `d4c369b8` the peer strip (HELLO's fifth field, empty peer_build for a 4-field
 peer, per-session reset, "نسختك %s · الخصم %s") WITHOUT the lane's footer half, because
 `d11ed1b1` already put that label on main from the same `state.json` - one implementation, not two.
+
+## 2026-12-16 11:44 - the ritual-table repair closes as DORMANT, on a read
+
+**The finding as it arrived:** `sync_ritual_table_core` looks its row up by 0x2d0 (Dark Magic Ritual)
+whatever ritual was activated, while both readers pick by the id they were handed - so the repair was
+said to write the wrong row for five of the six extra rituals.
+
+**What the code actually does, read at `duel/core/extra_card_effects.gd:506`:**
+- it scans for the row whose id field is 0x2d0 and returns at once if there is none - that row is a gate;
+- if the activated spell IS 0x2d0 it writes that row, correctly;
+- if the spell is NOT in `EXTRA_RITUAL_SPELLS` it calls `_resolve_named_ritual_row`, which finds the row
+  by the ACTIVATED SPELL'S OWN id (`_ritual_row_of`) and writes that one, so nothing is clobbered;
+- only the six in `EXTRA_RITUAL_SPELLS` (2904, 3018, 3047, 3053, 3083, 3611) write the 0x2d0 row.
+
+**Why it is dormant:** both readers SYNC BEFORE THEY READ - `duel_port_l.gd:640 f56ac20` and `:706
+f56b490` both call `sync_ritual_table_core` first - and the sync's first branch rewrites 0x2d0 with 0x2d1
+(Magician of Black Chaos) before anything looks at it. The six write a row that is overwritten in the
+same call that would have read it. The row is real and unreachable: **dormant, not fixed, and no patch.**
+
+**Why no cell:** the harness already has the instrument - act kind `ritual_row` with `expect_summon`,
+which calls exactly `f56ac20` - and that instrument syncs before it reads, so it is green by
+construction whatever the six did. A green that cannot go red is the thing this workspace spent the day
+deleting, so it was refused rather than landed. Witnessing the dormancy instead would need a read that
+does NOT sync (raw `0x5aa9f0 + row*4`), which is a new op and belongs to the harness lane.
+
+**The separate question, recorded rather than folded in:** for those six this path never writes their
+own row at all. Whether they need one, and who writes it, is its own row - and the ritual class is
+already measured working end to end (all six summon, 669 green), so whatever writes their rows is
+elsewhere and it works.
