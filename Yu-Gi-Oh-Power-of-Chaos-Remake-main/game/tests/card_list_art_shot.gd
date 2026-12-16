@@ -31,6 +31,14 @@ func _ready() -> void:
 	var lang_arg := _arg("lang", "")
 	Assets.lang = lang_arg if lang_arg != "" else "a"
 	print("ART_LANG lang=%s" % Assets.lang)
+	# Sin la carta en la coleccion la rejilla pinta el dorso, y una prueba de arte sobre un dorso no
+	# prueba nada. --own=id1,id2 la mete antes de abrir la lista.
+	var own_arg := _arg("own", "")
+	if own_arg != "":
+		for part in own_arg.split(","):
+			if part.strip_edges().is_valid_int():
+				SaveData.add_card(int(part.strip_edges()), 1)
+		print("ART_OWN seeded=%s" % own_arg)
 	if get_tree().current_scene == self:
 		get_tree().current_scene = null
 	DisplayServer.window_set_size(_size)
