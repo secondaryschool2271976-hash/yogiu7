@@ -21872,6 +21872,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	for _ad in da.invoke_log:
 		if int(_ad) == 0x578340:
 			_inv_a += 1
+	print("  FT UNPORTED at the end: A=%s B=%s (the dictionary Duel.frame() tests at duel.gd:416; a non-empty one closes the frame gate for good)" % [str(da.unported_calls), str(db.unported_calls)])
 	print("  FT INVOKE 0x578340 (state 7 handler) called: A=%d B=%d | total dispatches A=%d B=%d (the engine's own invoke_log)" % [_inv_a, _inv_b, da.invoke_log.size(), db.invoke_log.size()])
 	print("  FT ST7 TRACE (B): %s" % str(_ft_st7_trace.slice(0, 40)))
 	print("  FT HS TRACE over %d frames - B: %s" % [_ft_hs_frames, str(_ft_hs_trace_b)])
