@@ -5970,7 +5970,7 @@ compared a value to `false`, and comparing a Dictionary to a bool raises "Invali
 expect is a dictionary - nearly all of them. Any number in that body about controls naming nothing,
 including the 16 and the 10 that came from the lane, was measured with that helper.
 
-Corrected by <SHA> at duel_harness.gd f885a3f1. Measured here, one file, before and after:
+Corrected by 7002ce49 at duel_harness.gd f885a3f1. Measured here, one file, before and after:
 st_native.json "1306 CONTROL false-expect: discard while still face-down must NOT cost 300, but
 expects 7700" and its sibling "1306 CONTROL false-expect: activated trap expects card face-down"
 both read CONTROL NAMES NO CLAIM at e165fcea with the script-error line (rc=1); both read GREEN
