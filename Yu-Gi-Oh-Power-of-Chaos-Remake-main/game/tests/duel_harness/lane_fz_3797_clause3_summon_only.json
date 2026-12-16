@@ -13,7 +13,6 @@
     []
    ],
    "first": 0,
-   "allow_static_expect": true,
    "act": {
     "kind": "p16_steps",
     "p": 0,
@@ -43,7 +42,6 @@
     []
    ],
    "first": 0,
-   "allow_static_expect": true,
    "act": {
     "kind": "p16_steps",
     "p": 0,
