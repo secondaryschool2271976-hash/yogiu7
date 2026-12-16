@@ -96,7 +96,7 @@ tested.
 **A red is not a control unless it is declared as one.** The same rule seen from the other side. A static claim (a cell
 whose every expect already held before the act) is only a measurement when `allow_static_expect` is declared AND
 `static_expect_mutant` names a twin cell in the same file that declared BOTH `expect_fail: true` and `mutant: true` and
-whose own checks failed under the mutation (`duel_harness.gd:3023-3029`, `:3130`). A cell that merely goes RED is not
+whose own checks failed under the mutation (`duel_harness.gd:4354-4365`, the write at `:4365`; the `:3023-3029` this line used to cite is now a blank line - the block moved when `_apply_mutant` grew its 2026-12-11 comment). A cell that merely goes RED is not
 registered as a twin, so a correct static cell stays UNMEASURED however right it is, and the harness says so by name:
 "no mutant, no green".
 
