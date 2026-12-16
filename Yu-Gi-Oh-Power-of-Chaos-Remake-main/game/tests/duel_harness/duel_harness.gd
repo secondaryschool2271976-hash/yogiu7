@@ -590,7 +590,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
+const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -16951,7 +16951,7 @@ func _count_declared(sc: Dictionary) -> void:
 	# expect_declare_groups is a claim on the window the same way expect_prompt_options is (2026-12-12): the list it
 	# asserts is the one that reached the picker, and a cell that names locations but never opens a list must not read
 	# as covered.
-	for k in ["expect", "expect_can", "expect_prompt_options", "expect_prompt_rows", "expect_cancel_offered", "expect_declare_groups", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_list_pick_closed"]:
+	for k in ["expect", "expect_can", "expect_prompt_options", "expect_prompt_rows", "expect_cancel_offered", "expect_declare_groups", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_list_pick_closed", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw"]:
 		if sc.has(k):
 			if typeof(sc[k]) == TYPE_DICTIONARY:
 				for kk in (sc[k] as Dictionary).keys():
@@ -21528,6 +21528,8 @@ func _zdump(tag: String, e) -> void:
 ## It asserts nothing: it is an instrument, and its verdict line says what it saw.
 var _ft_dlg_n: int = 0
 var _ft_lst_n: int = 0
+## Mutant arm (parent order 2026-12-16): drive the old way - the raw press that set the input and returned.
+var _ft_drive_old: bool = false
 
 
 func _flag_tick_net(data: String, sc: Dictionary) -> void:
@@ -21594,6 +21596,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	var last_t_b: int = -1
 	var ft_frames: int = int(sc.get("ft_frames", 4000))
 	var ft_turns: int = int(sc.get("ft_turns", 5))
+	_ft_drive_old = bool(sc.get("ft_drive_old", false))
 	for f in ft_frames:
 		# The policy is a player's input on the machine whose local player holds the turn: A is local p0, B is local
 		# p1. Plate 3 = M1->BP, 4 = BP->M2, 5 = end of turn (auto_turn's own mapping, duel_harness.gd:7703-7719).
@@ -21669,10 +21672,48 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 			only_a.append(t)
 		if dp_b.has(t) and not dp_a.has(t):
 			only_b.append(t)
-	if only_a.is_empty() and only_b.is_empty():
-		print("  FT VERDICT MATCH: every Draw Phase sampled on one machine was sampled on the other (turns %s); the local decrement stands" % str(turns_sorted))
+	# THE CLAIM (parent order 2026-12-16). This cell printed a sequence and asserted nothing, and COVERAGE charged it
+	# for exactly that ("concluded 'passed' but declares no claim"). The claim is the number the run produced: every
+	# Draw Phase one machine sampled was sampled by the other, BOTH counters reached ft_expect_turns (2 = two
+	# handovers across three counters 0..2), and the LAST turn sampled a Draw Phase on both - which is the phase the
+	# parked run never reached. Each is a charge, so a one-sided handover and a park are both RED.
+	var ft_want_turns: int = int(sc.get("ft_expect_turns", 2))
+	if sc.has("ft_expect_match"):
+		_asserted += 1
+		_sc_assert_seen = true
+		_asserted_claim += 1
+		_sc_checks += 1
+	if not sc.has("ft_expect_match"):
+		pass
+	elif only_a.is_empty() and only_b.is_empty():
+		print("  FT CLAIM MATCH: every Draw Phase sampled on one machine was sampled on the other (turns %s)" % str(turns_sorted))
 	else:
-		print("  FT VERDICT DIVERGENCE: Draw Phase sampled on A only for turns %s, on B only for turns %s" % [str(only_a), str(only_b)])
+		failures += 1
+		print("  !! FT CLAIM DIVERGENCE: Draw Phase sampled on A only for turns %s, on B only for turns %s - a one-sided handover is a freeze on the machine that did not move" % [str(only_a), str(only_b)])
+	if sc.has("ft_expect_turns"):
+		_asserted += 1
+		_sc_assert_seen = true
+		_asserted_claim += 1
+		_sc_checks += 1
+	if not sc.has("ft_expect_turns"):
+		pass
+	elif last_t_a >= ft_want_turns and last_t_b >= ft_want_turns:
+		print("  FT CLAIM TURNS: both counters reached %d (A %d, B %d = two handovers across three counters)" % [ft_want_turns, last_t_a, last_t_b])
+	else:
+		failures += 1
+		print("  !! FT CLAIM TURNS: wanted both counters at %d, A reached %d, B reached %d - a handover is missing" % [ft_want_turns, last_t_a, last_t_b])
+	if sc.has("ft_expect_last_draw"):
+		_asserted += 1
+		_sc_assert_seen = true
+		_asserted_claim += 1
+		_sc_checks += 1
+	if not sc.has("ft_expect_last_draw"):
+		pass
+	elif dp_a.has(last_t_a) and dp_b.has(last_t_b):
+		print("  FT CLAIM LAST DRAW: the last turn (%d) sampled a Draw Phase on both machines" % last_t_a)
+	else:
+		failures += 1
+		print("  !! FT CLAIM LAST DRAW: the last turn (%d/%d) did not reach a Draw Phase on both machines (A=%s B=%s) - the walk parked" % [last_t_a, last_t_b, str(dp_a.has(last_t_a)), str(dp_b.has(last_t_b))])
 
 
 ## One frame of player input on one machine, in the shape auto_turn uses: a prompt is opened with a frame of its
@@ -21730,7 +21771,10 @@ func _ft_drive(dd, lp: int, dlg_ans: int, f: int, verbose: bool) -> void:
 	# and 2, measured with the old press restored and the arm proven live), and that fixture cannot reach its own stop
 	# line, so it cannot separate them. The change is unproven as a fix; it stands as the shape a player gives.
 	if hover >= 0:
-		_click_phase_panel(dd, hover, click)
+		if _ft_drive_old:
+			dd.set_frame_input(click, 0, {}, hover)
+		else:
+			_click_phase_panel(dd, hover, click)
 
 
 ## The state CustomCardEffects.on_phase_tick itself reads, plus the three paths in Duel.frame() that return before it.

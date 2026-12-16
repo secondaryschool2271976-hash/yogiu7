@@ -6,8 +6,10 @@
    "ft_skip": 2,
    "ft_turns": 4,
    "ft_frames": 4000,
-   "record_only": true,
-   "record_reason": "instrument, not a claim: it prints whether every Draw Phase tick one client sampled was sampled by the other, with the state on_phase_tick reads plus the three frame() paths that return before it; nothing in the value is asserted"
+   "ft_expect_turns": 2,
+   "note": "Claims, not a print (parent order 2026-12-16): every Draw Phase one machine sampled was sampled by the other; both turn counters reached 2 (two handovers across counters 0..2, the two Core clients each reading the turn bit relative to their own player); and the LAST turn sampled a Draw Phase on both, which is the phase the parked run never reached. Turn 0's phase lists differ by boot asymmetry (B is the guest there and samples nothing) and that is excluded from the draw-phase claim by construction: neither machine sampled a Draw Phase at turn 0. Measured 2026-12-16 with the phase-panel click in _ft_drive: A phases [2,5],[5,0,1,2],[5,0,1,2] and B [] then [2,5,0,1],[5,0,1,2].",
+   "ft_expect_match": true,
+   "ft_expect_last_draw": true
   }
  ]
 }
