@@ -4204,6 +4204,7 @@ func _run() -> void:
 		var _uh_before: int = _unhonoured_guards
 		var _ua_before: int = _unasserted_guards
 		_ctl_broken_this_cell = false
+		_eg_dead_this_cell = false
 		_ctl_nameless_this_cell = false
 		_ctl_designed_red = false
 		_ctl_designed_events = 0
@@ -4471,6 +4472,7 @@ func _run() -> void:
 		# none has proved the opposite of what it claims, so it must not pass. Without this, expect_guards is a mute button
 		# that silences a guard whether or not the thing the guard watches for ever happened.
 		if allowed_guards > 0 and guards_here == 0:
+			_eg_dead_this_cell = true
 			print("  !! EXPECT_GUARDS DECLARED AND NO GUARD FIRED: the cell declares expect_guards=%d and raised none, so the guard it declared never happened and its claim about it is unproven" % allowed_guards)
 			failures += 1
 		# THE ALLOWANCE FLOOR, verdict half. A guard the instrument raises about ITSELF (an act kind with no handler, a
@@ -5249,7 +5251,12 @@ func _run() -> void:
 			if not _red_accounting_cells.has(_sc_name):
 				_red_accounting_cells.append(_sc_name)
 		elif _cell_red:
-			_cell_verdict = "RED"
+			# THE RED NAMES ITS OWN REASON (2026-12-16). A cell charged for a declared guard that never fired is RED for its
+			# ALLOWANCE, not for its claim - measured on lane3_3079_rod_minds_eye "CONTROL 3079 unlinked", whose own designed
+			# red behaved ("CONTROL OK: false expectation failed as intended") and which still read a bare RED. A lane reading
+			# the verdict cannot tell that apart from a card finding, so the line now says which. Nothing about the verdict
+			# moves: same bucket, same exit code, same failure_events - only the sentence a reader sees.
+			_cell_verdict = ("RED (STALE ALLOWANCE: this cell declares expect_guards=%d and raised no guard, so the charge is for the allowance it never used, not for a claim that failed - read the EXPECT_GUARDS line, not the card)" % allowed_guards) if _eg_dead_this_cell else "RED"
 		_verdict_names[_sc_name] = true
 		# controls_broken is counted by _cell_bucket at the verdict below
 		# CLAIM NEVER RAN, on the verdict line itself: a cell whose every failure event was a harness guard measured
@@ -16577,6 +16584,7 @@ var _sc_passed := 0
 # it must never sit in judged_rejected - a lane reading that number has to be able to tell a card from a harness.
 var _sc_ctl_broken := 0
 var _ctl_broken_this_cell := false
+var _eg_dead_this_cell := false       # the cell declared expect_guards and raised no guard (2026-12-16): the RED is about the allowance, not the card
 var _ctl_nameless_this_cell := false   # a control that declared expect_fail and no expect key anywhere (2026-12-16)
 # A role="control" cell whose own failing check was taken back out by expect_fail: the designed red the role needs.
 var _ctl_designed_red := false
