@@ -280,7 +280,7 @@ static func render(owner: Node2D, event: Dictionary, frame: int, frac := 0.0) ->
 		"shuffle": _shuffle(owner, event, frame * 8)
 		"card_effect": _activation(owner, event, frame * 16)
 		"attack": _attack(owner, event, clampi(int(event.get("native_attack_counter", 0)), 0, 128) + frame * 16)
-		"battle_result": _battle_result(owner, event, frame)
+		"battle_result": _battle_result(owner, event, frame + frac)
 		"banner": _banner(owner, event, frame)
 		_: return false
 	return true
@@ -618,20 +618,22 @@ static func _attack(owner: Node2D, event: Dictionary, counter: int) -> void:
 		_asset(owner, "atk_eff", target, (counter - 256) * 512, alpha)
 		_asset(owner, "atk_icon2", target, 65536, alpha, angle)
 
-static func _battle_result(owner: Node2D, event: Dictionary, frame: int) -> void:
+## Same float frame as _summon: the tick plus the fraction already elapsed. The reflection crop, the shake offset and the
+## damage digits all take it; at frac = 0 every value is the integer one, so a whole tick draws what it drew before.
+static func _battle_result(owner: Node2D, event: Dictionary, frame: float) -> void:
 	var shake_frame := frame
 	if event.get("reflection", false):
 		shake_frame -= 32
-		if frame < 16:
+		if frame < 16.0:
 			var size: Vector2 = event["reflection_size"]
 			var center: Vector2 = event["to_pos"]
 			var sprite := _asset(owner, "dmg_ref", center)
 			if sprite:
 				var image_size := sprite.texture.get_size()
-				var counter := frame * 16
+				var counter := frame * 16.0
 				var left := int(center.x) - int(size.x) / 2
 				var right := left + int(size.x)
-				var moving_left := Math.trunc_div((int(center.x) + int(size.x) / 2) * (256 - counter) + (left - int(image_size.x)) * counter, 256)
+				var moving_left := int(((center.x + size.x / 2.0) * (256.0 - counter) + (left - image_size.x) * counter) / 256.0)
 				var visible_left := maxi(left, moving_left)
 				var visible_right := mini(right, moving_left + int(image_size.x))
 				if visible_right <= visible_left:
@@ -642,13 +644,14 @@ static func _battle_result(owner: Node2D, event: Dictionary, frame: int) -> void
 					var crop_y := maxi(0, (int(image_size.y) - visible_height) / 2)
 					sprite.region_rect = Rect2(visible_left - moving_left, crop_y, visible_right - visible_left, visible_height)
 					sprite.position = Vector2((visible_left + visible_right) / 2.0, center.y)
-	if shake_frame < 0: return
-	if shake_frame < 16:
-		var value := 16 - shake_frame
-		if value & 1: value = -value
-		var offset := Math.trunc_div(value, 2)
+	if shake_frame < 0.0: return
+	if shake_frame < 16.0:
+		var value := 16.0 - shake_frame
+		var whole := int(value)
+		if whole & 1: value = -value
+		var offset := value / 2.0
 		for card in event.get("shake_cards", []):
-			_card(owner, card, card["pos"] + Vector2(offset, 0), Geometry.FIELD_SIZE, 256, card["angle"], card["face"])
+			_card(owner, card, card["pos"] + Vector2(offset, 0.0), Geometry.FIELD_SIZE, 256, card["angle"], card["face"])
 	if not event.get("draw_damage", true): return
 	for side in 2:
 		var damage: int = event["damage"][side]
@@ -656,7 +659,7 @@ static func _battle_result(owner: Node2D, event: Dictionary, frame: int) -> void
 		var zone: int = event["source_zone"] if side == event["p"] else event["target_zone"]
 		if event["target_zone"] == -1: zone = -1
 		var pos := Geometry.zone(side, 7) if zone < 0 else Geometry.zone(side, zone)
-		_damage_number(owner, -damage, pos, shake_frame * 16)
+		_damage_number(owner, -damage, pos, shake_frame * 16.0)
 
 static func _damage_number(owner: Node2D, amount: int, center: Vector2, progress: int) -> void:
 	# 45d890 and460790: native12glyph bitmap, right-to-left staggered bounce.

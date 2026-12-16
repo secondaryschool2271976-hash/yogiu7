@@ -2609,6 +2609,10 @@ func _draw_between_ticks() -> void:
 				or overlays.any(func(overlay): return overlay["event"].get("mode", "") == "portrait_native")):
 		# El reloj global puede avanzar entre dos ticks del duelo.
 		_render_frame()
+	elif active.get("mode", "") == "battle_result":
+		# The battle result draws the reflection crop, the shake and the damage digits from the tick; rebuilt with the
+		# fraction so they advance on every drawn frame.
+		_render_frame()
 	elif active.get("mode", "") == "summon":
 		# The summon is rebuilt with the tick's fraction (frac) so the card grows and the rainbow reveals on every drawn
 		# frame instead of only when the tick changes.
