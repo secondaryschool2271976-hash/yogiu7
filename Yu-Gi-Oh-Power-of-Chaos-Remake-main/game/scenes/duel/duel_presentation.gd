@@ -1845,7 +1845,13 @@ func _begin_objects() -> void:
 		if active.get("instant", false): active["from_pos"] = active["to_pos"]
 		var obj := table.take(_duel_ref, src[0], src[1], src[2], int(active.get("card", -1)))
 		if obj.is_empty() or int(obj.get("card", -1)) < 0:
-			if int(active.get("card", -1)) in [-1, 0xffff] or (active.get("from_mailbox", false) and src[1] < 12):
+			# Un vuelo de la mano por buzon cuyo objeto no esta en la mano de la mesa (la mesa va una
+			# carta por detras de la memoria) se quedaba con frames=0 y sin objeto: la zona no recibia
+			# nada y la carta solo aparecia cuando algo reconstruia la mesa. Si el evento NOMBRA una
+			# carta, se vuela esa carta con el objeto de reserva de abajo (que ya existe para el hueco
+			# vacio) en vez de abandonar el vuelo. Medido en tests/summon_shot card_2556: take() vacio
+			# (mesa 4 / memoria 5, indice 4), frames 8 -> 0, mesa vacia 30 fotogramas.
+			if int(active.get("card", -1)) in [-1, 0xffff]:
 				# Sin objeto ni carta (salida repetida tras vaciar la zona): nada que mover.
 				active["frames"] = 0
 				return
