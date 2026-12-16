@@ -21740,11 +21740,11 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 			ph_b[tnb].append(pb)
 			if pb == 0:
 				dp_b[tnb] = true
-		var sa: String = "t%d p%d tp%d" % [tna, pa, da.m.u16(0xa133f2) & 1]
+		var sa: String = "t%d p%d tp%d st%d" % [tna, pa, da.m.u16(0xa133f2) & 1, da.m.u8(0xa16180)]
 		if sa != key_a:
 			key_a = sa
 			log_a.append(la)
-		var sb: String = "t%d p%d tp%d" % [tnb, pb, db.m.u16(0xa133f2) & 1]
+		var sb: String = "t%d p%d tp%d st%d" % [tnb, pb, db.m.u16(0xa133f2) & 1, db.m.u8(0xa16180)]
 		if sb != key_b:
 			key_b = sb
 			log_b.append(lb)
@@ -21907,8 +21907,8 @@ func _ft_line(eng, f: int) -> String:
 	# nb IS THE NET BIT'S BYTE AND anim IS WHETHER AN ANIMATION IS PENDING, both read-only: duel_port_f's per-frame
 	# loop returns before the state machine whenever the net bit is set and no animation is pending, so a state that
 	# stops transitioning while nb=1 and anim=0 is a different fault from one that stops with nb=0.
-	return "f%d t%d p%d tp%d st%d hd=0x%x hs=0x%x nb%d anim=%s skip0=%d skip1=%d unp%d wait=%s busy=%s" % [f,
-		eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u16(0xa133f2) & 1, eng.m.u8(0xa16180), eng.m.u32(eng.m.u32(0xa0faf8) + eng.m.u8(0xa16180) * 4), eng.m.u32(0xa15a44), eng.m.u8(0xa16181),
+	return "f%d t%d p%d tp%d st%d hd=0x%x hs=0x%x fc%d nb%d anim=%s skip0=%d skip1=%d unp%d wait=%s busy=%s" % [f,
+		eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u16(0xa133f2) & 1, eng.m.u8(0xa16180), eng.m.u32(eng.m.u32(0xa0faf8) + eng.m.u8(0xa16180) * 4), eng.m.u32(0xa15a44), eng.m.u8(0xa133fc), eng.m.u8(0xa16181),
 		str(eng.animation_request_pending()),
 		int(CustomDuelOps.pflags(eng, 0).get("skip_draw_phases", 0)), int(CustomDuelOps.pflags(eng, 1).get("skip_draw_phases", 0)),
 		eng.unported_calls.size(), str(CustomDuelOps.net_wait_pending(eng)), str(bool(CustomDuelOps.state(eng).get("net_req_busy", false)))]
