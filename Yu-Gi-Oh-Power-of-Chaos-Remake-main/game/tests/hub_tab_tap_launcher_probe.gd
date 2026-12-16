@@ -94,6 +94,38 @@ func _run() -> void:
 			(_hub.get("_hub_status_label") as Label).text])
 		b.pressed.disconnect(cb)
 
+	# RUTA DEL MOVIL, NO LA DEL TECLADO: el proyecto tiene emulate_mouse_from_touch=false, asi que un
+	# InputEventScreenTouch crudo no se convierte en pulsacion de Button y el fired=0 de arriba no
+	# significa nada. mobile_pointer es quien convierte el toque en un click de verdad (_press ->
+	# push_input al viewport), o sea la misma ruta que el telefono. Primero un control que TIENE que
+	# disparar, despues cada pestana: si el control no dispara, la inyeccion esta rota y no se lee nada.
+	var mt: Variant = _mp
+	if mt != null and mt.has_method("_press"):
+		var probe_btn: Button = (_hub.get("_tab_btns") as Dictionary).get("duel", null)
+		var pf := [0]
+		var pcb := func() -> void: pf[0] += 1
+		probe_btn.pressed.connect(pcb)
+		mt.call("_press", MOUSE_BUTTON_LEFT, probe_btn.get_global_rect().get_center())
+		await _frames(8)
+		probe_btn.pressed.disconnect(pcb)
+		print("MOUSE_CONTROL duel_tab_fired=%d (must be 1, or the injection is broken)" % pf[0])
+		var mtabs: Dictionary = _hub.get("_tab_btns")
+		for tab3: String in mtabs.keys():
+			var mb: Button = mtabs[tab3]
+			var mf := [0]
+			var mcb := func() -> void: mf[0] += 1
+			mb.pressed.connect(mcb)
+			var mb_before: String = str(_hub.get("_hub_tab"))
+			mt.call("_press", MOUSE_BUTTON_LEFT, mb.get_global_rect().get_center())
+			await _frames(10)
+			var panel_vis: bool = (_hub.get("_hub_panel") as Control).visible
+			print("MOUSETAP %-9s fired=%d before=%s after=%s panel_visible=%s status=[%s]" % [
+				tab3, mf[0], mb_before, str(_hub.get("_hub_tab")), str(panel_vis),
+				(_hub.get("_hub_status_label") as Label).text])
+			mb.pressed.disconnect(mcb)
+	else:
+		print("MOUSETAP unavailable: mobile pointer has no _press")
+
 	# GEOMETRIA: el pie del launcher dibuja la version en una banda abajo. Si esa banda se cruza con
 	# la barra de pestanas del hub, un pulgar que pulsa una pestana puede caer en el pie y abrir el
 	# dialogo de "estas al dia". Esto se mide sin inyectar toques: son rectangulos.
