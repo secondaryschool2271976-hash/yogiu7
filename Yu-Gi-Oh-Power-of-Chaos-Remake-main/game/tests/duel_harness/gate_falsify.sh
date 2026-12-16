@@ -253,7 +253,11 @@ r5() {
   rc=$?
   echo "--- R5 pf21 vs cut  rc=$rc"
   grep -h "GATE RESULT\|GATE:\|PF21" "$dir/run.log" | sed 's/^/    /'
-  r_assert "R5 pf21 is not masked by a cut" "1" "$rc" "$dir/run.log" "pf21=1"
+  # PARENT RULING 2026-12-16: the case was wrong and the gate was right. PF21 is a charge against the RUN, not a
+  # finding about a cell, so it does not win the exit the way a RED does - the run exits 3 for the missing path and
+  # pf21 is NAMED on the INCOMPLETE line. The earlier assertion of rc 1 encoded the opposite precedence, and it was
+  # changed on the record rather than quietly.
+  r_assert "R5 pf21 is named on the INCOMPLETE line, not given the exit" "3" "$rc" "$dir/run.log" "pf21=1" "PF21 charge(s)"
 }
 
 # R6 GREEN TOKEN: every green must say so. Restored in 9ffa998a, so this case PASSES today - it is here to keep it so.

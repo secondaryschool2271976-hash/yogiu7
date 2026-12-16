@@ -784,7 +784,16 @@ if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCO
   [ "$STATIC_PROBLEMS" != "0" ] && grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
   if [ "$RED" != "0" ] || [ "$BRK" != "0" ]; then echo "GATE: RED"; exit 1; fi
   if [ "$SCOPE_CHANGED" != "0" ]; then echo "GATE: INCOMPLETE - identity: a path in run.log is not in the frozen manifest by exact path (the selection, the tree or the directory changed between invocations)"; exit 3; fi
-  if [ "$INCOMPLETE" != "0" ]; then echo "GATE: INCOMPLETE - cut: $INCOMPLETE of $RUN_TOTAL selected path(s) never reached FILE END ($FIN finished, $SKIPPED skipped)"; exit 3; fi
+  if [ "$INCOMPLETE" != "0" ]; then
+    # A RUN-LEVEL CHARGE IS NAMED ON THE EXIT LINE (residual R5, parent ruling 2026-12-16). PF21 does NOT win the exit
+    # the way a RED does - a run that never finished has not measured anything, so it cannot carry a finding about a
+    # cell - but it must be visible here, because a reader who sees INCOMPLETE and nothing else has to go digging for
+    # the charges the run already made. The exit line says three things: the code, the reason, and what made it so.
+    INC_EXTRA=""
+    [ "$PF21N" != "0" ] && INC_EXTRA=" - and the run carries $PF21N PF21 charge(s) (a cell asserts a player its declarations never gave the card to): a charge against the run, printed here rather than in the exit code"
+    echo "GATE: INCOMPLETE - cut: $INCOMPLETE of $RUN_TOTAL selected path(s) never reached FILE END ($FIN finished, $SKIPPED skipped)$INC_EXTRA"
+    exit 3
+  fi
   echo "GATE: RED"
   exit 1
 fi
