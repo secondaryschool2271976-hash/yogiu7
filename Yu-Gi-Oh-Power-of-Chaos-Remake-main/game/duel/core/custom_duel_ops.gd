@@ -4933,7 +4933,12 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	})
 	# The "move" above already flew the card into the zone and it is visible; without native_base_visible the
 	# "special" effect hides that zone object again for its 41 frames (revived card hidden, then shown).
-	_present(duel, "special", {"p": target_p, "zone": z, "card": cid, "flags": flags, "native_base_visible": true})
+	# ARRIVAL (2026-12-16): native_base_visible removed here too. The "special" effect draws this card itself
+	# for the whole animation and the flight leaves it in the air, never resting in the destination zone, so
+	# withholding the zone costs nothing and the card arrives out of the effect instead of sitting under it
+	# (measured: flight bd=0 throughout the move, handover to mode "special" at f=19, tally
+	# hidden_after_the_card_was_drawn=0 on both trees - no fly-in, blink, redraw).
+	_present(duel, "special", {"p": target_p, "zone": z, "card": cid, "flags": flags})
 	# Summon trigger. This is the one place a card lands on the field from a pile, so it is the one place the
 	# trigger belongs: the call sites used to dispatch by hand (50 of 195 did, 145 did not) and a card summoned
 	# through one of the 145 was never told it had been summoned. Suppressed while a replication packet is being
@@ -5212,7 +5217,8 @@ static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val 
 		"to": (p & 1) | ((mz & 0xf) << 1) | 0x8000,
 		"reason": 1,
 	})
-	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2, "native_base_visible": true})
+	# ARRIVAL (2026-12-16): native_base_visible removed; see the note on special_summon_from_pile above.
+	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2})
 	sync_visuals(duel)
 	return mz
 
@@ -5305,7 +5311,8 @@ static func special_summon_from_st(duel, p: int, st_z: int, face_up := true, for
 		"to": (p & 1) | ((mz & 0xf) << 1) | (0x8000 if face_up else 0),
 		"reason": 1,
 	})
-	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2 if face_up else 0, "native_base_visible": true})
+	# ARRIVAL (2026-12-16): native_base_visible removed; see the note on special_summon_from_pile above.
+	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2 if face_up else 0})
 	sync_visuals(duel)
 	return mz
 
