@@ -2378,7 +2378,10 @@ func _begin() -> void:
 			bobj = {"card": int(active.get("card", 0)), "face": (bflags & 2) != 0, "defense": (bflags & 1) != 0, "owner": bp}
 		table.place(bp, bz, 0, bobj)
 		active["object_placed"] = true
-		active["hide"] = []
+		# ARRIVAL (2026-12-15): the hide is NOT cleared here. The object is placed so the zone has something to hand
+		# over to, but the "special" effect draws the card itself for the whole animation and the resting card must
+		# not be drawn underneath it. Releasing the hide here is what made a by_id summon show a static card with
+		# the effect playing over it (measured by_id hidden_frames=0 before this change).
 	if mode == "special" and kind == "special_summon" and _duel_ref != null and not active.get("object_placed", false):
 		_place_special(active)
 		active["object_placed"] = true

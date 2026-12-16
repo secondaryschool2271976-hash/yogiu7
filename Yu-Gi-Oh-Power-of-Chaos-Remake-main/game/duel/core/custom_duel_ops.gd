@@ -5047,7 +5047,12 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	# "special_by_id": there is no pile entry to fly from, so the presentation places the zone object at the start
 	# of the effect from memory (the same path the deferred token uses) instead of leaving the zone empty until
 	# the queued table sync lands behind the animation.
-	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags, "special_by_id": true, "native_base_visible": true})
+	# ARRIVAL (2026-12-15): native_base_visible removed. The "special" effect draws this card ITSELF for the whole
+	# animation (duel_basic_effects.gd:749-777, the row-jitter copy) and the core writes the zone after the wait, so
+	# clearing the hide here drew the resting card underneath the effect from frame 0: the card was simply there and
+	# the animation played over it (measured: by_id first_visible_frame=0, hidden_frames=0). The zone stays withheld
+	# while the effect draws, and the handover is the effect's own counter>=320 frame.
+	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags, "special_by_id": true})
 	# MEASURED 2026-12-13: the by-id path presented "special" and NEVER dispatched the summon hook, while
 	# special_summon_from_pile (4558) presents move + special and then calls on_summon_or_flip (+123). A cell that
 	# Special Summoned Hero Kid 3614 through this primitive placed the card correctly and opened NO window at all
