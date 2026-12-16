@@ -57,6 +57,16 @@ HD="$GAME/tests/duel_harness"
 GODOT=${GODOT:-/tmp/godotbin/Godot_v4.7.2-stable_linux.x86_64}
 DATA=${DATA:-/tmp/data/data}
 OUT=${OUT:-/tmp/corpus_gate}
+# ONE MATCHER, THREE READERS (parent order 2026-12-16). The verdict token is the one that FOLLOWS THE
+# COMPLETE CELL NAME - immediately after the name's closing quote - and NOT the first verdict-shaped
+# token anywhere in the line. A cell named "probe CONTROL (must fail)" used to have its true RED read as
+# CONTROL, so neither the RED count nor the UNPARSED check saw it and the gate could return GREEN on a
+# red cell. It existed as three copies of the same regex before this line; now it exists once.
+CELL_VERDICT_RE=$(printf '%s' "'\\s+(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\\s*\\(")
+# ONE FILE-END MATCHER, TWO READERS (parent order 2026-12-16). '== FILE END GROUP' also starts with
+# '== FILE END', and counting it made one group trailer pay for one unfinished file in the batch-cut
+# test while the resume path had already been fixed for the same thing. It existed twice; now once.
+count_file_ends() { grep -c '^== FILE END path=' "$1" 2>/dev/null | head -1; }
 [ -d "$HD" ] || { echo "GATE ERROR: no harness at $HD" >&2; exit 2; }
 [ -x "$GODOT" ] || { echo "GATE ERROR: no engine at $GODOT" >&2; exit 2; }
 mkdir -p "$OUT" || exit 2
@@ -274,7 +284,7 @@ if [ "$RESUME" = "1" ] && [ -f "$OUT/run.log" ]; then
   # '== FILE END GROUP' also contains '== FILE END', and counting it inflated the resume offset by one
 # per batch: files were skipped as "done" without ever running (measured 2026-12-16, 34 real file ends
 # read as 51). Count the per-file line only.
-  DONE=$(grep -c '^== FILE END path=' "$OUT/run.log" 2>/dev/null | head -1)
+  DONE=$(count_file_ends "$OUT/run.log")
   DONE=${DONE:-0}
   [ "$DONE" -gt 0 ] && { tail -n +$((DONE+1)) "$OUT/files.run" > "$OUT/files.tmp" && mv "$OUT/files.tmp" "$OUT/files.run"; echo "== RESUME from file $((DONE+1))"; }
 fi
@@ -310,14 +320,23 @@ live_godot() {
   echo "$n"
 }
 kill_godot() {
+  local d killed=""
   for d in /proc/[0-9]*; do
     [ -r "$d/cmdline" ] || continue
     tr '\0' ' ' < "$d/cmdline" 2>/dev/null | grep -q 'Godot_v4\..*-stable_linux.*--path' || continue
     [ "$(awk '{print $3}' "$d/stat" 2>/dev/null)" = "Z" ] && continue
+    killed="$killed $(basename "$d")"
     kill -9 "$(basename "$d")" 2>/dev/null
   done
+  # NAME WHAT WAS KILLED (parent order 2026-12-16). A leftover engine from a killed batch makes the
+  # harness refuse every later run, and "1 other process" without a pid costs the next reader the same
+  # twenty minutes it cost us. The harness's own refusal table carries the age and the args.
+  if [ -n "$killed" ]; then echo "== ENGINE KILLED pid(s):$killed - a leftover engine from a killed batch makes the harness refuse to run"; fi
   sleep 1
 }
+# THE GATE'S OWN DEATH MUST NOT LEAVE AN ENGINE BEHIND (parent order 2026-12-16): killed on exit, on
+# INT and on TERM, so a wall clock or a CI cancel cannot poison the next run.
+trap 'kill_godot' EXIT INT TERM
 box_is_clean() { [ "$(live_godot)" = "0" ]; }
 
 done_files=0; started=$(date +%s)
@@ -327,22 +346,19 @@ while [ "$done_files" -lt "$N" ]; do
   BLOG="$OUT/batch_$done_files.log"
   kill_godot
   box_is_clean || { echo "GATE ERROR: another Godot from this tree is still alive after cleanup - refusing to run a batch beside it" >&2; exit 2; }
+  # A KILLED BATCH MUST NOT LOSE THE FILES IT ALREADY FINISHED (parent order 2026-12-16): the batch is
+  # appended to run.log AS IT RUNS, so a kill costs at most the file in flight and --resume still knows
+  # which files reached FILE END. The per-batch copy is cut back out of run.log afterwards.
+  blog_start=$(wc -l < "$OUT/run.log")
   timeout 900 stdbuf -o0 xvfb-run -a "$GODOT" --path "$GAME" \
     --manifest-url=http://127.0.0.1:1/manifest.json res://tests/duel_harness/duel_harness.tscn -- \
-    --data="$DATA" --game=yugi --scenarios="$BATCH_LIST" > "$BLOG" 2>&1
+    --data="$DATA" --game=yugi --scenarios="$BATCH_LIST" >> "$OUT/run.log" 2>&1
   rc=$?
-  cat "$BLOG" >> "$OUT/run.log"
+  sed -n "$((blog_start+1)),\$p" "$OUT/run.log" > "$BLOG"
   # a batch that did not reach FILE END for a file is a CUT, and a cut is red:
   # a file that never finished is not a file that passed.
-  cut=$(python3 - "$BLOG" "$nb" <<'PY'
-import re, sys
-log, want = sys.argv[1], int(sys.argv[2])
-txt = open(log, encoding="utf-8", errors="replace").read()
-starts = len(re.findall(r"^== FILE START", txt, re.M)) + len(re.findall(r"^== FILE ", txt, re.M))
-ends = len(re.findall(r"^== FILE END", txt, re.M))
-print(max(0, want - ends))
-PY
-)
+  cut=$(( nb - $(count_file_ends "$BLOG") ))
+[ "${cut:-0}" -lt 0 ] && cut=0
   # PF21 IS A PROBLEM, NOT A WARNING (parent order 2026-12-16): a cell whose expectation names a player
   # its own declarations never gave the card to cannot be measuring what it claims. The harness already
   # counts these (pf21_warn in the trailer); the gate charges them.
@@ -351,20 +367,25 @@ PY
     grep -oE "PF21[^\"]{0,160}" "$BLOG" | head -5 >> "$OUT/reds.txt"
     echo "PF21 batch@$done_files warnings=$PF21 (a cell asserts a player its declarations never gave the card to)" >> "$OUT/reds.txt"
   fi
-  python3 - "$BLOG" "$OUT/reds.txt" <<'PY2'
+  python3 - "$BLOG" "$OUT/reds.txt" "$CELL_VERDICT_RE" <<'PY2'
 import re, sys
 log, reds = sys.argv[1], sys.argv[2]
-pat = re.compile(r"^(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\s*\(")
+pat = re.compile(sys.argv[3])
 with open(log, encoding="utf-8", errors="replace") as fh, open(reds, "a", encoding="utf-8") as out:
     for line in fh:
         if not line.startswith("== CELL "):
             continue
         # the verdict is the word just before the trailing parenthetical; the cell NAME may contain
         # quotes and apostrophes, so it is never split on
-        m = re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\s*\(", line)
+        m = pat.search(line)
         if m and m.group(1) == "RED":
             out.write(line[8:].strip() + "\n")
 PY2
+  if [ "${cut:-0}" != "0" ]; then
+    # A BATCH THE CLOCK TOOK IS VISIBLE IN THE LOG, not inferred from a missing line: a file that did
+    # not reach FILE END is neither a pass nor a fail, and silence reads as a pass to the next reader.
+    echo "== BATCH CUT batch@$done_files files_not_finished=$cut (the clock took this batch: these files did NOT finish and are not passes)" >> "$OUT/run.log"
+  fi
   if [ "$cut" != "0" ] || [ "$rc" = "124" ]; then
     echo "CUT batch@$done_files rc=$rc files_not_finished=$cut" >> "$OUT/reds.txt"
   fi
@@ -374,12 +395,13 @@ PY2
 done
 elapsed=$(( $(date +%s) - started ))
 
-read -r GREEN RED UNM REC REF CTL CELLS_SEEN <<< $(python3 - "$OUT/run.log" <<'PY3'
+read -r GREEN RED UNM REC REF CTL CELLS_SEEN <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" <<'PY3'
 import re, sys, collections
 c = collections.Counter()
+pat = re.compile(sys.argv[2])
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
     if line.startswith("== CELL "):
-        m = re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\s*\(", line)
+        m = pat.search(line)
         c[m.group(1) if m else "UNPARSED"] += 1
 print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTROL"], sum(c.values()))
 PY3
@@ -389,18 +411,23 @@ PY3
 if [ "$CELLS_SEEN" = "0" ]; then echo "GATE ERROR: the run produced no CELL verdicts at all - an empty run is not a pass" >&2; exit 2; fi
 CUTS=$(grep -c '^CUT' "$OUT/reds.txt" || true)
 
-UNPARSED=$(python3 - "$OUT/run.log" <<'PY4'
+UNPARSED=$(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" <<'PY4'
 import re, sys
+pat = re.compile(sys.argv[2])
 n = 0
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
-    if line.startswith("== CELL ") and not re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\s*\(", line):
+    if line.startswith("== CELL ") and not pat.search(line):
         n += 1
 print(n)
 PY4
 )
 [ "$UNPARSED" != "0" ] && { echo "GATE ERROR: $UNPARSED cell line(s) carried no verdict this parser understands - refusing to call that green" >&2; exit 2; }
-echo "== GATE RESULT files=$N cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL cuts=$CUTS static_problems=$STATIC_PROBLEMS secs=$elapsed"
-if [ "$RED" != "0" ] || [ "$CUTS" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ]; then
+# PF21 IS CHARGED, SO PF21 MUST BE CHECKED (parent order 2026-12-16). It was appended to reds.txt and
+# then left out of this condition, so a run whose only problem was a PF21 warning reported GREEN while
+# the gate had already written the charge down. A charge that never reaches the exit code is a note.
+PF21N=$(grep -c '^PF21' "$OUT/reds.txt" 2>/dev/null | head -1); PF21N=${PF21N:-0}
+echo "== GATE RESULT files=$N cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS secs=$elapsed"
+if [ "$RED" != "0" ] || [ "$CUTS" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ] || [ "$PF21N" != "0" ]; then
   echo "== RED - the list:"
   sed -n '1,200p' "$OUT/reds.txt"
   grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
