@@ -6644,3 +6644,23 @@ THE WHOLE TABLE, because a list of REDs with no reasons is how the next person s
 THE METRIC CHANGED AND THAT MATTERS: the cell now separates INTERIOR repeats from the presentation's tail, because counting the tail punished every effect for ending - 28 frames of battle_result's 128 repeat by definition. A metric that penalises an effect for finishing would have driven the wrong fix.
 
 AND THE FIXTURE FACT THAT MADE ALL EARLIER READINGS EMPTY: normalize builds a battle_result out of the last attack it saw, so a duel with no attack returns frames=0 and the effect never runs. Every earlier "battle_result is fine" was a cell that never ran the effect. Same class as a cell asserting an activation the board cannot support, and a cell declaring answers to a window that never opens.
+
+## 2026-12-16: the hand-row fix shipped twice before anyone noticed it had shipped - a reporting failure, not an engineering one
+
+He reported the opponent's hand row drawing over his set Traps at 11:11 (Telegram 147553031). It was fixed at 11:26 (bbe80367, "duel: the opponent's hand row clears his Spell/Trap row, measured not chosen"). At 13:50 a patch for the same fix arrived cut on d11ed1b, a tip from before bbe80367 - so it was stale the moment it was made, and its three post-images were byte-identical to main's blobs. Nothing was landed and nothing was resolved by hand; the answer was three blob ids and "already exist in working directory".
+
+WHAT THAT MEANS FOR HIM: the defect was fixed 15 minutes after he reported it, and he was told 2.5 hours later that the fix was coming in a future build. It had already shipped twice - bbe80367 is before f17adac7 (the 2.2.2 release commit), so it is in 2.2.2 and in 2.2.3, both of which he has.
+
+THE RULE THAT FOLLOWS: before any patch is relayed, compare its post-image blobs against main first. If they already match, say so and do not land - one command, and it catches the whole class of "stale the moment it was made".
+
+## 2026-12-16: the hand row at a phone aspect, measured - the probe takes --sizes now
+
+The probe hard-coded 750x562 and 1280x720 in three passes and read no sizes from argv, so the phone aspect could not be answered by running it: --resolution changed nothing and the Xvfb screen size never reached it. It now takes `--sizes=WxH[,WxH...]` from the RAW argv (the harness's own `_arg()` drops names it does not know, which is the trap the file itself warns about). Without the flag the original three configs run, so earlier readings stand.
+
+MEASURED, all VERDICT B (rows clear in layout), hand rect bottom 101.0 against S/T top 104.0:
+- 750x562: GAP +3.0 logical px = 2.8 px at stretch 0.9367 (his screenshot's window)
+- 1280x720: +3.0 logical = 3.6 px at stretch 1.2
+- 750x562 with the hover arm: +1.0 logical = 0.9 px
+- 1080x2400 (phone aspect): +3.0 logical = 4.1 px at stretch 1.35
+- 1600x900: +3.0 logical = 4.5 px at stretch 1.5
+The gap is constant in logical units because the layout is, and the stretch only scales the pixels. The narrowest margin is the hover arm at 1.0 logical px.
