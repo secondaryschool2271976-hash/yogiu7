@@ -1,0 +1,73 @@
+{
+ "scenarios": [
+  {
+   "name": "2613 Millennium-Eyes Illusionist: with clause 1 already used this turn (slot 0), the GY recovery still adds 2613 back when an Eyes Restrict is Special Summoned - the two clauses must NOT share a slot",
+   "note": "Printed text (extra_cards.json internal_id 2613): 'You can only use each effect of \"Millennium-Eyes Illusionist\" once per turn', and the recovery clause is explicitly NOT optional ('this is not optional'). The card's two arms both read and mark slot 0 today (custom_effects_monsters_1.gd:994/:1538 for the discard-and-equip, :2004/:2007 for the recovery), so using the quick effect locks the mandatory recovery out for the turn - the 3249 defect exactly. hopt_seed pre-marks slot 0 the way clause 1's mark_hopt does, then the summon trigger fires for 2614 Millennium-Eyes Restrict (an EYES_RESTRICT id, which is the event the clause prints). RED on the tip before the split, GREEN after it. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "grave": [
+    [
+     2613
+    ],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     2613,
+     0
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 2614,
+      "z": 0,
+      "how": "special"
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2613": true,
+    "p0.grave.has:2613": false
+   }
+  },
+  {
+   "name": "2613 MUST-FAIL TWIN: the recovery's own slot (slot 1) is spent, so the same summon cannot add 2613 back - the claim's keys must fail",
+   "note": "Same board and the same trigger, with slot 1 pre-marked instead of slot 0. The claim's expect is kept with expect_fail: true: a pass here would mean the seed proved nothing. Together the pair isolates the recovery to slot 1 and the discard-and-equip to slot 0. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "grave": [
+    [
+     2613
+    ],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     2613,
+     1
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 2614,
+      "z": 0,
+      "how": "special"
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2613": true,
+    "p0.grave.has:2613": false
+   },
+   "expect_fail": true
+  }
+ ]
+}

@@ -2000,11 +2000,11 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			if si2709 >= 0:
 				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si2709, p, true, false)
 
-	# Reactive Millennium-Eyes Illusionist in GY when Relinquished/Eyes Restrict is Special Summoned
-	if kind == "special" and cid in CustomDuelOps.EYES_RESTRICT_IDS and CustomDuelOps.can_hopt(duel, p, 2613) and not CustomDuelOps.is_necrovalley_active(duel):
+	# Reactive Millennium-Eyes Illusionist in GY when Relinquished/Eyes Restrict is Special Summoned SLOT 1, not 0 (2026-12-16): the card prints 'You can only use EACH effect ... once per turn', so the GY recovery is its own once-per-turn and must not be closed by the discard-and-equip (which keeps slot 0 at :994/:1538). Armed by zz_2613_two_clauses.json, whose first cell was RED on the shared slot and green after this change, and whose control went BROKEN before it and passes after.
+	if kind == "special" and cid in CustomDuelOps.EYES_RESTRICT_IDS and CustomDuelOps.can_hopt(duel, p, 2613, 1) and not CustomDuelOps.is_necrovalley_active(duel):
 		var mi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2613)
 		if mi >= 0:
-			CustomDuelOps.mark_hopt(duel, p, 2613)
+			CustomDuelOps.mark_hopt(duel, p, 2613, 1)
 			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, mi)
 
 	# Precious Cards from Beyond (3051): Tribute Summon with 2 or more Tributes (Level 7+) -> draw 2
