@@ -23,6 +23,23 @@ var _viewer: Node2D
 ## one size and wrong at another is the same defect reported again tomorrow.
 const CONFIGS := [[750, 562, false], [1280, 720, false], [750, 562, true]]
 
+## --sizes=WxH[,WxH...] replaces CONFIGS with those sizes, hover off. It is read from the RAW argv
+## because the harness's own _arg() reader drops any name it does not know, which is the trap this
+## file warns about at the top: a flag that is silently ignored measures the default and reads as if
+## it had been honoured. Without the flag the three CONFIGS above are measured.
+func _sizes_from_argv() -> Array:
+	var out: Array = []
+	for a in OS.get_cmdline_user_args():
+		if not a.begins_with("--sizes="):
+			continue
+		for spec in a.substr(8).split(","):
+			var wh := spec.split("x")
+			if wh.size() == 2 and wh[0].is_valid_int() and wh[1].is_valid_int():
+				out.append([int(wh[0]), int(wh[1]), false])
+			else:
+				push_error("HANDROW SIZES: cannot read '%s' - expected WxH" % spec)
+	return out
+
 func _fmt(r: Rect2) -> String:
 	return "(%.1f,%.1f)-(%.1f,%.1f)" % [r.position.x, r.position.y, r.end.x, r.end.y]
 
@@ -33,7 +50,10 @@ func _run() -> void:
 	duel.start_normal([{"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()},
 		{"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()}], 0, 1234)
 	duel.run_until_idle(4000)
-	for cfg: Array in CONFIGS:
+	var cfgs: Array = _sizes_from_argv()
+	if cfgs.is_empty():
+		cfgs = CONFIGS
+	for cfg: Array in cfgs:
 		await _measure(duel, int(cfg[0]), int(cfg[1]), bool(cfg[2]))
 	get_tree().quit(0)
 
