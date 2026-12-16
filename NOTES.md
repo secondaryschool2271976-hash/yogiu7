@@ -6579,3 +6579,27 @@ lane's amended message 026dcbbb superseding the wording. The sentence that matte
 the Equip Spell is SET first and activated from the S/T zone, which is legal play and the route a player can take;
 activated FROM THE HAND they are still unjudgeable because the harness's SPELL->GY placement has no row for a base id.**
 "Snatch Steal works from the hand" is not what was measured and must not be written anywhere.
+
+## 2026-12-16: 1512 Summoner of Illusions is a KNOWN DEVIATION, not a bug - the effect starts for player 0 and never for player 1
+
+The handler is f562400 at `game/duel/core/duel_port_k.gd:91-121`, and exactly one card reaches it: effect row 390, column +0x4, key 1512, a base card. Its entry state reads `if p == 0 and f56ba50(p, 0x5e8, 0) != 0 and f543400(p, ...) != 0` (`:119`), where `p` is `_k_player(e) = m.u8(e + 2) & 1`, the controller. So the state machine can only start for player 0.
+
+MEASURED, not inferred: `probe_1512_flip_sides.json` sets the card face down with a second monster beside it on each side in turn and flips it with a real attack. Player 0's copy flips and the engine opens dialog msg 82 and waits (`chain_n=1`, filed PROMPT LEFT OPEN). Player 1's copy flips, is destroyed normally, and never opens a dialog (`chain_n=0`).
+
+WHERE IT CAN BE SEEN: the CPU never holds 1512 in the ten shipped decks (`yugi/file/cpu01-04`, `cpuj`, `cpujj`, `cpuk`, `cpukk`, `rival_deck`, `starter_deck`, all 40-card main lists). But `scenes/duel/rival_deck_choice.gd:166` defines `MY_DECK_PREFIX := "mydeck:"` and `:170` offers `mydeck:active`, the player's own deck, as the rival's deck. Set the rival to your own deck while it holds Summoner of Illusions and the CPU's copy does nothing.
+
+DECIDED 2026-12-16: do not touch `duel_port_k.gd:119`. We cannot read what the original tested - the data image carries the data segment only (0x59a000-0x5af000), so the handler's code is not in the pack - and changing a transcribed state machine on a hunch is a guess in the one place we have no instrument. Revisit the day we obtain the original executable.
+
+UNFINISHED AND NOT TO BE ASSUMED: the player-0 half is not walked through msg 82. Adding `answers: [1, 0]` to the cell refuses R-DU with "1 of 2 declared answers were never used (no window of the kind that reads them opened)", so the tribute prompt needs its own work before the tribute and the summon can be called measured.
+
+## 2026-12-16: which seat is a human in - core says each side is player 0, Joey says the guest is 1
+
+`scenes/duel/normal_duel.gd:404-409` puts the local player's own deck in `decks[0]`, and the LAN block at `:448-456` sets `decks[0]` to the local LAN deck and `decks[1]` to the remote one, with its own comment saying it: "cada lado se ve como jugador 0 y el rival llega por la red". `duel.gd` `start_normal` loads `decks[0]` as p0 and `decks[1]` as p1. So in the core engine a human never sits in the p1 seat in their own view; the guest is p1 only inside the host's instance. That settles "does this work for the guest" questions before they are asked.
+
+THE EXCEPTION: the Joey path sets `local_native_player = int(engine.network_transport.is_host)` at `scenes/duel/joey_presentation_adapter.gd:136`, so there the guest IS p1 locally. Different engine, different rule - do not carry the core rule across.
+
+## 2026-12-16: the card-to-handler table is in the data image, and there is a tool for it
+
+The effect-row table is not a file in the pack's card DB: `common/db/cards.json` is card rows only (1,114 rows, no effect or handler column). The table is 430 rows of 24 bytes at 0x5aaa38 in `common/duel/yugi_image.bin` (BASE 0x59a000, so offset 68152), which `duel.gd` loads and `duel_mem.gd` copies into DuelMem verbatim. Columns: +0 key, +4 resolution handler, +8 target, +0xc condition, +0x10 and +0x14 chain selections - the handler addresses are in +4, not in the columns the caller at `duel_port_l.gd:1961` reads.
+
+`game/tests/duel_harness/effect_row_lookup.py <image.bin> <address>` prints the row count first (430 of 430 keys, 409 with a handler) and then the row, column, effect id and card for each address asked for. Sanity: 0x562400 returns row 390 +0x4 effect id 1512, and 0x565580 returns 49 rows all in +0x14 and all Equip Spells.
