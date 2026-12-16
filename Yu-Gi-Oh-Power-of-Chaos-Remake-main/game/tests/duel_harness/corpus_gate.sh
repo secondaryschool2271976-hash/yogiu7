@@ -71,6 +71,11 @@ CELL_VERDICT_RE=$(printf '%s' "'\\s+(CONTROL BROKEN|GREEN|RED|UNMEASURED|RECORD|
 count_file_ends() { grep -c '^== FILE END path=' "$1" 2>/dev/null | head -1; }
 [ -d "$HD" ] || { echo "GATE ERROR: no harness at $HD" >&2; exit 2; }
 [ -x "$GODOT" ] || { echo "GATE ERROR: no engine at $GODOT" >&2; exit 2; }
+# A DEFAULT THAT POINTS NOWHERE IS WORSE THAN NO DEFAULT (parent order 2026-12-16). The data directory used
+# to default to /tmp/data/data, which does not exist on every box; a run with no pack still produces a RESULT
+# line with real-looking cell counts, and on 2026-12-16 one such run reported a card as RED on main when the
+# cell is green with the pack. Refuse, in the same family as the missing-tree and missing-engine refusals.
+[ -d "$DATA" ] || { echo "GATE ERROR: the data directory $DATA does not exist - a run without a pack produces numbers that look real and are not. Set DATA." >&2; exit 2; }
 mkdir -p "$OUT" || exit 2
 # THE ONE VERDICT PARSER (parent order 2026-12-16). Every reader of a CELL line calls verdict_of(),
 # defined once in this file. CONTROL BROKEN is a MULTIWORD verdict and is named explicitly: before this
