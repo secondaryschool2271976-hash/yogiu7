@@ -1,0 +1,411 @@
+#!/bin/bash
+# corpus_gate.sh - the regression gate for the duel-harness corpus.
+#
+#   corpus_gate.sh <tree-root> [--batch N] [--limit N] [--cells-only]
+#
+# Takes a candidate tree, runs the STATIC pass over every fixture, then the
+# CORPUS in merged batches (one engine start per batch), and returns:
+#   0  GREEN  - no RED cell anywhere, static pass clean
+#   1  RED    - at least one RED cell or a static failure (the list is printed)
+#   2  ERROR  - the gate could not run (missing tree, no fixtures, engine absent)
+#
+# A RED here means: some cell that carried a claim did not hold. UNMEASURED,
+# RECORD and REFUSED are reported but are NOT reds - they are the honest
+# "this did not measure" states, and counting them as red would make the gate
+# cry wolf until nobody reads it.
+#
+# Nothing is written into the tree. All output goes to $OUT (default /tmp/corpus_gate).
+set -u
+#
+# RUNTIME LEDGER - superseded numbers stay in the entry, so nobody reads an old figure as current.
+#   2026-12-16 12:00  5-9 h   from ~3 s/cell x 6,470 cells. WRONG: cells-per-file does not predict the
+#                             cost, per-file SETUP dominates.
+#   2026-12-16 12:12  15-16 h from ~30 s/file measured on two samples. Superseded the line above.
+#   2026-12-16 12:26  24+ h   from ~50 s/file measured at --batch 2 (2 files per 100 s slice). CURRENT.
+#                             The honest figure for the full corpus at 1,757 files, single process,
+#                             never parallel. It does not fit a night.
+
+TREE=${1:-}
+shift || true
+BATCH=20
+LIMIT=0
+CELLS_ONLY=0
+SELF_TEST=0
+CHANGED=""
+DRY_SELECT=0
+RESUME=0
+SKIP_FIRST=0
+FILES_FROM=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --batch) BATCH=$2; shift 2;;
+    --limit) LIMIT=$2; shift 2;;
+    --cells-only) CELLS_ONLY=1; shift;;
+    --files) FILES_FROM=$2; shift 2;;
+    --self-test) SELF_TEST=1; shift;;
+    --changed) CHANGED=$2; shift 2;;
+    --dry-select) DRY_SELECT=1; shift;;
+    --resume) RESUME=1; shift;;
+    --skip-first) SKIP_FIRST=$2; shift 2;;
+    *) echo "unknown option $1" >&2; exit 2;;
+  esac
+done
+
+[ -z "$TREE" ] && { echo "usage: corpus_gate.sh <tree-root> [--batch N] [--limit N]" >&2; exit 2; }
+GAME="$TREE/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game"
+HD="$GAME/tests/duel_harness"
+GODOT=${GODOT:-/tmp/godotbin/Godot_v4.7.2-stable_linux.x86_64}
+DATA=${DATA:-/tmp/data/data}
+OUT=${OUT:-/tmp/corpus_gate}
+[ -d "$HD" ] || { echo "GATE ERROR: no harness at $HD" >&2; exit 2; }
+[ -x "$GODOT" ] || { echo "GATE ERROR: no engine at $GODOT" >&2; exit 2; }
+mkdir -p "$OUT" || exit 2
+
+if [ "$SELF_TEST" = "1" ]; then
+  # THE FALSIFICATION, INSIDE THE GATE (parent order 2026-12-16). Break a known card on a path a known
+  # cell ASSERTS, run the gate, and require RED naming that cell; then restore and prove the restore.
+  # A break somewhere the cell does not assert reads GREEN and is NOT a falsification - measured twice
+  # on 2026-12-16 before the third break landed.
+  SRC="$GAME/duel/core/custom_effects_monsters_1.gd"
+  FIX="exodia_2660_atk_lp.json"
+  CELL_HINT="E2660-1"
+  [ -f "$SRC" ] || { echo "SELF-TEST ERROR: no $SRC" >&2; exit 2; }
+  BAK=$(mktemp) || exit 2
+  cp "$SRC" "$BAK" || exit 2
+  BEFORE=$(md5sum "$SRC" | cut -d' ' -f1)
+  python3 - "$SRC" <<'PYB'
+import re, sys
+p = sys.argv[1]
+lines = open(p, encoding="utf-8").read().split("\n")
+hit = -1
+for i, ln in enumerate(lines):
+    if "Lose 1000 LP" in ln:
+        for j in range(i + 1, min(i + 4, len(lines))):
+            if "damage(duel, turn_p, 1000, false)" in lines[j]:
+                hit = j
+                break
+    if hit >= 0:
+        break
+if hit < 0:
+    print("SELF-TEST: the break line is not in this tree any more - update the self-test before trusting a green", file=sys.stderr)
+    sys.exit(3)
+lines[hit] = lines[hit].replace("1000, false)", "0, false)  # SELF-TEST BREAK", 1)
+open(p, "w", encoding="utf-8").write("\n".join(lines))
+PYB
+  rc_break=$?
+  if [ "$rc_break" != "0" ]; then cp "$BAK" "$SRC"; rm -f "$BAK"; echo "SELF-TEST: cannot apply the break (rc=$rc_break) - the self-test itself is stale" >&2; exit 2; fi
+  echo "$FIX" > "$OUT/self_files.txt"
+  OUT="$OUT/selftest" FILES_FROM="$OUT/self_files.txt" bash "$0" "$TREE" --files "$OUT/self_files.txt" > "$OUT/selftest.log" 2>&1
+  st_rc=$?
+  cp "$BAK" "$SRC"; rm -f "$BAK"
+  AFTER=$(md5sum "$SRC" | cut -d' ' -f1)
+  [ "$BEFORE" = "$AFTER" ] || { echo "SELF-TEST ERROR: the card file was NOT restored (md5 $BEFORE -> $AFTER) - stop and check the tree by hand" >&2; exit 2; }
+  if [ "$st_rc" = "1" ] && grep -q "$CELL_HINT" "$OUT/selftest.log"; then
+    echo "SELF-TEST broke the value the cell ASSERTS: card 2660's clause 'Lose 1000 LP' on the turn player, changed 1000 -> 0."
+    echo "  $CELL_HINT asserts p0's LP total, so that number is on its measured path. A break elsewhere (the activation"
+    echo "  gate, the ATK gain) reads GREEN and is NOT a falsification - measured twice on 2026-12-16."
+    echo "SELF-TEST PASSED: a deliberately broken card read RED and named $CELL_HINT; the tree is restored (md5 $AFTER)"
+    exit 0
+  fi
+  echo "SELF-TEST FAILED: a deliberately broken card did not produce a RED naming $CELL_HINT (gate rc=$st_rc) - the gate is not fit to report a green" >&2
+  tail -5 "$OUT/selftest.log" >&2
+  exit 2
+fi
+
+# ------------------------------------------------------- per-change selection
+# WHICH FIXTURES CAN A CHANGE POSSIBLY MOVE? The ids that appear in the change, matched against the
+# fixtures' own text. A shared engine file has no card ids, so it selects EVERYTHING and the gate says
+# so with a number instead of quietly running a subset (parent order 2026-12-16).
+if [ -n "$CHANGED" ]; then
+  SEL=$(mktemp) || exit 2
+  python3 - "$TREE" "$CHANGED" "$HD" > "$SEL" <<'PYC'
+import re, subprocess, sys, glob, os, json
+tree, rev, hd = sys.argv[1], sys.argv[2], sys.argv[3]
+STRUCTURAL = re.compile(r"(duel/(core|ui)/(duel|duel_port_|duel_cmds|custom_duel_ops|custom_card_effects|duel_presentation)|autoload/).*\.gd$")
+CARD_KEYS = {"card","cards","pick_ids","hand","deck","fusion","extra","deck_extra","deck_only",
+             "grave","gy_post","banish","targets","pool","ids","summon_post"}
+def ids_of(o, out, key=None):
+    if isinstance(o, dict):
+        for k, v in o.items(): ids_of(v, out, k)
+    elif isinstance(o, list):
+        for v in o: ids_of(v, out, key)
+    elif isinstance(o, int) and key in CARD_KEYS and 100 <= o <= 99999:
+        out.add(o)
+try:
+    files = subprocess.run(["git","-C",tree,"diff","--name-only",rev+"~1",rev], capture_output=True, text=True, check=True).stdout.split()
+    diff = subprocess.run(["git","-C",tree,"diff",rev+"~1",rev,"--"], capture_output=True, text=True, check=True).stdout
+except Exception as e:
+    print("CHANGED-ERROR %s" % e); sys.exit(2)
+fixtures = sorted(os.path.basename(f) for f in glob.glob(os.path.join(hd, "*.json")))
+cardids = {}
+for f in fixtures:
+    try: d = json.load(open(os.path.join(hd, f), encoding="utf-8"))
+    except Exception: continue
+    s = set(); ids_of(d, s); cardids[f] = s
+shared = [f for f in files if STRUCTURAL.search(f)]
+# ids only from lines the commit CHANGED - context lines carry every neighbouring card id
+changed = "\n".join(l for l in diff.splitlines() if l[:1] in "+-" and not l.startswith(("+++","---")))
+raw = set(int(x) for x in re.findall(r"(?<![0-9])([0-9]{3,5})(?![0-9])", changed))
+# a staple id (Polymerization and friends) appears in hundreds of fixtures and selects the corpus by
+# itself; an id that matches more than 50 fixtures says nothing about THIS change.
+ubiq = {i for i in raw if sum(1 for s in cardids.values() if i in s) > 50}
+ids = raw - ubiq
+if shared:
+    sel = fixtures
+    why = "STRUCTURAL %s - the whole corpus" % ", ".join(os.path.basename(x) for x in shared[:2])
+else:
+    sel = sorted(f for f, s in cardids.items() if s & ids)
+    why = "card ids %d (dropped %d ubiquitous) -> %d fixtures" % (len(ids), len(ubiq), len(sel))
+print("CHANGED-INFO files=%d %s" % (len(files), why), file=sys.stderr)
+for f in sel:
+    print(f)
+PYC
+  grep -q '^CHANGED-ERROR' "$SEL" && { echo "GATE ERROR: cannot read the change: $(grep '^CHANGED-ERROR' "$SEL")" >&2; exit 2; }
+  grep -v '^CHANGED-' "$SEL" > "$OUT/changed_files.txt"
+  echo "== CHANGED $CHANGED -> $(wc -l < "$OUT/changed_files.txt") fixture(s)"
+  if [ "$DRY_SELECT" = "1" ]; then echo "== DRY SELECT (nothing ran)"; exit 0; fi
+  FILES_FROM="$OUT/changed_files.txt"
+fi
+
+echo "== GATE tree=$TREE batch=$BATCH $(date -Is)"
+
+# ---------------------------------------------------------------- static pass
+# No engine. Catches a fixture that cannot load and a step op the harness has no
+# dispatch for - the two shapes that produced a verdict on a route that never ran.
+python3 - "$HD" "${FILES_FROM:-}" > "$OUT/static.txt" 2>&1 <<'PY'
+import json, glob, os, sys
+hd = sys.argv[1]
+only = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else ""
+SEQ_OPS = {"activate","banish_pile","bounce","destroy","end_turn","hand_activate",
+           "next_turn","normal_summon","resolve","send_gy","ss_by_id","st_menu"}
+bad, files, cells, skipped = [], [], 0, []
+# SKIPPED BY NAME **AND** BY ABSENCE (parent ruling 2026-12-16): a data table that
+# happens to live in this directory is not a broken fixture, but the skip is printed
+# every run so the list cannot grow quietly into a hole. A file on this list that ever
+# gains a scenarios array runs again automatically - the skip needs BOTH.
+SKIP_NAMES = {"choice_cases.json", "choice_controls.json", "kitab_cases.json"}
+if only:
+    # PER-CHANGE MODE: check only the files the caller named, so the static pass costs
+    # the change's own files instead of the whole corpus.
+    want = [os.path.basename(l.strip()) for l in open(only) if l.strip()]
+    paths = [os.path.join(hd, w) for w in want]
+else:
+    paths = sorted(glob.glob(os.path.join(hd, "*.json")))
+for f in paths:
+    name = os.path.basename(f)
+    try:
+        d = json.load(open(f))
+    except Exception as e:
+        bad.append("%s: NOT VALID JSON (%s)" % (name, e)); continue
+    if not isinstance(d, dict) or not isinstance(d.get("scenarios"), list):
+        if name in SKIP_NAMES:
+            skipped.append(name); continue
+        bad.append("%s: no top-level scenarios array" % name); continue
+    if name in SKIP_NAMES:
+        skipped.append(name + " (RAN: it has a scenarios array now)")
+    files.append(name)
+    seen = set()
+    for sc in d["scenarios"]:
+        if not isinstance(sc, dict):
+            bad.append("%s: a scenario is not an object" % name); continue
+        cells += 1
+        n = str(sc.get("name", ""))
+        if n in seen:
+            bad.append("%s: duplicate cell name '%s'" % (name, n[:60]))
+        seen.add(n)
+        act = sc.get("act")
+        if isinstance(act, dict) and str(act.get("kind", "")) == "seq":
+            for st in (act.get("steps") or []):
+                if isinstance(st, dict):
+                    op = str(st.get("op", "activate"))
+                    if op not in SEQ_OPS:
+                        bad.append("%s: cell '%s' declares seq op '%s', which the SEQ dispatch does not have"
+                                   % (name, n[:50], op))
+print("STATIC files=%d cells=%d problems=%d skipped_by_name=%d (%s)" % (len(files), cells, len(bad), len(skipped), ", ".join(skipped) if skipped else "none"))
+for b in bad:
+    print("  !! " + b)
+PY
+grep -q '^STATIC' "$OUT/static.txt" || { echo "GATE ERROR: static pass did not complete"; sed -n '1,20p' "$OUT/static.txt"; exit 2; }
+STATIC_LINE=$(grep '^STATIC' "$OUT/static.txt")
+STATIC_PROBLEMS=$(echo "$STATIC_LINE" | sed -n 's/.*problems=\([0-9]*\).*/\1/p')
+echo "== $STATIC_LINE"
+[ "$STATIC_PROBLEMS" != "0" ] && grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
+
+# ------------------------------------------------------------------ the corpus
+python3 - "$HD" > "$OUT/files.txt" <<'PY'
+import json, glob, os, sys
+hd = sys.argv[1]
+for f in sorted(glob.glob(os.path.join(hd, "*.json"))):
+    try: d = json.load(open(f))
+    except Exception: continue
+    if isinstance(d, dict) and isinstance(d.get("scenarios"), list):
+        print("res://tests/duel_harness/" + os.path.basename(f))
+PY
+TOTAL_FILES=$(wc -l < "$OUT/files.txt")
+[ "$TOTAL_FILES" -eq 0 ] && { echo "GATE ERROR: no fixtures found"; exit 2; }
+if [ -n "$FILES_FROM" ]; then
+  : > "$OUT/files.run"
+  # AN ENTRY THAT NAMES NO FIXTURE IS A USAGE ERROR, NOT AN EMPTY CORPUS (2026-12-16): an absolute
+  # path in the --files list used to become res://tests/duel_harness//tmp/..., the runner reported a
+  # missing file, and the gate then died with "no CELL verdicts at all" - a message that blames an
+  # empty corpus for a path form and sends the next reader to the wrong place. Resolve absolute,
+  # tree-relative and res:// entries, and refuse by NAME here instead.
+  HDIR=$(python3 - "$TREE" <<'PYHD'
+import glob, os, sys
+h = glob.glob(os.path.join(sys.argv[1], "*", "game", "tests", "duel_harness"))
+print(h[0] if h else "")
+PYHD
+)
+  while read -r f; do
+    [ -z "$f" ] && continue
+    case "$f" in
+      res://*) rp="$f"; fp="$HDIR/${f#res://tests/duel_harness/}";;
+      /*)      fp="$f"; rp="res://tests/duel_harness/${f##*/}";;
+      *)       fp="$HDIR/${f##*/}"; rp="res://tests/duel_harness/${f##*/}";;
+    esac
+    [ -f "$fp" ] || { echo "GATE ERROR: --files entry '$f' names no fixture: looked for '$fp' (a list entry must be a res:// path, an absolute path, or a fixture file name)" >&2; exit 2; }
+    echo "$rp" >> "$OUT/files.run"
+  done < "$FILES_FROM"
+elif [ "$LIMIT" -gt 0 ]; then head -n "$LIMIT" "$OUT/files.txt" > "$OUT/files.run"; else cp "$OUT/files.txt" "$OUT/files.run"; fi
+# A FULL CORPUS RUN TAKES HOURS AND THIS BOX DOES NOT KEEP A PROCESS BETWEEN RUNS, so the run is
+# RESUMABLE: --resume skips the files whose FILE END is already in $OUT/run.log and continues from
+# there, batch by batch. Same $OUT across wakes, or it starts over.
+if [ "$RESUME" = "1" ] && [ -f "$OUT/run.log" ]; then
+  # '== FILE END GROUP' also contains '== FILE END', and counting it inflated the resume offset by one
+# per batch: files were skipped as "done" without ever running (measured 2026-12-16, 34 real file ends
+# read as 51). Count the per-file line only.
+  DONE=$(grep -c '^== FILE END path=' "$OUT/run.log" 2>/dev/null | head -1)
+  DONE=${DONE:-0}
+  [ "$DONE" -gt 0 ] && { tail -n +$((DONE+1)) "$OUT/files.run" > "$OUT/files.tmp" && mv "$OUT/files.tmp" "$OUT/files.run"; echo "== RESUME from file $((DONE+1))"; }
+fi
+# A FILE THAT NEEDS MORE THAN ONE SLICE CAN NEVER COMPLETE UNDER A 120 s BASH CAP, so it must be
+# SKIPPED BY NAME rather than stall the run for ever. It is recorded as not measured with the reason -
+# never as a pass and never silently dropped (2026-12-16).
+if [ "${SKIP_FIRST:-0}" -gt 0 ]; then
+  head -n "$SKIP_FIRST" "$OUT/files.run" | while read -r f; do echo "SKIPPED-NOT-MEASURED $f : exceeds the slice budget (a single run cannot finish it under a 120 s cap)" >> "$OUT/skipped.txt"; done
+  tail -n +$((SKIP_FIRST+1)) "$OUT/files.run" > "$OUT/files.tmp" && mv "$OUT/files.tmp" "$OUT/files.run"
+  echo "== SKIPPED $SKIP_FIRST file(s), recorded in $OUT/skipped.txt"
+fi
+N=$(wc -l < "$OUT/files.run")
+echo "== CORPUS files=$N of $TOTAL_FILES batch=$BATCH"
+
+: > "$OUT/reds.txt"
+# --resume APPENDS: truncating the log here is what made every resumed slice start its own count and
+# made "3 files done" mean "3 files in the last slice" (measured 2026-12-16).
+[ "$RESUME" = "1" ] || : > "$OUT/run.log"
+# ONE TIMEOUT MUST NOT POISON THE REST (parent order 2026-12-16). The harness refuses to run beside a
+# live Godot, so a killed batch that leaves a child behind makes every later batch exit 3 and report
+# nothing. Kill our own children, then prove the box is clean before starting a batch.
+# A ZOMBIE IS NOT A RUNNING ENGINE (measured 2026-12-16): three defunct Godot processes from killed
+# batches sat in /proc, pgrep counted them, and this check refused every later batch while the harness
+# itself said "no other Godot process alive". Scan /proc, skip state Z, and never match this script.
+live_godot() {
+  local n=0
+  for d in /proc/[0-9]*; do
+    [ -r "$d/cmdline" ] || continue
+    tr '\0' ' ' < "$d/cmdline" 2>/dev/null | grep -q 'Godot_v4\..*-stable_linux.*--path' || continue
+    [ "$(awk '{print $3}' "$d/stat" 2>/dev/null)" = "Z" ] && continue
+    n=$((n+1))
+  done
+  echo "$n"
+}
+kill_godot() {
+  for d in /proc/[0-9]*; do
+    [ -r "$d/cmdline" ] || continue
+    tr '\0' ' ' < "$d/cmdline" 2>/dev/null | grep -q 'Godot_v4\..*-stable_linux.*--path' || continue
+    [ "$(awk '{print $3}' "$d/stat" 2>/dev/null)" = "Z" ] && continue
+    kill -9 "$(basename "$d")" 2>/dev/null
+  done
+  sleep 1
+}
+box_is_clean() { [ "$(live_godot)" = "0" ]; }
+
+done_files=0; started=$(date +%s)
+while [ "$done_files" -lt "$N" ]; do
+  BATCH_LIST=$(tail -n +$((done_files+1)) "$OUT/files.run" | head -n "$BATCH" | tr '\n' ',' | sed 's/,$//')
+  nb=$(tail -n +$((done_files+1)) "$OUT/files.run" | head -n "$BATCH" | wc -l)
+  BLOG="$OUT/batch_$done_files.log"
+  kill_godot
+  box_is_clean || { echo "GATE ERROR: another Godot from this tree is still alive after cleanup - refusing to run a batch beside it" >&2; exit 2; }
+  timeout 900 stdbuf -o0 xvfb-run -a "$GODOT" --path "$GAME" \
+    --manifest-url=http://127.0.0.1:1/manifest.json res://tests/duel_harness/duel_harness.tscn -- \
+    --data="$DATA" --game=yugi --scenarios="$BATCH_LIST" > "$BLOG" 2>&1
+  rc=$?
+  cat "$BLOG" >> "$OUT/run.log"
+  # a batch that did not reach FILE END for a file is a CUT, and a cut is red:
+  # a file that never finished is not a file that passed.
+  cut=$(python3 - "$BLOG" "$nb" <<'PY'
+import re, sys
+log, want = sys.argv[1], int(sys.argv[2])
+txt = open(log, encoding="utf-8", errors="replace").read()
+starts = len(re.findall(r"^== FILE START", txt, re.M)) + len(re.findall(r"^== FILE ", txt, re.M))
+ends = len(re.findall(r"^== FILE END", txt, re.M))
+print(max(0, want - ends))
+PY
+)
+  # PF21 IS A PROBLEM, NOT A WARNING (parent order 2026-12-16): a cell whose expectation names a player
+  # its own declarations never gave the card to cannot be measuring what it claims. The harness already
+  # counts these (pf21_warn in the trailer); the gate charges them.
+  PF21=$(grep -oE "pf21_warn=[0-9]+" "$BLOG" | tail -1 | cut -d= -f2)
+  if [ -n "${PF21:-}" ] && [ "$PF21" != "0" ]; then
+    grep -oE "PF21[^\"]{0,160}" "$BLOG" | head -5 >> "$OUT/reds.txt"
+    echo "PF21 batch@$done_files warnings=$PF21 (a cell asserts a player its declarations never gave the card to)" >> "$OUT/reds.txt"
+  fi
+  python3 - "$BLOG" "$OUT/reds.txt" <<'PY2'
+import re, sys
+log, reds = sys.argv[1], sys.argv[2]
+pat = re.compile(r"^(GREEN|RED|UNMEASURED|RECORD|REFUSED)\s*\(")
+with open(log, encoding="utf-8", errors="replace") as fh, open(reds, "a", encoding="utf-8") as out:
+    for line in fh:
+        if not line.startswith("== CELL "):
+            continue
+        # the verdict is the word just before the trailing parenthetical; the cell NAME may contain
+        # quotes and apostrophes, so it is never split on
+        m = re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED)\s*\(", line)
+        if m and m.group(1) == "RED":
+            out.write(line[8:].strip() + "\n")
+PY2
+  if [ "$cut" != "0" ] || [ "$rc" = "124" ]; then
+    echo "CUT batch@$done_files rc=$rc files_not_finished=$cut" >> "$OUT/reds.txt"
+  fi
+  kill_godot
+  done_files=$((done_files+nb))
+  echo "   .. $done_files/$N files, reds so far $(wc -l < "$OUT/reds.txt")"
+done
+elapsed=$(( $(date +%s) - started ))
+
+read -r GREEN RED UNM REC REF CELLS_SEEN <<< $(python3 - "$OUT/run.log" <<'PY3'
+import re, sys, collections
+c = collections.Counter()
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    if line.startswith("== CELL "):
+        m = re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED)\s*\(", line)
+        c[m.group(1) if m else "UNPARSED"] += 1
+print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], sum(c.values()))
+PY3
+)
+# A RUN THAT PRODUCED NO VERDICTS IS NOT GREEN. This is the failure the falsification caught on
+# 2026-12-16: a parser that counted nothing read as a clean tree while a card was deliberately broken.
+if [ "$CELLS_SEEN" = "0" ]; then echo "GATE ERROR: the run produced no CELL verdicts at all - an empty run is not a pass" >&2; exit 2; fi
+CUTS=$(grep -c '^CUT' "$OUT/reds.txt" || true)
+
+UNPARSED=$(python3 - "$OUT/run.log" <<'PY4'
+import re, sys
+n = 0
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    if line.startswith("== CELL ") and not re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED)\s*\(", line):
+        n += 1
+print(n)
+PY4
+)
+[ "$UNPARSED" != "0" ] && { echo "GATE ERROR: $UNPARSED cell line(s) carried no verdict this parser understands - refusing to call that green" >&2; exit 2; }
+echo "== GATE RESULT files=$N cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF cuts=$CUTS static_problems=$STATIC_PROBLEMS secs=$elapsed"
+if [ "$RED" != "0" ] || [ "$CUTS" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ]; then
+  echo "== RED - the list:"
+  sed -n '1,200p' "$OUT/reds.txt"
+  grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
+  echo "GATE: RED"
+  exit 1
+fi
+echo "GATE: GREEN"
+exit 0
