@@ -1,0 +1,22 @@
+{
+ "scenarios": [
+  {
+   "name": "skip_draw_phases across four turns, LOCAL PATH: net bit cleared so the handover does not wait on the peer",
+   "kind": "flag_tick",
+   "boot": 600,
+   "ft_skip": 2,
+   "ft_turns": 4,
+   "ft_frames": 4000,
+   "ft_net_off": true,
+   "ft_expect_turns": 4,
+   "ft_expect_match": true,
+   "ft_expect_last_draw": true,
+   "ft_expect_end": "stop",
+   "note": "WHAT THIS PROVES AND WHAT IT DOES NOT (parent ruling 2026-12-16): with 0xa16181 bit 0 cleared the state-8 handover takes the LOCAL path (state 8-6=2) instead of waiting on the peer's 0xf002, and the walk completes four turns, both skip counters spent, stopping by its own rule. So this cell covers the WALK and the local handover path. It does NOT cover the network handover: the normal shape is still red in ft_skip_draw.json precisely because it never sends 0xf002. A green here is not evidence that two peers complete a turn handover.",
+   "field": [
+    [],
+    []
+   ]
+  }
+ ]
+}
