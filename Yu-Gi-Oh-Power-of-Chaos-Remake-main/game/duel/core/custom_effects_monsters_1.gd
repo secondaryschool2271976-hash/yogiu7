@@ -3124,6 +3124,13 @@ static func on_end_phase(duel, turn_p: int) -> void:
 			if cid in [2500, 2502] and t in zf.get("ss_turn_hist", []):
 				CustomDuelOps.send_zone_to_gy(duel, pl, z)
 				continue
+			# The fan gods print the same sentence as Obelisk and Slifer: "once per turn, during the End Phase, if
+			# this card was Special Summoned: send it to the GY". They ride the same history: on_summon_or_flip
+			# records ss_turn_hist for EVERY card on kind == "special" (this file, ~:1956), and both modules are
+			# called unconditionally from custom_card_effects.gd:1003, so no extra bookkeeping is needed here.
+			if cid in CustomDuelOps.FAN_GOD_IDS and t in zf.get("ss_turn_hist", []):
+				CustomDuelOps.send_zone_to_gy(duel, pl, z)
+				continue
 			# Immortal Phoenix -> send to GY & SS Sphere Mode
 			if cid == 2504:
 				CustomDuelOps.send_zone_to_gy(duel, pl, z)
