@@ -4826,7 +4826,15 @@ The gate's rules are rules about what a LOG means, so they can be tested by feed
 
 **THE STUB ENGINE PRINTS CANNED BATCHES AND NEVER RUNS A DUEL.** That is the point of it and it is also its limit: a green from this script says the gate read the log correctly. It says nothing about the corpus, the cards or the harness. Do not read one as the other.
 
-Five cases are wired, each run twice - plain, then `--resume` - because the defects live in the boundary between the two invocations: PF21 in batch one with a clean second batch (the run's PF21 must stay nonzero); a cut recovered by the second batch (the path must be FINISHED, not INCOMPLETE); a true RED in batch one with a clean second (the RED cell must be printed AND the exit must be RED); the engine exiting 124 with every path finished (the verdicts decide, not the kill); one path still cut at the end (INCOMPLETE, never GREEN).
+THIRTEEN CASES ARE WIRED, IN THREE GROUPS, AND EVERY ONE RUNS IN ABOUT SEVENTY SECONDS WITH NO ENGINE.
+
+The corpus-phase group (A-E), each run twice - plain, then `--resume` - because the defects live in the boundary between the two invocations: PF21 in batch one with a clean second batch (the run's PF21 must stay nonzero); a cut recovered by the second batch (the path must be FINISHED, not INCOMPLETE); a true RED in batch one with a clean second (the RED cell must be printed AND the exit must be RED); the engine exiting 124 with every path finished (the verdicts decide, not the kill); one path still cut at the end (INCOMPLETE, never GREEN).
+
+The synthetic-log group (F, G, H, K, L) drives `--census-log`, the entry point the corpus-phase cases never touch: a clean one-path log (GREEN, rc 0); two paths with one missing its FILE END (INCOMPLETE, rc 3); the log's path absent from the supplied selection (INCOMPLETE identity, rc 3); a RED in a finished path plus a cut path (rc 1, the red list prints, and `== INCOMPLETE TOO` names the missing path beside it); every path cut with no FILE END anywhere (INCOMPLETE, rc 3 - not the empty-map error). `--census-log` had no case at all until 2026-12-16 and was dead at the RESULT line with an unbound variable while every arm read green.
+
+The selection group (I, J, M) covers what the frozen manifest exists for: a skip in invocation one followed by a resume of a wider list (the skipped path is SKIPPED, the finished path does not run twice, and a path that was never in the run is not adopted); a resume against a different pack (INCOMPLETE identity, rc 3, both identity lines printed); and every selected path skipped (rc 2, "a skip is not a pass and this run measured nothing").
+
+WHAT THIS SUITE IS NOT, YET: it prints each case's rc and lines and leaves the verdict to the reader. It does not assert, so it cannot fail - a case can regress and the script still exits 0. Treat a green from it as a reading, not as a check, until the assertions land. And an asserting suite is blind to a defect no case feeds it: assertions do not create coverage, cases do.
 
 A lane that changes the gate runs this first. A lane that weakens one of these cases to make a patch pass has removed the only thing that tests the rule it is changing.
 
