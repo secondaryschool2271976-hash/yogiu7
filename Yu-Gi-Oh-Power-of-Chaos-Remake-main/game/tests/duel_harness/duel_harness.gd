@@ -5284,7 +5284,11 @@ func _run() -> void:
 			# the harness could not file - not a claim that failed. The two sentences are different and the corpus could
 			# not tell them apart, which is how four cards looked broken tonight while their own assertions held. The
 			# cell is still RED (nothing failed is nothing proved), and the reason is in the line a lane reads.
-			_cell_verdict = "RED (ACCOUNTING: %d charge(s) for a window this cell answered but the harness could not file - no claim failed; read the credit lines above, not the card)" % _c_accounting
+			# SAME TREATMENT FOR THE OTHER RED THAT IS NOT ABOUT THE CARD (2026-12-16): a cell can be red for a charge
+			# the harness could not file AND for a declared guard that never fired, and this line named only the first.
+			# The plain RED says which; the accounting one says it too. Wording only: same bucket, same
+			# failure_events, same exit code.
+			_cell_verdict = ("RED (ACCOUNTING: %d charge(s) for a window this cell answered but the harness could not file - no claim failed; read the credit lines above, not the card" % _c_accounting) + ("; ALSO A STALE ALLOWANCE: expect_guards=%d declared and no guard fired" % allowed_guards if _eg_dead_this_cell else "") + ")"
 			if not _red_accounting_cells.has(_sc_name):
 				_red_accounting_cells.append(_sc_name)
 		elif _cell_red:
