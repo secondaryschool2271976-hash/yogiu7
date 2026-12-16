@@ -326,15 +326,9 @@ func _sha256_bytes(body: PackedByteArray) -> String:
 
 
 func _build_version_code() -> int:
-	if not FileAccess.file_exists("res://build_info.json"):
-		return 0
-	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://build_info.json"))
-	if info is Dictionary:
-		# Dos espacios de numeros distintos: el codigo de Android y el de PC no se comparan entre si.
-		if _platform() == "pc":
-			return int(info.get("pc_version_code", 0))
-		return int(info.get("android_version_code", 0))
-	return 0
+	# El mismo lector que usa patch_boot: dos espacios de numeros distintos, una sola funcion que
+	# elige el de la plataforma. `--patch-platform=` sigue mandando aqui para las pruebas.
+	return BuildInfo.version_code(_platform())
 
 
 func _arg(prefix: String, fallback: String) -> String:

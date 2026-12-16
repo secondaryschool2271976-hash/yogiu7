@@ -7,6 +7,30 @@ extends RefCounted
 
 const STAMP_PATH := "res://build_version.txt"
 
+const INFO_PATH := "res://build_info.json"
+
+
+## EL CODIGO DE VERSION DE ESTA COMPILACION, en el espacio de numeros de su plataforma: un build
+## de Android lleva `android_version_code` y uno de PC `pc_version_code`, y los dos no se comparan
+## entre si. ESTE ES EL UNICO LECTOR DE ESE CAMPO. Medido 2026-12-16: patch_boot leia solo
+## `android_version_code` mientras patch_fetch leia el de su plataforma, asi que en PC el
+## descargador aceptaba el parche (base 84) y el montador lo rechazaba (have=0) - el parche se
+## bajaba, se instalaba y no se montaba nunca. Dos lectores del mismo campo es como se rompio.
+static func version_code(platform := "") -> int:
+	if not FileAccess.file_exists(INFO_PATH):
+		return 0
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(INFO_PATH))
+	if not (info is Dictionary):
+		return 0
+	var plat := platform if platform != "" else platform_id()
+	var key := "pc_version_code" if plat == "pc" else "android_version_code"
+	return int(info.get(key, 0))
+
+
+## Que plataforma corre este cliente, con la misma palabra que usa el manifiesto del parche.
+static func platform_id() -> String:
+	return "pc" if not OS.has_feature("android") else "android"
+
 
 static func text() -> String:
 	if FileAccess.file_exists(STAMP_PATH):

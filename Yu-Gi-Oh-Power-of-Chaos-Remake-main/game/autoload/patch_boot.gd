@@ -303,12 +303,10 @@ func _quarantine(why: String) -> void:
 ## dentro del paquete), no de una constante de este archivo: un parche tiene que casar con el
 ## binario que lo va a montar.
 func build_version_code() -> int:
-	if not FileAccess.file_exists("res://build_info.json"):
-		return 0
-	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://build_info.json"))
-	if info is Dictionary:
-		return int(info.get("android_version_code", 0))
-	return 0
+	# UN SOLO LECTOR DEL CAMPO: BuildInfo.version_code() elige el codigo de la plataforma que corre.
+	# Antes esto leia `android_version_code` a mano y en un build de PC devolvia 0, asi que el
+	# descargador aceptaba el parche y el montador lo rechazaba (medido 2026-12-16).
+	return BuildInfo.version_code()
 
 
 func _failed_boots() -> int:
