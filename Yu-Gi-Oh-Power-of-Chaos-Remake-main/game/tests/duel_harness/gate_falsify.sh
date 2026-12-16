@@ -285,7 +285,41 @@ r7() {
   r_assert "R7 partial skip stays green and says skipped=1" "0" "$rc" "$dir/run.log" "skipped=1" "GATE: GREEN"
 }
 
-r1; r2; r3; r4; r5; r6; r7
+# R8 SKIP-THEN-RESUME, SAME SELECTION (the review lane's case, 2026-12-16): coverage that case I lost when the
+# selection's bytes entered the identity. Invocation one skips A and finishes B; invocation two resumes the SAME list.
+# A must stay SKIPPED and never run, B must run exactly once, and nothing may be adopted. Measured on the pre-manifest
+# gate e6d3ec87 this reports TWO FILE ENDs - B running twice - which is the defect it was written for.
+r8() {
+  local dir=/tmp/gate_resid_r8 rc1 rc2 ends a_ran a
+  rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
+  printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=X STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" --skip-first 1 > "$dir/run1.log" 2>&1
+  rc1=$?
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=X STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --resume --batch 1 --files "$dir/list.txt" > "$dir/run2.log" 2>&1
+  rc2=$?
+  a=$(basename "$FIX1")
+  ends=$(grep -c '^== FILE END path=' "$dir/out/run.log" 2>/dev/null); ends=${ends:-0}
+  a_ran=$(grep -c "path=res://tests/duel_harness/$a" "$dir/out/run.log" 2>/dev/null); a_ran=${a_ran:-0}
+  echo "--- R8 skip-then-resume  rc1=$rc1 rc2=$rc2  file_ends=$ends  A_mentions_in_log=$a_ran"
+  grep -h 'RESUME\|GATE RESULT\|GATE:' "$dir/run2.log" | sed 's/^/    /'
+  r_assert "R8 resume of the same selection is green" "0" "$rc2" "$dir/run2.log" "GATE: GREEN"
+  r_assert "R8 nothing pending" "0" "$rc2" "$dir/run2.log" "RESUME 0 path(s) pending"
+  r_assert "R8 B finished once, A counted skipped" "0" "$rc2" "$dir/run2.log" "finished=1" "skipped=1"
+  if [ "$ends" = "1" ]; then
+    echo "    PASS R8 exactly one FILE END"; R_PASS=$((R_PASS+1))
+  else
+    echo "    FAIL R8 exactly one FILE END (got $ends - B ran twice or A ran)"; R_FAIL=$((R_FAIL+1)); R_NAMES="$R_NAMES R8-one-FILE-END"
+  fi
+  if [ "$a_ran" = "0" ]; then
+    echo "    PASS R8 A never ran"; R_PASS=$((R_PASS+1))
+  else
+    echo "    FAIL R8 A never ran (found $a_ran line(s) naming A)"; R_FAIL=$((R_FAIL+1)); R_NAMES="$R_NAMES R8-A-never-ran"
+  fi
+}
+
+r1; r2; r3; r4; r5; r6; r7; r8
 echo
 echo "== RESIDUAL CASES: $R_PASS passed, $R_FAIL failed${R_NAMES:+ - failing:$R_NAMES}"
 [ "$R_FAIL" = "0" ] || exit 1
