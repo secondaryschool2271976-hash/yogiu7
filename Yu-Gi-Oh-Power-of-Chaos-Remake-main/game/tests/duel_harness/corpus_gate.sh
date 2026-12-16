@@ -361,7 +361,7 @@ with open(log, encoding="utf-8", errors="replace") as fh, open(reds, "a", encodi
             continue
         # the verdict is the word just before the trailing parenthetical; the cell NAME may contain
         # quotes and apostrophes, so it is never split on
-        m = re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED)\s*\(", line)
+        m = re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\s*\(", line)
         if m and m.group(1) == "RED":
             out.write(line[8:].strip() + "\n")
 PY2
@@ -379,7 +379,7 @@ import re, sys, collections
 c = collections.Counter()
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
     if line.startswith("== CELL "):
-        m = re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED)\s*\(", line)
+        m = re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\s*\(", line)
         c[m.group(1) if m else "UNPARSED"] += 1
 print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], sum(c.values()))
 PY3
