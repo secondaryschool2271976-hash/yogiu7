@@ -1,0 +1,110 @@
+{
+ "scenarios": [
+  {
+   "name": "1512 Summoner of Illusions set on PLAYER 0's field, flipped by a real attack: does the FLIP effect start",
+   "note": "Summoner of Illusions (1512) set face down on player 0's field with a second monster beside it, flipped by a real attack from player 1. The question is only whether the FLIP effect starts: f562400's entry state at duel_port_k.gd:119 requires p == 0, so if this side is player 1 the state machine should never open.",
+   "record_only": true,
+   "record_reason": "observes whether 1512's FLIP effect starts for player 0: prints the board before and after a real attack, and the ask count. No claim is made.",
+   "field": [
+    [
+     {
+      "card": 1512,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 40,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "fusion": [
+    [
+     3687
+    ],
+    [
+     3687
+    ]
+   ]
+  },
+  {
+   "name": "1512 Summoner of Illusions set on PLAYER 1's field, flipped by a real attack: does the FLIP effect start",
+   "note": "Summoner of Illusions (1512) set face down on player 1's field with a second monster beside it, flipped by a real attack from player 0. The question is only whether the FLIP effect starts: f562400's entry state at duel_port_k.gd:119 requires p == 0, so if this side is player 1 the state machine should never open.",
+   "record_only": true,
+   "record_reason": "observes whether 1512's FLIP effect starts for player 1: prints the board before and after a real attack, and the ask count. No claim is made.",
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1512,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 40,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "fusion": [
+    [
+     3687
+    ],
+    [
+     3687
+    ]
+   ]
+  }
+ ]
+}
