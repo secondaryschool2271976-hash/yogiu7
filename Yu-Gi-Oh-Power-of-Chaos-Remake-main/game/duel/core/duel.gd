@@ -325,6 +325,18 @@ func _deck_refusal_text(unresolved: Array, empty: bool) -> String:
 		var nm := str(CardDB.name_of(int(cid), lang))
 		names.append(nm if nm != "" and nm != "?" else str(int(cid)))
 	var joined := ", ".join(names)
+	# UN PARCHE DESCARGADO ES OTRA RESPUESTA. Medido por el jugador (2026-12-16): baja el parche,
+	# el aviso dice "descargado", entra a un duelo y pierde con la mano vacia; sale y vuelve a
+	# entrar y esta bien. Decirle "esta version no tiene esa carta" es cierto y no le sirve: la
+	# carta existe, esta a un reinicio. El cliente sabe que hay un parche pendiente porque lo
+	# bajo el mismo, asi que la distincion no es una suposicion.
+	var pending := PatchFetch != null and PatchFetch.patch_pending()
+	if pending:
+		if lang == "a":
+			return "الديک فيه بطاقة مش في النسخة اللي شغالة دلوقتي: %s. فيه تحديث نزّل خلاص ومستني تشغيل تاني — اقفل اللعبة وافتحها تاني وجرب المباراة." % joined
+		elif lang == "s":
+			return "Tu mazo tiene una carta que esta version en marcha no trae: %s. Ya hay una actualizacion descargada esperando: cierra el juego, vuelve a abrirlo y prueba el duelo." % joined
+		return "Your deck has a card this running version doesn't have: %s. An update has already downloaded and is waiting: close the game, open it again, then try the duel." % joined
 	if lang == "a":
 		return "الديک فيه بطاقة مش موجودة في النسخة دي: %s. المباراة مش هتبدأ لحد ما تشيلها." % joined
 	elif lang == "s":
