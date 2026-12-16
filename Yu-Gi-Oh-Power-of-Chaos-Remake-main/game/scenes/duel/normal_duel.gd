@@ -89,6 +89,9 @@ var _forfeit_handled := false
 var _grace_active := false
 var _grace_label: Label = null
 var _grace_shown := -1
+## Transport lost on THIS side with the duel undecided (a relay restart, a dead socket): the notice over the frozen board,
+## or null. The other side is deliberately offered no rejoin, so this one must not promise one either.
+var _lost_notice: CanvasLayer = null
 var _online_timer_panel: Control = null
 var _online_timer_border: ColorRect = null
 var _online_timer_who_label: Label = null
@@ -1924,6 +1927,11 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 func _handle_online_disconnect() -> void:
 	if _forfeit_handled:
 		return
+	# My own transport died (relay restart, dead socket): say it on the screen and give the way out. This used to fall
+	# through to the silent exit below, so the player who was cut saw the duel stop and then the title with no word at all.
+	if _transport_lost_is_mine():
+		_show_transport_lost()
+		return
 	if _online_timer_enabled and not _grace_active and not Lan.peer_forfeited and Lan.grace_eligible():
 		_begin_grace()
 		return
@@ -1944,6 +1952,114 @@ func _handle_online_disconnect() -> void:
 	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
 		_online_timer_panel.visible = false
 	set_process(false)
+	Game.lan_lost(game)
+
+
+## True when the link that died is MINE and the duel has no result yet. Relay reasons that mean "my link": local_timeout
+## and local_disconnect (lan.gd:1013, :1023). An empty reason is the LAN transport, where neither side can tell whose link
+## died: the notice then says the same true thing to both instead of saying nothing to both.
+func _transport_lost_is_mine() -> bool:
+	if not _lan or _result != null or _grace_active or _lost_notice != null:
+		return false
+	if not Lan.terminated or _duel == null or _duel.winner() != 0:
+		return false
+	if Lan.peer_surrendered or Lan.peer_forfeited or Lan.peer_timed_out:
+		return false
+	var reason: String = Lan.peer_left_reason
+	return reason.begins_with("local_") or reason == ""
+
+
+## One notice over the frozen board: what happened, that there is no rejoin for either side, and the way out. Same shape as
+## _show_deck_error_text, and the same exit the silent path took (Game.lan_lost: close, stop the music, back to the title, or
+## back to an offline duel that was paused behind this one).
+func _show_transport_lost() -> void:
+	if _lost_notice != null:
+		return
+	set_process(false)
+	if _wait_label != null:
+		_wait_label.waiting = false
+		_wait_label.visible = false
+	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
+		_online_timer_panel.visible = false
+	if is_instance_valid(Game._mobile_pointer):
+		Game._mobile_pointer.cancel()
+	# DRAFT: the Arabic a player reads is the owner's to write. This line is a draft for him to replace, not final wording.
+	var head := ""
+	var sub := ""
+	var out_text := ""
+	if Assets.lang == "a":
+		head = "انقطع اتصال المبارزة — المبارزة مش هتكمل."
+		sub = "مش هينفع ترجع لنفس المبارزة، ولا الخصم كذلك."
+		out_text = "اخرج للقائمة"
+	elif Assets.lang == "s":
+		head = "Se perdió la conexión del duelo: el duelo no puede continuar."
+		sub = "No puedes volver a este duelo, y el rival tampoco."
+		out_text = "Salir al menú"
+	else:
+		head = "The duel connection was lost: this duel cannot continue."
+		sub = "You cannot return to this duel, and neither can your opponent."
+		out_text = "Leave to menu"
+	var layer := CanvasLayer.new()
+	layer.name = "LostNotice"
+	layer.layer = 200
+	add_child(layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.72)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	margin.add_child(box)
+	var head_lbl := Label.new()
+	head_lbl.name = "LostHead"
+	head_lbl.text = head
+	head_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_lbl.custom_minimum_size = Vector2(520, 0)
+	head_lbl.add_theme_font_size_override("font_size", 17)
+	head_lbl.add_theme_color_override("font_color", Color(0.93, 0.95, 1.0))
+	head_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+	box.add_child(head_lbl)
+	var sub_lbl := Label.new()
+	sub_lbl.name = "LostSub"
+	sub_lbl.text = sub
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub_lbl.custom_minimum_size = Vector2(520, 0)
+	sub_lbl.add_theme_font_size_override("font_size", 14)
+	sub_lbl.add_theme_color_override("font_color", Color(0.78, 0.81, 0.88))
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+	box.add_child(sub_lbl)
+	var btn := Button.new()
+	btn.name = "LostOut"
+	btn.text = out_text
+	btn.custom_minimum_size = Vector2(180, 44)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(btn)
+	btn.pressed.connect(_leave_after_transport_loss)
+	_lost_notice = layer
+
+
+## The way out. The same exit the silent path took, kept in one place so the two cannot drift: Game.lan_lost closes the
+## session, stops the music and returns to the title, or gives back an offline duel that was waiting behind this one.
+func _leave_after_transport_loss() -> void:
+	if _forfeit_handled:
+		return
+	_forfeit_handled = true
+	if is_instance_valid(Audio):
+		Audio.play_sfx("%s/voice/internal/decide.wav" % game)
 	Game.lan_lost(game)
 
 
