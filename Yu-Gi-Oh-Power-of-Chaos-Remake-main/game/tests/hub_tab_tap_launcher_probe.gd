@@ -17,6 +17,12 @@ func _ready() -> void:
 		if arg.begins_with("--physical="):
 			var p: PackedStringArray = arg.trim_prefix("--physical=").split("x")
 			_physical = Vector2i(int(p[0]), int(p[1]))
+	# Sin gestor de ventanas (xvfb) la ventana puede no tener el foco, y Godot descarta la entrada de
+	# una ventana sin foco. Se pide el foco antes de inyectar nada; si esto hace que OWN_BUTTON dispare,
+	# el instrumento no estaba roto, le faltaba el foco.
+	DisplayServer.window_move_to_foreground()
+	get_window().grab_focus()
+	print("FOCUS window_focused=%s" % str(DisplayServer.window_is_focused()))
 	Assets.lang = "a"
 	Online.startup_prompt_dismissed = true
 	get_tree().root.content_scale_size = Vector2i(800, 600)
@@ -177,15 +183,24 @@ func _run() -> void:
 		# conocido. Si ese dispara y las pestanas no, la inyeccion funciona y lo que no responde son
 		# las pestanas del hub. Si tampoco dispara, el instrumento esta roto y ningun cero de arriba
 		# dice nada sobre el juego.
+		# ARRIBA DE TODO: el hub vive en un CanvasLayer de capa 92 con un ColorRect a pantalla
+		# completa, asi que un boton anadido al nodo de este arnes queda DEBAJO y no puede recibir
+		# nada. Si el control dispara aqui arriba, el instrumento funciona y los ceros del hub pasan a
+		# significar algo; si tampoco dispara, el arnes no inyecta y se para.
+		var top_layer := CanvasLayer.new()
+		top_layer.layer = 200
+		add_child(top_layer)
 		var own := Button.new()
 		own.text = "CONTROL"
 		own.position = Vector2(100, 300)
 		own.size = Vector2(160, 60)
-		add_child(own)
+		top_layer.add_child(own)
 		await _frames(4)
 		var of := [0]
 		own.pressed.connect(func() -> void: of[0] += 1)
-		var oc: Vector2 = own.get_global_rect().get_center()
+		# El punto que se inyecta va en coordenadas de VENTANA, no de escena: con content_scale
+		# 800x600 sobre una ventana de 540, el mismo punto escalado es el que produce un dedo.
+		var oc: Vector2 = own.get_global_rect().get_center() * scale
 		var om := InputEventMouseButton.new()
 		om.position = oc
 		om.global_position = oc
@@ -201,7 +216,86 @@ func _run() -> void:
 		om2.pressed = false
 		Input.parse_input_event(om2)
 		await _frames(6)
-		print("OWN_BUTTON parse_input_fired=%d (if 0, the instrument is broken; if 1, the hub tabs are the finding)" % of[0])
+		print("OWN_BUTTON parse_input_fired=%d (0 = the harness cannot inject at all; 1 = it can, and the hub zeros are real)" % of[0])
+		# QUIEN recibe el punto: la pregunta de la fila 2, contestada sin depender de que un boton
+		# dispare. Se mueve el raton al centro de la pestana de perfil y se pregunta al viewport.
+		var mm := InputEventMouseMotion.new()
+		var ptab: Button = (_hub.get("_tab_btns") as Dictionary).get("profile", null)
+		var pcent: Vector2 = ptab.get_global_rect().get_center() * scale
+		mm.position = pcent
+		mm.global_position = pcent
+		Input.parse_input_event(mm)
+		await _frames(4)
+		var hov: Control = get_viewport().gui_get_hovered_control()
+		print("HOVERED at profile tab centre: %s" % (str(hov.get_path()) if hov != null else "none"))
+		# La fila 2 preguntada de la unica forma que no depende de que un boton dispare: QUE nodo
+		# esta en el punto donde cae el pulgar, en cada pestana. Si no es el boton, ahi esta la causa.
+		# BARRIDO: donde esta de verdad la barra. Se mueve el raton por una columna y se pregunta al
+		# viewport que nodo hay en cada punto. gui_get_hovered_control SI funciona, asi que esto mide
+		# sin depender de que un boton dispare.
+		var pb: Button = (_hub.get("_tab_btns") as Dictionary).get("profile", null)
+		var px: float = pb.get_global_rect().get_center().x * scale
+		for yy in range(40, 580, 40):
+			var sv := InputEventMouseMotion.new()
+			sv.position = Vector2(px, float(yy))
+			sv.global_position = sv.position
+			Input.parse_input_event(sv)
+			await _frames(2)
+			var sh: Control = get_viewport().gui_get_hovered_control()
+			var sn: String = str(sh.get_class()) if sh != null else "none"
+			var sname: String = str(sh.name) if sh != null else "-"
+			print("SWEEP y=%d x=%.0f under=%s:%s" % [yy, px, sn, sname])
+		# PULSACION EN EL PUNTO QUE EL BARRIDO CONFIRMA QUE ES UN BOTON: si esto dispara, el
+		# instrumento funciona y los ceros anteriores eran coordenadas mias, no un arnes roto.
+		var hit_y := -1
+		for yy2 in range(40, 580, 10):
+			var hv := InputEventMouseMotion.new()
+			hv.position = Vector2(px, float(yy2))
+			hv.global_position = hv.position
+			Input.parse_input_event(hv)
+			await _frames(2)
+			if get_viewport().gui_get_hovered_control() is Button:
+				hit_y = yy2
+				break
+		if hit_y > 0:
+			var target_btn: Button = get_viewport().gui_get_hovered_control() as Button
+			var tf := [0]
+			var tcb := func() -> void: tf[0] += 1
+			target_btn.pressed.connect(tcb)
+			var pt2 := Vector2(px, float(hit_y))
+			var down2 := InputEventMouseButton.new()
+			down2.position = pt2
+			down2.global_position = pt2
+			down2.button_index = MOUSE_BUTTON_LEFT
+			down2.button_mask = MOUSE_BUTTON_MASK_LEFT
+			down2.pressed = true
+			Input.parse_input_event(down2)
+			await _frames(3)
+			var up2 := InputEventMouseButton.new()
+			up2.position = pt2
+			up2.global_position = pt2
+			up2.button_index = MOUSE_BUTTON_LEFT
+			up2.pressed = false
+			Input.parse_input_event(up2)
+			await _frames(8)
+			print("PRESS_AT_BUTTON y=%d fired=%d hub_tab_now=%s" % [hit_y, tf[0], str(_hub.get("_hub_tab"))])
+			target_btn.pressed.disconnect(tcb)
+		else:
+			print("PRESS_AT_BUTTON no button found in the column")
+		var hall: Dictionary = _hub.get("_tab_btns")
+		for tk: String in hall.keys():
+			var tb: Button = hall[tk]
+			var tc: Vector2 = tb.get_global_rect().get_center() * scale
+			var mv := InputEventMouseMotion.new()
+			mv.position = tc
+			mv.global_position = tc
+			Input.parse_input_event(mv)
+			await _frames(3)
+			var h: Control = get_viewport().gui_get_hovered_control()
+			var is_btn: bool = h == tb
+			print("HOVER %-9s tab_rect=%s under=%s is_the_button=%s" % [
+				tk, str(tb.get_global_rect()),
+				(str(h.get_path()) if h != null else "none"), str(is_btn)])
 		var mtabs: Dictionary = _hub.get("_tab_btns")
 		for tab3: String in mtabs.keys():
 			var mb: Button = mtabs[tab3]

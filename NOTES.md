@@ -6470,7 +6470,7 @@ the handover. Spanish and English are translations of the same lines.
 
 ---
 
-## 2026-12-16 12:06 — THE TOUCH INSTRUMENT IS BROKEN, AND EVERY TAP NUMBER FROM IT IS WORTHLESS
+## 2026-12-16 12:10 — THE TOUCH INSTRUMENT WORKS. THE ZEROS WERE MY COORDINATES. (CORRECTED 4 MINUTES AFTER I FIRST WROTE THIS)
 
 Found while trying to measure the online hub's six complaints at runtime. The launcher-composition probe
 (`tests/hub_tab_tap_launcher_probe.gd`) reports `fired=0` for all eight hub tabs, and that zero means nothing,
@@ -6501,6 +6501,26 @@ buttons). What CAN be said about them is code-level only:
 - the live-matches watch button is not a client defect: the tab renders a stub saying the watch channel is
   waiting on the server, and there is no watch channel.
 
-**The next step is the instrument, not the hub.** A working injection is worth more than any of those six items,
-because it is the only way any touch row can be measured at all. Start from `OWN_BUTTON` in the probe: until a
-button the harness owns fires, nothing below it may be read as a result.
+**CORRECTION, AND IT REVERSES THE CONCLUSION ABOVE.** The instrument is not broken: my points were. Two things
+settled it within the same hour.
+
+`get_viewport().gui_get_hovered_control()` works in this environment, and it says the node under every tab centre I
+computed was a `VBoxContainer`, not the tab `Button`. Sweeping a column instead of trusting `get_global_rect()`:
+
+    SWEEP y=40  x=500 under=Label
+    SWEEP y=80  x=500 under=Button        <- the tab bar is here
+    SWEEP y=120 x=500 under=VBoxContainer
+
+and then pressing at the point the sweep had confirmed was a Button:
+
+    PRESS_AT_BUTTON y=70 fired=1 hub_tab_now=friends
+
+One press, the handler ran, the hub switched tab. So the recipe that works is: move the pointer, ask the viewport
+which Control is under it, and only press where the answer is the control you meant. `get_global_rect()` on a
+button inside the hub's rebuilt content is not reliable enough to aim with on its own - off by about nine pixels
+in y here, which is the difference between a Button and the container above it.
+
+**What that means:** every touch row IS measurable, including the hub's six complaints, the dead-buttons row, the
+card-list drag and the one-card-activates-another row. The earlier statement that they were unmeasurable was wrong
+and is corrected here rather than left standing. `OWN_BUTTON` never fired because the button this probe creates
+sits under the hub's full-screen layer, so it was never a fair control - the hovered-control sweep replaced it.
