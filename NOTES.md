@@ -6564,3 +6564,11 @@ not RED: the harness prints `PF-STATIC-WITNESS EXEMPT ... a control that must fa
 cell `control-ok`. The evidence that the witness is doing its job is the line `!! expected (CONTROL, must fail) <key>,
 got <value>`, not the verdict word. Two lanes were asked for "the twin must read RED" and that request was wrong; a
 check written against the verdict word would fail a witness that works.
+
+## 2026-12-16: an unconsulted static-expect declaration raises an INSTRUMENT guard, and the allowance floor never lets `expect_guards` absorb it
+
+This is the mechanical reason the `expect_guards: 1` keys in the lane3 and zz_seal families were stale rather than a judgement call. A cell that declares `allow_static_expect` without a `static_expect_mutant` is witnessed by nothing, and the guard it raises is an INSTRUMENT guard. The allowance floor already says an instrument guard is never absorbable by `expect_guards`, so the key can only ever charge the cell. Delete the key. Do not edit the claim, and do not add an allowance to make the charge go away.
+
+## 2026-12-16: four cells in zz_seal_of_orichalcos_48179391 are UNMEASURED and are not passing
+
+`OC4 [M1]` and `OC4b [M1]` in `zz_seal_of_orichalcos_48179391.json` are UNMEASURED, not green. Both were REFUSED before their stale `expect_guards` was removed, and their own claim cannot be judged on that board. `OC3 [M1]` and `OC3b [M1]` in the same file are in the same state, for the same reason. Nothing downstream may count any of the four as passing: a cell that cannot be judged is not a cell that held.
