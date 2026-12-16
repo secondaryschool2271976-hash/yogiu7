@@ -169,10 +169,32 @@ if [ -n "${CENSUS_LOG:-}" ]; then
   # every later fix unfalsifiable. THE ROSTER IS THE LOG'S OWN PATHS (a path that STARTed or ENDed), because that
   # is all a synthetic log knows; --census-files supplies a selection instead, which is how the identity check is
   # falsified without an engine.
-  if [ -n "${CENSUS_FILES:-}" ]; then
-    cp "$CENSUS_FILES" "$OUT/files.run" || exit 2
+  # A CENSUS RESUME KEEPS THE RUN'S OWN SELECTION (residual R4, parent order 2026-12-16). This branch used to call
+  # write_manifest unconditionally, BEFORE the resume check - so a census resume re-froze the manifest from the new
+  # log and adopted a path the run never selected. Measured: run 1 froze [one]; run 2 --resume with a log holding
+  # one+two rewrote the manifest to both and exited GREEN files=2. The two entry points are supposed to share one
+  # selection story, and now they do: on a resume the manifest is read, never rewritten, and a log path outside it is
+  # the identity failure it already is for a corpus run.
+  if [ "$RESUME" = "1" ]; then
+    if [ ! -f "$MANIFEST" ]; then
+      echo "GATE: INCOMPLETE - identity: --resume was asked for and there is no frozen manifest at $MANIFEST, so this run's identity is unknown. A missing manifest is not a fresh start; drop --resume to begin a new run." >&2
+      exit 3
+    fi
+    if ! manifest_identity_ok; then
+      RT=$(manifest_paths | grep -c . || true); RT=${RT:-0}
+      echo "== GATE RESULT run=$RUNID files=$RT finished=0 incomplete=$RT scope_changed=1 identity_changed=1 skipped=0 cells_green=0 cells_red=0 unmeasured=0 record=0 refused=0 control=0 broken=0 cuts=0 pf21=0 static_problems=0 secs=0"
+      echo "GATE: INCOMPLETE - identity: this invocation is not the run that froze the manifest" >&2
+      echo "  frozen: $(grep -m1 '^# identity ' "$MANIFEST" | sed 's/^# identity //')" >&2
+      echo "  now:    $IDENT" >&2
+      exit 3
+    fi
+    manifest_paths > "$OUT/files.run"
+    echo "== CENSUS-RESUME keeps the frozen selection"
   else
-    python3 - "$OUT/run.log" > "$OUT/files.run" <<'PYCEN'
+    if [ -n "${CENSUS_FILES:-}" ]; then
+      cp "$CENSUS_FILES" "$OUT/files.run" || exit 2
+    else
+      python3 - "$OUT/run.log" > "$OUT/files.run" <<'PYCEN'
 import re, sys
 seen, out = set(), []
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
@@ -185,8 +207,9 @@ for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
             seen.add(p); out.append(p)
 sys.stdout.write("".join(l + "\n" for l in out))
 PYCEN
+    fi
+    write_manifest
   fi
-  write_manifest
   N=$(manifest_paths | grep -c . || true)
   N=${N:-0}
   RUN_TOTAL=$N
@@ -449,6 +472,13 @@ elif [ "$LIMIT" -gt 0 ]; then head -n "$LIMIT" "$OUT/files.txt" > "$OUT/files.ru
 # skipped and is never counted finished; everything else is pending. That is what closes the case the offset
 # arithmetic could not: invocation one skips A and finishes B, invocation two resumes [A,B,C] - the old
 # `tail -n +$((DONE+1))` dropped A and ran B a second time, and the file read complete.
+if [ "$RESUME" = "1" ] && [ ! -f "$MANIFEST" ]; then
+  # RESIDUAL R3. This check used to be `[ -f "$MANIFEST" ]`, so deleting the manifest turned a resume into a fresh
+  # freeze: measured with a DIFFERENT pack on the second invocation, the run re-froze to the new pack, went GREEN,
+  # and appended to a log carrying file ends from two packs. A missing manifest is identity UNKNOWN.
+  echo "GATE: INCOMPLETE - identity: --resume was asked for and there is no frozen manifest at $MANIFEST, so this run's identity is unknown. A missing manifest is not a fresh start; drop --resume to begin a new run." >&2
+  exit 3
+fi
 if [ "$RESUME" = "1" ] && [ -f "$MANIFEST" ]; then
   if ! manifest_identity_ok; then
     RT=$(manifest_paths | grep -c . || true); RT=${RT:-0}
