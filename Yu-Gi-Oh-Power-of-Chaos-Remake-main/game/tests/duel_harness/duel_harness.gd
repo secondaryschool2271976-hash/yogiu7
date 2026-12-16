@@ -21731,6 +21731,12 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		# The phase word's turn bit is relative to the machine's OWN player on both engines: bit 0 set means the
 		# opponent holds the turn (measured here: A reads tp0 while B reads tp1 for the same physical turn, and the
 		# skip set on A p0 arrives on B p1). So both machines drive when their own bit is 0.
+		# BEFORE THE FRAME: is an animation request pending on B? dispatch_animation_mailbox returns non-zero while one
+		# is, and f53dbf0 returns 0 without dispatching the state handler whenever busy is non-zero - so a request that
+		# never completes stops the machine exactly like this. Reading it BEFORE frame() is the only place the value
+		# describes the decision the frame is about to make.
+		if int(db.m.u8(0xa16180)) == 7 and f > 130 and f < 140:
+			print("  FT PREFRAME f%d B anim_pending=%s state=%d" % [f, str(db.animation_request_pending()), int(db.m.u8(0xa16180))])
 		_ft_drive(da, 0, int(sc.get("ft_dlg_ans", 1)), f, true)
 		_ft_drive(db, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
 		ta.frame_no = f
@@ -21771,9 +21777,16 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 				# THE BUSY GATES: f53dbf0 returns 0 without calling the state handler when busy is non-zero, and busy
 				# comes from the animation mailbox, f57c440, f53d550 (pending effects / chain) and f56a430. The chain
 				# words are readable, so they say which of those is still claiming work.
-				var _k := "f%d st7 fc%d hit%d lost%d ch=0x%x pend=%d x=0x%x" % [f, int(db.m.u8(0xa133fc)), _hit,
+				# Duel.frame() returns BEFORE the dispatch when net_wait_tick is true, and that is true while a
+				# net_wait entry is unanswered - so the queue's depth says whether the frame is being stopped there.
+				var _k := "f%d st7 fc%d hit%d lost%d ch=0x%x pend=%d waitq=%d" % [f, int(db.m.u8(0xa133fc)), _hit,
 					1 if (db.m.u16(0xa133f2) & 0x10) != 0 else 0,
-					int(db.m.u16(0xa15fce)), int(db.m.u16(0xa15fc2)), int(db.m.u16(0xa15fd0))]
+					int(db.m.u16(0xa15fce)), int(db.m.u16(0xa15fc2)),
+					(CustomDuelOps.state(db).get("net_wait", []) as Array).size()] + " handreq=%d repin=%d acts=%d qidle=%s" % [
+					(CustomDuelOps.state(db).get("net_hand_req_in", []) as Array).size(),
+					(CustomDuelOps.state(db).get("net_rep_in", []) as Array).size(),
+					(CustomDuelOps.state(db).get("net_hand_acts", []) as Array).size(),
+					str(db._core_net_queue_idle())]
 				if _k != _ft_st7_last:
 					_ft_st7_last = _k
 					_ft_st7_trace.append(_k)
