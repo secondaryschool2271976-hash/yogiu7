@@ -6248,3 +6248,45 @@ pre-headline signature and were repaired.
 
 RULE (ledger): "the bar exists" is not "the bar is what the player sees". A notice can be drawn, correct, moving,
 and completely covered by another dialog - that is what the first picture here showed. Measure what is on top.
+## 2026-12-16 10:15 — THE MOUNT REFUSAL NOW SPEAKS: a patch that does not mount is no longer a blank screen
+
+**Where the silence was.** `patch_boot._mount()` runs in `_init` - no tree, no viewport, no screen to write to -
+refuses, writes `user://patch/state.json` and prints. Measured with the real patch 10 on disk (6,278,156 bytes,
+real signed manifest, `base_apk_version` 97361034) against a build of 97403932, which is exactly the 2.1.8-on-
+patch-10 state: `PATCHBOOT mounted=0 reason=base_version_mismatch want=97361034 have=97403932`, state.json says
+the same, and the screen is the launcher reading "You are on the latest version" with no mention of the update at
+all (`boot_refusal_BEFORE.png`).
+
+**Which reasons had no face: all of them.** `manifest_unreadable`, `base_version_mismatch`, `signature_invalid`,
+`patch_missing`, `sha256_mismatch`, `load_resource_pack_false`, and `quarantined_failed_boots`. Every one of them
+wrote state.json and a print and drew nothing.
+
+**Now there are two faces, in the same notice the rest of the updates use** (layer 200, one line, button «تمام»,
+no bar, no reason code):
+- not used: «تحديث مش هيتركّب» / «التحديث اللي نزل مش هيشتغل على النسخة دي، واللعبة شغالة على اللي عندها.»
+- removed by the watchdog: «تحديث اتشال» / «التحديث اللي نزل اتشال لأن اللعبة ما فتحتش بيه، وهي شغالة على اللي عندها.»
+
+**Measured, four arms:** `base_version_mismatch` with the real bytes (`boot_refusal_AFTER.png`); `sha256_mismatch`
+by flipping one byte at offset 1000, same face; `quarantined_failed_boots` with `boots.json` at 2, the patch moved
+into `quarantine/` and the removal line drawn (`boot_quarantine_removed.png`); and a healthy patch for the same
+build, which mounts and draws nothing - the face does not cry wolf. The second launch on the same refused patch
+is silent: once per patch and reason, marked in `user://patch/refusal_reported.txt`. It is its own file because
+`_refuse()` rewrites state.json on every launch, so a marker kept there never survived the next refusal and the
+notice came back every time (measured: it did, before the file moved).
+
+**Two defects found while measuring, both in the same file and both fixed.** `finish()` painted over the refusal
+face: with `ok=false` it said «التنزيل ما كملش» about a download that never started, and with `ok=true` - which is
+what `already_current` emits when the bad patch is already on disk - it said «خلص التنزيل. هيتفعّل لما تقفل اللعبة
+وتفتحها تاني» about a patch that will never mount. And the quarantine branch never set `reason`, so the removal
+was invisible even to the code that had just performed it.
+
+**Quarantine is the same subsystem and a different branch, and one half of it is still open.** After the removal
+the fetch sees no installed patch and offers the same one again in the same second, which would replace the
+removal line with a download offer; it now does not run in that session, so the line survives. The cycle ACROSS
+launches is still open and belongs to the feed: while the manifest keeps publishing a patch that crashes the boot,
+every other launch downloads it and the next removes it. Named, not fixed.
+
+**Not measured: any of it on a phone.**
+
+RULE (ledger): a refusal that only exists in `state.json` is not a refusal the player had - and the branch that
+refuses has to set the field its own notice reads, or the notice is silent about the very thing it was built for.

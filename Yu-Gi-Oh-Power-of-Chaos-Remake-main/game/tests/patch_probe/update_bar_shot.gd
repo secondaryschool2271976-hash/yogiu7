@@ -15,17 +15,25 @@ var _next_at := 10
 var _busy := false
 var _events := 0
 var _press_at := -1.0
+var _quit_after := 0.0
 var _pressed := false
 
 
 func _ready() -> void:
 	_dir = _arg("--shots=", _dir)
 	_press_at = float(_arg("--press=", "-1"))
+	_quit_after = float(_arg("--quit-after=", "0"))
 	DirAccess.make_dir_recursive_absolute(_dir)
 	PatchFetch.offered.connect(_on_offered)
 	PatchFetch.progress.connect(_on_progress)
 	PatchFetch.finished.connect(_on_finished)
 	add_child(load("res://scenes/boot/boot.tscn").instantiate())
+	if _quit_after > 0.0:
+		await get_tree().create_timer(_quit_after).timeout
+		_shots += 1
+		await _shot("late")
+		get_tree().quit(0)
+		return
 	await get_tree().process_frame
 	await get_tree().process_frame
 	print("PROBE start state=%s feed_state=%s dialogs=%s" % [PatchFetch.state, UpdateFeed.state, _dialogs()])

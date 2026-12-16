@@ -41,6 +41,9 @@ var grace_seconds := DEFAULT_GRACE_SECONDS
 var update_enabled := true
 var _dialog: Control
 var _dialog_shown := false
+## El aviso que hay en pantalla es el de un rechazo de montaje y no el de una descarga: si en la
+## misma sesion llega un parche nuevo, su oferta lo sustituye.
+var _refusal_shown := false
 var _dialog_layer: CanvasLayer
 ## Por encima de cualquier capa del launcher: medido 2026-12-15, el aviso del parche vivia en el
 ## root y el launcher dibuja su pregunta de "juegas online?" en la capa 110, asi que el aviso estaba
@@ -82,6 +85,10 @@ func _mount() -> void:
 	#    vuelve a montar. Si se mirara despues, el arranque que lo retira seria otro arranque roto.
 	var failed := _failed_boots()
 	if failed >= MAX_FAILED_BOOTS:
+		# `reason` no se escribia en esta rama: solo iba a state.json, asi que el resto del nodo
+		# (y el aviso que ahora cuenta el retiro) lo veia vacio y el retiro era invisible incluso
+		# para el codigo que lo acababa de hacer.
+		reason = "quarantined_failed_boots"
 		_quarantine("watchdog_failed_boots=%d" % failed)
 		_write_state({"mounted": false, "reason": "quarantined_failed_boots", "failed_boots": failed})
 		print("PATCHBOOT mounted=0 reason=quarantined failed_boots=%d" % failed)
@@ -181,6 +188,17 @@ func _begin_update() -> void:
 	PatchFetch.offered.connect(_on_offered)
 	PatchFetch.progress.connect(_on_progress)
 	PatchFetch.finished.connect(_on_finished)
+	# EL RECHAZO DE MONTAJE OCURRE EN _init, cuando no hay arbol, ni viewport, ni pantalla donde
+	# escribir: por eso se cuenta aqui, en cuanto existe el aviso. Antes solo quedaba en
+	# state.json, que vive en el almacenamiento privado de la app y no se puede leer sin adb.
+	_report_mount_refusal()
+	# Un parche retirado por el vigilante no se vuelve a bajar en el mismo arranque: el archivo
+	# acaba de salir de user://patch, asi que el fetch lo veria como «no instalado» y ofreceria
+	# otra vez el mismo parche que tumbo el arranque - y el aviso del retiro se sustituiria por
+	# una oferta en el mismo segundo. El ciclo entre arranques sigue abierto y es de la feed:
+	# mientras el manifiesto publique ese parche, cada arranque lo baja y el siguiente lo retira.
+	if reason == "quarantined_failed_boots":
+		return
 	PatchFetch.run()
 
 
@@ -210,9 +228,47 @@ func _present_patch(total: int, done: int) -> void:
 	print("PATCHBOOT dialog_shown total=%d done=%d notes=%s" % [total, done, notes])
 
 
-func _on_offered(total: int) -> void:
-	if not is_instance_valid(_dialog) or _dialog_shown:
+## Las dos unicas frases que se pueden decir de un rechazo de montaje, y por que solo dos: el
+## jugador no puede hacer nada distinto segun el motivo (base de otro build, firma que no cuadra,
+## archivo a medias, pck que no carga), y una pantalla de diagnostico no es lo que se le debe.
+## «No se ha usado y sigues con lo que tenias» es lo unico cierto en todos ellos.
+const MOUNT_REFUSAL_TITLE := "تحديث مش هيتركّب"
+const MOUNT_REFUSAL_LINE := "التحديث اللي نزل مش هيشتغل على النسخة دي، واللعبة شغالة على اللي عندها."
+const QUARANTINE_TITLE := "تحديث اتشال"
+const QUARANTINE_LINE := "التحديث اللي نزل اتشال لأن اللعبة ما فتحتش بيه، وهي شغالة على اللي عندها."
+
+
+## Una vez por parche y motivo, no en cada arranque: el parche malo se queda en disco hasta que
+## llegue otro, asi que repetirlo cada vez seria una queja perpetua por algo que el jugador ya leyo.
+func _report_mount_refusal() -> void:
+	if reason == "" or reason == "ok":
 		return
+	var key := "%s:%d" % [reason, int(manifest.get("patch_version", 0))]
+	# En su PROPIO archivo y no en state.json: _refuse() reescribe state.json en cada arranque, asi
+	# que una marca guardada ahi no sobrevivia a la siguiente negativa y el aviso salia cada vez.
+	var mark := patch_dir.path_join("refusal_reported.txt")
+	if FileAccess.file_exists(mark) and FileAccess.get_file_as_string(mark).strip_edges() == key:
+		return
+	var removed := reason == "quarantined_failed_boots"
+	_dialog.refuse(QUARANTINE_LINE if removed else MOUNT_REFUSAL_LINE,
+		QUARANTINE_TITLE if removed else MOUNT_REFUSAL_TITLE)
+	_dialog.visible = true
+	_dialog_shown = true
+	_refusal_shown = true
+	DirAccess.make_dir_recursive_absolute(patch_dir)
+	var file := FileAccess.open(mark, FileAccess.WRITE)
+	if file != null:
+		file.store_string(key)
+		file.close()
+	print("PATCHBOOT dialog_shown mount_refusal reason=%s key=%s" % [reason, key])
+
+
+func _on_offered(total: int) -> void:
+	# Un parche nuevo sustituye la cara del rechazo: el aviso es uno, y lo que el jugador tiene que
+	# decidir ahora es si baja lo que si le sirve.
+	if not is_instance_valid(_dialog) or (_dialog_shown and not _refusal_shown):
+		return
+	_refusal_shown = false
 	_present_patch(total, 0)
 
 
@@ -254,7 +310,12 @@ func _on_finished(ok: bool, reason: String) -> void:
 			_dialog_shown = true
 			refused = true
 			print("PATCHBOOT dialog_shown refusal reason=%s" % reason)
-		if not refused:
+		# ...y si lo que hay en pantalla es el rechazo de MONTAJE, finish() no lo pisa en NINGUN
+		# sentido: con ok=false diria «التنزيل ما كملش» de una descarga que no empezo, y con
+		# ok=true (already_current, que es lo que pasa cuando el parche malo ya esta en disco)
+		# diria «خلص التنزيل. هيتفعّل لما تقفل اللعبة وتفتحها تاني» de un parche que no se monta.
+		# Medido 2026-12-16 en los dos sentidos.
+		if not refused and not _refusal_shown:
 			_dialog.finish(ok)
 	print("PATCHBOOT update_finished ok=%s reason=%s refused=%s" % [str(ok), reason, str(refused)])
 
