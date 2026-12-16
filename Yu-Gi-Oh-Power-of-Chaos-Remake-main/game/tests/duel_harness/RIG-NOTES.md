@@ -1284,3 +1284,20 @@ where eight cards turned out to be working and every failure before that was the
    only the op changed: p_attack for the first battle, bp_attack for the second, both battles resolve (p1 8000 ->
    6500 -> 5000, two 1500 hits), and 3286 leaves the S/T zone. A rule that says a thing is impossible when the
    route exists is worse than no rule, because it stops the next reader looking.
+
+6. A p1 CARD IS SUBJECT TO THE SAME LOCALITY RULE AS A p1 ACT, AND OPT_PROBE=1 IS HOW YOU SEE IT.
+   _ask_optional_ui (custom_duel_ops.gd:6361) refuses to ask a non-local seat: `local_side_ok := (p & 1) == 0 or
+   ((p & 1) == 1 and bool(duel.hot_seat))` at :6387. So a fixture where the DEFENDING seat's optional effect should
+   be asked needs `hot_seat: true`, exactly like a p1 act that declares a pick. Measured on 2683 Winged Kuriboh LV6
+   after its trigger moved into on_attack_declare: without hot_seat the probe line reads
+   "OPT_ASK p=1 ... hot_seat=false ... -> OPT_DECLINE reason=asker_not_local" and the card is silent; with it the
+   question is asked and the YES arm fires (tribute, destroy the attacker, burn its printed 2500).
+   Run with OPT_PROBE=1 in the environment and the decline reason prints itself - do not infer why an ask did not
+   happen when the engine will say.
+
+   OPEN, AND DELIBERATELY NOT DECIDED HERE: the face-down arm fires too. A 2683 placed face-down (c=11) is flipped by
+   the attack and then asked, so it tributes itself and burns. Whether this engine flips an attacked face-down
+   monster at the declaration (in which case the ask is consistent with what the board says) or should keep it
+   face-down until damage calculation (in which case the gate should read the `was_fd_before_ds` flag the engine
+   already sets at custom_card_effects.gd:1163 for Marshmallon) is a rules question for the game owner, not a
+   fixture rule. Do not "fix" it in the gate until that is answered.
