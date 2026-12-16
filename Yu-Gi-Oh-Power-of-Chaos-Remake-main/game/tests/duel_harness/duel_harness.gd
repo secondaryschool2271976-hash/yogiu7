@@ -21559,8 +21559,16 @@ var _ft_drive_old: bool = false
 ## Highest 0xa133fc seen on a frame where the state was 2, per machine: the state-2 handler branches on it.
 var _ft_fc2_a: int = -1
 var _ft_fc2_b: int = -1
+## Ordered trace of (frame, state, 0xa15a44 bit 0x80, inbox depth) per machine, one entry per CHANGE.
+## A sequence, not a set: the question is whether the bit is ever SET on the machine that ends up waiting,
+## and only an ordered trace with its coverage can answer that.
 var _ft_fc2_aset: Array = []
 var _ft_fc2_bset: Array = []
+var _ft_hs_trace_a: Array = []
+var _ft_hs_trace_b: Array = []
+var _ft_hs_last_a: String = ""
+var _ft_hs_last_b: String = ""
+var _ft_hs_frames: int = 0
 
 
 ## B's five monster-zone card ids, so a receiver that picks its own zone can be read without guessing the zone.
@@ -21731,6 +21739,18 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		if int(db.m.u8(0xa16180)) == 2:
 			_ft_fc2_b = maxi(_ft_fc2_b, int(db.m.u8(0xa133fc)))
 			_ft_fc2_bset.append("%d:%d" % [f, int(db.m.u8(0xa133fc))])
+		# EVERY FRAME, BOTH MACHINES: state, the bit the handover waits on, and how deep the inbox is. Appended on
+		# CHANGE so the trace stays readable, and the frame count is printed with it so a short trace cannot be
+		# read as "never set" when it means "stopped looking".
+		_ft_hs_frames = f + 1
+		var _ha := "st%d b%d in%d" % [int(da.m.u8(0xa16180)), 1 if (da.m.u32(0xa15a44) & 0x80) != 0 else 0, ta.inbox.size()]
+		if _ha != _ft_hs_last_a:
+			_ft_hs_last_a = _ha
+			_ft_hs_trace_a.append("%d:%s" % [f, _ha])
+		var _hb := "st%d b%d in%d" % [int(db.m.u8(0xa16180)), 1 if (db.m.u32(0xa15a44) & 0x80) != 0 else 0, tb.inbox.size()]
+		if _hb != _ft_hs_last_b:
+			_ft_hs_last_b = _hb
+			_ft_hs_trace_b.append("%d:%s" % [f, _hb])
 		var la: String = _ft_line(da, f)
 		var lb: String = _ft_line(db, f)
 		var ka: String = la.split(" f")[0]
@@ -21790,6 +21810,8 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	for _le in tb.log:
 		if str(_le).contains("recv op=0xf002"):
 			ft_f002_rb += 1
+	print("  FT HS TRACE over %d frames - A: %s" % [_ft_hs_frames, str(_ft_hs_trace_a)])
+	print("  FT HS TRACE over %d frames - B: %s" % [_ft_hs_frames, str(_ft_hs_trace_b)])
 	print("  FT PUMP at the end: inbox A=%d B=%d | 0xa15a44 A=0x%x B=0x%x (bit 0x80 is what f578a70 waits on; bit 0x100 makes f53eda0 return 1 without dispatching)" % [ta.inbox.size(), tb.inbox.size(), da.m.u32(0xa15a44), db.m.u32(0xa15a44)])
 	print("  FT PACKET 0xf002 sent: A=%d B=%d | recv: A=%d B=%d (the handover notice; the transport log is the record, not a register sample)" % [ft_f002_a, ft_f002_b, ft_f002_ra, ft_f002_rb])
 	print("  FT ENDED BY %s: %d of %d frames used, last counters A=%d B=%d, stop needs both counters spent AND both at turn %d (A skip0=%d skip1=%d, B skip0=%d skip1=%d)" % [
