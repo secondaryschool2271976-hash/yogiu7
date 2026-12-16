@@ -1023,6 +1023,28 @@ static func _union_equipped_to(duel, p: int, z: int, union_id: int) -> bool:
 	return false
 
 
+## 3992 زعيم السماء, clause 2: "If a monster is summoned to your opponent's field in Attack or Defense
+## Position, that monster loses 2000 ATK, and if its ATK becomes 0 by this it is destroyed." Called from the one
+## choke point every landing goes through (CustomCardEffects.on_summon_or_flip), because the trigger belongs to the
+## card ON THE FIELD and not to the monster arriving - which is why it cannot live in the summoned card own hook.
+## The loss is written as a permanent stat override (set_stat_val with until_ep false), so it survives the stat
+## being recomputed and does not depend on the arriving card id being one the custom layer already knows.
+static func on_any_summon(duel, p: int, z: int, cid: int, _kind: String) -> void:
+	if z < 0 or z >= 5:
+		return
+	var foe: int = 1 - (p & 1)
+	if not CustomDuelOps.has_faceup_id(duel, foe, 3992):
+		return
+	var atk: int = CustomDuelOps.eff_atk(duel, p, z)
+	var dfn: int = CustomDuelOps.eff_def(duel, p, z)
+	if atk <= 0 and dfn <= 0:
+		return
+	if atk - 2000 <= 0:
+		CustomDuelOps.destroy_zone(duel, p, z)
+		return
+	CustomDuelOps.set_stat_val(duel, p, z, atk - 2000, dfn, false)
+
+
 static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int) -> Vector2i:
 	var m: DuelMem = duel.m
 	var raw_id: int = duel.cards.id_of(m.u16(out) & 0xfff)

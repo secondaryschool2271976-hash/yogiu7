@@ -992,6 +992,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	if not flip_remote_skip:
 		CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
 		CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
+		# A card ON THE FIELD that reacts to any landing (3992 زعيم السماء: the arriving monster loses 2000 ATK).
+		# It is called here, beside the two module hooks, so there is still exactly one landing path.
+		ExtraCardEffects.on_any_summon(duel, p & 1, z, cid, norm_kind)
 		if fusion_summoned:
 			CustomEffectsMonsters2.on_fusion_summon(duel, p, z, cid)
 		CustomEffectsHorus.on_summon_or_flip(duel, p, z, cid, norm_kind)

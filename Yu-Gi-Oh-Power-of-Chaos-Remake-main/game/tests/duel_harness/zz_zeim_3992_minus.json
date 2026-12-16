@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "3992 SKY MINUS CONTROL: the same summon claimed to leave the monster at 2400 must FAIL, so the 400 is the clause",
+   "seed_deck40": true,
+   "hand": [
+    [],
+    [
+     81
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3992,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ss_prims",
+    "p": 1,
+    "cases": [
+     {
+      "do": "by_id",
+      "card": 81,
+      "p": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 2400
+   },
+   "expect_fail": true,
+   "lang": "e",
+   "note": "Must-fail control: same board and same summon, claiming the arriving monster keeps its 2400."
+  },
+  {
+   "name": "3992 SKY MINUS ARM: a monster summoned to the opponent field loses 2000 ATK (2400 -> 400)",
+   "seed_deck40": true,
+   "hand": [
+    [],
+    [
+     81
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3992,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ss_prims",
+    "p": 1,
+    "cases": [
+     {
+      "do": "by_id",
+      "card": 81,
+      "p": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3992": true,
+    "p1.field.any:81": true,
+    "p1.atk.0": 400
+   },
+   "lang": "e",
+   "note": "The clause: 3992 face up on p0 field, p1 Normal Summons 81 (printed 2400) and it reads 400."
+  }
+ ]
+}
