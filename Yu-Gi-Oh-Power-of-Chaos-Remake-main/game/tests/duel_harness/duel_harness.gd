@@ -4638,6 +4638,20 @@ func _run() -> void:
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
 					print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
+		# AN ABSENCE CLAIM IS A PROPERTY OF THE CELL, NOT OF WHETHER ITS KEYS HELD (2026-12-16). The whole block above
+		# sits behind four facts that together mean "nothing moved" - right for the NO-DELTA guard, which is asking
+		# exactly that, and WRONG as the only door into the absence handling. A cell that declares `absence: true` and
+		# whose keys MOVED fell past the gate into the ordinary verdict path, where `absence` was never read and a
+		# matching board scored GREEN with no ABSENCE line and no UNMEASURED line. Measured: bf_3901_ep
+		# "3901 EP CONTROL", copier_hermos_3502 "H3502-1", copier_2554_edge "E2554-1" all read plain GREEN.
+		# The declaration is read HERE, outside the gate, and a moved-keys absence claim is UNMEASURED: the cell may be
+		# a legitimate green claim wearing a stale marker, so charging it would be as wrong as the silence was.
+		if not _static_block_ran and bool(sc.get("absence", false)) and failures == fail_before and _sc_unmeasured == "":
+			_sc_unmeasured = "declares an absence and its keys MOVED (%d of %d held before the act, %d step(s) moved), so the absence is not what it measured - the absence block never ran" % [_no_delta_keys.size(), _ex_n, _step_moved]
+			_sc_unmeasured_nodelta = true
+			_sc_unmeasured_count += 1
+			_unmeasured_cells.append(_sc_name)
+			print("  == ABSENCE CLAIM WITH MOVED KEYS '%s': %s." % [_sc_name, _sc_unmeasured])
 		# A DECLARATION THAT WAS NEVER CONSULTED (parent ruling 2026-12-14). allow_static_expect is a mechanism only
 		# when the NO-DELTA guard above fires: the whole block sits behind `_no_delta_keys.size() == _ex_n and
 		# _step_moved == 0 and failures == fail_before and _sc_unmeasured == ""`. When any one of those is false the
