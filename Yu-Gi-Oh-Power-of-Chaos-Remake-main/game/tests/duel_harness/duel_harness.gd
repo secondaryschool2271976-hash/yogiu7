@@ -21556,6 +21556,11 @@ var _ft_dlg_n: int = 0
 var _ft_lst_n: int = 0
 ## Mutant arm (parent order 2026-12-16): drive the old way - the raw press that set the input and returned.
 var _ft_drive_old: bool = false
+## Highest 0xa133fc seen on a frame where the state was 2, per machine: the state-2 handler branches on it.
+var _ft_fc2_a: int = -1
+var _ft_fc2_b: int = -1
+var _ft_fc2_aset: Array = []
+var _ft_fc2_bset: Array = []
 
 
 ## B's five monster-zone card ids, so a receiver that picks its own zone can be read without guessing the zone.
@@ -21716,6 +21721,16 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		tb.frame_no = f
 		da.frame()
 		db.frame()
+		# EVERY FRAME, NOT EVERY STATE CHANGE: the state-2 handler reads 0xa133fc, so the question is whether that
+		# flag is ever 1 on a frame where the state IS 2 - a per-state-change sample cannot answer it.
+		if int(da.m.u8(0xa16180)) == 2:
+			_ft_fc2_a = maxi(_ft_fc2_a, int(da.m.u8(0xa133fc)))
+			if not _ft_fc2_aset.has(int(da.m.u8(0xa133fc))):
+				_ft_fc2_aset.append(int(da.m.u8(0xa133fc)))
+		if int(db.m.u8(0xa16180)) == 2:
+			_ft_fc2_b = maxi(_ft_fc2_b, int(db.m.u8(0xa133fc)))
+			if not _ft_fc2_bset.has(int(db.m.u8(0xa133fc))):
+				_ft_fc2_bset.append(int(db.m.u8(0xa133fc)))
 		var la: String = _ft_line(da, f)
 		var lb: String = _ft_line(db, f)
 		var ka: String = la.split(" f")[0]
@@ -21755,6 +21770,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 			ft_ended_by = "stop"
 			print("  FT stop at frame %d: both counters spent and turn %d/%d reached" % [f, tna, tnb])
 			break
+	print("  FT FC-AT-STATE-2 A=%d B=%d (highest 0xa133fc seen on a frame whose state was 2; the handler sends f002 only when it is 1); values seen A=%s B=%s" % [_ft_fc2_a, _ft_fc2_b, str(_ft_fc2_aset), str(_ft_fc2_bset)])
 	print("  FT ENDED BY %s: %d of %d frames used, last counters A=%d B=%d, stop needs both counters spent AND both at turn %d (A skip0=%d skip1=%d, B skip0=%d skip1=%d)" % [
 		ft_ended_by, ft_used, ft_frames, last_t_a, last_t_b, ft_turns,
 		int(CustomDuelOps.pflags(da, 0).get("skip_draw_phases", 0)), int(CustomDuelOps.pflags(da, 1).get("skip_draw_phases", 0)),
