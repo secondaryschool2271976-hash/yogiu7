@@ -13,6 +13,7 @@ const FusionExtra := preload("res://duel/core/custom_fusion_extra.gd")
 const YUBEL_MENTION_IDS: Array[int] = [2563, 3230, 3231, 3232, 3233, 3234, 3296, 3936, 3939, 3940, 3941]
 
 const IDS: Array[int] = [
+	3983, # One Day of Peace: each player draws 1; neither player takes damage until the end of the opponent's next turn.
 	3937, # Nightmare Pain: Main Phase effect, destroy a DARK monster to add a Yubel card.
 	3938, # Opening of the Spirit Gates: activation search for the three Sacred Beasts.
 	3941, # Nightmare Throne: on activation, take a Fiend with 0 ATK/DEF from the Deck (hand branch).
@@ -1172,6 +1173,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0
 		2830: # Book of Taiyou
 			return _has_facedown_monster_any(duel)
+		3983: # One Day of Peace: a Normal Spell, activated from the hand. Its window lives in CustomDuelOps.odop_*
+			return loc == CustomDuelOps.LOC_HAND
 		2831: # Question
 			return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) >= 0
 		2834: # Timidity
@@ -2886,6 +2889,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.optional_one_of(duel, p, [
 					CustomDuelOps.lang_text("خلط دك الخاص بك؟", "¿Barajar tu Deck?", "Shuffle your Deck?"),
 					CustomDuelOps.lang_text("خلط دك الخصم؟", "¿Barajar el Deck del rival?", "Shuffle your opponent's Deck?")], [cs_own, cs_opp], 0)
+			return true
+		3983: # One Day of Peace
+			CustomDuelOps.draw(duel, p & 1, 1)
+			CustomDuelOps.draw(duel, 1 - (p & 1), 1)
+			CustomDuelOps.odop_begin(duel)
 			return true
 		2830: # Book of Taiyou
 			var taiyou_run := func(tgt) -> void:

@@ -786,7 +786,7 @@ static func battle_damage_emit(duel, p: int, amount: int) -> int:
 
 static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 	p &= 1
-	if amount <= 0:
+	if amount <= 0 or odop_active(duel):
 		return 0
 	if not is_battle:
 		var pf0 = pflags(duel, p)
@@ -806,7 +806,7 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 ## THE APPLICATION HALF: the flags, the halving and Dark Room of Nightmare (effect_damage_pre), the LP command.
 static func _apply_effect_damage(duel, p: int, amount: int, is_battle := false) -> int:
 	p &= 1
-	if amount <= 0:
+	if amount <= 0 or odop_active(duel):
 		return 0
 	var pf = pflags(duel, p)
 	if not is_battle and int(pf.get("no_effect_damage_turn", 0)) == turn_number(duel):
@@ -841,9 +841,24 @@ static func _apply_effect_damage(duel, p: int, amount: int, is_battle := false) 
 	return int(state(duel)["last_damage"].get(p, 0))
 
 
+## One Day of Peace (3983): "Each player draws 1 card, and neither player takes damage until the end of the
+## opponent's next turn." The window is a TURN NUMBER, not a phase callback scheduled across a turn boundary:
+## activation happens on the activator's own turn t, the opponent's next turn is t+1, and "until the end of" that
+## turn means damage is suppressed on every turn up to and including t+1. turn_number() moves once per player turn,
+## so the comparison below needs no scheduling at all - this card does not depend on the open row about a phase
+## transition scheduled across a turn boundary. MEASURED 2026-12-16 on 2859b72: zz_onedaypeace_3983.json.
+static func odop_active(duel) -> bool:
+	var until: int = int(state(duel).get("odop_until_turn", 0))
+	return until > 0 and turn_number(duel) <= until
+
+
+static func odop_begin(duel) -> void:
+	state(duel)["odop_until_turn"] = turn_number(duel) + 1
+
+
 static func battle_damage(duel, p: int, amount: int) -> int:
 	p &= 1
-	if amount <= 0:
+	if amount <= 0 or odop_active(duel):
 		return 0
 	var pf = pflags(duel, p)
 	if int(pf.get("no_battle_damage_turn", 0)) == turn_number(duel):
@@ -4563,6 +4578,11 @@ static func _clock_tower_battle_damage(duel, atk_p: int, def_p: int, to_atk: int
 ## `atk_cid` / `def_cid` are the ids of the two battling monsters when the caller knows them (the Core engine has
 ## already cleared a destroyed monster's zone by the time damage is applied); -1 reads them from the zones.
 static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, to_atk_raw: int, to_def_raw: int, atk_cid := -1, def_cid := -1) -> Vector2i:
+	# One Day of Peace (3983): "neither player takes damage" - the engine's own damage step applies the
+	# amounts this returns only when they are non-zero (duel_port_m.gd:1412/1429), so (0,0) suppresses both halves
+	# of the battle with no LP command issued at all.
+	if odop_active(duel):
+		return Vector2i(0, 0)
 	if atk_cid < 0:
 		atk_cid = zone_id(duel, atk_p, atk_z) if (atk_z >= 0 and atk_z < 5 and zone_idx(duel, atk_p, atk_z) != 0 and is_face_up(duel, atk_p, atk_z)) else 0
 	if def_cid < 0:

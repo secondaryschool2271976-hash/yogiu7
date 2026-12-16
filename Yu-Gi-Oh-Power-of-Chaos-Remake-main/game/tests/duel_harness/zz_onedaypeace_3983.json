@@ -1,0 +1,148 @@
+{
+ "scenarios": [
+  {
+   "name": "3983 CONTROL (must fail): the same direct attack with NO One Day of Peace takes 2300, p1.lp 5700",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 260,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "expect_fail": true,
+   "note": "The twin the claim needs: same board, same direct attack, no card. The next_turn step is the one the corpus's own direct-attack cells use (hero_3188_defpos_damage.json, zz_anki_3248_direct.json) - without it the attack is never declared and the control passes, which is exactly what the first run of this file showed. 2300 ATK on an empty field is 2300 damage, so p1.lp is 5700 and this inverted claim (8000) must go RED."
+  },
+  {
+   "name": "3983 CLAIM: One Day of Peace resolved - both players draw 1 and the direct attack deals no damage",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3983
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "hand_activate",
+      "card": 3983,
+      "p": 0,
+      "frames": 240
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 260,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000,
+    "p0.grave.has:3983": true
+   },
+   "note": "Printed text: 'Each player draws 1 card, and neither player takes damage until the end of the opponent's next turn.' The card is activated on the same turn the attack is declared, so the attack is inside the window; the board and the attack are identical to the control. Must-fail control is the reverted run: with CustomDuelOps.odop_active forced false the attack takes 2300 and this cell reads RED on p1.lp. The draw half is NOT asserted: the harness pads every hand to six, so a hand-count key is a decoration (W04) - what the cell does assert is that the card resolved (it is in the grave) and that the same attack that takes 2300 in the control takes nothing here."
+  },
+  {
+   "name": "3983 WINDOW ENDS: two turns later the same direct attack deals its 2300 again",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3983
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "hand_activate",
+      "card": 3983,
+      "p": 0,
+      "frames": 240
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "direct_attack",
+      "p": 0,
+      "z": 0,
+      "frames": 260,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5700
+   },
+   "note": "The other half of 'until the end of the opponent's next turn': activation on turn t, the opponent's turn is t+1, and this attack lands two turns later, after the window closed. It fails if the window is written as forever or cleared a turn too late."
+  }
+ ]
+}
