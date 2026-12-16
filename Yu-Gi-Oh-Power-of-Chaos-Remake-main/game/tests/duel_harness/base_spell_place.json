@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "BASEPLACE-A an EQUIP Spell activated from the hand stays on the field: 320 Malevolent Nuzzler goes to the activator's S/T zone, not the GY",
+   "note": "The claim is the card's own behaviour - an equip Spell stays on the field after it resolves - and it is written before any fallback exists in the reader. If the harness cannot place a base-id Spell, this cell should FAIL or refuse; it must not be shaped to pass.",
+   "hand": [
+    [
+     320
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 320,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 320,
+      "dlg_ans": 1,
+      "frames": 120,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 5,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 320
+   }
+  },
+  {
+   "name": "BASEPLACE-B a NORMAL Spell activated from the hand goes to the GY: 1003 Polymerization",
+   "note": "Same claim from the other side: a Normal Spell leaves the field for the graveyard. Written independently of A so one can pass while the other fails.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true
+   }
+  }
+ ]
+}
