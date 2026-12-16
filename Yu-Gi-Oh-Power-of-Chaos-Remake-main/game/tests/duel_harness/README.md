@@ -3985,11 +3985,23 @@ Two traps that cost a run each on that pair, both silent rather than loud:
 
 ## What a key check means, and what a cell costs
 
-Two derived key checks run on every cell, both PRINT-ONLY (they never change a
-verdict): `act{}` keys against what this file reads as an act, and the keys
-inside each `act.steps[]` entry. Both sets are seeded twice - from the literal
-`act.get("...")` / `stp.get("...")` reads, and then from EVERY literal key this
-file names as the first argument of a `.get(` call or inside a `["..."]` index.
+Two derived key checks run on every cell, and BOTH OF THEM CHARGE: `act{}` keys
+against what this file reads as an act, and the keys inside each `act.steps[]`
+entry. A key nothing reads turns the cell RED with `guards+1` and names the key
+in a `!!` line - it is not a warning a lane may read past, and it is not noise.
+
+MEASURED on main at harness e1dd069c, one fixture, four cells on the same board
+(`zz_kw_charge_probe.json`): the control GREEN `failure_events+0 guards+0`; an
+`act{}` key no code reads RED `failure_events+1 guards+1`; a scenario-level key
+no code reads RED `failure_events+1 guards+1`; a `steps[]` key no code reads RED
+`failure_events+2 guards+1`. THIS PARAGRAPH USED TO SAY both checks were
+PRINT-ONLY and never changed a verdict, and that sentence was the permission
+under which a lane would write a key nothing reads and call the `!!` line
+noise. It was wrong when it was read.
+
+Both sets are seeded twice - from the literal `act.get("...")` /
+`stp.get("...")` reads, and then from EVERY literal key this file names as the
+first argument of a `.get(` call or inside a `["..."]` index.
 
 The second pass is an over-approximation, deliberately: a missed key costs one
 noise line, an invented one costs the validator. So:
