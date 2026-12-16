@@ -36,12 +36,14 @@ DRY_SELECT=0
 RESUME=0
 SKIP_FIRST=0
 FILES_FROM=""
+CENSUS_LOG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --batch) BATCH=$2; shift 2;;
     --limit) LIMIT=$2; shift 2;;
     --cells-only) CELLS_ONLY=1; shift;;
     --files) FILES_FROM=$2; shift 2;;
+    --census-log) CENSUS_LOG=$2; shift 2;;
     --self-test) SELF_TEST=1; shift;;
     --changed) CHANGED=$2; shift 2;;
     --dry-select) DRY_SELECT=1; shift;;
@@ -62,7 +64,7 @@ OUT=${OUT:-/tmp/corpus_gate}
 # token anywhere in the line. A cell named "probe CONTROL (must fail)" used to have its true RED read as
 # CONTROL, so neither the RED count nor the UNPARSED check saw it and the gate could return GREEN on a
 # red cell. It existed as three copies of the same regex before this line; now it exists once.
-CELL_VERDICT_RE=$(printf '%s' "'\\s+(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\\s*\\(")
+CELL_VERDICT_RE=$(printf '%s' "'\\s+(CONTROL BROKEN|GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\\s*\\(")
 # ONE FILE-END MATCHER, TWO READERS (parent order 2026-12-16). '== FILE END GROUP' also starts with
 # '== FILE END', and counting it made one group trailer pay for one unfinished file in the batch-cut
 # test while the resume path had already been fixed for the same thing. It existed twice; now once.
@@ -70,7 +72,32 @@ count_file_ends() { grep -c '^== FILE END path=' "$1" 2>/dev/null | head -1; }
 [ -d "$HD" ] || { echo "GATE ERROR: no harness at $HD" >&2; exit 2; }
 [ -x "$GODOT" ] || { echo "GATE ERROR: no engine at $GODOT" >&2; exit 2; }
 mkdir -p "$OUT" || exit 2
+# THE ONE VERDICT PARSER (parent order 2026-12-16). Every reader of a CELL line calls verdict_of(),
+# defined once in this file. CONTROL BROKEN is a MULTIWORD verdict and is named explicitly: before this
+# it fell through to UNPARSED, so a broken control read as neither red nor broken.
+cat > "$OUT/cell_parse.py" <<'PYPARSE_END'
+# A CELL line is:  == CELL '<complete name>' <VERDICT> (<details>)
+# The verdict is the token that FOLLOWS THE COMPLETE NAME, immediately after the name's closing quote -
+# never the first verdict-shaped token in the line, which may sit inside the quoted name.
+VERDICT_WORDS = ("CONTROL BROKEN", "GREEN", "RED", "UNMEASURED", "RECORD", "REFUSED", "CONTROL")
 
+
+def verdict_of(pat, line):
+    """The verdict word of a CELL line, or None when the line carries none."""
+    if not line.startswith("== CELL "):
+        return None
+    m = pat.search(line)
+    return m.group(1) if m else None
+PYPARSE_END
+# A SYNTHETIC LOG CAN DRIVE THE WHOLE CENSUS (parent order 2026-12-16): a rule about what a log MEANS is
+# testable by writing the log, with no engine run. The static and corpus phases are skipped for it.
+CENSUS_ONLY=0
+if [ -n "${CENSUS_LOG:-}" ]; then
+  cp "$CENSUS_LOG" "$OUT/run.log" || exit 2
+  N=0; STATIC_PROBLEMS=0; elapsed=0; CENSUS_ONLY=1; started=$(date +%s)
+fi
+
+if [ "$CENSUS_ONLY" = "0" ]; then
 if [ "$SELF_TEST" = "1" ]; then
   # THE FALSIFICATION, INSIDE THE GATE (parent order 2026-12-16). Break a known card on a path a known
   # cell ASSERTS, run the gate, and require RED naming that cell; then restore and prove the restore.
@@ -367,8 +394,9 @@ while [ "$done_files" -lt "$N" ]; do
     grep -oE "PF21[^\"]{0,160}" "$BLOG" | head -5 >> "$OUT/reds.txt"
     echo "PF21 batch@$done_files warnings=$PF21 (a cell asserts a player its declarations never gave the card to)" >> "$OUT/reds.txt"
   fi
-  python3 - "$BLOG" "$OUT/reds.txt" "$CELL_VERDICT_RE" <<'PY2'
+  python3 - "$BLOG" "$OUT/reds.txt" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" <<'PY2'
 import re, sys
+exec(open(sys.argv[4], encoding="utf-8").read())
 log, reds = sys.argv[1], sys.argv[2]
 pat = re.compile(sys.argv[3])
 with open(log, encoding="utf-8", errors="replace") as fh, open(reds, "a", encoding="utf-8") as out:
@@ -377,8 +405,7 @@ with open(log, encoding="utf-8", errors="replace") as fh, open(reds, "a", encodi
             continue
         # the verdict is the word just before the trailing parenthetical; the cell NAME may contain
         # quotes and apostrophes, so it is never split on
-        m = pat.search(line)
-        if m and m.group(1) == "RED":
+        if verdict_of(pat, line) == "RED":
             out.write(line[8:].strip() + "\n")
 PY2
   if [ "${cut:-0}" != "0" ]; then
@@ -393,30 +420,35 @@ PY2
   done_files=$((done_files+nb))
   echo "   .. $done_files/$N files, reds so far $(wc -l < "$OUT/reds.txt")"
 done
+fi
 elapsed=$(( $(date +%s) - started ))
 
-read -r GREEN RED UNM REC REF CTL CELLS_SEEN <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" <<'PY3'
+finish_census() {
+read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" <<'PY3'
 import re, sys, collections
+exec(open(sys.argv[3], encoding="utf-8").read())
 c = collections.Counter()
 pat = re.compile(sys.argv[2])
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
     if line.startswith("== CELL "):
-        m = pat.search(line)
-        c[m.group(1) if m else "UNPARSED"] += 1
-print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTROL"], sum(c.values()))
+        v = verdict_of(pat, line)
+        c[v if v else "UNPARSED"] += 1
+print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTROL"], c["CONTROL BROKEN"], sum(c.values()))
 PY3
 )
 # A RUN THAT PRODUCED NO VERDICTS IS NOT GREEN. This is the failure the falsification caught on
 # 2026-12-16: a parser that counted nothing read as a clean tree while a card was deliberately broken.
 if [ "$CELLS_SEEN" = "0" ]; then echo "GATE ERROR: the run produced no CELL verdicts at all - an empty run is not a pass" >&2; exit 2; fi
 CUTS=$(grep -c '^CUT' "$OUT/reds.txt" || true)
+CUTS=${CUTS:-0}
 
-UNPARSED=$(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" <<'PY4'
+UNPARSED=$(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" <<'PY4'
 import re, sys
+exec(open(sys.argv[3], encoding="utf-8").read())
 pat = re.compile(sys.argv[2])
 n = 0
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
-    if line.startswith("== CELL ") and not pat.search(line):
+    if line.startswith("== CELL ") and verdict_of(pat, line) is None:
         n += 1
 print(n)
 PY4
@@ -426,13 +458,25 @@ PY4
 # then left out of this condition, so a run whose only problem was a PF21 warning reported GREEN while
 # the gate had already written the charge down. A charge that never reaches the exit code is a note.
 PF21N=$(grep -c '^PF21' "$OUT/reds.txt" 2>/dev/null | head -1); PF21N=${PF21N:-0}
-echo "== GATE RESULT files=$N cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS secs=$elapsed"
-if [ "$RED" != "0" ] || [ "$CUTS" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ] || [ "$PF21N" != "0" ]; then
+JUDGED=$(( GREEN + RED ))
+# A TECHNICALLY COMPLETE RUN CAN STILL TEST NOTHING (parent order 2026-12-16). A run made only of
+# RECORD, REFUSED and UNMEASURED cells parsed every line and judged no claim, and calling that GREEN
+# is the false green this gate exists to prevent. It is NOT a claim that a card failed: those are
+# fixture states, reported as themselves and never counted as reds.
+if [ "$JUDGED" = "0" ]; then
+  echo "== NO JUDGED CLAIMS: 0 cells carried a judged pass or fail ($REC record, $REF refused, $UNM unmeasured, $BRK control-broken) - this run measured fixture states and validated nothing" >&2
+fi
+echo "== GATE RESULT files=$N cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS secs=$elapsed"
+if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$CUTS" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ] || [ "$PF21N" != "0" ]; then
   echo "== RED - the list:"
   sed -n '1,200p' "$OUT/reds.txt"
   grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
   echo "GATE: RED"
   exit 1
 fi
+if [ "$JUDGED" = "0" ]; then echo "GATE: NO JUDGED CLAIMS (not a green)"; exit 2; fi
 echo "GATE: GREEN"
 exit 0
+}
+
+finish_census
