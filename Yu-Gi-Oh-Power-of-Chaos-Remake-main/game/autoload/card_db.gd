@@ -881,6 +881,13 @@ func _drop_face_holds_when_idle(frame: int) -> void:
 var _last_good_face := {}
 
 
+## Idioma en el que se pinta el texto, que es el que decide si se usa la cara inglesa.
+func _face_language() -> String:
+	if is_instance_valid(Assets) and Assets.has_method("text_language"):
+		return str(Assets.text_language())
+	return ""
+
+
 func _card_texture_raw(internal_id: int, mini := false, allow_defer := false) -> Texture2D:
 	var fallback := "common/mini/card_ura.png" if mini else "common/card/card_ura.png"
 	var card := by_id(internal_id)
@@ -905,6 +912,25 @@ func _card_texture_raw(internal_id: int, mini := false, allow_defer := false) ->
 			ordered.append(arab_str)
 		if orig_str != "":
 			ordered.append(orig_str)
+	# El idioma manda sobre la cara cuando la carta tiene cara inglesa propia: en ingles se
+	# prueba en_<passcode> antes que nada y, si esa carta no la tiene, se cae a la cara de
+	# siempre. La caida es por carta, no por build: ninguna carta se queda sin cara por una
+	# que todavia no se ha dibujado.
+	#
+	# Cuando el idioma es ingles y card_style es "arab" los dos ajustes piden cosas distintas y
+	# gana el IDIOMA, porque la cara es lo que el jugador tiene que poder leer; el estilo sigue
+	# decidiendo el orden de las demas caras. No es un empate resuelto en silencio: se resuelve
+	# aqui, y quien toque card_style tiene que leer esto antes de "arreglarlo".
+	var english_faces: Array[String] = []
+	if _face_language() == "eng":
+		for img_name in ordered:
+			var stem := img_name.get_file().get_basename()
+			if stem.begins_with("ad_"):
+				english_faces.append("en_" + stem.substr(3) + ".webp")
+	for img_name in english_faces:
+		candidates.append(primary_prefix + img_name)
+	for img_name in english_faces:
+		candidates.append(alt_prefix + img_name)
 	for img_name in ordered:
 		candidates.append(primary_prefix + img_name)
 	for img_name in ordered:

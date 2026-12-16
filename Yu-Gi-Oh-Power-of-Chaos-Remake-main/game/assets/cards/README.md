@@ -5,7 +5,9 @@ The faces in this pack are the Arabic-language card faces from arab-duelists.com
 (`magick -resize 200x290! -quality 75`). They carry the Arab-Duelists watermark.
 
 YGOPRODeck is an identity oracle only: it supplies passcodes and names to check a batch
-against, and its English faces are never packed. Two lanes in a row got this wrong by
+against. An English face is packed only under the `en_<passcode>` stem, beside the Arabic
+face and never in its place: no English face takes an `ad_` name and no English face
+replaces an `ad_` entry. Two lanes in a row got this wrong by
 looking at one recent file instead of the other 1,877, so open a few entries across the
 range before deciding what a face here should look like.
 
@@ -47,6 +49,30 @@ says which files are which, and why.
   were packed from YGOPRODeck on 2026-12-07 and were English. Arabic re-cuts from
   arab-duelists replace them in the same batch as this file. If either file is English,
   that replacement batch did not land.
+
+## English faces: the en_ stem
+
+An English face for a card is `en_<passcode>`: the same passcode as the card's `ad_<passcode>`
+Arabic face, with the leading zero dropped the way the zip already does it (`ad_7373632.webp` for
+passcode 07373632). Both live in `arabic_cards.zip`. The pack gains entries; it never loses one
+and never rewrites one, so every Arabic face that shipped before still ships after.
+
+The loader (`autoload/card_db.gd`, `_card_texture_raw`) tries `en_<passcode>` first when the text
+language is English, and falls back to that card's own `ad_` face when the card has no English
+face yet. The fallback is per card, not per build: a card whose English face has not been drawn
+still shows its Arabic face rather than nothing. With the language on Arabic nothing changes, and
+`card_style` still decides the order of the remaining faces.
+
+`tests/pack_art.py` accepts both `ad_<digits>.webp` and `en_<digits>.webp` for a new entry, and
+still refuses to rewrite an existing one. Same rules as every entry here: ZIP_STORED, a real WebP,
+exactly 200x290. The loose faces under `assets/cards/faces/` are generated from this zip by
+`tools/build_card_faces.py`, so an `en_` entry becomes a loose `en_<passcode>.webpbin` at build
+time with no extra step.
+
+The rule above was written the hard way - two lanes packed an English face where an Arabic one
+belonged - so it said never. It says what it was always protecting now: the Arabic slot. The
+`en_` stem is the way to add an English face without touching that slot, and it will still be
+true when there are nine hundred of these.
 
 ## Rules the loader depends on
 

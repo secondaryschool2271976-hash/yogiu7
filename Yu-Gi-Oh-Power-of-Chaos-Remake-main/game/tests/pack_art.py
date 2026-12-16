@@ -12,7 +12,7 @@ after, so a ship lane can tell whether another lane got in between.
 Rules enforced here, because the loader depends on them:
   - every entry is ZIP_STORED (the game's direct-offset path reads stored entries only)
   - every added file is a real WEBP, exactly 200x290
-  - an added name must be ad_<digits>.webp
+  - an added name must be ad_<digits>.webp (Arabic face) or en_<digits>.webp (English face)
   - an existing entry is never rewritten or reordered; a name already in the zip is kept
 """
 import argparse
@@ -36,7 +36,7 @@ GAME = HERE.parents[1]
 REPO = HERE.parents[3]
 DEFAULT_ZIP = str(GAME / 'assets' / 'cards' / 'arabic_cards.zip')
 DEFAULT_EXTRA = str(GAME / 'assets' / 'cards' / 'extra_cards.json')
-NAME_RE = re.compile(r'^ad_\d+\.webp$')
+NAME_RE = re.compile(r'^(ad|en)_\d+\.webp$')
 STAMP = (2026, 12, 7, 12, 0, 0)
 
 
@@ -89,7 +89,7 @@ def load_batch(batch_dir):
 
 def check_entry(e):
     if not NAME_RE.match(e['name']):
-        return 'name is not ad_<digits>.webp'
+        return 'name is not ad_<digits>.webp or en_<digits>.webp'
     if not os.path.exists(e['path']):
         return 'file missing from the batch directory'
     try:
