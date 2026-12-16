@@ -6572,3 +6572,10 @@ This is the mechanical reason the `expect_guards: 1` keys in the lane3 and zz_se
 ## 2026-12-16: four cells in zz_seal_of_orichalcos_48179391 are UNMEASURED and are not passing
 
 `OC4 [M1]` and `OC4b [M1]` in `zz_seal_of_orichalcos_48179391.json` are UNMEASURED, not green. Both were REFUSED before their stale `expect_guards` was removed, and their own claim cannot be judged on that board. `OC3 [M1]` and `OC3b [M1]` in the same file are in the same state, for the same reason. Nothing downstream may count any of the four as passing: a cell that cannot be judged is not a cell that held.
+
+**Limit on the equip-from-opponent arms, recorded beside the commit because the commit message on main does not carry
+it.** Landed as 2666e444 ("arm: both base-id Spells are now MEASURED, and Relinquished's ATK/DEF gain is in"), with the
+lane's amended message 026dcbbb superseding the wording. The sentence that matters: **the two Spells are measured when
+the Equip Spell is SET first and activated from the S/T zone, which is legal play and the route a player can take;
+activated FROM THE HAND they are still unjudgeable because the harness's SPELL->GY placement has no row for a base id.**
+"Snatch Steal works from the hand" is not what was measured and must not be written anywhere.
