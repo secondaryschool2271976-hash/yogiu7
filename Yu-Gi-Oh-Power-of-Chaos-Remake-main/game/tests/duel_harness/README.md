@@ -4771,6 +4771,14 @@ The premise expired; the `pass` did not.
    table shape is a grep for empty or placeholder literals. Neither finds the other, and a retired stand-in is
    invisible to both - so a sweep that reports only what it found is not reporting its own coverage.
 
+4. A COUNT TELLS YOU WHERE TO LOOK, NOT WHAT YOU ARE LOOKING AT. 492 cells name a base-id Spell in an activating
+   step and none of them calls `_activate_spell_to_gy`; the reading drawn from that - "so no cell can judge a base
+   Spell" - was false, because that helper is not the hand-activation placement path: the port/engine owns placement
+   on that route, and the harness only reads the pile afterwards. Two cells in `base_spell_place.json` then put an
+   equip Spell in the S/T zone and a Normal Spell in the GY with the engine doing the placing, and both go RED when
+   pointed at the wrong pile. The number was right and the conclusion was wrong, because the count came from the
+   instrument looking at itself. When a count is the whole argument, run one cell against it before you believe it.
+
 Two instances in one afternoon is the argument: this is not an exotic mistake, it is what happens to any fact that is
 written down once and never re-checked. When you fill such a table or clear such a premise, date the change and say
 what would have to happen for it to go stale again.
