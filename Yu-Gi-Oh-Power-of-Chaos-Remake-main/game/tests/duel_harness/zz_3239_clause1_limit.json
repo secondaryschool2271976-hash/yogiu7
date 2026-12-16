@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "3239 Heroic Challenger - Morning Star clause 1 LIMIT: with slot 2 already spent this turn, the hand Special Summon is refused - the printed 'each effect once per turn' applies to this clause too",
+   "note": "Printed text (extra_cards.json internal_id 3239): 'You can only use each effect of \"Heroic Challenger - Morning Star\" once per turn'. Two of the card's three effects enforced it (summon-search on slot 0 at monsters_2.gd:3046/:3053, GY revive on slot 1 at :1482/:2339); the hand Special Summon at :935/:1014 read and marked NO slot at all, so two copies could both be Special Summoned in one turn. This cell is the gate probe: slot 2 is pre-marked and the act asks can_special_summon, which must answer false. RED before the fix (the gate had no slot to read), GREEN after it. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run. The board keys are gone on purpose: a refusal changes nothing, so every board key is static by construction and the harness reads such a cell UNMEASURED. The claim is the legality reader (expect_can: false), the shape the rest of the corpus uses for refusal controls; the twin next door is what shows the summon path itself is alive.",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3239
+    ],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     3239,
+     2
+    ]
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3239,
+    "loc": "hand",
+    "z": 0
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3239 TWIN: the same board with slot 2 free - the hand Special Summon IS allowed, so the refusal above is the limit and not a dead summon path",
+   "note": "Same field, same hand, same act, and the only difference is that slot 2 is not spent. If this cell refused too, the pair would only say 'no copy can ever be summoned' and prove nothing about the limit. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3239
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3239,
+    "loc": "hand",
+    "z": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.any:3239": true
+   }
+  }
+ ]
+}

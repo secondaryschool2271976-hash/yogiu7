@@ -934,13 +934,14 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 				return false
 			return _nw_materials(duel, p).size() == 2
 		3239: # Heroic Challenger - Morning Star: Special Summon this card from your hand while you control 2+ Warriors
-			# Clause 3 is NOT implemented: "If this card is in your GY and your LP are 500 or less: You can Special Summon
+			# Clause 3 lives in the GY arm on slot 1 (:1482/:2339), not here (corrected 2026-12-16: this sentence claimed it was not implemented): "If this card is in your GY and your LP are 500 or less: You can Special Summon
 			# this card, but negate its effects" is NOT implemented, but the per-card negated state it needs EXISTS: the
 			# "negated" zone flag, read by the effect paths that honour it (CustomEffectsMonsters1:770 and :3181,
 			# CustomEffectsMonsters2:1095, :1109, :1192, :1363, :1375, :1388, and pruned in the enforce pass). Writing it
 			# on this summon is what is missing. (This note used to say the tree does not carry such a state; stale,
 			# corrected 2026-12-10 on bec28405.) The Extra Deck restriction in the next clause is a separate gap.
-			return loc == CustomDuelOps.LOC_HAND and _morning_star_warriors(duel, p) >= 2
+			return loc == CustomDuelOps.LOC_HAND and _morning_star_warriors(duel, p) >= 2 \
+				and CustomDuelOps.can_hopt(duel, p, 3239, 2)
 		3229: # Heroic Challenger - Assault Halberd: from the hand while the opponent controls a monster and you control none
 			return loc == CustomDuelOps.LOC_HAND \
 				and _assault_side_monsters(duel, 1 - p) >= 1 and _assault_side_monsters(duel, p) == 0 \
@@ -1013,6 +1014,10 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			var cp_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			return cp_z
 		3239: # Heroic Challenger - Morning Star
+			# SLOT 2 (2026-12-16): the card prints 'each effect ... once per turn' and this clause had no slot at all, so
+			# two copies could both be Special Summoned from the hand in one turn. Armed by zz_3239_clause1_limit.json,
+			# whose gate cell was RED on the missing limit and green after it.
+			CustomDuelOps.mark_hopt(duel, p, 3239, 2)
 			var ms_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			return ms_z
 		3229: # Heroic Challenger - Assault Halberd: "You can only Special Summon this card this way once per turn",
