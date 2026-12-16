@@ -21716,10 +21716,21 @@ func _ft_drive(dd, lp: int, dlg_ans: int, f: int, verbose: bool) -> void:
 				click = 0x200
 			5:
 				# The End Phase: the engine leaves it on its own once both sides have nothing to do, but the turn
-				# holder's panel click is what advances it here (measured: without it the run parks at t2 p5).
+				# holder's panel click is offered here. (This line used to claim "without it the run parks at t2 p5" -
+				# that is not reproducible: with the raw press restored the walk is identical, and this fixture cannot
+				# reach its own stop line, so it cannot separate the two inputs.)
 				hover = 5
 				click = 0x200
-	dd.set_frame_input(click, 0, {}, hover)
+	# THE PANEL CLICK, NOT A RAW PRESS (parent order 2026-12-16), ON FIDELITY GROUNDS: _click_phase_panel is the
+	# product's own panel path - press AND frame together - and a raw set_frame_input is not a shape the game ever
+	# receives from a player, so the harness should give the game the input a player gives whether or not any fixture
+	# can tell the difference.
+	# WHAT IS NOT PROVEN, said here so no reader takes it on trust: on ft_skip_draw the two inputs walk identically
+	# (turn 0 [2,5] / [], turn 1 [5,0,1,2] / [2,5,0,1], turn 2 [5,0,1,2] both, Draw Phase sampled on both at turns 1
+	# and 2, measured with the old press restored and the arm proven live), and that fixture cannot reach its own stop
+	# line, so it cannot separate them. The change is unproven as a fix; it stands as the shape a player gives.
+	if hover >= 0:
+		_click_phase_panel(dd, hover, click)
 
 
 ## The state CustomCardEffects.on_phase_tick itself reads, plus the three paths in Duel.frame() that return before it.
