@@ -6454,7 +6454,9 @@ broken screen.** With zero bytes downloaded the panel read «بينزّل الت
 nothing received yet it names the size only. And while a download was running it also asserted «مفيش تحديث منزّل
 زيادة على النسخة دي.» directly above it: two facts that are each true and contradict each other to a reader. The
 "nothing applied" line is now only said when nothing is downloading, nothing is waiting to apply, and no patch is
-pending - one line per fact, and never two that fight.
+pending - one line per fact, and never two that fight. And the button in that state read «تنزيل التحديث» over a
+download that was already running: it is «تمام» now, the same word the panel uses when there is nothing to do,
+because the state is carried by the line and a third label is a third thing to explain.
 
 **The version string was checked, not assumed.** The panel's first line is `BuildInfo.display()`. The string in
 `project.godot` (`config/version`) is `2.2.1-ʂĦαdow-android` with U+0282 U+0126 U+03B1 - the stylised "Shadow" the

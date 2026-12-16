@@ -351,6 +351,10 @@ func _build_status_panel() -> void:
 ## El boton del panel no es siempre «تمام»: cuando hay algo que hacer lleva al aviso que ya
 ## existe, en vez de duplicar aqui la descarga o el enlace.
 func _on_status_panel_confirmed() -> void:
+	# Con una descarga en marcha el boton solo cierra: el panel no invita a empezar lo que ya esta
+	# corriendo, y la linea de arriba ya dice como va.
+	if PatchFetch.state in ["downloading", "verifying"]:
+		return
 	if PatchFetch.patch_pending():
 		PatchBoot.show_patch_dialog()
 		return
@@ -431,7 +435,11 @@ func _fill_status_panel() -> void:
 			label.layout_direction = Control.LAYOUT_DIRECTION_RTL
 		_status_rows.add_child(label)
 	var button := _status_panel.get_ok_button()
-	if PatchFetch.patch_pending():
+	if PatchFetch.state in ["downloading", "verifying"]:
+		# «تنزيل التحديث» sobre una descarga en curso invita a empezar lo que ya empezo. Se usa la
+		# misma palabra que cuando no hay nada que hacer: el estado lo lleva la linea, no el boton.
+		button.text = _tr("تمام", "Vale", "OK")
+	elif PatchFetch.patch_pending():
 		button.text = _tr("تنزيل التحديث", "Descargar la actualización", "Download the update")
 	elif UpdateFeed.state == "available":
 		button.text = _tr("تحديث الآن", "Actualizar ahora", "Update now")
