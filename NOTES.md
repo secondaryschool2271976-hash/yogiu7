@@ -5599,9 +5599,10 @@ from the bytes the CDN served, then confirmed mounted on his own phone (seven do
 - **A refused mount is invisible:** `patch_boot._refuse()` writes the reason to `user://patch/state.json`
   and the player sees nothing, on every launch, until a new manifest lands. Same class as the bar:
   the system knows and the person does not.
-- **The summon entrance:** a narrowed `by_id` patch measures empty=0 both ways with the control
+- ~~**The summon entrance:** a narrowed `by_id` patch measures empty=0 both ways with the control
   unmoved, waiting on a picture and on the three flight sites at `:4906` / `:5180` / `:5273` being
-  driven. Unmoved control means this is not yet evidence.
+  driven. Unmoved control means this is not yet evidence.~~ - **SHIPPED IN PATCH 10** (`305e796e`); see
+  2026-12-16 06:15.
 - **Three staples are written and statically gated but NOT RUN - 3979, 3980, 3981** - and four are
   named blockers.
 
@@ -6106,3 +6107,40 @@ ctype 0x18 (Divine-Beast) before any row is read, so every type-24 card reads 40
 `prop` carries the printed stats in bits 9..17 (ATK/10) and 0..8 (DEF/10). A fan god row that prints X000 or ?/?
 would read a god's stats before its own clause ran. The carve-out is `FAN_GOD_IDS` in `custom_duel_ops.gd`, with a
 comment saying it is load-bearing and that 3991 agrees with 4000 by coincidence rather than correctness.
+
+## 2026-12-16 06:15 - PATCH 10 IS LIVE: what a player now has, and the row it closes
+
+**Artifact:** `patch-10.pck`, **6,278,156 bytes**, sha256 `213dab228ed897fcff2bdbaeb2c3b525e68a70fa4ba1305d5e12aa728425492a`,
+patch_version **10**, base and target version_code **97361034**, 38 files, published to `update-feed` at
+`fce2d6d6`. Verified off the bytes raw served: sha256 and size match the manifest, and the pack mounts with
+`ProjectSettings.load_resource_pack`, after which `build_version.txt`, `build_info.json` and `project.binary` are
+still absent. Bare raw answered patch 10 at 03:37:00Z, 3 min 8 s after the publish commit.
+
+**STRUCK AS SHIPPED IN PATCH 10:**
+
+- ~~`305e796e` a by-id Special Summon arrives out of its effect~~ - **SHIPPED IN PATCH 10**, `scenes/duel/duel_presentation.gdc`.
+- ~~`4fb701f8` a destroyed card's shatter travels~~ - **SHIPPED IN PATCH 10**, `scenes/duel/duel_presentation.gdc`.
+- ~~`c48d38c5` One Day of Peace 3983~~ - **SHIPPED IN PATCH 10**, `duel/core/custom_effects_spells.gdc` and
+  `assets/cards/extra_cards.json`. Its two stated gaps travel with it: no cell for the effect-damage half, and the
+  draw half is not assertable because the harness pads hands to six.
+- ~~`524e1ccd` the two flip arms and the ten hook ids~~ - **SHIPPED IN PATCH 10**, `duel/core/custom_card_effects.gdc`
+  and `duel/core/custom_duel_ops.gdc`.
+- ~~`4168c9ae` online decks refuse offline-only cards~~ - **SHIPPED IN PATCH 10**, `core/online_deck_gate.gdc`.
+- ~~`454fc331` a manifest the client cannot apply is not a pending update~~ - **SHIPPED IN PATCH 10**,
+  `autoload/patch_fetch.gdc`. Android only: the PC side still needs `patch_manifest_pc.json`, which does not exist.
+- ~~`56a5b253` an incomplete card cannot be won, owned or decked~~ - **SHIPPED IN PATCH 10**, `autoload/card_db.gdc`,
+  `autoload/save_data.gdc`, `scenes/deck_editor/deck_editor.gdc`, `scenes/launcher/reward_modals.gdc` and
+  `assets/cards/extra_cards.json` (row flag `"release": "incomplete"` on 3992).
+
+**APPENDED, shipped tonight and not in this file before now:**
+
+- **`56a5b253` the gate itself.** Measured at `7b48ded6`: the lucky-wheel pool is every row with a face and
+  `pack != 0`, so 3992 was winnable, ownable and deckable with two of its three clauses unmeasured. The gate is the
+  row flag plus five call sites, and nothing about what the card does changed.
+- **`1ffa2d65` the gate probe, rewritten** - instrument, ships nothing. Three arms in one process, a fresh modal and
+  a fresh deck editor per arm, the same card on both sides of the flip: pool 2041 / 2042 / 2041, `resolve('3992')`
+  -1 / 3992 / -1, `PROBE RESULT PASS`. Replaces the two-process table, which could not attribute the absence to the
+  flag.
+
+**STILL OWED, unchanged:** 3992's protection clause, its End Phase send-to-GY after a Special Summon, and the
+three-tribute Normal Summon wiring. The gate holds it out of play, not out of the tree.
