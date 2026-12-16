@@ -45,7 +45,8 @@
       "op": "hand_activate",
       "card": 335,
       "p": 1,
-      "frames": 160
+      "frames": 160,
+      "force_activate": true
      }
     ],
     "card": 335
@@ -96,7 +97,8 @@
       "op": "hand_activate",
       "card": 335,
       "p": 1,
-      "frames": 160
+      "frames": 160,
+      "force_activate": true
      }
     ],
     "card": 335

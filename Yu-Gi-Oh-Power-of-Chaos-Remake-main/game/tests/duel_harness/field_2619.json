@@ -119,7 +119,8 @@
       "op": "hand_activate",
       "card": 335,
       "p": 1,
-      "frames": 160
+      "frames": 160,
+      "force_activate": true
      }
     ]
    },
@@ -170,7 +171,8 @@
       "op": "hand_activate",
       "card": 335,
       "p": 1,
-      "frames": 160
+      "frames": 160,
+      "force_activate": true
      }
     ]
    },

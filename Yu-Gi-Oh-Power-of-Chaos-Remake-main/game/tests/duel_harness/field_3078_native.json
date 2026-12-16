@@ -40,7 +40,8 @@
       "op": "hand_activate",
       "card": 335,
       "p": 1,
-      "frames": 200
+      "frames": 200,
+      "force_activate": true
      }
     ],
     "dlg_ans": 1,
@@ -54,6 +55,9 @@
      3058
     ],
     []
+   ],
+   "answers": [
+    1
    ]
   },
   {
@@ -90,7 +94,8 @@
       "op": "hand_activate",
       "card": 335,
       "p": 1,
-      "frames": 200
+      "frames": 200,
+      "force_activate": true
      }
     ],
     "dlg_ans": 1,
