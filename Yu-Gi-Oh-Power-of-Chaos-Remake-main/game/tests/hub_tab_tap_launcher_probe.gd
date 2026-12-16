@@ -105,10 +105,103 @@ func _run() -> void:
 		var pf := [0]
 		var pcb := func() -> void: pf[0] += 1
 		probe_btn.pressed.connect(pcb)
-		mt.call("_press", MOUSE_BUTTON_LEFT, probe_btn.get_global_rect().get_center())
+		var pc: Vector2 = probe_btn.get_global_rect().get_center()
+		mt.call("_press", MOUSE_BUTTON_LEFT, pc)
 		await _frames(8)
+		var fired_logical: int = pf[0]
+		mt.call("_release", pc)
+		await _frames(4)
+		# _scene_point espera coordenadas de PANTALLA, no las logicas del viewport: el mismo punto
+		# escalado es el que un dedo produce en un telefono de 540 px de ancho.
+		pf[0] = 0
+		mt.call("_press", MOUSE_BUTTON_LEFT, pc * scale)
+		await _frames(8)
+		mt.call("_release", pc * scale)
+		await _frames(4)
 		probe_btn.pressed.disconnect(pcb)
-		print("MOUSE_CONTROL duel_tab_fired=%d (must be 1, or the injection is broken)" % pf[0])
+		print("MOUSE_CONTROL duel_tab_fired_logical=%d fired_physical=%d (one of them must be 1, or the injection is broken)" % [fired_logical, pf[0]])
+		# TERCER INTENTO, el mas simple y el que menos depende de la app: el evento de raton tal cual
+		# lo entrega el sistema, empujado al viewport en coordenadas locales. Si esto no dispara, el
+		# problema no es la ruta del movil sino este arnes.
+		var direct := func(pt: Vector2, press: bool) -> void:
+			var ev := InputEventMouseButton.new()
+			ev.position = pt
+			ev.global_position = pt
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.button_mask = MOUSE_BUTTON_MASK_LEFT if press else 0
+			ev.pressed = press
+			get_viewport().push_input(ev, true)
+		pf[0] = 0
+		direct.call(pc, true)
+		await _frames(3)
+		direct.call(pc, false)
+		await _frames(6)
+		print("MOUSE_CONTROL direct_push_fired=%d" % pf[0])
+		# CUARTO: Input.parse_input_event, que es la ruta por la que entra el evento del sistema.
+		# Con emulate_mouse_from_touch=false el toque no se convierte solo, asi que se prueba el
+		# raton por esa misma puerta y, aparte, el toque crudo.
+		var via_input := func(ev: InputEvent) -> void: Input.parse_input_event(ev)
+		pf[0] = 0
+		var mev := InputEventMouseButton.new()
+		mev.position = pc
+		mev.global_position = pc
+		mev.button_index = MOUSE_BUTTON_LEFT
+		mev.button_mask = MOUSE_BUTTON_MASK_LEFT
+		mev.pressed = true
+		via_input.call(mev)
+		await _frames(3)
+		var mev2 := InputEventMouseButton.new()
+		mev2.position = pc
+		mev2.global_position = pc
+		mev2.button_index = MOUSE_BUTTON_LEFT
+		mev2.button_mask = 0
+		mev2.pressed = false
+		via_input.call(mev2)
+		await _frames(6)
+		print("MOUSE_CONTROL parse_input_mouse_fired=%d" % pf[0])
+		pf[0] = 0
+		var tev := InputEventScreenTouch.new()
+		tev.index = 0
+		tev.position = pc
+		tev.pressed = true
+		via_input.call(tev)
+		await _frames(3)
+		var tev2 := InputEventScreenTouch.new()
+		tev2.index = 0
+		tev2.position = pc
+		tev2.pressed = false
+		via_input.call(tev2)
+		await _frames(6)
+		print("MOUSE_CONTROL parse_input_touch_fired=%d" % pf[0])
+		# EL CONTROL QUE DECIDE: un Button que crea ESTE arnes, en su propio arbol, en un punto
+		# conocido. Si ese dispara y las pestanas no, la inyeccion funciona y lo que no responde son
+		# las pestanas del hub. Si tampoco dispara, el instrumento esta roto y ningun cero de arriba
+		# dice nada sobre el juego.
+		var own := Button.new()
+		own.text = "CONTROL"
+		own.position = Vector2(100, 300)
+		own.size = Vector2(160, 60)
+		add_child(own)
+		await _frames(4)
+		var of := [0]
+		own.pressed.connect(func() -> void: of[0] += 1)
+		var oc: Vector2 = own.get_global_rect().get_center()
+		var om := InputEventMouseButton.new()
+		om.position = oc
+		om.global_position = oc
+		om.button_index = MOUSE_BUTTON_LEFT
+		om.button_mask = MOUSE_BUTTON_MASK_LEFT
+		om.pressed = true
+		Input.parse_input_event(om)
+		await _frames(3)
+		var om2 := InputEventMouseButton.new()
+		om2.position = oc
+		om2.global_position = oc
+		om2.button_index = MOUSE_BUTTON_LEFT
+		om2.pressed = false
+		Input.parse_input_event(om2)
+		await _frames(6)
+		print("OWN_BUTTON parse_input_fired=%d (if 0, the instrument is broken; if 1, the hub tabs are the finding)" % of[0])
 		var mtabs: Dictionary = _hub.get("_tab_btns")
 		for tab3: String in mtabs.keys():
 			var mb: Button = mtabs[tab3]
