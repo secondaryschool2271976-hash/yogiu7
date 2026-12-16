@@ -1068,6 +1068,21 @@ log names a `class_name` that "does not exist", one line settles whether it is t
 A lane read that one line as a product defect and cost a build ten minutes. A false product defect is as expensive as
 a false green, in the other direction.
 
+### AN ENGINE PRIMITIVE'S RETURN VALUE IS NOT EVIDENCE THAT THE BOARD CHANGED (measured 2026-12-16)
+
+`CustomDuelOps.special_summon_by_id` returned 0 for a card id the duel does not hold, and had written a 65535
+placeholder into the first free monster zone - the step printed `SEQ ss_by_id p0 id=999999 ret=0 zone=-1` against a
+field of `0: "65535@0"`. A cell, or an op, that reads the return value alone calls that a successful summon and then
+measures a board that holds no card.
+
+So after a primitive that is supposed to move a card, READ THE BOARD for the card - the zone, the pile, the face-up
+bit - and charge when it is not where the primitive claims to have put it. That is what the `ss_by_id` step does: it
+looks for the card in the player's monster zones and raises `seq-ss-by-id-engine-did-not`, and its print carries both
+`ret=` and `zone=` so a reader can see which one disagreed.
+
+The same shape runs the other way: a primitive that returns 0 and changes nothing is indistinguishable, from the
+return value, from one that succeeded. The board is the witness.
+
 ### Which banish route a cell drives (rig rule, 2026-12-09)
 
 A row whose subject is what happens when a card is banished needs at least one cell through `route: "engine"` on the
