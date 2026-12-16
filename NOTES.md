@@ -6005,3 +6005,34 @@ a list to run end to end.
 **Measured pair, for the record:** `st_native` "1306 CONTROL false-expect: discard while still face-down
 ... expects 7700" (its expect sits in `act.steps[1]`) was charged CONTROL NAMES NO CLAIM at `e165fcea`
 and reads "CONTROL OK: false expectation failed as intended", GREEN, at `f885a3f1`.
+
+## 2026-12-16 04:10 - TWO PLAYER-VISIBLE ITEMS ON MAIN, and neither closes his report
+
+Both landed tonight and both change what a player sees. Struck against a build, not against a commit message.
+
+1. **`305e796e` - a by-id Special Summon arrives out of its effect instead of under it.** Every summon that
+   places a card directly (tokens, and any effect that summons by id with no pile entry to fly from) used to
+   draw the resting card in its zone from the first frame while the summon effect played over it. The card now
+   materialises out of the flash: seven frames of summon effect, the card at frame 7, the row shimmer from 17.
+   The lane's measurement on its own rig, product renderer: before first_visible_frame=0 and hidden_frames=0,
+   after 7 and 7. On this tree the apply was checked with `git apply --check` (its header named a stale base,
+   c993bd67, and the hunk pre-images matched anyway) and probe_placement_615.json read the same six verdicts
+   before and after. Presentation-only: the four other sites that pass `native_base_visible` are untouched.
+
+2. **`4fb701f8` - a destroyed card's pieces leave the zone and travel.** The shatter used to finish inside the
+   zone the card had already left, so the destruction read as a card breaking in place. Measured on the lane's
+   rig at destroy_zone frame 40: before, pieces stayed in the zone (ink 4391, 4008, 3781 at f=46/47/48); after,
+   ink 2775, 487, 0. **Timing is unchanged** - the card leaves the zone at f=47 and the pile gains it at f=48
+   (PILEINK 0 -> 206) either way - because the effect's overlay does not hold the engine, so the travel runs
+   after the command has moved on. Two limits land with it: the pile still takes the card while fragments fly,
+   so both are on screen for a few frames, and four frames plus the overlay tail is deliberately a short travel.
+   On this tree: hero_defpos_gate_hook.json read 3 GREEN with identical verdicts before and after.
+
+**NEITHER ITEM CLOSES HIS REPORT.** Guardian Slime 2588 (his card, «هلاميّ الحارس») was measured three ways -
+alone from the hand, into a zone a monster had just left, and with the optional-effect question open and answered
+- and it animates correctly in all three. So his case is still open and still needs the five-second recording he
+is being asked for in the morning. A fix that looks like it answers his complaint and does not is worse than no
+fix, so these two lines say what they fix and nothing more.
+
+**Not items, and they ship nothing to a player:** the harness series (`61346db7`, `7002ce49`, `52f2112b`, and the
+NOTES corrections in `c7e01c13` and `f85eab86`), the README rule paragraph, and every notes commit tonight.
