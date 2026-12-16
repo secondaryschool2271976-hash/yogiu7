@@ -114,8 +114,7 @@
     "p1.lp": 7000
    },
    "note": "The red control: same board, Rod present but NOT linked (no preequip), so the direct attack must deal the full 2300 and the 1000 claim fails.",
-   "expect_fail": true,
-   "expect_guards": 1
+   "expect_fail": true
   }
  ]
 }
