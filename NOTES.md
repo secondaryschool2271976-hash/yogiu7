@@ -5892,3 +5892,27 @@ land together when all three are measured. Not rows first.
    `probe_guard_decl.json` unchanged (2 failed, guards 2, absorbed 1), and an ordinary fixture
    (`probe_earthbound_fusions.json`) 3 scenarios 0 failed. Post-apply md5s match the lane's claim byte
    for byte: harness `b96c3bce…`, README `b2486c4a…`.
+
+## 2026-12-16 02:11 — THREE ROWS FROM THE OWNER'S LOG, and the attribution of the one red cell
+
+1. **The ten hook-only cards: the premise was wrong and the real defect was two cards.** Landed `524e1ccd`
+   then `d74b9ea2`. Eight of the ten always dispatched by event; two were genuinely dead on the
+   card-effect flip route - 729 Dark-Eyes Illusionist and 1337 Bombardment Beetle had a custom arm and no
+   `NATIVE_OVERRIDES` entry. Both RED before, GREEN after, RED again with the arm disabled. Plus 954 Toon
+   World's only arm had no cell and now has one with a control. Audit reads zero on all four counters:
+   unroutable 0, hook-only with no route 0, helper-only 0, HOOK_ONLY_IDS drift 0.
+2. **The review pass caught the lane's own 585 cell staying GREEN with its arm disabled** - it was a
+   witness for the engine's own row, not a claim about the custom arm. Re-cut in `d74b9ea2`: the old cell
+   now says what it is, and a new cell names the arm on the flip-summon route, where with the arm off the
+   run is REFUSED rather than red. Measured after the re-cut: 7 scenarios, 0 failed.
+3. **Review-pass results worth keeping:** three green-without-testing routes closed by order
+   (`expect_guards` absorbing any non-instrument guard; `expect_fail` controls that do not name the failing
+   key; the absence bucket counted but never counted as unmeasured); five that are not closable, named in
+   the pass file.
+
+**THE ONE RED CELL, ATTRIBUTED, and it was not caused by the change.** `zz_ten_claims.json` cell "1048 The
+Stern Mystic FLIP..." (`expected p0.events.flip.0 == 2.0, got 1`). Same fixture, properly imported
+worktree at the PARENT commit `aa2b4a5e`: **10 scenarios, 3 failed** - 729, 1337 and 1048 all RED. On the
+landing tree after the change: **10 scenarios, 1 failed** - only 1048. So the change turned two of those
+three green and 1048 predates it. 1048 is therefore a pre-existing red in another lane's cell: the
+expectation needs re-cutting by the lane that wrote it, and it is not mine to edit.
