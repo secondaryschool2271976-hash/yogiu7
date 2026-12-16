@@ -5279,7 +5279,10 @@ static func set_st_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, 
 ## Invocacion Especial de una carta que ya esta en una zona de Magia/Trampa (monstruos Millennium, Uniones que se
 ## desequipan): el movimiento se hace en memoria y se replica a la otra maquina (op 10), como special_summon_from_pile
 ## hace con op 1. Sin el paquete la carta se queda en la zona de Magia/Trampa del rival.
-static func special_summon_from_st(duel, p: int, st_z: int, face_up := true, forced_z := -1) -> int:
+## `def_pos` is the POSITION the card arrives in: false = Attack, which is what this primitive always did, so every
+## existing caller keeps its behaviour without naming the argument. The four callers that exist today - the Union
+## unequip path and the three Crystal Beast / Millennium ones - all leave it at the default.
+static func special_summon_from_st(duel, p: int, st_z: int, face_up := true, forced_z := -1, def_pos := false) -> int:
 	p &= 1
 	if st_z < 5 or st_z > 10:
 		return -1
@@ -5294,13 +5297,20 @@ static func special_summon_from_st(duel, p: int, st_z: int, face_up := true, for
 	duel.m.set_u32(tmp, zone_entry(duel, p, st_z))
 	if is_joey(duel):
 		duel.f570790(p, st_z, 0)
-		duel.f568610(p, mz, tmp, 0, 1 if face_up else 0)
+		duel.f568610(p, mz, tmp, 1 if def_pos else 0, 1 if face_up else 0)
 	else:
 		duel.f542c40(p, st_z)
-		duel.f5422b0(p, mz, tmp, 0, 1 if face_up else 0)
+		duel.f5422b0(p, mz, tmp, 1 if def_pos else 0, 1 if face_up else 0)
 		if face_up:
 			duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
-	net_rep_send_move(duel, 10, p, st_z, 0, p, 0, false, cid, 1 if face_up else 0, mz)
+	# THE WIRE CARRIES THE POSITION IN BIT 1 OF BYTE 9, AND IT IS 2, NOT 1. Op 10's bit 0 has meant face_up on every
+	# client in the field since it shipped - the branch decodes `(packet.decode_u8(9) & 1) != 0` - so the position
+	# cannot take bit 0 without silently forcing every op-10 summon face-up on the peer. (Op 1 and op 4 put def_pos
+	# on bit 0, but neither of them has a face_up bit already living there; the byte's layout is per-op, which is
+	# exactly why this comment names the op.) An older build never sets bit 1 and reads only bit 0, so it ignores
+	# the position and summons into Attack on its own board: the OP-10 path's only read of byte 9 is `& 1`, and
+	# special_summon_from_st had no position parameter at all before this.
+	net_rep_send_move(duel, 10, p, st_z, 0, p, 0, false, cid, (1 if face_up else 0) | (2 if def_pos else 0), mz)
 	state(duel).get("equip_links", {}).erase("%d:%d" % [p, st_z])  # an unequipped Union no longer links to its host
 	# Same presentation as the other Special Summon primitives: the card travels from the S/T zone to the monster zone and
 	# the summon animation plays (without these events it appeared with no animation). Also runs on the receiving client (op 10).
@@ -7061,7 +7071,10 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 			activate_trap_as_monster(duel, fp, floc, packet.decode_u16(14), packet.decode_u16(16), tt, ta, tl, (packet.decode_u8(9) & 2) != 0)
 		elif op == 10:
 			# Carta de una zona de Magia/Trampa a una zona de monstruo (monstruos Millennium, Uniones desequipadas).
-			special_summon_from_st(duel, fp, floc, (packet.decode_u8(9) & 1) != 0, packet.decode_u8(12))
+			# Byte 9: bit 0 = face_up, bit 1 = the position (2 = Defense). A peer built before bit 1 existed leaves
+			# it at 0, which reads as Attack - the position this primitive used to hard-code - so the decode stays
+			# compatible with every client in the field.
+			special_summon_from_st(duel, fp, floc, (packet.decode_u8(9) & 1) != 0, packet.decode_u8(12), (packet.decode_u8(9) & 2) != 0)
 		elif op == 11:
 			# Bandera entera de una zona: [9] codigo (|0x80 = sumar), [12] zona, [14] valor.
 			var fc: int = packet.decode_u8(9)
