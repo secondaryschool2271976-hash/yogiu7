@@ -14850,6 +14850,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var scid: int = _id(stp["card"]) if stp.has("card") else 0
 			var s_op0: String = str(stp.get("op", "activate"))
 			_sc_step_running = true
+			# A SEQ OP THAT DOES NOT EXIST REFUSES INSTEAD OF FAILING (parent order 2026-12-16,
+			# todo-01M9WW4HVTS4JHMY2NGP1536KR). The dispatch below and above this line is the whole of SEQ: it has no
+			# attack op, so a real-battle cell declaring one fell through every branch, ran nothing, and still produced
+			# a verdict that reads exactly like a card result - the same shape as the hand_activate stub refused at
+			# 15028 for the same reason. The list is the dispatch; a step naming anything else is refused BEFORE it can
+			# fail, so a future stub is caught the day it is written rather than the day someone reads its log.
+			var seq_ops: Array = ["activate", "banish_pile", "bounce", "destroy", "end_turn", "hand_activate", "next_turn", "normal_summon", "resolve", "send_gy", "ss_by_id", "st_menu"]
+			if not seq_ops.has(s_op0):
+				print("  !! seq op '%s' is not in the SEQ dispatch (%s), so this step executed nothing. No expect below is a measurement." % [s_op0, ", ".join(seq_ops)])
+				_guard_raise("seq-op-not-in-the-seq-dispatch")
+				_sc_refused_seq = "the SEQ dispatch has no '%s' op - the step executed nothing, so the cell measured a route that does not exist (SEQ ops: %s)" % [s_op0, ", ".join(seq_ops)]
+				continue
 			if s_op0 == "normal_summon":
 				# The engine's own Normal Summon: the core_hand_action action 0 body (same writes as the single-act
 				# kind at 5474), inside the seq step loop so ONE duel can Normal Summon a card, bounce it, and Normal
