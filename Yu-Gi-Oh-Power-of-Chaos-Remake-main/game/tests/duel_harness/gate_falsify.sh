@@ -72,6 +72,8 @@ census() {
     G) printf "== FILE START path=res://tests/duel_harness/a.json scenarios=1\n== CELL 'a A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/a.json declared=1 executed=1\n== FILE START path=res://tests/duel_harness/b.json scenarios=1\n== CELL 'b B1' GREEN (x)\n== TRAILER pf21_warn=0\n" > "$dir/in.log";;
     H) printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in.log"
        printf "res://tests/duel_harness/other.json\n" > "$dir/sel.txt";;
+    K) printf "== FILE START path=res://tests/duel_harness/a.json scenarios=1\n== CELL 'a A1' RED (x)\n== FILE END path=res://tests/duel_harness/a.json declared=1 executed=1\n== FILE START path=res://tests/duel_harness/b.json scenarios=1\n== CELL 'b B1' GREEN (x)\n== TRAILER pf21_warn=0\n" > "$dir/in.log";;
+    L) printf "== FILE START path=res://tests/duel_harness/a.json scenarios=1\n== CELL 'a A1' GREEN (x)\n== TRAILER pf21_warn=0\n" > "$dir/in.log";;
   esac
   local extra=""
   [ "$case" = "H" ] && extra="--census-files $dir/sel.txt"
@@ -81,7 +83,21 @@ census() {
   echo "--- case $case  rc=$rc"
   grep -h "GATE RESULT\|GATE:\|CENSUS-LOG\|unbound" "$dir/run.log" | sed 's/^/    /'
 }
-for c in F G H; do census "$c"; done
+for c in F G H K L; do census "$c"; done
+
+# CASE M - EVERY PATH SKIPPED. A skip is not a pass: a run that skipped its whole selection measured nothing, and it
+# must say so rather than report a green over a total it no longer counts.
+skipall() {
+  local dir=/tmp/gate_falsify_skipall rc
+  rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
+  printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=M STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" --skip-first 2 > "$dir/run.log" 2>&1
+  rc=$?
+  echo "--- case M  rc=$rc"
+  grep -h "SKIPPED\|GATE RESULT\|GATE:\|GATE ERROR" "$dir/run.log" | sed 's/^/    /'
+}
+skipall
 
 # CASE I - THE SKIP/RESUME DEFECT, VERBATIM. Invocation one skips A and finishes B; invocation two resumes a WIDER
 # list [A,B,C]. The old gate sliced the remaining paths by the count of past FILE ENDs, so invocation two dropped A

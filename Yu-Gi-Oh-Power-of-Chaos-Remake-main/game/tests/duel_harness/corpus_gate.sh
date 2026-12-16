@@ -673,9 +673,11 @@ print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTR
       c["CONTROL BROKEN"], sum(c.values()), len(paths), pf21, scope_changed)
 PY3
 )
-# A RUN THAT PRODUCED NO VERDICTS IS NOT GREEN. This is the failure the falsification caught on
-# 2026-12-16: a parser that counted nothing read as a clean tree while a card was deliberately broken.
-if [ "$CELLS_SEEN" = "0" ]; then echo "GATE ERROR: the run produced no CELL verdicts at all - an empty run is not a pass" >&2; exit 2; fi
+# AN EMPTY MAP IS NOT ALWAYS A BROKEN RUN (item 5, parent order 2026-12-16). This check used to fire BEFORE
+# INCOMPLETE was computed and exit 2, so the one case INCOMPLETE exists for - every selected path lost to the clock,
+# no file ever reaching its FILE END - was reported as an instrument error, and the run that most needed to say
+# "nothing here was measured" said "the gate is broken" instead. The empty map is an ERROR only when nothing is
+# missing: a run whose paths are all cut has an INCOMPLETE outcome to report, and it must reach the exit that says so.
 UNPARSED=$(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" <<'PY4'
 import re, sys
 exec(open(sys.argv[3], encoding="utf-8").read())
@@ -689,31 +691,48 @@ PY4
 )
 [ "$UNPARSED" != "0" ] && { echo "GATE ERROR: $UNPARSED cell line(s) carried no verdict this parser understands - refusing to call that green" >&2; exit 2; }
 JUDGED=$(( GREEN + RED ))
-if [ "$JUDGED" = "0" ]; then
-  echo "== NO JUDGED CLAIMS: 0 cells carried a judged pass or fail ($REC record, $REF refused, $UNM unmeasured, $BRK control-broken) - this run measured fixture states and validated nothing" >&2
-fi
 # INCOMPLETE IS ITS OWN OUTCOME (parent order 2026-12-16). A selected path that never reached its own FILE
 # END is neither a pass nor a fail, and "the clock took it" must not be readable as success. A cut that is
 # later recovered stops counting, because FIN is counted from run.log: only paths still missing at the end
-# make the run INCOMPLETE. PF21 is the RUN's total, summed from run.log's own trailers, so a resumed batch
-# is not blind to a warning the earlier one emitted. Neither number is read from reds.txt any more.
+# make the run INCOMPLETE. A path recorded SKIPPED is neither finished nor missing - it is named, and it is
+# subtracted here so it can never pay for a green. PF21 is the RUN's total, summed from run.log's own trailers,
+# so a resumed batch is not blind to a warning the earlier one emitted.
 INCOMPLETE=$(( RUN_TOTAL - FIN - SKIPPED )); [ "$INCOMPLETE" -lt 0 ] && INCOMPLETE=0
 CUTS=$INCOMPLETE
+if [ "$CELLS_SEEN" = "0" ]; then
+  if [ "$RUN_TOTAL" -gt 0 ] && [ "$SKIPPED" = "$RUN_TOTAL" ]; then
+    echo "GATE ERROR: every selected path was SKIPPED ($SKIPPED of $RUN_TOTAL) - a skip is not a pass and this run measured nothing" >&2
+    exit 2
+  fi
+  if [ "$INCOMPLETE" = "0" ]; then
+    echo "GATE ERROR: the run produced no CELL verdicts at all - an empty run is not a pass" >&2
+    exit 2
+  fi
+fi
+if [ "$JUDGED" = "0" ] && [ "$CELLS_SEEN" != "0" ]; then
+  echo "== NO JUDGED CLAIMS: 0 cells carried a judged pass or fail ($REC record, $REF refused, $UNM unmeasured, $BRK control-broken) - this run measured fixture states and validated nothing" >&2
+fi
 echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS secs=$elapsed"
 if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ] || [ "$PF21N" != "0" ]; then
+  # A KNOWN RED IS NOT MASKED BY A MISSING PATH (item 5). The reds are findings about the tree; incompleteness is a
+  # fact about the run. Both are printed, and the exit code is the one a reader acts on: RED. Before this, an
+  # INCOMPLETE run with a real RED in it exited 3 and printed no red list at all, so the finding disappeared behind
+  # the missing path.
   if [ "$RED" != "0" ] || [ "$BRK" != "0" ]; then
     echo "== RED - the list (the whole run, from the map):"
     sed -n '1,200p' "$OUT/red_list.txt"
+    [ "$INCOMPLETE" != "0" ] && echo "== INCOMPLETE TOO: $INCOMPLETE of $RUN_TOTAL selected path(s) never reached FILE END ($FIN finished, $SKIPPED skipped) - the reds above are known, and this run did not measure everything either"
+    [ "$SCOPE_CHANGED" != "0" ] && echo "== INCOMPLETE TOO: identity - a path in run.log is not in the frozen manifest by exact path"
   fi
   [ "$PF21N" != "0" ] && echo "== PF21 - the run carries $PF21N warning(s) across its batches (a batch total; not yet apportioned by path)"
   [ "$STATIC_PROBLEMS" != "0" ] && grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
+  if [ "$RED" != "0" ] || [ "$BRK" != "0" ]; then echo "GATE: RED"; exit 1; fi
   if [ "$SCOPE_CHANGED" != "0" ]; then echo "GATE: INCOMPLETE - identity: a path in run.log is not in the frozen manifest by exact path (the selection, the tree or the directory changed between invocations)"; exit 3; fi
   if [ "$INCOMPLETE" != "0" ]; then echo "GATE: INCOMPLETE - cut: $INCOMPLETE of $RUN_TOTAL selected path(s) never reached FILE END ($FIN finished, $SKIPPED skipped)"; exit 3; fi
   echo "GATE: RED"
   exit 1
 fi
 if [ "$JUDGED" = "0" ]; then echo "GATE: NO JUDGED CLAIMS (not a green)"; exit 2; fi
-echo "GATE: GREEN"
 exit 0
 }
 
