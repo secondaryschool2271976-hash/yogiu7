@@ -1,0 +1,165 @@
+{
+ "file_note": "The two base equip-to-opponent Spells on the hand_activate route (yugi). One key per cell: the TAKEN MONSTER in the activator's S/T zone 6 - the board print shows the card itself at zone 5 and the taken monster at 6, which is why the earlier cells that asserted zone 5 == the monster read a working card as doing nothing. Each claim is paired with a twin that asserts the same key at 0 on the same board and must go RED.",
+ "scenarios": [
+  {
+   "name": "1068 CLAIM (one key): after hand_activate the opponent's monster is in MY zone 6 - p0.field.6 == 37.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1068,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1068,
+      "dlg_ans": 1,
+      "frames": 120,
+      "pick_p": 1,
+      "pick_loc": 4,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.6": 37
+   }
+  },
+  {
+   "name": "1068 TWIN (must fail, same one key): identical board, asserting p0.field.6 == 0 - it must go RED, which is what proves the key can tell a taken monster from an empty zone.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1068,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1068,
+      "dlg_ans": 1,
+      "frames": 120,
+      "pick_p": 1,
+      "pick_loc": 4,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.6": 0
+   }
+  },
+  {
+   "name": "1046 CLAIM (one key): after hand_activate the opponent's NON-Machine is in MY zone 6 - p0.field.6 == 2555.",
+   "hand": [
+    [
+     1046
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1046,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1046,
+      "dlg_ans": 1,
+      "frames": 120,
+      "pick_p": 1,
+      "pick_loc": 4,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.6": 2555
+   }
+  },
+  {
+   "name": "1046 TWIN (must fail, same one key): identical board, asserting p0.field.6 == 0 - must go RED.",
+   "hand": [
+    [
+     1046
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1046,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1046,
+      "dlg_ans": 1,
+      "frames": 120,
+      "pick_p": 1,
+      "pick_loc": 4,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.6": 0
+   }
+  }
+ ]
+}
