@@ -934,12 +934,12 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 				return false
 			return _nw_materials(duel, p).size() == 2
 		3239: # Heroic Challenger - Morning Star: Special Summon this card from your hand while you control 2+ Warriors
-			# Clause 3 lives in the GY arm on slot 1 (:1482/:2339), not here (corrected 2026-12-16: this sentence claimed it was not implemented): "If this card is in your GY and your LP are 500 or less: You can Special Summon
-			# this card, but negate its effects" is NOT implemented, but the per-card negated state it needs EXISTS: the
-			# "negated" zone flag, read by the effect paths that honour it (CustomEffectsMonsters1:770 and :3181,
-			# CustomEffectsMonsters2:1095, :1109, :1192, :1363, :1375, :1388, and pruned in the enforce pass). Writing it
-			# on this summon is what is missing. (This note used to say the tree does not carry such a state; stale,
-			# corrected 2026-12-10 on bec28405.) The Extra Deck restriction in the next clause is a separate gap.
+			# Clause 3 ("If this card is in your GY and your LP are 500 or less: You can Special Summon this card, but
+			# negate its effects") IS implemented - it is the GY arm on slot 1 at :1482/:2339, which writes the per-card
+			# "negated" zone flag the effect paths honour (CustomEffectsMonsters1:770 and :3181, CustomEffectsMonsters2:1095,
+			# :1109, :1192, :1363, :1375, :1388, pruned in the enforce pass). This note said "NOT implemented" until
+			# 2026-12-16 while the arm existed; corrected here so the next reader is not sent hunting a gap that is not
+			# there. The Extra Deck restriction in the next clause is a separate gap.
 			return loc == CustomDuelOps.LOC_HAND and _morning_star_warriors(duel, p) >= 2 \
 				and CustomDuelOps.can_hopt(duel, p, 3239, 2)
 		3229: # Heroic Challenger - Assault Halberd: from the hand while the opponent controls a monster and you control none
@@ -4777,9 +4777,12 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 ## Spell/Trap cards in the pool whose printed text mentions "Yubel". MEASURED 2026-12-07: all 816 rows of
 ## assets/cards/extra_cards.json were searched and NO Spell or Trap prints it (the only hits are the five Yubel
 ## monsters plus Elemental HERO Neos Kluger and Neos Wiseman). 3232's add-or-Set clause is written against this table
-## and is therefore implemented-and-unmeasurable: when a Yubel-mentioning Spell/Trap ships, its id goes here and the
+# FILLED 2026-12-16: the four Spell/Trap rows in the pack whose printed text names "Yubel" are 3937 Nightmare
+## Pain, 3940 Eternal Favorite, 3941 Nightmare Throne and 3953 Mature Chronicle. The table was empty while all four
+## shipped, so the clause answered false for every card and the effect could never offer anything - armed by
+## zz_3232_yubel_mention.json, whose claim cell was red on the empty table and green after it.
 ## clause starts working with no other change.
-const YUBEL_MENTIONING_ST: Array[int] = []
+const YUBEL_MENTIONING_ST: Array[int] = [3937, 3940, 3941, 3953]
 
 ## Cards whose name IS "Yubel": 3230 Yubel, 3231 Yubel - Terror Incarnate and 3234 Yubel - The Ultimate Nightmare
 ## (both of the latter print "This card's name becomes 'Yubel'"). 3232 Spirit of Yubel is NOT one of them, so a

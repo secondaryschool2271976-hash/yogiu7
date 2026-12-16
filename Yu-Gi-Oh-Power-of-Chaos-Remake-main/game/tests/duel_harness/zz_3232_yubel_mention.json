@@ -1,0 +1,70 @@
+{
+ "scenarios": [
+  {
+   "name": "3232 Spirit of Yubel clause 2: Special Summoned, the add-or-Set offers the Yubel-mentioning Spell in the Deck and it reaches the hand",
+   "note": "Printed text (extra_cards.json internal_id 3232): 'If this card is Special Summoned: You can add to your hand or Set 1 Spell/Trap from your Deck that mentions \"Yubel\".' The clause is implemented but its id table was EMPTY (monsters_2.gd:4746 YUBEL_MENTIONING_ST := []), so the only reader at :4820 answered false for every card and the effect could never offer anything - a named missing capability, not a slot question. Two cards in the pack print Yubel in their text and are Spell/Trap: 3937 Nightmare Pain (Continuous Spell) and 3941 Nightmare Throne (Field Spell). RED before the table was filled, GREEN after it. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "deck_top": [
+    [
+     3937
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3232,
+      "z": 0,
+      "how": "special",
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3937": true
+   }
+  },
+  {
+   "name": "3232 MUST-FAIL TWIN: the same summon with the add-or-Set's own slot (slot 2) spent adds nothing - the claim's key must fail",
+   "note": "Same board and the same trigger with slot 2 pre-marked, which is the slot the clause reads (:4811-4824). The claim's key is kept with expect_fail: true, so a pass here would mean the seed proved nothing. Together the pair says the clause reads slot 2 and that the offer is real when it is free. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "deck_top": [
+    [
+     3937
+    ],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     3232,
+     2
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3232,
+      "z": 0,
+      "how": "special"
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3937": true
+   },
+   "expect_fail": true
+  }
+ ]
+}
