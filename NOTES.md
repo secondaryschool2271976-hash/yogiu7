@@ -5916,3 +5916,41 @@ worktree at the PARENT commit `aa2b4a5e`: **10 scenarios, 3 failed** - 729, 1337
 landing tree after the change: **10 scenarios, 1 failed** - only 1048. So the change turned two of those
 three green and 1048 predates it. 1048 is therefore a pre-existing red in another lane's cell: the
 expectation needs re-cutting by the lane that wrote it, and it is not mine to edit.
+
+## 2026-12-16 02:15 — THE THREE زعيم CARDS: the implementation map, so the next pass is mechanical
+
+**Ids, chosen and checked free:** 3990, 3991, 3992 at index 2103, 2104, 2105 (the pool's last row is
+3989/2102). Type 24 (Divine-Beast, printed «زعيم»). Pack 7. Faces by reference, no new art:
+3990 زعيم الرياح -> `ad_10000010.webp` (the existing Ra row 2501); 3991 زعيم العذاب -> `ad_10000000.webp`
+(2500 Obelisk); 3992 زعيم السماء -> `ad_10000020.webp` (2502 Slifer). Each row carries
+`"online": "offline_only"` so the gate built at `4168c9ae` refuses it online.
+
+**Where each shared clause already lives, so nothing is rewritten:**
+- "cannot be Normal Set" and the closed summon/response window: `custom_effects_monsters_1.gd:184-191`
+  (`cid in CustomDuelOps.EGYPTIAN_GOD_IDS and is_set`) and `custom_duel_ops.gd:8834 summon_window_closed_for_god`.
+  Adding the three ids to `EGYPTIAN_GOD_IDS` (`custom_duel_ops.gd:78`) gives both, plus
+  `is_divine_beast_cid` (`:8845`).
+- **AND ONE THING THEY MUST NOT JOIN:** `SS_FORBIDDEN_IDS` (`custom_duel_ops.gd:4678`) contains 2501 Ra,
+  because official Ra cannot be Special Summoned. Every one of the three fan cards has an End-Phase
+  clause "if this card was Special Summoned, send it to the GY", which only makes sense if it CAN be
+  Special Summoned. So the fan ids stay out of that list, and that is a deliberate difference from 2501.
+- protection: zone flag `effect_immune` (`custom_duel_ops.gd:301` documents the flag set); the fan
+  wording "except originally Divine-Beast monsters" needs the flag to be conditional, which is the one
+  piece with no existing shape.
+- End Phase: `custom_duel_ops.gd:3098 on_end_phase`.
+- the two fusions and 3310 are untouched by any of this.
+
+**Per card, what is new work:**
+- 3991 زعيم العذاب (Obelisk fan): the Tribute-2 CHOICE - "destroy all monsters your opponent controls"
+  OR "ATK becomes 99999 for one attack". 2500's arm at `custom_effects_monsters_1.gd:864` only knows the
+  first; the second needs an ATK override that expires after one attack.
+- 3990 زعيم الرياح (Ra fan): original ATK/DEF = combined original ATK/DEF of the tributed monsters; pay LP
+  down to 100 on Normal Summon for an equal ATK/DEF gain; pay 1000 LP to destroy a monster; and the
+  tribute-any-number ATK gain. 2501's arm knows only the 1000-LP destruction.
+- 3992 زعيم السماء (Slifer fan): +1000 ATK/DEF per card in hand, and the -2000-and-destroy clause on any
+  monster summoned to the opponent's field. 2502 is the closest existing shape.
+
+**Cells:** one per card with a control that fails, and the control must be the same board with the arm
+disabled - the 585 lesson from tonight: a cell that stays green with its arm off is a witness, not a
+claim. Rows land only after all three are measured, then the one-time grant of three copies measured on a
+real save.
