@@ -279,6 +279,17 @@ func entries() -> Dictionary:
 	return _arabic_cards
 
 
+## LAS TRES CARTAS زعيم: manda la fila, no el pack.
+##
+## Su regla (11:54): lo que un jugador LEE lleva «زعيم» en arabe y «Boss» en ingles. El pack arabe esta
+## indexado por passcode y por nombre ingles, y las tres filas comparten nombre ingles con los dioses
+## originales, asi que el pack ganaba y el panel de 3992 leia «سلايفر تنين السماء» mientras la fila dice
+## «زعيم السماء»: dos nombres para la misma carta, y el que veia el jugador no era el suyo.
+## El arabe que lee lo escribe el, asi que para estas tres la fila es la UNICA fuente y no se rellena
+## nada: 3990 y 3991 todavia no tienen arabe en la fila y caen a ingles hasta que lo escriba.
+const ROW_NAME_WINS := [3990, 3991, 3992]
+
+
 func text(card: Dictionary, field: String, language: String) -> String:
 	if field not in ["names", "descriptions"] or card.is_empty():
 		return ""
@@ -286,6 +297,11 @@ func text(card: Dictionary, field: String, language: String) -> String:
 	if language == "eng":
 		return _EnglishBoss.card_name(int(id)) if field == "names" else ""
 	if language == "ara":
+		if field == "names" and ROW_NAME_WINS.has(int(id)):
+			var row_name: Variant = card.get("names", {})
+			if row_name is Dictionary:
+				return str((row_name as Dictionary).get("ara", "")).strip_edges()
+			return ""
 		var ar_entry: Dictionary = _find_arabic_entry(card, id)
 		if not ar_entry.is_empty():
 			return str(ar_entry.get("name" if field == "names" else "description", ""))
