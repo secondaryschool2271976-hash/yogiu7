@@ -21569,6 +21569,9 @@ var _ft_hs_trace_b: Array = []
 var _ft_hs_last_a: String = ""
 var _ft_hs_last_b: String = ""
 var _ft_hs_frames: int = 0
+## B in state 7: fc, which player's zones the handler scans, and which zone carries flag 0x40000.
+var _ft_st7_trace: Array = []
+var _ft_st7_last: String = ""
 
 
 ## B's five monster-zone card ids, so a receiver that picks its own zone can be read without guessing the zone.
@@ -21747,6 +21750,24 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		if _ha != _ft_hs_last_a:
 			_ft_hs_last_a = _ha
 			_ft_hs_trace_a.append("%d:%s" % [f, _ha])
+		# STATE 7's FIRST BRANCH (f578340, fc 0 or 1) scans q's zones for flag 0x40000 and returns 0 without
+		# advancing fc when it finds one. This records, per frame in state 7, which zone carries that flag.
+		for _mq in 2:
+			if int(db.m.u8(0xa16180)) == 7 and int(db.m.u8(0xa133fc)) <= 1:
+				var _q: int = (int(db.m.u8(0xa133f2)) & 1) if int(db.m.u8(0xa133fc)) == 0 else 1 - (int(db.m.u8(0xa133f2)) & 1)
+				var _hit: int = -1
+				for _i in range(int(db.m.u8(0xa11946 + _q * 0xd54))):
+					if (db.m.u32(0xa11fb8 + _q * 0xd54 + _i * 4) & 0x40000) != 0:
+						_hit = _i
+						break
+				# Bit 0x10 of 0xa133f2 is the session-lost mark f53eda0 sets when it is not net active; if it is
+				# set, the per-frame loop returns before the state handler and NO handler runs - which looks exactly
+				# like a handler that runs and returns 0.
+				var _k := "f%d st7 fc%d q%d hit%d lost%d net%d" % [f, int(db.m.u8(0xa133fc)), _q, _hit, 1 if (db.m.u16(0xa133f2) & 0x10) != 0 else 0, 1 if db.get("net") != null else 0]
+				if _k != _ft_st7_last:
+					_ft_st7_last = _k
+					_ft_st7_trace.append(_k)
+			break
 		var _hb := "st%d b%d in%d" % [int(db.m.u8(0xa16180)), 1 if (db.m.u32(0xa15a44) & 0x80) != 0 else 0, tb.inbox.size()]
 		if _hb != _ft_hs_last_b:
 			_ft_hs_last_b = _hb
@@ -21811,6 +21832,16 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		if str(_le).contains("recv op=0xf002"):
 			ft_f002_rb += 1
 	print("  FT HS TRACE over %d frames - A: %s" % [_ft_hs_frames, str(_ft_hs_trace_a)])
+	var _ef_a: int = 0
+	var _ef_b: int = 0
+	for _le in ta.log:
+		if str(_le).contains("op=0xef00"):
+			_ef_a += 1
+	for _le in tb.log:
+		if str(_le).contains("op=0xef00"):
+			_ef_b += 1
+	print("  FT SESSION-LOST 0xef00 seen in the transport log: A=%d B=%d (the pump sends it on an UNKNOWN packet kind and the receiver stops dispatching state handlers)" % [_ef_a, _ef_b])
+	print("  FT ST7 TRACE (B): %s" % str(_ft_st7_trace.slice(0, 40)))
 	print("  FT HS TRACE over %d frames - B: %s" % [_ft_hs_frames, str(_ft_hs_trace_b)])
 	print("  FT PUMP at the end: inbox A=%d B=%d | 0xa15a44 A=0x%x B=0x%x (bit 0x80 is what f578a70 waits on; bit 0x100 makes f53eda0 return 1 without dispatching)" % [ta.inbox.size(), tb.inbox.size(), da.m.u32(0xa15a44), db.m.u32(0xa15a44)])
 	print("  FT PACKET 0xf002 sent: A=%d B=%d | recv: A=%d B=%d (the handover notice; the transport log is the record, not a register sample)" % [ft_f002_a, ft_f002_b, ft_f002_ra, ft_f002_rb])
