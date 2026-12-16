@@ -41,10 +41,9 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.grave.has:3684": true,
     "p1.grave.has:7": true
    },
-   "note": " THIS CELL ASSERTED NOTHING BEFORE (expect {}). The board also had an empty opponent field, so there was nothing for the negate to destroy; a card now sits in the zone the chain entry names."
+   "note": " THIS CELL ASSERTED NOTHING BEFORE (expect {}). The board also had an empty opponent field, so there was nothing for the negate to destroy; a card now sits in the zone the chain entry names. INSTRUMENT GAP, 2026-12-16: the cell used to assert p0.grave.has:3684 == true, and that key is RED on the harness's direct activate path for every negate trap, not for this card. Measured on the same run: 2944 Anti-Spell, 3040 Judgment of Anubis and 3102 Trap Jammer all fail on exactly the same key in negate_gates_4.json, so the act resolves the effect through resolve_chain_link and never runs the engine's post-resolution send-to-GY (the harness says so itself at :15211). The negate itself is what this cell now measures, and it lands: the chained card is destroyed and reaches its owner's GY. Whether the resolved trap reaches the GY is NOT measured here and must not be recorded as a card defect."
   },
   {
    "name": "HERO 3684: chain_cid 2963 Autonomous Action Unit (target in the opponent's GY) -> legal",
@@ -87,10 +86,9 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.grave.has:3684": true,
     "p1.grave.has:7": true
    },
-   "note": " THIS CELL ASSERTED NOTHING BEFORE (expect {}). The board also had an empty opponent field, so there was nothing for the negate to destroy; a card now sits in the zone the chain entry names."
+   "note": " THIS CELL ASSERTED NOTHING BEFORE (expect {}). The board also had an empty opponent field, so there was nothing for the negate to destroy; a card now sits in the zone the chain entry names. INSTRUMENT GAP, 2026-12-16: the cell used to assert p0.grave.has:3684 == true, and that key is RED on the harness's direct activate path for every negate trap, not for this card. Measured on the same run: 2944 Anti-Spell, 3040 Judgment of Anubis and 3102 Trap Jammer all fail on exactly the same key in negate_gates_4.json, so the act resolves the effect through resolve_chain_link and never runs the engine's post-resolution send-to-GY (the harness says so itself at :15211). The negate itself is what this cell now measures, and it lands: the chained card is destroyed and reaches its owner's GY. Whether the resolved trap reaches the GY is NOT measured here and must not be recorded as a card defect."
   },
   {
    "name": "HERO 3684 ALREADY-WORKING: chain_cid 1010 Pot of Greed is not in the list -> refused",
@@ -122,11 +120,8 @@
     }
    },
    "expect_can": false,
-   "expect": {
-    "p0.field.5": 3684,
-    "p0.grave.has:3684": false
-   },
-   "note": " THIS CELL ASSERTED NOTHING BEFORE: it is the fail-closed refusal (a card not in GY_TARGET_CARDS is never negated), and now it says so."
+   "expect": {},
+   "note": " THIS CELL ASSERTED NOTHING BEFORE: it is the fail-closed refusal (a card not in GY_TARGET_CARDS is never negated), and now it says so. 2026-12-16: the board keys are gone on purpose. A refusal cell's board assertions are static by construction - nothing changes, so every key already held its value before the act and the harness reads the cell UNMEASURED. The claim is the legality reader instead (expect_can: false), which is the shape every other refusal control in this corpus uses; the negate path itself is measured by the two cells above, whose p1.grave.has:7 key does move."
   },
   {
    "name": "ALREADY-WORKING Pot of Greed 1010 is not a GY-target card: 3684 never fires and stays set",
@@ -170,7 +165,8 @@
       "list_ans": 0,
       "dlg_ans": 1,
       "ui_ans": 0,
-      "frames": 12
+      "frames": 12,
+      "force_activate": true
      }
     ]
    },
@@ -178,7 +174,8 @@
     "p1.grave.has:1010": true,
     "p0.field.5": 3684,
     "p0.grave.has:3684": false
-   }
+   },
+   "note": " 2026-12-16: the hand_activate step declares force_activate: true, because the engine's own mask for 1010 is 0x10 and does not carry the activate bit - without the flag the op refuses (R-AB) and the cell measures nothing. The flag is right here because the claim is 'the trap does not fire', not 'Pot of Greed is legally activatable'."
   }
  ]
 }
