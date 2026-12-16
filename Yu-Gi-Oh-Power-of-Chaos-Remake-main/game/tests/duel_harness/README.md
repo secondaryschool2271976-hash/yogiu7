@@ -4738,3 +4738,39 @@ it GREEN with a witness line. The same file's mutant, which still declares an an
 The lesson is one line: AN ANSWER DECLARED FOR A WINDOW THAT CANNOT OPEN IS NOT A SMALL MISTAKE, IT IS THE CELL ASKING TO
 BE REFUSED.
 
+
+## A FACT THAT GOES STALE IN PLACE: tables and arms that were right when they were written (2026-12-16)
+
+Two defects found in one afternoon, in two different shapes, and they are the same defect: a statement that was true
+of the tree it was written against, kept as if it were true of the tree it sits in. Neither one ever fails. Nothing
+crashes, no cell goes red, no log line changes - the clause simply offers nothing, or the arm simply does nothing, and
+every cell written about it reads as a refusal or as a pass on an empty board.
+
+**Shape one: a table filled from a pack scan.** `custom_effects_monsters_2.gd`'s `YUBEL_MENTIONING_ST` decides which
+Spell/Traps 3232 Spirit of Yubel may offer. It was empty, and the comment above it said so with a measurement:
+"MEASURED 2026-12-07: all 816 rows of assets/cards/extra_cards.json were searched and NO Spell or Trap prints it".
+That was true of an 816-row pack. The pack is 942 rows, and four Spell/Traps print "Yubel" (3937 Nightmare Pain,
+3940 Eternal Favorite, 3941 Nightmare Throne, 3953 Mature Chronicle). The clause had been dead for nine days.
+
+**Shape two: an arm disabled by a premise.** `custom_effects_monsters_1.gd`'s 2563 Neos Kluger arm summoned a fake
+2500/2000 token as a stand-in for "Neos Wiseman", and f3bf6cac (2026-11-28) retired it to `pass` with the comment
+"(that card is not in the game: nothing to summon)". 3296 Neos Wiseman then arrived in 6896b2ae with its own code.
+The premise expired; the `pass` did not.
+
+**The rules that come out of them.**
+
+1. A table filled from a pack scan carries, beside it, the scan's DATE, the pack's ROW COUNT at that scan, and the
+   line that re-runs the scan. A date and a count tell a reader the number is old; they do not tell them how to
+   refresh it. Something a reader can paste is the point, e.g.
+   `python3 -c "import json,re;d=json.load(open('assets/cards/extra_cards.json'));print(len(d),[r['internal_id'] for r in d if str(r.get('category'))in('spell','trap') and re.search(r'\bYubel\b',(r.get('descriptions')or{}).get('eng','') or '')])"`
+2. An arm disabled because something did not exist carries the DATE it was disabled and the NAME of what it waits for,
+   so that whoever adds the card can find it by grepping the card's name rather than by remembering a lane.
+3. When a stand-in is retired, the retirement leaves no call site behind: a `spawn_token` sweep cannot find a stand-in
+   that became `pass`, only a `pass` arm and its comment. The instrument for that shape is a grep for the disabling
+   premise ("not in the game", "nothing to summon", "does not exist", "no such card"), and the instrument for the
+   table shape is a grep for empty or placeholder literals. Neither finds the other, and a retired stand-in is
+   invisible to both - so a sweep that reports only what it found is not reporting its own coverage.
+
+Two instances in one afternoon is the argument: this is not an exotic mistake, it is what happens to any fact that is
+written down once and never re-checked. When you fill such a table or clear such a premise, date the change and say
+what would have to happen for it to go stale again.
