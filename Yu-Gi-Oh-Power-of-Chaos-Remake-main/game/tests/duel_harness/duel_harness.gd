@@ -21771,6 +21771,26 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 			print("  FT stop at frame %d: both counters spent and turn %d/%d reached" % [f, tna, tnb])
 			break
 	print("  FT FC-AT-STATE-2 A=%d B=%d (highest 0xa133fc seen on a frame whose state was 2; the handler sends f002 only when it is 1); frames:fc A=%s B=%s" % [_ft_fc2_a, _ft_fc2_b, str(_ft_fc2_aset), str(_ft_fc2_bset)])
+	# THE DEFINITIVE EVIDENCE FOR "WAS THE PACKET SENT": the transport log records every packet by op id, so a scan
+	# for op=0xf002 says which machine sent the handover notice - something no end-of-frame register sample can say,
+	# because a flag set and incremented inside one frame is invisible to a sampler that reads after the frame.
+	var ft_f002_a: int = 0
+	var ft_f002_b: int = 0
+	for _le in ta.log:
+		if str(_le).contains("send op=0xf002"):
+			ft_f002_a += 1
+	for _le in tb.log:
+		if str(_le).contains("send op=0xf002"):
+			ft_f002_b += 1
+	var ft_f002_ra: int = 0
+	var ft_f002_rb: int = 0
+	for _le in ta.log:
+		if str(_le).contains("recv op=0xf002"):
+			ft_f002_ra += 1
+	for _le in tb.log:
+		if str(_le).contains("recv op=0xf002"):
+			ft_f002_rb += 1
+	print("  FT PACKET 0xf002 sent: A=%d B=%d | recv: A=%d B=%d (the handover notice; the transport log is the record, not a register sample)" % [ft_f002_a, ft_f002_b, ft_f002_ra, ft_f002_rb])
 	print("  FT ENDED BY %s: %d of %d frames used, last counters A=%d B=%d, stop needs both counters spent AND both at turn %d (A skip0=%d skip1=%d, B skip0=%d skip1=%d)" % [
 		ft_ended_by, ft_used, ft_frames, last_t_a, last_t_b, ft_turns,
 		int(CustomDuelOps.pflags(da, 0).get("skip_draw_phases", 0)), int(CustomDuelOps.pflags(da, 1).get("skip_draw_phases", 0)),

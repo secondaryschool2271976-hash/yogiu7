@@ -9,10 +9,9 @@
    "ft_frames": 4000,
    "ft_net_off": true,
    "ft_expect_turns": 4,
-   "ft_expect_match": true,
    "ft_expect_last_draw": true,
    "ft_expect_end": "stop",
-   "note": "WHAT THIS PROVES AND WHAT IT DOES NOT (parent ruling 2026-12-16): with 0xa16181 bit 0 cleared the state-8 handover takes the LOCAL path (state 8-6=2) instead of waiting on the peer's 0xf002, and the walk completes four turns, both skip counters spent, stopping by its own rule. So this cell covers the WALK and the local handover path. It does NOT cover the network handover: the normal shape is still red in ft_skip_draw.json precisely because it never sends 0xf002. A green here is not evidence that two peers complete a turn handover.",
+   "note": "WHAT THIS PROVES AND WHAT IT DOES NOT (parent ruling 2026-12-16): with 0xa16181 bit 0 cleared the state-8 handover takes the LOCAL path (state 8-6=2) instead of waiting on the peer's 0xf002, and the walk completes four turns, both skip counters spent, stopping by its own rule. So this cell covers the WALK and the local handover path. It does NOT cover the network handover: the normal shape is still red in ft_skip_draw.json precisely because it never sends 0xf002. A green here is not evidence that two peers complete a turn handover. CORRECTION (2026-12-16, same evening): this note used to say the normal shape never sends 0xf002. It does - sent A=2 B=1, received A=1 B=2, measured from the transport log - so the normal shape's stall is not a missing packet but a packet that arrives without setting the flag it should. The netoff cell's own RED is a property of the shape, not a product finding: with the handover disabled the two clients cannot agree on draw sampling, so ft_expect_match was asserting agreement in a shape built to have none, and it has been removed.",
    "field": [
     [],
     []
