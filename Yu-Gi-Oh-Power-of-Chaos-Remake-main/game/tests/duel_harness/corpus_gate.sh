@@ -38,6 +38,7 @@ SKIP_FIRST=0
 FILES_FROM=""
 CENSUS_LOG=""
 CENSUS_FILES=""
+STATIC_BASELINE_WRITE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --batch) BATCH=$2; shift 2;;
@@ -46,6 +47,7 @@ while [ $# -gt 0 ]; do
     --files) FILES_FROM=$2; shift 2;;
     --census-log) CENSUS_LOG=$2; shift 2;;
     --census-files) CENSUS_FILES=$2; shift 2;;
+    --static-baseline) STATIC_BASELINE_WRITE=1; shift;;
     --self-test) SELF_TEST=1; shift;;
     --changed) CHANGED=$2; shift 2;;
     --dry-select) DRY_SELECT=1; shift;;
@@ -402,7 +404,7 @@ hd = sys.argv[1]
 only = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else ""
 SEQ_OPS = {"activate","banish_pile","bounce","destroy","end_turn","hand_activate",
            "next_turn","normal_summon","resolve","send_gy","ss_by_id","st_menu"}
-bad, files, cells, skipped = [], [], 0, []
+bad, files, cells, skipped, keys = [], [], 0, [], []
 # SKIPPED BY NAME **AND** BY ABSENCE (parent ruling 2026-12-16): a data table that
 # happens to live in this directory is not a broken fixture, but the skip is printed
 # every run so the list cannot grow quietly into a hole. A file on this list that ever
@@ -445,15 +447,77 @@ for f in paths:
                     if op not in SEQ_OPS:
                         bad.append("%s: cell '%s' declares seq op '%s', which the SEQ dispatch does not have"
                                    % (name, n[:50], op))
+                        # A STABLE KEY PER PROBLEM, so a baseline can be about IDENTITY rather than about a count
+                        # or a message. (file, cell, kind, detail) - never the whole sentence, which changes when
+                        # someone improves the wording, and never a bare count, which absorbs a new instance
+                        # silently. Same file, same cell, same op is the same problem.
+                        keys.append("%s|%s|seq_op|%s" % (name, n[:80], op))
 print("STATIC files=%d cells=%d problems=%d skipped_by_name=%d (%s)" % (len(files), cells, len(bad), len(skipped), ", ".join(skipped) if skipped else "none"))
 for b in bad:
     print("  !! " + b)
+for k in keys:
+    print("  KEY " + k)
 PY
 grep -q '^STATIC' "$OUT/static.txt" || { echo "GATE ERROR: static pass did not complete"; sed -n '1,20p' "$OUT/static.txt"; exit 2; }
 STATIC_LINE=$(grep '^STATIC' "$OUT/static.txt")
 STATIC_PROBLEMS=$(echo "$STATIC_LINE" | sed -n 's/.*problems=\([0-9]*\).*/\1/p')
 echo "== $STATIC_LINE"
 [ "$STATIC_PROBLEMS" != "0" ] && grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
+
+# ------------------------------------------------- THE STATIC BASELINE (item 3, first customer)
+# A GATE THAT REPORTS A PRE-EXISTING PROBLEM ON EVERY RUN CANNOT TELL "this commit introduced a problem" FROM "this
+# problem exists", and a red that is always on is a red people learn to skip. The baseline is the set of problems
+# known at the moment the check was introduced, keyed on identity - (file, cell, kind, detail) - never on a count or
+# on message text, both of which absorb a new instance silently.
+#   NEW   = a key present now and absent from the baseline  -> RED, this run introduced it
+#   STALE = a baselined key in this run's scope that no longer appears -> RED, the baseline is out of date and must be
+#           regenerated on purpose, because a baseline nobody prunes becomes a place problems go to be forgotten
+# Regenerate with --static-baseline, which writes the file and prints the diff it made.
+BASELINE_FILE="$HD/static_baseline.txt"
+python3 - "$HD" "${FILES_FROM:-}" > "$OUT/scope.txt" <<'PYSCOPE'
+import glob, os, sys
+hd, only = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "")
+if only:
+    names = [os.path.basename(l.strip()) for l in open(only) if l.strip()]
+else:
+    names = sorted(os.path.basename(p) for p in glob.glob(os.path.join(hd, "*.json")))
+print("\n".join(names))
+PYSCOPE
+if [ "$STATIC_BASELINE_WRITE" = "1" ]; then
+  grep '^  KEY ' "$OUT/static.txt" | sed 's/^  KEY //' | sort > "$BASELINE_FILE.new"
+  echo "== STATIC BASELINE regenerated: $(wc -l < "$BASELINE_FILE.new") key(s)"
+  if [ -f "$BASELINE_FILE" ]; then
+    echo "== the diff this regeneration makes:"
+    diff -u "$BASELINE_FILE" "$BASELINE_FILE.new" | sed -n '1,40p' | sed 's/^/    /' || true
+  fi
+  mv "$BASELINE_FILE.new" "$BASELINE_FILE"
+  echo "== STATIC BASELINE WRITTEN - the run stops here; re-run without --static-baseline to gate on it"
+  exit 0
+fi
+STATIC_NEW=0; STATIC_STALE=0
+if [ -f "$BASELINE_FILE" ]; then
+  read -r STATIC_NEW STATIC_STALE <<< $(python3 - "$OUT/static.txt" "$BASELINE_FILE" "$OUT/scope.txt" <<'PYBASE'
+import sys
+now = set(l[len("  KEY "):].rstrip("\n") for l in open(sys.argv[1], encoding="utf-8") if l.startswith("  KEY "))
+try:
+    base = set(l.rstrip("\n") for l in open(sys.argv[2], encoding="utf-8") if l.strip())
+except FileNotFoundError:
+    base = set()
+scope = set(l.strip() for l in open(sys.argv[3], encoding="utf-8") if l.strip()) if sys.argv[3] else set()
+new = sorted(now - base)
+stale = sorted(k for k in base - now if k.split("|")[0] in scope)
+for k in new:
+    print("  !! STATIC NEW: " + k, file=sys.stderr)
+for k in stale:
+    print("  !! STATIC STALE: " + k + " (baselined, no longer appears in this run's scope - regenerate on purpose if it is fixed)", file=sys.stderr)
+print(len(new), len(stale))
+PYBASE
+)
+else
+  echo "== STATIC BASELINE: no $BASELINE_FILE yet, so every problem counts as new"
+  [ "$STATIC_PROBLEMS" != "0" ] && STATIC_NEW=$STATIC_PROBLEMS
+fi
+echo "== STATIC BASELINE known=$(wc -l < "$BASELINE_FILE" 2>/dev/null || echo 0) new=$STATIC_NEW stale=$STATIC_STALE problems=$STATIC_PROBLEMS"
 
 # ------------------------------------------------------------------ the corpus
 python3 - "$HD" > "$OUT/files.txt" <<'PY'
@@ -778,8 +842,8 @@ fi
 if [ "$JUDGED" = "0" ] && [ "$CELLS_SEEN" != "0" ]; then
   echo "== NO JUDGED CLAIMS: 0 cells carried a judged pass or fail ($REC record, $REF refused, $UNM unmeasured, $BRK control-broken) - this run measured fixture states and validated nothing" >&2
 fi
-echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS secs=$elapsed"
-if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ] || [ "$PF21N" != "0" ]; then
+echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS static_new=$STATIC_NEW static_stale=$STATIC_STALE secs=$elapsed"
+if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_NEW" != "0" ] || [ "$STATIC_STALE" != "0" ] || [ "$PF21N" != "0" ]; then
   # A KNOWN RED IS NOT MASKED BY A MISSING PATH (item 5). The reds are findings about the tree; incompleteness is a
   # fact about the run. Both are printed, and the exit code is the one a reader acts on: RED. Before this, an
   # INCOMPLETE run with a real RED in it exited 3 and printed no red list at all, so the finding disappeared behind
@@ -791,7 +855,8 @@ if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCO
     [ "$SCOPE_CHANGED" != "0" ] && echo "== INCOMPLETE TOO: identity - a path in run.log is not in the frozen manifest by exact path"
   fi
   [ "$PF21N" != "0" ] && echo "== PF21 - the run carries $PF21N warning(s) across its batches (a batch total; not yet apportioned by path)"
-  [ "$STATIC_PROBLEMS" != "0" ] && grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
+  [ "$STATIC_NEW" != "0" ] && echo "== STATIC - $STATIC_NEW NEW problem(s) this run introduced, not in the baseline"
+  [ "$STATIC_STALE" != "0" ] && echo "== STATIC - $STATIC_STALE baselined problem(s) no longer appear: the baseline is out of date"
   if [ "$RED" != "0" ] || [ "$BRK" != "0" ]; then echo "GATE: RED"; exit 1; fi
   if [ "$SCOPE_CHANGED" != "0" ]; then echo "GATE: INCOMPLETE - identity: a path in run.log is not in the frozen manifest by exact path (the selection, the tree or the directory changed between invocations)"; exit 3; fi
   if [ "$INCOMPLETE" != "0" ]; then
