@@ -484,7 +484,17 @@ PYHD
     [ -z "$f" ] && continue
     case "$f" in
       res://*) rp="$f"; fp="$HDIR/${f#res://tests/duel_harness/}";;
-      /*)      fp="$f"; rp="res://tests/duel_harness/${f##*/}";;
+      /*)      fp="$f"; rp="res://tests/duel_harness/${f##*/}"
+             # AN ABSOLUTE ENTRY THAT IS NOT THIS TREE'S FILE IS REFUSED (residual R1, parent order 2026-12-16). The
+             # entry used to be normalised to res://.../<basename> before the freeze, so selecting
+             # /tmp/otherdir/<fixture> recorded a path the gate invented and ran the TREE's file: measured, rc 0,
+             # scope_changed=0, and the manifest held res://tests/duel_harness/<fixture>. Exact-path identity cannot
+             # see a substitution the gate performed before it wrote the manifest, so the substitution is refused at
+             # the door instead. A caller who wants another directory's file runs it from that tree.
+             if [ "$(readlink -f "$f")" != "$(readlink -f "$HDIR/${f##*/}")" ]; then
+               echo "GATE ERROR: --files entry '$f' is not this tree's copy of '${f##*/}'. The gate resolves an absolute entry to the tree's file by name, so it would measure a different file than the one named - refusing rather than recording a path it invented." >&2
+               exit 2
+             fi;;
       *)       fp="$HDIR/${f##*/}"; rp="res://tests/duel_harness/${f##*/}";;
     esac
     [ -f "$fp" ] || { echo "GATE ERROR: --files entry '$f' names no fixture: looked for '$fp' (a list entry must be a res:// path, an absolute path, or a fixture file name)" >&2; exit 2; }
