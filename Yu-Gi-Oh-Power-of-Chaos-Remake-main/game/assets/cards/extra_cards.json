@@ -47576,6 +47576,94 @@
    "online": "offline_only",
    "release": "incomplete",
    "ara_source": "user transcription of the fan card text, recorded in NOTES 2026-12-16; not an official Konami row"
+  },
+  {
+   "index": 2106,
+   "internal_id": 3990,
+   "password": "",
+   "names": {
+    "eng": "The Winged Dragon of Ra",
+    "ara": ""
+   },
+   "descriptions": {
+    "eng": "Cannot be Special Summoned. Requires 3 tributes to normal summon (cannot be normal set). This card normal summon cannot be negated. when normal summoned cards effects cannot be activated. This card is unaffected by other cards effects. This card original ATK/DEF equals the combined original ATK/DEF of the monsters Tributed for its Summon. When this card is Normal Summoned: You can pay LP so that you only have 100 left; this card gains ATK/DEF equal to the amount of LP paid. You can pay 1000 LP, then target i monster on the field; destroy that target. Once per turn, during the End Phase, if this card was Special Summoned: Send the GY",
+    "ara": ""
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 10,
+   "attribute": "divine",
+   "type_id": 24,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "3990",
+   "prop": 4094951424,
+   "monster_kind": "effect",
+   "divine": true,
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "series": [],
+   "frame_type": "slifer",
+   "card_shape": "god_red",
+   "custom_effect": true,
+   "online": "offline_only",
+   "ara_source": "user transcription of the fan card text, recorded in NOTES 2026-12-16; not an official Konami row"
+  },
+  {
+   "index": 2107,
+   "internal_id": 3991,
+   "password": "",
+   "names": {
+    "eng": "Obelisk the Tormentor",
+    "ara": ""
+   },
+   "descriptions": {
+    "eng": "Requires 3 tributes to normal summon (cannot be normal set). This card normal summon cannot be negated. when normal summoned cards effects cannot be activated. This card is unaffected by other cards effects except originally (Divine-Beast) type monsters. You can Tribute 2 monsters; choose one of the two effects, 1 destroy all monsters your opponent controls or ,2 this card attack become 99999 for only one attack. Once per turn, during the End Phase, if this card was Special Summoned: Send it to the GY.",
+    "ara": ""
+   },
+   "atk": 4000,
+   "defense": 4000,
+   "level": 10,
+   "attribute": "divine",
+   "type_id": 24,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "3991",
+   "prop": 4095156624,
+   "monster_kind": "effect",
+   "divine": true,
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "series": [],
+   "frame_type": "slifer",
+   "card_shape": "god_red",
+   "custom_effect": true,
+   "online": "offline_only",
+   "ara_source": "user transcription of the fan card text, recorded in NOTES 2026-12-16; not an official Konami row"
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
