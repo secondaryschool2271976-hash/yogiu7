@@ -62,6 +62,25 @@ static func pages(online: bool, match: bool) -> Array[int]:
 ## number of rounds rises with how much of the pool he already has (>= 80 % and >= 90 %).
 ## With new_only on there is nothing to re-roll for - every candidate is unowned - so it is one round
 ## over the unowned cards only.
+## EL POOL QUE SE PUEDE ENTREGAR: solo las cartas que este build da por publicadas.
+##
+## Medido 2026-12-16: CardDB.obtainable_in NO filtra por release, e is_released lo leian el editor
+## de mazos, los modales de premio y SaveData.is_playable_card - pero no el sorteo del resultado del
+## duelo. Asi que 3992 (release "incomplete") se podia GANAR en un duelo y despues no aparecer en el
+## editor: entregado y no utilizable, que es peor que cualquiera de los dos extremos. El flag tiene
+## que valer donde se entrega la carta.
+## obtainable_in sigue sin filtrar porque game.gd la usa como denominador del % de coleccion; el
+## filtro vive aqui, en el unico sitio que entrega.
+## `is_released` entra como Callable y no como CardDB.is_released a proposito: core/ no referencia
+## autoloads (el estatico del proyecto lo prohibe en el motor y aqui se mantiene la misma regla).
+static func released_only(pool: Array, is_released: Callable) -> Array:
+	var out: Array = []
+	for card in pool:
+		if bool(is_released.call(card)):
+			out.append(card)
+	return out
+
+
 static func choose(pool: Array, n: int, count_of: Callable, draw_mod: Callable, new_only: bool) -> Array:
 	var candidates: Array = []
 	if new_only:

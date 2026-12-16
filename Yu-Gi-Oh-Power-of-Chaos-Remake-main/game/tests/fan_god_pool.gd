@@ -12,9 +12,13 @@ func _run() -> void:
 		var ids := {}
 		for c in pool:
 			ids[int(c.get("internal_id", -1))] = true
-		var line := "FAN_GOD_POOL game=%s pool=%d" % [game, pool.size()]
+		var drawable: Array = CardReward.released_only(pool, db.is_released)
+		var draw_ids := {}
+		for c in drawable:
+			draw_ids[int(c.get("internal_id", -1))] = true
+		var line := "FAN_GOD_POOL game=%s pool=%d drawable=%d" % [game, pool.size(), drawable.size()]
 		for cid in [3990, 3991, 3992]:
 			var card: Dictionary = db.by_id(cid)
-			line += " | %d in_pool=%s released=%s" % [cid, str(ids.has(cid)), str(db.is_released(card))]
+			line += " | %d in_pool=%s in_draw=%s released=%s" % [cid, str(ids.has(cid)), str(draw_ids.has(cid)), str(db.is_released(card))]
 		print(line)
 	quit(0)
