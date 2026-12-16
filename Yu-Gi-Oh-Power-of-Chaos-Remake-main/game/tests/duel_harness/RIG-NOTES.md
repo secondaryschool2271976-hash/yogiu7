@@ -1252,3 +1252,33 @@ MEASURED (same fixture, harness fc86db4b, FILE END rc=0 in every run):
   no dlg_ans declared at all:      GREEN - the drive's default answer to this window is 1, so the Trap fires anyway,
                                    with auto_answered=0 and unconsumed_decl=0. A GREEN on this route therefore cannot
                                    tell "the cell asked and the engine activated" from "the drive said yes by default".
+
+## FOUR MORE FIXTURE RULES, EACH ONE A FALSE NEGATIVE MEASURED ON 2026-12-16
+
+Rule 1 (the one above) is the Trap rule. These are the rest, all from the same morning's work on the ten-card row,
+where eight cards turned out to be working and every failure before that was the fixture.
+
+2. AN EFFECT MONSTER'S TRIGGER IS A DIFFERENT EVENT AND NEEDS ITS OWN SHAPE. A Trap answers a declaration window
+   because it is SET; a monster must be FACE-UP in the position its own gate reads, and the gate has to be satisfied
+   before the window is even offered. Measured on 2683 Winged Kuriboh LV6 (custom_effects_monsters_1.gd:1028 needs
+   loc == FIELD_MONSTER, zone 0-4, is_face_up, atk_p == opponent, atk_z naming a face-up attacker): five variants -
+   face-up attack, face-up defence with dlg_ans 1, face-down defence, face-up defence with dlg_ans 0, face-up defence
+   with no declared answer - and in all five the attack-declaration window (msg 183) NEVER OPENED, only the main-phase
+   menu (msg 229). The same route opens msg 183 for a set Trap on the same board. So do not read a monster trigger's
+   silence as a card defect until a log shows the window it should answer actually opening.
+
+3. A CONTROL MUST ASSERT A KEY THE ACT MOVES. A cell whose expectations all already held before the act comes back
+   UNMEASURED (NO DELTA) - not GREEN - and that is the instrument refusing to call a static expectation a measurement.
+   The cheapest moving key on a Trap cell is the Trap's own zone emptying (p1.field.5 = 0); on an attack cell it is the
+   damage or the destroyed monster. Never reach for allow_static_expect to get past this.
+
+4. dz: -1 WITH A MONSTER IN FRONT OF THE ATTACKER DECLARES AN ATTACK THAT NEVER RESOLVES. No damage, no destruction,
+   the Trap still set, and the board looks exactly like a card that failed. dz: 0 is a real attack on that zone. This
+   produced a false "3163 did nothing" reading before it was caught.
+
+5. TWO BATTLES IN ONE TURN ARE NOT EXPRESSIBLE YET. After a p_attack the engine sits in the battle phase and the next
+   p_attack step is refused: "!! ST_NATIVE attack: need main phase of player 0 (turn=0 phase=3)". Measured on 3286 Hero
+   Spirit, whose condition needs a HERO destroyed by battle EARLIER IN THE SAME TURN, so it needs two attacks in one
+   turn. Variants tried in one run: a second step with op "attack", with bp: true, and with phase: 2 - all three refused
+   by the same guard, and the two extra keys were rejected as not read by the op. A card of that shape is unmeasurable
+   until an op can declare a second attack inside the battle phase; that is a harness capability, not a card finding.
