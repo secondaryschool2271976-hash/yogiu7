@@ -2,7 +2,12 @@ extends Node
 ## Cell: the ENGINE-START ARM of the online deck refusal. A network duel whose deck cannot be loaded
 ## must not start, and the engine must say WHICH player's deck stopped it.
 ##
-##   godot --headless --path . res://tests/online_deck_engine_arm_cell.tscn -- --data=<data dir>
+##   xvfb-run -a godot --path . res://tests/online_deck_engine_arm_cell.tscn -- --data=<data dir>
+##
+## NOT with --headless: this project's platform_input needs a screen host (platform_input.gd throws
+## on a missing _screen_host), and on a tree without an import cache a headless run never compiles
+## the script and the scene sits there until the watchdog fails it. Measured 2026-12-16 on a fresh
+## worktree: --headless hung both times, xvfb-run passed.
 ##
 ## REQUIRES THE `deck_refusal_player` FIELD (the online-deck-refusal change). Run it on a tree that
 ## has that change; on a tree without it, arm A3 fails BY NAME instead of dying on a missing property.

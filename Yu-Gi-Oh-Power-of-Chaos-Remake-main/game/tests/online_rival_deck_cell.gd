@@ -2,7 +2,12 @@ extends Node
 ## Cell: the rival's online deck, as it crosses the wire, is refused HERE, and the player is told the
 ## truth about WHOSE deck it is.
 ##
-##   godot --headless --path . res://tests/online_rival_deck_cell.tscn
+##   xvfb-run -a godot --path . res://tests/online_rival_deck_cell.tscn
+##
+## NOT with --headless: this project's platform_input needs a screen host (platform_input.gd throws
+## on a missing _screen_host), and on a tree without an import cache a headless run never compiles
+## the script and the scene sits there until the watchdog fails it. Measured 2026-12-16 on a fresh
+## worktree: --headless hung both times, xvfb-run passed.
 ##
 ## Why this cell exists (2026-12-16, a player's frame). Two players on different builds meet: the
 ## protocol matches (PROTOCOL_VERSION 6 on both) and the card tables do not. The deck travels as

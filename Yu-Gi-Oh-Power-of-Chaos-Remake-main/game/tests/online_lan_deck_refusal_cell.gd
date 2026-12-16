@@ -1,7 +1,12 @@
 extends Node
 ## Cell: a networked duel whose deck cannot be loaded does not leave a silent dead board.
 ##
-##   godot --headless --path . res://tests/online_lan_deck_refusal_cell.tscn
+##   xvfb-run -a godot --path . res://tests/online_lan_deck_refusal_cell.tscn
+##
+## NOT with --headless: this project's platform_input needs a screen host (platform_input.gd throws
+## on a missing _screen_host), and on a tree without an import cache a headless run never compiles
+## the script and the scene sits there until the watchdog fails it. Measured 2026-12-16 on a fresh
+## worktree: --headless hung both times, xvfb-run passed.
 ##
 ## Why this cell exists (2026-12-16). duel.gd `_load_deck` refuses a deck it cannot load and the duel
 ## does not start (`f5418a0` is not called). On the OFFLINE branch the screen says so and goes back to
