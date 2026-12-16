@@ -296,7 +296,7 @@ func _load_deck(p: int, deck: Dictionary) -> String:
 ## para que la proxima vez haya un numero en vez de una historia. Hasta hoy no se guardaba nada
 ## del shape del duelo (solo wins/losses/draws por juego), asi que un duelo con los mazos a cero
 ## era indistinguible de una derrota normal y no se podia contar hacia atras.
-## user://deck_refusal.log, una linea por rechazo: fecha, modo y el texto que se le dijo.
+## user://deck_refusal.log, una linea por rechazo: fecha, modo y el motivo.
 func _record_deck_refusal(text: String) -> void:
 	var path := "user://deck_refusal.log"
 	var f := FileAccess.open(path, FileAccess.READ_WRITE) if FileAccess.file_exists(path) else FileAccess.open(path, FileAccess.WRITE)
@@ -307,44 +307,20 @@ func _record_deck_refusal(text: String) -> void:
 	f.close()
 
 
-## Texto que el jugador lee cuando el mazo no se puede cargar. Nombra la carta por su nombre
-## del paquete y, si el paquete no la conoce (es justo el caso que rechaza), por su id: "el
-## mazo no se pudo cargar" sin decir cual manda al jugador a mandar la misma queja manana.
+## EL MOTIVO, NO LA FRASE. El motor no habla el idioma del jugador ni conoce los nombres de las
+## cartas: aqui solo se dice QUE paso ("empty", o "unresolved:<ids>") y quien lo lee compone la
+## frase (normal_duel.gd _show_deck_error_text, que es donde viven CardDB y PatchFetch). Una
+## referencia directa a un autoload desde este archivo la rechaza el estatico del proyecto, y con
+## razon: duel.gd tiene que correr sin UI.
 func _deck_refusal_text(unresolved: Array, empty: bool) -> String:
-	var lang := str(Assets.lang)
 	if empty:
-		if lang == "a":
-			return "الديک فاضي — مفيش بطاقات تتحمل، فالمباراة مش هتبدأ. راجع الديک في محرر الأديک."
-		elif lang == "s":
-			return "El mazo esta vacio: no hay cartas que cargar, asi que el duelo no puede empezar. Revisa el mazo en el editor."
-		return "The deck is empty: there are no cards to load, so the duel can't start. Check the deck in the deck editor."
-	var names := PackedStringArray()
+		return "empty"
+	var ids := PackedStringArray()
 	for cid: Variant in unresolved:
-		# CardDB.name_of devuelve "?" cuando no conoce el id, y el caso que se rechaza es
-		# justo ese: sin nombre se dice el id, nunca "?".
-		var nm := str(CardDB.name_of(int(cid), lang))
-		names.append(nm if nm != "" and nm != "?" else str(int(cid)))
-	var joined := ", ".join(names)
-	# UN PARCHE DESCARGADO ES OTRA RESPUESTA. Medido por el jugador (2026-12-16): baja el parche,
-	# el aviso dice "descargado", entra a un duelo y pierde con la mano vacia; sale y vuelve a
-	# entrar y esta bien. Decirle "esta version no tiene esa carta" es cierto y no le sirve: la
-	# carta existe, esta a un reinicio. El cliente sabe que hay un parche pendiente porque lo
-	# bajo el mismo, asi que la distincion no es una suposicion.
-	var pending := PatchFetch != null and PatchFetch.patch_pending()
-	if pending:
-		if lang == "a":
-			return "الديک فيه بطاقة مش في النسخة اللي شغالة دلوقتي: %s. فيه تحديث نزّل خلاص ومستني تشغيل تاني — اقفل اللعبة وافتحها تاني وجرب المباراة." % joined
-		elif lang == "s":
-			return "Tu mazo tiene una carta que esta version en marcha no trae: %s. Ya hay una actualizacion descargada esperando: cierra el juego, vuelve a abrirlo y prueba el duelo." % joined
-		return "Your deck has a card this running version doesn't have: %s. An update has already downloaded and is waiting: close the game, open it again, then try the duel." % joined
-	if lang == "a":
-		return "الديک فيه بطاقة مش موجودة في النسخة دي: %s. المباراة مش هتبدأ لحد ما تشيلها." % joined
-	elif lang == "s":
-		return "Tu mazo tiene una carta que esta version no trae: %s. El duelo no puede empezar hasta que la quites." % joined
-	return "Your deck has a card this version doesn't have: %s. The duel can't start until you remove it." % joined
+		ids.append(str(int(cid)))
+	return "unresolved:" + ",".join(ids)
 
 
-## FUN_005418a0: empieza el duelo.
 func f5418a0(opts: int, rand_seed: int) -> int:
 	m.clear(0xa114a0, 0x18)
 	rng.srand(rand_seed)

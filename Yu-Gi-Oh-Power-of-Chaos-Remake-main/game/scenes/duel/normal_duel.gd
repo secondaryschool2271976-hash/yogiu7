@@ -192,6 +192,38 @@ func _deck_error_dialog(n: int) -> void:
 
 ## Ready text for a deck that cannot start for a reason other than its size (a card over its copy
 ## limit). Same panel, same way back to the title menu.
+## El motor dice el MOTIVO ("empty" o "unresolved:<ids>"); aqui se convierte en la frase que lee
+## el jugador, con el nombre de la carta. Y si hay un parche descargado esperando, la frase es la
+## otra: esa carta existe, esta a un reinicio - que es el caso que el jugador describio (baja el
+## parche, entra a un duelo, mano vacia, derrota; sale y vuelve a entrar y esta bien).
+func _deck_refusal_phrase(marker: String) -> String:
+	var lang := Assets.lang
+	if marker == "empty":
+		if lang == "a":
+			return "الديک فاضي — مفيش بطاقات تتحمل، فالمباراة مش هتبدأ. راجع الديک في محرر الأديک."
+		elif lang == "s":
+			return "El mazo esta vacio: no hay cartas que cargar, asi que el duelo no puede empezar. Revisa el mazo en el editor."
+		return "The deck is empty: there are no cards to load, so the duel can't start. Check the deck in the deck editor."
+	var names := PackedStringArray()
+	for part in marker.trim_prefix("unresolved:").split(",", false):
+		var cid := int(part)
+		var nm := str(CardDB.name_of(cid, lang))
+		names.append(nm if nm != "" and nm != "?" else str(cid))
+	var joined := ", ".join(names)
+	var pending: bool = PatchFetch != null and PatchFetch.patch_pending()
+	if pending:
+		if lang == "a":
+			return "الديک فيه بطاقة مش في النسخة اللي شغالة دلوقتي: %s. فيه تحديث نزّل خلاص ومستني تشغيل تاني — اقفل اللعبة وافتحها تاني وجرب المباراة." % joined
+		elif lang == "s":
+			return "Tu mazo tiene una carta que esta version en marcha no trae: %s. Ya hay una actualizacion descargada esperando: cierra el juego, vuelve a abrirlo y prueba el duelo." % joined
+		return "Your deck has a card this running version doesn't have: %s. An update has already downloaded and is waiting: close the game, open it again, then try the duel." % joined
+	if lang == "a":
+		return "الديک فيه بطاقة مش موجودة في النسخة دي: %s. المباراة مش هتبدأ لحد ما تشيلها." % joined
+	elif lang == "s":
+		return "Tu mazo tiene una carta que esta version no trae: %s. El duelo no puede empezar hasta que la quites." % joined
+	return "Your deck has a card this version doesn't have: %s. The duel can't start until you remove it." % joined
+
+
 ## `to_editor` manda al editor de mazos en vez del titulo: el mensaje que lo llama dice que
 ## carta falta, y el unico sitio donde se arregla es el editor.
 func _show_deck_error_text(text: String, to_editor := false) -> void:
@@ -442,7 +474,7 @@ func _ready() -> void:
 		if _duel.deck_refusal != "":
 			# El mazo no se pudo cargar: el duelo NO empezo (duel.gd _load_deck). Se le dice que
 			# carta falta y se vuelve al titulo, en vez de ensenar un tablero vacio con derrota.
-			_show_deck_error_text(_duel.deck_refusal, true)
+			_show_deck_error_text(_deck_refusal_phrase(_duel.deck_refusal), true)
 			return
 	_replay_decks = decks
 	_replay_options = first
