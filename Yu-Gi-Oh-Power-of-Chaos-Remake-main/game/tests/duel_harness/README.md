@@ -4803,3 +4803,9 @@ it never comes up.
 The rule for a cell author: declare `frames_after` only on the descriptor route, declare the number you measured on
 the board you measured it on, and never use it to make a face-up happen - if the face-up is the claim, the route is
 `ui`, and there the key does not exist.
+
+## The guard rule's own proof lives in `probe_guard_decl.json` (2026-12-16)
+
+Three cells, one key different between them: GUARD A (no `expect_guards`, the guard fires, must be RED), GUARD B (the same act with `expect_guards: 1`, the guard is absorbed, GREEN), GUARD C (`expect_guards: 1` on a board where no guard fires, must be RED for the unused allowance). A and C carry `role: "control"` and read `CONTROL (goes RED as designed: ...)`; they are the rule's own falsification, so ANY future change to the guard rule has to keep them able to fail.
+
+`role: "control"` and NOT `expect_fail` on those two: `expect_fail` means a false EXPECT, and a cell whose expect holds while a guard charges it reads `CONTROL BROKEN - a control that PASSES proves nothing` (measured on both, 2026-12-16). The designed red here is a guard charge, and `role: "control"` alone buckets a red control correctly while its `!!` failure lines still print. Every run's CENSUS carries `role_control=` and `role_control_broken=`, so the count of marked controls is visible and a climb is not silent.
