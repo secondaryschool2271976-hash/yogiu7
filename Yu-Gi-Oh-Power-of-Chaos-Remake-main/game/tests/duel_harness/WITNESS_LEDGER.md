@@ -57,6 +57,10 @@ Closed: 179 -> 147 flagged (137 claims + 10 controls) over 87 files.
 | hero_inert8.json | 4 | `MUTANT for:` witness cells named the CONTROL that sits after them | declaration withdrawn (a witness needs none) |
 | bifrost_cells.json | 1 | `BF-A-CONTROL MUTANT` named the cell after it | declaration withdrawn |
 | zz_hero_poison_rose_3272.json | 1 | `MUTANT for the CLAIM` named itself | declaration withdrawn |
+
+> CORRECTION (2026-12-16): that file cannot produce a verdict on this driver at all - every cell refuses
+> R-AA on the st_native/p_attack route, the pristine file included - so its #1 is UNMEASURED, not PARTIAL.
+> No note anywhere should call it nondeterministic: there is no instability, the whole file refuses.
 | zz_crystal_3924.json | 1 | claim named `3924-CONTROL MUTANT: ...`, which did not exist | twin written: one mark instead of two, so the mask reads 1 where the claim says 3 |
 
 **Twenty-five contrast-board witnesses written** across lane_fz_effects_a (4),
@@ -231,3 +235,43 @@ and each must be run: a twin that does not go red on a claim key is NO MOVE and 
 **NOT WRITTEN AND NOT RUN.** The pre-fix values above are the note's record, not a measurement made tonight; the first
 run decides whether they are the values the broken engine produced, and a twin that goes red on the WRONG key is not a
 witness.
+
+## 2026-12-16: the two DIFFER cells are closed, measured - and the 89 is not a coverage number
+
+The census on `4942dae5` / harness `34c390e8` left two cells classified DIFFER: a twin that failed only keys that are
+not the load-bearing one. On the current tree both twins fail on EVERY key their claim asserts. Measured today, tree
+`aa499a6f`, harness `c6638721b7444cd0f99bfc37869aeac8`, pack `card_id.bin` `00129527721aa4f71e1d8e5e519029f9`,
+Godot 4.7.2.
+
+**`drain_3243_treated_as.json`, claim `TA-D NAME`** (five `isnamed` keys). The twin immediately before it,
+`TA-D MUTANT 2 (board)` - p0 zones 0, 1 and 2 emptied and the genuine 2531 placed in zones 3 and 4 - fails all five:
+
+    !! expected (CONTROL, must fail) p0.isnamed.0.cyber_dragon == true, got false
+    !! expected (CONTROL, must fail) p0.isnamed.1.cyber_dragon == true, got false
+    !! expected (CONTROL, must fail) p0.isnamed.2.cyber_dragon == true, got false
+    !! expected (CONTROL, must fail) p0.isnamed.3.cyber_dragon == false, got true
+    !! expected (CONTROL, must fail) p0.isnamed.4.cyber_dragon == false, got true
+    CONTROL OK: false expectation failed as intended (5 failed check(s) not counted, 0 guard failure(s) kept)
+
+The older `TA-D MUTANT` (one memory write) still fails on `.0` only. It is superseded by the board twin and must not
+be the one cited as this claim's witness - and the claim's own `static_expect_mutant` lists BOTH, with the board twin
+first, which is what pairs the full one to it. `zz_listreader_ctl`'s claim names its mutant alone, so there is no
+second candidate to be confused with.
+
+**`zz_listreader_ctl.json`, claim `LISTREAD negative control`** (five closed-value keys). Its twin `LISTREAD mutant`
+fails all five:
+
+    !! expected (CONTROL, must fail) p0.listopen == 1.0, got 0
+    !! expected (CONTROL, must fail) p0.listcount == 2.0, got 0
+    !! expected (CONTROL, must fail) p0.listloc == 14.0, got -1
+    !! expected (CONTROL, must fail) p0.listrow.0 == 2520.0, got -1
+    !! expected (CONTROL, must fail) p0.listkind == 0.0, got -1
+    CONTROL OK: false expectation failed as intended (5 failed check(s) not counted, 0 guard failure(s) kept)
+
+So the residual in this family is ZERO: no cell here is witnessed only on a key its claim does not rest on. The DIFFER
+classification was right when it was made - the v2 witness patch added the board twin that closes it.
+
+**THE 89 IS CELLS-WITH-A-WITNESS AND NOT A COVERAGE NUMBER.** It counts cells in this family that name a usable twin,
+out of the 179 the census flagged. It says nothing about how much of the corpus is witnessed, and it must never be
+quoted as coverage. The sentences that travel with it are the split (64 every key, 15 load-bearing with named setup,
+8 PARTIAL, 2 DIFFER - now 0 DIFFER) and the rule that a declared-only key presented as witnessed is not a witness.
