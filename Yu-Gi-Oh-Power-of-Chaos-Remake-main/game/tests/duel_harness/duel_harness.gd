@@ -13350,6 +13350,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_sc_refused_ab = "the engine's own mask for this hand card is 0x%x, which does not carry the %s bit 0x%x, so the engine would not %s it; the op used to do it anyway. Declare %s: true in the step if the cell means to prove the handler rather than the legality" % [smask, ("activate" if sop == "hand_activate" else "set"), _need_bit, ("activate" if sop == "hand_activate" else "set"), _force_key]
 						print("  == REFUSED [R-AB] %s id=%d mask=0x%x needs 0x%x" % [sop, sid2, smask, _need_bit])
 						continue
+				# THE OTHER DIRECTION OF expect_refused (2026-12-16, audit finding 2). The refusal branch above only
+				# runs when the required bit is ABSENT; with the bit PRESENT the op proceeds and a step that declared
+				# `expect_refused: true` was never checked, so it passed while doing the opposite of its claim.
+				# Measured before this change: a hand_activate on 2760 (mask 0x18, offered, activates) with
+				# expect_refused:true and no companion bit assertion read GREEN. Same shape as the attack branch,
+				# which already compares both directions.
+				if (smask & _need_bit) != 0 and bool(stp.get("expect_refused", false)):
+					_asserted += 1
+					_sc_assert_seen = true
+					_sc_checks += 1
+					print("  !! ST_NATIVE %s id=%d mask=0x%x DOES carry 0x%x: the engine offers it, but the step declares expect_refused=true" % [sop, sid2, smask, _need_bit])
+					failures += 1
 				if stp.has("expect_mask_set"):
 					_asserted += 1
 					_sc_assert_seen = true
