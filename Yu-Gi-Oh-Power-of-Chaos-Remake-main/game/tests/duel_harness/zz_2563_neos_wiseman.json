@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "2563 Neos Kluger destroyed by battle: Neos Wiseman (3296) comes from the HAND and lands on the field",
+   "note": "Printed text: 'If this card is destroyed by battle or card effect: You can Special Summon 1 \"Neos Wiseman\" from your hand or Deck.' The arm was a stand-in for a card that did not exist (retired 2026-11-28 in f3bf6cac), and 3296 arrived in 6896b2ae, so the premise expired. This cell fires the destroyed-card hook with by_battle and 3296 in the hand. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "grave": [
+    [
+     2563
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3296
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "card": 2563,
+      "battle": true,
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3296": true,
+    "p0.hand.has:3296": false
+   }
+  },
+  {
+   "name": "2563 Neos Kluger destroyed by a card effect: Neos Wiseman (3296) comes from the DECK and lands on the field",
+   "note": "Same hook with opp_effect true and 3296 in the Deck instead of the hand, so the printed 'from your hand or Deck' is measured on both halves. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "grave": [
+    [
+     2563
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3296
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "card": 2563,
+      "opp_effect": true,
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3296": true,
+    "p0.deck.has:3296": false
+   }
+  },
+  {
+   "name": "2563 TWIN: destroyed with Neos Wiseman in neither pile - no window, nothing summoned",
+   "note": "The fail-closed control: the same hook and trigger with 3296 absent, so the claim's key must fail. Without it, a green above would not distinguish the summon from a card appearing for another reason. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "grave": [
+    [
+     2563
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "card": 2563,
+      "battle": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3296": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

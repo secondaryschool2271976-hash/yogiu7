@@ -2828,8 +2828,21 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 		2526, 2630: # Cerulean / Sacred Phoenix revive next Standby Phase
 			if cid == 2526 or not by_battle:
 				CustomDuelOps.schedule_delayed_on_turn_of(duel, t + 1, CustomDuelOps.PHASE_SP, p, cid, "revive_phoenix", {})
-		2563: # Neos Kluger -> SS "Neos Wiseman" from hand or Deck (that card is not in the game: nothing to summon)
-			pass
+		2563: # Neos Kluger -> Special Summon "Neos Wiseman" (3296) from the hand or Deck
+			# RE-ENABLED 2026-12-16. The card prints "If this card is destroyed by battle or card effect: You can Special
+			# Summon 1 "Neos Wiseman" from your hand or Deck." What stood here until 2026-11-28 was a stand-in: a fake
+			# 2500/2000 token, retired to `pass` in f3bf6cac because Neos Wiseman was not in the game. The real card
+			# arrived as 3296 in 6896b2ae with its own code (custom_duel_ops.gd:3794/:3870-3876 card-effect protection,
+			# monsters_2.gd:26 its row), so the premise the stand-in was retired for no longer holds.
+			if (by_battle or opp_effect) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var nw_loc: int = CustomDuelOps.LOC_HAND
+				if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3296) < 0:
+					nw_loc = CustomDuelOps.LOC_DECK
+				if CustomDuelOps.find_pile_index_by_id(duel, p, nw_loc, 3296) >= 0:
+					CustomDuelOps.optional_effect(duel, p, 2563, func() -> void:
+						var nw_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, nw_loc, 3296)
+						if nw_i >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, p, nw_loc, nw_i, p, true, false))
 		2583: # Gandora-X Blackmetal Rampaging Dragon -> search Final Geas
 			# SLOT 1, not 0 (2026-12-15). The card prints "You can only use EACH effect ... once per turn", so the
 			# destroyed clause and the Special-Summon clause are two limits and each needs its own slot. Both were on
