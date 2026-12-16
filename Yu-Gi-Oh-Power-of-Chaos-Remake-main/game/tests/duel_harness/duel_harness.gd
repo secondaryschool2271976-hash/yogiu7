@@ -21677,6 +21677,11 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 			if np_b != bool(int(sc["ft_expect_b_atk"])):
 				failures += 1
 				print("  !! NPOS B is_atk_pos=%s but the fixture expected %s for a def_pos=%s send (A reads %s)" % [str(np_b), str(bool(int(sc["ft_expect_b_atk"]))), str(np_dp), str(np_a)])
+	# THE ENGINE'S OWN RECORD: invoke_original appends every dispatched original address to invoke_log when it is
+	# not null, so this asks the engine which handlers it actually called instead of inferring it from a register
+	# that did not move.
+	da.invoke_log = []
+	db.invoke_log = []
 	var ft_skip: int = int(sc.get("ft_skip", 2))
 	# ONE SIDE OR BOTH (parent question 2026-12-16): set_pflag_net writes the flag locally AND sends it, so it always
 	# lands on both machines. ft_skip_side="a" writes it on A only, which is the discriminator: if the walk goes
@@ -21763,7 +21768,12 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 				# Bit 0x10 of 0xa133f2 is the session-lost mark f53eda0 sets when it is not net active; if it is
 				# set, the per-frame loop returns before the state handler and NO handler runs - which looks exactly
 				# like a handler that runs and returns 0.
-				var _k := "f%d st7 fc%d q%d hit%d lost%d net%d" % [f, int(db.m.u8(0xa133fc)), _q, _hit, 1 if (db.m.u16(0xa133f2) & 0x10) != 0 else 0, 1 if db.get("net") != null else 0]
+				# THE BUSY GATES: f53dbf0 returns 0 without calling the state handler when busy is non-zero, and busy
+				# comes from the animation mailbox, f57c440, f53d550 (pending effects / chain) and f56a430. The chain
+				# words are readable, so they say which of those is still claiming work.
+				var _k := "f%d st7 fc%d hit%d lost%d ch=0x%x pend=%d x=0x%x" % [f, int(db.m.u8(0xa133fc)), _hit,
+					1 if (db.m.u16(0xa133f2) & 0x10) != 0 else 0,
+					int(db.m.u16(0xa15fce)), int(db.m.u16(0xa15fc2)), int(db.m.u16(0xa15fd0))]
 				if _k != _ft_st7_last:
 					_ft_st7_last = _k
 					_ft_st7_trace.append(_k)
@@ -21841,6 +21851,15 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		if str(_le).contains("op=0xef00"):
 			_ef_b += 1
 	print("  FT SESSION-LOST 0xef00 seen in the transport log: A=%d B=%d (the pump sends it on an UNKNOWN packet kind and the receiver stops dispatching state handlers)" % [_ef_a, _ef_b])
+	var _inv_b: int = 0
+	var _inv_a: int = 0
+	for _ad in db.invoke_log:
+		if int(_ad) == 0x578340:
+			_inv_b += 1
+	for _ad in da.invoke_log:
+		if int(_ad) == 0x578340:
+			_inv_a += 1
+	print("  FT INVOKE 0x578340 (state 7 handler) called: A=%d B=%d | total dispatches A=%d B=%d (the engine's own invoke_log)" % [_inv_a, _inv_b, da.invoke_log.size(), db.invoke_log.size()])
 	print("  FT ST7 TRACE (B): %s" % str(_ft_st7_trace.slice(0, 40)))
 	print("  FT HS TRACE over %d frames - B: %s" % [_ft_hs_frames, str(_ft_hs_trace_b)])
 	print("  FT PUMP at the end: inbox A=%d B=%d | 0xa15a44 A=0x%x B=0x%x (bit 0x80 is what f578a70 waits on; bit 0x100 makes f53eda0 return 1 without dispatching)" % [ta.inbox.size(), tb.inbox.size(), da.m.u32(0xa15a44), db.m.u32(0xa15a44)])
