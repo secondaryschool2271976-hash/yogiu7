@@ -4878,6 +4878,13 @@ The procedure that tells them apart:
 A difference in count or content is the signal. Identical changed lines with a different post-image blob means the base
 drifted and the hunks are exact; different changed lines means the patch was applied somewhere it does not belong.
 
+**THE RECOVERY PATH, for a patch that has ALREADY been cut wrong and whose lane is gone.** Take the blob the patch was
+cut on, apply that patch's own hunks to a scratch copy of it, hash the result and check it equals the pre-image the
+header names; then register that blob (`git hash-object -w`) and three-way merge. The hash check is the whole of what
+makes this safe - without it you are guessing at a file, and a guess that happens to merge is indistinguishable from a
+correct one until something else breaks. It is the last resort, not the landing procedure: a patch that needs it cannot
+be applied by anyone who has not repeated the reconstruction, and the next lane to try it will lose the same hour.
+
 AND THE CONSEQUENCE OF SKIPPING THE CHECK IS WORSE THAN A WRONG SHA. A patch cut on the un-drifted base will not merge
 onto the drifted one at all: `git cat-file -t <pre-image>` returns "not a valid object name", `git apply --check` fails,
 and `git apply --3way` cannot help because three-way needs the pre-image blob. That is the real cost - not a cosmetic
