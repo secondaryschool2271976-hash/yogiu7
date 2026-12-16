@@ -4022,8 +4022,7 @@ func _run() -> void:
 				_oc_refused = true
 			if bool((_oc_st as Dictionary).get("expect_activate_bit", false)) or bool((_oc_st as Dictionary).get("expect_can", false)):
 				_oc_offered = true
-		if _oc_offered and not _oc_refused:
-			_offered_cells[_sc_name] = true
+		var _oc_register: bool = _oc_offered and not _oc_refused
 		_setup_consumes = int(sc.get("setup_consumes", 0))
 		_setup_consumes_used = false
 		_cell_kinds[_sc_name] = str(sc.get("kind", ""))
@@ -4049,6 +4048,12 @@ func _run() -> void:
 				+ "would print a red that blames nothing)")
 			continue
 		_seen.append(_sc_name)
+		# REGISTERED HERE, NOT ABOVE, AND STAMPED WITH ITS FILE (2026-12-16). The insert used to sit before the
+		# pre-flight skip, so a control the pre-flight refused still vouched for a claim that cited it as
+		# non_offer_control - a control that never ran, vouching. The file stamp closes the second half: a MERGED run
+		# executes several files, and a claim in one file must not be able to cite a control that ran in another.
+		if _oc_register:
+			_offered_cells[_sc_name] = path.get_file()
 		var _t_sc: int = Time.get_ticks_msec()
 		print("== RUN %d/%d '%s' (t+%.1fs)" % [_seen.size(), _declared, _sc_name, (_t_sc - _t_start) / 1000.0])
 		_eval_tm_cell0 = _eval_tm
@@ -4714,7 +4719,7 @@ func _run() -> void:
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
 					print("  == ABSENCE WITHOUT A WITNESS '%s': %s." % [_sc_name, _sc_unmeasured])
-				elif str(sc.get("non_offer_control", "")) != "" and str(sc.get("non_offer_control", "")) != _sc_name and _offered_cells.has(str(sc.get("non_offer_control", ""))) and _oc_refused:
+				elif str(sc.get("non_offer_control", "")) != "" and str(sc.get("non_offer_control", "")) != _sc_name and str(_offered_cells.get(str(sc.get("non_offer_control", "")), "")) == path.get_file() and _oc_refused:
 					# NON-OFFER CLAIM (parent ruling 2026-12-15): a claim whose whole content is "the engine does not
 					# offer this action" cannot move the board - refusing IS doing nothing - so demanding an in-board
 					# delta asks the cell to prove the absence of the thing it asserts the absence of. The delta is
@@ -5377,7 +5382,11 @@ func _run() -> void:
 		_pump_at_end_total += _c_pump_at_end
 		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""])
 	if _late_prompt_n > 0:
-		print("  .. CELL WINDOWS INSIDE A RUNNING STEP: %d auto-answered by the engine (option 0) and NOT charged - this cell's claims do not depend on them; R-DU still refuses any declared answer that went unconsumed" % _late_prompt_n)
+		# WHAT THIS NUMBER IS (corrected 2026-12-16, same class as the :16114 sentence): _late_prompt_n counts the
+		# skips taken above - a window that opened while a step ran AND a window that opened after the last assertion -
+		# so it is neither "inside a running step" nor "auto-answered by the engine", and no answer value was read to
+		# print it. It is a count of uncharged windows, with the per-window lines above naming which kind each was.
+		print("  .. CELL UNCHARGED WINDOWS: %d window(s) opened while a step ran or after the last assertion, not charged - the per-window lines above name which kind each was and WHO ANSWERED IS NOT READ HERE; R-DU still refuses any declared answer that went unconsumed" % _late_prompt_n)
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
