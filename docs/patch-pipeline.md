@@ -82,6 +82,22 @@ all of them compiled scripts, which is what the reference's 82 compiled scripts 
    an unchanged script exports byte-identical (measured: `normal_duel.gdc` and `duel.gdc` match
    exactly across two exports), which is what makes a differing file a real signal.
 
+9. **The pack is not byte-reproducible across build machines, so a pack hash is not a build
+   identity.** Measured 2026-12-16 on patch 11: the same commit (`f5cc339`) built on CI and built
+   here gave 84 files with every one of the 79 under `game/` byte-identical, but five bookkeeping
+   entries differed - four `.godot/exported/133200997/export-<hash>-*.scn` files, each differing in a
+   single 8-byte node id, and `.godot/uid_cache.bin` (70 bytes, entry ordering) - so the served pack
+   hashed `f7c5d33b...` against `0b22bb5d...` built here, at the same 11,111,416 bytes and the same
+   43-chunk split. Same tree at the same absolute path, built twice, IS byte-identical (measured
+   2026-12-14, sha256 `ec146b93...` twice), so the variance is the build path/machine, not the
+   source.
+   The consequence for rule 8: pinning the tag pins the tree, not the bytes. Verify the SERVED pack
+   by content - compare every file under `game/` path by path against the verified build, and
+   confirm the strings or handlers you tested are present in the served bytes - and treat the
+   manifest's `patch_sha256` as a transport check (the served file matches its own manifest), never
+   as proof that the served pack is the pack you tested. A real build-identity hash would have to be
+   a content digest over sorted `(path, sha256)` pairs, which the manifest does not carry today.
+
 ## Client side: `game/autoload/patch_boot.gd`
 
 - **First autoload in `project.godot`**, and it mounts in `_init`, not `_ready`. Measured
