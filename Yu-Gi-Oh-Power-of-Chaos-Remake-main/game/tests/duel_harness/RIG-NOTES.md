@@ -1462,3 +1462,14 @@ placement - a harness change, not a fixture. A fixture cannot express "set but n
 3. OPEN RULES QUESTION, not a harness gap: an attacked face-down monster is flipped at the declaration in this engine
    and only then asked (rule 6, same section). Whether it should flip that early or stay face-down until damage calculation is the
    game owner's call; the gate must not be changed for it.
+
+## HOW A PATCH REACHES THE SHIP LANE: `git format-patch`, never `git diff`
+
+A patch cut with `git diff` is a bare diff: no `Subject:`, no commit message. `git am` refuses it outright - "Patch
+format detection failed" - and the ship lane has to fall back to `git apply --3way` and WRITE THE MESSAGE ITSELF. That
+is not a cosmetic loss. A lane's own message carries its reasoning and its falsifiers, and a message written by whoever
+lands it carries only what the parent remembered to say. Measured 2026-12-16 on the 3979/3980 clause-arms patch: it
+landed correctly, and its commit body is a reconstruction rather than the lane's account.
+
+So: cut every patch with `git format-patch`, one commit per patch, and quote the commit sha in the handoff. A bare diff
+should be rejected on arrival rather than absorbed.
