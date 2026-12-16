@@ -6701,3 +6701,24 @@ SCOPE OF THE BLAST: a bounded grep across the tracked harness, game tools, relea
 **02cc6e7e - DECK SAVE, FIXED ON MAIN AND NOT LIVE.** The id-0 defect is fixed in the tree: Blue-Eyes is id 0, a 40-card deck was saving as 37 with no message, and deck codes carrying it were refused 400. `relay-server/server.js:308` now reads `id < 0 || id > 0xffff` and `:407` reads `n >= 0`. BUT THE RELAY HAS NOT REDEPLOYED, so no player has it: at 12:06Z the relay reported version 2.3.1 with uptimeSec 69068, which puts its process start at 2026-12-15 16:55:34Z, and the fix landed at 2026-12-15 18:07:09Z - 72 minutes AFTER the process started. The fix is on main and awaiting a relay redeploy; no later reader may take it as shipped. It also landed inside a NOTES commit, which is why it is invisible in `git log` and why this line exists.
 
 **6ae3ef2e - THE HAND-FLIGHT ANIMATION FIX IS IN 2.2.3.** `git merge-base --is-ancestor 6ae3ef2e dd71654d` says yes, and dd71654d is the tree the 2.2.3 APK was built on. It was NOT in 2.2.2, which was cut at f17adac7 before it landed.
+
+## 2026-12-16: e6d3ec87's body overstates its diff - three of the seven ordered items are in the code, and the "frozen selection" it claims is not there
+
+The commit is correct in what it does and wrong in what it says it does. It is NOT rewritten; this line is the correction, and the sha stands. Read from the code at b8252757, not from the message.
+
+IN THE CODE:
+- The (path, cell) map: verdicts recorded only on a FILE END, a later finished attempt replaces an earlier one, a path is finished once it has a FILE END anywhere (`corpus_gate.sh:515-565`).
+- Exit computed from the map: RED, CONTROL BROKEN, INCOMPLETE, PF21, else GREEN (`:591-607`).
+- Run id plus a monotonic batch ordinal in the log name (`:439-440`).
+- Reconciliation by rebuilding the map from `run.log` at the end of every invocation (`:515`). That is the whole of the "reconcile" item; there is no separate replay step.
+
+NOT IN THE CODE, and the body does not say so plainly:
+- The driver's per-(path, cell, expect key) diagnostic. `duel_harness.gd` is not in this commit's three files. PF21 is still the batch trailer `pf21_warn=` summed across batches (`:459`, `:540-542`), and `:599` prints "a batch total; not yet apportioned by path". So PF21 cannot be attributed to a path, which was the item that motivated changing the driver at all.
+- The preflight real-path fix and the third INCOMPLETE reason. No MISSING reason exists in the exit path; the reasons are cut and identity only (`:601-602`). A cell dropped by a same-name preflight skip is still invisible to the gate.
+
+NOT IN THE CODE, and here the body states the opposite:
+- "the run's own total and frozen selection so a resume cannot silently change what the run was about" - `run_selection.txt` is written at `:386-391`, which is AFTER the resume slicing at `:371-374` and AFTER `--skip-first` at `:378-382`. What it freezes is the leftover list, not the run's selection.
+- "Identity is compared by basename ... safe only because the tree identity is fixed for the run" - there is no tree, driver or pack identity anywhere in the gate. The comparison at `:552-560` is a bare-basename subset test: no check that the rest of the path agrees, no separate identity check. Two trees or two directories holding the same selected file names pass it.
+- Pending paths are still `tail -n +$((DONE+1))`, positional by the count of past FILE ENDs (`:371-373`). `skipped.txt` is written at `:379` and never read back, and `RUN_TOTAL` is counted after the skip, so a skipped file leaves the total instead of being counted SKIPPED.
+
+STILL LIVE BECAUSE OF THAT: invocation one skips A and finishes B; invocation two resumes [A,B,C]; `DONE=1` drops A and runs B again. A is silently skipped and the file reads complete. The falsifier case for it does not exist yet, and the falsifier's case B is wrong in the other direction (the stub's second batch assumes two scenario paths while the gate passes one), so the falsifier suite is not evidence for or against this until case B is fixed.
