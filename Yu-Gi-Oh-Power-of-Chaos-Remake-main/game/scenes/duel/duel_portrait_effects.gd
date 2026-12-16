@@ -401,13 +401,15 @@ static func render(owner: Node2D, event: Dictionary, frame: int) -> void:
 		var counter := frame * 8
 		var color = "b" if int(event.get("p", 0)) == 0 else "r"
 		var name: String = "nex_?_" + color
-		var offset := 0.0
-		if counter < 64: offset = (64 - counter) * 2.0
-		elif counter <= 320: name += str(clampi((counter - 64) / 16 + 1, 1, 8))
-		else:
-			name = "nex_?_" + ("r" if color == "b" else "b")
-			offset = (320 - counter) * 2.0
-		_turn_banner(owner, name, int(offset)) # 4158d0: giro trapezoidal, no traslación.
+		if counter >= 64 and counter <= 320: name += str(clampi((counter - 64) / 16 + 1, 1, 8))
+		elif counter > 320: name = "nex_?_" + ("r" if color == "b" else "b")
+		# La LETRA sigue al tick; el ANGULO se dibuja entre ticks. _interpolate no puede suavizar esta
+		# forma porque solo lleva posicion, escala y rotacion, no los vertices del poligono: en un flujo
+		# de 60 fotogramas por segundo la anchura se quedaba un fotograma y saltaba en el siguiente. Con
+		# la fraccion del reloj (render_sub) la forma avanza en cada fotograma dibujado.
+		var sub: float = 0.0
+		if owner.get("render_sub") != null: sub = float(owner.get("render_sub"))
+		_turn_banner(owner, name, int(round(lerpf(_turn_angle(frame), _turn_angle(frame + 1), sub))))
 		return
 	if mode == "phase_native":
 		# Joey 4048c0 avisa del cambio de turno con 4811f0(p, -1): el indicador espera igual, pero
@@ -509,6 +511,14 @@ void fragment() {
 			7:
 				if index >= 0: index = mini(layout.items.size() - 1, index)
 		if index >= 0: _sprite(canvas, portrait_game, layout.resource(index), origin + Vector2(layout.position(index)))
+
+## El angulo del rotulo para un tick, exactamente como lo calcula el original desde el contador.
+static func _turn_angle(f: int) -> float:
+	var counter := f * 8
+	if counter < 64: return float((64 - counter) * 2)
+	if counter <= 320: return 0.0
+	return float((320 - counter) * 2)
+
 
 static func _turn_banner(owner: Node2D, name: String, angle: int) -> void:
 	var source: Sprite2D = owner._asset(name, Vector2(525, 300), 1, 1, 0, "phase_name")

@@ -31,6 +31,9 @@ var hidden_hand: bool
 var pending: Array[Dictionary] = []
 var overlays: Array[Dictionary] = []
 var active: Dictionary = {}
+## Lo que va del tick actual al siguiente, 0..1, para el dibujo de las formas que _interpolate no
+## puede suavizar (solo lleva posicion, escala y rotacion, no los vertices de un poligono).
+var render_sub := 0.0
 ## Optional gate: while this returns true the native phase plate is still drawing, so a queued card
 ## animation must not start over it. Set by the screen that owns the panel; unset means no gate.
 var phase_gate_fn: Callable = Callable()
@@ -1737,6 +1740,7 @@ func advance(delta: float) -> void:
 		field_tick += 1
 		table.tick_piles()
 		if native_field_tick.is_valid(): native_field_tick.call(field_tick)
+	render_sub = clampf(_clock, 0.0, 0.999)
 	if elapsed > 0 or stepped: _render_frame()
 	else: _draw_between_ticks()
 	# Draw travel owns its position clock. Keep the legacy snapshot timing for art,
@@ -2601,6 +2605,11 @@ func _draw_between_ticks() -> void:
 			and (active.get("mode", "") == "portrait_native" \
 				or overlays.any(func(overlay): return overlay["event"].get("mode", "") == "portrait_native")):
 		# El reloj global puede avanzar entre dos ticks del duelo.
+		_render_frame()
+	elif active.get("mode", "") == "next_turn":
+		# El rotulo de turno ES un poligono: su forma no viaja en la instantanea que _interpolate
+		# mueve, asi que entre ticks se quedaba igual y saltaba en el siguiente. Se reconstruye con
+		# la fraccion del reloj (render_sub) para que la forma avance en cada fotograma dibujado.
 		_render_frame()
 	else:
 		_interpolate()
