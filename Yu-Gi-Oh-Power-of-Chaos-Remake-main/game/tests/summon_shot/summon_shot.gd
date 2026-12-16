@@ -14,7 +14,7 @@ extends Node
 ##    without an external tool.
 const Geometry = preload("res://scenes/duel/duel_geometry.gd")
 
-const CASES := ["pile", "pile_idle", "by_id", "st", "trap_monster", "engine_ss", "token", "token_nodefer", "op_aa", "op_66", "flute", "gy_revive", "ghost_zone", "ghost_repl", "badid"]
+const CASES := ["destroy", "slime_panel", "slime_queued", "slime_stale", "slime", "hand", "pile", "pile_idle", "by_id", "st", "trap_monster", "engine_ss", "token", "token_nodefer", "op_aa", "op_66", "flute", "gy_revive", "ghost_zone", "ghost_repl", "badid"]
 ## Casos que declaran de antemano que su carta se dibuja como el lienzo 200x290 construido en tiempo
 ## de ejecucion y no como card_texture(id). Un caso que pasa sin que su carta coincida NUNCA con una
 ## textura conocida tiene que decirlo aqui, en el fixture, donde lo lee el siguiente.
@@ -78,6 +78,30 @@ var _dest_zone := 0
 ## El caso declara aqui la carta que mide cuando su op coloca una carta que la vista todavia no tiene en la
 ## zona: leerla de la vista antes del op daba 0 y el defecto se comparaba contra la textura de 2500.
 var _expect_cid := 0
+var _panel_win: Node = null
+var _panel_layer: CanvasLayer = null
+var _panel_scene: Node = null
+
+## Puts 2588 in p0's hand FOR THIS CASE ONLY. The shared fixture in _make_world is left as it was, because a
+## fixture that changes under the cases that were already there is how a cell stops measuring what it says.
+## The panel's drawn rect. It reads the window's own fields, which are private to that script, so it ASSERTS they
+## are there and prints PANELRECT UNAVAILABLE instead of returning a zero rect: a silent zero would read as "the
+## panel is gone" on the day the panel changes, which is the failure mode this instrument must not have.
+func _panel_rect() -> Rect2:
+	if _panel_win == null: return Rect2()
+	for field in ["_interior_width", "_height", "position"]:
+		if not field in _panel_win:
+			print("PANELRECT UNAVAILABLE: duel_dialog_window no longer has %s" % field)
+			return Rect2()
+	if not _panel_win.has_method("_top"):
+		print("PANELRECT UNAVAILABLE: duel_dialog_window no longer has _top()")
+		return Rect2()
+	var w: float = float(_panel_win._interior_width)
+	var h: float = float(_panel_win._height)
+	if w <= 0.0 or h <= 0.0:
+		print("PANELRECT UNAVAILABLE: measured %fx%f" % [w, h])
+		return Rect2()
+	return Rect2(_panel_win.position.x + 525.0 - w * 0.5, _panel_win.position.y + float(_panel_win._top()), w, h)
 var _no_engine := false
 
 
@@ -108,12 +132,17 @@ func _make_world() -> void:
 	duel = Duel.create(data_dir, game)
 	if OS.get_environment("SHOT_IDENT") == "1":
 		print("SHOTIDENT requested=%s loaded_image=%s rules_game=%s native_version=%s" % [game, str(duel.loaded_image_path), str(duel.rules_game) if "rules_game" in duel else "?", str(duel.native_version) if "native_version" in duel else "?"])
-	duel.apply_scenario({"hands": [[40, 81, 2500, 2694], []], "field": [[], []], "grave": [[], []], "lp": []})
+	# THE FIXTURE IS PER CASE. Only the slime arms put 2588 in the hand; every case that was already here keeps the
+	# board and the deck it always had, so a new arm cannot move the ground under an old one.
+	var fixture: Array = [40, 81, 2500, 2694]
+	if _case.begins_with("slime"):
+		fixture.append(2588)
+	duel.apply_scenario({"hands": [fixture, []], "field": [[], []], "grave": [[], []], "lp": []})
 	var decks: Array[Dictionary] = []
 	for p in 2:
 		var main := PackedInt32Array()
 		if p == 0:
-			for id in [40, 81, 2500, 2694]:
+			for id in fixture:
 				main.append(id)
 		var fill := 2500
 		while main.size() < 40:
@@ -449,6 +478,57 @@ func _run_case(name: String) -> void:
 			var pidx: int = CustomDuelOps.find_pile_index_by_id(_t, _pp, CustomDuelOps.LOC_DECK, 2500)
 			var r: int = CustomDuelOps.special_summon_from_pile(_t, _pp, CustomDuelOps.LOC_DECK, pidx, _pp)
 			print("SHOTRET pile idx=%d ret=%d" % [pidx, r])
+		"destroy":
+			# THE DESTROY ARM the row owes. A monster on the field is destroyed through the engine route and every
+			# frame is read twice: the card LEAVING its zone (the zi column) and the card ARRIVING in the GY pile
+			# (the PILEINK lines). duel_port_a.gd:594 (0x79) and :638 (0x7a, the battle route) present the removal
+			# with "instant": true, which the presentation turns into frames = 1 (duel_presentation.gd:1157-1163).
+			_expect_cid = 2500
+			_dest_zone = ZONE_P
+			CustomDuelOps.special_summon_by_id(_t, _pp, 2500)
+		"slime_panel":
+			# THE ORDERING QUESTION, with the REAL dialog node. The question is up, the answer is given, and the
+			# panel's close animation runs while the summon's flight plays: how many frames is the card covered?
+			_expect_cid = 2588
+			_dest_zone = ZONE_P
+			duel.dialog_open = {"type": 1}
+			_panel_layer = CanvasLayer.new()
+			_panel_layer.layer = 60
+			vp.add_child(_panel_layer)
+			_panel_win = load("res://scenes/duel/duel_dialog_window.gd").new()
+			_panel_layer.add_child(_panel_win)
+			_panel_scene = Node.new()
+			_panel_scene.set_script(preload("res://tests/panel_answer_stub.gd"))
+			_panel_scene.set("duel_ref", duel)
+			add_child(_panel_scene)
+			_panel_win.setup(_panel_scene, duel, game, "هل تريد استدعاء هلاميّ الحارس؟")
+			print("PANELWIN up=%s rect=%s" % [str(_panel_win != null), str(_panel_rect())])
+		"slime_queued":
+			# "AFTER I TAKE DAMAGE" (Telegram 143159257). The summon is issued while the presentation is still busy with
+			# the damage: special_summon_from_pile writes memory FIRST and marks the table object "moving", and the viewer
+			# skips a moving object - so until the queued flight runs, the zone draws NOTHING even though the game already
+			# has the card there. A wait of 30 frames stands in for the LP counter and the damage flash.
+			_expect_cid = 2588
+			_dest_zone = ZONE_P
+			pres.enqueue({"kind": "wait", "mode": "wait", "frames": 30, "center": Vector2(525, 300)}, duel)
+			var qidx: int = CustomDuelOps.find_pile_index_by_id(_t, _pp, CustomDuelOps.LOC_HAND, 2588)
+			var qz: int = CustomDuelOps.special_summon_from_pile(_t, _pp, CustomDuelOps.LOC_HAND, qidx, _pp, true, false)
+			print("SHOTRET slime_queued hand_idx=%d zone=%d mem_zone=%d table=%s" % [qidx, qz, CustomDuelOps.zone_id(duel, 0, qz), str(pres.table.field[0][qz])])
+		"slime_stale":
+			# HIS "SOMETIMES" (Telegram 143159257). The summon lands in a zone whose TABLE entry is still the card that
+			# just left it: _still_holds (duel_basic_effects.gd:722-747) then answers "the zone has another card" and the
+			# special effect STOPS DRAWING the arriving card, so the card is invisible for the whole animation.
+			_expect_cid = 2588
+			_dest_zone = ZONE_P
+			CustomDuelOps.special_summon_by_id(_t, _pp, 2500)
+		"slime":
+			# HIS OWN CASE (Telegram 143159257): Guardian Slime (2588) Special Summons ITSELF from the hand when its
+			# controller takes damage - custom_duel_ops.gd:1087-1105, which calls special_summon_from_pile(LOC_HAND).
+			_expect_cid = 2588
+			var sidx: int = CustomDuelOps.find_pile_index_by_id(_t, _pp, CustomDuelOps.LOC_HAND, 2588)
+			var sz2: int = CustomDuelOps.special_summon_from_pile(_t, _pp, CustomDuelOps.LOC_HAND, sidx, _pp, true, false)
+			print("SHOTRET slime hand_idx=%d zone=%d" % [sidx, sz2])
+			if sz2 >= 0: _dest_zone = sz2
 		"by_id":
 			CustomDuelOps.special_summon_by_id(_t, _pp, 2500)
 		"st":
@@ -490,6 +570,23 @@ func _run_case(name: String) -> void:
 				# hace que cards.id_of(id) no resuelva y la operacion coloque el marcador de vacio.
 				_issue_entry_in_b(0xaa, int(picked[k]), (k & 0xff) | (1 << 8) | 0x200)
 			print("FLUTEISSUE q=%d busy_valid=%s mb_pending=%s" % [duel.m.u16(DuelMem.QUEUE_COUNT), str(duel.card_objects_busy_query.is_valid()), str(duel.animation_mailbox.pending())])
+		"hand":
+			# THE ROUTE THE USER NAMED FIRST: a Normal Summon from the hand (0xc4 / f405750, duel_cmds.gd:565-596).
+			# step 1 presents card_motion "hand_to_monster" from the hand slot to the zone; step 4 writes memory.
+			_dest_zone = ZONE_P
+			var hid := 2500
+			_expect_cid = hid
+			var hi := -1
+			var hn: int = duel.m.u8(DuelMem.pl(0) + DuelMem.P_HAND_N)
+			for i in hn:
+				if duel.cards.id_of(duel.m.u16(DuelMem.pl(0) + DuelMem.P_HAND + i * 4) & 0xfff) == hid:
+					hi = i
+					break
+			print("HANDCASE hand_n=%d slot=%d card=%d index_of=%d" % [hn, hi, hid, duel.cards.index_of(hid)])
+			if hi >= 0:
+				duel.issue(0xc4, hid, ((hi & 0xf) << 4) | ZONE_P | (1 << 8), 0)
+				for i in 4: duel.frame()
+				print("SHOTISSUE hand q=%d zone0=%d" % [duel.m.u16(DuelMem.QUEUE_COUNT), CustomDuelOps.zone_id(duel, 0, ZONE_P)])
 		"badid":
 			# El guardian de _issue_entry_in_b se mide aqui, no se supone: un id que index_of no resuelve
 			# tiene que salir como SHOTBADID en el log. Si este caso no imprime SHOTBADID, el guardian no
@@ -587,6 +684,37 @@ func _run_case(name: String) -> void:
 		if name == "gy_revive" and f == 20:
 			var gz := CustomDuelOps.special_summon_from_pile(duel, 0, CustomDuelOps.LOC_GRAVE, 0, 0)
 			print("GYSUMMON at f=20 zone=%d model_gy=%d" % [gz, CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE)])
+		if name == "destroy" and f == 40:
+			var dk: bool = CustomDuelOps.destroy_zone(duel, 0, ZONE_P)
+			print("DESTROYKILL f=40 ok=%s zone_mem=%d gy=%d" % [str(dk), CustomDuelOps.zone_id(duel, 0, ZONE_P), CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE)])
+		if name == "destroy" and f >= 36:
+			var pc2: Vector2 = Geometry.GRAVE[0]
+			var whole2: Image = vp.get_texture().get_image()
+			if f in [46, 47, 48, 49, 52]:
+				var wide: Image = whole2.get_region(Rect2i(Rect2(300, 260, 540, 240)))
+				wide.save_png("%s/destroy_wide_%d.png" % [out_dir, f])
+			var pimg2: Image = whole2.get_region(Rect2i(Rect2(pc2 - Vector2(40, 55), Vector2(80, 110))))
+			if _pile_base == null:
+				_pile_base = pimg2
+				print("PILEINK f=%d base model_gy=%d" % [f, CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE)])
+			else:
+				print("PILEINK f=%d ink=%d model_gy=%d zone_mem=%d mode=%s" % [f, _ink_full(pimg2, _pile_base), CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE), CustomDuelOps.zone_id(duel, 0, ZONE_P), str(pres.active.get("mode", "none"))])
+		if name == "slime_panel" and f == 4:
+			print("PANELANSWER f=4 dialog_open=%s" % str(not duel.dialog_open.is_empty()))
+			_panel_win._request_answer(0)
+			# the answer the stub was asked to run, fired here so the flight and the closing panel share a run
+			var pidx2: int = CustomDuelOps.find_pile_index_by_id(_t, _pp, CustomDuelOps.LOC_HAND, 2588)
+			var pz2: int = CustomDuelOps.special_summon_from_pile(_t, _pp, CustomDuelOps.LOC_HAND, pidx2, _pp, true, false)
+			print("PANELSUMMON f=4 hand_idx=%d zone=%d" % [pidx2, pz2])
+		if name == "slime_panel":
+			var pr := _panel_rect()
+			var zr2 := Rect2(Geometry.zone(0, _dest_zone, game) - Geometry.FIELD_SIZE * 0.5, Geometry.FIELD_SIZE)
+			print("PANELFRAME f=%d panel=%s rect_over_zone=%s zone=%d mem=%d" % [f, str(pr), str(pr.intersects(zr2)), CustomDuelOps.zone_id(duel, 0, _dest_zone), _dest_zone])
+		if name == "slime_stale" and f == 20:
+			var kd2: bool = CustomDuelOps.send_zone_to_gy(duel, 0, ZONE_P)
+			var sidx3: int = CustomDuelOps.find_pile_index_by_id(_t, _pp, CustomDuelOps.LOC_HAND, 2588)
+			var sz3: int = CustomDuelOps.special_summon_from_pile(_t, _pp, CustomDuelOps.LOC_HAND, sidx3, _pp, true, false)
+			print("STALEKILL f=20 destroyed=%s hand_idx=%d new_zone=%d mem0=%d table0=%s" % [str(kd2), sidx3, sz3, CustomDuelOps.zone_id(duel, 0, ZONE_P), str(pres.table.field[0][ZONE_P])])
 		if name == "ghost_repl" and f == 12:
 			var kd: bool = CustomDuelOps.send_zone_to_gy(duel, 0, 0)
 			var kz: int = CustomDuelOps.special_summon_by_id(duel, 0, 81)
