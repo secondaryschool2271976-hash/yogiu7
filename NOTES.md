@@ -6142,5 +6142,62 @@ still absent. Bare raw answered patch 10 at 03:37:00Z, 3 min 8 s after the publi
   -1 / 3992 / -1, `PROBE RESULT PASS`. Replaces the two-process table, which could not attribute the absence to the
   flag.
 
-**STILL OWED, unchanged:** 3992's protection clause, its End Phase send-to-GY after a Special Summon, and the
-three-tribute Normal Summon wiring. The gate holds it out of play, not out of the tree.
+**STILL OWED, updated 09:15:** ~~its End Phase send-to-GY after a Special Summon~~ (`c34a096a`, measured at
+`31a17077`) and ~~the three-tribute Normal Summon wiring~~ (`c2181831`) are in the tree and in 2.1.8 - see the 09:15
+section below. What is still owed on the card is **3992's protection clause**, and it is parked: to be sized, not
+built. The gate holds the card out of play, not out of the tree.
+
+## 2026-12-16 09:15 - 2.1.8 IS LIVE: the build carries patch 10, and the entrance fix is not in it
+
+**Artifact:** `PowerOfChaos-v2.1.8.apk`, **131,153,386 bytes**, sha256
+`f6bb2afe8fa74f83d1b1e3590ca67c10789d92ea6765e420aced963541de4bb8`, release commit `3ab237f6`, run **49738511355**
+(success 06:55:19Z). Read out of the published bytes rather than the release metadata: the compiled
+AndroidManifest carries `versionName` **2.1.8** and `versionCode` **97403932**, package
+`com.powerofchaos.arabic.edition`, and the signing certificate's DER SHA-256 is
+`5e1946afaf90157db432e0733e9ae37f9d0424b112f52d03de66e889b992ee60` - the same key 2.1.6 and 2.1.7 were signed with,
+so the cert did not change. The code is not a counter: `build-android.yml` sets it to
+`max(1000 + run_number, unix_seconds - 1700000000)`, which decodes to 06:52:12Z, and 97361034 (2.1.6) -> 97363678
+(2.1.7) -> 97403932 (2.1.8) has no gap.
+
+**PATCH 10 IS NOW IN THE BUILD, AND THE CLIENT REFUSES IT.** `patch_fetch.gd` rejects a manifest whose
+`base_apk_version` is not the running build's code, and patch 10 declares 97361034 against a build that is 97403932,
+so an install of 2.1.8 will not take patch 10. That is the correct outcome, because the build already holds it: 24
+of patch 10's 38 files are byte-identical inside the APK. The nine that differ are build-regenerated (four
+`.godot/exported` scenes, `uid_cache.bin`, two `.import` files) and the two `.gdc` files carrying the 3992 wiring
+that landed at 05:20Z and 05:22Z, after the patch was cut - the build is newer there, not older. Five are absent:
+the harness scenario JSONs patch 10 added; the export carries no `scenarios/` directory at all.
+
+**STRUCK AS SHIPPED IN 2.1.8:**
+
+- ~~`305e796e` a by-id Special Summon arrives out of its effect~~ and ~~`4fb701f8` a destroyed card's shatter
+travels~~ - shipped in patch 10 and now in the APK itself, `scenes/duel/duel_presentation.gdc`.
+- ~~3992's three-tribute Normal Summon wiring~~ (`c2181831`) and ~~its End Phase send-to-GY after a Special
+Summon~~ (`c34a096a`, measured at `31a17077`) - in the tree and in 2.1.8, `duel/core/custom_card_effects.gdc` and
+`duel/core/custom_effects_monsters_1.gdc`. **This does not make 3992 a card a player has:** the row is still gated
+(`"release": "incomplete"`), so it is in neither the wheel, the collection nor the deck editor.
+- Everything else patch 10 carried - One Day of Peace 3983, the two flip arms and the ten hook ids, the online
+offline-only refusal, the manifest rule, the gate - is baked into the APK the same way, with the two gaps stated for
+One Day of Peace travelling with it.
+
+**NEW, LANDED AFTER 2.1.8 AND IN NO BUILD YET:**
+
+- **`8a9cf88e` the three flight special summons arrive out of their effect too. Player-visible, and the one Main
+reads as most likely matching his own report that cards appear suddenly.** `special_summon_from_pile`,
+`activate_trap_as_monster` and `special_summon_from_st` lose the `native_base_visible` flag that the by-id site lost
+in `305e796e`; zero code occurrences of the flag are left in `custom_duel_ops.gd`. The lane's rig, three arms (pile,
+st, trap), 140 frames each: the move leaves the card in the air (`bd=0` on every frame of it), the handover to mode
+"special" is f=19, and BEFORE reads `hides=false bd=1` against AFTER `hides=true bd=0`, with
+`hidden_after_the_card_was_drawn=0` on both trees - so no fly-in, no blink, no redraw. Not re-measured on this tree;
+landed here and pushed as it was cut.
+- **`ef3a4b96` the harness README says the `act{}` and `steps[]` key checks charge** - instrument and documentation,
+no player effect.
+- **`185dd0d9` four fixture controls stop being charged for an allowance they never used** - instrument, no player
+effect, and partial on purpose: 3 of the 13 controls in the family verified, 3911 landed stripped but unverified,
+and eleven still to do (2950, 3011, 3016, 3254, 3078 in two cells across two files, 2964, 3311, 3275, 2868,
+ctrl_3008).
+
+**THE FEED DID NOT MOVE.** `update-feed` is still `fce2d6d6` and `android_update.json` still reads 1.10.10, code
+97348382, 130,971,829 bytes, sha256 `52c8114da1ba75f992f6f641f25cb10323966cbc141f951357e416e6d2f4b712`. So a fresh
+install still gets 1.10.10, which is older than 2.1.8, and the in-app check will not offer 2.1.8 to anyone either: it
+marks a feed entry available only when its code is greater than the running build's. Pointing that file at this APK
+is a separate order, and it has not been given.
