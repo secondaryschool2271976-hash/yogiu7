@@ -12,7 +12,8 @@ func _run() -> void:
 	PatchFetch.progress.connect(func(done: int, total: int) -> void:
 		seen[0] += 1
 		if int(dialog.get("_total")) == 0:
-			dialog.present(str(PatchFetch.manifest.get("notes", "")), total)
+			dialog.present("تحديث جاهز للتنزيل — %s" % UpdateFormat.size(total),
+				str(PatchFetch.manifest.get("notes", "")), total, 0)
 		dialog.set_progress(done, "جارٍ تنزيل التحديث الموقّع والتحقق منه..."))
 	await PatchFetch.run()
 	await get_tree().process_frame

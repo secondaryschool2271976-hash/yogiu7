@@ -162,6 +162,19 @@ func finish(ok: bool) -> void:
 		_skip.text = "تخطي"
 
 
+## Cara de rechazo: el cliente encontro un parche y no lo puede ofrecer. Una linea, sin codigos,
+## sin barra y sin boton de saltar: no hay nada que descargar ni que rechazar. La frase la escribe
+## quien llama, porque la unica que se puede decir sin mentir depende del motivo.
+func refuse(line: String) -> void:
+	_finished = true
+	_title.text = "تحديث مش هيتركّب"
+	_notes.visible = false
+	_bar.visible = false
+	_bytes.text = ""
+	_status.text = line
+	_skip.text = "تمام"
+
+
 func _refresh(status: String) -> void:
 	var percent := 0.0
 	if _total > 0:

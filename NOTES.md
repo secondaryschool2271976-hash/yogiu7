@@ -6201,3 +6201,50 @@ ctrl_3008).
 install still gets 1.10.10, which is older than 2.1.8, and the in-app check will not offer 2.1.8 to anyone either: it
 marks a feed entry available only when its code is greater than the running build's. Pointing that file at this APK
 is a separate order, and it has not been given.
+
+## 2026-12-16 10:05 — THE UPDATE BAR, MEASURED AGAINST THE REAL FEED, AND THE APK NOTICE NO LONGER SITS ON TOP OF IT
+
+**What already existed, established before touching it.** The presenter is `patch_boot._begin_update()` (builds
+the dialog once per launch, CanvasLayer 200 above every launcher layer), `_present_patch(total, done)` (headline
+and size, opens before a byte moves), and `show_patch_dialog()` (the footer line and the corner button re-open the
+same notice). The progress value exists: `PatchFetch.progress(done, total)` is emitted once per 256 KB chunk, so
+nothing had to be produced by the UI. The fetch also knows `state` and `detail` (the refusal reason), which the
+screen deliberately does not print.
+
+**MEASURED, real feed and real manifest.** Patch 10 (`base_apk_version` 97361034, 6,278,156 bytes, 24 chunks)
+downloaded by the client's own code with `build_info.json` faked to 97361034, `--patch-platform=android`, and a
+`--patch-dir` holding `current.json` with patch_version 9. 24 progress events, whole-file sha256 verified,
+installed. What the screen said at each stage: 12.5% «تحديث جاهز للتنزيل — 6.0 ميجا» and «12%   768.0 كيلو من
+6.0 ميجا»; 33.4% «2.0 ميجا من 6.0 ميجا»; 54.3%; 75.2%; 96.0%; 100% «6.0 ميجا من 6.0 ميجا» with «خلص التنزيل.
+هيتفعّل لما تقفل اللعبة وتفتحها تاني.» and «تمام». Pictures: `update_bar_33.png`, `update_bar_done.png`.
+
+**THE DEFECT THE PICTURE FOUND.** With a feed that also offered a newer APK, the APK notice was already open when
+the patch was offered and stayed ON TOP of the bar: the player read "Update now" for a 130 MB APK while a 6 MB
+patch downloaded behind it (`update_bar_apk_over_patch_BEFORE.png`). Two causes in `release_footer`:
+`_patch_takes_precedence()` covered `idle` but not `manifest` (the window while the manifest request is in
+flight), and nothing hid a notice that was already open. Both fixed; re-measured with the same feed: no APK dialog
+at any point of the download or at 100% (`dialogs=-` on every event), and the control arm (patch already current,
+newer APK feed) still shows the APK notice - the suppression is not a blanket.
+
+**THE REFUSAL NOW SPEAKS, IN ONE DIRECTION ONLY.** `_finish(false, reason)` used to write into a hidden dialog
+when the client refused before offering anything. Now `PatchFetch.behind_build` (manifest base NEWER than this
+build) opens the notice with one line: «فيه تحديث جديد، بس محتاج نسخة أحدث من اللعبة. نزّل النسخة الجديدة من
+التطبيق.» Measured: base 97403932 against a build of 97361034 draws that line, no bar, button «تمام»
+(`update_bar_refused.png`). The other direction - manifest base older than the build, which is the stale-edge
+case, and `already_current` - stays silent: measured, the dialog is invisible and nothing is drawn. Silence is
+correct there because the player is at or ahead of what the feed offers.
+
+**AND A PRESS DURING THE MANIFEST FETCH.** A press that landed while the patch manifest was in flight used to be
+answered from the APK feed («أنت على أحدث نسخة») over the patch. Now it is held and answered with the patch.
+Measured against a manifest served after 3 s: the press at 1 s drew nothing, the patch notice appeared when the
+manifest landed, and no "latest version" dialog was drawn at the end (`dialogs=-`).
+
+**NOT MEASURED: ANY OF IT ON A PHONE.** Every line above is a source run under xvfb on a desktop tree. The mount
+refusal (`patch_boot._refuse`, `state.json` only) is still silent and is not this row.
+
+**Instrument:** `game/tests/patch_probe/update_bar_shot.tscn` - drives the real launch, photographs each progress
+threshold and prints what the dialog says at each one. The two older probes called `present()` with the
+pre-headline signature and were repaired.
+
+RULE (ledger): "the bar exists" is not "the bar is what the player sees". A notice can be drawn, correct, moving,
+and completely covered by another dialog - that is what the first picture here showed. Measure what is on top.

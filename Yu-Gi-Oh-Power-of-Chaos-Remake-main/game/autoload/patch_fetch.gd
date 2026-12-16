@@ -43,6 +43,11 @@ var _done := 0
 var _restarts := 0
 var _cancelled := false
 var _platform_override := ""
+## El unico rechazo que merece palabras: el manifiesto pide una base MAS NUEVA que este build, o
+## sea que a este jugador le falta la app, no el parche. Una base mas vieja es «ya estas por
+## delante» y se queda en silencio, igual que already_current; decirlo seria avisar de algo que no
+## existe para el. Lo lee patch_boot para decidir si el aviso tiene algo que contar.
+var behind_build := false
 
 
 func _ready() -> void:
@@ -150,7 +155,11 @@ func _load_manifest() -> bool:
 	if want_platform != _platform():
 		_finish(false, "platform_mismatch want=%s have=%s" % [want_platform, _platform()])
 		return false
-	if int(dict.get("base_apk_version", -1)) != _build_version_code():
+	var want_base := int(dict.get("base_apk_version", -1))
+	if want_base != _build_version_code():
+		# La direccion del desajuste es la diferencia entre "actualiza la app" y "no hay nada que
+		# hacer": un parche para un build anterior no le sirve a quien ya esta mas adelante.
+		behind_build = want_base > _build_version_code()
 		_finish(false, "base_version_mismatch want=%s have=%d" % [str(dict.get("base_apk_version")), _build_version_code()])
 		return false
 	if str(dict.get("patch_url", "")) == "":

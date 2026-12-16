@@ -194,6 +194,13 @@ func show_patch_dialog() -> bool:
 	return true
 
 
+## Hay un aviso de parche en pantalla. Lo lee el pie para no apilar la respuesta del APK encima
+## de lo que el jugador ya esta leyendo (medido 2026-12-16: una pulsacion durante el manifiesto
+## acababa en «estas en la ultima version» dibujado sobre el aviso del parche terminado).
+func patch_notice_visible() -> bool:
+	return is_instance_valid(_dialog) and _dialog.visible
+
+
 func _present_patch(total: int, done: int) -> void:
 	var notes := str(PatchFetch.manifest.get("notes", "")).strip_edges()
 	var headline := "تحديث جاهز للتنزيل — %s" % UpdateFormat.size(total)
@@ -224,12 +231,32 @@ func _on_skip() -> void:
 		_dialog.visible = false
 
 
+## LA LINEA DEL RECHAZO, y por que solo esta: el jugador no puede hacer nada con
+## «base_version_mismatch», y una pantalla de diagnostico no es lo que se le debe. Lo unico cierto
+## y accionable es que el parche necesita una app mas nueva que la que tiene.
+const REFUSAL_LINE := "فيه تحديث جديد، بس محتاج نسخة أحدث من اللعبة. نزّل النسخة الجديدة من التطبيق."
+
+
 func _on_finished(ok: bool, reason: String) -> void:
 	# NO SE CIERRA SOLO. Un parche de 3 MB puede bajar en dos segundos, y un aviso que aparece y
 	# desaparece es un aviso que el jugador no vio: el aviso se queda hasta que lo cierre el.
+	var refused := false
 	if is_instance_valid(_dialog):
-		_dialog.finish(ok)
-	print("PATCHBOOT update_finished ok=%s reason=%s" % [str(ok), reason])
+		# UN RECHAZO QUE NO SE DICE ES UN BOTON QUE NO HACE NADA. Si el cliente decidio no ofrecer
+		# el parche antes de bajar un byte, el aviso nunca se abrio y finish(false) escribia en un
+		# dialogo oculto: el jugador veia exactamente lo mismo que si no hubiera nada. Se abre con
+		# una linea, y solo cuando el motivo le importa al jugador (ver PatchFetch.behind_build).
+		# ...y solo si el aviso del APK no va a decir lo mismo con un boton: cuando el feed ofrece
+		# una version nueva, esa es la accion y una segunda frase detras sobra.
+		if not ok and not _dialog_shown and PatchFetch.behind_build and UpdateFeed.state != "available":
+			_dialog.refuse(REFUSAL_LINE)
+			_dialog.visible = true
+			_dialog_shown = true
+			refused = true
+			print("PATCHBOOT dialog_shown refusal reason=%s" % reason)
+		if not refused:
+			_dialog.finish(ok)
+	print("PATCHBOOT update_finished ok=%s reason=%s refused=%s" % [str(ok), reason, str(refused)])
 
 
 func _confirm_boot(by: String) -> void:

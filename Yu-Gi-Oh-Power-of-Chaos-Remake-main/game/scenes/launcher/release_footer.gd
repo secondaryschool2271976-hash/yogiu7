@@ -117,12 +117,28 @@ var _patch_seen := false
 
 
 func _on_patch_offered(_total: int) -> void:
+	# MEDIDO 2026-12-16: con un feed de APK que responde antes que el manifiesto del parche, el
+	# aviso del APK ya estaba en pantalla cuando el parche se ofrecio, y se quedaba ENCIMA de la
+	# barra - el jugador leia «Update now» para 130 MB mientras bajaba un parche de 6 MB. La
+	# prioridad no es solo no abrirlo: es cerrarlo si ya esta abierto.
 	_patch_seen = true
+	if _dialog.visible:
+		_dialog.hide()
 	refresh()
 
 
 func _on_patch_finished(_ok: bool, _why: String) -> void:
 	refresh()
+	# Una pulsacion que cayo mientras el parche decidia se contesta ahora, con el parche delante
+	# si lo hay: antes se contestaba con el estado del APK, o sea «estas en la ultima version»
+	# mientras un parche estaba en camino.
+	if _wanted_dialog:
+		_after_check()
+
+
+## El manifiesto del parche esta en vuelo: su respuesta manda sobre lo que diga el feed del APK.
+func _patch_check_in_flight() -> bool:
+	return PatchBoot.update_enabled and PatchFetch.state == "manifest"
 
 
 ## El parche manda: si hay uno ofrecido, bajando o ya visto en esta sesion, el aviso del APK no
@@ -130,7 +146,10 @@ func _on_patch_finished(_ok: bool, _why: String) -> void:
 func _patch_takes_precedence() -> bool:
 	if _patch_seen:
 		return true
-	if PatchFetch.state == "idle":
+	# MIENTRAS EL PARCHE NO HA DECIDIDO, EL AVISO DEL APK NO SE ADELANTA. Antes solo cubria "idle",
+	# y el fetch pasa por "manifest" mientras la peticion esta en vuelo: en esa ventana el feed del
+	# APK (que es un archivo pequeno) llegaba primero y abria su aviso. Medido 2026-12-16.
+	if PatchFetch.state in ["idle", "manifest"]:
 		return PatchBoot.update_enabled
 	if PatchFetch.state == "error":
 		return false
@@ -328,9 +347,17 @@ func open_update() -> void:
 
 ## Muestra el aviso que corresponde al estado en cuanto la comprobacion termina.
 func _after_check() -> void:
-	if not _wanted_dialog or UpdateFeed.state == "checking":
+	if not _wanted_dialog or UpdateFeed.state == "checking" or _patch_check_in_flight():
 		return
 	_wanted_dialog = false
+	# El parche primero, tambien aqui: si hay uno pendiente, la respuesta a la pulsacion es su
+	# aviso, no «estas en la ultima version».
+	if PatchBoot.show_patch_dialog():
+		return
+	# Si el aviso del parche ya esta en pantalla, la respuesta a la pulsacion es ese aviso: no se
+	# dibuja otro encima.
+	if PatchBoot.patch_notice_visible():
+		return
 	match UpdateFeed.state:
 		"available": _show_notice()
 		"current": _show_current()
@@ -419,6 +446,12 @@ func _notice_height(width: int, floor_h: int) -> int:
 
 func _show_notice() -> void:
 	if UpdateFeed.state != "available":
+		return
+	# La ultima puerta: ningun camino (el chequeo, una pulsacion, el aviso diferido) puede dibujar
+	# el APK encima de un parche que este cliente tiene pendiente. El aviso automatico de una sola
+	# vez por sesion lo decide refresh() con _patch_takes_precedence(); esta puerta es para las
+	# llamadas directas.
+	if _patch_takes_precedence() and PatchFetch.patch_pending():
 		return
 	var version := UpdateFeed.available_version()
 	_dialog.title = _tr("يتوفر تحديث جديد", "Hay una actualización nueva", "A new update is available")

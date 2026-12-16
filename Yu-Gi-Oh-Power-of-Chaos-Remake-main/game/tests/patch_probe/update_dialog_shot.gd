@@ -8,8 +8,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var dialog: Control = load("res://scenes/launcher/update_dialog.gd").new()
 	add_child(dialog)
-	dialog.present(NOTES, 638812)
-	dialog.set_progress(638812, "اكتمل التنزيل، جارٍ التحقق من التوقيع...")
+	dialog.present("تحديث جاهز للتنزيل — %s" % UpdateFormat.size(638812), NOTES, 638812, 0)
+	dialog.set_progress(638812, "جارٍ تنزيل التحديث الموقّع والتحقق منه...")
 	for i in 6:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
