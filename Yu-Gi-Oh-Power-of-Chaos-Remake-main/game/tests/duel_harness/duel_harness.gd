@@ -1094,12 +1094,20 @@ func _declares_expect_key(sc: Dictionary) -> bool:
 	return false
 
 func _truthy_decl(v: Variant) -> bool:
-	if v == null or v == false:
+	# TYPE-TESTED, NOT COMPARED (2026-12-16). `v == false` on a Dictionary raises "Invalid operands
+	# 'Dictionary' and 'bool' in operator '=='", the function aborts, and every cell whose expect is a dict
+	# was then read as declaring NO claim - measured: st_native's step-level false-expect controls were
+	# charged CONTROL NAMES NO CLAIM although their step declares {"p0.lp": 7700}. Compare only like types.
+	if v == null:
 		return false
+	if v is bool:
+		return v
 	if v is Dictionary:
 		return not (v as Dictionary).is_empty()
 	if v is Array:
 		return not (v as Array).is_empty()
+	if v is String:
+		return not (v as String).is_empty()
 	return true
 
 ## Refuses a key nothing in this file reads. Called for the act dict and for every step dict, because both are

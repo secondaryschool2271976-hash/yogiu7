@@ -5954,3 +5954,26 @@ expectation needs re-cutting by the lane that wrote it, and it is not mine to ed
 disabled - the 585 lesson from tonight: a cell that stays green with its arm off is a witness, not a
 claim. Rows land only after all three are measured, then the one-time grant of three copies measured on a
 real save.
+
+## 2026-12-16 02:45 - the harness series is landed, and its patch-2 census is VOID
+
+Landed at 61346db7 on top of 974dff13: the four harness patches (186c968b guard names, 7baf8a94
+control must name its claim, 623af0cc absence witness must be red, 5db1f3a7 README), duel_harness.gd
+e165fcea, README 2fd2bec5. Verified off disk patch by patch; the five updated fixtures ran 11 cells
+with the six absorbing controls GREEN at guards_absorbed+1, and the same 44 expect_guards=1 cells
+copied with their names stripped went RED with guards_absorbed+0, so the rule bites both ways.
+
+**The patch-2 census in 61346db7's commit body (7 read CONTROL NAMES NO CLAIM, 6 keep their refusal,
+3 SETUP) is VOID and must not be quoted.** It was produced with a broken helper. `_truthy_decl`
+compared a value to `false`, and comparing a Dictionary to a bool raises "Invalid operands
+'Dictionary' and 'bool' in operator '=='", so `_declares_expect_key` said "no claim" for cells whose
+expect is a dictionary - nearly all of them. Any number in that body about controls naming nothing,
+including the 16 and the 10 that came from the lane, was measured with that helper.
+
+Corrected by <SHA> at duel_harness.gd f885a3f1. Measured here, one file, before and after:
+st_native.json "1306 CONTROL false-expect: discard while still face-down must NOT cost 300, but
+expects 7700" and its sibling "1306 CONTROL false-expect: activated trap expects card face-down"
+both read CONTROL NAMES NO CLAIM at e165fcea with the script-error line (rc=1); both read GREEN
+"CONTROL OK: false expectation failed as intended" at f885a3f1 with the line gone (rc=0). A false
+red on a control doing exactly what a control should do. The corrected census itself comes from the
+harness lane in its own commit.
