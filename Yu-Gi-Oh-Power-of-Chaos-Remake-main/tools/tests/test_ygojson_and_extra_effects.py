@@ -222,6 +222,11 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		native_ids_by_module = {
 			"custom_effects_monsters_1.gd": {373, 1350, 1518},
 			"custom_effects_traps.gd": {969},
+			# The equip-to-the-opponent arms, registered on 16 Dec 2026 for three base-pack cards whose
+			# native path offered the activation and then linked nothing. They are rows of the native
+			# database, not of extra_cards.json, so they are declared here rather than added to the pack.
+			"custom_effects_spells.gd": {1046, 1068},
+			"custom_effects_monsters_2.gd": {730},
 		}
 		native_ids = set().union(*native_ids_by_module.values())
 		self.assertEqual(

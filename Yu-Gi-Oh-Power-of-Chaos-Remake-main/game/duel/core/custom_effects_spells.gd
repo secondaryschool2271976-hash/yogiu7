@@ -21,9 +21,8 @@ const IDS: Array[int] = [
 	3952, # One for One: send a monster from hand to GY, Special Summon a Level 1 from hand or Deck.
 	3953, # Mature Chronicle: Chronicle Counters on Yubel Special Summons, five removable effects.
 	3691,
-	1068, 1046, # base-pack ids (NATIVE_OVERRIDES): the equip-to-the-opponent shape. 1068 Snatch Steal
-	            # and 1046 Germ Infection. Registered 2026-12-16 after the native path was measured offering the
-	            # activation and then linking nothing (custom_effects_monsters_2.gd:1857-1876 is the worked example).
+	# Base-pack ids (NATIVE_OVERRIDES): the equip-to-the-opponent shape, Snatch Steal and Germ Infection.
+	1068, 1046,
 	2507, 2517, 2520, 2522, 2530, 2547, 2548, 2549, 2571, 2576,
 	2577, 2579, 2597, 2598, 2599, 2604, 2607, 2608, 2610, 2615,
 	2619, 2622, 2645, 2646, 2647, 2649, 2653, 2654, 2655, 2656,

@@ -1295,18 +1295,19 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if CustomDuelOps.zone_idx(duel, p, mz) != 0 and CustomDuelOps.is_face_up(duel, p, mz) and CustomDuelOps.zone_id(duel, p, mz) != 3662 and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, p, mz), "hero"):
 				return true
 		return false
-	if cid == 730: # Relinquished (base id, NATIVE_OVERRIDE): "Once per turn: You can target 1 monster your opponent
-		# controls; equip that target to this card." Same gate as 3683 - face-up on the field, not negated, the once-per-turn
-		# mark, a free S/T zone, and something on the other side to take.
-		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
-			return false
-		if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
-			return false
-		if not CustomDuelOps.can_opt(duel, p, 730, z):
-			return false
-		if CustomDuelOps.free_st_zone(duel, p) < 0:
-			return false
-		return CustomDuelOps.count_monsters(duel, 1 - p, true) > 0
+	match cid:
+		730: # Relinquished (base id, NATIVE_OVERRIDE): "Once per turn: You can target 1 monster your opponent
+			# controls; equip that target to this card." Same gate as Destiny HERO - Plasma: face-up on the field,
+			# not negated, the once-per-turn mark, a free S/T zone, and something on the other side to take.
+			if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+				return false
+			if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+				return false
+			if not CustomDuelOps.can_opt(duel, p, 730, z):
+				return false
+			if CustomDuelOps.free_st_zone(duel, p) < 0:
+				return false
+			return CustomDuelOps.count_monsters(duel, 1 - p, true) > 0
 	if cid == 3683: # Destiny HERO - Plasma: once per turn, equip 1 monster the opponent controls to this card (max. 1).
 		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
 			return false
