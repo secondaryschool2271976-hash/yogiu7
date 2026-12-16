@@ -6618,3 +6618,13 @@ Recorded on purpose, because it cost a build: a gate that lets this through is t
 - **b526e664** - 2563 Neos Kluger's summon arm. Run on main: 3/3, hand claim GREEN, Deck claim GREEN, and the twin control-ok with its must-fail line printed.
 - **b4b13962** - the `st_activate` scenario key, its README section, and four record-only probe cells that assert nothing.
 - **936695e0** - the fixtures README section on facts that go stale in place: a table filled from a pack scan carries the scan's date and row count, an arm disabled for a missing card carries the name of what it waits for, and a retired stand-in leaves no call site for either instrument to find.
+
+## 2026-12-16: dd71654d was landed with a commit message the file itself argues against - the ledger correction, in a NOTES line because history is not rewritten
+
+The commit dd71654d ("witness ledger: the two DIFFER cells are closed by measurement, the 89 is not coverage, and the zz_hero correction is in place") carries a sentence that is withdrawn: "So the family's residual is zero: no cell is witnessed only on a key its claim does not rest on." The file it committed says the opposite in the paragraph above it.
+
+THE TRUE FRAMING: the DIFFER class is now empty. What remains is 8 PARTIAL cells, each with a named key its claim rests on that its twin cannot move, each narrowed with a measured reason - and narrowed is a finished cell, not a closed one. The 89 is cells-with-a-witness, not a coverage number.
+
+WHY IT HAPPENED, precisely: the patch's md5, the apply and the file it touched were all verified; the commit message was never read against the diff. That is the same failure as the 492 count and the gate's four phantom ids - the artefact was verified and the claim about it was not. The message is what survives a file being rewritten, so it is the part a reader meets first.
+
+PROCESS RULE, from here on: before a commit lands, its message is read against the diff the way a claim is read against its cell. There is a gate for code and none for prose; today prose was wrong three times.
