@@ -94,6 +94,20 @@ func _run() -> void:
 			(_hub.get("_hub_status_label") as Label).text])
 		b.pressed.disconnect(cb)
 
+	# GEOMETRIA: el pie del launcher dibuja la version en una banda abajo. Si esa banda se cruza con
+	# la barra de pestanas del hub, un pulgar que pulsa una pestana puede caer en el pie y abrir el
+	# dialogo de "estas al dia". Esto se mide sin inyectar toques: son rectangulos.
+	var ver: Variant = footer.get("_version")
+	if ver != null and ver is Control:
+		var vr: Rect2 = (ver as Control).get_global_rect()
+		print("FOOTER version_rect=%s visible=%s" % [str(vr), str((ver as Control).is_visible_in_tree())])
+		var btns2: Dictionary = _hub.get("_tab_btns")
+		for tab2: String in btns2.keys():
+			var br: Rect2 = (btns2[tab2] as Button).get_global_rect()
+			print("OVERLAP %-9s tab=%s version_hits_tab=%s" % [tab2, str(br), str(vr.intersects(br))])
+	else:
+		print("FOOTER version_rect=unavailable")
+
 	# The whole-screen question the parent asked first: is anything full-rect drawn above the hub
 	# layer that would take the press? Report every Control that covers the canvas and is visible.
 	print("CANVAS %.0fx%.0f full-rect visible controls:" % [vp.x, vp.y])
