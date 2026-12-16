@@ -24,7 +24,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 GATE=${1:-$HERE/corpus_gate.sh}
 TREE=$(cd "$HERE/../../../.." && pwd)
 STUB=${STUB_ENGINE:-$HERE/gate_stub_engine.sh}
-DATA=${DATA:-/tmp/data/data}
+DATA=${DATA:-/tmp/data}
 [ -x "$STUB" ] || { echo "falsify ERROR: no stub engine at $STUB" >&2; exit 2; }
 [ -f "$GATE" ] || { echo "falsify ERROR: no gate at $GATE" >&2; exit 2; }
 FIX1=$HERE/base_spell_place.json
@@ -38,7 +38,9 @@ one() {
   OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=$case STUB_STATE=$dir/stub_state \
     timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" > "$dir/run1.log" 2>&1
   rc1=$?
-  echo 0 > "$dir/stub_state"
+  # THE STUB COUNTER IS NOT RESET between the two invocations: the resumed run must get the SECOND batch, which is
+  # the whole point of running the pair. Resetting it fed batch one to both runs and made a recovered cut look
+  # unrecovered (measured 2026-12-16).
   OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=$case STUB_STATE=$dir/stub_state \
     timeout 25 bash "$GATE" "$TREE" --resume --batch 1 --files "$dir/list.txt" > "$dir/run2.log" 2>&1
   rc2=$?

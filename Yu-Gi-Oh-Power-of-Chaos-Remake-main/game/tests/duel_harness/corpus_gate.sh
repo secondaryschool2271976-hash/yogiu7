@@ -77,6 +77,16 @@ count_file_ends() { grep -c '^== FILE END path=' "$1" 2>/dev/null | head -1; }
 # cell is green with the pack. Refuse, in the same family as the missing-tree and missing-engine refusals.
 [ -d "$DATA" ] || { echo "GATE ERROR: the data directory $DATA does not exist - a run without a pack produces numbers that look real and are not. Set DATA." >&2; exit 2; }
 mkdir -p "$OUT" || exit 2
+
+# ONE RUN SCOPE (parent order 2026-12-16): --resume continues the SAME run. The run id is created once and every
+# batch log carries it plus a monotonic ordinal, so a resumed run can never overwrite an earlier batch's log.
+if [ "$RESUME" = "1" ] && [ -f "$OUT/run_id" ]; then
+  RUNID=$(cat "$OUT/run_id")
+else
+  RUNID=$(date +%Y%m%d-%H%M%S)
+  echo "$RUNID" > "$OUT/run_id"
+  echo 0 > "$OUT/batch_ord"
+fi
 # THE ONE VERDICT PARSER (parent order 2026-12-16). Every reader of a CELL line calls verdict_of(),
 # defined once in this file. CONTROL BROKEN is a MULTIWORD verdict and is named explicitly: before this
 # it fell through to UNPARSED, so a broken control read as neither red nor broken.
@@ -371,6 +381,15 @@ if [ "${SKIP_FIRST:-0}" -gt 0 ]; then
   echo "== SKIPPED $SKIP_FIRST file(s), recorded in $OUT/skipped.txt"
 fi
 N=$(wc -l < "$OUT/files.run")
+# THE RUN'S OWN TOTAL AND ITS FROZEN SELECTION: a resumed invocation sees only the remaining paths, so the number
+# the RESULT line reports has to be the one the run selected, and the selection has to be the one the run froze.
+if [ "$RESUME" = "1" ] && [ -f "$OUT/run_total" ]; then
+  RUN_TOTAL=$(cat "$OUT/run_total")
+else
+  echo "$N" > "$OUT/run_total"
+  cp "$OUT/files.run" "$OUT/run_selection.txt"
+fi
+RUN_TOTAL=${RUN_TOTAL:-$N}
 echo "== CORPUS files=$N of $TOTAL_FILES batch=$BATCH"
 
 : > "$OUT/reds.txt"
@@ -417,7 +436,8 @@ done_files=0; started=$(date +%s)
 while [ "$done_files" -lt "$N" ]; do
   BATCH_LIST=$(tail -n +$((done_files+1)) "$OUT/files.run" | head -n "$BATCH" | tr '\n' ',' | sed 's/,$//')
   nb=$(tail -n +$((done_files+1)) "$OUT/files.run" | head -n "$BATCH" | wc -l)
-  BLOG="$OUT/batch_$done_files.log"
+  ORD=$(cat "$OUT/batch_ord" 2>/dev/null || echo 0); ORD=$((ORD+1)); echo "$ORD" > "$OUT/batch_ord"
+  BLOG="$OUT/batch_${RUNID}_${ORD}.log"
   kill_godot
   box_is_clean || { echo "GATE ERROR: another Godot from this tree is still alive after cleanup - refusing to run a batch beside it" >&2; exit 2; }
   # A KILLED BATCH MUST NOT LOSE THE FILES IT ALREADY FINISHED (parent order 2026-12-16): the batch is
@@ -480,24 +500,73 @@ if grep -q "PF12 UNVERIFIED" "$OUT/run.log" 2>/dev/null; then
 fi
 
 finish_census() {
-read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" <<'PY3'
-import re, sys, collections
+# ------------------------------------------------------------------ the run's verdict map
+# ONE RUN SCOPE, KEYED BY (PATH, CELL NAME) (parent order 2026-12-16). PF21 is emitted per batch and a cut
+# attempt followed by a successful retry puts the same cell in the log twice, so counters cannot be trusted.
+# The durable state is a MAP rebuilt from run.log at the end of every invocation:
+#   - a cell's verdict is recorded only when its file reached its OWN FILE END in that batch; a verdict from
+#     a batch that did not finish is DISCARDED, because an unfinished attempt is not evidence;
+#   - a later finished attempt for the same (path, name) REPLACES the earlier one - never two verdicts for
+#     one cell;
+#   - a path is FINISHED once it has a FILE END in any batch of the run, CUT otherwise;
+#   - RED, CONTROL BROKEN, the red list, PF21 and the counts are computed here, never incremented during the
+#     run. Rebuilding from run.log IS the reconciliation: a FILE END whose cells never reached an earlier
+#     state append is replayed from the log rather than lost.
+read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN FIN PF21N SCOPE_CHANGED <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$OUT/red_list.txt" "$OUT/run_selection.txt" "$OUT/files.run" <<'PY3'
+import re, sys, os, collections
 exec(open(sys.argv[3], encoding="utf-8").read())
-c = collections.Counter()
-pat = re.compile(sys.argv[2])
-for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
-    if line.startswith("== CELL "):
-        v = verdict_of(pat, line)
-        c[v if v else "UNPARSED"] += 1
-print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTROL"], c["CONTROL BROKEN"], sum(c.values()))
+log, pat_s, redlist, selection, pending = sys.argv[1], sys.argv[2], sys.argv[4], sys.argv[5], sys.argv[6]
+pat = re.compile(pat_s)
+state, paths = {}, {}
+cur_path, cur_cells = None, []
+pf21 = 0
+for line in open(log, encoding="utf-8", errors="replace"):
+    line = line.rstrip("\n")
+    if line.startswith("== FILE START "):
+        m = re.search(r"path=(\S+)", line)
+        cur_path, cur_cells = (m.group(1) if m else None), []
+    elif line.startswith("== CELL ") and cur_path:
+        v = verdict_of(pat, line) or "UNPARSED"
+        nm = re.match(r"== CELL '(.*)' " + re.escape(v), line)
+        cur_cells.append((nm.group(1) if nm else line[8:120], v, line[8:].strip()))
+    elif line.startswith("== FILE END") and "GROUP" not in line:
+        m = re.search(r"path=(\S+)", line)
+        p = m.group(1) if m else cur_path
+        if p:
+            paths[p] = True
+            for name, v, raw in cur_cells:
+                state[(p, name)] = (v, raw)
+        cur_cells = []
+    m2 = re.search(r"pf21_warn=(\d+)", line)
+    if m2:
+        pf21 += int(m2.group(1))
+c = collections.Counter(v for v, _ in state.values())
+reds = [raw for (v, raw) in state.values() if v in ("RED", "CONTROL BROKEN")]
+with open(redlist, "w", encoding="utf-8") as out:
+    out.write("\n".join(reds) + ("\n" if reds else ""))
+# IDENTITY BY BASENAME, because the harness prints res://... while the selection holds filesystem paths.
+# Safe only because the tree identity is fixed for the run: two different directories holding the same file
+# name would otherwise collide silently, which is the same bare-name bug the driver has in preflight.
+scope_changed = 0
+try:
+    sel = {os.path.basename(l.strip()) for l in open(selection, encoding="utf-8") if l.strip()}
+    known = {os.path.basename(x) for x in paths}
+    try:
+        known |= {os.path.basename(l.strip()) for l in open(pending, encoding="utf-8") if l.strip()}
+    except FileNotFoundError:
+        pass
+    for p in known:
+        if p not in sel:
+            scope_changed = 1
+except FileNotFoundError:
+    pass
+print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTROL"],
+      c["CONTROL BROKEN"], sum(c.values()), len(paths), pf21, scope_changed)
 PY3
 )
 # A RUN THAT PRODUCED NO VERDICTS IS NOT GREEN. This is the failure the falsification caught on
 # 2026-12-16: a parser that counted nothing read as a clean tree while a card was deliberately broken.
 if [ "$CELLS_SEEN" = "0" ]; then echo "GATE ERROR: the run produced no CELL verdicts at all - an empty run is not a pass" >&2; exit 2; fi
-CUTS=$(grep -c '^CUT' "$OUT/reds.txt" || true)
-CUTS=${CUTS:-0}
-
 UNPARSED=$(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" <<'PY4'
 import re, sys
 exec(open(sys.argv[3], encoding="utf-8").read())
@@ -510,23 +579,27 @@ print(n)
 PY4
 )
 [ "$UNPARSED" != "0" ] && { echo "GATE ERROR: $UNPARSED cell line(s) carried no verdict this parser understands - refusing to call that green" >&2; exit 2; }
-# PF21 IS CHARGED, SO PF21 MUST BE CHECKED (parent order 2026-12-16). It was appended to reds.txt and
-# then left out of this condition, so a run whose only problem was a PF21 warning reported GREEN while
-# the gate had already written the charge down. A charge that never reaches the exit code is a note.
-PF21N=$(grep -c '^PF21' "$OUT/reds.txt" 2>/dev/null | head -1); PF21N=${PF21N:-0}
 JUDGED=$(( GREEN + RED ))
-# A TECHNICALLY COMPLETE RUN CAN STILL TEST NOTHING (parent order 2026-12-16). A run made only of
-# RECORD, REFUSED and UNMEASURED cells parsed every line and judged no claim, and calling that GREEN
-# is the false green this gate exists to prevent. It is NOT a claim that a card failed: those are
-# fixture states, reported as themselves and never counted as reds.
 if [ "$JUDGED" = "0" ]; then
   echo "== NO JUDGED CLAIMS: 0 cells carried a judged pass or fail ($REC record, $REF refused, $UNM unmeasured, $BRK control-broken) - this run measured fixture states and validated nothing" >&2
 fi
-echo "== GATE RESULT files=$N cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS secs=$elapsed"
-if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$CUTS" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ] || [ "$PF21N" != "0" ]; then
-  echo "== RED - the list:"
-  sed -n '1,200p' "$OUT/reds.txt"
-  grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
+# INCOMPLETE IS ITS OWN OUTCOME (parent order 2026-12-16). A selected path that never reached its own FILE
+# END is neither a pass nor a fail, and "the clock took it" must not be readable as success. A cut that is
+# later recovered stops counting, because FIN is counted from run.log: only paths still missing at the end
+# make the run INCOMPLETE. PF21 is the RUN's total, summed from run.log's own trailers, so a resumed batch
+# is not blind to a warning the earlier one emitted. Neither number is read from reds.txt any more.
+INCOMPLETE=$(( RUN_TOTAL - FIN )); [ "$INCOMPLETE" -lt 0 ] && INCOMPLETE=0
+CUTS=$INCOMPLETE
+echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE scope_changed=$SCOPE_CHANGED cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS secs=$elapsed"
+if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ] || [ "$PF21N" != "0" ]; then
+  if [ "$RED" != "0" ] || [ "$BRK" != "0" ]; then
+    echo "== RED - the list (the whole run, from the map):"
+    sed -n '1,200p' "$OUT/red_list.txt"
+  fi
+  [ "$PF21N" != "0" ] && echo "== PF21 - the run carries $PF21N warning(s) across its batches (a batch total; not yet apportioned by path)"
+  [ "$STATIC_PROBLEMS" != "0" ] && grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
+  if [ "$SCOPE_CHANGED" != "0" ]; then echo "GATE: INCOMPLETE - identity: a path in run.log is not in this run's frozen selection (the tree or the selection changed between invocations)"; exit 3; fi
+  if [ "$INCOMPLETE" != "0" ]; then echo "GATE: INCOMPLETE - cut: $INCOMPLETE of $RUN_TOTAL selected path(s) never reached FILE END"; exit 3; fi
   echo "GATE: RED"
   exit 1
 fi
