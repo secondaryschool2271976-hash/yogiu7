@@ -1,0 +1,140 @@
+{
+ "scenarios": [
+  {
+   "first": 0,
+   "grave": [
+    [
+     3187
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3697,
+     2555
+    ],
+    []
+   ],
+   "name": "3187 Shadow Mist SHARED SLOT: clause 1 taken on the Special Summon, then the sent-to-GY clause 2 must NOT offer - the card prints 'you can only use 1 effect per turn, and only once that turn'",
+   "note": "The shared-slot question for 3187, measured as a REAL sequence: step 1 fires the summon trigger with how=special (the same call the engine makes for a Special Summon), answers the clause-1 window Yes, and 3697 Mask Change (the only 'Change' Quick-Play in the Deck) goes to the hand. Step 2 fires the destroyed-card hook for 3187, which is where clause 2 lives (custom_effects_monsters_2.gd:5136, on_destroyed). If the two clauses share one slot the second must stay silent: no 2555 in the hand and 2555 still in the Deck. This cell goes RED if clause 2 is moved to its own slot - that is the mutant run this cell was cut for. The printed line is in the pack row itself (extra_cards.json internal_id 3187, descriptions.eng): 'You can only use 1 \"Elemental HERO Shadow Mist\" effect per turn, and only once that turn.' ORDERED SPLIT AND REFUSED, 2026-12-16: this card was ordered split the way 3249 Dusk Crow was split (clause 2 guards, re-checks and marks slot 1), and the order was REFUSED on the card's own printed line - 'You can only use 1 \"Elemental HERO Shadow Mist\" effect per turn, and only once that turn' - which forbids using both clauses in one turn. The split was applied as a mutant on a scratch tree and this claim cell then opened a SECOND window after clause 1 (the illegal second use). 3187 STAYS AS IT IS. Do not re-order the split without a rules decision; the shared slot is the printed rule, not a defect.",
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3187,
+      "z": 0,
+      "how": "special",
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "ondestroyed",
+      "card": 3187
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3697": true,
+    "p0.deck.has:3697": false,
+    "p0.hand.has:2555": false,
+    "p0.deck.has:2555": true
+   }
+  },
+  {
+   "first": 0,
+   "grave": [
+    [
+     3187
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3697,
+     2555
+    ],
+    []
+   ],
+   "name": "3187 MUST-FAIL TWIN: identical board and steps, only the clause-1 answer differs (No instead of Yes) - the claim's own keys must now FAIL, because clause 2 speaks",
+   "note": "The witness that makes the cell above mean something. Same grave, same Deck, same two steps; the single difference is that clause 1 is DECLINED (answers [0]), so nothing marks the shared slot and clause 2's window opens and adds 2555. If the claim's expect still passed here, the claim's green would be saying nothing about the slot - it would just be a clause-2 that never works. expect_fail: true, with the claim's keys unchanged.",
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3187,
+      "z": 0,
+      "how": "special",
+      "answers": [
+       0
+      ]
+     },
+     {
+      "op": "ondestroyed",
+      "card": 3187,
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3697": true,
+    "p0.deck.has:3697": false,
+    "p0.hand.has:2555": false,
+    "p0.deck.has:2555": true
+   },
+   "expect_fail": true
+  },
+  {
+   "first": 0,
+   "grave": [
+    [
+     3187
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3697,
+     2555
+    ],
+    []
+   ],
+   "name": "3187 clause 2 works on its own: clause 1 declined, the sent-to-GY window opens and 2555 comes out of the Deck",
+   "note": "The positive half of the pair above, read as a normal cell rather than an expect_fail control: it is the evidence that the refusal in the first cell is caused by clause 1 having been used, not by a dead clause 2.",
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3187,
+      "z": 0,
+      "how": "special",
+      "answers": [
+       0
+      ]
+     },
+     {
+      "op": "ondestroyed",
+      "card": 3187,
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.deck.has:2555": false,
+    "p0.hand.has:3697": false,
+    "p0.deck.has:3697": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+{
+ "scenarios": [
+  {
+   "name": "3208 Doom Overlord TWO CLAUSES IN ONE TURN, real sequence: clause 1 taken on the summon (the opponent's monster is banished), then clause 2 still activates and adds Clock Tower Prison - the two clauses do NOT share a slot",
+   "note": "Printed text (extra_cards.json internal_id 3208): 'You can only use each effect of \"Destiny HERO - Doom Overlord\" once per turn', so clause 2 must still work after clause 1 was used. Step 1 fires the summon trigger with how=normal and answers clause 1's window Yes (the opponent's single monster is the only target, so no target pick is declared). Step 2 activates clause 2 through the custom activate gate (can_activate then resolve_chain_link) with 3207 Destiny HERO and 3797 Clock Tower Prison on top of the Deck. No hopt_seed anywhere: the first slot is spent by the card's own handler. RED on a tree where clause 2 reads slot 0 - that is the mutant this cell was cut for.",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 3208,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     3207,
+     3797
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 3208,
+      "z": 0,
+      "how": "normal",
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "activate",
+      "card": 3208,
+      "loc": "field",
+      "z": 0,
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3797": true,
+    "p0.deck.has:3797": false,
+    "p0.grave.has:3207": true
+   }
+  },
+  {
+   "name": "3208 MUST-FAIL TWIN: clause 2's OWN slot (slot 1) is spent, so the same activation cannot add - the claim's keys must fail",
+   "note": "Same board, same single activation step, but hopt_seed pre-marks slot 1 instead of slot 0. The claim's expect is kept and expect_fail: true, so a pass here would mean the seed proved nothing. This is the pair that says clause 2 reads slot 1: spend slot 1 and it refuses (this cell), spend slot 0 and it works (the next cell).",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 3208,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3207,
+     3797
+    ],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     3208,
+     1
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3208,
+      "loc": "field",
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3797": true,
+    "p0.deck.has:3797": false,
+    "p0.grave.has:3207": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3208 clause 2 is not gated by clause 1's slot: with slot 0 already spent, clause 2 still adds",
+   "note": "The positive half of the seed pair: slot 0 pre-marked, the same activation step, the add happens. It declares list_picks [0] and no answers: the activation itself is not optional, and the send-from-Deck pick opens a list window (measured: without the declaration the window is left open at cell end and the guard fires).",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 3208,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3207,
+     3797
+    ],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     3208,
+     0
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3208,
+      "loc": "field",
+      "z": 0,
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3797": true,
+    "p0.deck.has:3797": false,
+    "p0.grave.has:3207": true
+   }
+  }
+ ]
+}
