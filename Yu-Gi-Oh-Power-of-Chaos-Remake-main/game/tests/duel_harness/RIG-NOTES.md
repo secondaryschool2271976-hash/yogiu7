@@ -1383,3 +1383,61 @@ turn start - an UPPER BOUND, not a defect count, because the fixtures carry no d
 zone by its own activation and one destroyed by an effect. Inside the 18 files the 2026-12-13 note named, the auditable
 set is 45 cells (31 claim the trap fires, 9 claim it does not, 2 record-only, 3 misclassified and measured working). THE
 2026-12-13 COUNT OF 27 DOES NOT REPRODUCE and should not be quoted; it was taken by a scan whose rule is not in the tree.
+
+## 64. CORRECTION TO RULE 7: 63 IS TRUE ABOUT THE ENGINE AND FALSE ABOUT A CELL - FOUR WINDOWS OFFER A SET TRAP, AND THE ARM BIT GATES TWO OF THEM (2026-12-16, tip `70a71b09`)
+
+WHAT THIS CORRECTS. Section 63 landed as `70a71b09` and says a set Trap is armed only by the turn-start command
+`f54bab0`. That is true of the engine's arming, and FALSE OF EVERY CELL, for two separate reasons: the fixture's own
+placement already sets the bit, and only two of the four windows that can offer a set Trap consult it at all. 63 read
+the engine correctly and then assumed a cell's board is what the engine would produce. It is not.
+
+THE MEASUREMENT THAT OVERRIDES IT FOR PLACEMENT - `custom_duel_ops.gd:1854-1862`, quoted in full:
+    ## ST ZONE ARMED STATE (2026-12-14). THREE ANSWERS, and only TWO of them have ever been observed:
+    ##   0 EMPTY            - no card in the zone. DEMONSTRATED.
+    ##   1 SET_BUT_UNARMED  - a card is there and zone+0x8f bit 1 is clear (the S/T menu itself reads that bit:
+    ##                        duel_port_m.gd:1197 st_ok = (u8(a+0x8f) & 2) != 0). IMPLEMENTED, NEVER OBSERVED - every board
+    ##                        tried read bit 1 set, because the fixture's own face-down placement sets it.
+    ##   2 ARMED            - a card is there and bit 1 is set. DEMONSTRATED, and it must NOT be read as "the engine
+    ##                        offered this card": the bit is already set at setup, before any turn-start command, so
+    ##                        ARMED says the byte is activatable, nothing more.
+EMPTY and ARMED are demonstrated; SET_BUT_UNARMED is implemented and never observed; the bit is set at setup, before any
+turn-start command. The reader is `st_zone_state` (`:1863-1866`), query-only, reached through the harness key
+`zone_state` on a `panel_cpu` step, which prints `EMPTY` / `SET_BUT_UNARMED` / `ARMED` and the raw `f8f=0x..` byte.
+
+FOUR WINDOWS OFFER A SET TRAP, AND THE ARM BIT GATES TWO OF THEM. This is the rule that replaces 63's:
+  (a) THE BESPOKE SUMMON WINDOW - population one card. `custom_effects_traps.gd:143`
+      `const BASE_SUMMON_TRAP_IDS: Array[int] = [969]`; its trigger arm is at `:257`, its resolve at `:725`. It walks the
+      opponent's face-down S/T zones at the summon choke point and never consults the port gate, so neither the face-up
+      test nor the arm test runs for it. THIS IS WHY 969 FIRED: `CustomCardEffects.handles(969)` being false never
+      mattered, because window (a) never asks `handles()`. The harness lane's measurement - "969: 1 same-name copy of 77
+      destroyed from the summoner's hand/Deck", GREEN, rc=0 - is the observation; `:143` is the mechanism.
+  (b) THE PLAYER'S OWN S/T MENU - `duel_port_m.gd:1195-1201`. It checks the arm bit (`st_ok = (m.u8(a + 0x8f) & 2) != 0`)
+      for a face-down Spell or Trap, WITH its own exception: a card that says it can be activated the turn it was Set
+      writes the zone flag `can_activate_set_turn` = the turn number, and on that turn the zone counts as armed. The
+      exception is a flag, not the arm bit, so a card can pass this window on the turn it was set without the bit moving.
+  (c) THE PORT RESPONSE GATE - `duel_port_h.gd:885` then `:890`. First the FACE-UP test, which carries the four-id list
+      and the `handles()` exemption (`:871` `flags := m.u8(a + 6)` is the position word); then, separately, the arm test
+      (`:889` `marks := m.u16(a + 0x8e)`, `:890` `(marks & 0x200) and not (marks & 0x400)`) with no id list, no
+      `handles()` and no exemption. `f543b90` (`duel_port_g.gd:60`, the armed count behind the summon box) reads the same
+      two flag words in a different order, also without an exemption.
+  (d) THE EFFECT-DAMAGE WINDOW - `custom_duel_ops.gd:636-650`, `_effect_damage_answer_zone`: it finds the first FACE-DOWN
+      S/T on the victim's field whose own gate answers the damage event (`handles()` plus `can_activate` with the
+      `effect_damage_incoming` ctx) and resolves nothing itself. No arm check anywhere in the finder. This is the window
+      that offered 2798 and 2875 in the carve-out below.
+THE SENTENCE THAT MATTERS: the arm bit gates (b) and (c) and does NOT gate (a) or (d), so a cell's verdict depends on
+which window its card was offered through - not on its card id and not on whether the cell has a turn start.
+
+THE MEASURED CARVE-OUT, unaffected by this correction: `hero8_2798_2875_window.json` (fixture md5
+`b5c92a7c4806fbb17c6cbc9a3cd42db8`), `steps` absent in all three cells, a custom-pool Trap SET on the seat that is not
+activating, offered with no turn pass - 2798 logs `LIVE_CHOICE dialog 1: Activate Trap of Board Eraser?` and 2875 logs
+`LIVE_CHOICE dialog 1: Activate Barrel Behind the Door?`, both GREEN, control GREEN. That is window (d) doing the work.
+
+THE PLACEMENT COLUMN, counted over the 45 cells of the companion list (mechanical; nothing re-classified):
+field only 20, set step only 25, both 0. By class: FALSE-RED 13 field / 18 set-step; FALSE-GREEN 4 field / 5 set-step;
+RECORD-ONLY 0 field / 2 set-step; MISCLASSIFIED (all three 969 cells) 3 field / 0 set-step. IT IS NOT MOSTLY FIELD,
+which matters because it stops this correction from reading as "the whole list was a fixture artefact". The verdicts
+stand; what falls is the sentence "the arm bit is why".
+
+THE CONSEQUENCE, IN ONE SENTENCE THAT SHOULD NOT BE MISSED: no cell in this corpus can currently test the arming gate,
+because neither placement route leaves a card unarmed, and a cell that wants to test it needs the bit cleared AFTER
+placement - a harness change, not a fixture. A fixture cannot express "set but not armed" today.
