@@ -191,13 +191,21 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
         # parcheador no puede comparar nada y la linea de actualizacion del menu anunciaba una
         # actualizacion que no existia (medido 2026-12-15). El contador del arbol es la fuente, el
         # mismo que numera las versiones, y vive en un espacio distinto del codigo de Android.
-        counter_path = project/"tools"/"build_counter.txt"
+        # DEL ARBOL DEL REPOSITORIO, NO DE LA COPIA PUBLICA. prepare_public.allowed() no incluye
+        # game/tools/build_counter.txt, asi que la copia preparada NUNCA lo tiene y el codigo salia 0 en
+        # todos los builds de PC: medido 2026-12-16, el build_info.json dentro del pck publicado decia
+        # pc_version_code 0 y el propio WINDOWS_BUILD_MANIFEST del build tambien, con el contador en 84.
+        # El contador es una entrada del build, no contenido que se envia, y la copia preparada es lo
+        # que se envia. Se prueba el arbol del repositorio primero y la copia queda de reserva.
+        counter_paths = [ROOT/"game"/"tools"/"build_counter.txt", project/"tools"/"build_counter.txt"]
         pc_code = 0
-        if counter_path.exists():
-            try:
-                pc_code = int(counter_path.read_text(encoding="utf-8").strip())
-            except ValueError:
-                pc_code = 0
+        for counter_path in counter_paths:
+            if counter_path.exists():
+                try:
+                    pc_code = int(counter_path.read_text(encoding="utf-8").strip())
+                except ValueError:
+                    pc_code = 0
+                break
         (project/"build_info.json").write_text(
             json.dumps({"version": release_version, "platform": "pc", "pc_version_code": pc_code}),
             encoding="utf-8")
