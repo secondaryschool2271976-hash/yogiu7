@@ -21897,8 +21897,12 @@ func _ft_drive(dd, lp: int, dlg_ans: int, f: int, verbose: bool) -> void:
 
 ## The state CustomCardEffects.on_phase_tick itself reads, plus the three paths in Duel.frame() that return before it.
 func _ft_line(eng, f: int) -> String:
-	return "f%d t%d p%d tp%d st%d skip0=%d skip1=%d unp%d wait=%s busy=%s" % [f,
-		eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u16(0xa133f2) & 1, eng.m.u8(0xa16180),
+	# nb IS THE NET BIT'S BYTE AND anim IS WHETHER AN ANIMATION IS PENDING, both read-only: duel_port_f's per-frame
+	# loop returns before the state machine whenever the net bit is set and no animation is pending, so a state that
+	# stops transitioning while nb=1 and anim=0 is a different fault from one that stops with nb=0.
+	return "f%d t%d p%d tp%d st%d nb%d anim=%s skip0=%d skip1=%d unp%d wait=%s busy=%s" % [f,
+		eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u16(0xa133f2) & 1, eng.m.u8(0xa16180), eng.m.u8(0xa16181),
+		str(eng.animation_request_pending()),
 		int(CustomDuelOps.pflags(eng, 0).get("skip_draw_phases", 0)), int(CustomDuelOps.pflags(eng, 1).get("skip_draw_phases", 0)),
 		eng.unported_calls.size(), str(CustomDuelOps.net_wait_pending(eng)), str(bool(CustomDuelOps.state(eng).get("net_req_busy", false)))]
 
