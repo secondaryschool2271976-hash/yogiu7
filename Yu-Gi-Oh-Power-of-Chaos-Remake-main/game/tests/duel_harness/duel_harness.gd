@@ -590,7 +590,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
+const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -16977,7 +16977,7 @@ func _count_declared(sc: Dictionary) -> void:
 	# expect_declare_groups is a claim on the window the same way expect_prompt_options is (2026-12-12): the list it
 	# asserts is the one that reached the picker, and a cell that names locations but never opens a list must not read
 	# as covered.
-	for k in ["expect", "expect_can", "expect_prompt_options", "expect_prompt_rows", "expect_cancel_offered", "expect_declare_groups", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_list_pick_closed", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end"]:
+	for k in ["expect", "expect_can", "expect_prompt_options", "expect_prompt_rows", "expect_cancel_offered", "expect_declare_groups", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_list_pick_closed", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_b_atk"]:
 		if sc.has(k):
 			if typeof(sc[k]) == TYPE_DICTIONARY:
 				for kk in (sc[k] as Dictionary).keys():
@@ -21558,6 +21558,14 @@ var _ft_lst_n: int = 0
 var _ft_drive_old: bool = false
 
 
+## B's five monster-zone card ids, so a receiver that picks its own zone can be read without guessing the zone.
+func _npos_bzones(eng, p: int) -> Array:
+	var out: Array = []
+	for z in 5:
+		out.append(CustomDuelOps.zone_id(eng, p, z))
+	return out
+
+
 func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	ran += 1
 	print("=== %s" % str(sc.get("name", "flag_tick")))
@@ -21602,6 +21610,51 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		tb.frame_no = i
 		da.frame()
 		db.frame()
+	# B-SIDE POSITION READ (parent order 2026-12-16): special summon from A's S/T zone with the position the fixture
+	# asks for, then read the position on BOTH machines with the engine's own reader, is_atk_pos. The wire path is
+	# op 10, whose byte 9 carries def_pos on bit 1; the question this answers is whether B's byte differs between a
+	# def_pos=0 send and a def_pos=1 send.
+	if sc.has("ft_ss_def"):
+		var np_dp: bool = int(sc["ft_ss_def"]) != 0
+		var np_st: int = int(sc.get("ft_ss_st", 9))
+		var np_p: int = 0
+		var np_mz: int = CustomDuelOps.special_summon_from_st(da, np_p, np_st, true, -1, np_dp)
+		for np_i in 30:
+			da.frame()
+			db.frame()
+		var np_a: bool = CustomDuelOps.is_atk_pos(da, np_p, np_mz) if np_mz >= 0 else false
+		# B NEED NOT USE THE SAME ZONE OR THE SAME PLAYER: the ft branch MIRRORS the field for B (fa[p] and fb[1-p]),
+		# so A's player 0 card is player 1's on the other machine. The card is FOUND by id across both players' five
+		# zones before its position is read - reading A's zone on B was reading an empty zone, and an empty zone's
+		# byte reads as ATTACK.
+		var np_zb: int = -1
+		var np_pb: int = -1
+		for np_pp in 2:
+			for np_z in 5:
+				if CustomDuelOps.zone_id(db, np_pp, np_z) == 2902:
+					np_zb = np_z
+					np_pb = np_pp
+		var np_b: bool = CustomDuelOps.is_atk_pos(db, np_pb, np_zb) if np_zb >= 0 else false
+		var np_ia: int = CustomDuelOps.zone_id(da, np_p, np_mz) if np_mz >= 0 else -1
+		print("  NPOS def_pos=%s st=%d p=%d | A mz=%d id=%d is_atk_pos=%s | B p=%d z=%d is_atk_pos=%s | B p0 zones=%s p1 zones=%s" % [str(np_dp), np_st, np_p, np_mz, np_ia, str(np_a), np_pb, np_zb, str(np_b), str(_npos_bzones(db, 0)), str(_npos_bzones(db, 1))])
+		if np_mz < 0:
+			failures += 1
+			print("  !! NPOS the summon returned no monster zone (st=%d)" % np_st)
+		# THE GUARD THAT MAKES THE POSITION CLAIM POSSIBLE: a position read on a machine that does not hold the card
+		# is a byte in an empty zone, and it reads as attack. Measured 2026-12-16: without this guard the def_pos=0
+		# arm "passed" against a B whose five monster zones were all empty. No position claim is made unless B holds
+		# the card, and B not holding it is its own charge, named.
+		if np_zb < 0:
+			failures += 1
+			print("  !! NPOS B does not hold card 2902 in any monster zone (p0 %s, p1 %s) - the move never arrived, so no position on B can be read" % [str(_npos_bzones(db, 0)), str(_npos_bzones(db, 1))])
+		if sc.has("ft_expect_b_atk"):
+			_asserted += 1
+			_sc_assert_seen = true
+			_asserted_claim += 1
+			_sc_checks += 1
+			if np_b != bool(int(sc["ft_expect_b_atk"])):
+				failures += 1
+				print("  !! NPOS B is_atk_pos=%s but the fixture expected %s for a def_pos=%s send (A reads %s)" % [str(np_b), str(bool(int(sc["ft_expect_b_atk"]))), str(np_dp), str(np_a)])
 	var ft_skip: int = int(sc.get("ft_skip", 2))
 	CustomDuelOps.set_pflag_net(da, 0, "skip_draw_phases", ft_skip)
 	for i in 20:
