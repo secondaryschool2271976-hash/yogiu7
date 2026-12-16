@@ -962,7 +962,7 @@ section 6.
 | 2536 | Cyber Dragon Vier | effect | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd | 1: core_regression.json | 16 |
 | 2537 | Cyber Dragon Zwei | effect | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd, extra_card_effects.gd | 2: choice_cases.json | 7 |
 | 2538 | Cyber End Dragon | fusion | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd | - | 0 |
-| 2539 | Cyber End Dragon the Decisive Strike Dragon | fusion | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd, extra_card_effects.gd | 3: batch_54_v_cyberend.json | 0 |
+| 2539 | Cyber End Dragon, the Final Strike Dragon | fusion | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd, extra_card_effects.gd | 3: batch_54_v_cyberend.json | 0 |
 | 2540 | Cyber Twin Dragon | fusion | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd | 1: multi_atk_n.json | 0 |
 | 2541 | D.D. Warrior Lady | effect | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd | 8: leg7_green_a.json | 2 |
 | 2542 | Dark Magician Girl the Dragon Knight | fusion | extra | UNMEASURED | - | id: custom_effects_monsters_1.gd | 2: hero19_3691.json | 0 |

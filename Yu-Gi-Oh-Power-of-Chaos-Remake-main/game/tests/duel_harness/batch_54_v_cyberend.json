@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "2539 Cyber End Dragon the Decisive Strike Dragon: Fusion Summon from 3 Machines with 2100+ ATK",
+   "name": "2539 Cyber End Dragon, the Final Strike Dragon: Fusion Summon from 3 Machines with 2100+ ATK",
    "note": "Text: 3 Machine monsters with 2100 or more ATK. Must be Fusion Summoned. (1) If this card is Fusion Summoned using only LIGHT monsters: You can pay 4000 LP; add 1 Limiter Removal from your Deck to your hand. You can only use this effect once per turn. Hand: Polymerization 1003 plus the three Machines in the pool with 2100+ ATK, Cyber Dragon 2531 (LIGHT), Toon Cyber Dragon 2668 (LIGHT) and Malefic Cyber End Dragon 2602 (DARK). The Fusion Summon is the claim here; the LIGHT-only clause is false in this hand because 2602 is DARK, so no LP is paid and nothing is added.",
    "hand": [
     [
