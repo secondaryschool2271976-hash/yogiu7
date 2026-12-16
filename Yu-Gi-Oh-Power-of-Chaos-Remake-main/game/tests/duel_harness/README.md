@@ -4829,3 +4829,40 @@ The gate's rules are rules about what a LOG means, so they can be tested by feed
 Five cases are wired, each run twice - plain, then `--resume` - because the defects live in the boundary between the two invocations: PF21 in batch one with a clean second batch (the run's PF21 must stay nonzero); a cut recovered by the second batch (the path must be FINISHED, not INCOMPLETE); a true RED in batch one with a clean second (the RED cell must be printed AND the exit must be RED); the engine exiting 124 with every path finished (the verdicts decide, not the kill); one path still cut at the end (INCOMPLETE, never GREEN).
 
 A lane that changes the gate runs this first. A lane that weakens one of these cases to make a patch pass has removed the only thing that tests the rule it is changing.
+
+## What the gate's own selection and naming cannot tell you (2026-12-16)
+
+Two scope limits found by the review pass, both documentation rather than code, both the kind that get quoted as
+coverage if nobody writes them down.
+
+**`--changed` IS SELECTION ASSISTANCE, NOT PROOF OF IMPACT COVERAGE.** It maps the ids in a change onto the fixtures
+whose text names them, and a shared engine file has no ids at all, so a change to the harness, a fixture or a shared
+effect file can be narrowed by an incidental number rather than by actual reach. A run selected by `--changed` says
+"these files name something the change touched"; it does not say the change cannot move anything else. When the
+selection is short, say so in the same breath as the result.
+
+**A `CHANGED-` PREFIX COLLIDES WITH THE SELECTION STREAM.** `--changed` writes filename rows and `CHANGED-*` status
+tags into one stream, so a fixture whose name began `CHANGED-` would be filtered out as a status line, and
+`CHANGED-ERROR` would be read as a failure. No fixture in the root inventory starts with that prefix today, so this
+is a hazard and not a bug - but a new file named that way would disappear from a selected run without a word.
+
+**DUPLICATE CELL NAMES ARE CHECKED WITHIN A FILE, NOT ACROSS FILES.** The driver keys its buckets by bare cell name,
+and at the default batch size 35 of 89 batches contain cross-file duplicate names - 419 name/batch collisions. Those
+are declaration collisions, not proven misbuckets: two cells with one name in one batch can still each be counted
+once, and no measurement has shown a wrong bucket. What it means for a reader is narrower than it sounds: a cell name
+is not an identity across the corpus, so quote a cell by file and name together or the next lane will find a
+different cell with the same name.
+
+## Three sentences this lane keeps having to relearn
+
+1. **A COUNT TELLS YOU WHERE TO LOOK, NOT WHAT YOU ARE LOOKING AT** (rule 4 above, and it keeps arriving from new
+   directions). 492 cells named a base-id Spell and none called `_activate_spell_to_gy`; the count was right and the
+   conclusion was the instrument looking at itself.
+2. **A RED IS A CLAIM: ONE RUN IS A SIGHTING, TWO SHAPES ARE A FINDING.** A single red from a single invocation was
+   reported, bisected across four worktrees and explained by an invocation-divergence theory before the real cause
+   turned up: the arm that produced it ran AFTER the break it was meant to be measured against. Reproduce a red before
+   reporting it, and when a result is surprising, suspect the instrument that just changed first.
+3. **A PREFIX MATCH IS NOT A SITE, AND A MESSAGE THAT NAMES NOTHING IS THE SAME DEFECT AS A VERDICT THAT MEASURES
+   NOTHING.** Locate code by its exact text and assert exactly one site. "the cell declared  and no window of any kind
+   read them" - a refusal with a hole where its subject should be - cost as much as any wrong verdict, because nobody
+   can act on it.
