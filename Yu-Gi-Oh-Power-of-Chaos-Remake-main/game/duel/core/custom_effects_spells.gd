@@ -2475,6 +2475,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.EXODIA_IDS and CustomDuelOps.monster_level(duel, idx) >= 10:
 					ez = zz
 					break
+			# RULING (OCG db #20234): the ● effect is the monster effect of the face-up Level 10+ "Exodia"
+			# monster this card affected, activated by that monster in the Monster Zone. With no such monster
+			# there is no effect to activate, and the equip clause's "this card" IS that monster - so the field
+			# monster is a real requirement and it is the equip host.
+			if ez < 0:
+				return true
 			if ez >= 0:
 				CustomDuelOps.set_zflag_net(duel, p, ez, "pierce", true)
 			# COST BEFORE TARGET, closed 2026-12-13. The paid half and the sweep of both back rows used to run before
