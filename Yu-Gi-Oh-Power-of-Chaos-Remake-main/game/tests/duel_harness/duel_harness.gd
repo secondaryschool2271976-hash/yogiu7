@@ -16104,7 +16104,11 @@ func _declared_key_names(sc: Dictionary) -> Array:
 					out.append(k)
 		if (_stp as Dictionary).has("bp_ans") and not out.has("bp_ans"):
 			out.append("bp_ans")
-	for k in ["dlg_ans", "dlg_answer", "list_ans", "answer", "confirm_answers", "prompt_pick", "prompt_picks", "pile_picks", "net_picks", "bp_ans"]:
+	# `plan` IS A DECLARATION CHANNEL (2026-12-16). A plan is an ordered list of answers for a card that asks more
+	# than once, and _drain_plan answers from it - but this namer did not know it, so a plan-declaring cell was
+	# refused with "the cell declared  and no window of any kind read them": the channel name was EMPTY. A refusal
+	# that names nothing sends the next reader nowhere.
+	for k in ["dlg_ans", "dlg_answer", "list_ans", "answer", "confirm_answers", "prompt_pick", "prompt_picks", "pile_picks", "net_picks", "bp_ans", "plan"]:
 		if (sc.has(k) or a.has(k)) and not out.has(k):
 			out.append(k)
 	return out
