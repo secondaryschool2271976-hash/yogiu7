@@ -37,19 +37,24 @@ DATA=${DATA:-/tmp/data}
 [ -f "$GATE" ] || { echo "falsify ERROR: no gate at $GATE" >&2; exit 2; }
 FIX1=$HERE/base_spell_place.json
 FIX2=$HERE/zz_3696_ep_draw.json
+FIX3=$HERE/exodia_2660_atk_lp.json
 [ -f "$FIX1" ] && [ -f "$FIX2" ] || { echo "falsify ERROR: the two fixtures this script selects are not in $HERE" >&2; exit 2; }
 
 one() {
   local case=$1 dir=/tmp/gate_falsify_$1 rc1 rc2
   rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
   printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
-  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=$case STUB_STATE=$dir/stub_state \
+  # CASE E IS THE ONE CASE THAT MUST STAY CUT: the first fixture is the path that never reaches FILE END, on any
+  # attempt. The stub needs the name, because a counter cannot tell "the same path retried" from "the next path".
+  local never=""
+  [ "$case" = "E" ] && never=$(basename "$FIX1")
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=$case STUB_STATE=$dir/stub_state STUB_NEVER=$never \
     timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" > "$dir/run1.log" 2>&1
   rc1=$?
   # THE STUB COUNTER IS NOT RESET between the two invocations: the resumed run must get the SECOND batch, which is
   # the whole point of running the pair. Resetting it fed batch one to both runs and made a recovered cut look
   # unrecovered (measured 2026-12-16).
-  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=$case STUB_STATE=$dir/stub_state \
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=$case STUB_STATE=$dir/stub_state STUB_NEVER=$never \
     timeout 25 bash "$GATE" "$TREE" --resume --batch 1 --files "$dir/list.txt" > "$dir/run2.log" 2>&1
   rc2=$?
   echo "--- case $case  rc1=$rc1 rc2=$rc2"
@@ -77,3 +82,43 @@ census() {
   grep -h "GATE RESULT\|GATE:\|CENSUS-LOG\|unbound" "$dir/run.log" | sed 's/^/    /'
 }
 for c in F G H; do census "$c"; done
+
+# CASE I - THE SKIP/RESUME DEFECT, VERBATIM. Invocation one skips A and finishes B; invocation two resumes a WIDER
+# list [A,B,C]. The old gate sliced the remaining paths by the count of past FILE ENDs, so invocation two dropped A
+# (never ran) and ran B a second time, and the run read complete. The frozen manifest makes A SKIPPED (named, never
+# finished), B finished, and C - which was never in the run - not silently adopted.
+skipcase() {
+  local dir=/tmp/gate_falsify_skip rc1 rc2
+  rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
+  printf '%s\n' "$FIX1" "$FIX2" > "$dir/list1.txt"
+  printf '%s\n' "$FIX1" "$FIX2" "$FIX3" > "$dir/list2.txt"
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=I STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list1.txt" --skip-first 1 > "$dir/run1.log" 2>&1
+  rc1=$?
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=I STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --resume --batch 1 --files "$dir/list2.txt" > "$dir/run2.log" 2>&1
+  rc2=$?
+  echo "--- case I  rc1=$rc1 rc2=$rc2"
+  grep -h "SKIPPED\|RESUME\|GATE RESULT\|GATE:" "$dir/run2.log" | sed 's/^/    /'
+  echo "    file ends in the whole run: $(grep -c '^== FILE END path=' "$dir/out/run.log") (B once, A never - a second END for B is the old defect)"
+  echo "    paths with an END: $(grep '^== FILE END path=' "$dir/out/run.log" | sed 's/.*path=//' | sort -u | tr '\n' ' ')"
+}
+
+# CASE J - IDENTITY. The manifest carries tree, driver and pack; a resume against a different pack must stop before
+# it runs, with identity named as the reason, instead of reconciling two worlds into one green.
+idcase() {
+  local dir=/tmp/gate_falsify_identity rc1 rc2
+  rm -rf "$dir"; mkdir -p "$dir" "$dir/pack2"; echo 0 > "$dir/stub_state"
+  printf 'not the pack the run froze\n' > "$dir/pack2/dummy.bin"
+  printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
+  OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=J STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" > "$dir/run1.log" 2>&1
+  rc1=$?
+  OUT=$dir/out DATA=$dir/pack2 GODOT=$STUB STUB_CASE=J STUB_STATE=$dir/stub_state \
+    timeout 25 bash "$GATE" "$TREE" --resume --batch 1 --files "$dir/list.txt" > "$dir/run2.log" 2>&1
+  rc2=$?
+  echo "--- case J  rc1=$rc1 rc2=$rc2"
+  grep -h "GATE RESULT\|GATE:\|frozen:\|now:" "$dir/run2.log" | sed 's/^/    /'
+}
+skipcase
+idcase

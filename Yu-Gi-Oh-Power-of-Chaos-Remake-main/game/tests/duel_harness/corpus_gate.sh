@@ -106,6 +106,56 @@ def verdict_of(pat, line):
     m = pat.search(line)
     return m.group(1) if m else None
 PYPARSE_END
+# --------------------------------------------------- the frozen manifest (item 4, parent order 2026-12-16)
+# ONE RUN, ONE SELECTION, MATCHED BY EXACT IDENTITY. The selection used to be re-derived on every invocation by
+# slicing off as many leading paths as the log had FILE ENDs (`tail -n +$((DONE+1))`), so a reorder, a changed
+# --files/--limit/--changed, a duplicate end record or a changed tree could skip a path that never ran; and
+# skipped.txt was written and never read back, so a manual skip left the total instead of being counted SKIPPED.
+# The manifest below is written ONCE, at run start, and every later invocation works from it: pending = manifest
+# minus finished minus SKIPPED, all by exact path. It also carries the identity the selection was made under -
+# tree, tree revision, driver and pack - so a resume across a changed tree, driver or pack is INCOMPLETE for that
+# reason instead of quietly reconciling two different worlds into one green.
+CANON_TREE=$(cd "$TREE" 2>/dev/null && pwd -P)
+TREE_REV=$(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo nogit)
+DRIVER_MD5=$(md5sum "$HD/duel_harness.gd" 2>/dev/null | cut -d' ' -f1)
+PACK_ID=$(python3 - "$DATA" <<'PYPACK'
+import hashlib, os, sys
+h = hashlib.md5()
+for n in sorted(os.listdir(sys.argv[1])):
+    p = os.path.join(sys.argv[1], n)
+    if os.path.isfile(p):
+        h.update(("%s %d\n" % (n, os.path.getsize(p))).encode())
+print(h.hexdigest())
+PYPACK
+)
+IDENT="tree=$CANON_TREE tree_rev=$TREE_REV driver=$DRIVER_MD5 pack=$PACK_ID"
+MANIFEST="$OUT/run_manifest.txt"
+SKIPPED_FILE="$OUT/skipped.txt"
+write_manifest() {
+  { echo "# identity $IDENT"; echo "# run_id $RUNID"; echo "# frozen $(date -Is)"; cat "$OUT/files.run"; } > "$MANIFEST"
+}
+manifest_paths() { grep -v '^#' "$MANIFEST" 2>/dev/null; }
+manifest_identity_ok() {
+  [ "$(grep -m1 '^# identity ' "$MANIFEST" 2>/dev/null | sed 's/^# identity //')" = "$IDENT" ]
+}
+skipped_in_manifest() {
+  python3 - "$MANIFEST" "$SKIPPED_FILE" <<'PYSKIP'
+import sys
+try:
+    sel = [l.strip() for l in open(sys.argv[1], encoding="utf-8") if l.strip() and not l.startswith("#")]
+except FileNotFoundError:
+    sel = []
+s = set()
+try:
+    for l in open(sys.argv[2], encoding="utf-8"):
+        if l.strip():
+            s.add(l.split("\t")[0].strip())
+except FileNotFoundError:
+    pass
+print(sum(1 for p in sel if p in s))
+PYSKIP
+}
+
 # A SYNTHETIC LOG CAN DRIVE THE WHOLE CENSUS (parent order 2026-12-16): a rule about what a log MEANS is
 # testable by writing the log, with no engine run. The static and corpus phases are skipped for it.
 CENSUS_ONLY=0
@@ -120,9 +170,9 @@ if [ -n "${CENSUS_LOG:-}" ]; then
   # is all a synthetic log knows; --census-files supplies a selection instead, which is how the identity check is
   # falsified without an engine.
   if [ -n "${CENSUS_FILES:-}" ]; then
-    cp "$CENSUS_FILES" "$OUT/run_selection.txt" || exit 2
+    cp "$CENSUS_FILES" "$OUT/files.run" || exit 2
   else
-    python3 - "$OUT/run.log" > "$OUT/run_selection.txt" <<'PYCEN'
+    python3 - "$OUT/run.log" > "$OUT/files.run" <<'PYCEN'
 import re, sys
 seen, out = set(), []
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
@@ -136,10 +186,11 @@ for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
 sys.stdout.write("".join(l + "\n" for l in out))
 PYCEN
   fi
-  cp "$OUT/run_selection.txt" "$OUT/files.run"
-  N=$(grep -c . "$OUT/files.run" || true)
+  write_manifest
+  N=$(manifest_paths | grep -c . || true)
   N=${N:-0}
   RUN_TOTAL=$N
+  SKIPPED=0
   echo "== CENSUS-LOG $(basename "$CENSUS_LOG") -> $N path(s) in the roster"
 fi
 
@@ -392,36 +443,62 @@ PYHD
     echo "$rp" >> "$OUT/files.run"
   done < "$FILES_FROM"
 elif [ "$LIMIT" -gt 0 ]; then head -n "$LIMIT" "$OUT/files.txt" > "$OUT/files.run"; else cp "$OUT/files.txt" "$OUT/files.run"; fi
-# A FULL CORPUS RUN TAKES HOURS AND THIS BOX DOES NOT KEEP A PROCESS BETWEEN RUNS, so the run is
-# RESUMABLE: --resume skips the files whose FILE END is already in $OUT/run.log and continues from
-# there, batch by batch. Same $OUT across wakes, or it starts over.
-if [ "$RESUME" = "1" ] && [ -f "$OUT/run.log" ]; then
-  # '== FILE END GROUP' also contains '== FILE END', and counting it inflated the resume offset by one
-# per batch: files were skipped as "done" without ever running (measured 2026-12-16, 34 real file ends
-# read as 51). Count the per-file line only.
-  DONE=$(count_file_ends "$OUT/run.log")
-  DONE=${DONE:-0}
-  [ "$DONE" -gt 0 ] && { tail -n +$((DONE+1)) "$OUT/files.run" > "$OUT/files.tmp" && mv "$OUT/files.tmp" "$OUT/files.run"; echo "== RESUME from file $((DONE+1))"; }
+# A FULL CORPUS RUN TAKES HOURS AND THIS BOX DOES NOT KEEP A PROCESS BETWEEN RUNS, so the run is RESUMABLE:
+# --resume continues the same run, and WHICH PATHS REMAIN IS DECIDED BY EXACT IDENTITY against the frozen manifest,
+# never by an offset. A path counts as finished when its own FILE END is in run.log; a path recorded SKIPPED stays
+# skipped and is never counted finished; everything else is pending. That is what closes the case the offset
+# arithmetic could not: invocation one skips A and finishes B, invocation two resumes [A,B,C] - the old
+# `tail -n +$((DONE+1))` dropped A and ran B a second time, and the file read complete.
+if [ "$RESUME" = "1" ] && [ -f "$MANIFEST" ]; then
+  if ! manifest_identity_ok; then
+    RT=$(manifest_paths | grep -c . || true); RT=${RT:-0}
+    echo "== GATE RESULT run=$RUNID files=$RT finished=0 incomplete=$RT scope_changed=1 identity_changed=1 skipped=0 cells_green=0 cells_red=0 unmeasured=0 record=0 refused=0 control=0 broken=0 cuts=0 pf21=0 static_problems=0 secs=0"
+    echo "GATE: INCOMPLETE - identity: this invocation is not the run that froze the manifest, so its paths were not reconciled across two trees, two drivers or two packs" >&2
+    echo "  frozen: $(grep -m1 '^# identity ' "$MANIFEST" | sed 's/^# identity //')" >&2
+    echo "  now:    $IDENT" >&2
+    exit 3
+  fi
+  python3 - "$MANIFEST" "$OUT/run.log" "$SKIPPED_FILE" > "$OUT/files.tmp" <<'PYPEND'
+import re, sys
+try:
+    sel = [l.strip() for l in open(sys.argv[1], encoding="utf-8") if l.strip() and not l.startswith("#")]
+except FileNotFoundError:
+    sel = []
+done = set()
+for line in open(sys.argv[2], encoding="utf-8", errors="replace"):
+    if line.startswith("== FILE END") and "GROUP" not in line:
+        m = re.search(r"path=(\S+)", line)
+        if m:
+            done.add(m.group(1))
+skipped = set()
+try:
+    for l in open(sys.argv[3], encoding="utf-8"):
+        if l.strip():
+            skipped.add(l.split("\t")[0].strip())
+except FileNotFoundError:
+    pass
+for p in sel:
+    if p not in done and p not in skipped:
+        print(p)
+PYPEND
+  mv "$OUT/files.tmp" "$OUT/files.run"
+  N=$(wc -l < "$OUT/files.run")
+  echo "== RESUME $N path(s) pending by exact identity against the frozen manifest"
+else
+  write_manifest
 fi
-# A FILE THAT NEEDS MORE THAN ONE SLICE CAN NEVER COMPLETE UNDER A 120 s BASH CAP, so it must be
-# SKIPPED BY NAME rather than stall the run for ever. It is recorded as not measured with the reason -
-# never as a pass and never silently dropped (2026-12-16).
+RUN_TOTAL=$(manifest_paths | grep -c . || true); RUN_TOTAL=${RUN_TOTAL:-0}
+# A FILE THAT NEEDS MORE THAN ONE SLICE CAN NEVER COMPLETE UNDER A 120 s BASH CAP, so it must be SKIPPED BY NAME
+# rather than stall the run for ever. THE SKIP IS PERSISTED (item 4): it is written to the run's skipped ledger, a
+# later invocation reads it back, and the RESULT line reports it as skipped rather than letting it leave the total.
 if [ "${SKIP_FIRST:-0}" -gt 0 ]; then
-  head -n "$SKIP_FIRST" "$OUT/files.run" | while read -r f; do echo "SKIPPED-NOT-MEASURED $f : exceeds the slice budget (a single run cannot finish it under a 120 s cap)" >> "$OUT/skipped.txt"; done
+  head -n "$SKIP_FIRST" "$OUT/files.run" | while read -r f; do printf '%s\t%s\n' "$f" "exceeds the slice budget (a single run cannot finish it under a 120 s cap)" >> "$SKIPPED_FILE"; done
   tail -n +$((SKIP_FIRST+1)) "$OUT/files.run" > "$OUT/files.tmp" && mv "$OUT/files.tmp" "$OUT/files.run"
-  echo "== SKIPPED $SKIP_FIRST file(s), recorded in $OUT/skipped.txt"
+  echo "== SKIPPED $SKIP_FIRST file(s), recorded in $SKIPPED_FILE and never counted as finished"
 fi
 N=$(wc -l < "$OUT/files.run")
-# THE RUN'S OWN TOTAL AND ITS FROZEN SELECTION: a resumed invocation sees only the remaining paths, so the number
-# the RESULT line reports has to be the one the run selected, and the selection has to be the one the run froze.
-if [ "$RESUME" = "1" ] && [ -f "$OUT/run_total" ]; then
-  RUN_TOTAL=$(cat "$OUT/run_total")
-else
-  echo "$N" > "$OUT/run_total"
-  cp "$OUT/files.run" "$OUT/run_selection.txt"
-fi
-RUN_TOTAL=${RUN_TOTAL:-$N}
-echo "== CORPUS files=$N of $TOTAL_FILES batch=$BATCH"
+SKIPPED=$(skipped_in_manifest)
+echo "== CORPUS files=$N pending of $RUN_TOTAL selected, skipped=$SKIPPED batch=$BATCH"
 
 : > "$OUT/reds.txt"
 # --resume APPENDS: truncating the log here is what made every resumed slice start its own count and
@@ -543,10 +620,10 @@ finish_census() {
 #   - RED, CONTROL BROKEN, the red list, PF21 and the counts are computed here, never incremented during the
 #     run. Rebuilding from run.log IS the reconciliation: a FILE END whose cells never reached an earlier
 #     state append is replayed from the log rather than lost.
-read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN FIN PF21N SCOPE_CHANGED <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$OUT/red_list.txt" "$OUT/run_selection.txt" "$OUT/files.run" <<'PY3'
+read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN FIN PF21N SCOPE_CHANGED <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$OUT/red_list.txt" "$MANIFEST" <<'PY3'
 import re, sys, os, collections
 exec(open(sys.argv[3], encoding="utf-8").read())
-log, pat_s, redlist, selection, pending = sys.argv[1], sys.argv[2], sys.argv[4], sys.argv[5], sys.argv[6]
+log, pat_s, redlist, manifest = sys.argv[1], sys.argv[2], sys.argv[4], sys.argv[5]
 pat = re.compile(pat_s)
 state, paths = {}, {}
 cur_path, cur_cells = None, []
@@ -575,22 +652,23 @@ c = collections.Counter(v for v, _ in state.values())
 reds = [raw for (v, raw) in state.values() if v in ("RED", "CONTROL BROKEN")]
 with open(redlist, "w", encoding="utf-8") as out:
     out.write("\n".join(reds) + ("\n" if reds else ""))
-# IDENTITY BY BASENAME, because the harness prints res://... while the selection holds filesystem paths.
-# Safe only because the tree identity is fixed for the run: two different directories holding the same file
-# name would otherwise collide silently, which is the same bare-name bug the driver has in preflight.
+# IDENTITY BY EXACT PATH, AGAINST THE FROZEN MANIFEST (item 4). This was a bare-basename subset test, so two
+# different directories or trees holding the same selected file names passed it - the review demonstrated a
+# wrong-directory run returning scope_changed=0 that would have gone green. The manifest holds the exact paths the
+# run froze, and the log holds the exact paths the harness printed, so the comparison is string-for-string. The
+# tree, driver and pack identity is checked separately, at run start, where a resume can be stopped before it runs.
 scope_changed = 0
+sel = set()
 try:
-    sel = {os.path.basename(l.strip()) for l in open(selection, encoding="utf-8") if l.strip()}
-    known = {os.path.basename(x) for x in paths}
-    try:
-        known |= {os.path.basename(l.strip()) for l in open(pending, encoding="utf-8") if l.strip()}
-    except FileNotFoundError:
-        pass
-    for p in known:
-        if p not in sel:
-            scope_changed = 1
+    for l in open(manifest, encoding="utf-8"):
+        l = l.strip()
+        if l and not l.startswith("#"):
+            sel.add(l)
 except FileNotFoundError:
     pass
+for p in paths:
+    if p not in sel:
+        scope_changed = 1
 print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTROL"],
       c["CONTROL BROKEN"], sum(c.values()), len(paths), pf21, scope_changed)
 PY3
@@ -619,9 +697,9 @@ fi
 # later recovered stops counting, because FIN is counted from run.log: only paths still missing at the end
 # make the run INCOMPLETE. PF21 is the RUN's total, summed from run.log's own trailers, so a resumed batch
 # is not blind to a warning the earlier one emitted. Neither number is read from reds.txt any more.
-INCOMPLETE=$(( RUN_TOTAL - FIN )); [ "$INCOMPLETE" -lt 0 ] && INCOMPLETE=0
+INCOMPLETE=$(( RUN_TOTAL - FIN - SKIPPED )); [ "$INCOMPLETE" -lt 0 ] && INCOMPLETE=0
 CUTS=$INCOMPLETE
-echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE scope_changed=$SCOPE_CHANGED cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS secs=$elapsed"
+echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS secs=$elapsed"
 if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ] || [ "$PF21N" != "0" ]; then
   if [ "$RED" != "0" ] || [ "$BRK" != "0" ]; then
     echo "== RED - the list (the whole run, from the map):"
@@ -629,8 +707,8 @@ if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCO
   fi
   [ "$PF21N" != "0" ] && echo "== PF21 - the run carries $PF21N warning(s) across its batches (a batch total; not yet apportioned by path)"
   [ "$STATIC_PROBLEMS" != "0" ] && grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
-  if [ "$SCOPE_CHANGED" != "0" ]; then echo "GATE: INCOMPLETE - identity: a path in run.log is not in this run's frozen selection (the tree or the selection changed between invocations)"; exit 3; fi
-  if [ "$INCOMPLETE" != "0" ]; then echo "GATE: INCOMPLETE - cut: $INCOMPLETE of $RUN_TOTAL selected path(s) never reached FILE END"; exit 3; fi
+  if [ "$SCOPE_CHANGED" != "0" ]; then echo "GATE: INCOMPLETE - identity: a path in run.log is not in the frozen manifest by exact path (the selection, the tree or the directory changed between invocations)"; exit 3; fi
+  if [ "$INCOMPLETE" != "0" ]; then echo "GATE: INCOMPLETE - cut: $INCOMPLETE of $RUN_TOTAL selected path(s) never reached FILE END ($FIN finished, $SKIPPED skipped)"; exit 3; fi
   echo "GATE: RED"
   exit 1
 fi
