@@ -1037,6 +1037,8 @@ harness holds them for you: a lane that forgets the wrapper gets no protection a
 2. **`pkill -f Xvfb` before a batch.** A display left behind by a killed run is what the next run's renderer inherits.
 3. **`Could not preload cursor_wave.gdshader` means the renderer never came up.** It is not a bad tree, not a stale cache, not a missing import: it is a display or a driver that failed to initialise. Kill the run, clear Xvfb, start again under the lock. Re-importing the tree to "fix" it costs 20 minutes and changes nothing.
 
+4. **Batch size decides whether an interrupted run leaves anything attributable.** A merged `--scenarios=a.json,b.json,...` batch loads every fixture's scenarios before the FIRST `== FILE END`, so a slice killed mid-batch prints verdict lines and finishes no file: at `--batch 20`, a 105-second slice finished ZERO files; at `--batch 2` the same slice finished two. Count progress in `== FILE END` lines, never in minutes, and run long passes at a small batch when the box will interrupt you (2026-12-16, corpus gate).
+
 The peer lane measured the pair: two locked concurrent starts came up clean, and the same overlap without the lock
 produced the preload failure. The failure is silent in the verdict - a run that never got a renderer prints no `CELL`
 line at all, which is the same shape as a hang.
