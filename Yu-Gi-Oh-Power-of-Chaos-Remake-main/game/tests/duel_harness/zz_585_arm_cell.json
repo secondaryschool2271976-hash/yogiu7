@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "585 ARM CLAIM (direct body, one target): Greenkappa's FLIP destroys the one set Spell/Trap",
+   "field": [
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 585,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "direct_flip_body",
+    "p": 1,
+    "z": 0,
+    "id": 585,
+    "how": "flipped"
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.grave.has:2971": true
+   },
+   "note": "The arm: custom_effects_monsters_1.gd:2076. One legal target on purpose, so no picker window opens and the cell needs no declaration - with two targets the same board is refused (the engine answers the picker) and a refusal is not a measurement. Must-fail control RUN, not declared: with the arm's condition replaced by false this cell reads RED on p0.field.5 (the set card stays). A change control with a vanilla face-down was written and dropped because 37 arrives face-up through direct_flip_body, so every key it asserted already held at setup and the harness called it UNMEASURED - it would have been a decoration, not a control."
+  }
+ ]
+}
