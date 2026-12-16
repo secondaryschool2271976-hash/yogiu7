@@ -12,6 +12,15 @@ static func cos_fx(angle: int) -> int:
 static func sin_fx(angle: int) -> int:
 	return cos_fx(angle - 128)
 
+## cos_fx sampled between two table entries, for drawing between ticks. At a whole angle it returns exactly cos_fx(angle),
+## so a whole tick draws what the integer formula draws. One implementation for the whole port: duel_presentation's
+## _cos_fx_sub delegates here.
+static func cos_fx_sub(angle: float) -> int:
+	var i := floori(angle)
+	var f := angle - float(i)
+	if f <= 0.0: return cos_fx(i)
+	return int(round(lerpf(float(cos_fx(i)), float(cos_fx(i + 1)), f)))
+
 static func trunc_div(value: int, divisor: int) -> int:
 	return int(value / divisor)
 

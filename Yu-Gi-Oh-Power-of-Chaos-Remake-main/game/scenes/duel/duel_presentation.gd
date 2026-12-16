@@ -2560,10 +2560,7 @@ func _card(id: int, pos: Vector2, face: bool, size: Vector2 = SIZE, angle: float
 ## cos_fx sampled between two table entries, for the sub-tick draw above. At a whole angle it
 ## returns exactly cos_fx(angle), so a whole tick draws what the integer formula draws.
 static func _cos_fx_sub(angle: float) -> int:
-	var i := floori(angle)
-	var f := angle - float(i)
-	if f <= 0.0: return DuelVisualMath.cos_fx(i)
-	return int(round(lerpf(float(DuelVisualMath.cos_fx(i)), float(DuelVisualMath.cos_fx(i + 1)), f)))
+	return DuelVisualMath.cos_fx_sub(angle)
 
 
 static func _rotation_between(source: float, target: float, counter: int) -> float:
@@ -2605,6 +2602,10 @@ func _draw_between_ticks() -> void:
 			and (active.get("mode", "") == "portrait_native" \
 				or overlays.any(func(overlay): return overlay["event"].get("mode", "") == "portrait_native")):
 		# El reloj global puede avanzar entre dos ticks del duelo.
+		_render_frame()
+	elif active.get("mode", "") == "summon":
+		# The summon is rebuilt with the tick's fraction (frac) so the card grows and the rainbow reveals on every drawn
+		# frame instead of only when the tick changes.
 		_render_frame()
 	elif active.get("mode", "") == "next_turn":
 		# El rotulo de turno ES un poligono: su forma no viaja en la instantanea que _interpolate
@@ -2766,6 +2767,11 @@ static func _move_center(from: Vector2, to: Vector2, sub: float) -> Vector2:
 
 func _render() -> void:
 	_clear()
+	# The fraction of the tick already elapsed, for the effect modules that draw between ticks. Same clock as render_sub;
+	# a whole tick is 0.0, so a whole tick draws exactly the integer picture.
+	var frac: float = 0.0
+	if NativeClock.interpolate:
+		frac = clampf(_clock, 0.0, 0.999)
 	var start_shade_draw := _start_banner_shade or _start_banner_last_draw
 	var shade_progress := _shown_shade(_shade_draw_c if start_shade_draw else _shade_c)
 	# La ilustracion exterior vive en otro viewport; comparte el estado del dibujo.
@@ -2814,7 +2820,7 @@ func _render() -> void:
 		_render_exodia_hand(frame)
 		return
 	if SpecialEffects.render(self, active, frame): return
-	if BasicEffects.render(self, active, frame): return
+	if BasicEffects.render(self, active, frame, frac): return
 	if FieldEffects.render(self, active, frame): return
 	if active["mode"] in ["portrait_native", "phase_native", "next_turn", "summon_portrait", "blueeyes_portrait", "gofu_portrait", "joey_summon", "joey_summon_exit"]:
 		var before := get_child_count()

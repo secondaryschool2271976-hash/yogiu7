@@ -253,7 +253,7 @@ static func timings(event: Dictionary) -> int:
 		"banner": return 41 if event.get("op", 0) == 0x14 else 128
 	return 0
 
-static func render(owner: Node2D, event: Dictionary, frame: int) -> bool:
+static func render(owner: Node2D, event: Dictionary, frame: int, frac := 0.0) -> bool:
 	match event.get("mode", ""):
 		"joey_hand_shuffle", "joey_field_shuffle": _joey_shuffle(owner, event, frame)
 		"pile_top":
@@ -269,7 +269,7 @@ static func render(owner: Node2D, event: Dictionary, frame: int) -> bool:
 			if counter < 128: _card(owner, {"card":event.before}, event.center, Geometry.FIELD_SIZE, 256, angle)
 		"summon":
 			if event.get("game", "") == "joey": _render_joey_summon(owner, event, frame)
-			else: _summon(owner, event, frame * 8)
+			else: _summon(owner, event, frame * 8.0 + frac * 8.0)
 		"special": _special(owner, event, frame * 8)
 		"hand_shuffle": _hand_shuffle(owner, event, frame)
 		"set":
@@ -349,24 +349,27 @@ static func zone_stale(owner: Node2D, event: Dictionary) -> bool:
 	event["hide"] = []
 	return true
 
-static func _summon(owner: Node2D, event: Dictionary, counter: int) -> void:
+## The counter is a FLOAT: the tick's whole part plus the fraction of it already elapsed (frac * 8, because this effect
+## advances 8 per tick), so the card grows and the rainbow reveals on every rendered frame instead of only on ticks. At
+## frac = 0 every value is the integer one.
+static func _summon(owner: Node2D, event: Dictionary, counter: float) -> void:
 	if zone_stale(owner, event): return
 	var center: Vector2 = event["center"]
-	var scale := (counter + 64) * 256
+	var scale := (counter + 64.0) * 256.0
 	if scale <= 32768:
 		_card(owner, event, center, Vector2(200, 290) * scale / 65536.0,
-			Math.cos_fx(counter + 56) >> 8, event.get("angle", 0), bool(int(event.get("flags", 2)) & 2))
+			Math.cos_fx_sub(counter + 56.0) >> 8, event.get("angle", 0), bool(int(event.get("flags", 2)) & 2))
 		return
 	if not event.get("hide", []).is_empty():
 		_card(owner, event, center, Geometry.FIELD_SIZE, 256, event.get("angle", 0), bool(int(event.get("flags", 2)) & 2))
-	var alpha := mini(255, (Math.cos_fx(counter - 160) * 3) >> 10)
+	var alpha := mini(255, (Math.cos_fx_sub(counter - 160.0) * 3) >> 10)
 	var size := Geometry.FIELD_SIZE
 	if event.get("flags", 0) & 1: size = Vector2(size.y, size.x)
 	var first: Sprite2D = owner._asset("eff_rainbow", center)
 	if first == null: return
 	var image_height := int(first.texture.get_height())
-	var y := (counter * 5 / 8) % image_height
-	var first_height := mini(int(size.y), image_height - y)
+	var y := fmod(counter * 5.0 / 8.0, float(image_height))
+	var first_height := mini(int(size.y), int(image_height - y))
 	first.region_enabled = true
 	first.region_filter_clip_enabled = true
 	first.region_rect = Rect2(0, y, size.x, first_height)
