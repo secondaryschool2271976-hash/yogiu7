@@ -14780,7 +14780,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# key; this one did not, so a cell could not ask for the window it declares.
 		if act.has("auto_answer"):
 			duel.auto_answer = int(act["auto_answer"])
-			print("  SPECIAL_SUMMON auto_answer=%d (the cost pick opens for the cell to answer)" % duel.auto_answer)
+			# REPORTS THE ASSIGNMENT AND NOTHING ELSE (2026-12-16, audit finding 6). The parenthetical used to say
+			# "the cost pick opens for the cell to answer" - a promise about a window that may never open: this line
+			# runs before can_special_summon and before special_summon, and the denied path never opens a pick at all.
+			# Same rule as the two window-sentence corrections earlier today: print what was read, not what it implies.
+			print("  SPECIAL_SUMMON auto_answer=%d assigned (assignment only: whether a cost pick opens is decided later, inside special_summon, and can_special_summon below may refuse the summon before it does)" % duel.auto_answer)
 		var slot: int = int(ctx.get("pile_i", z))
 		# Diagnostico opcional: que pila y hueco recibe el handler, y que ve por cada hueco del Cementerio.
 		if bool(sc.get("probe_piles", false)):
@@ -15677,6 +15681,7 @@ func _annotate_credit(key: String, v: int) -> void:
 ## _dlg_seen counts only the answers that are NOT drives: "the harness advanced the engine" is not evidence about a
 ## choice a player made, and R-AC charges on _dlg_seen (2026-12-15).
 func _answer(target, v: int, src: String, drive: bool) -> void:
+
 	_annotate_credit(src, v)
 	_count_custom_prompt(target)
 	# A DECLARE dialog takes its candidate from the HOLDER array, not from the answer: the answer is always Yes and
