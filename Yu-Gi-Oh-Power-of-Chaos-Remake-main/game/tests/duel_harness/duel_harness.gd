@@ -14164,6 +14164,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					failures += 1
 					continue
 				var declared := false
+				# One attempt per plain attack, so the engine is called once and the DECLARATION IS READ BACK
+				# rather than assumed (2026-12-16). See the readback below.
+				var aattempt := false
 				var dframe := 0
 				var alast := ""
 				var adbg: bool = stp.get("dbg", false)
@@ -14326,8 +14329,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						declared = true
 						dframe = af
 						print("  ST_NATIVE %s DECLARED BY INPUT af%d sb=%d a114c0=%x a13408=0x%x a1340a=0x%x" % [sop, af, eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u32(0xa13408), eng.m.u16(0xa1340a)])
-					if not cpu_atk and not input_declare and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap:
-						declared = true
+					if not cpu_atk and not input_declare and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap and not aattempt:
+						aattempt = true
 						var aidx2: int = CustomDuelOps.zone_idx(eng, ap, az2)
 						eng.m.set_u32(0xa161a4, ap)
 						eng.m.set_u32(0xa161a8, 0)
@@ -14348,6 +14351,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						eng.m.set_u8(0xa1340d, 0)
 						var aret: int = eng.f53a400()
 						print("  ST_NATIVE attack action ret=", aret, " sb=", eng.m.u8(0xa133f4), " a114c0=%x" % eng.m.u32(0xa114c0))
+						# THE DECLARATION IS READ BACK, NOT ASSUMED. This branch used to set `declared = true` BEFORE
+						# calling the engine, so a step declaring `expect_refused: false` could pass on an attempted
+						# declaration the engine then declined. The readback is the one the input_declare branch above
+						# already uses: the engine wrote the battle object (sub-state >= 2) or the attacker register.
+						var saw_plain: bool = eng.m.u8(0xa133f4) >= 2 or (not inside_bp and eng.m.u32(0xa114c0) != 0)
+						if saw_plain:
+							declared = true
+							dframe = af
+							print("  ST_NATIVE %s DECLARED BY READBACK af%d sb=%d a114c0=%x" % [sop, af, eng.m.u8(0xa133f4), eng.m.u32(0xa114c0)])
+						else:
+							print("  .. ST_NATIVE attack NOT declared: the engine declined the action (ret=%d sb=%d a114c0=%x) - `declared` stays false so expect_refused measures the engine, not the attempt" % [aret, eng.m.u8(0xa133f4), eng.m.u32(0xa114c0)])
 					if adbg and af < int(stp.get("dbg_frames", 60)):
 						print("  ST_DBG af%d ph=%d os=%d st=%d ti=%d/%d bi=%d sb=%d a114c0=%x a16178=%d win=%x ch=%x s91=%d cn=%d s8aa=%x s8ae=%x ui=%s dlg=%s lst=%s %s" % [af, curph, eng.m.u8(0xa16180), eng.m.u8(0xa133fc), eng.m.u8(0xa13438), eng.m.u8(0xa13439), (eng.m.u16(0xa133f2) >> 7) & 0xff, eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u16(0xa16178), eng.m.u16(0xa16092), eng.m.u16(0xa15fce), eng.m.u8(0xa16091), eng.m.u16(0xa15fc0), eng.m.u16(0xa160aa), eng.m.u16(0xa160ac), str(duel.ui_pending).substr(0,50), str(duel.dialog_open).substr(0,50), str(duel.list_open).substr(0,60), _state(eng)])
 					var asn := _state(eng)
