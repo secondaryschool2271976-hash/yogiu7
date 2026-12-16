@@ -69,6 +69,11 @@ static func is_spirit(cid: int) -> bool:
 static func normal_tribute_requirement(cid: int) -> int:
 	if cid in [2500, 2501, 2502, 2503, 2661, 2662, 2663]:
 		return 3
+	# The fan gods print "Requires 3 Tributes to Normal Summon" in the same words as the official rows, so they
+	# answer this question the same way. Keyed on FAN_GOD_IDS rather than a second list: 3992 has a row today and
+	# 3990/3991 join it the moment their rows land, with no edit here.
+	if cid in CustomDuelOps.FAN_GOD_IDS:
+		return 3
 	if cid == 2574: # Exodia the Legendary Defender (c5008836): Tribute Summon with 5 Tributes.
 		return 5
 	return -1

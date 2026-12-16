@@ -690,6 +690,12 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	# (custom_effects_monsters_1.gd:289), so both arms answer the condition the same way.
 	if cid in TOON_WORLD_SUMMON_IDS and not CustomDuelOps.has_toon_world(duel, p):
 		return false
+	# The fan gods (3990/3991/3992) are in neither effect module - their clauses live in extra_card_effects.gd - so
+	# both handles() gates below answer for neither and the modules' own summon rules never run for them. Their
+	# printed "cannot be Normal Set" is asked here, before those gates. Deliberately not a widening of
+	# EGYPTIAN_GOD_IDS: that list drives ten other god behaviours and these rows are not the official ones.
+	if cid in CustomDuelOps.FAN_GOD_IDS and is_set:
+		return false
 	if CustomEffectsMonsters1.handles(cid):
 		return CustomEffectsMonsters1.can_normal_summon(duel, p, cid, is_set)
 	if CustomEffectsMonsters2.handles(cid):
@@ -748,6 +754,10 @@ static func normal_summon_tribute_count(cid: int) -> int:
 
 
 static func normal_tribute_requirement(cid: int) -> int:
+	# Same reason as can_normal_summon above: the fan gods are not in monsters_1, so the handles() gate would answer
+	# -1 and every summon path would fall back to the Level. Their "Requires 3 Tributes" is the module's own answer.
+	if cid in CustomDuelOps.FAN_GOD_IDS:
+		return CustomEffectsMonsters1.normal_tribute_requirement(cid)
 	if CustomEffectsMonsters1.handles(cid):
 		return CustomEffectsMonsters1.normal_tribute_requirement(cid)
 	return -1
