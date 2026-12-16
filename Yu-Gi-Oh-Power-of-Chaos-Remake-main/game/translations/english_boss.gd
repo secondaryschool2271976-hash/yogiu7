@@ -2,10 +2,23 @@ extends RefCounted
 ## English display wording: every "God", "Goddess", "Deity" and "Divine" reads "Boss".
 ## Applies to English text read from the data pack, which this repo cannot edit.
 ## Extra cards (assets/cards/extra_cards.json) carry the new wording directly.
+##
+## It is also the only way to give a pack row a name the pack does not have. 1250, 1251, 1257 and
+## 1258 ship with names.eng and names.ara both empty (measured 2026-12-16 in CardDB), so with
+## nothing here they render with no name at all and cannot be found by name anywhere the card list
+## searches - the four that a client sweep could not bring on screen. Their Arabic names are
+## already in translations/arabic-cards.json, so only the English side was missing. Every name
+## below is the source's official one, the same string the printed face carries: not a rename and
+## not a translation, so it says nothing about the Boss wording above.
 
 const NAME_BY_ID := {
 	108: "Boss with the Third Eye",
 	428: "Boss of Whim",
+	# No name in the pack: the official English name, as printed on the card's own face.
+	1250: "Swift Gaia the Fierce Knight",
+	1251: "Obnoxious Celtic Guard",
+	1257: "Masked Beast Des Gardius",
+	1258: "The Mask of Remnants",
 }
 
 

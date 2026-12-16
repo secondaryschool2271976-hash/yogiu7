@@ -38,6 +38,12 @@ func _run() -> void:
 	var ct: Node = root.get_node("/root/CardTranslations")
 	_check("pack card 108 English display name", ct.text({"internal_id": 108}, "names", "eng") == "Boss with the Third Eye")
 	_check("pack card 428 English display name", ct.text({"internal_id": 428}, "names", "eng") == "Boss of Whim")
+	# Four pack rows ship with no name at all; the display override is what gives them one, and
+	# without it they cannot be found by name in the card list.
+	_check("pack card 1250 has an English name", ct.text({"internal_id": 1250}, "names", "eng") == "Swift Gaia the Fierce Knight")
+	_check("pack card 1251 has an English name", ct.text({"internal_id": 1251}, "names", "eng") == "Obnoxious Celtic Guard")
+	_check("pack card 1257 has an English name", ct.text({"internal_id": 1257}, "names", "eng") == "Masked Beast Des Gardius")
+	_check("pack card 1258 has an English name", ct.text({"internal_id": 1258}, "names", "eng") == "The Mask of Remnants")
 	_check("other pack names untouched", ct.text({"internal_id": 1504}, "names", "eng") == "")
 	var loc := load("res://translations/english_boss.gd")
 	_check("dialog type string", loc.localize("Divine-Beast") == "Boss-Beast")
