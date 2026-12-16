@@ -313,6 +313,73 @@ func _run() -> void:
 	else:
 		print("MOUSETAP unavailable: mobile pointer has no _press")
 
+	# LA FILA 2, MEDIDA: pulsar cada pestana en el punto que el viewport confirma, y decir si el
+	# dialogo del pie ("estas al dia") se abre con la pulsacion.
+	for tn in ["profile", "chat", "friends", "ranked", "players", "duel", "live", "settings"]:
+		var tbtn: Button = (_hub.get("_tab_btns") as Dictionary).get(tn, null)
+		if tbtn == null: continue
+		# La identidad manda: se barre hasta que el nodo bajo el puntero SEA el boton de ESTA
+		# pestana, no uno vecino. Sin eso, una pulsacion no dice nada sobre la pestana que se creia.
+		var tx: float = tbtn.get_global_rect().get_center().x * scale
+		var ty := -1.0
+		var found := false
+		for dx in [0.0, -25.0, 25.0]:
+			if found: break
+			for yc in range(40, 170, 8):
+				var hm := InputEventMouseMotion.new()
+				hm.position = Vector2(tx + dx, float(yc))
+				hm.global_position = hm.position
+				Input.parse_input_event(hm)
+				await _frames(2)
+				if get_viewport().gui_get_hovered_control() == tbtn:
+					ty = float(yc)
+					tx = tx + dx
+					found = true
+					break
+		if not found:
+			print("TABPRESS %-9s could not put the pointer on this tab's own button" % tn)
+			continue
+		var hb: Button = get_viewport().gui_get_hovered_control() as Button
+		var tf2 := [0]
+		var cbf := func() -> void: tf2[0] += 1
+		hb.pressed.connect(cbf)
+		var d0: bool = footer._dialog.visible
+		var p2 := Vector2(tx, ty)
+		var dn := InputEventMouseButton.new()
+		dn.position = p2; dn.global_position = p2; dn.button_index = MOUSE_BUTTON_LEFT
+		dn.button_mask = MOUSE_BUTTON_MASK_LEFT; dn.pressed = true
+		Input.parse_input_event(dn)
+		await _frames(3)
+		var upn := InputEventMouseButton.new()
+		upn.position = p2; upn.global_position = p2; upn.button_index = MOUSE_BUTTON_LEFT; upn.pressed = false
+		Input.parse_input_event(upn)
+		await _frames(10)
+		var landed: bool = str(_hub.get("_hub_tab")) == tn
+		print("TABPRESS %-9s fired=%d landed_on=%s aim_ok=%s update_dialog_before=%s after=%s" % [
+			tn, tf2[0], str(_hub.get("_hub_tab")), str(landed), str(d0), str(footer._dialog.visible)])
+		hb.pressed.disconnect(cbf)
+		if tn == "profile":
+			var sc: ScrollContainer = null
+			for ch in (_hub.get("_hub_content") as Node).get_children():
+				if ch is ScrollContainer:
+					sc = ch
+					break
+			if sc != null:
+				var bar: VScrollBar = sc.get_v_scroll_bar()
+				var kid: Control = null
+				for k in sc.get_children():
+					if k is Control:
+						kid = k
+						break
+				print("PROFILE_SCROLL page_h=%d child_h=%d bar_max=%d bar_page=%d can_scroll=%s inner_scrolls=%d" % [
+					int(sc.size.y), int(kid.size.y) if kid != null else -1, int(bar.max_value), int(bar.page),
+					str(bar.max_value > bar.page), _count_scrolls(sc)])
+		if tn == "chat":
+			await _frames(10)
+			var img: Image = get_viewport().get_texture().get_image()
+			img.save_png("/tmp/hub_chat.png")
+			print("CHAT_SHOT saved /tmp/hub_chat.png status=[%s]" % (_hub.get("_hub_status_label") as Label).text)
+
 	# GEOMETRIA: el pie del launcher dibuja la version en una banda abajo. Si esa banda se cruza con
 	# la barra de pestanas del hub, un pulgar que pulsa una pestana puede caer en el pie y abrir el
 	# dialogo de "estas al dia". Esto se mide sin inyectar toques: son rectangulos.
@@ -354,3 +421,12 @@ func _layer_of(n: Node) -> String:
 			return "%s layer=%d" % [str(cur.name), int((cur as CanvasLayer).layer)]
 		cur = cur.get_parent()
 	return "viewport"
+
+
+func _count_scrolls(n: Node) -> int:
+	var c := 0
+	for ch in n.get_children():
+		if ch is ScrollContainer:
+			c += 1
+		c += _count_scrolls(ch)
+	return c
