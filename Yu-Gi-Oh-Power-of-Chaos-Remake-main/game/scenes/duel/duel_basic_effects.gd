@@ -446,6 +446,20 @@ static func _explosion(owner: Node2D, event: Dictionary, counter: int) -> void:
 
 static func _break_card(owner: Node2D, event: Dictionary, counter: int) -> void:
 	var center: Vector2 = event["center"]
+	# THE CARD IS SEEN GOING SOMEWHERE (2026-12-16). The engine's removal is instant - duel_port_a.gd:594/638 present
+	# it with "instant": true and the presentation turns that into one frame - so the card used to shatter in its
+	# zone and appear in the Graveyard pile two frames later, never travelling. A flight as a queued event would add
+	# frames in front of the next command and the engine waits for the presentation, which lengthens every
+	# destruction and moves the turn clock. So the travel happens INSIDE the effect: the shatter's pieces drift
+	# toward the Graveyard pile over the effect's own frames and its 16-frame overlay tail (duel_presentation.gd:1677
+	# copies a finished effect with native_lifetime into overlays, and overlays do not hold the engine). The frame
+	# count of the command is untouched.
+	var travel := Vector2.ZERO
+	if str(event.get("mode", "")) == "destroy_effect" and event.has("p"):
+		var pile: Vector2 = Geometry.GRAVE[int(event.get("p", 0)) & 1]
+		var t := clampf(float(counter) / 128.0, 0.0, 1.0)
+		travel = (pile - center) * t
+	center += travel
 	var radius := counter / 8
 	for index in 5:
 		var angle := index * 512 / 5
