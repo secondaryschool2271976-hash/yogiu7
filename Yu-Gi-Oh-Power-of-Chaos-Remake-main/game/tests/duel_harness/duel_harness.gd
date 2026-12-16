@@ -21737,6 +21737,11 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		# describes the decision the frame is about to make.
 		if int(db.m.u8(0xa16180)) == 7 and f > 130 and f < 140:
 			print("  FT PREFRAME f%d B anim_pending=%s state=%d" % [f, str(db.animation_request_pending()), int(db.m.u8(0xa16180))])
+		# BEFORE AND AFTER, THE SAME VALUE: the tick line reads the queues after the frame, so a queue that fills
+		# and drains inside the frame is invisible to it. If net_wait is non-zero BEFORE frame() on B, net_wait_tick
+		# is the stop and the empty after-reading was the illusion.
+		var _pre_wait := (CustomDuelOps.state(db).get("net_wait", []) as Array).size()
+		var _pre_req := (CustomDuelOps.state(db).get("net_hand_req_in", []) as Array).size()
 		_ft_drive(da, 0, int(sc.get("ft_dlg_ans", 1)), f, true)
 		_ft_drive(db, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
 		ta.frame_no = f
@@ -21795,6 +21800,9 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		if _hb != _ft_hs_last_b:
 			_ft_hs_last_b = _hb
 			_ft_hs_trace_b.append("%d:%s" % [f, _hb])
+		if f > 130 and f < 145:
+			var _post_wait := (CustomDuelOps.state(db).get("net_wait", []) as Array).size()
+			print("  FT WAITQ f%d B before=%d after=%d req_before=%d" % [f, _pre_wait, _post_wait, _pre_req])
 		var la: String = _ft_line(da, f)
 		var lb: String = _ft_line(db, f)
 		var ka: String = la.split(" f")[0]
