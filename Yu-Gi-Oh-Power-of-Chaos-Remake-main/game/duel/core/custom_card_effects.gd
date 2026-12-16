@@ -1201,6 +1201,29 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 					"مدفع اللهب: هل تريد التضحية بباقي الوحوش التي لم تهجم لزيادة هجوم رع؟",
 					"Blaze Cannon: ¿Sacrificar los otros monstruos que no atacaron para subir el ATK de Ra?",
 					"Blaze Cannon: Tribute the other monsters that did not attack to boost Ra's ATK?"), blaze_gain)
+	# Winged Kuriboh LV6 (2683): "When an opponent's monster declares an attack ... You can Tribute this card; destroy
+	# that monster, and if you do, inflict damage equal to its original ATK." ASKED HERE because the priority window
+	# (duel_port_l.gd:1022 f5697e0) enumerates the S/T zones and the turn player's hand ONLY and never walks monster
+	# zones 0-4, so a face-up monster's optional effect has no route into it. The gate is the card's own can_activate
+	# branch (custom_effects_monsters_1.gd:1035-1039) verbatim: face-up, atk_p == opp, atk_z naming a face-up attacker.
+	# The Tribute is the COST, so the question is asked before anything moves, and the resolve below is the card's own
+	# resolve (:1740-1745) - tribute the zone, destroy the named attacker, burn its PRINTED ATK.
+	if atk_z >= 0 and atk_z < 5 and CustomDuelOps.is_face_up(duel, atk_p & 1, atk_z):
+		for wk6_z in 5:
+			if CustomDuelOps.zone_id(duel, def_p & 1, wk6_z) == 2683 \
+					and CustomDuelOps.is_face_up(duel, def_p & 1, wk6_z) \
+					and CustomDuelOps.can_hopt(duel, def_p & 1, 2683):
+				var wk6_do := func() -> void:
+					var wk6_tidx: int = CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z)
+					var wk6_atk: int = CustomDuelOps.base_atk(duel, wk6_tidx) if wk6_tidx != 0 else 0
+					if wk6_tidx != 0 and CustomDuelOps.tribute_zone(duel, def_p & 1, wk6_z):
+						if CustomDuelOps.destroy_zone(duel, atk_p & 1, atk_z):
+							CustomDuelOps.damage(duel, atk_p & 1, wk6_atk, false)
+				CustomDuelOps.ask_optional(duel, def_p & 1, CustomDuelOps.lang_text(
+					"كرايبو المجنح LV6: هل تضحي به لتحطيم الوحش المهاجم وإلحاق ضرر بهجومه الأصلي؟",
+					"Winged Kuriboh LV6: ¿Sacrificarlo para destruir el monstruo atacante y hacer daño igual a su ATK original?",
+					"Winged Kuriboh LV6: Tribute it to destroy the attacking monster and burn its original ATK?"), wk6_do)
+				break
 	# King's Sarcophagus (3400): at the start of the Damage Step a "Horus" monster that battles an opponent's monster may
 	# send that monster to the GY. Same window as Blaze Cannon above: the question is asked HERE, at attack declare, by
 	# the ask_optional in CustomEffectsHorus.on_battle_start (custom_effects_horus.gd:415). The Damage Step opens no
