@@ -4782,3 +4782,24 @@ The premise expired; the `pass` did not.
 Two instances in one afternoon is the argument: this is not an exotic mistake, it is what happens to any fact that is
 written down once and never re-checked. When you fill such a table or clear such a premise, date the change and say
 what would have to happen for it to go stale again.
+
+## An accepted key with one read site: `frames_after` (2026-12-16)
+
+`frames_after` is accepted by `STEP_KEYS_READ` (`duel_harness.gd:498`), so nothing flags a fixture that declares it,
+and it is READ at exactly one site: `native_flip_summon`'s DESCRIPTOR route (`:8558-8564`). On the default `ui` route,
+the route the player takes, it is silently ignored - so a cell can declare it and believe it did something. Zero of
+the 74 fixtures that use `native_flip_summon` declare it at all.
+
+MEASURED 2026-12-16 on 3059 Iron Blacksmith Kotetsu (one pick declared, the board from `bf_3059_3065_flip`),
+descriptor route, `frames_after` 1, 4 and 16: the handler call leaves `queued=1` immediately after it; after the
+act's own idle plus ONE frame, `queued=0`; 4 frames and 16 frames print the same `queued=0`. One frame is enough and
+anything above it buys nothing but runtime.
+
+The same sweep shows what the key cannot do. On the descriptor route the position byte `+6` reads `0x3` before and
+after at every value of `frames_after`, while on the `ui` route the same board moves `+6` `0x3 -> 0x2` and `+7`
+`0x10 -> 0x12`. A cell that declares `frames_after` hoping to see the card come up is buying frames on a route where
+it never comes up.
+
+The rule for a cell author: declare `frames_after` only on the descriptor route, declare the number you measured on
+the board you measured it on, and never use it to make a face-up happen - if the face-up is the claim, the route is
+`ui`, and there the key does not exist.
