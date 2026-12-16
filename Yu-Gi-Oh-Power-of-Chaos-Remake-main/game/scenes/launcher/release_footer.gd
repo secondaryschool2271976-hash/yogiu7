@@ -13,8 +13,6 @@ var _review := VBoxContainer.new()
 var _update_message := Label.new()
 var _noticed_version := ""
 var _notices_dialog: AcceptDialog = null
-## El boton y la linea comparten aviso: se marca cuando el jugador pidio comprobar.
-var _wanted_dialog := false
 ## Las pantallas con la fila de botones de la esquina (selector) suben el pie lo justo para
 ## que la linea de licencias no quede debajo del boton de actualizaciones.
 var bottom_offset := 0.0
@@ -99,7 +97,6 @@ func _ready() -> void:
 	_dialog.confirmed.connect(_open_download)
 	_dialog.canceled.connect(refresh)
 	UpdateFeed.changed.connect(refresh)
-	UpdateFeed.changed.connect(_after_check)
 	UpdateFeed.download_changed.connect(_download_changed)
 	# El parche manda sobre el aviso del APK: cuando el manifiesto ofrece uno, esta sesion ya no
 	# ensena el aviso del APK, y cuando el chequeo del parche falla el aviso del APK vuelve a ser
@@ -129,16 +126,7 @@ func _on_patch_offered(_total: int) -> void:
 
 func _on_patch_finished(_ok: bool, _why: String) -> void:
 	refresh()
-	# Una pulsacion que cayo mientras el parche decidia se contesta ahora, con el parche delante
-	# si lo hay: antes se contestaba con el estado del APK, o sea «estas en la ultima version»
-	# mientras un parche estaba en camino.
-	if _wanted_dialog:
-		_after_check()
-
-
-## El manifiesto del parche esta en vuelo: su respuesta manda sobre lo que diga el feed del APK.
-func _patch_check_in_flight() -> bool:
-	return PatchBoot.update_enabled and PatchFetch.state == "manifest"
+	_refresh_status_panel()
 
 
 ## El parche manda: si hay uno ofrecido, bajando o ya visto en esta sesion, el aviso del APK no
@@ -316,84 +304,142 @@ func _layout() -> void:
 
 
 func _on_status_pressed() -> void:
-	# La MISMA linea que el boton de actualizaciones: si hay un parche pendiente se ensena su aviso,
-	# y si no hay nada que ofrecer se le dice el estado. Antes esta linea llamaba a check() sin pedir
-	# aviso, asi que una pulsacion con todo al dia no dibujaba NADA (medido 2026-12-15).
-	if PatchBoot.show_patch_dialog():
-		return
-	_wanted_dialog = true
-	if UpdateFeed.state == "available":
-		_show_notice()
-		return
+	# ESTA LINEA CONTESTA SIEMPRE. Antes solo abria un aviso si el feed decia "available"; con todo
+	# al dia llamaba a check() y no dibujaba NADA (medido 2026-12-15), y una pulsacion durante la
+	# comprobacion del arranque no hacia nada. El panel es la respuesta, no otro aviso.
+	_show_status_panel()
+
+
+## The corner medallion and the footer line both land here: una sola respuesta para las dos.
+func open_update() -> void:
+	_show_status_panel()
+
+
+## EL PANEL DE ESTADO. Tres o cuatro lineas, una por hecho, y ninguna dice un codigo ni una ruta.
+## Se abre con lo que el cliente ya sabe y pide una comprobacion fresca en el mismo gesto; si la
+## comprobacion cambia algo, el panel se vuelve a rellenar solo.
+func _show_status_panel() -> void:
+	_build_status_panel()
+	_fill_status_panel()
+	var height := 150 + 34 * _status_rows.get_child_count()
+	_status_panel.popup_centered(Vector2i(600, height))
+	_status_panel.size = Vector2i(600, height)
 	if UpdateFeed.state != "checking":
 		UpdateFeed.check()
 
 
-## The corner medallion and the footer line both land here.
-func open_update() -> void:
-	if PatchBoot.show_patch_dialog():
+func _build_status_panel() -> void:
+	if _status_panel != null:
+		return
+	_status_panel = AcceptDialog.new()
+	_status_panel.title = _tr("حالة التحديث", "Estado de la actualización", "Update status")
+	_status_panel.ok_button_text = _tr("تمام", "Vale", "OK")
+	_status_panel.dialog_autowrap = true
+	_status_rows = VBoxContainer.new()
+	_status_rows.add_theme_constant_override("separation", 10)
+	_status_rows.custom_minimum_size = Vector2(540, 0)
+	_status_panel.add_child(_status_rows)
+	DialogTheme.apply(_status_panel)
+	_status_panel.confirmed.connect(_on_status_panel_confirmed)
+	add_child(_status_panel)
+	UpdateFeed.changed.connect(_refresh_status_panel)
+	# El panel esta vivo mientras esta abierto: si la descarga avanza o termina mientras el jugador
+	# lo mira, las lineas cambian sin que tenga que cerrarlo y volver a pulsar.
+	PatchFetch.progress.connect(func(_done: int, _total: int) -> void: _refresh_status_panel())
+
+
+## El boton del panel no es siempre «تمام»: cuando hay algo que hacer lleva al aviso que ya
+## existe, en vez de duplicar aqui la descarga o el enlace.
+func _on_status_panel_confirmed() -> void:
+	if PatchFetch.patch_pending():
+		PatchBoot.show_patch_dialog()
 		return
 	if UpdateFeed.state == "available":
 		_show_notice()
-		return
-	if UpdateFeed.state == "checking":
-		# Pidio comprobar mientras ya habia una comprobacion en vuelo: se apunta el aviso y sale
-		# cuando esa termine, en vez de tragarse la pulsacion.
-		_wanted_dialog = true
-		return
-	# El jugador pidio comprobar: pase lo que pase se le dice el resultado en un aviso,
-	# no solo en la linea del pie.
-	_wanted_dialog = true
-	UpdateFeed.check()
-	_after_check()
 
 
-## Muestra el aviso que corresponde al estado en cuanto la comprobacion termina.
-func _after_check() -> void:
-	if not _wanted_dialog or UpdateFeed.state == "checking" or _patch_check_in_flight():
-		return
-	_wanted_dialog = false
-	# El parche primero, tambien aqui: si hay uno pendiente, la respuesta a la pulsacion es su
-	# aviso, no «estas en la ultima version».
-	if PatchBoot.show_patch_dialog():
-		return
-	# Si el aviso del parche ya esta en pantalla, la respuesta a la pulsacion es ese aviso: no se
-	# dibuja otro encima.
-	if PatchBoot.patch_notice_visible():
-		return
-	match UpdateFeed.state:
-		"available": _show_notice()
-		"current": _show_current()
-		_: _show_failure()
+func _refresh_status_panel() -> void:
+	if _status_panel != null and _status_panel.visible:
+		_fill_status_panel()
 
 
-## Aviso cuando la comprobacion confirma que esta es la ultima version publicada.
-func _show_current() -> void:
-	_dialog.title = _tr("أنت على أحدث نسخة", "Estás en la última versión", "You are on the latest version")
-	_dialog.dialog_text = ""
-	_dialog.get_ok_button().text = _tr("حسناً", "Vale", "OK")
-	_dialog.get_cancel_button().hide()
-	_update_message.text = _tr("نسختك الحالية \u200e%s\u200e، وهي الأحدث المنشورة.", "Tu versión actual es %s y es la última publicada.",
-			"Your current version %s is the latest published one.") % UpdateFeed.current_version
-	_dialog.popup_centered(Vector2i(560, 200))
-	_dialog.size = Vector2i(560, 200)
+## Una linea por hecho, en el idioma de la interfaz. El orden es el de la pregunta que hace el
+## jugador: que tengo, que esta aplicado, y hay algo esperando.
+func _status_facts() -> PackedStringArray:
+	var facts := PackedStringArray()
+	facts.append(_tr("نسختك الحالية: %s", "Tu versión actual: %s", "Your current version: %s") % BuildInfo.display())
+	var mounted_patch := 0
+	if PatchBoot.mounted:
+		mounted_patch = int(PatchBoot.manifest.get("patch_version", 0))
+	if mounted_patch > 0:
+		facts.append(_tr("التحديث المنزّل: رقم %d، وشغال دلوقتي.", "Actualización aplicada: la número %d, en uso.",
+			"Installed update: number %d, in use.") % mounted_patch)
+	else:
+		facts.append(_tr("مفيش تحديث منزّل زيادة على النسخة دي.", "No hay ninguna actualización aplicada encima de esta versión.",
+			"No update is applied on top of this version."))
+	if PatchFetch.state == "ready" and PatchFetch.installed_version > mounted_patch:
+		facts.append(_tr("التحديث رقم %d نزل خلاص، وهيتفعّل لما تقفل اللعبة وتفتحها تاني.",
+			"La actualización %d ya se descargó y se aplicará al cerrar y volver a abrir el juego.",
+			"Update %d has downloaded and will apply when you close and reopen the game.") % PatchFetch.installed_version)
+	if PatchFetch.state in ["downloading", "verifying"]:
+		# Con cero bytes descargados, «0.0 كيلو من 6.0 ميجا» se lee como una pantalla rota: cuando
+		# todavia no ha llegado nada se dice solo el tamaño.
+		if PatchFetch.downloaded_bytes() <= 0:
+			facts.append(_tr("بينزّل التحديث دلوقتي — %s.", "Descargando la actualización — %s.",
+				"Downloading the update — %s.") % UpdateFormat.size(PatchFetch.total_bytes()))
+		else:
+			facts.append(_tr("بينزّل التحديث دلوقتي — %s من %s.", "Descargando la actualización — %s de %s.",
+				"Downloading the update — %s of %s.") % [UpdateFormat.size(PatchFetch.downloaded_bytes()), UpdateFormat.size(PatchFetch.total_bytes())])
+	elif PatchFetch.patch_pending():
+		facts.append(_tr("فيه تحديث جاهز للتنزيل — %s.", "Hay una actualización lista para descargar — %s.",
+			"An update is ready to download — %s.") % UpdateFormat.size(PatchFetch.total_bytes()))
+	elif PatchFetch.behind_build:
+		facts.append(_tr("فيه تحديث جديد، بس محتاج نسخة أحدث من اللعبة.", "Hay una actualización nueva, pero necesita una versión más reciente del juego.",
+			"There is a newer update, but it needs a newer version of the game."))
+	elif PatchFetch.state == "manifest" or UpdateFeed.state == "checking":
+		facts.append(_tr("بيدوّر على تحديث دلوقتي…", "Buscando actualizaciones ahora…", "Looking for updates now…"))
+	elif PatchFetch.state == "error" and PatchFetch.detail == "manifest_unreachable":
+		facts.append(_tr("مش قادر أوصل لسيرفر التحديثات دلوقتي.", "Ahora mismo no se puede llegar al servidor de actualizaciones.",
+			"Cannot reach the update server right now."))
+	elif UpdateFeed.state == "available":
+		facts.append(_tr("فيه نسخة جديدة من التطبيق جاهزة للتنزيل.", "Hay una versión nueva de la aplicación lista para descargar.",
+			"A new version of the app is ready to download."))
+	else:
+		facts.append(_tr("مفيش تحديث جديد مستني.", "No hay ninguna actualización pendiente.", "No update is waiting."))
+	return facts
 
 
-## Aviso cuando la comprobacion falla: sin red o con un feed que no responde.
-func _show_failure() -> void:
-	_dialog.title = _tr("تعذر التحقق من التحديث", "No se pudo comprobar la actualización", "Could not check for updates")
-	_dialog.dialog_text = ""
-	_dialog.get_ok_button().text = _tr("حسناً", "Vale", "OK")
-	_dialog.get_cancel_button().hide()
-	_update_message.text = _tr("لم يصل التطبيق إلى خادم التحديثات. اضغط زر التحقق مرة أخرى للمحاولة من جديد.",
-			"La aplicación no pudo llegar al servidor de actualizaciones. Pulsa otra vez el botón de comprobar para reintentar.",
-			"The app could not reach the update server. Press the check button again to retry.")
-	_dialog.popup_centered(Vector2i(560, 200))
-	_dialog.size = Vector2i(560, 200)
+func _fill_status_panel() -> void:
+	for child in _status_rows.get_children():
+		_status_rows.remove_child(child)
+		child.queue_free()
+	for line in _status_facts():
+		var label := Label.new()
+		label.text = line
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size = Vector2(540, 0)
+		label.add_theme_font_override("font", Assets.ui_font(700))
+		label.add_theme_font_size_override("font_size", 16)
+		label.add_theme_color_override("font_color", Color(0.92, 0.93, 0.98))
+		if Assets.lang == "a":
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			label.layout_direction = Control.LAYOUT_DIRECTION_RTL
+		_status_rows.add_child(label)
+	var button := _status_panel.get_ok_button()
+	if PatchFetch.patch_pending():
+		button.text = _tr("تنزيل التحديث", "Descargar la actualización", "Download the update")
+	elif UpdateFeed.state == "available":
+		button.text = _tr("تحديث الآن", "Actualizar ahora", "Update now")
+	else:
+		button.text = _tr("تمام", "Vale", "OK")
 
 
 var _body_scroll: ScrollContainer = null
 var _apk_bar: ProgressBar = null
+## El panel de estado: la respuesta a una pulsacion. No es otro aviso - es el unico sitio donde el
+## jugador puede preguntar «donde estoy» y recibir la verdad, aunque no haya nada que ofrecer.
+var _status_panel: AcceptDialog = null
+var _status_rows: VBoxContainer = null
 
 
 func _setup_review() -> void:
