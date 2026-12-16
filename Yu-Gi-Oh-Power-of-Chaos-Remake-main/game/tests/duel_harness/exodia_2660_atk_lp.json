@@ -34,10 +34,10 @@
       "frames": 600,
       "dlg_ans": [
        1
-      ],
-      "auto_answer": -1
+      ]
      }
-    ]
+    ],
+    "auto_answer": -1
    },
    "expect": {
     "p0.lp": 7000,

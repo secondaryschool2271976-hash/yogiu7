@@ -4443,6 +4443,11 @@ Three sentences that come with the vocabulary and are worth keeping word for wor
 - **A PASS covers only its row's claim.** The effect landing does not mean the cost was paid, or the target chosen
   correctly, unless the row asserts that.
 - **RECORDED is not a measurement**, however green the line looks.
+- **A RECORD cell that reads a helper, says so, and names the cell that makes the claim at gate level is an index
+  entry, not a hole.** The line: a cell that reads a helper and calls itself a pass is a false green; a cell that
+  reads a helper, says so and points at its successor is a label. Do not count the second kind as a gap, and do not
+  leave the first kind in the corpus (measured on the three `dark_sanctuary.json` cells that read
+  `CustomCardEffects.can_attack_target` and name their `ds_gate_attack.json` successors, 2026-12-16).
 
 Where our vocabulary differs: our "RED" is not one of the five. A red is a `judged_rejected` cell, and it is evidence
 only when the cell declared what it measured and a control or a twin was there to fail differently - the tell table
