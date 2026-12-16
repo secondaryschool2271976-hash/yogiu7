@@ -49,6 +49,16 @@ all of them compiled scripts, which is what the reference's 82 compiled scripts 
    add, not delete). `make_patch.py` refuses and names the files.
 6. `--notes` is required and lands in the manifest: it is the one-line Arabic description the update
    dialog shows the player. No placeholder, no default.
+7. **A patch REPLACES the previous patch; it does not layer on it.** A client mounts exactly one
+   patch over the base, so every patch must be a FULL DIFF FROM THE BASE - which is why the target is
+   always a full export of the tree and never a diff against the last patch. The obvious assumption,
+   that patch 11 sits on top of patch 10, would produce a patch that silently removes everything
+   patch 10 added: the files patch 10 carried are absent from a diff taken against it, and the mount
+   has no memory of them. Measured 2026-12-16: patch 10 is live on base 97361034 with 38 files, and
+   patch 11, built as a full diff of the tree against that same base, covers ALL 38 of them - checked
+   path by path against the live manifest, not assumed from the file count.
+   The corollary for the reader: never hand-edit `current.pck` to "add" a fix on top of an installed
+   patch, and never build a patch whose base is a patched install rather than the shipped base.
 
 ## Client side: `game/autoload/patch_boot.gd`
 
