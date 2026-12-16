@@ -16,8 +16,6 @@ var _busy := false
 var _events := 0
 var _press_at := -1.0
 var _quit_after := 0.0
-var _panel_at := -1.0
-var _panel_done := false
 var _pressed := false
 
 
@@ -25,11 +23,6 @@ func _ready() -> void:
 	_dir = _arg("--shots=", _dir)
 	_press_at = float(_arg("--press=", "-1"))
 	_quit_after = float(_arg("--quit-after=", "0"))
-	_panel_at = float(_arg("--panel=", "-1"))
-	var want_lang := _arg("--lang=", "")
-	if want_lang != "":
-		Assets.set_language(want_lang)
-		print("PROBE lang=%s" % Assets.lang)
 	DirAccess.make_dir_recursive_absolute(_dir)
 	PatchFetch.offered.connect(_on_offered)
 	PatchFetch.progress.connect(_on_progress)
@@ -63,29 +56,7 @@ func _footer() -> Node:
 	return null
 
 
-## Abre el panel de estado como lo abre una pulsacion del jugador y fotografia lo que dice.
-func _open_panel() -> void:
-	await get_tree().process_frame
-	var foot := _footer()
-	print("PROBE panel footer=%s" % str(foot != null))
-	if foot != null:
-		foot.call("_on_status_pressed")
-	await get_tree().create_timer(1.5).timeout
-	await _shot("panel")
-	var panel: Variant = foot.get("_status_panel") if foot != null else null
-	if panel != null:
-		print("PROBE panel title=%s" % panel.title)
-		for node in panel.find_children("*", "Label", true, false):
-			print("PROBE panel line=%s" % node.text)
-		print("PROBE panel button=%s" % panel.get_ok_button().text)
-	get_tree().quit(0)
-
-
 func _process(_delta: float) -> void:
-	if _panel_at >= 0.0 and not _panel_done and Time.get_ticks_msec() / 1000.0 >= _panel_at:
-		_panel_done = true
-		_open_panel()
-		return
 	if _pressed or _press_at < 0.0:
 		return
 	if Time.get_ticks_msec() / 1000.0 < _press_at:

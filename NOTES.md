@@ -6420,39 +6420,3 @@ does NOT sync (raw `0x5aa9f0 + row*4`), which is a new op and belongs to the har
 own row at all. Whether they need one, and who writes it, is its own row - and the ritual class is
 already measured working end to end (all six summon, 669 green), so whatever writes their rows is
 elsewhere and it works.
-
-## 2026-12-16 11:55 — THE STATUS PANEL: a press now always gets an answer
-
-**The three silent paths, closed by one component.** `release_footer._on_status_pressed()` only drew when
-`UpdateFeed.state == "available"`, `open_update()` returned on `state == "checking"` (where a press in the first
-second of a phone launch lands), and neither set the flag the deferred notice waited on. Both press targets now
-call `_show_status_panel()`, which builds once and opens with what the client already knows, then asks for a fresh
-check in the same gesture and re-fills itself when the answer lands (`UpdateFeed.changed`, `PatchFetch.progress`,
-`PatchFetch.finished`).
-
-**What it says, one line per fact, no codes and no paths:** the running version (`BuildInfo.display()`), which
-patch is mounted on top of it (`PatchBoot.mounted` + the manifest's `patch_version`), whether a downloaded patch
-is waiting for a restart, and what the feed has: downloading with bytes, ready with a size, a patch that needs a
-newer app, still checking, unreachable, a newer APK, or nothing waiting. The button follows the answer: «تمام»
-when there is nothing to do, «تنزيل التحديث» when a patch is pending (it opens the notice that already exists),
-«تحديث الآن» when the feed has a newer APK.
-
-**Measured, three states, all with the real feed and the real patch 10 (6,278,156 bytes):**
-- up to date: `PATCHBOOT mounted=1 ... patch_version=10` and `PATCHFETCH already_current installed=10 feed=10` -
-  the panel reads «نسختك الحالية: v2.2.1-...», «التحديث المنزّل: رقم 10، وشغال دلوقتي.», «مفيش تحديث جديد مستني.»
-  (`panel_up_to_date.png`).
-- downloading: an empty patch dir, the real manifest, the press at 9 s - «مفيش تحديث منزّل زيادة على النسخة دي.»,
-  «بينزّل التحديث دلوقتي — 6.0 ميجا.», button «تنزيل التحديث» (`panel_downloading.png`).
-- during the launch check, the press lands on «بيدوّر على تحديث دلوقتي…» and the panel re-fills itself when the
-  check returns (`PROBE panel line=بيدوّر على تحديث دلوقتي…` in the same run before the feed answered).
-
-**The other direction is untouched:** `already_current` and a manifest whose base is older than the build still
-draw nothing on their own. The panel is what answers a press; nothing new pops by itself.
-
-**A wording fix the picture produced:** with zero bytes downloaded the line read «بينزّل التحديث دلوقتي — 0.0 كيلو
-من 6.0 ميجا», which reads as a broken screen. With nothing received yet it names the size only.
-
-**The Arabic is a draft for the owner.** Every line above is my wording, not his, and it is marked as a draft in
-the handover. Spanish and English are translations of the same lines.
-
-**Not measured: any of it on a phone.**
