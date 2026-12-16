@@ -1790,9 +1790,19 @@ static func monster_level(duel, idx: int) -> int:
 	return lvl
 
 
+## LOAD-BEARING, NOT LEFTOVER. base_atk/base_def below return 4000 for ctype 0x18 (Divine-Beast) BEFORE any row is
+## read, so every type-24 card reads 4000/4000 whatever it prints. The real gods print 4000/4000 and never noticed.
+## These three fan rows do not: 3992 prints X000, 3990 prints ?/?, and their value must come from prop (bits 9..17 =
+## ATK/10, bits 0..8 = DEF/10) like any other monster, with 3992's effect adding the hand count on top. 3991 prints
+## 4000/4000 and today agrees with the shortcut BY COINCIDENCE, not by correctness - it is in this list for the same
+## reason as the other two, because its stats are read from its row like theirs. Do not delete this list without
+## reading base_atk first, and do not widen it to the real gods: that is a different blast radius.
+const FAN_GOD_IDS := [3990, 3991, 3992]
+
+
 static func base_atk(duel, idx: int) -> int:
 	var t = ctype(duel, idx)
-	if t == 0x18:
+	if t == 0x18 and not (raw_id(duel, idx) in FAN_GOD_IDS):
 		return 4000
 	if t >= 0x15 and t <= 0x17:
 		return 0
@@ -1801,7 +1811,7 @@ static func base_atk(duel, idx: int) -> int:
 
 static func base_def(duel, idx: int) -> int:
 	var t = ctype(duel, idx)
-	if t == 0x18:
+	if t == 0x18 and not (raw_id(duel, idx) in FAN_GOD_IDS):
 		return 4000
 	if t >= 0x15 and t <= 0x17:
 		return 0

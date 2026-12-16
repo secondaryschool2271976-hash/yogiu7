@@ -47531,6 +47531,50 @@
    "series": [],
    "custom_effect": true,
    "ara_source": "user photo of the official Arabic print"
+  },
+  {
+   "index": 2105,
+   "internal_id": 3992,
+   "password": "",
+   "names": {
+    "eng": "Slifer the Sky Dragon",
+    "ara": "زعيم السماء"
+   },
+   "descriptions": {
+    "eng": "Requires 3 Tributes to Normal Summon (cannot be Normal Set). Its Normal Summon cannot be negated, and card effects cannot be activated when it is Normal Summoned. Unaffected by other card effects, except monsters that are originally Divine-Beast. Gains 1000 ATK/DEF for each card in your hand. If a monster is summoned to your opponent's field in Attack or Defense Position, that monster loses 2000 ATK, and if its ATK becomes 0 by this it is destroyed. Once per turn, during the End Phase, if this card was Special Summoned: send it to the GY.",
+    "ara": "يتطلب ٣ تضحيات للاستدعاء العادي (لا يمكن وضعه على الملعب وجهًا لأسفل). لا يمكن إلغاء استدعائه العادي، ولا يمكن تفعيل تأثيرات الكروت عند استدعائه. لا يتأثر بتأثيرات الكروت الأخرى إلا وحوش نوعه الأصلي. يكسب ١٠٠٠ هجوم ودفاع لكل كارت في يدك. إذا استُدعي وحش إلى ملعب خصمك في وضع الهجوم أو الدفاع، يخسر ذلك الوحش ٢٠٠٠ هجوم، وإذا وصل هجومه إلى ٠ بذلك يُدمَّر. مرة واحدة في الدور، أثناء طور النهاية، إذا استُدعي هذا الكارت استدعاءً خاصًا: أرسله إلى المقبرة."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 10,
+   "attribute": "divine",
+   "type_id": 24,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_10000020.webp",
+   "prop": 4094951424,
+   "monster_kind": "effect",
+   "divine": true,
+   "effect_alias": 0,
+   "ygojson_id": null,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "series": [],
+   "frame_type": "slifer",
+   "card_shape": "god_red",
+   "custom_effect": true,
+   "online": "offline_only",
+   "ara_source": "user transcription of the fan card text, recorded in NOTES 2026-12-16; not an official Konami row"
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

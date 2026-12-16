@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "3992 SKY CONTROL: the same summon claimed to leave the reading at 5000 must FAIL, so the arm is the hand count and not a constant",
+   "seed_deck40": true,
+   "hand": [
+    [
+     40
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3992,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 40,
+    "loc": "hand",
+    "action": 0,
+    "phase": 2,
+    "post_frames": 60
+   },
+   "expect": {
+    "p0.atk.0": 5000
+   },
+   "expect_fail": true,
+   "lang": "e",
+   "note": "Must-fail control: same board and same summon, claiming the pre-summon 5000."
+  },
+  {
+   "name": "3992 SKY ARM: summoning one card out of the hand drops it from 5000 to 4000, 1000 per card",
+   "seed_deck40": true,
+   "hand": [
+    [
+     40
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3992,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 40,
+    "loc": "hand",
+    "action": 0,
+    "phase": 2,
+    "post_frames": 60
+   },
+   "expect": {
+    "p0.field.any:3992": true,
+    "p0.atk.0": 4000,
+    "p0.def.0": 4000
+   },
+   "lang": "e",
+   "note": "A real delta: the board starts at 5000 with five cards in hand and the summon spends one, so 4000 is a change the act made."
+  }
+ ]
+}

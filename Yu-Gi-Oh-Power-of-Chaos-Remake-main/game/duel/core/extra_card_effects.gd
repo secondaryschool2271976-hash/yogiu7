@@ -1116,6 +1116,16 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 			# the board - a second set card raises it, a destroyed one lowers it, and the value is recomputed
 			# whenever the engine asks for the stat.
 			atk_add = CustomDuelOps.count_st(duel, opp, true) * 400
+		3992:
+			# زعيم السماء (Slifer fan, the owner fan card): +1000 ATK/DEF for each card in your hand. Printed
+			# ATK/DEF X000, so the row 0/0 is the placeholder and the whole value is this bonus. A count, not a
+			# stored number: the stat follows the hand, so drawing or spending a card moves it with nothing
+			# written down. 2502 arm in custom_effects_monsters_1.gd:3420 is the same clause on the official
+			# row and writes atk_set over a printed 4000; here the printed value is 0, so an add is the same
+			# number without zeroing anything.
+			var sky_hand: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) * 1000
+			atk_add += sky_hand
+			def_add += sky_hand
 		3034:
 			# Mirage Knight (c49217579): the card text says the gain happens DURING DAMAGE
 			# CALCULATION ONLY, so the damage-step branch in custom_effects_monsters_2.gd is the right
