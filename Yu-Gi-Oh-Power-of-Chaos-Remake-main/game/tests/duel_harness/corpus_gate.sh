@@ -354,7 +354,7 @@ PY
   python3 - "$BLOG" "$OUT/reds.txt" <<'PY2'
 import re, sys
 log, reds = sys.argv[1], sys.argv[2]
-pat = re.compile(r"^(GREEN|RED|UNMEASURED|RECORD|REFUSED)\s*\(")
+pat = re.compile(r"^(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\s*\(")
 with open(log, encoding="utf-8", errors="replace") as fh, open(reds, "a", encoding="utf-8") as out:
     for line in fh:
         if not line.startswith("== CELL "):
@@ -374,14 +374,14 @@ PY2
 done
 elapsed=$(( $(date +%s) - started ))
 
-read -r GREEN RED UNM REC REF CELLS_SEEN <<< $(python3 - "$OUT/run.log" <<'PY3'
+read -r GREEN RED UNM REC REF CTL CELLS_SEEN <<< $(python3 - "$OUT/run.log" <<'PY3'
 import re, sys, collections
 c = collections.Counter()
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
     if line.startswith("== CELL "):
         m = re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\s*\(", line)
         c[m.group(1) if m else "UNPARSED"] += 1
-print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], sum(c.values()))
+print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTROL"], sum(c.values()))
 PY3
 )
 # A RUN THAT PRODUCED NO VERDICTS IS NOT GREEN. This is the failure the falsification caught on
@@ -393,13 +393,13 @@ UNPARSED=$(python3 - "$OUT/run.log" <<'PY4'
 import re, sys
 n = 0
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
-    if line.startswith("== CELL ") and not re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED)\s*\(", line):
+    if line.startswith("== CELL ") and not re.search(r"\s(GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\s*\(", line):
         n += 1
 print(n)
 PY4
 )
 [ "$UNPARSED" != "0" ] && { echo "GATE ERROR: $UNPARSED cell line(s) carried no verdict this parser understands - refusing to call that green" >&2; exit 2; }
-echo "== GATE RESULT files=$N cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF cuts=$CUTS static_problems=$STATIC_PROBLEMS secs=$elapsed"
+echo "== GATE RESULT files=$N cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL cuts=$CUTS static_problems=$STATIC_PROBLEMS secs=$elapsed"
 if [ "$RED" != "0" ] || [ "$CUTS" != "0" ] || [ "$STATIC_PROBLEMS" != "0" ]; then
   echo "== RED - the list:"
   sed -n '1,200p' "$OUT/reds.txt"
