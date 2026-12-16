@@ -1311,9 +1311,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		3095: # Ojama Delta Hurricane!!: only while "Ojama Green", "Ojama Yellow" and "Ojama Black" are all face-up on your field
 			return CustomDuelOps.has_faceup_id(duel, p, 2999) and CustomDuelOps.has_faceup_id(duel, p, 3177) and CustomDuelOps.has_faceup_id(duel, p, 3178) and CustomDuelOps.total_field_cards(duel, opp) > 0
 		1068: # Snatch Steal (base id): "Equip this card to a face-up monster on your opponent's field to take control of it"
-			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.count_monsters(duel, opp, true) > 0
+			# LOC_FIELD_ST as well as the hand: an Equip Spell may be Set first and activated later, which is legal play
+			# and is also the only shape this harness can judge - a hand activation of a base-id Spell hits the SPELL->GY
+			# placement, which has no row for base ids and returns UNMEASURED.
+			return (loc == CustomDuelOps.LOC_HAND or loc == CustomDuelOps.LOC_FIELD_ST) and CustomDuelOps.count_monsters(duel, opp, true) > 0
 		1046: # Germ Infection (base id): "Can be equipped to a NON-MACHINE monster on your opponent's field"
-			if loc != CustomDuelOps.LOC_HAND:
+			if loc != CustomDuelOps.LOC_HAND and loc != CustomDuelOps.LOC_FIELD_ST:
 				return false
 			for gz in 5:
 				if CustomDuelOps.zone_idx(duel, opp, gz) != 0 and CustomDuelOps.is_face_up(duel, opp, gz) and CustomDuelOps.is_monster(duel, CustomDuelOps.zone_idx(duel, opp, gz)) and CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, opp, gz)) != 20:

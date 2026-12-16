@@ -1223,6 +1223,21 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 				var pe_idx: int = CustomDuelOps.zone_idx(duel, owner, pe_z)
 				if pe_idx != 0:
 					atk_delta += int(CustomDuelOps.base_atk(duel, pe_idx) / 2)
+		if raw_id == 730:
+			# Relinquished (base id, NATIVE_OVERRIDE): "The ATK and DEF of this card become the ATK and DEF of the
+			# monster equipped to it by this effect." Its printed ATK/DEF are 0, so the equipped monster's ORIGINAL
+			# stats as a delta is the same number, and it is read from the link so it leaves with the equip - the
+			# reading Plasma uses at :1204, with the whole value instead of half.
+			for rq_z in range(5, 10):
+				if not bool(CustomDuelOps.zflags(duel, owner, rq_z).get("relinquished_equip", false)):
+					continue
+				var rq_t: Dictionary = CustomDuelOps.get_equip_target(duel, owner, rq_z)
+				if int(rq_t.get("target_z", -1)) != z:
+					continue
+				var rq_idx: int = CustomDuelOps.zone_idx(duel, owner, rq_z)
+				if rq_idx != 0:
+					atk_delta += CustomDuelOps.base_atk(duel, rq_idx)
+					def_delta += CustomDuelOps.base_def(duel, rq_idx)
 		if m_type == 3 and _core_has_active_raw_id(duel, owner, 2778, owner, z):
 			atk_delta += 700
 			def_delta += 700
@@ -1657,6 +1672,18 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 				var pe_idx: int = CustomDuelOps.zone_idx(duel, owner, pe_z)
 				if pe_idx != 0:
 					atk_delta += int(CustomDuelOps.base_atk(duel, pe_idx) / 2)
+			if raw_id == 730:
+				# Relinquished (base id): ATK/DEF become the equipped monster's - the same reading as the core branch.
+				for rq_z in range(5, 10):
+					if not bool(CustomDuelOps.zflags(duel, owner, rq_z).get("relinquished_equip", false)):
+						continue
+					var rq_t: Dictionary = CustomDuelOps.get_equip_target(duel, owner, rq_z)
+					if int(rq_t.get("target_z", -1)) != z:
+						continue
+					var rq_idx: int = CustomDuelOps.zone_idx(duel, owner, rq_z)
+					if rq_idx != 0:
+						atk_delta += CustomDuelOps.base_atk(duel, rq_idx)
+						def_delta += CustomDuelOps.base_def(duel, rq_idx)
 		if m_type == 3 and _joey_has_active_raw_id(duel, owner, 2778, owner, z):
 			atk_delta += 700
 			def_delta += 700
