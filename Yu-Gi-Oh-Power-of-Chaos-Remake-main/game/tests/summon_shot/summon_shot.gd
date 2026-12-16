@@ -14,7 +14,7 @@ extends Node
 ##    without an external tool.
 const Geometry = preload("res://scenes/duel/duel_geometry.gd")
 
-const CASES := ["destroy", "slime_panel", "slime_queued", "slime_stale", "slime", "hand", "pile", "pile_idle", "by_id", "st", "trap_monster", "engine_ss", "token", "token_nodefer", "op_aa", "op_66", "flute", "gy_revive", "ghost_zone", "ghost_repl", "badid"]
+const CASES := ["card_2556", "destroy", "slime_panel", "slime_queued", "slime_stale", "slime", "hand", "pile", "pile_idle", "by_id", "st", "trap_monster", "engine_ss", "token", "token_nodefer", "op_aa", "op_66", "flute", "gy_revive", "ghost_zone", "ghost_repl", "badid"]
 ## Casos que declaran de antemano que su carta se dibuja como el lienzo 200x290 construido en tiempo
 ## de ejecucion y no como card_texture(id). Un caso que pasa sin que su carta coincida NUNCA con una
 ## textura conocida tiene que decirlo aqui, en el fixture, donde lo lee el siguiente.
@@ -137,6 +137,8 @@ func _make_world() -> void:
 	var fixture: Array = [40, 81, 2500, 2694]
 	if _case.begins_with("slime"):
 		fixture.append(2588)
+	if _case == "card_2556":
+		fixture.append(2556)
 	duel.apply_scenario({"hands": [fixture, []], "field": [[], []], "grave": [[], []], "lp": []})
 	var decks: Array[Dictionary] = []
 	for p in 2:
@@ -478,6 +480,15 @@ func _run_case(name: String) -> void:
 			var pidx: int = CustomDuelOps.find_pile_index_by_id(_t, _pp, CustomDuelOps.LOC_DECK, 2500)
 			var r: int = CustomDuelOps.special_summon_from_pile(_t, _pp, CustomDuelOps.LOC_DECK, pidx, _pp)
 			print("SHOTRET pile idx=%d ret=%d" % [pidx, r])
+		"card_2556":
+			# 2556 Elemental HERO Bubbleman: the sweep recorded four blank frames at f65-68 inside a summon that then
+			# draws correctly. The question is whether the card is IDENTIFIED and not drawn (a timing or layer problem)
+			# or not identified yet (loading order). The ci column below is the identity read, zi the zone ink.
+			_expect_cid = 2556
+			_dest_zone = ZONE_P
+			var hi6: int = CustomDuelOps.find_pile_index_by_id(_t, _pp, CustomDuelOps.LOC_HAND, 2556)
+			duel.issue(0xc4, 2556, ((hi6 & 0xf) << 4) | ZONE_P | (1 << 8), 0)
+			print("CARD2556 hand_idx=%d" % hi6)
 		"destroy":
 			# THE DESTROY ARM the row owes. A monster on the field is destroyed through the engine route and every
 			# frame is read twice: the card LEAVING its zone (the zi column) and the card ARRIVING in the GY pile
@@ -684,6 +695,8 @@ func _run_case(name: String) -> void:
 		if name == "gy_revive" and f == 20:
 			var gz := CustomDuelOps.special_summon_from_pile(duel, 0, CustomDuelOps.LOC_GRAVE, 0, 0)
 			print("GYSUMMON at f=20 zone=%d model_gy=%d" % [gz, CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE)])
+		if name == "card_2556" and f <= 30:
+			print("C2556 f=%d mode=%s kids=%d table0=%s mem0=%d rev=%d dst=%s to=%s from=%s frames=%d placed=%s" % [f, str(pres.active.get("mode", "none")), pres.get_child_count(), str(pres.table.field[0][ZONE_P]), CustomDuelOps.zone_id(duel, 0, ZONE_P), int(pres.table.revision), str(pres.active.get("dst", "?")), str(pres.active.get("to_pos", "?")), str(pres.active.get("from_pos", "?")), int(pres.active.get("frames", -1)), str(not pres.active.get("placed", {}).is_empty())])
 		if name == "destroy" and f == 40:
 			var dk: bool = CustomDuelOps.destroy_zone(duel, 0, ZONE_P)
 			print("DESTROYKILL f=40 ok=%s zone_mem=%d gy=%d" % [str(dk), CustomDuelOps.zone_id(duel, 0, ZONE_P), CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE)])
