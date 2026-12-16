@@ -1,0 +1,156 @@
+{
+ "scenarios": [
+  {
+   "name": "3980 Rainbow Dark Dragon clause 1 at SEVEN: three DARK on the field (itself and two others) plus five in the GY, so seven other DARK monsters are banished and the dragon gains 3500",
+   "note": "Printed: \"You can banish all other DARK monsters from your field and GY; this card gains 500 ATK for each card banished this way.\" Base ATK 4000 (decoded from the row's prop, not from memory), so 4000 + 7x500 = 7500. The GY holds exactly the five DARK monsters the board declares, so grave.count 0 says all five were banished and none was left behind. 'Other' is the two monsters beside it: the dragon's own zone is excluded by the arm.",
+   "field": [
+    [
+     {
+      "card": 3980,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2524,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2528,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2523,
+     2544,
+     2550,
+     2581,
+     2573
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3980,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "frames": 250
+   },
+   "expect": {
+    "p0.atk.0": 7500,
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "3980 clause 1 at MORE THAN SEVEN: the same three on the field and six in the GY, so eight are banished and the gain is 4000 - the arm has no cap at seven",
+   "note": "The summon cost is the clause that needs seven; this effect takes every other DARK monster there is. One more DARK monster in the GY must therefore add exactly 500 ATK and no ceiling: 4000 + 8x500 = 8000. Reading the pair of cells together is what shows the gain tracks the count instead of a fixed number.",
+   "field": [
+    [
+     {
+      "card": 3980,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2524,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2528,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2523,
+     2544,
+     2550,
+     2581,
+     2573,
+     2582
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3980,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "frames": 250
+   },
+   "expect": {
+    "p0.atk.0": 8000,
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "TWIN 3980 clause 1: same seven-board, same activation, asserting the ATK did not move and the five GY monsters stayed - it must be RED",
+   "note": "The same board with both keys the claim asserts written the other way. It fails on both, so the claims above are measuring the clause and not the fixture. On a tree without the arm both keys hold and this cell is GREEN, which is the red-before reading.",
+   "field": [
+    [
+     {
+      "card": 3980,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2524,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2528,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2523,
+     2544,
+     2550,
+     2581,
+     2573
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3980,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "frames": 250
+   },
+   "expect": {
+    "p0.atk.0": 4000,
+    "p0.grave.count": 5
+   },
+   "expect_fail": true
+  }
+ ]
+}

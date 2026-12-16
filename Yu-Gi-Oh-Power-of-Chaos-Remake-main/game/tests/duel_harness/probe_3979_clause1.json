@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "3979 Rainbow Dragon clause 1: the (Quick Effect) sends three face-up Crystal Beasts to the GY and gains 3000 ATK",
+   "note": "Printed: \"(Quick Effect): You can send all face-up 'Crystal Beast' monsters you control to the GY; this card gains 1000 ATK for each monster sent to the GY.\" The board is Rainbow Dragon (4000 ATK) plus 3924 Ruby Carbuncle, 3925 Sapphire Pegasus and 3926 Amber Mammoth, so the two keys are the ATK (4000 -> 7000) and one of the three arriving in the GY. The gain is permanent, not until end of turn, which is why the ATK key is read at all rather than a temp flag. NAMED GAP, written in the arm: the printed 'cannot activate the following effects the turn it is Special Summoned' is not enforced.",
+   "field": [
+    [
+     {"card": 3979, "zone": 0, "c": 0},
+     {"card": 3924, "zone": 1, "c": 0},
+     {"card": 3925, "zone": 2, "c": 0},
+     {"card": 3926, "zone": 3, "c": 0}
+    ],
+    []
+   ],
+   "hand": [[], []],
+   "act": {"kind": "activate", "card": 3979, "loc": "field", "p": 0, "z": 0, "frames": 250},
+   "expect": {"p0.atk.0": 7000, "p0.grave.has:3924": true}
+  },
+  {
+   "name": "TWIN 3979 clause 1: the same board and the same activation, asserting that the ATK did NOT move and the Beasts stayed - it must be RED",
+   "note": "The board the clause does not move: same Rainbow Dragon, same three Crystal Beasts, same activation, and the two keys the claim asserts written the other way. It fails on both, which is what makes the claim above a measurement of the clause rather than of the fixture. This is also the red-before arm: on a tree without the arm both of these keys hold, so this cell is GREEN there and the claim is RED.",
+   "field": [
+    [
+     {"card": 3979, "zone": 0, "c": 0},
+     {"card": 3924, "zone": 1, "c": 0},
+     {"card": 3925, "zone": 2, "c": 0},
+     {"card": 3926, "zone": 3, "c": 0}
+    ],
+    []
+   ],
+   "hand": [[], []],
+   "act": {"kind": "activate", "card": 3979, "loc": "field", "p": 0, "z": 0, "frames": 250},
+   "expect": {"p0.atk.0": 4000, "p0.grave.has:3924": false},
+   "expect_fail": true
+  }
+ ]
+}
