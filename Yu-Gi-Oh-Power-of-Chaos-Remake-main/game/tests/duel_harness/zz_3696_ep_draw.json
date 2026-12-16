@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "3696 Evil HERO Infernal Prodigy clause 2: Tributed for the Tribute Summon of a HERO, the End Phase draw happens",
+   "note": "Printed text (extra_cards.json internal_id 3696): 'Once per turn, during the End Phase, if this card was Tributed this turn to Tribute Summon a HERO monster: Draw 1 card.' The rig fires the summon trigger with how=tribute and seeds last_tribute_ids with 3696, the same record the engine writes before the Tributes reach the GY; the summoned card is 2555 Elemental HERO Avian, a HERO. The End Phase is then entered through the engine's own phase command (enter_phase n=5) and the delayed draw resolves. The card on top of the Deck is 2556, so the draw is visible by id and not by a hand count. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "deck_top": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 2555,
+      "z": 0,
+      "how": "tribute",
+      "tributes": [
+       3696
+      ]
+     },
+     {
+      "op": "enter_phase",
+      "n": 5,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2556": true,
+    "p0.deck.has:2556": false
+   }
+  },
+  {
+   "name": "3696 MUST-FAIL TWIN: a different monster was Tributed, so the End Phase draw does not happen - the claim's keys must fail",
+   "note": "Same board, same phases, and the only difference is that last_tribute_ids holds 2000 instead of 3696. If the claim's keys passed here the cell would be measuring any End Phase, not this card's clause. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "deck_top": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 2555,
+      "z": 0,
+      "how": "tribute",
+      "tributes": [
+       2000
+      ]
+     },
+     {
+      "op": "enter_phase",
+      "n": 5,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2556": true,
+    "p0.deck.has:2556": false
+   },
+   "expect_fail": true
+  }
+ ]
+}

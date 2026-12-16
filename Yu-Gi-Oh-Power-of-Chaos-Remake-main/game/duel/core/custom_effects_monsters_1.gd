@@ -2000,6 +2000,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			if si2709 >= 0:
 				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si2709, p, true, false)
 
+	# Evil HERO Infernal Prodigy (3696): "Once per turn, during the End Phase, if this card was Tributed this turn to
+	# Tribute Summon a "HERO" monster: Draw 1 card." The record is the same one Skull Knight #2 reads above
+	# (last_tribute_ids, noted before the Tributes reach the GY), but the printed condition is the SUMMONED monster
+	# being a HERO, not a Fiend, so this is its own arm and not a branch of that one. The draw is scheduled for this
+	# turn's End Phase; the once-per-turn is taken here, where the trigger is.
+	if kind == "tribute" and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.is_hero_cid(cid) \
+			and CustomDuelOps.can_hopt(duel, p, 3696):
+		var prod_trib: Array = CustomDuelOps.state(duel).get("last_tribute_ids", {}).get(p, [])
+		if 3696 in prod_trib:
+			CustomDuelOps.mark_hopt(duel, p, 3696)
+			CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 3696, "ep_draw_prodigy", {})
+
 	# Reactive Millennium-Eyes Illusionist in GY when Relinquished/Eyes Restrict is Special Summoned SLOT 1, not 0 (2026-12-16): the card prints 'You can only use EACH effect ... once per turn', so the GY recovery is its own once-per-turn and must not be closed by the discard-and-equip (which keeps slot 0 at :994/:1538). Armed by zz_2613_two_clauses.json, whose first cell was RED on the shared slot and green after this change, and whose control went BROKEN before it and passes after.
 	if kind == "special" and cid in CustomDuelOps.EYES_RESTRICT_IDS and CustomDuelOps.can_hopt(duel, p, 2613, 1) and not CustomDuelOps.is_necrovalley_active(duel):
 		var mi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2613)

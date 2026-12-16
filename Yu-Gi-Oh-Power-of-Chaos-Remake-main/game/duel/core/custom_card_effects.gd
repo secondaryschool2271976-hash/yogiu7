@@ -2307,6 +2307,10 @@ static func _execute_delayed(duel, task: Dictionary) -> void:
 			var orig_p := int(data.get("orig_p", 1 - p))
 			if sz >= 0 and CustomDuelOps.zone_id(duel, p, sz) == 2503:
 				CustomDuelOps.change_control(duel, p, sz, orig_p, false)
+		"ep_draw_prodigy":
+			# Evil HERO Infernal Prodigy (3696) clause 2: the End Phase draw its Tribute arm scheduled. The once-per-turn
+			# was taken where the trigger fired, so this only draws.
+			CustomDuelOps.draw(duel, p, 1)
 		"revive_drawhand":
 			# Destiny HERO - Drawhand clause 2: "You can Special Summon this card from your GY, but banish it when it
 			# leaves the field." The summon is optional on resolution, so it is asked; the flag it sets is what the

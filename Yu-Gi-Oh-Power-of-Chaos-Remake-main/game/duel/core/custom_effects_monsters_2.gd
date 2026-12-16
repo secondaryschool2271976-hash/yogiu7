@@ -891,12 +891,12 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 				return false
 			return not CustomDuelOps.collect_matching_zones(duel, _vclaws_pred()).is_empty()
 		3696: # Evil HERO Infernal Prodigy: from the hand while you control no monsters, in Attack Position. Clause 2
-			# (End Phase: draw 1 if it was Tributed this turn for a Tribute Summon of a HERO) is NOT implemented, but the
-			# data it needs IS carried: last_tribute_ids in CustomDuelOps.state is noted before the Tributes reach the
-			# GY (duel_port_n._n_note_tributes / joey_port_u._ju_pay_tributes) and the kind == "tribute" branch of
-			# CustomEffectsMonsters1.on_summon_or_flip already reads it for 2709 Skull Knight #2. What is missing is a
-			# scheduled End-Phase read of that list, not the record. (It used to say nothing carries it; stale,
-			# corrected 2026-12-10 on bec28405.)
+			# Evil HERO Infernal Prodigy: from the hand while you control no monsters, in Attack Position. Clause 2
+			# (End Phase: draw 1 if it was Tributed this turn for a Tribute Summon of a HERO) IS implemented, in
+			# CustomEffectsMonsters1.on_summon_or_flip's kind == "tribute" arm, which schedules the draw for this turn's
+			# End Phase and resolves it through CustomCardEffects._execute_delayed "ep_draw_prodigy", reading the same
+			# last_tribute_ids record Skull Knight #2 does. This note said "NOT implemented" until 2026-12-16 while the
+			# mechanism it asked for was already in the tree; armed by zz_3696_ep_draw.json.
 			return loc == CustomDuelOps.LOC_HAND and _controls_no_monsters(duel, p)
 		3695: # Evil HERO Dead-End Prison: from the hand while you control a Fusion that must be Special Summoned with
 			# "Dark Fusion" (3666 Evil HERO Lightning Golem, 3653 Evil HERO Inferno Wing are the pool's two such Fusions),
