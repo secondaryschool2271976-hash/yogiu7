@@ -1044,7 +1044,7 @@ const STEP_KEY_CHARGE := {
 	"designate_frames": "retired key (NOTES 2026-12-15): nothing in this file reads it",
 	"allow_missing": "no code in this file reads it",
 	"pick_yes": "read at ACT level only (act.get(\"pick_yes\", sc.get(\"pick_yes\", 1))), so on a step nothing reads it",
-	"auto_answer": "read in the shared code below the dispatch chain, which this op never reaches because its arm ends in continue/return",
+	"auto_answer": "read at duel_harness.gd:14539 in the SHARED PUMP - sa_auto = int(stp.get(\"auto_answer\", act.get(\"auto_answer\", -1 if sa_declared else 0))) - which this op's arm never reaches because it ends in continue/return. It IS a live key, so do not delete the claim: either move it to the act (act.auto_answer, read by that same line and by :14782/:15256), where it applies to every step of the scenario, or leave it and record the cell as unmeasurable on this op",
 	"tp": "read at ACT level only (act.get at 8627, 10604, 11028, 11699) and there is no step-level read of tp anywhere, so a step declaring it reaches nothing",
 }
 

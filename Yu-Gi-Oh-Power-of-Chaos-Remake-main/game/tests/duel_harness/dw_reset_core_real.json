@@ -35,10 +35,10 @@
       "frames": 600,
       "dlg_ans": [
        1
-      ],
-      "auto_answer": -1
+      ]
      }
-    ]
+    ],
+    "auto_answer": -1
    },
    "expect": {
     "p1.prompt_opened": 1,
@@ -90,8 +90,7 @@
       "frames": 600,
       "dlg_ans": [
        1
-      ],
-      "auto_answer": -1
+      ]
      },
      {
       "op": "next_turn",
@@ -105,10 +104,10 @@
       "frames": 600,
       "dlg_ans": [
        1
-      ],
-      "auto_answer": -1
+      ]
      }
-    ]
+    ],
+    "auto_answer": -1
    },
    "expect": {
     "p1.lp": 13500,
