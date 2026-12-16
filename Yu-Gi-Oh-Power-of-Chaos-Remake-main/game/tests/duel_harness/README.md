@@ -995,6 +995,40 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
     [--only=<text in scenario name>] [--game=yugi|joey]
 ```
 
+### A LANE BOX WITH NO GODOT: THE WHOLE RECIPE, MEASURED 2026-12-16
+
+Four lanes said this week that they could not verify anything because there was no runtime on their box. There is
+one, it costs about four minutes to stand up, and it measured field-spell cells on `main` at `970a6af` with
+instrument `c6638721b7444cd0f99bfc37869aeac8` (23,728 lines). This is the recipe, in the order that works.
+
+1. **Engine.** Godot 4.7.2 stable, linux x86_64, the same URL `.github/workflows/harness-delta.yml` downloads:
+
+       curl -sL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+       unzip -q /tmp/g.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+       /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --version   # must print 4.7.2.stable.official...
+
+2. **Import once per clone.** `--headless --path game --import`, about 100 s on one core. Skipping it is the
+   autoload parse-fail described two sections up.
+
+3. **Data pack: THE REPO ROOT IS A WORKING PACK.** No `/tmp/data_full` is needed. `--data=<repo root>` loads
+   `common/bin/card_id.bin` (md5 `00129527721aa4f71e1d8e5e519029f9`, the same pack the pack table above calls the
+   one that runs fixtures) and `common/duel/yugi_image.bin`. The run's own `== PACK` and `== HASHES` lines print
+   both; quote them or the number is not comparable.
+
+4. **Run**, from `game/`:
+
+       xvfb-run -a -s "-screen 0 800x600x24" /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --path . \
+           res://tests/duel_harness/duel_harness.tscn -- --data=<repo root> \
+           --scenarios=res://tests/duel_harness/A.json,res://tests/duel_harness/B.json
+
+   `xvfb-run` exists on the lane box, so prompt cells run too; `--headless` still refuses them.
+
+5. **Cost, and the cap that shapes every plan: SIX TO EIGHT CELLS PER CALL.** Measured on the box above: ~10 s
+   engine start plus 10-16 s per cell, so eight damage-window cells finished in 105 s while seven mixed cells hit
+   the same ceiling. A detached run is killed the moment the bash call returns, and a call caps at 120 s. Two
+   consequences: a sweep larger than eight cells is several calls, and a batch killed mid-file leaves verdict lines
+   with no `== CELLS declared=` trailer, which by the rule above is not a measurement at all.
+
 ### `--only` IS CHEAPER THAN A FILE WHEN THE FILE CAPS OUT (measured 2026-12-16)
 
 A single cell under `--only="<text in the scenario name>"` costs about 20 s against the 25 s engine start, so three
