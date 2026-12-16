@@ -21831,6 +21831,16 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	else:
 		failures += 1
 		print("  !! FT CLAIM TURNS: wanted both counters at %d, A reached %d, B reached %d - a handover is missing" % [ft_want_turns, last_t_a, last_t_b])
+	if sc.has("ft_expect_end") and not ["stop", "budget"].has(str(sc["ft_expect_end"])):
+		# ft_expect_end NAMES AN END THE RUNNER CANNOT PRODUCE, which is a claim about nothing (parent order
+		# 2026-12-16). It accepted any string, so a typo - or a word that reads like an end but is not one - counted
+		# as an assertion and could only ever fail. Refuse it by name instead of letting it look like a measurement.
+		failures += 1
+		print("  !! FT CLAIM END: ft_expect_end='%s' is not an end this runner produces (stop, budget) - the claim cannot be met, so it is refused rather than counted" % str(sc["ft_expect_end"]))
+	elif sc.has("ft_expect_end") and str(sc["ft_expect_end"]) == "budget":
+		# DECLARING A BUDGET END IS LEGAL AND LOUD. A cell may legitimately expect the frame budget to take it, but a
+		# reader must not have to compare two strings to learn that this cell EXPECTS not to reach its own stop line.
+		print("  == FT CLAIM END: this cell EXPECTS the frame budget to end the run, not its own rule - declared on purpose, and it is not a pass about the walk")
 	if sc.has("ft_expect_end"):
 		_asserted += 1
 		_sc_assert_seen = true
@@ -21842,7 +21852,12 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		print("  FT CLAIM END: the run ended by its own rule (%s)" % ft_ended_by)
 	else:
 		failures += 1
-		print("  !! FT CLAIM END: the run ended by %s, not %s - the fixture never reached its stop line, so its later assertions never ran" % [ft_ended_by, str(sc["ft_expect_end"])])
+		# THE FALSE CLAUSE IS GONE (parent order 2026-12-16). This line used to end "...so its later assertions never
+		# ran", and the very next lines print FT CLAIM LAST DRAW and the other claims, evaluated after the loop. A log
+		# that contradicts itself two lines later is worse than one that says less: the claim stands on its own - the
+		# run ended by a rule the fixture did not expect - and the consequence, if a reader wants one, is that the walk
+		# stopped short, which the ENDED BY line already says with the counters beside it.
+		print("  !! FT CLAIM END: the run ended by %s, not %s" % [ft_ended_by, str(sc["ft_expect_end"])])
 	if sc.has("ft_expect_last_draw"):
 		_asserted += 1
 		_sc_assert_seen = true
