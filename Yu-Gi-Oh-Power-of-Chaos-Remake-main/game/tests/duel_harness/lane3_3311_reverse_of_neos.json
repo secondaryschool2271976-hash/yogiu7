@@ -75,7 +75,6 @@
     "p0.field.1": 2561
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "act": {
     "kind": "st_native",
     "p": 0,

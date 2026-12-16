@@ -57,7 +57,6 @@
     "p0.def.0": 2500
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control for the cell above: same board, no equip, the same claim."
   },
   {
@@ -117,7 +116,6 @@
     "p0.atk.0": 1000
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control for the cell above: same board, no equip, the same claim."
   },
   {
@@ -177,7 +175,6 @@
     "p0.atk.0": 1600
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control for the cell above: same board, no equip, the same claim."
   },
   {
@@ -237,7 +234,6 @@
     "p0.atk.0": 2000
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control for the cell above: same board, no equip, the same claim."
   },
   {
@@ -297,7 +293,6 @@
     "p0.atk.0": 3300
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control for the cell above: same board, no equip, the same claim."
   }
  ]

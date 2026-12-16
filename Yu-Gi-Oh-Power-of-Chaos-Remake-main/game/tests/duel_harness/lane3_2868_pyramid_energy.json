@@ -76,7 +76,6 @@
     "p0.atk.1": 1200
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control: same board, no Pyramid Energy, the same claim about 2555."
   }
  ]

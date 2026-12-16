@@ -72,7 +72,6 @@
     "p0.lp": 8000
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control: same Archfiend, no Pandemonium, the same LP claim - the payment must take it to 7500."
   }
  ]

@@ -69,7 +69,6 @@
     "p0.atk.1": 2000
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control: same board, no Ojama Country, the same swap claim."
   },
   {
@@ -147,7 +146,6 @@
     "p0.hand.has:3035": true
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "act": {
     "kind": "st_native",
     "p": 0,

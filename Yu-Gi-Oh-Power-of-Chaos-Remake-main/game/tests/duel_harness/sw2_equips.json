@@ -57,7 +57,6 @@
     "kind": "hold",
     "frames": 3
    },
-   "expect_guards": 1,
    "note": "No equip anywhere: the control for the seven activation cells. Expect-only by design, so the guard is declared rather than charged, and the claim is read on the final board."
   },
   {

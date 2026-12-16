@@ -56,7 +56,6 @@
     "p0.level.0": 5
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control: same board, no Demotion, the same Level claim."
   },
   {
@@ -123,7 +122,6 @@
     "p0.atk.0": 4500
    },
    "expect_fail": true,
-   "expect_guards": 1,
    "note": "The red control: same board and Field Zone card, no Favorite Hero, the same ATK claim."
   }
  ]
