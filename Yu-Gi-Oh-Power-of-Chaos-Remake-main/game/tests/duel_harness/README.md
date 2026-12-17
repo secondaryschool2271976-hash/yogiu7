@@ -1237,6 +1237,11 @@ native card that no custom family claims it returns false by construction, whate
 engine's own hand check said the activation was legal. When a cell needs to assert legality, read the engine's hand
 mask (`expect_activate_bit`, bit 8) rather than `can`.
 `field`: `[[{"card":..,"zone":0,"c":0}], []]` (zone 0-4 monsters, 5-9 spells/traps, 10 field; `c` as in DuelScenario).
+
+TWO BOARD-BUILDING FACTS THAT COST A LANE FOUR RUNS ON 2026-12-17, both measured on `zz_obliterate_2622_lock.json`:
+
+- **An S/T field entry is placed by taking the card out of that player's HAND.** A zone-5..9 entry whose card is not also in that player's `hand` is dropped at setup, and the cell dies with `FIELD ENTRY LOST AT SETUP` and `BOARD NOT LOADED` before its act runs - which reads like a card finding until you read the guard. The reason the trap cells in the corpus work is that 2521/2522 are the filler every hand already holds; 2610 and 343 were both dropped until they were declared in that player's `hand` as well.
+- **`engine_draw` takes the card at the TOP of the deck, and a multi-card `deck_top` leaves the LAST-listed card there.** A claim that needs a specific card in hand after the act must list that card LAST: `deck_top [[19,20,343]]` delivered 343, `[[20,343]]` did not. When the card is not in hand the step falls back to the `effect` reader and prints `reader=effect`, which is the tell that the board, not the card, is wrong.
 Cards are numeric internal ids or the English name of an extra card (ids 2500+). Original cards need ids.
 `act`: `{"p":0,"card":..,"loc":"hand|field|st|grave|deck|banish","z":..,"kind":"activate|special_summon","ctx":{}}`.
 `expect_can`: expected result of `can_activate` (or `can_special_summon`).
