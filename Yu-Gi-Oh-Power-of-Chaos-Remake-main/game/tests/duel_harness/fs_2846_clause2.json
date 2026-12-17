@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "2846 clause 2 MUTANT (must go RED): the same Freed activation with NO Necrovalley face up banishes the LIGHT monsters out of the GY - the claim's own keys fail here",
+   "field": [
+    [
+     {
+      "card": 3100,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 426,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2531,
+     2000,
+     462
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3100,
+    "loc": "field",
+    "kind": "activate",
+    "frames": 260
+   },
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "expect": {
+    "p0.banish.has:2531": false,
+    "p0.banish.has:2000": false,
+    "p0.grave.has:2531": true,
+    "p0.grave.has:2000": true,
+    "p0.grave.has:462": true,
+    "p1.field.1": 426,
+    "p1.field.0": 37,
+    "p0.canopt.3100.0": true
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "Mutant twin for clause 2, and it sits FIRST because the harness only accepts a mutant that sits earlier in the file. Same board and same act as the claim, with the one thing the clause needs removed: Necrovalley. Freed banishes 2531 and 2000 out of the GY, so the claim's own keys are false here and the cell must fail as designed."
+  },
+  {
+   "name": "2846 clause 2 CLAIM: with Necrovalley face up Freed 3100's cost cannot banish the LIGHT monsters out of the GY - they stay, the target stays, and the once-per-turn is not burned",
+   "field": [
+    [
+     {
+      "card": 3100,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 426,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2531,
+     2000,
+     462
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3100,
+    "loc": "field",
+    "kind": "activate",
+    "frames": 260
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.banish.has:2531": false,
+    "p0.banish.has:2000": false,
+    "p0.grave.has:2531": true,
+    "p0.grave.has:2000": true,
+    "p0.grave.has:462": true,
+    "p1.field.1": 426,
+    "p1.field.0": 37,
+    "p0.canopt.3100.0": true
+   },
+   "note": "Clause 2: cards in the GY cannot be banished. The instrument is a real card effect - Freed 3100 banishes LIGHT monsters from the GY as its cost - so the refusal is the port's own gate in move_pile_card (custom_duel_ops.gd:3087-3100), not a harness pile op. The claim is a no-change board, so it is a static claim and carries allow_static_expect plus the mutant twin above; the mutant is the same act with Necrovalley removed and it goes RED on these keys. One list pick row (loc 14, the GY picker, selection_limit 1): the refusal path opens exactly one pile picker and never reaches the target row.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "2846 clause 2 MUTANT (must go RED): the same Freed activation with NO Necrovalley face up banishes the LIGHT monsters out of the GY - the claim's own keys fail here"
+  }
+ ]
+}

@@ -100,9 +100,9 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
 | 1 | Gravekeeper's monsters gain 500 ATK/DEF | **MEASURED** | `lane_fz_effects_b.json`: claim GREEN (Spy 1700) + witness GREEN-as-designed (1200 without it) |
-| 2 | cards in the GY cannot be banished | **NO RUN** | `necrovalley_2846.json` (the file the previous lane found refused R-UA) |
+| 2 | cards in the GY cannot be banished | **MEASURED** | `fs_2846_clause2.json` 2/2 GREEN with 8 assertions on each arm. The instrument is a real card effect and not a harness pile op: 3100 Freed banishes LIGHT monsters out of the GY as its cost, so the refusal is the port's own gate at `custom_duel_ops.gd:3087-3100` (`move_pile_card` returns 0 on any GY-to-elsewhere move while `is_necrovalley_active`), the one place every port route out of the GY passes through. Claim: 2531 and 2000 stay in the GY, the banish pile stays empty, the target (37/426) stays on the board, and `p0.canopt.3100.0` is still true - the once-per-turn was not burned by a cost that could not be paid. Mutant twin, first in the file, same board and same act with Necrovalley removed: it failed as designed on six of the claim's own keys (`!! expected (CONTROL, must fail) p0.banish.has:2531 == false, got true`, `p0.grave.has:2531 == true, got false`, `p0.canopt.3100.0 == true, got false`) and printed `CONTROL OK`. Two instrument facts: the claim is a no-change board, so it needs `allow_static_expect` plus a `static_expect_mutant` that sits EARLIER in the file, and it declares ONE `list_picks` row - the refusal path opens exactly one GY picker (`loc 14`, `selection_limit 1`) and never reaches the target row, which is why the old `prompt_pick`/`pile_picks` version was refused R-DU |
 | 3 | negate any effect that would move a card in the GY | **UNMEASURED** | `nv_cost_cells.json`: NV-F and NV-F-CONTROL are refused **R-DU** (they declare `prompt_pick`/`pile_picks` that no window reads, the same free-text pick defect as 2577 and 2680), NV-N is UNMEASURED (every key held before the act), and NV-N-CONTROL is GREEN (without Necrovalley the Necrom banishes itself and summons). So the control half of the clause works and the claim half has no cell that measures it |
-| 4 | negate any effect that changes Type or Attribute in the GY | **NO RUN** | `lane_field_2846_necrovalley_endtoend.json` |
+| 4 | negate any effect that changes Type or Attribute in the GY | **NAMED GAP, could not be measured** | Nothing in the pool can observe this clause and nothing in the port implements it. Checked three ways: (a) no row of the 942-card data prints an effect that changes a Type or Attribute of a card in the GY - a text scan for `graveyard` together with `become`/`treated as`/`change` and `attribute`/`type`/a Type name returns 0 cards, and `graveyard` + `attribute` returns 0; (b) no gate exists - every `is_necrovalley_active` call in the tree sits on a pile move (`custom_duel_ops.gd:3087`, `:4909`, `:5285`), a per-card legality check, or a search filter, and none sits on an Attribute or Type write; (c) there is no Attribute/Type writer that targets a GY entry at all, because a GY card's Attribute and Type are read from the card data. So the clause is latent in the same way as 2697 clause 1: the first card printed to change a Type or Attribute in the GY will see its change go through. That is a gap in the port, not a player-visible defect today, because no card in the pool asks for it |
 
 ### 3078 Pandemonium - 2 clauses
 | # | printed clause | status | cell / evidence |
@@ -191,19 +191,21 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **33**
+- Clause rows measured on this tip with an arm that moves the other way: **34**
   (2576 C1, 2577 C1 send-3 half, 2619 C3, 2619 C4 with its caveat, 2645 C1,
   2646 C1, 2680 C1 on the joey image, 2697 C2, 2697 C3, 2760 C1, 2846 C1, 3078 C1,
   3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2 heads arm, 3797 C1, 3797 C2, 3797 C3,
-  3078 C2, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3915 C6, 3941 C1
+  2846 C2, 3078 C2, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3915 C6, 3941 C1
   with its caveat, 3941 C2, 3941 C3).
 - Cards with at least one clause measured on this tip: **17 of 17**.
-- Clause rows still unmeasured, each with its reason in the table above (10 of 43):
+- Clause rows still unmeasured, each with its reason in the table above (9 of 43):
   2576 C2 (the offer is measured, the "draw 2" count is not), 2577 C1 protection
   half (op `banish` does not exist), 2619 C1 (flags written by setup), 2680 C2/C3
   (blocked: `st_native` acts cannot run on the joey image and the joey board keys do
   not translate to yugi), 2697 C1 ("always treated as Umi": nothing asserts the
-  name), 2846 C2/C3/C4 (C3's cells open no window at all, C2/C4 not run), 3610 C1
+  name), 2846 C3 (its cells open no window at all: it needs the 2760 fallback
+  treatment, not `list_picks`) and C4 (named gap: no card in the pool changes a Type
+  or Attribute in the GY, and no gate exists for one), 3610 C1
   (record-only, needs `can_attack_probe`). Halves of rows already counted above stay
   named but are not counted twice: 2577 C1's protection half is in this list, and
   3610 C2's tails arm is not.
@@ -211,8 +213,8 @@ witness sits BEFORE its claim.
   clause measured with a discriminating arm; 3610's first clause is recorded but not
   counted, and its second clause is measured on the heads arm.
 - The numbers to stop quoting: "16 cards, 40 clauses" (counted off the card data it is
-  17 and 43) and "zero of sixteen measured" (it is 33 of 43 clause rows and 17 of 17
-  cards with a clause measured on this tip, and the 10 open rows each carry a named
+  17 and 43) and "zero of sixteen measured" (it is 34 of 43 clause rows and 17 of 17
+  cards with a clause measured on this tip, and the 9 open rows each carry a named
   reason and a next step).
 
 ## The named gaps, in the order they are worth closing
