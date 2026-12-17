@@ -138,7 +138,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 3798 Dark City at Midnight - 3 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | Special Summoning a Level 8+ Destiny HERO gives Warriors +300 ATK | **NO CELL, two routes tried and both blocked** | I wrote the cell twice and neither route can work on this harness. (a) The Clock Tower Prison route (destroy 3797 with 4 counters, Dreadmaster 3916 comes out, 3798 face up) is IMPOSSIBLE: two Field Spells cannot be face up at once - the engine relocated the second one into the Field Zone and the harness printed `FIELD ENTRY LOST AT SETUP: player 0 zone 10 declared 3797, board now holds 3798`. (b) The Plasma route (3683, Level 8, Special Summoned by Tributing 3 monsters) does not run either: `act kind special_summon` does not perform the card's own tribute procedure, and the board read showed zone 0 empty with no summon. The remaining route is a card whose own effect Special Summons a Level 8+ Destiny HERO while 3798 is face up; both attempts are recorded here so the next lane does not repeat them |
+| 1 | Special Summoning a Level 8+ Destiny HERO gives Warriors +300 ATK | **MEASURED** | `fs_3798_clause1.json` 2/2 GREEN. The route is a card whose own effect does the Special Summon: 3613 Drilldark Normal Summoned with `act kind core_hand_action action 0` (the real Normal Summon - `summon_trigger` fires the trigger only), its own effect answered Yes through the cell's `answers: [1]` (the engine asks "Activate the effect of Destiny HERO - Drilldark?"), and 3916 Dreadmaster arrives in zone 2. Claim asserts three keys: `p0.field.0` 3641 (the Warrior stays), `p0.atk.0` 1900 (1600 + 300, so the bonus is Dark City's and not the summon's own), `p0.field.2` 3916 (the Level 8 DESTINY HERO arrived). Witness GREEN-as-designed: the same Drilldark summon with no Dark City face up, `!! expected (CONTROL, must fail) p0.atk.0 == 1900.0, got 1600`, and nothing else on the board. Three earlier routes stay recorded as dead: the Clock Tower Prison route (two Field Spells cannot be face up at once, "FIELD ENTRY LOST AT SETUP"), the Plasma 3683 route (`special_summon` does not perform a card's own tribute procedure), and `summon_trigger how: normal` (it does not summon at all - the board read came back with Drilldark still in hand). Caveat: the claim carries `pump_at_end+1` - the Yes answer is consumed by the end-of-cell pump rather than by the act - so the cell measures the aftermath, which is what the clause is about |
 | 2 | once per turn, if activated this turn: add a Destiny HERO or a card naming one | **MEASURED** | `darkcity_3798.json` 4/4 GREEN: gate (can:true on both steps), monster half (the search adds the Destiny HERO and leaves the decoy), mentions half (reaches 3797 Clock Tower Prison), refusal control (a face-up Dark City not activated this turn is not offered) |
 | 3 | destroyed -> SS a Destiny HERO from the Deck | **MEASURED** | `fs_3798_c3_fix.json`: claim GREEN (the destroyed Dark City summons a Destiny HERO from the Deck behind the Yes) + decoy GREEN (no Destiny HERO in the Deck: no window, nothing summoned) + provenance GREEN (the summon is treated as Clock Tower Prison's, so Dreadmaster's clause 1 fires) |
 
@@ -191,28 +191,28 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **31**
+- Clause rows measured on this tip with an arm that moves the other way: **33**
   (2576 C1, 2577 C1 send-3 half, 2619 C3, 2619 C4 with its caveat, 2645 C1,
   2646 C1, 2680 C1 on the joey image, 2697 C2, 2697 C3, 2760 C1, 2846 C1, 3078 C1,
   3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2 heads arm, 3797 C1, 3797 C2, 3797 C3,
-  3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3915 C6, 3941 C1
+  3078 C2, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3915 C6, 3941 C1
   with its caveat, 3941 C2, 3941 C3).
 - Cards with at least one clause measured on this tip: **17 of 17**.
-- Clause rows still unmeasured, each with its reason in the table above (12 of 43):
+- Clause rows still unmeasured, each with its reason in the table above (10 of 43):
   2576 C2 (the offer is measured, the "draw 2" count is not), 2577 C1 protection
   half (op `banish` does not exist), 2619 C1 (flags written by setup), 2680 C2/C3
   (blocked: `st_native` acts cannot run on the joey image and the joey board keys do
   not translate to yugi), 2697 C1 ("always treated as Umi": nothing asserts the
-  name), 2846 C2/C3/C4 (C3's cells open no window at all, C2/C4 not run), 3078 C2
-  twin (the mutation asserts the setup board), 3610 C1 (record-only, needs
-  `can_attack_probe`) and C2 tails, 3798 C1 (needs a real Special Summon of a Level 8
-  Destiny HERO: route named above).
+  name), 2846 C2/C3/C4 (C3's cells open no window at all, C2/C4 not run), 3610 C1
+  (record-only, needs `can_attack_probe`). Halves of rows already counted above stay
+  named but are not counted twice: 2577 C1's protection half is in this list, and
+  3610 C2's tails arm is not.
 - Cards with nothing measured on this tip: **none**. All 17 have at least one printed
   clause measured with a discriminating arm; 3610's first clause is recorded but not
   counted, and its second clause is measured on the heads arm.
 - The numbers to stop quoting: "16 cards, 40 clauses" (counted off the card data it is
-  17 and 43) and "zero of sixteen measured" (it is 29 of 43 clause rows and 17 of 17
-  cards with a clause measured on this tip, and the 14 open rows each carry a named
+  17 and 43) and "zero of sixteen measured" (it is 33 of 43 clause rows and 17 of 17
+  cards with a clause measured on this tip, and the 10 open rows each carry a named
   reason and a next step).
 
 ## The named gaps, in the order they are worth closing

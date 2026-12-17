@@ -1,0 +1,87 @@
+{
+ "scenarios": [
+  {
+   "name": "3798 clause 1 WITNESS (must go RED): Drilldark Special Summons Dreadmaster with NO Dark City face up - the Warrior stays at 1600",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3613,
+     3916
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3613,
+    "loc": "hand",
+    "action": 0,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1900
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "The witness for the claim beside it: one variable removed, Dark City."
+  },
+  {
+   "name": "3798 clause 1 CLAIM: Drilldark's own effect Special Summons the Level 8 Dreadmaster while Dark City is face up, and the Warrior gains 300",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3798,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3613,
+     3916
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3613,
+    "loc": "hand",
+    "action": 0,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3641,
+    "p0.atk.0": 1900,
+    "p0.field.2": 3916
+   },
+   "note": "3613 Destiny HERO - Drilldark: 'If this card is Normal or Special Summoned: You can Special Summon 1 Destiny HERO monster from your hand with ATK less than or equal to this card's ATK.' Drilldark is 1600 ATK, and 3916 Dreadmaster is Level 8 with 0 ATK, so it is a legal pick - this is the card whose OWN effect Special Summons a Level 8+ Destiny HERO, which is the route 3798 clause 1 needs. Two reads: p0.field.1 == 3916 proves the summon landed, p0.atk.0 == 1900 is 3641 Celestial (1600) plus the 300 Dark City grants."
+  }
+ ]
+}
