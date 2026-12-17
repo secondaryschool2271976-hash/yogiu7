@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "2846 clause 3 MUTANT (must go RED): the same Oversoul with NO Necrovalley puts 2555 on the field - the claim's own keys fail here",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3298,
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3298,
+      "p": 0,
+      "frames": 220,
+      "force_activate": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.field.0": 0
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "Mutant twin for clause 3, first in the file. Same hand, same GY, same activation, with Necrovalley removed: the move out of the GY happens, so the claim's keys are false here."
+  },
+  {
+   "name": "2846 clause 3 CLAIM: with Necrovalley face up, O - Oversoul's effect cannot move 2555 out of the GY - it stays there and the field stays empty",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3298,
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3298,
+      "p": 0,
+      "frames": 220,
+      "force_activate": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.field.0": 0
+   },
+   "note": "Clause 3: negate any effect that would move a card in the GY to a different place. The instrument is a real card effect that moves a GY card to the FIELD (not a banish): 3298 O - Oversoul Special Summons 1 Elemental HERO from the GY, and the gate is move_pile_card (custom_duel_ops.gd:3087-3100), which returns 0 on any GY-to-elsewhere move while Necrovalley is active, plus the redundant early refusal in special_summon_from_pile (:4909). The claim is a no-change board, so it carries allow_static_expect and the mutant above. The act kind is st_native with hand_activate: `kind: activate` with `loc: hand` is refused R-UA (that is what the old necrovalley_2846.json cells hit).",
+   "allow_static_expect": true,
+   "static_expect_mutant": "2846 clause 3 MUTANT (must go RED): the same Oversoul with NO Necrovalley puts 2555 on the field - the claim's own keys fail here"
+  }
+ ]
+}
