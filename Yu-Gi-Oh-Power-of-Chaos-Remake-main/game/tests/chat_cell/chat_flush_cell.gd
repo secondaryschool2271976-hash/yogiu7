@@ -109,8 +109,16 @@ func _run() -> void:
 	_panel._send()
 	await _pump(6)
 	_check("a later message still reaches the opponent", "third" in _received, "received=%s" % [_received])
+	# BOTH INDICES ARE ASSERTED PRESENT BEFORE THE ORDER IS COMPARED (2026-12-17). find() answers -1 for a
+	# missing entry, and -1 is less than every real index, so the bare comparison reads TRUE when "second"
+	# never reached the peer and "third" did. The check above (:98) already charges a missing "second", so
+	# this was latent rather than a live false green - but the check should stand on its own facts, not on
+	# a sibling having run first. Same shape as the 6c check in online_deck_cell (81eb204e).
+	var _i_second: int = _received.find("second")
+	var _i_third: int = _received.find("third")
 	_check("both messages arrived in order",
-			_received.find("second") < _received.find("third"), "received=%s" % [_received])
+			_i_second >= 0 and _i_third >= 0 and _i_second < _i_third,
+			"received=%s (second@%d third@%d)" % [_received, _i_second, _i_third])
 
 	Lan.close()
 	await _pump(3)
