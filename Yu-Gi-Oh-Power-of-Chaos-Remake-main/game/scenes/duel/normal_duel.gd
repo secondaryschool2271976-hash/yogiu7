@@ -15,6 +15,11 @@ var _chat_touch_finger := -1
 ## True when the press on the rail was run by the panel itself (handle_tap), so the release is ours too.
 var _chat_tap_owned := false
 var _press_last_msec := 0
+# A PRESS THAT WAS DELIVERED AND NOT YET CONSUMED (2026-12-17). Kept apart from _press_bits on purpose: _press_bits is
+# what :734-736 reads to FORCE a step online, so a press left in it would force one step per frame for the whole
+# buffer. The held copy is delivered again on the next real step and forces nothing.
+var _press_held := 0
+var _press_held_msec := 0
 ## Last phase plate under the pointer and the process frame it was seen on. A touch click arrives
 ## a couple of frames after the finger lands, by which time a stale card hover can have hidden the
 ## plate; the press is paired with the plate seen in the last PHASE_PRESS_GRACE_FRAMES frames, only
@@ -710,6 +715,7 @@ func _process(_delta: float) -> void:
 		# reciente se conserva un instante y se entrega al terminar la animacion.
 		if steps > 0 and _press_bits != 0 and Time.get_ticks_msec() - _press_last_msec > PRESS_BUFFER_MS:
 			_press_bits = 0
+			_press_held = 0
 		# En red el motor sigue avanzando mientras se reproduce el evento (ver NetResolveGate):
 		# sin esto cada comando de una accion espera su animacion y la confirmacion del rival.
 		if _lan and not _finished:
@@ -719,6 +725,7 @@ func _process(_delta: float) -> void:
 		if steps > 0:
 			_start_banner_ack = false
 			_press_bits = 0
+			_press_held = 0
 		return
 	if _finished:
 		if _forfeit_handled:
@@ -741,16 +748,26 @@ func _process(_delta: float) -> void:
 	# abierta es el aviso; una decision propia no llega aqui con el flag puesto.
 	if _online_resp_auto_decline:
 		_press_bits = 0
+		_press_held = 0
 		_online_step_auto_end(steps, true)
 		return
 	if _online_auto_ending and (_duel.m.u16(0xa133f2) & 1) == 0:
 		_press_bits = 0
+		_press_held = 0
 		_online_step_auto_end(steps, false)
 		return
 	var before := _duel.executed
 	if not _duel.dialog_open.is_empty():
-		_duel.set_frame_input(_press_bits, 0, _hover_input(), -1)
+		# THE DIALOG BRANCH IS AGE-CHECKED ON THE SAME BUFFER (2026-12-17). A held press is delivered here because a
+		# dialog may be the window the player was pressing into, but an answer is a DECISION, not a dropped press: if
+		# the held copy is older than PRESS_BUFFER_MS this delivers 0 instead, so a dialog that opened a second later
+		# from the opponent's action cannot be answered by a stale press.
+		var dlg_deliver := _press_bits
+		if dlg_deliver == 0 and Time.get_ticks_msec() - _press_held_msec <= PRESS_BUFFER_MS:
+			dlg_deliver = _press_held
+		_duel.set_frame_input(dlg_deliver, 0, _hover_input(), -1)
 		_press_bits = 0
+		_press_held = 0
 		# 53dbf0 ejecuta la cola antes de540db0. Los selectores8/9 emiten
 		# descartes/materiales mientras la ventana sigue ocupando la ranura.
 		if int(_duel.dialog_open.get("type", 0)) in [8, 9]:
@@ -788,12 +805,34 @@ func _process(_delta: float) -> void:
 				_ui_reported = true
 			break
 		# 0x5407f0: los clics valen para un solo fotograma del motor.
-		_duel.set_frame_input(_press_bits, 0, hover, phase_hover)
+		# THE PRESS IS DELIVERED AND KEPT UNTIL A STEP CONSUMES IT (2026-12-17), WITHOUT GIVING THE ONLINE PATH EXTRA
+		# STEPS. It used to be cleared here before the step ran, so online - where :734-736 forces steps = 1 while
+		# _press_bits != 0 - a press handed to a step that popped no command (net wait, presentation, mid-queue) was
+		# spent on a step the engine never read: the reported "online selection dead". What is kept is a HELD COPY,
+		# not the press itself: leaving _press_bits set would force one step per frame for the whole 1000 ms buffer
+		# (:26) instead of one. The held copy is delivered on the next real step, dropped at delivery once it is older
+		# than PRESS_BUFFER_MS (the same buffer :711 honours), and cleared when a step executes something - the offline
+		# branch's own definition at :823-825.
+		var deliver := _press_bits
+		var deliver_msec := _press_last_msec
+		if deliver == 0:
+			deliver = _press_held
+			deliver_msec = _press_held_msec
+		if deliver != 0 and Time.get_ticks_msec() - deliver_msec > PRESS_BUFFER_MS:
+			deliver = 0
+			_press_held = 0
+		_duel.set_frame_input(deliver, 0, hover, phase_hover)
 		var confirm_mask := 0x201 if game == "joey" else 0x200
-		var clicked := (_press_bits & confirm_mask) != 0
-		_press_bits = 0
+		var clicked := (deliver & confirm_mask) != 0
+		if _press_bits != 0:
+			_press_held = _press_bits
+			_press_held_msec = _press_last_msec
+			_press_bits = 0
+		var exec_before_step := _duel.executed
 		if not _perf_engine_step():
 			_finished = true
+		if _duel.executed != exec_before_step:
+			_press_held = 0
 		# FUN_004437b0: ayuda emergente con el indice que ha pedido el motor en este fotograma.
 		if _help != null:
 			var help_hover := {}
