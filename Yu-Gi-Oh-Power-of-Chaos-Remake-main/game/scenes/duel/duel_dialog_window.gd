@@ -157,6 +157,14 @@ func setup(scene_node: Node, the_duel: Duel, game_id: String, text: String) -> v
 	z_index = 60
 	var lines := text.split("\n")
 	var n := int(data.get("buttons", 0))
+	# THE COUNT FOLLOWS THE TEXT, NOT THE TYPE (17 Dec). A type-3 box declares three buttons whatever its
+	# entry carries (duel_port_b.gd:342 takes the number from the type), and the test below needs
+	# lines.size() > n, so an entry with a question and TWO options (e.g. :58 in the Arabic table) fell to
+	# the `elif` and became a single OK button - and that OK answers option 0, a choice the player never
+	# saw. Clamp the count to the option lines the text actually has. A one-line entry still falls through
+	# to type 0, because a question that lists nothing genuinely has nothing to list.
+	if (type == 2 or type == 3) and n > 0 and lines.size() > 1:
+		n = mini(n, lines.size() - 1)
 	if (type == 2 or type == 3) and n > 0 and lines.size() > n:
 		for k in n:
 			_lines.append(DialogText.strip_marks(lines[lines.size() - n + k]).strip_edges())
