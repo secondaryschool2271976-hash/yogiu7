@@ -18,7 +18,11 @@
     "p": 0,
     "card": 2507,
     "loc": "hand",
-    "kind": "activate"
+    "kind": "activate",
+    "dlg_ans": 1,
+    "declare_picks": [
+     1
+    ]
    },
    "expect": {
     "p0.hand.has:2501": true,
@@ -32,11 +36,7 @@
     ],
     []
    ],
-   "prompt_pick": "Your Graveyard",
-   "expect_prompt_options": [
-    "Your Deck",
-    "Your Graveyard"
-   ]
+   "note": "REPAIRED 2026-12-17 (todo-01M92RQ89JPKXNS7ZNNF57M3TY). The cell used to declare prompt_pick 'Your Graveyard' plus expect_prompt_options, and NOTHING read them: measured R-DU 'the cell declared prompt_pick and no window of any kind read them' on yugi, yugi+hot_seat, kaiba and joey, which is why the seat swap changed nothing. The handler (custom_effects_spells.gd:2128-2150) opens the picker only when Ra 2501 is in the DECK **and** the GRAVEYARD, and it asks with ask_pick(title, ['Your Deck','Your Graveyard'], [deck, grave], take) - a two-row list inside the usual dialog, which a cell answers with act.dlg_ans 1 (YES) and act.declare_picks [row]. Row 1 is the Graveyard. MEASURED after the repair: GREEN, exit 0, and the three board keys are what make the ROW visible rather than merely 'nothing complained' - p0.hand.has:2501 true (Ra arrived), p0.grave.has:2501 false (it left the Graveyard), p0.deck.has:2501 true (the deck copy is still there, so Ra did NOT come from the deck). The old keys are gone rather than kept: with expect_prompt_options left in place the same act reads COVERAGE on a pump gap ('declared but no list picked'), so a cell that half-claims the old route cannot also claim the new one."
   }
  ]
 }
