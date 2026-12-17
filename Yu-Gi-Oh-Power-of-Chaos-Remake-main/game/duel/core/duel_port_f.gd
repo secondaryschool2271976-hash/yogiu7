@@ -1103,10 +1103,26 @@ func f53d550() -> int:
 		print("DIAG3224 chain_transfer count=%d" % count)
 	CustomDuelOps.clear_native_chain_cards(self)
 	m.set_u16(0xa15fc0, 0)
+	# The pending counter is cleared BEFORE the copy, not after it: the hook below can run a card effect, and an
+	# effect that appends a link of its own (f53baa0 -> 0xa15c00 at index 0xa15fc2) would have been written over by
+	# the clear at the end of this function. Nothing in the loop reads the pending counter - `count` was taken
+	# above - so the transfer itself is unchanged.
+	m.set_u16(0xa15fc2, 0)
 	for i in count:
 		m.copy(0xa15e80 + i * 0x14, 0xa15c00 + i * 0x14, 0x14)
 		m.set_u16(0xa15fc0, m.u16(0xa15fc0) + 1)
-	m.set_u16(0xa15fc2, 0)
+		# A LINK THAT ARRIVES HERE IS A LINK, and until 2026-12-17 this route posted nothing. Every activation that
+		# STARTS a chain is appended to the pending list (f53baa0 -> f53b960 list 0, duel_port_b.gd:204-214) and
+		# reaches the active list through the raw copy above; only a link CHAINED onto an existing chain goes through
+		# f53bac0 -> f53b960 list 1, which was the only place that called CustomCardEffects.on_chain_link_added.
+		# So "If your opponent activates a card or effect" - the Continuous Spell clause of Maiden of the Millennium
+		# Moon (2601) and Fiend Reflection of the Millennium (2578) - never fired for the activation that OPENS a
+		# chain, which is exactly what a player does on their own turn. Measured before this line:
+		# tests/duel_harness/maiden_probe.gd arm 2 (opponent activates Polymerization from hand) reads pending=1,
+		# active=0 at the append and the Maiden still in the S/T zone afterwards.
+		# The call sits INSIDE the loop because chain_depth/chain_last_player read the counter and the entry that was
+		# just copied, so each link posts with its own depth and its own player, exactly as it would have in f53b960.
+		CustomCardEffects.on_chain_link_added(self)
 	m.set_u16(0xa15fce, int(m.u16(0xa15fc0) != 0))
 	return 1
 
