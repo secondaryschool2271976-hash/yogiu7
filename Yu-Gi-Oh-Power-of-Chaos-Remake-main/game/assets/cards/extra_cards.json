@@ -47512,7 +47512,7 @@
    "type_id": 21,
    "category": "trap",
    "kind_bits": 0,
-   "prop": 22020096,
+   "prop": 22544384,
    "subcategory": "continuous",
    "classifications": [],
    "monster_card_types": [],
@@ -47531,7 +47531,8 @@
    "divine": false,
    "series": [],
    "custom_effect": true,
-   "ara_source": "user photo of the official Arabic print"
+   "ara_source": "user photo of the official Arabic print",
+   "_note": "17 Dec PROPGATE fix: this row's prop carried the NORMAL-trap subtype bits (22020096) while its subcategory, frame_type and card_shape all say continuous. 26 of the pool's 27 continuous traps carry 22544384; this was the only one that did not. Data fix, no behaviour change to any other row."
   },
   {
    "index": 2105,
