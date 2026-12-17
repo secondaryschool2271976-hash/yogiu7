@@ -114,12 +114,18 @@ func _run() -> void:
 	if not _webp.is_empty():
 		print("WEBP_DECODE")
 		for rel in _webp:
-			var p := Assets.resolve(rel)
-			if p == "":
+			var info: Dictionary = Assets._card_pack_lookup(rel)
+			var buf: PackedByteArray = PackedByteArray()
+			if not info.is_empty():
+				buf = Assets._read_card_pack_bytes(str(info["stem"]), str(info["entry"]))
+			else:
+				var p := Assets.resolve(rel)
+				if p != "":
+					buf = FileAccess.get_file_as_bytes(p)
+			if buf.is_empty():
 				print("  %s MISSING" % rel)
 				continue
-			var b := FileAccess.get_file_as_bytes(p)
 			var im := Image.new()
-			var err := im.load_webp_from_buffer(b)
-			print("  %s err=%d size=%s bytes=%d" % [rel, err, str(im.get_size()), b.size()])
+			var err := im.load_webp_from_buffer(buf)
+			print("  %s err=%d size=%s bytes=%d" % [rel, err, str(im.get_size()), buf.size()])
 	print("PROBE_DONE")
