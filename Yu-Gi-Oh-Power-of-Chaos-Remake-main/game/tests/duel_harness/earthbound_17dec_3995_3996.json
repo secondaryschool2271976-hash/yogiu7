@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3995 Earthbound Immortal Revival: discard 1, then add the Earthbound Immortal and the Field Spell from the GY",
-   "note": "Hand holds the spell and exactly one other card (3697 Mask Change), so the discard cost has one legal payer and opens no window; the GY holds exactly one Earthbound Immortal (3997 Aslla piscu) and exactly one Field Spell (3994 Earthbound Prison), so neither add picker has a choice to offer. The claim is four things: both targets reach the hand, both leave the GY, and the spell itself plus the card it discarded are in the GY.  hand_exact keeps the dealt hand to exactly the two declared cards, so the discard cost has ONE legal payer and CustomDuelOps.discard_cost takes it without opening a list window; pile_picks declares the row for each picker the effect then opens (Earthbound Immortal, then Field Spell / the Deck row). Fixed 2026-12-17 after ship refused the first cut under R-AC: the deal hands six cards, so without hand_exact the discard window opened with nobody to answer it.",
+   "note": "Hand holds the spell and exactly one other card (3697 Mask Change) and hand_exact keeps the deal to exactly those two, so the discard cost has one legal payer and opens no window; the GY holds exactly one Earthbound Immortal (3997 Aslla piscu) and exactly one Field Spell (3994 Earthbound Prison), so neither add picker has a choice to offer and no pile window opens either. THE CLAIM IS THE OUTCOME, not a pick: both targets reach the hand, both leave the GY, the spell and the card it discarded are in the GY, and the hand ends at exactly 2. MEASURED BY SHIP 2026-12-17 on the run before this edit: can_activate true, resolved true, hand afterwards [3997, 3994], 3697 discarded, 3995 in the GY - the expects below are that log. The picker itself is NOT exercised on this board (one candidate each); a two-candidate variant is not written, and that is stated rather than guessed at.",
    "hand": [
     [
      3995,
@@ -31,13 +31,10 @@
     "p0.grave.has:3997": false,
     "p0.grave.has:3994": false,
     "p0.grave.has:3995": true,
-    "p0.grave.has:3697": true
+    "p0.grave.has:3697": true,
+    "p0.hand.count": 2
    },
-   "hand_exact": true,
-   "pile_picks": [
-    0,
-    0
-   ]
+   "hand_exact": true
   },
   {
    "name": "CONTROL 3995 (no Earthbound Immortal in the GY): the card is not offered",
@@ -91,7 +88,7 @@
   },
   {
    "name": "3996 Dark Spirit's Mastery: discard 1, add the Level 8 Fiend from the Deck",
-   "note": "4004 Unchained Zealot - Kamra is the only Level 8 Fiend in the pool, so it is the only legal add and the Deck picker has one row. Hand holds the spell plus one other card, so the discard cost has one legal payer and opens no window.  hand_exact keeps the dealt hand to exactly the two declared cards, so the discard cost has ONE legal payer and CustomDuelOps.discard_cost takes it without opening a list window; pile_picks declares the row for each picker the effect then opens (Earthbound Immortal, then Field Spell / the Deck row). Fixed 2026-12-17 after ship refused the first cut under R-AC: the deal hands six cards, so without hand_exact the discard window opened with nobody to answer it.",
+   "note": "4004 Unchained Zealot - Kamra is the only Level 8 Fiend in the pool, so it is the only legal add and the Deck picker has one row and opens no window; hand_exact keeps the hand to the spell plus 3697, so the discard cost has one legal payer and opens no window either. THE CLAIM IS THE OUTCOME: 4004 in the hand, the spell and the discarded card in the GY, and the hand at exactly 1.",
    "hand": [
     [
      3996,
@@ -116,12 +113,10 @@
    "expect": {
     "p0.hand.has:4004": true,
     "p0.grave.has:3996": true,
-    "p0.grave.has:3697": true
+    "p0.grave.has:3697": true,
+    "p0.hand.count": 1
    },
-   "hand_exact": true,
-   "pile_picks": [
-    0
-   ]
+   "hand_exact": true
   },
   {
    "name": "CONTROL 3996 (nothing to add): the card is not offered",
