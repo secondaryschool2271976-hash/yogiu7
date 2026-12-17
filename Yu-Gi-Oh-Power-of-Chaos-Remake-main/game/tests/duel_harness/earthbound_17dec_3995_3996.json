@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3995 Earthbound Immortal Revival: discard 1, then add the Earthbound Immortal and the Field Spell from the GY",
-   "note": "Hand holds the spell and exactly one other card (3697 Mask Change), so the discard cost has one legal payer and opens no window; the GY holds exactly one Earthbound Immortal (3997 Aslla piscu) and exactly one Field Spell (3994 Earthbound Prison), so neither add picker has a choice to offer. The claim is four things: both targets reach the hand, both leave the GY, and the spell itself plus the card it discarded are in the GY. NEVER RUN YET.",
+   "note": "Hand holds the spell and exactly one other card (3697 Mask Change), so the discard cost has one legal payer and opens no window; the GY holds exactly one Earthbound Immortal (3997 Aslla piscu) and exactly one Field Spell (3994 Earthbound Prison), so neither add picker has a choice to offer. The claim is four things: both targets reach the hand, both leave the GY, and the spell itself plus the card it discarded are in the GY.  hand_exact keeps the dealt hand to exactly the two declared cards, so the discard cost has ONE legal payer and CustomDuelOps.discard_cost takes it without opening a list window; pile_picks declares the row for each picker the effect then opens (Earthbound Immortal, then Field Spell / the Deck row). Fixed 2026-12-17 after ship refused the first cut under R-AC: the deal hands six cards, so without hand_exact the discard window opened with nobody to answer it.",
    "hand": [
     [
      3995,
@@ -32,7 +32,12 @@
     "p0.grave.has:3994": false,
     "p0.grave.has:3995": true,
     "p0.grave.has:3697": true
-   }
+   },
+   "hand_exact": true,
+   "pile_picks": [
+    0,
+    0
+   ]
   },
   {
    "name": "CONTROL 3995 (no Earthbound Immortal in the GY): the card is not offered",
@@ -86,7 +91,7 @@
   },
   {
    "name": "3996 Dark Spirit's Mastery: discard 1, add the Level 8 Fiend from the Deck",
-   "note": "4004 Unchained Zealot - Kamra is the only Level 8 Fiend in the pool, so it is the only legal add and the Deck picker has one row. Hand holds the spell plus one other card, so the discard cost has one legal payer and opens no window. NEVER RUN YET.",
+   "note": "4004 Unchained Zealot - Kamra is the only Level 8 Fiend in the pool, so it is the only legal add and the Deck picker has one row. Hand holds the spell plus one other card, so the discard cost has one legal payer and opens no window.  hand_exact keeps the dealt hand to exactly the two declared cards, so the discard cost has ONE legal payer and CustomDuelOps.discard_cost takes it without opening a list window; pile_picks declares the row for each picker the effect then opens (Earthbound Immortal, then Field Spell / the Deck row). Fixed 2026-12-17 after ship refused the first cut under R-AC: the deal hands six cards, so without hand_exact the discard window opened with nobody to answer it.",
    "hand": [
     [
      3996,
@@ -112,7 +117,11 @@
     "p0.hand.has:4004": true,
     "p0.grave.has:3996": true,
     "p0.grave.has:3697": true
-   }
+   },
+   "hand_exact": true,
+   "pile_picks": [
+    0
+   ]
   },
   {
    "name": "CONTROL 3996 (nothing to add): the card is not offered",
