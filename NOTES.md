@@ -6842,3 +6842,15 @@ Both were written into this ledger earlier today as "in no build he has". That w
 **STRIKE NOTHING.** Patch 14 went out at 08:44 and its line is already struck; nothing else has reached a build today.
 
 **AND THE STANDING NOTE FOR THE NEXT CUT, so it is not discovered from a patch report:** main now carries THREE player-facing things he does not have - the 2601/2578 chain event (bf946c44), the three-Tribute mask (f9802b48) and this clamp (09cda45c). The harness driver 800c47d9 rides along and ships to nobody. Patch 15 carries all three and waits on one Arabic note line from him, which has not been asked for yet because he already has questions from this morning.
+
+## 2026-12-17 (09:49): the ft skip-draw cell has been RED THROUGHOUT, for three different reasons
+
+Measured on three trees in one sitting, because the lane's summary of its own patch read like a green and the cell is not one. `tests/duel_harness/ft_skip_draw.json`, run here through the harness:
+- **40cdc463** (before the type-8 driver): FAILED - "FT CLAIM END: the run ended by budget, not stop". MATCH and LAST DRAW green over turns [0,1,2].
+- **800c47d9** (with the driver): FAILED - "FT CLAIM LAST DRAW: the last turn (4/4) did not reach a Draw Phase on both machines (A=false B=true) - the walk parked", plus a pump gap.
+- **33d14711** (the claims patch): FAILED - the two claims are now green ("MATCH ... turns [0,1,2,3,4]", "LAST DRAW ... (3 of terminal 4)"), and the only failure left is "PUMP GAP ... type-8 discard window opened with no `discard_pick` declared; the engine picks the card, not the cell", which the harness marks NOT a PASS under --strict.
+
+WHAT THAT MEANS: a cell that has never been green is a cell whose reds were never evidence, and each of those three reds was a different fact about the fixture rather than about the game. The claims patch (33d14711) did what it said - it removed a claim no run of this fixture could meet - and it did not make the cell pass.
+THE LAST THING BETWEEN IT AND AN HONEST GREEN: the fixture declares no `discard_pick` for the type-8 window it now reaches, because 800c47d9 made the walk answer that window. Filling it in is a real assertion (which card, plus a control proving the cell can fail if a different one goes), and it belongs to the coverage lane.
+
+**PATCH 16'S LINE:** none of today's harness work is in it and none of it should be. Nothing player-facing has gone unshipped since patch 15 (78e99786, 1,740,084 bytes, sha256 a07b1506...).
