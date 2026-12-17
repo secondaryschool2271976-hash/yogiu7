@@ -1,0 +1,101 @@
+{
+ "scenarios": [
+  {
+   "name": "2619 clause 1 TARGETING MUTANT (must go RED): the same Brain Control with NO Mound face up can take the Level 10 monster - the claim's own keys fail here",
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2522,
+    "p": 1,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2522,
+      "p": 1,
+      "frames": 200,
+      "force_activate": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2589,
+    "p0.field.1": 0,
+    "p1.lp": 7200
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "Mutant twin, first in the file. Same board and same Brain Control with Mound removed: the Level 10 monster is a legal target, the picker offers it first (zone 0), and the claim's keys are false here."
+  },
+  {
+   "name": "2619 clause 1 TARGETING CLAIM: with Mound face up the opponent's Brain Control cannot target the Level 10 monster - it takes the plain one instead",
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2522,
+    "p": 1,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2522,
+      "p": 1,
+      "frames": 200,
+      "force_activate": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2589,
+    "p0.field.1": 0,
+    "p1.lp": 7200
+   },
+   "note": "Clause 1 targeting half. The instrument is a real opponent's Spell that targets: 2522 Brain Control pays 800 LP and targets 1 face-up monster the opponent controls through CustomDuelOps.choose_zone_then, which wraps its predicate with `not zone_untargetable_for` (custom_duel_ops.gd:6226 -> :5886). Two monsters on p0's field so the act can really run: 2589 Hamon is Level 10 and protected by Mound, 37 is the plain one. The picker's offer is the measurement - with Mound it can only offer 37, so 37 changes hands and Hamon stays."
+  }
+ ]
+}

@@ -69,7 +69,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 2619 Mound of the Bound Creator - 3 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | Level 10+ monsters cannot be targeted or destroyed by card effects | **PARTIAL, the destroy half is MEASURED** | Destroy half: the `field_2619.json` Dark Hole cell is GREEN on this tip - with Mound face up Hamon 2589 survives the opponent's Dark Hole while Gaia 37 and Blue-Eyes 2000 die - and its mutation is GREEN-as-designed (without Mound, Hamon dies). The flag behind it is `p0.zflag.0.indest_effect`, written by the continuous-enforce pass and read by `destroy_zone` (`custom_duel_ops.gd:4191`). Targeting half: no cell. `field_2619.json` C1 and its mutation assert `p0.zflag.0.untargetable` and come back UNMEASURED, because the fixture wrote those flags before the act, so the cell asserts the board it set up. The reader exists (`zone_untargetable_for`, `custom_duel_ops.gd:5886`, consulted by `choose_zone` at `:6226`), so the half is measurable with an opponent's card effect that targets through `choose_zone`; nobody has written that cell |
+| 1 | Level 10+ monsters cannot be targeted or destroyed by card effects | **MEASURED, both halves** | Destroy half: the `field_2619.json` Dark Hole cell is GREEN on this tip - with Mound face up Hamon 2589 survives the opponent's Dark Hole while Gaia 37 and Blue-Eyes 2000 die - and its mutation is GREEN-as-designed (without Mound, Hamon dies). The flag is `p0.zflag.0.indest_effect`, written by the continuous-enforce pass and read by `destroy_zone` (`custom_duel_ops.gd:4191`). Targeting half: `fs_2619_clause1_target.json` 2/2 GREEN, 3 assertions each. The instrument is a real opponent's Spell that targets - 2522 Brain Control pays 800 LP and targets 1 face-up monster the opponent controls through `choose_zone_then`, which wraps its predicate with `not zone_untargetable_for` (`custom_duel_ops.gd:6226` -> `:5886`). Two monsters sit on p0's field so the act can really run: Hamon (Level 10, protected) and 37 (plain). Claim: with Mound up the picker can only offer 37, so 37 changes hands (`p0.field.1` 0), Hamon stays (`p0.field.0` 2589) and p1 pays the 800 (`p1.lp` 7200). Mutant twin, first in the file, same board without Mound: it failed as designed (`!! expected (CONTROL, must fail) p0.field.0 == 2589.0, got 0`, `p0.field.1 == 0.0, got 37`) with `CONTROL OK`, because there the Level 10 monster is a legal target and the picker takes it. Instrument fact: `choose_zone_then`'s picker opened no window, so a declared `list_picks` came back R-DU as never read; the cell declares none |
 | 2 | a Level 10+ monster destroys a monster by battle -> the destroyed monster's controller takes 1000 | **MEASURED** | `field_2619_c3.json` GREEN on this tip: Raviel (Level 10, no burn of its own) destroys Blue-Eyes by battle with Mound face up and p1 LP reads 6000, with the mutation GREEN-as-designed at 7000 without Mound. The old row labelled this clause twice - once as a Dark Hole cell that actually measures clause 1's destroy half - which is what made the card look like it had four clauses |
 | 3 | when this card is destroyed, add 1 DIVINE monster | **MEASURED, with a caveat** | `field_2619_c4sub.json`: claim GREEN (Obelisk 1910 comes to the hand) + mutation GREEN (no BOSS monster in the Deck: nothing to add). Caveat: the claim carries `pump_at_end+1`, so its answer was consumed by the end-of-cell pump rather than by the act |
 
@@ -197,14 +197,14 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **36** of **43**
-  2576 C1, 2576 C2, 2577 C1, 2577 C2, 2619 C2, 2619 C3, 2645 C1, 2646 C1, 2680 C1, 2697 C2, 2697 C3,
-  2760 C1, 2846 C1, 2846 C2, 3078 C1, 3078 C2, 3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2, 3797 C1,
-  3797 C2, 3797 C3, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3915 C6,
-  3941 C1, 3941 C2, 3941 C3
+- Clause rows measured on this tip with an arm that moves the other way: **37** of **43**
+  2576 C1, 2576 C2, 2577 C1, 2577 C2, 2619 C1, 2619 C2, 2619 C3, 2645 C1, 2646 C1, 2680 C1, 2697 C2,
+  2697 C3, 2760 C1, 2846 C1, 2846 C2, 3078 C1, 3078 C2, 3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2,
+  3797 C1, 3797 C2, 3797 C3, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5,
+  3915 C6, 3941 C1, 3941 C2, 3941 C3
 - Cards with at least one clause measured on this tip: **17 of 17**.
-- Clause rows still unmeasured, each with its reason in the table above (7 of 43):
-  2619 C1 (the destroy half is measured; the targeting half has no cell), 2680 C2/C3
+- Clause rows still unmeasured, each with its reason in the table above (6 of 43):
+  2680 C2/C3
   (blocked: `st_native` acts cannot run on the joey image and the joey board keys do
   not translate to yugi), 2697 C1 ("always treated as Umi": nothing asserts the
   name), 2846 C3 (its cells open no window at all: it needs the 2760 fallback
@@ -216,8 +216,8 @@ witness sits BEFORE its claim.
   clause measured with a discriminating arm; 3610's first clause is recorded but not
   counted, and its second clause is measured on the heads arm.
 - The numbers to stop quoting: "16 cards, 40 clauses" (counted off the card data it is
-  17 and 44) and "zero of sixteen measured" (it is 36 of 43 clause rows and 17 of 17
-  cards with a clause measured on this tip, and the 7 open rows each carry a named
+  17 and 44) and "zero of sixteen measured" (it is 37 of 43 clause rows and 17 of 17
+  cards with a clause measured on this tip, and the 6 open rows each carry a named
   reason and a next step).
 
 ## The named gaps, in the order they are worth closing
