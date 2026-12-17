@@ -104,6 +104,14 @@ func _run() -> void:
 			img.save_png(shot)
 			_log("SHOT %s %dx%d text='%s' handled=%s" % [shot, img.get_width(), img.get_height(),
 				str(scene.get("_text")).substr(0, 60), str(scene.get("_forfeit_handled"))])
+		var send_claim := int(_arg("send_claim", "-1"))
+		if send_claim >= 0 and not _claimed and el >= float(_arg("claim_at", "20")):
+			# --send_claim=N: manda un aviso de abandono con la cuenta N y NO lo resuelve aqui. Sirve para
+			# poner al rival delante de una reclamacion que su propio estado no puede confirmar: su cuenta
+			# de cierres automaticos no esta al umbral, asi que N no es una concesion desde su lado.
+			_claimed = true
+			Lan.send_forfeit_claim(send_claim)
+			_log("SENT_CLAIM count=%d %s" % [send_claim, _state()])
 		var claim_at := float(_arg("claim_at", "-1"))
 		if claim_at > 0.0 and not _claimed and el >= claim_at:
 			# --claim_at: this client runs the timer's own claim entry point, which is the single path the

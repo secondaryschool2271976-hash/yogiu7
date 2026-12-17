@@ -96,8 +96,17 @@ static func begin_result(token: int, winner: int) -> void:
 	_await_peer(mine, session_pool())
 
 
+## Empate: nadie gana puntos. Se puntua como DRAW en este lado; el rival decide el suyo por su
+## cuenta, asi que un duelo asi puede acabar empate en una maquina y victoria en la otra.
+static func settle_draw(token: int) -> void:
+	if not active() or token == _last_token:
+		return
+	_last_token = token
+	_score(RankedPoints.DRAW, session_pool())
+
+
 ## Called from normal_duel._finish_online_forfeit_win. `lost` = this client is the one that left
-## (surrender / own timeout). The peer is gone or already agreed by notice, so no claim exchange.
+## (surrender / timeout). The peer is gone or already agreed by notice, so no claim exchange.
 static func settle_forfeit(token: int, lost: bool) -> void:
 	if not active() or token == _last_token:
 		return

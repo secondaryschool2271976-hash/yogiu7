@@ -1993,6 +1993,12 @@ func _handle_online_disconnect() -> void:
 		if Lan.peer_auto_ends >= 0 and _online_timer.claim_is_concession(Lan.peer_auto_ends):
 			_finish_online_forfeit_win("timeout")
 			return
+		if Lan.peer_auto_ends >= 0:
+			# Su cuenta NO cuadra con la mia: no estoy al umbral, asi que el que lleva sin jugar no
+			# soy yo y su aviso no puede costarme el duelo. Antes esto era una derrota mia por el
+			# simple hecho de que el otro lado se declarase ganador.
+			_forfeit_claim_mismatch()
+			return
 		_finish_online_forfeit_win("timeout", true)
 		return
 	if _online_timer_enabled and Lan.peer_left_reason != "" and not Lan.peer_left_reason.begins_with("local_"):
@@ -2169,14 +2175,30 @@ func _tick_grace() -> void:
 		_grace_label.text = "Opponent disconnected: win in %d s if they do not return" % secs
 
 
-func _finish_online_forfeit_win(reason: String, lost := false) -> void:
+## Lo que se decide cuando la reclamacion del rival NO cuadra con mi estado (el dice que me quede
+## sin tiempo y mi cuenta de cierres automaticos dice que el que lleva sin jugar es el).
+## UN SOLO SITIO: el resultado de este caso se cambia aqui y en ningun otro sitio.
+##   0 = empate (lo que se envia hoy) | 1 = gano yo (pierde el que reclama) | 2 = pierdo yo (lo de antes)
+func _forfeit_claim_mismatch_outcome() -> int:
+	return 0
+
+
+func _forfeit_claim_mismatch() -> void:
+	# La reclamacion no cuadra: el duelo se cierra por decision local, sin mandar nada al rival. Lo
+	# que se mande aqui llegaria a un cliente que no conoce el paquete y lo meteria en la cola del
+	# motor (lan.gd:961-965), asi que este lado decide y el otro se queda con lo de siempre.
+	var outcome := _forfeit_claim_mismatch_outcome()
+	_finish_online_forfeit_win("forfeit_mismatch", outcome == 2, outcome == 0, false)
+
+
+func _finish_online_forfeit_win(reason: String, lost := false, draw := false, announce := true) -> void:
 	if _forfeit_handled or _result != null:
 		return
 	# Instrumento, no comportamiento: el motivo queda escrito en el log para que un run no tenga
 	# que deducir el final del texto del cartel. Un "Opponent timed out" puede venir de mi propia
 	# reclamacion (timeout) o del aviso del rival (timeout_peer) y solo esta linea los separa.
-	print("FORFEIT reason=%s lost=%s auto_ends=%d" % [reason, str(lost), _online_timer.auto_ends if _online_timer != null else -1])
-	if not lost and reason == "timeout":
+	print("FORFEIT reason=%s lost=%s draw=%s auto_ends=%d" % [reason, str(lost), str(draw), _online_timer.auto_ends if _online_timer != null else -1])
+	if announce and not draw and reason == "timeout":
 		if not _online_timer.may_claim():
 			# Este lado lleva cerrandose solo hasta el umbral: en vez de reclamar, CONCEDE. Reclamar
 			# aqui es lo que hacia ganar al que no juega (defecto reportado, telegram 78234011).
@@ -2186,7 +2208,7 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 			# La reclamacion lleva mi cuenta de cierres automaticos: es la unica evidencia de quien
 			# lleva sin jugar, porque los paquetes de cierre automatico son indistinguibles de actividad.
 			Lan.send_forfeit_claim(_online_timer.auto_ends)
-	if lost and reason == "surrender":
+	if announce and lost and reason == "surrender":
 		Lan.send_surrender()
 	_forfeit_handled = true
 	_finished = true
@@ -2207,7 +2229,9 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	Lan.close()
 	_cached_resume_snapshot.clear()
 	DuelResume.clear()
-	if reason == "surrender":
+	if draw:
+		_text = "انتهت المبارزة بالتعادل — لا فائز." if Assets.lang == "a" else ("La partida terminó en empate." if Assets.lang == "s" else "The duel ended in a draw.")
+	elif reason == "surrender":
 		if lost:
 			_text = "انسحبت من المبارزة — خسرت." if Assets.lang == "a" else ("Te rendiste — perdiste." if Assets.lang == "s" else "You surrendered — you lose.")
 		else:
@@ -2229,8 +2253,12 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	banner.add_theme_constant_override("shadow_offset_x", 1)
 	banner.add_theme_constant_override("shadow_offset_y", 1)
 	banner.text = _text
-	Game.record_duel_result(2 if lost else 1)
-	RankedDuel.settle_forfeit(get_instance_id(), lost)
+	var winner := 0 if draw else (2 if lost else 1)
+	Game.record_duel_result(winner)
+	if draw:
+		RankedDuel.settle_draw(get_instance_id())
+	else:
+		RankedDuel.settle_forfeit(get_instance_id(), lost)
 	# El aviso de puntos del modo ranked se pinta en una capa por encima de la escena y tapaba el
 	# motivo del final durante sus 5 s. Se coloca el cartel DEBAJO del aviso, y despues de crearlo:
 	# el aviso nace en settle_forfeit, asi que antes de esa llamada todavia no tiene tamaño.
@@ -2257,9 +2285,9 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 		_visual._shade_draw_c = 0x100
 		_visual._render()
 	_result = DuelResult.new()
-	_result.setup(game, 2 if lost else 1, _duel.m.u32(0xa114b4) & ~0x100, false)
+	_result.setup(game, winner, _duel.m.u32(0xa114b4) & ~0x100, false)
 	_result.finished.connect(func() -> void:
-		Game.finish_normal_duel(game, Game.match_outcome if Game.duel_mode in [0, 1, 3] else (2 if lost else 1)))
+		Game.finish_normal_duel(game, Game.match_outcome if Game.duel_mode in [0, 1, 3] else winner))
 	add_child(_result)
 
 ## FIRST-DRAW HITCH. A card whose art has never been decoded costs ~3,688 usec to load (worst 13,495
