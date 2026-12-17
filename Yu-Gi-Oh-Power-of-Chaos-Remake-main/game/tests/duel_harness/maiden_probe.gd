@@ -306,6 +306,66 @@ func _hand_ids(duel, p: int) -> Array:
 	return out
 
 
+## THE REPEAT ROW'S QUESTION (todo-01M9FBNTGEW03100D5476RJZHQ): can a LIVE active chain list sit for a frame
+## where f53d550 takes its count == 0 early return - prep bit 0, exec bit 0, pending counter 0, active
+## counter > 0? That is the shape that re-resolves forever, and it is the only thing that decides whether
+## "clear the active counter on that path" is safe. Sampled per frame across a real chain, not read.
+func _arm_orphan_watch(data: String) -> void:
+	print("-- ARM 8 ORPHAN WATCH: prep / exec / pending / active, sampled every frame across a real chain")
+	var d := _duel(data)
+	d.start_normal([_main_deck([MAIDEN]), _main_deck([OPP_SPELL])], 0, 1234)
+	d.apply_scenario({"hands": [[], [OPP_SPELL]], "field": [[{"card": MAIDEN, "zone": 5, "c": 0}], []], "grave": [[], []], "lp": []})
+	_idle(d, BOOT)
+	_turn_to(d, 1)
+	var frames := 0
+	var orphan := 0
+	var peak_active := 0
+	var saw_prep := 0
+	_activate_from_hand(d, 1, OPP_SPELL)
+	for f in DRIVE:
+		var prep: int = d.m.u16(0xa15fce) & 1
+		var exec: int = d.m.u8(0xa15fd0) & 1
+		var pending: int = d.m.u16(0xa15fc2)
+		var active: int = d.m.u16(0xa15fc0)
+		frames += 1
+		if active > peak_active:
+			peak_active = active
+		if prep != 0:
+			saw_prep += 1
+		if active > 0 and prep == 0 and exec == 0 and pending == 0:
+			orphan += 1
+			if orphan <= 3:
+				print("  ORPHAN FRAME f%d prep=%d exec=%d pending=%d active=%d" % [f, prep, exec, pending, active])
+		if f < 10:
+			d.f53a400()
+		d.frame()
+	print("  sampled frames=%d peak_active=%d frames_with_prep_set=%d orphan_frames=%d" % [frames, peak_active, saw_prep, orphan])
+	_check("the sampler saw a live chain at all (peak active > 0)", peak_active > 0, "peak_active=%d" % peak_active)
+	# PHASE 2: the row's own shape - a link written STRAIGHT into the active list with nothing pending behind
+	# it (f53bac0 -> f53b960 list 1, the route a chained activation and the 0xf072 echo both take). If an
+	# orphan frame appears here, the repeat is reproduced and "clear the active counter on that path" would
+	# delete exactly the entry that is re-resolving, not a live chain.
+	var orphan2 := 0
+	var frames2 := 0
+	var idx: int = CustomDuelOps.pile_idx(d, 1, CustomDuelOps.LOC_HAND, 0)
+	d.f53bac0((1 << 31) | ((5 & 0x3f) << 16) | (idx & 0xffff), 0)
+	for f in 240:
+		var prep2: int = d.m.u16(0xa15fce) & 1
+		var exec2: int = d.m.u8(0xa15fd0) & 1
+		var pending2: int = d.m.u16(0xa15fc2)
+		var active2: int = d.m.u16(0xa15fc0)
+		frames2 += 1
+		if active2 > 0 and prep2 == 0 and exec2 == 0 and pending2 == 0:
+			orphan2 += 1
+			if orphan2 <= 3:
+				print("  ORPHAN2 FRAME f%d prep=%d exec=%d pending=%d active=%d" % [f, prep2, exec2, pending2, active2])
+		d.frame()
+	print("  phase2 (link written straight into the active list): frames=%d orphan_frames=%d" % [frames2, orphan2])
+	_check("phase 2 reproduced the orphan shape (the repeat row's precondition)", orphan2 > 0, "orphan_frames=%d of %d" % [orphan2, frames2])
+
+	_check("no frame leaves a live active list on the count==0 early return", orphan == 0, "orphan_frames=%d of %d" % [orphan, frames])
+
+
 func _arm_online(data: String) -> void:
 	print("-- ARM 4 ONLINE: two engines on a loop transport; the opponent's machine activates")
 	var da := _duel(data)
@@ -366,6 +426,7 @@ func _ready() -> void:
 	_arm_fiend_offline(data)
 	_arm_placement_continues(data)
 	_arm_online_placement(data)
+	_arm_orphan_watch(data)
 	_arm_online(data)
 	if unverified > 0:
 		print("== MAIDEN PROBE UNVERIFIED (%d arm(s) could not be built); nothing above is a measurement" % unverified)
