@@ -1,134 +1,212 @@
 {
-  "patch_version": 19,
+  "patch_version": 20,
   "platform": "android",
   "base_apk_version": 97446913,
   "target_apk_version": 97446913,
   "engine": "4.7.2",
-  "patch_size_bytes": 4048972,
-  "patch_sha256": "f4b7e92376013536baec9881ba03d9aad3cd9df001f7dc68d24e33fe1a135634",
+  "patch_size_bytes": 7363596,
+  "patch_sha256": "a174e67e4d117a1045a74cd4b9def2d1dfa86f1d8d028722e16a38321bafc8f1",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "b0def133a173d98f530b99d341763b15a978fee5ca1a859d15677a75dc90dff6"
+      "sha256": "4c0c485276eb2dd4158a4675d22b8b4405eb0a0ec2c0b36ecdca76c7adbbfb18"
     },
     {
       "index": 1,
       "offset": 262144,
       "size": 262144,
-      "sha256": "beb21374d96493ac5adbf036309be141bba2770869649b0883b94ff98e579a7c"
+      "sha256": "5a85a593daf6ca817b819ae1b9a02c81c8765bf19891f94a0a01b97a8cd4c1b5"
     },
     {
       "index": 2,
       "offset": 524288,
       "size": 262144,
-      "sha256": "295e34beaa5e85af60c21581c4e30a18f6e571a2abdf43587a946e75f2f3e1b7"
+      "sha256": "d2c947bae2784925f2c79510b0b05b561a8bf7a621f6963041c2b9adb1fc0feb"
     },
     {
       "index": 3,
       "offset": 786432,
       "size": 262144,
-      "sha256": "0666b383a65100482b2edb29e1c0bc9845c4d0477c8faa3de13b7cdc1da2c94a"
+      "sha256": "dbed12592632e50d98fa2d099fce32878021415d509f83a7a9e8ebf73f1b152d"
     },
     {
       "index": 4,
       "offset": 1048576,
       "size": 262144,
-      "sha256": "d9ddae43ed6cd897f564f2bc0ed9d318aeea37a77c886c2efd5bb0b1f90af0d0"
+      "sha256": "bd50d73f8e3b9732fc8e1634274a5ec28e954c93fa3f859a01cf178d68397b92"
     },
     {
       "index": 5,
       "offset": 1310720,
       "size": 262144,
-      "sha256": "04348dff256797800dc8fbe693f8309a7449e1f96da9e6766ac8b88dcf8af6e9"
+      "sha256": "60f865dcebb1ce34c360c261713e2d8b8b63e3aca037e728dcb67d4358572136"
     },
     {
       "index": 6,
       "offset": 1572864,
       "size": 262144,
-      "sha256": "2213d150c6a893238a65d16fc7cbf655dfd222ac2ce8a3f53ae53d106a3d7142"
+      "sha256": "1ad9952c50c84fa9cca5b4fd8d49875ce807f80d6c187d79d4cb6076fcda3a7f"
     },
     {
       "index": 7,
       "offset": 1835008,
       "size": 262144,
-      "sha256": "118921fb52d70f29608b477f98ae6c2aaf9a1b71efde560ed18160f0d4af4d2c"
+      "sha256": "4f6a632335a6a023c1209d7efa20a688407860105e6d61595abe533eddcb03c7"
     },
     {
       "index": 8,
       "offset": 2097152,
       "size": 262144,
-      "sha256": "9d63b07d4b111142998dd0795d8075887a9ed3e0a306dec0e2b9ace9ca25d476"
+      "sha256": "6d93b6bf3206dd4332eceb235b6d61d06a1b172d9a11015bddb78752e5957ced"
     },
     {
       "index": 9,
       "offset": 2359296,
       "size": 262144,
-      "sha256": "9069109ecfd68779b14e5e8df29fff15ba94cf6ae277fa9875bd96c7aad7fcc4"
+      "sha256": "3294773dd43206c4a2abbec0c5a3611a61e2e6e1595f6298d89064963eadaf29"
     },
     {
       "index": 10,
       "offset": 2621440,
       "size": 262144,
-      "sha256": "edf53b7855657ec0a9c42398af26d336f28ed556b66417bbb55c803640fcb09f"
+      "sha256": "4b03d6b4608f527279f08a62c412008cd3717ed6d7fa339dbec74a789f72da0c"
     },
     {
       "index": 11,
       "offset": 2883584,
       "size": 262144,
-      "sha256": "fbe3cedf84a697e6103a510211fb0f830a1697803c51dd0a96c674f080240916"
+      "sha256": "0a783ffcef9e9e7dc92557d6c947701cfee40887f682fde7344a22cbbdc029d5"
     },
     {
       "index": 12,
       "offset": 3145728,
       "size": 262144,
-      "sha256": "21210be312404a2abe38af4c87a1db1e88193f10f7f4501f6c39eea9124d079d"
+      "sha256": "972e61b8ad2d5cd3696dd5ab2e798350c3fa83464b3ce68414c9431368633a9c"
     },
     {
       "index": 13,
       "offset": 3407872,
       "size": 262144,
-      "sha256": "e625a8a4996efd737b9899a8e3641c489664a5a65f7b0d0b6563c9b028ede498"
+      "sha256": "405dbad2df1f9b3b25e3e3c03dc339f0af08c92c13b640cd7e8a84632eed1b79"
     },
     {
       "index": 14,
       "offset": 3670016,
       "size": 262144,
-      "sha256": "08b14652439ccb3f29375d4d22b75e7ccfe922113e1c749fd3e037562a7eb8ce"
+      "sha256": "4b932c327796c07f52db2f209358a4fe51bf6ba0d5f88d0397f517784c43a1af"
     },
     {
       "index": 15,
       "offset": 3932160,
-      "size": 116812,
-      "sha256": "28844538ff86213902116ecdbf237a442fe2d2ba066b24d8bd2063a864946ddf"
+      "size": 262144,
+      "sha256": "b5857dbfea3ba5cf9928790ec814f938452c1f535ebe3044c4fe12ef29c69def"
+    },
+    {
+      "index": 16,
+      "offset": 4194304,
+      "size": 262144,
+      "sha256": "b861c74ecf5f7eb39003194ec109f3332afdd65095bd5fa2ecd8168826141f22"
+    },
+    {
+      "index": 17,
+      "offset": 4456448,
+      "size": 262144,
+      "sha256": "b63106fc0e51d4898a55284945361b7f3851f025b52612d2b9db9cb165168976"
+    },
+    {
+      "index": 18,
+      "offset": 4718592,
+      "size": 262144,
+      "sha256": "d277616c3deeff970823a41774d7ec1083a18c140211e038d8f5f61a92cc8ea2"
+    },
+    {
+      "index": 19,
+      "offset": 4980736,
+      "size": 262144,
+      "sha256": "e8daca8d91db36f74f9c8f12548a40c523905cc1bbeb476d0d287e57d1b00def"
+    },
+    {
+      "index": 20,
+      "offset": 5242880,
+      "size": 262144,
+      "sha256": "84186a440b4df2eb66c70e13906ed750f2d327fe501cd3173881b4415f4ddd4e"
+    },
+    {
+      "index": 21,
+      "offset": 5505024,
+      "size": 262144,
+      "sha256": "7d67a42a1c2cb54e2f529a76b4266676a96a7a004ef2c89ec44ddd028b95b76c"
+    },
+    {
+      "index": 22,
+      "offset": 5767168,
+      "size": 262144,
+      "sha256": "e72a8e85f5256850f04bc4dea20ca8dbf07cebf3f8de4d30944901603698170c"
+    },
+    {
+      "index": 23,
+      "offset": 6029312,
+      "size": 262144,
+      "sha256": "4ef98b3e1daf7fd634f9ec3e8369d92ac403d12e0c106871d9ee003b93f51076"
+    },
+    {
+      "index": 24,
+      "offset": 6291456,
+      "size": 262144,
+      "sha256": "4c3c0e6f9648d407fd1e69290afd97365de275a74752401fcb3449b79b53e6b4"
+    },
+    {
+      "index": 25,
+      "offset": 6553600,
+      "size": 262144,
+      "sha256": "82f16b2f684d3953c3d850cc3dc3fec3f451e63251af33f0708e31b93c1e0c2f"
+    },
+    {
+      "index": 26,
+      "offset": 6815744,
+      "size": 262144,
+      "sha256": "132c63890109643534809195511c82f5299dcf125dfc6ea3c2aa27699f22fccd"
+    },
+    {
+      "index": 27,
+      "offset": 7077888,
+      "size": 262144,
+      "sha256": "a6154d39114a35c87ce99ad3a9dc8b88d01b0bbb50661986f44063e1134620f5"
+    },
+    {
+      "index": 28,
+      "offset": 7340032,
+      "size": 23564,
+      "sha256": "da1ac4b59ec8943e1981c15e3a695b60279edd3f430cfb7a51ac2486cadb8906"
     }
   ],
-  "files_count": 26,
+  "files_count": 29,
   "files": [
     {
       "path": ".godot/exported/133200997/export-379b6f5bffe3225fbab8517b43fd9982-joey_native_duel.scn",
       "size": 703,
-      "sha256": "69d8d6d82369fd834972e83da8bcc919c41c57958ca0ad3167c0d5c9cf873c96",
+      "sha256": "d1232320550acaf146720bf49f4c69f05e7f0a9f56784cf91b7029d4ea15bd6d",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-b9a7aa257e6e7f4363cf6ab9707171b0-boot.scn",
       "size": 681,
-      "sha256": "0a39c9c106bbe359919e523f3a73b9426299fb49d0acd2233ae2ac412def53c0",
+      "sha256": "6788e346912a1ded9e6e6ee3928039331275ecf4b158635d1f413ca1f32f525e",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-d349b7dacc1bc5c68d98e9fac039ed62-card_effect_test.scn",
       "size": 904,
-      "sha256": "fe18b5f07e18885652e8db2605d28ea917dfea88c9ebe097a447b79f3279f0b1",
+      "sha256": "c6bdcebfb0e781d8011bb028455600fbaf1583db1bc2d4333794cb1e7c520d75",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-e344d815c9c02851ecc031ce4d870fb4-spectate_view.scn",
       "size": 887,
-      "sha256": "9d2d497b1ef7d99bdfcafb2fd16406f475f319830400dff43497470234013f37",
+      "sha256": "08048a6985c1fa7903bc9a7e672f0a2e8005ff23cc78efe69478c4e733715db5",
       "kind": "changed"
     },
     {
@@ -140,7 +218,13 @@
     {
       "path": ".godot/uid_cache.bin",
       "size": 18862,
-      "sha256": "4fded5372f5ccd154314c7f74dafbb3abee0b541cdc53a54b1c76e9e5e54214e",
+      "sha256": "2a5064cd8fb71abcf0e1d39c6bfb735d629f818e6236d199b6a2e37ff8587294",
+      "kind": "changed"
+    },
+    {
+      "path": "assets/cards/extra_cards.json",
+      "size": 2451406,
+      "sha256": "4a589a217ec6b5540398c36e7b16afa6d8a8b5e9996f3ae132a16dff2a5950f2",
       "kind": "changed"
     },
     {
@@ -181,20 +265,20 @@
     },
     {
       "path": "duel/core/custom_effects_monsters_1.gdc",
-      "size": 472444,
-      "sha256": "5b7fe0f3a9dbc398f9a472186f49c7c7066303844a2031ee3b7a172b48b66da2",
+      "size": 472356,
+      "sha256": "534b00ba86a1e98dcd3b00a331572f5dd5622037e7b84e8247fe347a61eda086",
       "kind": "changed"
     },
     {
       "path": "duel/core/custom_effects_monsters_2.gdc",
-      "size": 675268,
-      "sha256": "0dbd5f711d81e08bbd506b304175e4e9b3ad678c75915bfdc36f18733ac90823",
+      "size": 677748,
+      "sha256": "09f0e361db7252484779fef85247ffb555785ae9a206e8d44a344b9bb36f2e5b",
       "kind": "changed"
     },
     {
       "path": "duel/core/custom_effects_spells.gdc",
-      "size": 552684,
-      "sha256": "512f4d9ec5234a9101f9f04dc494dfb1ece041c3c751d85b53c5adccba5849a6",
+      "size": 555492,
+      "sha256": "f15fc35fa2a92b3c68070d9cc175f4d65c3394214f01515b42e82fc36329b396",
       "kind": "changed"
     },
     {
@@ -231,6 +315,18 @@
       "path": "scenes/duel/normal_duel.gdc",
       "size": 206404,
       "sha256": "566b64e377731f742b5d14a1d4462b8bede4daeac520f9a990201492e821130d",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/third_party_notices.gdc",
+      "size": 17292,
+      "sha256": "bb64b6617bb0969483b6375a58db5cef2ed547571dafc8a3762a43c1acc30990",
+      "kind": "changed"
+    },
+    {
+      "path": "translations/arabic-cards.json",
+      "size": 840429,
+      "sha256": "8429064a290be4ce999c79e3e59e27cb1473aeb575f53afa5977b2aab8a62113",
       "kind": "changed"
     },
     {
@@ -280,10 +376,10 @@
   ],
   "base_commit": "",
   "target_commit": "",
-  "notes": "لمسة الكارت في شاشة تعديل الديك بقت لمسة عادية مش سحب. قبل كده كان الكارت بيتحرك من مكانه ويتحط في مكان تاني بمجرد ما تلمسه.",
+  "notes": "كرت رفع المستوى بقى يرفع التنين المسلح للمستوى الصح، وتقدر تختار بين LV5 وLV10 لما الاتنين متاحين. وتأثير بطل العناصر الجندي السائل بقى بيشتغل لما تستخدمه مادة دمج: تسحب كرتين وترمي كارت.",
   "signature": null,
-  "patch_signature": "3Z2V8kbMpgSkQLLRE+SzcVIzjSJj0D6v3a430yr8a4/F22PQ4zD2mxK3Hax1S2FFQm2sIfUu3nP7SqEXXes5VvAVUpYFh7jsWFVLGAaP6B/ZmrhOGh0l8miMYg8yvlHIQgmVOJyeT+jmcw096O6IgR4Wx6VY8Nd47sl6rcfOuxhKwEEgd+zeaXCWnvgzkfFiqFHWAPyqXfQMFiPi/GKk14NApOiAt67Q0HLdMnYqyVIN4mxU08jPdW8o9b9kEHgXM2XBOsJGSZulId7L5zzWFlGCRT75TYhkhC6XwPLTF2cpLQsyWE+QTa2rRv0sT6qzABXZA2Bwwfr3bUkmFVRYKQ==",
+  "patch_signature": "RUtf3l+ol6uS6j7LKnQzDaLTWp0R2D5R1gZBT1hbMSgHy7KmBiq1Oo+wvNJlAgpJ0v7aLXivMCXMqzjVgt86Zabm1+45bnFQotATWq3gewCKYqMBYZSw1wQCcEntH4Ba51JVKgdcO4T0vwfwVlbEqkJbIGrVhiAQI66+mjFHJHMwBYgBzwfykiJebni+8n1BP+3ogtHMgRbapAGOf+MfZZzoTzP1Mi4xpPAnRu+2gCudIsvunb1qJUnpQ8GhIUkuw9ikv0s/MJeAayPm1x0Tq+3eohlxLeURC3Uf/BgmrsfT7I73uKzas58v+f59ffunTU1HmPpZxNbkummaRjVD1A==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-19.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-20.pck"
 }
