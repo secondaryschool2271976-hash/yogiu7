@@ -148,7 +148,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 | 2 | once per turn it cannot be destroyed by card effects | **MEASURED** | OC1 GREEN + OC1-CONTROL GREEN-as-designed (the destroy went through on the control board), and OC2 (with the turn's use spent the same effect takes it) + OC2-CONTROL |
 | 3 | with 2+ Attack Position monsters the opponent cannot target the lowest ATK | **MEASURED** | OC4 GREEN + OC4-CONTROL GREEN-as-designed (the lowest is attackable), and OC4b (with ONE face-up Attack Position monster the restriction is off) + its control |
 | 4 | on activation, destroy all Special Summoned monsters you control | **MEASURED** | OC5 GREEN (the Special Summoned monsters die, the placed one stays) + OC5-CONTROL GREEN-as-designed (claims the placed monster was the one destroyed) |
-| 5 | you cannot Special Summon from the Extra Deck | **PARTIAL** | OC6 baseline GREEN (a real Polymerization summon with no Seal puts Flame Wingman on the field) + OC6-CONTROL GREEN-as-designed, and OC6d GREEN (the Seal face up on the OPPONENT's side does not stop my Polymerization). The discriminating arm, OC6c, is refused **R-AD**: the hand menu's own mask for the fusion is `0x10`, which does not carry action bit `0x1`, so the act would have run a hand action the engine's own menu refused. Its own text names the repair: declare `force_action: true` if the cell means to prove the handler rather than the legality |
+| 5 | you cannot Special Summon from the Extra Deck | **MEASURED** | `zz_seal_of_orichalcos_48179391.json` OC6c + OC6 + OC6d in one run with a trailer: with the Seal face up the Fusion Monster stays in the Extra Deck (2559 never leaves the fusion pile, never lands in zone 0), the baseline arm puts Flame Wingman on the field with no Seal, and the scope arm lands Flame Wingman while the Seal is on the OPPONENT's side. OC6c needed `force_action: true` at the ACT level (not on a step): the refusal named it and the repair is exactly that |
 | 6 | once per Duel | **UNMEASURED** | `zz_orichalcos_once_per_duel.json`: the claim is a static absence (with the use spent, `p0.field.10` and `p0.canopd.3915` already held before the act), while its CONTROL is GREEN (with the store untouched the card IS offered and lands in the Field Zone). The offer half works; the refusal half needs a witness this file does not have |
 
 14 of this card's 18 cells ran on this tip in three runs that each printed a trailer,
@@ -182,12 +182,12 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **27**
+- Clause rows measured on this tip with an arm that moves the other way: **28**
   (2576 C1, 2577 C1 send-3 half, 2619 C3, 2619 C4 with its caveat, 2645 C1,
   2646 C1, 2680 C1 on the joey image, 2697 C2, 2697 C3, 2760 C1, 2846 C1, 3078 C1,
   3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2 heads arm, 3797 C2, 3797 C3,
-  3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat,
-  3941 C2).
+  3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3941 C1 with its
+  caveat, 3941 C2).
 - Cards with at least one clause measured on this tip: **17 of 17**.
 - Clause rows still unmeasured, each with its reason in the table above: 2576 C2,
   2577 C1 protection half, 2619 C1, 2646 (none, measured), 2680 C2/C3, 2697 C1,
