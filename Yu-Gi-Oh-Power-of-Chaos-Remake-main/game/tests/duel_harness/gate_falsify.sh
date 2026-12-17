@@ -319,7 +319,65 @@ r8() {
   fi
 }
 
-r1; r2; r3; r4; r5; r6; r7; r8
+
+# R9 THE CELL ROSTER (parent order 2026-12-17). A path is FINISHED when its FILE END appears, and that says the file
+# ended - not that every cell it declares produced a verdict. Until the roster landed, a fixture could declare three
+# cells, run two, and finish GREEN; the suite was green through all of it, because nothing here ever fed the gate a log
+# that was complete by its own numbers and wrong about its cells.
+#
+# EACH SUB-CASE IS RUN TWICE, ON TWO GATES: the pre-roster blob b0b4a44a (taken out of git by its object id, so the
+# "before" can never rot) must be rc 0 GREEN on the same log - that IS the defect - and the gate in the tree must be
+# rc 3 with the cell named. Without that pair this would be a regression test that could pass for the wrong reason.
+#
+# EMPTY IS NOT HERE, and it is not an oversight: charging a fixture that declares no cell needs a fixture with
+# "scenarios": [] living inside tests/duel_harness/, and the static pass globs that directory, so a tracked empty
+# fixture would make every full corpus run exit 2 on ROSTER-EMPTY. Expressing it means either a permanent exception in
+# the static pass or a file created and removed around the case - both are changes to the gate or to the tree's
+# contents to make a test convenient, and neither is worth it for a charge the code already makes at corpus_gate.sh:922.
+roster_cases() {
+  local c dir rc rc_pre pre_gate
+  pre_gate=/tmp/gate_pre_roster.sh
+  pre_stub=/tmp/gate_stub_pre_roster.sh
+  if git -C "$TREE" cat-file -e b0b4a44a64383c2cc3e39e1f26f9159187a7d23b 2>/dev/null; then
+    git -C "$TREE" show b0b4a44a64383c2cc3e39e1f26f9159187a7d23b > "$pre_gate" || pre_gate=""
+    git -C "$TREE" show 5d32057429cee4b9fe6a4da4895530a47bc4da9a > "$pre_stub" || pre_stub=""
+    [ -n "$pre_stub" ] && chmod +x "$pre_stub"
+  else
+    pre_gate=""
+  fi
+  for c in MISS EXTRA COUNT; do
+    dir=/tmp/gate_roster_$c
+    rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
+    printf '%s\n' "$FIX3" > "$dir/list.txt"
+    OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=$c STUB_STATE=$dir/stub_state \
+      timeout 25 bash "$GATE" "$TREE" --batch 1 --files "$dir/list.txt" > "$dir/run.log" 2>&1
+    rc=$?
+    echo "--- R9 roster $c  rc=$rc   after: gate=tree stub=fixture-named(186b730)"
+    grep -h 'GATE RESULT\|GATE:\|MISSING \|EXTRA \|COUNT ' "$dir/run.log" | sed 's/^/    /'
+    case $c in
+      MISS)  r_assert "R9 a path that ended without measuring a declared cell is INCOMPLETE" "3" "$rc" "$dir/run.log" "GATE: INCOMPLETE - roster" "MISSING";;
+      EXTRA) r_assert "R9 a verdict for a cell the fixture does not declare is an identity failure" "3" "$rc" "$dir/run.log" "not a cell of the frozen fixture" "EXTRA";;
+      COUNT) r_assert "R9 declared != executed is INCOMPLETE" "3" "$rc" "$dir/run.log" "did not run the cells they declare" "COUNT";;
+    esac
+    if [ -n "$pre_gate" ] && [ -n "$pre_stub" ]; then
+      # THE BEFORE ARM IS THE OLD GATE WITH THE OLD STUB, deliberately: the pre-roster gate does not look at cell
+      # names at all, so it comes out GREEN for the plain reason that nothing checks them - and the original stub,
+      # which prints canned names, is what that gate had in front of it in that world. Pairing the old gate with the
+      # new fixture-named stub would make the before arm a run the old gate never actually saw.
+      rm -rf "$dir/pre"; mkdir -p "$dir/pre"; echo 0 > "$dir/pre/stub_state"
+      echo "    before: gate=pre-roster(b0b4a44a) stub=original(5d32057) case=$c"
+      OUT=$dir/pre/out DATA=$DATA GODOT=$pre_stub STUB_CASE=$c STUB_STATE=$dir/pre/stub_state \
+        timeout 25 bash "$pre_gate" "$TREE" --batch 1 --files "$dir/list.txt" > "$dir/pre/run.log" 2>&1
+      rc_pre=$?
+      echo "    before: rc=$rc_pre"
+      r_assert "R9 the same walk is GREEN before the roster ($c)" "0" "$rc_pre" "$dir/pre/run.log" "GATE: GREEN"
+    else
+      echo "    SKIP R9 pre-roster arm for $c: b0b4a44a or 5d32057 is not in this clone, so the pair cannot be shown"
+    fi
+  done
+}
+
+r1; r2; r3; r4; r5; r6; r7; r8; roster_cases
 echo
 echo "== RESIDUAL CASES: $R_PASS passed, $R_FAIL failed${R_NAMES:+ - failing:$R_NAMES}"
 [ "$R_FAIL" = "0" ] || exit 1
