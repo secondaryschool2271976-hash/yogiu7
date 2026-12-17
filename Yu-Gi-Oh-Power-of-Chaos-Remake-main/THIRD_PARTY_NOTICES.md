@@ -77,12 +77,20 @@ SOFTWARE.
 ## Droid Sans Fallback, Japanese subset
 
 `game/assets/fonts/DroidSansFallback-ja-subset.ttf` is a derived work of Droid Sans Fallback
-(Apache License 2.0), subset to the 535 codepoints that appear in this project's own Japanese
-strings. It is used only as a fallback: DejaVu Sans draws every character it has, and this file is
-consulted for kana and kanji that DejaVu lacks.
+(Apache License 2.0), subset to the Japanese codepoints listed in `game/assets/fonts/ja-corpus.txt`,
+which the generator rebuilds from the project's own Japanese strings. It is used only as a fallback: DejaVu Sans draws every character it has, and this
+file is consulted for kana and kanji that DejaVu lacks.
 
-- Source: https://android.googlesource.com/platform/frameworks/base/+/master/data/fonts/DroidSansFallback.ttf
-- License: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+- Upstream: the Android Open Source Project,
+  https://android.googlesource.com/platform/frameworks/base/+/master/data/fonts/
+- The full face the subset is cut from is `DroidSansFallbackFull.ttf`; it is NOT distributed with
+  this build and stays on the build machine, but the notice covers it too because the subset is a
+  derived work of it. The earlier line here named `DroidSansFallback.ttf`, which is not the file the
+  generator consumes.
+- Copyright (C) 2006, 2007, 2008, 2009, 2010 Google Inc. Droid is a trademark of Google Inc.
+- License: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0 - the complete text is in
+  `game/assets/fonts/DroidSansFallback-LICENSE.txt` and is also inlined in the in-build notices
+  (`game/scenes/launcher/third_party_notices.gd`), which is the copy a player actually sees.
 - Regenerate: `python3 tools/subset_ja_font.py --source <full DroidSansFallbackFull.ttf>`
   The selection rule lives in that script's header.
 
