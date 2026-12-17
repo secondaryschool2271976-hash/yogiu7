@@ -81,7 +81,8 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 |---|---|---|---|
 | 1 | place 1 monster from hand in the Spell & Trap Zone, then 1 Millennium monster from the Deck | **MEASURED on `--game=joey`** | `wedju_2680_millennium.json`: claim GREEN with 7 assertions (2510 from the hand to zone 5, 2578 from the Deck to zone 6, 2680 in zone 10, 2509 still in hand) + its must-fail control GREEN-as-designed + the scope arm GREEN (with NO Millennium monster in the Deck the activation is still offered, the hand monster is still placed and nothing comes from the Deck). The repair was `prompt_pick` -> `list_picks: [0]`: the pick is a ROW, and one row, because the second placement has a single candidate and the handler takes it without a window. The file also has to run on the JOEY image: on `--game=yugi` all three cells are not-judgeable because they declare `jst_up`, a joey-only placement block a Core run never executes |
 | 2 | once per turn | **NO RUN** | same file, third cell |
-| 3 | a Millennium monster destroyed is placed in the Spell & Trap Zone instead of the GY | **NO RUN** | `wedju_2680_battle_arrival.json` |
+| 2 | once per turn | **BLOCKED by an engine mismatch** | the third cell of `wedju_2680_millennium.json` runs on the joey image and is GREEN (a scope arm for clause 1), but `wedju_2680_battle_arrival.json` cannot run on joey at all: its acts are act kind `st_native`, which writes the yugi/kaiba memory map, so the harness refuses them **R-EK** on `--game=joey`, and its S/T board keys are joey-only, which the yugi image does not translate. One of the two has to be ported before this file measures anything |
+| 3 | a Millennium monster destroyed is placed in the Spell & Trap Zone instead of the GY | **BLOCKED, same mismatch** | `wedju_2680_battle_arrival.json`: four cells, all `st_native` acts on a joey board |
 
 ### 2697 A Legendary Ocean - 3 clauses
 | # | printed clause | status | cell / evidence |
@@ -197,18 +198,22 @@ witness sits BEFORE its claim.
   3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3941 C1 with its
   caveat, 3941 C2).
 - Cards with at least one clause measured on this tip: **17 of 17**.
-- Clause rows still unmeasured, each with its reason in the table above: 2576 C2,
-  2577 C1 protection half, 2619 C1, 2646 (none, measured), 2680 C2/C3, 2697 C1,
-  2846 C2/C3/C4, 3078 C2 twin, 3610 C1 (record-only) and C2 tails half, 3797 C1,
-  3798 C1, 3915 C5/C6, 3941 C2/C3.
-- Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3292, 3610**.
-  Of those, 2760 has no clause cell at all, 2680 is not judgeable on the yugi
-  pack, 2577's cells are refused or mis-built, 3292 rests on a previous harness
-  and was not re-run, 2646 has only negative arms, and 3610's cells are refused
-  R-DU.
-- The two numbers to stop quoting: "16 cards, 40 clauses" (it is 17 and 43) and
-  "zero of sixteen measured" (it is 11 of 17 with a clause measured today, and the
-  remaining six each have a named reason, not a shrug).
+- Clause rows still unmeasured, each with its reason in the table above (14 of 43):
+  2576 C2 (the offer is measured, the "draw 2" count is not), 2577 C1 protection
+  half (op `banish` does not exist), 2619 C1 (flags written by setup), 2680 C2/C3
+  (blocked: `st_native` acts cannot run on the joey image and the joey board keys do
+  not translate to yugi), 2697 C1 ("always treated as Umi": nothing asserts the
+  name), 2846 C2/C3/C4 (C3's cells open no window at all, C2/C4 not run), 3078 C2
+  twin (the mutation asserts the setup board), 3610 C1 (record-only, needs
+  `can_attack_probe`) and C2 tails, 3798 C1 (no cell exists), 3915 C6 (static
+  refusal, no witness), 3941 C3 (no run).
+- Cards with nothing measured on this tip: **none**. All 17 have at least one printed
+  clause measured with a discriminating arm; 3610's first clause is recorded but not
+  counted, and its second clause is measured on the heads arm.
+- The numbers to stop quoting: "16 cards, 40 clauses" (counted off the card data it is
+  17 and 43) and "zero of sixteen measured" (it is 29 of 43 clause rows and 17 of 17
+  cards with a clause measured on this tip, and the 14 open rows each carry a named
+  reason and a next step).
 
 ## The named gaps, in the order they are worth closing
 
