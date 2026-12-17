@@ -1,0 +1,42 @@
+# Branches reviewed - the census, recorded in the tree so the next reader does not have to take a message's word for it.
+#
+# MEASURED 2026-12-17 against main (this file lands on 8c7f261a, release 2.2.8). Method: for every head in
+# refs/remotes/origin except main, each commit's ADDED lines are tested for presence in main's copy of the same
+# file; a branch is LANDED when every added line of every commit is already on main, and UNLANDED when some
+# added lines are not. The fractions below are that test's result, not a judgment.
+#
+# TWO LIMITS, stated because a census that hides them is worse than none:
+#   1. The content test is a PROXY. A line that main reached by a different route reads as missing, and a line
+#      that main happens to contain by coincidence reads as landed. It narrows where to look; it does not decide.
+#   2. It cannot see work that was never committed. A fix that lived in a worktree or in a message is invisible
+#      here by construction. The six 14-Dec patches that were never in any ref are the example, and they are
+#      recorded in NOTES.md instead.
+#
+# branch                          verdict        evidence
+build-1.5.2                       DROPPED        0/9 added lines on main; a 1.5.2-era build line, superseded by 2.2.x
+build-135                         DROPPED        0/9; older build line, superseded
+corpus-repair-1-2                 DROPPED        small edits, all present on main by other routes (see the NOTES.md corpus sections)
+corpus-repair-3                   REVIEW         30/38 added lines on main; the 8 are corpus wording later rewritten
+equip-choose                      REVIEW         33/40; the remainder is cell wording the harness lane has since rewritten
+harness/plan-queue-2026-12-13     LANDED         every added line present on main
+harness/spell-targets             UNLANDED       0/40; spell-target work, never landed, needs a re-cut by its lane
+hold/3013-payoff                  UNLANDED       1/9; the 3013 payoff cell, never landed
+hold/spellimm-v2                  LANDED         every added line present on main
+patch-pipeline                    REVIEW         36/40; the 4 are pipeline wording superseded by later workflow edits
+patch-tools                       LANDED         every added line present on main
+ship_update_ui                    SUPERSEDED     8/40 by the content test, but the FEATURE is on main in a newer form:
+                                                 patch_fetch.gd emits offered(total_bytes) and progress(done,total),
+                                                 release_footer.gd builds _apk_bar with the bytes in its text, and
+                                                 update_dialog.gd has _bar and _bytes. The branch's own version is a
+                                                 2.1.2-era cut of the same idea; landing it would replace the newer one.
+                                                 Nothing to land.
+timerclaim                        LANDED         every added line present on main
+tmp-1.4.9-test                    DROPPED        36/40; a temporary test line, superseded
+update-feed                       BY DESIGN      holds android_update.json history; not a code branch
+cut-2bfcfe3d                      UNLANDED       real net work never landed: forfeit-claim matching (4473194d, 32 lines),
+                                                 the auto-ended turn marking (cce12848, 51 lines), auto-discard and own-turn
+                                                 prompt answering (4801292e, e6abdedd, 20d16468), plus card data
+                                                 (08997992, 53ecad00, ac2fced6, 461d511e) and a harness README rule
+                                                 (2bfcfe3d, 12 lines). Its 13 commits have no merge base with main, so
+                                                 landing them means a re-cut against today's lan.gd and normal_duel.gd by the
+                                                 lane that owns the online path - not a hand-merge here.
