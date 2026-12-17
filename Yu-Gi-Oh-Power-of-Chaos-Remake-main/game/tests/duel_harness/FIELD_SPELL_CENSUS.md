@@ -146,19 +146,19 @@ all.
 ### 3915 The Seal of Orichalcos - 6 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | all your monsters gain 500 ATK | **PRIOR-LANE ONLY** | `lane_fz_effects_a.json` |
-| 2 | once per turn it cannot be destroyed by card effects | **PRIOR-LANE ONLY** | `zz_seal_of_orichalcos_48179391.json` OC1 |
-| 3 | with 2+ Attack Position monsters the opponent cannot target the lowest ATK | **PRIOR-LANE ONLY** | OC4 |
-| 4 | on activation, destroy all Special Summoned monsters you control | **PRIOR-LANE ONLY** | OC5 |
-| 5 | you cannot Special Summon from the Extra Deck | **PRIOR-LANE ONLY** | OC6 arms |
-| 6 | once per Duel | **PRIOR-LANE ONLY** | `zz_orichalcos_once_per_duel.json` |
+| 1 | all your monsters gain 500 ATK | **MEASURED** | `zz_seal_of_orichalcos_48179391.json` OC3 (Blue-Eyes 3000 -> 3500) + OC3-CONTROL GREEN-as-designed (claims the printed 3000), and OC3b (the bonus follows the controller: the opponent's Seal gives p0's monster nothing) + its control |
+| 2 | once per turn it cannot be destroyed by card effects | **MEASURED** | OC1 GREEN + OC1-CONTROL GREEN-as-designed (the destroy went through on the control board), and OC2 (with the turn's use spent the same effect takes it) + OC2-CONTROL |
+| 3 | with 2+ Attack Position monsters the opponent cannot target the lowest ATK | **MEASURED** | OC4 GREEN + OC4-CONTROL GREEN-as-designed (the lowest is attackable), and OC4b (with ONE face-up Attack Position monster the restriction is off) + its control |
+| 4 | on activation, destroy all Special Summoned monsters you control | **NOT RE-RUN** | OC5 + OC5-CONTROL: the control printed GREEN in the last attempt, but that run started beside a live Godot left by a killed run and the harness refused it, so the run has no `== CELLS declared=` trailer and is not a measurement |
+| 5 | you cannot Special Summon from the Extra Deck | **NO RUN on this tip** | OC6, OC6c, OC6d |
+| 6 | once per Duel | **NO RUN on this tip** | `zz_orichalcos_once_per_duel.json` |
 
-**This card's 18/18 was measured on the previous harness and its five static-claim
-repairs are not in this tree** (they were local commits on a box that is gone). On
-this tip its static claims are UNMEASURED until those repairs are re-applied. The
-repair is mechanical and known: name each claim's twin in `static_expect_mutant`,
-set `mutant: true` on the twin, move the twin **before** the claim, and trim each
-claim to the keys its twin declares.
+12 of this card's 18 cells ran on this tip and all 12 are GREEN with their twins
+failing as designed, in two runs that each printed a trailer. The five static-claim
+repairs the previous lane made ARE present in this tree: every claim names its twin
+in `static_expect_mutant`, every twin sets `mutant: true`, and every witness sits
+BEFORE its claim. What is left is chunk three of the file (OC5, OC6, OC6c, OC6d),
+which needs one clean run of its own.
 
 ### 3941 Nightmare Throne - 3 clauses
 | # | printed clause | status | cell / evidence |
@@ -169,18 +169,19 @@ claim to the keys its twin declares.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **12**
+- Clause rows measured on this tip with an arm that moves the other way: **15**
   (2576 C1, 2619 C3, 2645 C1, 2697 C2, 2697 C3, 2846 C1, 3078 C1, 3254 C2,
-  3797 C2, 3797 C3, 3798 C2, 3941 C1 with its caveat).
-- Cards with at least one clause measured on this tip: **10 of 17**.
-- Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3610, 3915,
-  3292**. Of those, 2760 has no clause cell at all, 2680 is not judgeable on the
-  yugi pack, 2577's cells are refused or mis-built, 3915 and 3292 rest on a
-  previous harness whose repairs are gone, 2646 has only negative arms, and 3610's
-  cells are refused R-DU.
+  3797 C2, 3797 C3, 3798 C2, 3915 C1, 3915 C2, 3915 C3, 3941 C1 with its
+  caveat).
+- Cards with at least one clause measured on this tip: **11 of 17**.
+- Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3292, 3610**.
+  Of those, 2760 has no clause cell at all, 2680 is not judgeable on the yugi
+  pack, 2577's cells are refused or mis-built, 3292 rests on a previous harness
+  and was not re-run, 2646 has only negative arms, and 3610's cells are refused
+  R-DU.
 - The two numbers to stop quoting: "16 cards, 40 clauses" (it is 17 and 43) and
-  "zero of sixteen measured" (it is 10 of 17 with a clause measured today, and the
-  remaining seven each have a named reason, not a shrug).
+  "zero of sixteen measured" (it is 11 of 17 with a clause measured today, and the
+  remaining six each have a named reason, not a shrug).
 
 ## The named gaps, in the order they are worth closing
 
@@ -192,8 +193,9 @@ claim to the keys its twin declares.
 3. **2577 needs a rebuild, not a repair.** Declare the two "Choose the type"
    answers, replace the non-existent `banish` op with `send_gy`/`banish_pile`, and
    fix the `hand.count` expect that the padded hand makes meaningless.
-4. **3915's five static claims** need the witness repair re-applied on this tip,
-   then three runs of six cells.
+4. **3915's chunk three** (OC5 clause 4, OC6/OC6c/OC6d clause 5) needs one clean
+   run: the last attempt started beside a live Godot from a killed run and the
+   harness refused it. Kill stray Godot processes first.
 5. **2646's positive arm** needs the act that uses the face-up effect (`loc "st"`)
    instead of activating the card from hand, which is why it opens no window.
 6. **3610's R-DU refusals** need the target-click cells to declare the answer they
