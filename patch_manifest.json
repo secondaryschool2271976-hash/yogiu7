@@ -1,18 +1,18 @@
 {
-  "patch_version": 18,
+  "patch_version": 19,
   "platform": "android",
   "base_apk_version": 97446913,
   "target_apk_version": 97446913,
   "engine": "4.7.2",
-  "patch_size_bytes": 3618016,
-  "patch_sha256": "997fedbdc768e43c9eff0927b0499df827291ee7a82fb625f82b9ac4f5e3e4ec",
+  "patch_size_bytes": 4048972,
+  "patch_sha256": "f4b7e92376013536baec9881ba03d9aad3cd9df001f7dc68d24e33fe1a135634",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "492d1adc48d023d8fcc1aaa328f3f5c1c8b9f54623ed0a6536fa04b93ee2d513"
+      "sha256": "b0def133a173d98f530b99d341763b15a978fee5ca1a859d15677a75dc90dff6"
     },
     {
       "index": 1,
@@ -84,39 +84,51 @@
       "index": 12,
       "offset": 3145728,
       "size": 262144,
-      "sha256": "ceb5837314d43ca3eab1404bdcf20ec86c182cdd64cf9b58ec67e2136ef9b22e"
+      "sha256": "21210be312404a2abe38af4c87a1db1e88193f10f7f4501f6c39eea9124d079d"
     },
     {
       "index": 13,
       "offset": 3407872,
-      "size": 210144,
-      "sha256": "dff34b5314916883d59b23d59c1d5aa683ac5cdf5c8860f1b8b1a98f8825b92a"
+      "size": 262144,
+      "sha256": "e625a8a4996efd737b9899a8e3641c489664a5a65f7b0d0b6563c9b028ede498"
+    },
+    {
+      "index": 14,
+      "offset": 3670016,
+      "size": 262144,
+      "sha256": "08b14652439ccb3f29375d4d22b75e7ccfe922113e1c749fd3e037562a7eb8ce"
+    },
+    {
+      "index": 15,
+      "offset": 3932160,
+      "size": 116812,
+      "sha256": "28844538ff86213902116ecdbf237a442fe2d2ba066b24d8bd2063a864946ddf"
     }
   ],
-  "files_count": 25,
+  "files_count": 26,
   "files": [
     {
       "path": ".godot/exported/133200997/export-379b6f5bffe3225fbab8517b43fd9982-joey_native_duel.scn",
       "size": 703,
-      "sha256": "9a5756a1354584da9a2fe6b4b9111a430c8b4d762b7dd0b2baab2a057b90adeb",
+      "sha256": "69d8d6d82369fd834972e83da8bcc919c41c57958ca0ad3167c0d5c9cf873c96",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-b9a7aa257e6e7f4363cf6ab9707171b0-boot.scn",
       "size": 681,
-      "sha256": "4fabd6dea834ad5e03c692f769338680834cf765d81fe83c86a47ac29eb79392",
+      "sha256": "0a39c9c106bbe359919e523f3a73b9426299fb49d0acd2233ae2ac412def53c0",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-d349b7dacc1bc5c68d98e9fac039ed62-card_effect_test.scn",
       "size": 904,
-      "sha256": "03b1c1da8186024d6dd9889b7cd6899cc1866a12d421a4d897eb1bd9055144fc",
+      "sha256": "fe18b5f07e18885652e8db2605d28ea917dfea88c9ebe097a447b79f3279f0b1",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-e344d815c9c02851ecc031ce4d870fb4-spectate_view.scn",
       "size": 887,
-      "sha256": "d01c2e775f103793d807f25830176d8e850840407c852155124e2911d3a24383",
+      "sha256": "9d2d497b1ef7d99bdfcafb2fd16406f475f319830400dff43497470234013f37",
       "kind": "changed"
     },
     {
@@ -128,7 +140,7 @@
     {
       "path": ".godot/uid_cache.bin",
       "size": 18862,
-      "sha256": "eb76e872f857a389070a328449d2fa6bffbc8c45c7ff3be4ce7df90be820b1df",
+      "sha256": "4fded5372f5ccd154314c7f74dafbb3abee0b541cdc53a54b1c76e9e5e54214e",
       "kind": "changed"
     },
     {
@@ -204,6 +216,12 @@
       "kind": "changed"
     },
     {
+      "path": "scenes/deck_editor/deck_editor.gdc",
+      "size": 430868,
+      "sha256": "e068ab7d7b63224a226ed4dc59673eff3d92ab157ec57486af71396dfda475aa",
+      "kind": "changed"
+    },
+    {
       "path": "scenes/duel/duel_dialog_window.gdc",
       "size": 108736,
       "sha256": "84222b11a37427b918904e2621e8749faeae81e33d73716ebdb704f6ba01b1e2",
@@ -262,10 +280,10 @@
   ],
   "base_commit": "",
   "target_commit": "",
-  "notes": "بطاقة ١٠٤٦ بقت تنقّص هجوم الوحش فعلاً. قبل كده كانت بتنقل الوحش من مكانه من غير ما الـATK يتغير.",
+  "notes": "لمسة الكارت في شاشة تعديل الديك بقت لمسة عادية مش سحب. قبل كده كان الكارت بيتحرك من مكانه ويتحط في مكان تاني بمجرد ما تلمسه.",
   "signature": null,
-  "patch_signature": "VCUrdvQ2KiQUOJTD4khx7EolqKvOns0q3/tm48wROSe07ktxiScK/ZPPW7cap1guDMF/GvjEp2hL1u7a7aI2YHii8JylomnMWM6QFVryl5e1mcgE2BSiEvBSVsIF7Q7vvbP/Kcan+zo0pqBK7JBc36NYxjfp+lTgUR6wFMJ+3BoIHadQkqwh8wSUzlQmr3WmPaDtCCMU2Q751BIZ0kjVARlzDXs289Nq/hQQEjwy9sTO7E787An/MzLFQeMcXOCdvJNDG8LjUiIfsojV2MG570YKLA+igYolnkWAkAA8hgL+0HlYC0nc+mUbZQBhu1akiMJw19LkKiYwa17yXVm50Q==",
+  "patch_signature": "3Z2V8kbMpgSkQLLRE+SzcVIzjSJj0D6v3a430yr8a4/F22PQ4zD2mxK3Hax1S2FFQm2sIfUu3nP7SqEXXes5VvAVUpYFh7jsWFVLGAaP6B/ZmrhOGh0l8miMYg8yvlHIQgmVOJyeT+jmcw096O6IgR4Wx6VY8Nd47sl6rcfOuxhKwEEgd+zeaXCWnvgzkfFiqFHWAPyqXfQMFiPi/GKk14NApOiAt67Q0HLdMnYqyVIN4mxU08jPdW8o9b9kEHgXM2XBOsJGSZulId7L5zzWFlGCRT75TYhkhC6XwPLTF2cpLQsyWE+QTa2rRv0sT6qzABXZA2Bwwfr3bUkmFVRYKQ==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-18.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-19.pck"
 }
