@@ -46,7 +46,8 @@
     "loc": "hand",
     "kind": "activate"
    },
-   "expect_can": false
+   "expect_can": false,
+   "note": "Joey arm: claim only. The flag is seeded by the fixture, not by CED, and there is no control - the hand-mask reader is Core-only and the control's prompt cannot be answered. Covers nothing on Joey beyond 'the facade refuses when the flag is up'."
   }
  ]
 }
