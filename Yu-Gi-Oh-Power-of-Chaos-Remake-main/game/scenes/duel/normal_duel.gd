@@ -1993,10 +1993,11 @@ func _handle_online_disconnect() -> void:
 		if Lan.peer_auto_ends >= 0 and _online_timer.claim_is_concession(Lan.peer_auto_ends):
 			_finish_online_forfeit_win("timeout")
 			return
-		if Lan.peer_auto_ends >= 0:
-			# Su cuenta NO cuadra con la mia: no estoy al umbral, asi que el que lleva sin jugar no
-			# soy yo y su aviso no puede costarme el duelo. Antes esto era una derrota mia por el
-			# simple hecho de que el otro lado se declarase ganador.
+		if Lan.peer_auto_ends >= 0 and _online_timer.draw:
+			# Los DOS lados al umbral de cierres automaticos: ni el ni yo hemos jugado, y ninguno de
+			# los dos puede llevarse el duelo. Sin la condicion `draw` esta rama se comia el caso
+			# NORMAL: alli el que reclama esta bien (su cuenta es 0), el que lleva sin jugar soy yo,
+			# y mi resultado correcto es la derrota de siempre, no un empate.
 			_forfeit_claim_mismatch()
 			return
 		_finish_online_forfeit_win("timeout", true)
