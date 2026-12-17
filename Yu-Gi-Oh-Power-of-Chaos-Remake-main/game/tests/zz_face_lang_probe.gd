@@ -101,6 +101,25 @@ func _identify(tex: Texture2D, card: Dictionary) -> String:
 	return "%s (mad=%.2f) [%s]" % [best if best != "" else "NONE", best_d, ", ".join(report)]
 
 
+func _names() -> void:
+	var man: Variant = JSON.parse_string(FileAccess.get_file_as_string(_arg("names", "/tmp/work/batch1_manifest.json")))
+	if not man is Array:
+		return
+	print("NAME_CHECK")
+	var bad := 0
+	for m: Dictionary in man:
+		var id := int(m["iid"])
+		var card: Dictionary = CardDB.by_id(id)
+		var drawn := str(m["name"])
+		var engine := CardTranslations.text(card, "names", "eng")
+		var by_name := CardDB.name_of(id, "e")
+		var ok: bool = drawn == engine or drawn == by_name
+		if not ok:
+			bad += 1
+		print("  id=%d drawn=[%s] translations=[%s] name_of=[%s] match=%s" % [id, drawn, engine, by_name, str(ok)])
+	print("NAME_CHECK mismatches=%d of %d" % [bad, man.size()])
+
+
 func _run() -> void:
 	print("PROBE cards=", CardDB.cards.size(), " extras=", CardDB.extra_cards.size())
 	for lang in ["e", "a"]:
@@ -128,4 +147,5 @@ func _run() -> void:
 			var im := Image.new()
 			var err := im.load_webp_from_buffer(buf)
 			print("  %s err=%d size=%s bytes=%d" % [rel, err, str(im.get_size()), buf.size()])
+	_names()
 	print("PROBE_DONE")
