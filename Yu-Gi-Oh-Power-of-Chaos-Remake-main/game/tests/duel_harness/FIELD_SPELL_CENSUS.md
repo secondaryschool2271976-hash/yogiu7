@@ -119,13 +119,13 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
 | 1 | Neos and its Fusion Monsters gain 500 ATK | **MEASURED on this tip** | `lane_fz_effects_a.json` 8/8 GREEN: claim (Neos 3000 in the damage window) + witness GREEN-as-designed (2500 on the board without Neo Space), and the same pair again for 3915 |
-| 2 | those Fusion Monsters skip the End Phase shuffle | **NO RUN** | `hero_neos_ep_batch.json` (5 cells) |
+| 2 | those Fusion Monsters skip the End Phase shuffle | **MEASURED** | `hero_neos_ep_batch.json` 10/10 GREEN: five claim+twin pairs (3210 Glow Neos, 3222 Aqua Neos, 3223 Dark Neos, 3224 Grand Neos, 3225 Chaos Neos). Each claim ticks the End Phase and the card returns itself to the Extra Deck; each twin runs the same tick with Neo Space face up, where the shuffle is waived and the card stays, and each twin is GREEN-as-designed (it failed on the claim's key). 3225's pair carries both halves of its clause: the shuffle and the Set of the opponent's monster |
 
 ### 3610 Dark Sanctuary - 2 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
 | 1 | a Spirit Message is Summoned as a Normal Monster, unaffected, cannot be targeted for attacks | **RECORDED, not measured** | `fs_3610_clause1.json` is a record-only cell that asks the engine directly. On this tip it printed `ATKTGT p1 z0 -> false` for the pretm-marked Spirit Message 1541 and `ATKTGT p1 z1 -> true` for the plain Sangan 47 on the same board, which is the clause working and is self-discriminating (a gate that refused every target would print false for z1 too). It is NOT counted as a pass: with per-target expects the harness refuses the cell as UNASSERTED (no top-level expect), and a top-level expect here can only be a static board read because the act moves no card. `ds_gate_attack.json` stays reverted: its only failing key was `p0.lp`, which is not the clause |
-| 2 | opponent's attack: toss a coin, heads negates and burns half the ATK | **NO RUN** | `coin_toss_3610_dark_sanctuary.json`, `dark_sanctuary.json` (8 cells) |
+| 2 | opponent's attack: toss a coin, heads negates and burns half the ATK | **MEASURED (heads arm)** | `coin_toss_3610_dark_sanctuary.json`: `ds_coin_heads_negates_and_halves_atk_damage` GREEN with 4 assertions (the attack is negated and half the ATK is inflicted, on a seeded coin). The tails arm and the no-3610 control in the same file are UNMEASURED (static absences with no named mutant), so the tails half of the clause is not measured |
 
 ### 3797 Clock Tower Prison - 3 clauses
 | # | printed clause | status | cell / evidence |
@@ -182,14 +182,16 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **24**
+- Clause rows measured on this tip with an arm that moves the other way: **26**
   (2576 C1, 2577 C1 send-3 half, 2619 C3, 2619 C4 with its caveat, 2645 C1,
   2646 C1, 2680 C1 on the joey image, 2697 C2, 2697 C3, 2760 C1, 2846 C1, 3078 C1,
-  3254 C1, 3254 C2, 3292 C1, 3797 C2, 3797 C3, 3798 C2, 3798 C3, 3915 C1, 3915 C2,
-  3915 C3, 3915 C4, 3941 C1 with its caveat).
-- Cards with at least one clause measured on this tip: **16 of 17**.
-- Cards with nothing measured on this tip: **3610** (record-only: the engine's answer
-  is recorded but the harness will not count a cell with no top-level expect).
+  3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2 heads arm, 3797 C2, 3797 C3,
+  3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat).
+- Cards with at least one clause measured on this tip: **17 of 17**.
+- Clause rows still unmeasured, each with its reason in the table above: 2576 C2,
+  2577 C1 protection half, 2619 C1, 2646 (none, measured), 2680 C2/C3, 2697 C1,
+  2846 C2/C3/C4, 3078 C2 twin, 3610 C1 (record-only) and C2 tails half, 3797 C1,
+  3798 C1, 3915 C5/C6, 3941 C2/C3.
 - Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3292, 3610**.
   Of those, 2760 has no clause cell at all, 2680 is not judgeable on the yugi
   pack, 2577's cells are refused or mis-built, 3292 rests on a previous harness
