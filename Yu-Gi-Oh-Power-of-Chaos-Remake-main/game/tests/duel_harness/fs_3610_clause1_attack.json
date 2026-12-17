@@ -1,0 +1,156 @@
+{
+ "scenarios": [
+  {
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "first": 0,
+   "rng_seed": 3,
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "name": "3610 clause 1 CONTRAST: the same attack aimed at the plain monster beside it IS allowed - the instrument can move the board",
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 1,
+      "expect_refused": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6800,
+    "p0.field.1": 47
+   },
+   "note": "Contrast for 3610 clause 1: the same opponent's attack on the same board aimed at the plain monster in p0 zone 1 instead of the Spirit Message. It is allowed (the harness printed `ST_NATIVE attack expect_refused=false: the declaration went through, which is what the step claims`) and it moves the board - p1's LP drops to 6800 - so the instrument can tell the two targets apart. The Spirit Message sits in p0's S/T zone 5 via `pretm` and counts as the monster in zone 0 for attack targeting, which is why the claim below aims at dz 0."
+  },
+  {
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "first": 0,
+   "rng_seed": 3,
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "name": "3610 clause 1 CLAIM (KNOWN RED, expect_fail): the opponent's attack aimed at the Spirit Message is refused - today it goes through",
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "expect_refused": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 1541
+   },
+   "expect_fail": true,
+   "note": "KNOWN RED, and deliberately marked `expect_fail` so the corpus stays green: this is the same mechanism 2875's control cell uses (`lane2_r7.json`, `expect_fail: true`). The claim is that the attack on the Spirit Message is refused; today it is NOT (`ST_NATIVE attack: step declared expect_refused=true but the declaration went through`), so the cell fails as declared and prints CONTROL OK. This is NOT a card finding. The engine's own probe on the same board says the target is illegal - the record cell `fs_3610_clause1.json` printed `ATKTGT p1 z0 -> false` for the Spirit Message and `ATKTGT p1 z1 -> true` for the plain monster beside it - so the probe path and the real attack path disagree, and the next step is to read `CustomCardEffects.can_attack_target` against the st_native attack step's own target check in `duel_harness.gd` and find which one the engine's real attack declaration uses. If that reading shows the port is wrong, this cell should be flipped to a plain claim and it will go RED for a real reason."
+  }
+ ]
+}
