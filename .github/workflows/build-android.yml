@@ -39,6 +39,23 @@ jobs:
             *) echo "::error::refusing to build $GITHUB_REF. This workflow ships to the rolling latest-build release, so it builds refs/heads/main (or a v* tag) only. Merge the branch into main and dispatch from there."; exit 1 ;;
           esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # THE RULE IS MAIN ONLY: work commits to main, no lane branches, no holding branches. This is
+      # the backstop for a lane that creates one by habit - it refuses to produce an artifact while
+      # any branch other than main exists, local or on the remote. An existence check, not a content
+      # test: cheap, and it cannot be fooled by a branch whose content happens to match main.
+      # Every branch in the tree today is recorded with a verdict in branches_reviewed.txt, so the
+      # remedy is: land or drop it, record it, delete it - in that order, and not silently.
+      - name: Refuse to build while any branch other than main exists
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          extra="$(git for-each-ref --format='%(refname)' refs/remotes/origin refs/heads | sed -e 's|^refs/remotes/origin/||' -e 's|^refs/heads/||' | grep -v -e '^main$' -e '^HEAD$' | sort -u || true)"
+          if [ -n "$extra" ]; then
+            echo "::error::refusing to build: branches other than main exist -> $(echo $extra). The rule is main only. Land or drop each branch, record the verdict in branches_reviewed.txt, then delete it."
+            exit 1
+          fi
+          echo "no branch other than main"
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.13'
