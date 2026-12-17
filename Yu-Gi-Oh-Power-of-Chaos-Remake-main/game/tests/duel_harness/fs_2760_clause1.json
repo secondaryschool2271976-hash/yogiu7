@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "2760 clause 1 WITNESS (must go RED): the same Dragon Normal Summoned on the same board with NO Field Spell - the attack IS offered",
+   "lang": "e",
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2510,
+    "loc": "hand",
+    "phase": 2,
+    "steps": [
+     {
+      "op": "core_summon",
+      "card": 2510,
+      "action": 0,
+      "phase": 2
+     },
+     {
+      "op": "can_attack",
+      "p": 0,
+      "z": 0,
+      "a3": 1,
+      "expect_can": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2510
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "The witness for the claim beside it: same board, same summon, same question, one variable removed (no 2760). If it ever goes GREEN the claim proves nothing."
+  },
+  {
+   "name": "2760 clause 1 CLAIM: with Dragon declared, a Dragon Normal Summoned this turn cannot declare an attack",
+   "lang": "e",
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2760,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2760,
+    "loc": "hand",
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2760,
+      "force_activate": true
+     },
+     {
+      "op": "core_summon",
+      "card": 2510,
+      "action": 0,
+      "phase": 2
+     },
+     {
+      "op": "can_attack",
+      "p": 0,
+      "z": 0,
+      "a3": 1,
+      "expect_can": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.10": 2760,
+    "p0.field.0": 2510,
+    "p0.zflag.10.declared_race": 1
+   },
+   "note": "Printed text (2760): 'Declare 1 Type of monster. Any monster of the declared Type cannot declare an attack during the turn it is Normal Summoned, Flip Summoned or Special Summoned.' Code: custom_effects_spells.gd:2845-2856 stores the choice as zflag declared_race on the Field Spell's zone and CustomCardEffects.can_attack blocks that race on the turn it was Summoned. THE DECLARE IS NOT ANSWERABLE FROM A CELL on this harness: ask_declare_race queues the pick and no declaration channel reads it (measured: a declare_picks [14] step left the flag at the engine's fallback value, 1), so the engine takes its own fallback, which is the race of a chosen opponent monster. This cell therefore puts a Dragon (81 Red-Eyes) on the opponent's side so the fallback declares Dragon (rid 1), and summons a Dragon (2510 Armed Dragon LV3) on mine. p0.zflag.10.declared_race == 1 is asserted so the cell cannot pass on a board where the declare never happened. The summon is op core_summon action 0: the p16_steps op 'summon' fires the summon trigger only and summons nothing."
+  }
+ ]
+}

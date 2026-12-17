@@ -93,7 +93,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 2760 Array of Revealing Light - 1 clause
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | a monster of the declared Type cannot attack the turn it is summoned | **NO CELL, and now a named instrument limit** | nothing in the corpus asserts it. I tried to write the first cell and it cannot be expressed as one cell on this harness: activating 2760 from hand and answering its declare is an `st_native` op (`hand_activate`), a real Normal Summon is the act kind `core_hand_action` action 0 (the `summon` step op under `p16_steps` fires the summon TRIGGER only and summons nothing), and the attack question is the `can_attack` step op, also `st_native`. No act kind carries all three. What IS known now and written down for the next lane: the declare is a ROW picker over `RACE_IDS` [1..20] (`CustomDuelOps.ask_declare_race` -> `ask_pick`), so row = rid - 1 and Warrior is row 14; the choice lands in the Field Spell's zone as zflag `declared_race` (`custom_effects_spells.gd:2845-2856`); and if the declare is declined the code falls back to the race of a chosen opponent monster |
+| 1 | a monster of the declared Type cannot attack the turn it is summoned | **MEASURED** | `fs_2760_clause1.json`: claim GREEN with 4 assertions, and the decisive line is the engine's own offer bit - `CAG_STEP p=0 z=0 cid=2510 a3=1 f571810=0 offer=false \| custom can_attack=false` - with the witness GREEN-as-designed on the same board without the Field Spell (`offer=true`, `expected can_attack == false`). Getting there needed three instrument facts, all recorded in the cell note: the declare CANNOT be answered from a cell (`ask_declare_race` queues the pick, no declaration channel reads it, and a `declare_picks [14]` step left the flag at the engine's fallback value 1), so the cell uses the engine's own fallback - an opponent's Dragon 81 makes the declared race Dragon (rid 1) - and asserts `p0.zflag.10.declared_race == 1` so it cannot pass on a board where the declare never happened; the summon is op `core_summon` action 0, because the `p16_steps` op `summon` fires the trigger only; and the attack question is op `can_attack` with `expect_can` false, which reads the engine's offer rather than a board key |
 
 ### 2846 Necrovalley - 4 clauses
 | # | printed clause | status | cell / evidence |
@@ -182,12 +182,13 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **20**
+- Clause rows measured on this tip with an arm that moves the other way: **21**
   (2576 C1, 2577 C1 send-3 half, 2619 C3, 2645 C1, 2646 C1, 2680 C1 on the joey
-  image, 2697 C2, 2697 C3, 2846 C1, 3078 C1, 3254 C2, 3292 C1, 3797 C2, 3797 C3,
-  3798 C2, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat).
-- Cards with at least one clause measured on this tip: **15 of 17**.
-- Cards with nothing measured on this tip: **2760, 3610**.
+  image, 2697 C2, 2697 C3, 2760 C1, 2846 C1, 3078 C1, 3254 C2, 3292 C1, 3797 C2,
+  3797 C3, 3798 C2, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat).
+- Cards with at least one clause measured on this tip: **16 of 17**.
+- Cards with nothing measured on this tip: **3610** (record-only: the engine's answer
+  is recorded but the harness will not count a cell with no top-level expect).
 - Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3292, 3610**.
   Of those, 2760 has no clause cell at all, 2680 is not judgeable on the yugi
   pack, 2577's cells are refused or mis-built, 3292 rests on a previous harness
@@ -199,11 +200,10 @@ witness sits BEFORE its claim.
 
 ## The named gaps, in the order they are worth closing
 
-1. **2760 has no cell and cannot have one as a single cell.** One clause, but it
-   needs an activation, a real Normal Summon and an attack question, which live in
-   three different act kinds. The next attempt should chain two acts (`first` plus
-   the act, the way `alo_2697_summon_level.json` does) or place the Field Spell
-   face-up with `declared_race` already set and measure only the attack gate.
+1. **2760 is done** (see above); what it taught is worth reusing: when an effect's
+   prompt cannot be answered from a cell, look for the engine's own fallback and
+   arrange the board so the fallback makes the choice you need, then assert the
+   fallback's own flag so the cell cannot pass on a board where nothing was declared.
 2. **2680 clause 2 and clause 3** are the next cheap rows: clause 2 is the third cell of the
    same file (now that its picks are declared) and clause 3 lives in
    `wedju_2680_battle_arrival.json`. Run both on `--game=joey`.
