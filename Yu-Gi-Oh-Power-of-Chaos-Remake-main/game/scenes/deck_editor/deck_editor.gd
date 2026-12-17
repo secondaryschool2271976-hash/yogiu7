@@ -237,6 +237,11 @@ var _held := 0                     # DAT_005af834 / +0xcc4: carta retenida (0 = 
 var _grab := 0                     # DAT_005af82c: carta senalada o agarrada
 var _toggle := false               # +0xcc0
 var _dragging := false             # DAT_005af829
+## Historesis del toque: una pulsacion no levanta la carta hasta que el puntero recorre
+## DRAG_SLOP px. Sin esto, un toque con temblor soltaba la carta en la zona vecina.
+const DRAG_SLOP := 8.0
+var _drag_pending := false         # pulsacion sin confirmar (todavia no es arrastre)
+var _drag_origin := Vector2.ZERO   # donde empezo esa pulsacion
 var _animating := false            # DAT_005af828: alguna carta se movia en el tick anterior
 var _sel_zone := -1                # +0xcac: zona de la seleccion
 var _src_zone := -1                # +0x224: zona de origen del arrastre
@@ -4574,6 +4579,14 @@ func _deck_tick() -> void:
 	var zone := _zone_at(pos)
 	if _held == 0:
 		_grab = 0
+	# Un toque no es un arrastre: la carta no se levanta hasta salir de DRAG_SLOP, y si se
+	# suelta antes, no hay arrastre que soltar (ni reordenar) en el tick del soltado.
+	if _drag_pending:
+		if pos.distance_to(_drag_origin) > DRAG_SLOP:
+			_drag_pending = false
+			_dragging = true
+		elif lr or rr:
+			_drag_pending = false
 	# Ctrl+Z deshace (con Shift rehace) y Ctrl+Y rehace (45a560)
 	if not _animating and ctrl:
 		if _key_pressed(KEY_Z):
@@ -4616,10 +4629,12 @@ func _deck_tick() -> void:
 				# desde la bolsa hace falta alguna copia libre y no llevar Shift
 				var free := _remaining(_key_id(key))
 				if free != 0 and not shift:
-					_dragging = true
+					_drag_pending = true
+					_drag_origin = pos
 				_bag_clone = {"key": key, "faded": free < 2}
 			elif not shift and not ctrl:
-				_dragging = true
+				_drag_pending = true
+				_drag_origin = pos
 			_src_zone = src
 			_src_index = hit["index"]
 			if not shift and not ctrl and key == _grab:
