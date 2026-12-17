@@ -1,0 +1,96 @@
+{
+ "scenarios": [
+  {
+   "name": "2527 lock BASE-SET control: with no CED activated, Hinotama's engine hand mask carries ACTIVATE (bit 8)",
+   "first": 0,
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     343
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 343,
+      "loc": "hand",
+      "can": true,
+      "resolve": false
+     }
+    ]
+   },
+   "note": "The base-set half of the lock. 343 Hinotama is a base-set Normal Spell with no condition and no target, so the only thing that can remove bit 8 here is the lock."
+  },
+  {
+   "name": "2527 lock BASE-SET claim: after CED resolves Hinotama's mask loses bit 8, and it is back on the next turn",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2527,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     343
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2527,
+      "loc": "field",
+      "z": 0
+     },
+     {
+      "op": "engine_draw",
+      "n": 1
+     },
+     {
+      "op": "activate",
+      "card": 343,
+      "loc": "hand",
+      "can": false,
+      "resolve": false
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "activate",
+      "card": 343,
+      "loc": "hand",
+      "can": true,
+      "resolve": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p0.hand.has:343": true
+   },
+   "note": "Base-set card, so the mask's bit 8 comes from f551c40 -> f551a40 (duel_port_h.gd), the validator this change touched - unlike the 2599 cell, whose mask is built through CustomCardEffects.can_activate."
+  }
+ ]
+}
