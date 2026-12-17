@@ -1,0 +1,158 @@
+{
+ "scenarios": [
+  {
+   "name": "3915 clause 6 WITNESS (must go RED): a FIRST Seal activation with the once-per-Duel store untouched - the engine does not refuse it",
+   "lang": "e",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3915
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3915,
+    "loc": "hand",
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3915,
+      "expect_refused": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.10": 3915
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "Proves the refusal in the claim beside it can fail: with the store untouched the first activation is not refused, so a cell asserting a refusal here must go RED."
+  },
+  {
+   "name": "3941 clause 3 WITNESS (must go RED): a FIRST Nightmare Throne activation with the once-per-turn store untouched - the engine does not refuse it",
+   "lang": "e",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3941
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3941,
+    "loc": "hand",
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3941,
+      "expect_refused": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.10": 3941
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "Proves the refusal in the claim beside it can fail: with the store untouched the first activation is not refused, so a cell asserting a refusal here must go RED."
+  },
+  {
+   "name": "3915 clause 6 CLAIM: a second Seal of Orichalcos cannot be activated in the same Duel - the second hand activation is refused",
+   "lang": "e",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3915,
+     3915
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3915,
+    "loc": "hand",
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3915,
+      "force_activate": true
+     },
+     {
+      "op": "hand_activate",
+      "card": 3915,
+      "expect_refused": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.10": 3915,
+    "p0.hand.has:3915": true
+   },
+   "note": "Printed text (3915): 'You can only activate The Seal of Orichalcos once per Duel.' The instrument is a live refusal: the first hand activation is forced and lands in the Field Zone, and the second copy in the same hand must be REFUSED by the engine (expect_refused on the step), which is an engine answer rather than a board key. p0.hand.has:3915 true is the second copy still sitting in hand."
+  },
+  {
+   "name": "3941 clause 3 CLAIM: a second Nightmare Throne cannot be activated in the same turn - the second hand activation is refused",
+   "lang": "e",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3941,
+     3941
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3941,
+    "loc": "hand",
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3941,
+      "force_activate": true
+     },
+     {
+      "op": "hand_activate",
+      "card": 3941,
+      "expect_refused": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.10": 3941,
+    "p0.hand.has:3941": true
+   },
+   "note": "Printed text (3941): 'You can only activate 1 Nightmare Throne per turn.' Same live-refusal instrument as the Seal cell beside it: the first activation lands in the Field Zone and the second copy in the same hand must be refused by the engine."
+  }
+ ]
+}
