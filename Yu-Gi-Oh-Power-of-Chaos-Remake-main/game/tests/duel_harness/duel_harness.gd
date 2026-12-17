@@ -5419,8 +5419,11 @@ func _run() -> void:
 		var _claim_field: String = ""
 		if _cell_red and _own_fail_events <= 0 and (guard_failures - guard_before) > 0:
 			_claim_field = " claim=never_ran"
-		# THE RUN TOTALS ARE THE SUM OF THE CELLS, folded here and nowhere else, so a trailer number and a cell's own
-		# number can never disagree: they are the same increments, added once.
+		# TWO OF THESE ARE FOLDED INTO RUN TOTALS HERE AND NOWHERE ELSE - decl_unused and pump_at_end - so those two
+		# trailer numbers are the sum of the cells' own and cannot disagree with it. The rest are per-cell only: the
+		# trailer's unconsumed_decl= counts CELLS (_unconsumed_decl_cells), not the events this line prints, and
+		# setup_clears, wrong_window, credit_still_open and refused_dropped have no run total at all. Read this line
+		# per cell; the trailer agrees with it on the two counters named here and on nothing else.
 		_decl_unused_total += _c_decl_unused
 		_pump_at_end_total += _c_pump_at_end
 		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""])
