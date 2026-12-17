@@ -1214,6 +1214,12 @@ func f57bd40() -> int:
 			else:
 				# Ventana de posicion (tipo 6) con el mensaje 0xf7: argumento = id de la carta,
 				# con el bit 16 puesto si el bit 14 del descriptor esta a 0.
+				# TIPO 6 ES ESTA VENTANA DE POSICION, NO UN CUADRO DE DESCARTE. Responder 0 es una
+				# respuesta VALIDA: answer_dialog -> f540d80 escribe el valor en 0xa16178 y el estado
+				# siguiente lo lee como la posicion elegida, donde 0 = ataque. La ventana se cierra y
+				# no se reabre. El cuadro de descartes es el TIPO 8 (duel_base.gd:334-338) y no pasa
+				# por aqui. (Un mensaje de commit del 15-12 llamo "descarte" al tipo 6 y de ahi salio
+				# una fila que describia un duelo atascado que no existe.)
 				f5417e0(0xf7)
 				f540d60(6, (effect_card_id(idx) & 0xffff) | (~((desc >> 14) << 16) & 0x10000))
 		1:
@@ -1432,7 +1438,8 @@ func f57b140() -> int:
 			if desc & 1:
 				m.set_u16(0xa16178, f57da30(idx, 0))
 			else:
-				# Ventana de posicion (tipo 6), como en 0x57bd40.
+				# Ventana de posicion (tipo 6), como en 0x57bd40. Ver alli: el tipo 6 es esta ventana,
+				# no un cuadro de descarte, y responder 0 elige ataque y la cierra.
 				f5417e0(0xf7)
 				f540d60(6, (effect_card_id(idx) & 0xffff) | (~((desc >> 14) << 16) & 0x10000))
 		1:
