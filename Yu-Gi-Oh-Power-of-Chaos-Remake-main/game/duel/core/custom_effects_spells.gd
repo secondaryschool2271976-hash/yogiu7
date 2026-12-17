@@ -3418,8 +3418,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		1068: # Snatch Steal (base id): take the monster and hold it as an equip in my own S/T zone
 			_equip_from_opponent(duel, p, 1068, false)
 			return true
-		1046: # Germ Infection (base id): the same move, non-Machine only; the -300 is a standby tick, not here
-			_equip_from_opponent(duel, p, 1046, true)
+		1046: # Germ Infection (base id): "Can be equipped to a NON-MACHINE monster on your opponent's field. The
+			# equipped monster loses 300 ATK during each of your opponent's Standby Phases."
+			# THE MONSTER DOES NOT MOVE. The shared _equip_from_opponent below relocates it into the activator's own
+			# S/T zone - the shape the cards that TAKE a monster need - and every ATK reader in this engine is
+			# monster-zone only (custom_duel_ops.gd eff_atk returns 0 for z >= 5 before it reads anything), so the
+			# standby -300 was written into perm_atk on a zone nothing reads and the card was inert: code-complete
+			# and invisible. Equip in place instead, the shape Blast with Chain uses at
+			# custom_effects_traps.gd:1154: the card links to the monster and the monster stays where it is.
+			_equip_in_place(duel, p, 1046, true)
 			return true
 		3110: # Ultra Evolution Pill
 			if _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 9) >= 0:
@@ -3480,6 +3487,24 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	return false
 
 
+## EQUIP TO AN OPPONENT'S MONSTER WITHOUT TAKING IT (1046 Germ Infection). The card sits in the activator's S/T
+## zone and the monster stays in the OPPONENT's monster zone, so a stat change written against that monster is read
+## by every reader that asks for ATK. `non_machine_only` is 1046's own clause ("a NON-MACHINE monster"); race 20 is
+## Machine in this engine's race table. 1068 Snatch Steal is NOT this card and keeps _equip_from_opponent: taking
+## control of the monster is what that one prints.
+static func _equip_in_place(duel, p: int, cid: int, non_machine_only: bool) -> void:
+	var f := func(d, pl: int, zz: int, idx: int) -> bool: return pl == 1 - p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, 1 - p, zz) and CustomDuelOps.is_monster(d, idx) and (not non_machine_only or CustomDuelOps.monster_race(d, idx) != 20)
+	CustomDuelOps.choose_zone_then(duel, p, f, true, true, func(pick: Dictionary) -> void:
+		var tz: int = int(pick["z"])
+		var eq_z: int = CustomDuelOps.find_zone_of_id(duel, p, cid, true)
+		if eq_z < 5:
+			eq_z = CustomDuelOps.free_st_zone(duel, p)
+		if eq_z < 0:
+			return
+		CustomDuelOps.link_equip(duel, p, eq_z, 1 - p, tz)
+		CustomDuelOps.set_zflag_net(duel, p, eq_z, "equip_from_opponent", cid))
+
+
 ## THE EQUIP-TO-THE-OPPONENT MOVE, ONCE. 1068 Snatch Steal and 1046 Germ Infection both take a monster the OPPONENT
 ## controls and hold it as an equip in the activator's own S/T zone. The four steps are the ones 3683 Destiny HERO -
 ## Plasma already uses (custom_effects_monsters_2.gd:1857-1876): pick the opponent's monster, move that zone entry
@@ -3519,7 +3544,16 @@ static func on_standby_tick(duel, tp: int) -> void:
 					continue
 				var eq_cid: int = int(CustomDuelOps.zflags(duel, pl, ez).get("equip_from_opponent", 0))
 				if eq_cid == 1046: # "during each of your opponent's Standby Phases the equipped monster loses 300 ATK"
-					CustomDuelOps.add_stat_mod(duel, pl, ez, -300, 0, false)
+					# THE -300 GOES WHERE THE MONSTER IS. It used to be written on the equip card's own S/T zone (ez),
+					# and no reader in this engine returns a stat for z >= 5 - the drain was real, permanent and
+					# invisible. The equipped monster is the link's target and it stays in its controller's monster
+					# zone, so the change is written there. A link that cannot be read writes nothing rather than
+					# falling back to the S/T zone, because the S/T zone is the write that measured as inert.
+					var eq_tgt: Dictionary = CustomDuelOps.get_equip_target(duel, pl, ez)
+					var eq_tp: int = int(eq_tgt.get("target_p", -1))
+					var eq_tz: int = int(eq_tgt.get("target_z", -1))
+					if eq_tp >= 0 and eq_tp < 2 and eq_tz >= 0 and eq_tz < 5:
+						CustomDuelOps.add_stat_mod(duel, eq_tp, eq_tz, -300, 0, false)
 				elif eq_cid == 1068: # "your opponent gains 1000 LP during each of their Standby Phases"
 					CustomDuelOps.heal(duel, 1 - pl, 1000)
 		if pl == tp: # Wave-Motion Cannon: each face-up copy counts its own Standby Phases

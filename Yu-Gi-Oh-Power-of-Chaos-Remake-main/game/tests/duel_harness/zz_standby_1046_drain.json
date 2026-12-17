@@ -1,9 +1,9 @@
 {
- "file_note": "1046 Germ Infection's standby clause, v2. Read at main 580d8b7f. v1 result: PRECONDITION green, TWIN's own check FAILED as declared (correct for a control - duel_harness.gd:4475-4510; a control whose check PASSES prints 'CONTROL BROKEN' and adds a failure, and the file reported none), and SURVIVES/FLAG/GONE-EQUIP UNMEASURED by the NO DELTA guard (duel_harness.gd:4609-4620) because every key they assert already held before the act. v2 adds allow_static_expect plus a named static_expect_mutant to each of those three and adds the mutant cells. THE -300 ITSELF STILL CANNOT BE MEASURED and the RECORD cell says why: add_stat_mod writes perm_atk on an S/T zone, and the only readers of perm_atk (eff_atk, modify_post_stats) return 0 for z >= 5.",
+ "file_note": "1046 Germ Infection's standby clause, v3 - RE-CUT BECAUSE THE EQUIP MODEL CHANGED, not to make a number green. v2 was written against the shape where _equip_from_opponent moves the opponent's monster into the activator's own S/T zone, and its own RECORD cell named the consequence: add_stat_mod wrote perm_atk on an S/T zone and every reader returns 0 for z >= 5, so the -300 could not be measured by any key and the card was inert for a player too. 1046 now equips IN PLACE (custom_effects_spells.gd:_equip_in_place): the monster stays in the opponent's monster zone, the card links to it the way Blast with Chain does, and the standby tick reads the link target and writes the -300 there. THE v2 CELLS THAT ASSERTED THE OLD BOARD ARE GONE ON PURPOSE - PRECONDITION asserted the monster in p0 zone 6 and the SURVIVES/FLAG/GONE-EQUIP arms were built on that same board. A fixture that still asserted it would be measuring the model that was abandoned. The RECORD cell is gone because the thing it recorded is now measurable. v3's first cut tried the activation and the standby pass in one cell through next_turn and the harness refused the step ('unknown-step-op-s-in-s'), so the drain arms seed the link by hand on a mirrored board and say so in their own note.",
  "scenarios": [
   {
-   "name": "1046 PRECONDITION (player route): the take lands - p0.field.6 == 2555 after hand_activate.",
-   "note": "Green in v1.",
+   "name": "1046 PRECONDITION (player route): the equip lands IN PLACE - the monster is still in p1's monster zone 0 and the card is in p0's S/T zone 5.",
+   "note": "The shape this card prints: 'Can be equipped to a NON-MACHINE monster on your opponent's field'. Before the re-cut this cell asserted p0.field.6 == 2555, which was the monster MOVED into my S/T zone. 2555 is Elemental HERO Avian, Winged Beast, so the non-Machine clause passes.",
    "hand": [
     [
      1046
@@ -39,262 +39,122 @@
     ]
    },
    "expect": {
-    "p0.field.6": 2555
+    "p1.field.0": 2555,
+    "p0.field.5": 1046
    }
   },
   {
-   "name": "1046 TWIN (must go RED, and did in v1): identical board and standby pass, asserting p0.field.6 == 0.",
-   "note": "Doubles as the named witness for SURVIVES THE TICK: it declares the same key on the same board and its check failed, which is what makes SURVIVES' unchanged value a measurement rather than a setup echo.",
-   "hand": [
-    [],
-    []
-   ],
+   "name": "1046 DRAIN MUTANT (must fail): the same board, the same link and the same standby pass, asserting the monster is still at its printed 1000 - it must be RED wherever the drain works.",
+   "note": "The twin the DRAIN claim needs and the named witness for the NO-CARD CONTROL below: it asserts p1.atk.0, the key the claim asserts, and a pass here would mean the -300 never reached the monster.",
    "field": [
+    [],
     [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
      {
       "card": 1046,
       "zone": 5,
       "c": 0
-     },
-     {
-      "card": 2555,
-      "zone": 6,
-      "c": 1
      }
-    ],
-    []
+    ]
    ],
    "allow_st_zone_monster": true,
-   "phase": 2,
    "set_zflags": [
     {
-     "p": 0,
-     "z": 6,
+     "p": 1,
+     "z": 5,
      "flags": {
       "equip_from_opponent": 1046
      }
     }
    ],
-   "act": {
-    "kind": "standby_tick",
-    "turn_p": 1
-   },
-   "expect": {
-    "p0.field.6": 0
-   },
-   "expect_fail": true
-  },
-  {
-   "name": "1046 SURVIVES THE TICK: with the equip flag live, the opponent's standby pass does not disturb the take - p0.field.6 == 2555.",
-   "note": "Not a measurement of the -300 (see RECORD). What it proves is that the 1046 branch does not move or destroy the equipped card. Static, so its witness is the TWIN below - the same board, same act, an assertion that must fail.",
-   "hand": [
-    [],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 1046,
-      "zone": 5,
-      "c": 0
-     },
-     {
-      "card": 2555,
-      "zone": 6,
-      "c": 1
-     }
-    ],
-    []
-   ],
-   "allow_st_zone_monster": true,
-   "phase": 2,
-   "set_zflags": [
+   "preequip": [
     {
-     "p": 0,
-     "z": 6,
-     "flags": {
-      "equip_from_opponent": 1046
-     }
-    }
-   ],
-   "act": {
-    "kind": "standby_tick",
-    "turn_p": 1
-   },
-   "expect": {
-    "p0.field.6": 2555
-   },
-   "allow_static_expect": true,
-   "static_expect_mutant": "1046 TWIN (must go RED, and did in v1): identical board and standby pass, asserting p0.field.6 == 0."
-  },
-  {
-   "name": "1046 FLAG MUTANT (must go RED): the same flagless board, asserting p0.field.6 == 0 and both LP at 9000.",
-   "note": "Witness for the FLAG CONTROL on every key it asserts: with the card present and no flag, both the empty-zone claim and the LP claim must fail.",
-   "hand": [
-    [],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 1046,
-      "zone": 5,
-      "c": 0
-     },
-     {
-      "card": 2555,
-      "zone": 6,
-      "c": 1
-     }
-    ],
-    []
-   ],
-   "allow_st_zone_monster": true,
-   "phase": 2,
-   "act": {
-    "kind": "standby_tick",
-    "turn_p": 1
-   },
-   "expect": {
-    "p0.field.6": 0,
-    "p0.lp": 9000,
-    "p1.lp": 9000
-   },
-   "expect_fail": true
-  },
-  {
-   "name": "1046 FLAG CONTROL: the card is still in zone 6 but the equip_from_opponent flag is absent - nothing changes.",
-   "note": "Static, so it names a mutant that declares all three of its keys.",
-   "hand": [
-    [],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 1046,
-      "zone": 5,
-      "c": 0
-     },
-     {
-      "card": 2555,
-      "zone": 6,
-      "c": 1
-     }
-    ],
-    []
-   ],
-   "allow_st_zone_monster": true,
-   "phase": 2,
-   "act": {
-    "kind": "standby_tick",
-    "turn_p": 1
-   },
-   "expect": {
-    "p0.field.6": 2555,
-    "p0.lp": 8000,
-    "p1.lp": 8000
-   },
-   "allow_static_expect": true,
-   "static_expect_mutant": "1046 FLAG MUTANT (must go RED): the same flagless board, asserting p0.field.6 == 0 and both LP at 9000."
-  },
-  {
-   "name": "1046 GONE-EQUIP MUTANT (must go RED): the same empty zone 6, asserting p0.field.6 == 2555 and p0.lp == 9000.",
-   "note": "Witness for the GONE-EQUIP CONTROL on every key it asserts.",
-   "hand": [
-    [],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 1046,
-      "zone": 5,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "phase": 2,
-   "act": {
-    "kind": "standby_tick",
-    "turn_p": 1
-   },
-   "expect": {
-    "p0.field.6": 2555,
-    "p0.lp": 9000,
-    "p1.lp": 9000
-   },
-   "expect_fail": true
-  },
-  {
-   "name": "1046 GONE-EQUIP CONTROL: zone 6 is empty, so there is no flag and no branch - p0.field.6 == 0 and neither life total moves.",
-   "note": "The equip-gone state. Static, so it names a mutant declaring the same three keys.",
-   "hand": [
-    [],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 1046,
-      "zone": 5,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "phase": 2,
-   "act": {
-    "kind": "standby_tick",
-    "turn_p": 1
-   },
-   "expect": {
-    "p0.field.6": 0,
-    "p0.lp": 8000,
-    "p1.lp": 8000
-   },
-   "allow_static_expect": true,
-   "static_expect_mutant": "1046 GONE-EQUIP MUTANT (must go RED): the same empty zone 6, asserting p0.field.6 == 2555 and p0.lp == 9000."
-  },
-  {
-   "name": "1046 RECORD: the -300 is written into perm_atk on an S/T zone, which no reader returns - a marker, not a pass.",
-   "record_only": true,
-   "record_reason": "add_stat_mod(p0, zone 6, -300, 0, false) writes perm_atk['0:6'] (custom_duel_ops.gd:2451-2468). The only readers of perm_atk are eff_atk (custom_duel_ops.gd:1909-1920, returns 0 for z >= 5) and modify_post_stats (custom_card_effects.gd:2229), reached only from the monster-zone stat hooks (extra_card_effects.gd:1357 and :1785). The harness's atk. key calls eff_atk; its dbgstat op calls f546470, which also returns 0 for z >= 5. No key can see this drain until (a) the harness grows a pN.statmod.Z key reading state['perm_atk'], or (b) the equip model stops putting the equipped monster in an S/T zone. Read at 580d8b7f.",
-   "hand": [
-    [],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 1046,
-      "zone": 5,
-      "c": 0
-     },
-     {
-      "card": 2555,
-      "zone": 6,
-      "c": 1
-     }
-    ],
-    []
-   ],
-   "allow_st_zone_monster": true,
-   "set_zflags": [
-    {
-     "p": 0,
-     "z": 6,
-     "flags": {
-      "equip_from_opponent": 1046
-     }
+     "p": 1,
+     "eq": 5,
+     "tgt": 0
     }
    ],
    "phase": 2,
    "act": {
     "kind": "standby_tick",
-    "turn_p": 1
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.atk.0": 1000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "1046 DRAIN (claim): during the opponent's Standby Phase the equipped monster loses 300 ATK - 2555 reads 700 instead of its printed 1000.",
+   "note": "The clause that was unmeasurable in v2 and the reason the equip model changed. MIRRORED BOARD, and that is deliberate rather than convenient: the harness's preequip links a card to a monster of the SAME player, and the activation route cannot be combined with a standby pass in one cell (next_turn is not a step op - the harness refused it 'unknown-step-op-s-in-s'), so the link is seeded by hand on p1's S/T zone 5 pointing at p1's monster zone 0, the flag goes on the same zone, and the standby pass that fires is p0's. What this proves is the part that was broken: the tick reads the link's target and writes the -300 on the MONSTER zone, where eff_atk - the reader a player's ATK display uses - returns it. What it does NOT prove: the activation creating that link (the PRECONDITION cell proves the activation lands in place), the peer's copy (add_stat_mod sends op 5 and no cell here runs a second client), a Machine target (the non-Machine gate is can_activate's), or two passes stacking.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1046,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "allow_st_zone_monster": true,
+   "set_zflags": [
+    {
+     "p": 1,
+     "z": 5,
+     "flags": {
+      "equip_from_opponent": 1046
+     }
+    }
+   ],
+   "preequip": [
+    {
+     "p": 1,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.atk.0": 700
    }
+  },
+  {
+   "name": "1046 NO-CARD CONTROL: the same monster and the same standby pass with no Germ Infection and no link - it stays at 1000.",
+   "note": "Static by construction, so it declares allow_static_expect and names the DRAIN MUTANT above, which fails on this same key. With the claim it separates 'the standby pass moved it' from 'the card moved it'.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.atk.0": 1000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "1046 DRAIN MUTANT (must fail): the same board, the same link and the same standby pass, asserting the monster is still at its printed 1000 - it must be RED wherever the drain works."
   }
  ]
 }
