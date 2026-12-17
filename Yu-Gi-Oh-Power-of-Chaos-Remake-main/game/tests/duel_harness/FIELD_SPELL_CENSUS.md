@@ -53,12 +53,10 @@ Two instrument rules that invalidate a cell rather than failing it:
 ### 2577 Fallen Paradise of the Sacred Beasts - 2 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | send 3 same-type cards, then SS a Sacred Beast, unaffected by the opponent's activated Spell/Trap | **UNMEASURED** | `field_2577_a.json` A and B refused **R-AC**: the effect opens two "Choose the type" dialogs the cells declare no answer for. Its D control is **RED for a cell defect**: it asserts `p0.hand.count == 3` and the hand is padded to six (the fixture's own W04 warning says assert the pile). `field_2577_prot.json` P1/P2 refused **R-NOOP**: the step names op `banish`, which `duel_harness.gd` does not implement, so both protection arms measured nothing |
+| 1 | send 3 same-type cards, then SS a Sacred Beast, unaffected by the opponent's activated Spell/Trap | **PARTIAL, the send-3 half is MEASURED** | `field_2577_a.json` A and B are GREEN after the repair: the declare is a row picker (row 0 = Monster), the three cards go to the GY and 2624 is Special Summoned (hand 6 -> 3, three named cards in the GY, `p0.field.0` 2624), and B reads the flag the summon writes (`p0.zflag.0.spell_immune_opp`). The repair was `declare_picks: [0]` plus `list_picks: [0,0]` - two list picks, not three, because the third pick has a single candidate left and the code takes it without a window. The protection half is still unmeasured: `field_2577_prot.json` P1/P2 are refused **R-NOOP** because the step names op `banish`, which `duel_harness.gd` does not implement. D is UNMEASURED (an absence claim: every key held before the act) |
 | 2 | draw 2 with a Level 10 Sacred Beast | **NO RUN** | `field_2577_c.json`, `field_2577_s1..s3.json` |
 
-Verdict: the worst card in the census. Zero measurable cells, three instrument
-refusals wearing the card's name, and one of its two clauses has no working op at
-all.
+Verdict: no longer the worst card in the census. The send-3 half now measures and the flag it writes is read; what remains is the protection half, and that one is blocked on an op that does not exist. The next attempt should replace the `banish` step with a `destroy` step behind a `source` step (kind spell, src_p 1 against src_p 0), and it must confirm that P2 goes RED **for the right reason** - because the destroy happened and the controller's own Spell took the card - not because the destroy never happened at all.
 
 ### 2619 Mound of the Bound Creator - 3 clauses
 | # | printed clause | status | cell / evidence |
@@ -184,11 +182,12 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **16**
-  (2576 C1, 2619 C3, 2645 C1, 2697 C2, 2697 C3, 2846 C1, 3078 C1, 3254 C2,
-  3797 C2, 3797 C3, 3798 C2, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with
-  its caveat).
-- Cards with at least one clause measured on this tip: **11 of 17**.
+- Clause rows measured on this tip with an arm that moves the other way: **17**
+  (2576 C1, 2577 C1 send-3 half, 2619 C3, 2645 C1, 2697 C2, 2697 C3, 2846 C1,
+  3078 C1, 3254 C2, 3797 C2, 3797 C3, 3798 C2, 3915 C1, 3915 C2, 3915 C3,
+  3915 C4, 3941 C1 with its caveat).
+- Cards with at least one clause measured on this tip: **12 of 17**.
+- Cards with nothing measured on this tip: **2680, 2760, 2646, 3610, 3292**.
 - Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3292, 3610**.
   Of those, 2760 has no clause cell at all, 2680 is not judgeable on the yugi
   pack, 2577's cells are refused or mis-built, 3292 rests on a previous harness

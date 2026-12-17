@@ -33,7 +33,14 @@
     "loc": "fspell",
     "z": 10,
     "p": 0,
-    "ctx": {}
+    "ctx": {},
+    "declare_picks": [
+     0
+    ],
+    "list_picks": [
+     0,
+     0
+    ]
    },
    "expect_can": true,
    "expect": {
@@ -76,7 +83,14 @@
     "loc": "fspell",
     "z": 10,
     "p": 0,
-    "ctx": {}
+    "ctx": {},
+    "declare_picks": [
+     0
+    ],
+    "list_picks": [
+     0,
+     0
+    ]
    },
    "expect_can": true,
    "expect": {
@@ -120,7 +134,7 @@
    },
    "expect_can": false,
    "expect": {
-    "p0.hand.count": 3,
+    "p0.hand.count": 6,
     "p0.grave.count": 0,
     "p0.field.0": 0
    }
