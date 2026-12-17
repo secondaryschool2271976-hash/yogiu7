@@ -1,68 +1,86 @@
 {
-  "patch_version": 14,
+  "patch_version": 15,
   "platform": "android",
   "base_apk_version": 97446913,
   "target_apk_version": 97446913,
   "engine": "4.7.2",
-  "patch_size_bytes": 852500,
-  "patch_sha256": "552530ed988f8692bae238389a3e3b03f2f3401dc81441b2c124c29dc1107dde",
+  "patch_size_bytes": 1740084,
+  "patch_sha256": "a07b15064ae25cc5c884cc0a05f8384fe143a70b956f9e9a894e8e595d2e4be1",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "2c69dc2462cd4b7079816d902cc901f38ad2cffa921b2b7c8b300f61a922d987"
+      "sha256": "fa229164b20315ec287718b63908a5c5930c6e3047915317aa833ec0470cecd3"
     },
     {
       "index": 1,
       "offset": 262144,
       "size": 262144,
-      "sha256": "b39ac65d3fc267b2e169e9928404faef8db5f6b54d868b4d56baf07f482ea509"
+      "sha256": "40cbec5992b07edb5e222e3faf3f0d45471b9ce803fd3191f175325a1d9cbca2"
     },
     {
       "index": 2,
       "offset": 524288,
       "size": 262144,
-      "sha256": "58a37c3e1536fa1c3981f50cb09e4ca4d3355194acc4cc3ca130d2b620c39999"
+      "sha256": "13bba58080a8836d468d70a8499b6c266c4257db3f09f6d6b3d66c068f8cf954"
     },
     {
       "index": 3,
       "offset": 786432,
-      "size": 66068,
-      "sha256": "4f8f8831fa6b42fb9c7ac871bb9306d241b28f665141aac7113a83d19f3e4b38"
+      "size": 262144,
+      "sha256": "1c480437e0cb488747e76df9b95d0847f37720ba9944b05cc07a80cbd1430f8b"
+    },
+    {
+      "index": 4,
+      "offset": 1048576,
+      "size": 262144,
+      "sha256": "f91a833c3a124538fe0c4f6ee18443371dbd85b641bac7a8cbae99a1c7e5eb4c"
+    },
+    {
+      "index": 5,
+      "offset": 1310720,
+      "size": 262144,
+      "sha256": "db45a630646e40d6e0073f5e67a28670cf7cb617e28c6f0191d7780815a6bda8"
+    },
+    {
+      "index": 6,
+      "offset": 1572864,
+      "size": 167220,
+      "sha256": "d3e964162d9a3f9f08c8f692b3e77f62ab3236464b592b25c817350cf4cee00c"
     }
   ],
-  "files_count": 14,
+  "files_count": 20,
   "files": [
     {
       "path": ".godot/exported/133200997/export-379b6f5bffe3225fbab8517b43fd9982-joey_native_duel.scn",
       "size": 703,
-      "sha256": "146d629985e981d2831ad014461087fa1008f191e37dd9a1f18d6d95001a4312",
+      "sha256": "605143871d490c8345a08a155ce6e5d7c85dd92ffa53482b094be13b62b9b60a",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-b9a7aa257e6e7f4363cf6ab9707171b0-boot.scn",
       "size": 681,
-      "sha256": "7d54806673eaa6559641829cedee38b21b5670048a1e5c1360f20065155619ab",
+      "sha256": "d29b42c3bc0329740d1dbbab038c0b44ad6a98ffeaf4adcab88b71fae07874b9",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-d349b7dacc1bc5c68d98e9fac039ed62-card_effect_test.scn",
       "size": 904,
-      "sha256": "c17bfee00727322ff28dffa4f1f810c9b7c17a42653420d2bf73ba33f2785f7d",
+      "sha256": "7a70e95ae4a1ecbc9cbf001b67bd945f421b505c4edaf1d63840b388f6e7e303",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-e344d815c9c02851ecc031ce4d870fb4-spectate_view.scn",
       "size": 887,
-      "sha256": "c5856f0a00bc9c02c4c2b728ce02ce2ab95d996fbe38fded3c89ed0d4151bf35",
+      "sha256": "e4ab9dd64b54d7380a4e307e04c0209b59da1ecf5824dc0fe2f447c7365de781",
       "kind": "changed"
     },
     {
       "path": ".godot/uid_cache.bin",
       "size": 18862,
-      "sha256": "1b0d0cc195e0f96cea1d228eceef78c2600a84028002e093fe426debf209b78b",
+      "sha256": "6ffb9b5c788049608695e4c22174ddc217659f3ce988a3b5a68a358b7348536e",
       "kind": "changed"
     },
     {
@@ -78,6 +96,12 @@
       "kind": "changed"
     },
     {
+      "path": "core/online_turn_timer.gdc",
+      "size": 10452,
+      "sha256": "4b2e2fc0c851659ee390f8302b17b44c09f338363a4b4a9f41e52c447c8428e3",
+      "kind": "changed"
+    },
+    {
       "path": "duel/core/custom_duel_ops.gdc",
       "size": 743796,
       "sha256": "0f9aab435d10ec3138934235308ced6b239cadd6a2e3168a627a749dcf1c5b54",
@@ -87,6 +111,36 @@
       "path": "duel/core/custom_effects_horus.gdc",
       "size": 83032,
       "sha256": "fc011934ea84e3c2b771732e7ae44e09a544bd431f02e2b632b060bee9b91030",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/duel_port_f.gdc",
+      "size": 234056,
+      "sha256": "421bde4c52cad37fb1d9487cad0efbefedbb3f5b700767f069fa358ee23e1513",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/duel_port_l.gdc",
+      "size": 176832,
+      "sha256": "3aaa26f8d5c9ecc20c5e2eb183232e71ce0882aa4db03021d03838a7113f1a98",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/duel_port_n.gdc",
+      "size": 155772,
+      "sha256": "c3f27308b15fde03977cb4e8ef7b7c578c5ea4de89efde7df281ed5697c1e1dc",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/duel_dialog_window.gdc",
+      "size": 108736,
+      "sha256": "84222b11a37427b918904e2621e8749faeae81e33d73716ebdb704f6ba01b1e2",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/normal_duel.gdc",
+      "size": 201264,
+      "sha256": "21ee5628790c50f2637f14af58d29eee83bb6c7199c19c70a8cd1f7f12a2fb54",
       "kind": "changed"
     },
     {
@@ -136,10 +190,10 @@
   ],
   "base_commit": "",
   "target_commit": "",
-  "notes": "تابع رع مش بينزّل كارت غلط في زون الوحوش، وليفل ليميت بطل يتكرر أونلاين.",
+  "notes": "بطاقة ٢٦٠١ بقت تتفعل صح، والبوكس اللي بيطلب منك تختار بقى بيوريك الاختيارات.",
   "signature": null,
-  "patch_signature": "sHYw0Wm/2ScAofTqarxvf/aLDp6BWfKTBAU4acfxl6DfriKjdXasCSflhRFvO2UHze88dYuQLv3o/BS7h/+oM4LxS2psoO9qdLJSmWgu+mZIw+wT04IQzMHe3IRVW9O1UrtqYQBMyF2sn4keLNK96B4hgOQiZeTz57uSkLqV+EoZehG4PnGZIwjcJZhnOyIk2ljmczRfQrvapVijRTd1UohA1QM+ZM5ZtKHcJupBo4cO7xW6v7Vtv7gf/ptz+lcS3HtwDu7hyH1Xve5Lr6/3d2IWcYsAkgydnpSaz98go6n4+D8RphmWf3rCcvB0VRef3tJwb25Ky6iouKTmK9W7zA==",
+  "patch_signature": "mvhLzcd2UgWPSo4mM4LriNVby30MyfvLyyt//Z6krbP91/aNf67wmkVnTN0cTTrlcpdOEUZc6ImO6WyLVWDk3ZNpN3Mu1FsXBx4LSFUWsgrnco8tRf5bJnRxWNzPiVTZBiiucoTwAnyBxjG9BD7i9/5HHvtSx6TecL0nBNLlpgA2oKHBid5/3ux7sb5ZtlOhFgyxJX6LcMnxaNayEBjh1xUUJo36AsdDx70sqrZ4EnYDTehg/BegHZp0NSiTFfK9LBXMr2mrIEjtwncnVDh06I3b0DHJHv98QYAEW1/xj6aPT1D5/EAXBBu16mBYJ2uUReJZJPFBTbPwdCpEuiMxbw==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-14.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-15.pck"
 }
