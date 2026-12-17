@@ -22000,7 +22000,19 @@ func _ft_drive(dd, lp: int, dlg_ans: int, f: int, verbose: bool) -> void:
 		if verbose and _ft_dlg_n < 6:
 			_ft_dlg_n += 1
 			print("  FT DLG f%d msg=%s -> %d" % [f, str(dd.dialog_open.get("msg", -1)), dlg_ans])
-		dd.answer_dialog(dlg_ans)
+		if int(dd.dialog_open.get("type", 0)) == 8:
+			# A TYPE-8 DISCARD WINDOW HAS NO BUTTONS, so answer_dialog cannot close it: ritual_prompt_unpaid()
+			# refuses every answer while 0xa16101 is non-zero (duel_base.gd:122), and 0xa16101 is only spent by
+			# the engine's own f578be0 from a validated hand click. The product's window does exactly that from
+			# its own click (duel_dialog_window.gd:450, normal_duel.gd:1757), so the driver gives the game the
+			# input a player gives instead of an answer it refuses. Measured 2026-12-17: without this the guest's
+			# discard window stayed open from port call 812 to the end of the run (7,726 frames), f540db0 kept
+			# returning busy=1, and the walk parked at turn 2 phase 5 with 0xa16101 stuck at 1.
+			# The window belongs to the player stored at 0xa161b0 when it opened (f53f7e0(who, 0xb, 0)), which is
+			# not always player 0 - reading player 0's hand here would select a card the window does not own.
+			_answer_type8(dd, int(dd.m.u32(0xa161b0)) & 1)
+		else:
+			dd.answer_dialog(dlg_ans)
 	elif tp == lp and not dd.list_open.is_empty():
 		dd.set_frame_input(0, 0, {}, -1)
 		dd.frame()
