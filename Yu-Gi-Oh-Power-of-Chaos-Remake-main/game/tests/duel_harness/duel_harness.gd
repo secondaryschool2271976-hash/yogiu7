@@ -215,6 +215,14 @@ var _sc_refused_ac: String = ""
 ## used to compute the mask, print it and proceed - which let a cell make ANY hand card look broken. A cell that means
 ## to drive the handler regardless declares force_activate / force_set and says so in its own output.
 var _sc_refused_ab: String = ""
+## R-AD (2026-12-17): THE HAND MENU REFUSED THIS CARD AND core_hand_action WAS ABOUT TO RUN IT ANYWAY. R-AB closed
+## exactly this hole for the st_native hand ops and left this one open: core_hand_action printed the hand menu's own
+## mask f570450, offered expect_mask_has / expect_mask_not, and then wrote the action words and called f53a400
+## regardless - the file said so in its own comment ("core_hand_action calls f53a400 directly and never reads this
+## mask"). Counted on 580d8b7f: 190 act sites in 77 fixtures, not one of them declaring force_action or
+## expect_refused, actions 0 x140, 10 x40, 4 x6, 11 x3, 3 x1. Same class as R-AB, one op over: a red from those cells
+## blamed the card for an action the engine never offered.
+var _sc_refused_ad: String = ""
 # R-NOOP (2026-12-15): the step names an op this file does not implement at all. Not a card fact and not a
 # chain mismatch - the op has no dispatch branch anywhere, so the step ran nothing and the cell measured nothing.
 var _sc_refused_noop: String = ""
@@ -4255,6 +4263,7 @@ func _run() -> void:
 		_sc_refused_ua = ""
 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
 		_sc_refused_ab = ""   # R-AB likewise: per cell
+		_sc_refused_ad = ""   # R-AD likewise: per cell, and for the same reason - a refusal left set would poison every cell after it
 		_sc_refused_noop = "" # R-NOOP likewise: per cell
 		_sc_refused_seq = ""   # R-SEQ likewise: per cell
 		_aa_recorded_note = ""   # R-AA recorded into a record_only cell's body: per cell, same reason
@@ -5204,6 +5213,9 @@ func _run() -> void:
 		if _sc_refused_ab != "":
 			# R-AB: the engine refused the hand action and the op was about to force it.
 			_refused_cells[_sc_name] = "R-AB :: %s" % _sc_refused_ab
+		if _sc_refused_ad != "":
+			# R-AD: the hand menu refused this card and core_hand_action would have run it anyway.
+			_refused_cells[_sc_name] = "R-AD :: %s" % _sc_refused_ad
 		if _sc_refused_ua != "":
 			# R-UA: registered in the same voice as R-AA/R-DU/R-OP, so == REFUSED cells=N and the exit code see it.
 			_refused_cells[_sc_name] = "R-UA :: %s" % _sc_refused_ua
@@ -5315,6 +5327,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-EK: %s - neither a pass nor a card finding)" % _sc_refused_ek
 		elif _sc_refused_ab != "":
 			_cell_verdict = "REFUSED (R-AB: %s - the instrument would have forced a hand action the engine refused, so this is neither a pass nor a card finding)" % _sc_refused_ab
+		elif _sc_refused_ad != "":
+			_cell_verdict = "REFUSED (R-AD: %s - the instrument would have run a hand action the engine's own menu refused, so this is neither a pass nor a card finding)" % _sc_refused_ad
 		elif _sc_refused_ua != "":
 			_cell_verdict = "REFUSED (R-UA: %s - neither a pass nor a card finding)" % _sc_refused_ua
 		elif _sc_refused_uw != "":
@@ -5721,12 +5735,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-SEQ": 0}
+	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-AD": 0, "R-SEQ": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-SEQ:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-SEQ"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
@@ -9851,6 +9865,32 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if (cmask & int(cb3)) != 0:
 				failures += 1
 				print("  !! CMENU mask 0x%x carries bit 0x%x, expected it absent" % [cmask, int(cb3)])
+		# THE HAND MENU'S OWN REFUSAL (R-AD, 2026-12-17). The mask above is the engine's own answer to "would this
+		# card's hand action be offered", and this act used to write the action words and call f53a400 whatever it
+		# said. The need bit follows the action the act asks for, in the same mapping the engine builds f570450 with:
+		# action 0 Normal Summon -> bit 1, 4 Set -> 0x10, 10/11 Special Summon -> 0xc00, 3 activate -> 0x8. An action
+		# outside that set is NOT silently waved through: it prints that no bit is known for it, so the next reader
+		# can see which actions this guard does not cover.
+		var _had_need: int = int({0: 0x1, 3: 0x8, 4: 0x10, 10: 0xc00, 11: 0xc00}.get(int(act.get("action", 0)), 0))
+		if _had_need == 0:
+			print("  .. CMENU action=%d has no mask bit this file knows, so R-AD does not apply to it (R-AD covers actions 0, 3, 4, 10, 11)" % int(act.get("action", 0)))
+		elif (cmask & _had_need) == 0:
+			if bool(act.get("force_action", false)):
+				_forced_hand_n += 1
+				_forced_hand_cells.append(_sc_cur)
+				print("  !! FORCED core_hand_action action=%d past the engine's refusal (mask=0x%x carries no 0x%x): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works" % [int(act.get("action", 0)), cmask, _had_need])
+			elif bool(act.get("expect_refused", false)):
+				_asserted += 1
+				_sc_assert_seen = true
+				_sc_checks += 1
+				print("  .. CMENU mask=0x%x carries no 0x%x: the engine does not offer this hand action, which is what the act declares" % [cmask, _had_need])
+				_check_expect(eng, sc)
+				_sc_ok = true
+				return
+			else:
+				_sc_refused_ad = "the hand menu's own mask for this card is 0x%x, which does not carry bit 0x%x, so the engine would not run action %d; this act used to write the action words and call f53a400 anyway. Declare force_action: true if the cell means to prove the handler rather than the legality" % [cmask, _had_need, int(act.get("action", 0))]
+				print("  == REFUSED [R-AD] core_hand_action action=%d id=%d mask=0x%x needs 0x%x" % [int(act.get("action", 0)), CustomDuelOps.raw_id(eng, cidx), cmask, _had_need])
+				return
 		if str(act.get("kind", "activate")) == "core_menu":
 			# core_menu used to print the mask and fall through without checking a declared expect, which the run
 			# reported as NO EXPECTATION REGISTERED (a guard, not a verdict). A menu cell's claim is read here.
