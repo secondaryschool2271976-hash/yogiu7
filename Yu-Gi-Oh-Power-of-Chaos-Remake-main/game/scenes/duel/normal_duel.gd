@@ -631,11 +631,30 @@ func _process(_delta: float) -> void:
 	if _lan:
 		if _press_bits != 0 and not NetLatencyTrace.active():
 			NetLatencyTrace.begin("action")
+			_trace_exec = _duel.executed
 		if presenting and not _was_presenting:
 			NetLatencyTrace.mark("anim_begin")
 		elif not presenting and _was_presenting:
 			NetLatencyTrace.mark("anim_end")
 		_was_presenting = presenting
+		# La accion termina cuando el motor vuelve a pedir entrada al jugador local. En Joey ese
+		# "me toca" NO es el test de DuelMem: el adaptador espeja 0xa16180 desde 0xa577fd, donde 1
+		# significa esperar al jugador (joey_presentation_adapter.gd:560, :475-478), asi que
+		# _waiting_for_player() es falso justo cuando si le toca. Y el cierre va AQUI: el que habia
+		# al final de _process no se alcanza mientras la presentacion tiene la palabra (medido en un
+		# duelo online de Joey: la accion abierta en la pulsacion no se cerraba nunca y el registro
+		# salia con cabecera y cero lineas).
+		var trace_waits := _waiting_for_player()
+		if _duel is JoeyPresentationAdapter:
+			trace_waits = (_duel as JoeyPresentationAdapter).waiting_for_player()
+		# Solo se cierra cuando el motor ya ha ejecutado algo desde la pulsacion: en el mismo
+		# fotograma de la pulsacion el adaptador de Joey todavia dice "me toca", y cerrar ahi deja
+		# una accion de 0 ms sin marcas.
+		if NetLatencyTrace.active() and trace_waits and not _trace_open and _duel.executed != _trace_exec:
+			_trace_open = true
+			NetLatencyTrace.finish("input_open")
+		elif not trace_waits:
+			_trace_open = false
 	if game in ["yugi", "kaiba"] and start_shade and not _visual._start_banner_shade:
 		_start_banner_ack = true
 	if _wait_label != null:
@@ -814,13 +833,6 @@ func _process(_delta: float) -> void:
 		return
 	if before != _duel.executed:
 		_redraw()
-	if _lan:
-		# La accion termina cuando el motor vuelve a pedir entrada al jugador local.
-		if NetLatencyTrace.active() and _waiting_for_player() and not _trace_open:
-			_trace_open = true
-			NetLatencyTrace.finish("input_open")
-		elif not _waiting_for_player():
-			_trace_open = false
 	save_resume_state(false)
 
 
@@ -919,6 +931,7 @@ func _on_command_popping() -> void:
 ## Ultimo estado de presentacion y de la traza de latencia (solo red).
 var _was_presenting := false
 var _trace_open := false
+var _trace_exec := -1
 
 
 ## Cartel de inicio o de resultado en pantalla.
