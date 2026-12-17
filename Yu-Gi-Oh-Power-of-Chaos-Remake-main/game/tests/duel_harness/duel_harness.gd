@@ -20135,6 +20135,11 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		if not _pump_at_end_cells.has(_sc_cur):
 			_pump_at_end_cells.append(_sc_cur)
 		print("  !! WINDOW ANSWERED AT CELL END in '%s': %d answer(s) and %d pick(s) were consumed by the end-of-cell pump, not by the act, so the act measured this cell's aftermath" % [_sc_cur, _dq_used_total("answers") - _ae_ans, _dq_used_total("list_picks") - _ae_pick])
+		# CHARGED (2026-12-18): the detection was exact and charged nothing, so a cell could be GREEN with its
+		# expect evaluated against a board the pump moved AFTER the act ended - the verdict then speaks for an act
+		# that did not produce it. Measured before this: 3 cells in the corpus carried pump_at_end+1 and all three
+		# were GREEN (two 3284 Generation Next arms, 3694 Dread Servant).
+		failures += 1
 	# Lo que las respuestas movieron: sin esto el "after:" impreso es el estado ANTES de contestar y no
 	# se ve si la eleccion hizo algo.
 	if not _choices_seen.is_empty():
