@@ -74,12 +74,17 @@ const IDS: Array[int] = [
 ## especialmente 1 monstruo de tu mano o Deck nombrado en el texto del enviado, ignorando sus
 ## condiciones de invocacion. La tabla sale del propio texto de cada monstruo LV del juego
 ## (los nombres de carta entre comillas de su descripcion).
+## Cada fila es una LISTA porque un monstruo puede nombrar a mas de uno: 2512 Armed Dragon LV7 nombra
+## "Armed Dragon LV5" en su condicion de invocacion y "Armed Dragon LV10" en su clausula de End Phase, y la
+## carta impresa deja al jugador elegir cualquiera de los dos. La fila llevaba 2511 solo, asi que un LV7 salia
+## como un nivel 5 y la eleccion no existia. El orden de la lista es la preferencia del brazo automatico (sin
+## jugador a quien preguntar): primero la subida, no el escalon de abajo.
 const LEVEL_UP_TABLE := {
-	2508: 2512, 2510: 2511, 2511: 2512, 2512: 2511,
-	2591: 2592, 2592: 2593, 2593: 2592,
-	2636: 2637, 2637: 2636,
-	2640: 2641, 2641: 2642, 2642: 2641,
-	2683: 2681,
+	2508: [2512], 2510: [2511], 2511: [2512], 2512: [2508, 2511],
+	2591: [2592], 2592: [2593], 2593: [2592],
+	2636: [2637], 2637: [2636],
+	2640: [2641], 2641: [2642], 2642: [2641],
+	2683: [2681],
 }
 
 
@@ -102,17 +107,23 @@ static func _combo_attack_candidates(duel, p: int) -> Array:
 	return out
 
 
-## Level Up! (3130): the relief id a face-up LV monster names in its own text, or 0 when that relief is in
-## neither the hand nor the Deck - and then that monster is not a legal thing to send.
+## Level Up! (3130): every relief the sent monster names that is actually in the player's hand or Deck, in
+## LEVEL_UP_TABLE order (the upgrade first). Empty means that monster is not a legal thing to send.
+static func _level_up_reliefs(duel, p: int, rid: int) -> Array:
+	var out: Array = []
+	for to_id in LEVEL_UP_TABLE.get(rid, []):
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(to_id)) >= 0:
+			out.append(int(to_id))
+		elif CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, int(to_id)) >= 0:
+			out.append(int(to_id))
+	return out
+
+
+## Level Up! (3130): the first available relief, or 0 when there is none - and then that monster is not a legal
+## thing to send. This answers legality only; the resolution asks _level_up_reliefs which one actually arrives.
 static func _level_up_relief(duel, p: int, rid: int) -> int:
-	var to_id: int = int(LEVEL_UP_TABLE.get(rid, 0))
-	if to_id == 0:
-		return 0
-	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, to_id) >= 0:
-		return to_id
-	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, to_id) >= 0:
-		return to_id
-	return 0
+	var rs: Array = _level_up_reliefs(duel, p, rid)
+	return 0 if rs.is_empty() else int(rs[0])
 
 
 ## Level Up! legality scan: the first zone that can be sent, or -1. This answers can_activate and nothing else.
@@ -161,17 +172,37 @@ static func _level_up_summon_relief(duel, p: int, lv_next: int) -> void:
 		take.call(cands[0])
 
 
+## Level Up!: the sent monster names more than one relief and more than one is in the player's piles (Armed
+## Dragon LV7 names LV5 and LV10), so the card asks which one instead of taking the first - the same rule the
+## hand/Deck window already follows. With a single relief there is nothing to ask.
+static func _level_up_pick_relief(duel, p: int, reliefs: Array) -> void:
+	if reliefs.size() <= 1:
+		_level_up_summon_relief(duel, p, int(reliefs[0]))
+		return
+	var cands: Array = []
+	var labels: Array = []
+	for rid in reliefs:
+		cands.append({"id": int(rid)})
+		labels.append(CustomDuelOps.card_name(duel, int(rid)))
+	var take := func(c: Dictionary) -> void:
+		_level_up_summon_relief(duel, p, int(c["id"]))
+	var asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+		return CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("رفع المستوى!: أي وحش تستدعي استدعاءً خاصًا؟", "¡Subir de Nivel!: ¿qué monstruo Invocas de Modo Especial?", "Level Up!: which monster do you Special Summon?"), labels, cands, take))
+	if not asked:
+		take.call(cands[0])
+
+
 ## Level Up! resolution: send the LV monster the player chose, then Special Summon its relief. Two LV monsters on
 ## the field is a real choice - which one is sent decides which relief arrives - so it is a pick window, and the
 ## old scan that took the lowest zone was the card choosing for the player.
 static func _level_up_resolve(duel, p: int, z: int) -> void:
 	var lv_sent: int = CustomDuelOps.zone_id(duel, p, z)
-	var lv_next: int = int(LEVEL_UP_TABLE.get(lv_sent, 0))
-	if lv_next == 0 or not CustomDuelOps.send_zone_to_gy(duel, p, z):
+	var reliefs: Array = _level_up_reliefs(duel, p, lv_sent)
+	if reliefs.is_empty() or not CustomDuelOps.send_zone_to_gy(duel, p, z):
 		return
 	# Joey: el traslado al Cementerio sigue encolado; invocar despues, con la zona ya libre.
 	CustomDuelOps.after_queue(duel, func() -> void:
-		_level_up_summon_relief(duel, p, lv_next))
+		_level_up_pick_relief(duel, p, reliefs))
 
 
 ## Red-Eyes Insight: the "Red-Eyes" monster to send, as (location, index) from the hand first,

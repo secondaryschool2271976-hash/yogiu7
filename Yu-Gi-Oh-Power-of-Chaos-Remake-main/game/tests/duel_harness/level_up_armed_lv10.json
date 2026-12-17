@@ -1,0 +1,152 @@
+{
+ "_note": "3130 Level Up! on Armed Dragon LV7, and 2512's own End Phase upgrade. Measured on main 5f37562 with harness 9e85e4d9be051acfdb0f2008678ebcac, data pack card_id.bin md5 00129527721aa4f71e1d8e5e519029f9, under xvfb (the pick windows need a display). BEFORE the patch, same file: cell 2 FAILED with p0.field.0=2512 and p0.level.0=7 (LV7 cannot even be sent), cell 4 FAILED with p0.field.0=2511 and p0.level.0=5 (the reported defect: a level 7 becomes a level 5), and both MUTANT cells read BROKEN CONTROL because the wrong outcome was the true one. AFTER: 6/6 GREEN or control-ok in the --only=3130 run, 3/3 in the --only=2512 run.",
+ "format": "duel_harness_scenarios",
+ "scenarios": [
+  {
+   "name": "MUTANT 3130-A (must fail): Level Up! on Armed Dragon LV7 with LV10 the only upgrade in the Deck does nothing - the LV7 stays on the field at level 7",
+   "phase": 2,
+   "hand": [[3130], []],
+   "field": [[{"card": 2512, "zone": 0, "c": 0}], []],
+   "deck_top": [[2508], []],
+   "act": {"p": 0, "card": 3130, "loc": "hand", "kind": "activate", "frames": 200},
+   "expect": {"p0.field.0": 2512, "p0.level.0": 7},
+   "expect_fail": true,
+   "note": "The twin the claim below needs: the same board, the same act, the claim that nothing happens. It is GREEN on the unfixed tree (that IS the defect, and the run reports it as a broken control) and RED once the fix lands, on the two keys the claim asserts."
+  },
+  {
+   "name": "3130 Level Up! on Armed Dragon LV7 with Armed Dragon LV10 the only upgrade in the Deck brings out the level 10",
+   "phase": 2,
+   "hand": [[3130], []],
+   "field": [[{"card": 2512, "zone": 0, "c": 0}], []],
+   "deck_top": [[2508], []],
+   "act": {"p": 0, "card": 3130, "loc": "hand", "kind": "activate", "frames": 200},
+   "expect": {"p0.field.0": 2508, "p0.level.0": 10, "p0.grave.has:2512": true},
+   "note": "Armed Dragon LV7 (2512) names 'Armed Dragon LV10' in its End Phase clause, so LV10 is a legal relief for Level Up! and the LV7 is a legal thing to send. The claim is the id in zone 0 and the LEVEL the engine holds for it, because the report was a level ('it became 5'). No window opens here: one relief, one pile."
+  },
+  {
+   "name": "MUTANT 3130-B (must fail): Level Up! on Armed Dragon LV7 with LV5 and LV10 both in the Deck brings out Armed Dragon LV5 at level 5",
+   "phase": 2,
+   "hand": [[3130], []],
+   "field": [[{"card": 2512, "zone": 0, "c": 0}], []],
+   "deck_top": [[2511, 2508], []],
+   "act": {"p": 0, "card": 3130, "loc": "hand", "kind": "activate", "frames": 200},
+   "expect": {"p0.field.0": 2511, "p0.level.0": 5},
+   "declare_picks": [0],
+   "expect_fail": true,
+   "note": "The twin of the cell below, and the exact defect the user reported: on the unfixed tree the LV5 arrives with no window at all, so this control PASSES and the run calls it broken. Once the relief window exists it is RED on p0.field.0 and p0.level.0, the two keys the claim asserts."
+  },
+  {
+   "name": "3130 Level Up! sends Armed Dragon LV7 and the player picks Armed Dragon LV10 (level 10) over the LV5 in the same Deck",
+   "phase": 2,
+   "hand": [[3130], []],
+   "field": [[{"card": 2512, "zone": 0, "c": 0}], []],
+   "deck_top": [[2511, 2508], []],
+   "act": {"p": 0, "card": 3130, "loc": "hand", "kind": "activate", "frames": 200},
+   "expect": {"p0.field.0": 2508, "p0.level.0": 10, "p0.deck.has:2511": true, "p0.grave.has:2512": true},
+   "declare_picks": [0],
+   "needs_prompt": true,
+   "note": "Armed Dragon LV7's printed text names TWO monsters - 'Armed Dragon LV5' in its Summoning condition and 'Armed Dragon LV10' in its End Phase clause - so both are legal reliefs and the card must not choose for the player. p0.deck.has:2511 is the other half of the claim: the LV5 the defect used to take is still in the Deck."
+  },
+  {
+   "name": "3130 Level Up! the relief window is a real choice: the same board picking Armed Dragon LV5 brings out the level 5 and leaves LV10 in the Deck",
+   "phase": 2,
+   "hand": [[3130], []],
+   "field": [[{"card": 2512, "zone": 0, "c": 0}], []],
+   "deck_top": [[2511, 2508], []],
+   "act": {"p": 0, "card": 3130, "loc": "hand", "kind": "activate", "frames": 200},
+   "expect": {"p0.field.0": 2511, "p0.level.0": 5, "p0.deck.has:2508": true},
+   "declare_picks": [1],
+   "needs_prompt": true,
+   "note": "The other arm of the same window. It is what makes the cell above a measurement of the CHOICE and not of a hardcoded 'next card': same board, same act, only the pick differs, and the board differs with it."
+  },
+  {
+   "name": "WITNESS 3130 Level Up! on Armed Dragon LV5 brings out Armed Dragon LV7 at level 7",
+   "phase": 2,
+   "hand": [[3130], []],
+   "field": [[{"card": 2511, "zone": 0, "c": 0}], []],
+   "deck_top": [[2512], []],
+   "act": {"p": 0, "card": 3130, "loc": "hand", "kind": "activate", "frames": 200},
+   "expect": {"p0.field.0": 2512, "p0.level.0": 7, "p0.grave.has:2511": true},
+   "note": "Green on both trees. It is the witness that makes the cells above measurements: the same act, the same two readers (the id in zone 0 and the level the engine holds for it), on a pair the table already got right."
+  },
+  {
+   "name": "2512 Armed Dragon LV7 destroys a monster by battle, then in the End Phase sends itself to the GY and Special Summons Armed Dragon LV10 2508 from the Deck",
+   "hand": [[], []],
+   "field": [
+    [{"card": 2512, "zone": 0, "c": 0}],
+    [{"card": 2555, "zone": 0, "c": 0}]
+   ],
+   "deck_top": [[2508], []],
+   "first": 0,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2512,
+    "loc": "field",
+    "steps": [
+     {"op": "destroy", "p": 1, "z": 0, "battle": true},
+     {"op": "battleend", "dp": 1, "dz": 0, "def_destroyed": true},
+     {"op": "phase", "p": 0, "phase": 5},
+     {"op": "pump", "answers": [1]}
+    ]
+   },
+   "answers": [1],
+   "needs_prompt": true,
+   "expect": {"p0.field.0": 2508, "p0.level.0": 10, "p0.grave.has:2512": true, "p1.grave.has:2555": true},
+   "note": "The clause the same missing sentence left out of the card: LV7's own End Phase upgrade. Same shape as probe_horus_lv4_lv8.json's HORUS-LV4-B, which is the proven instrument for an LV evolution on this engine: a real battle destroy, the on_battle_end hook that arms evolve_ready_turn, then the End Phase tick, with the 'you can' question answered inside the act."
+  },
+  {
+   "name": "MUTANT 2512 (must fail): the same battle and End Phase with no Armed Dragon LV10 anywhere still brings Armed Dragon LV10 out",
+   "hand": [[], []],
+   "field": [
+    [{"card": 2512, "zone": 0, "c": 0}],
+    [{"card": 2555, "zone": 0, "c": 0}]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2512,
+    "loc": "field",
+    "steps": [
+     {"op": "destroy", "p": 1, "z": 0, "battle": true},
+     {"op": "battleend", "dp": 1, "dz": 0, "def_destroyed": true},
+     {"op": "phase", "p": 0, "phase": 5},
+     {"op": "pump", "answers": [1]}
+    ]
+   },
+   "answers": [1],
+   "needs_prompt": true,
+   "expect": {"p0.field.0": 2508, "p0.grave.has:2512": false},
+   "expect_fail": true,
+   "note": "The twin the CONTROL below needs: the same battle, the same End Phase, the same yes answer, and the LV10 is nowhere in the Deck or the hand. It must fail, and it fails on p0.field.0 - the key the control asserts."
+  },
+  {
+   "name": "2512 CONTROL: the same battle and End Phase with no Armed Dragon LV10 in the Deck leaves the LV7 on the field",
+   "hand": [[], []],
+   "field": [
+    [{"card": 2512, "zone": 0, "c": 0}],
+    [{"card": 2555, "zone": 0, "c": 0}]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2512,
+    "loc": "field",
+    "steps": [
+     {"op": "destroy", "p": 1, "z": 0, "battle": true},
+     {"op": "battleend", "dp": 1, "dz": 0, "def_destroyed": true},
+     {"op": "phase", "p": 0, "phase": 5},
+     {"op": "pump", "answers": [1]}
+    ]
+   },
+   "answers": [1],
+   "needs_prompt": true,
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 2512 (must fail): the same battle and End Phase with no Armed Dragon LV10 anywhere still brings Armed Dragon LV10 out",
+   "expect": {"p0.field.0": 2512, "p0.grave.has:2512": false},
+   "note": "Control for the cell above: the only change is that 2508 is nowhere, so the evolve has nothing to summon. 2512 staying is the claim; it proves the arrival above came from the Deck."
+  }
+ ]
+}

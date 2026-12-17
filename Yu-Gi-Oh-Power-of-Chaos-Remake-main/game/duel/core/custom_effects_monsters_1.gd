@@ -2743,7 +2743,7 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			def_idx = int(CustomDuelOps.state(duel).get("battle_rec", {}).get("def_idx", 0))
 			if dcid == 0 and def_idx != 0:
 				dcid = CustomDuelOps.raw_id(duel, def_idx)
-		if acid == 2511 or acid == 2591 or acid == 2592:
+		if acid == 2511 or acid == 2512 or acid == 2591 or acid == 2592:
 			CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "evolve_ready_turn", t)
 		if acid == 2515 and int(CustomDuelOps.zflags(duel, atk_p, atk_z).get("bls_effect_turn", -1)) != t and CustomDuelOps.can_opt(duel, atk_p, 2515, atk_z * 10 + 1): # BLS Envoy double attack (one effect per turn)
 			CustomDuelOps.mark_opt(duel, atk_p, 2515, atk_z * 10 + 1)
@@ -3191,15 +3191,11 @@ static func on_end_phase(duel, turn_p: int) -> void:
 			# fire twice in one turn, and there is only one End Phase in a turn for it to fire in.
 			if pl == turn_p or cid == 2660:
 				match cid:
-					2511, 2591, 2592: # Armed Dragon LV5 -> LV7 / Horus LV4 -> LV6 / Horus LV6 -> LV8
+					2511, 2512, 2591, 2592: # Armed Dragon LV5 -> LV7 / LV7 -> LV10 / Horus LV4 -> LV6 / Horus LV6 -> LV8
 						if int(zf.get("evolve_ready_turn", -1)) == t:
-							var target_id = 2512 if cid == 2511 else (2592 if cid == 2591 else 2593)
-							if cid == 2511:
-								# Armed Dragon LV5: el efecto es opcional ("puedes"), se pregunta al jugador.
-								_evolve_optional(duel, pl, z, 2511, target_id)
-							else:
-								# Horus LV4 / LV6: "puedes", se pregunta al jugador.
-								_evolve_optional(duel, pl, z, cid, target_id)
+							var target_id = 2512 if cid == 2511 else (2508 if cid == 2512 else (2592 if cid == 2591 else 2593))
+							# Todos son opcionales ("puedes" / "puedes"): se pregunta al jugador.
+							_evolve_optional(duel, pl, z, cid, target_id)
 					2544: # DM of Chaos: add 1 Spell from GY, only the turn it was Summoned
 						if int(zf.get("summoned_turn", -1)) == t and CustomDuelOps.can_hopt(duel, pl, 2544) and not CustomDuelOps.is_necrovalley_active(duel):
 							CustomDuelOps.mark_hopt(duel, pl, 2544)
