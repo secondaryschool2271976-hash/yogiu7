@@ -6974,3 +6974,17 @@ Owner's rule, from the HERO lane's finding the same hour. `game/assets/cards/ext
 
 **THE RULE:** every patch report names the pack by row count and sha256 in the same line as the base sha. A patch cut on a tree with a stale pack can carry a fixture whose board cannot exist on main, and `git apply` takes it silently - the third silent-acceptance route found today after a wrong path and a missing pre-image.
 **STATE HERE, measured not assumed:** main is 580d8b7f and the tree's pool is 942 rows / a5b37db3a3f1ec9e, so the patch-17 cut was made on main's pack. No worktree of mine is at 60d5b3f0; `git worktree list` shows the main tree at 580d8b7f and seven detached leftovers from earlier work, none of them at that commit.
+
+## 2026-12-17 (11:35, hourly ledger delta): two patches shipped, one withdrawn, one fix still dark
+
+**SHIPPED - STRIKE THROUGH.**
+- **Patch 15** (feed commit 78e99786, 1,740,084 bytes, sha256 a07b1506...): card 2601 activates correctly, and the box that asks you to choose now shows the choices instead of closing on you. Told at 09:37.
+- **Patch 17** (feed commit 17a6c87d, 1,909,076 bytes, sha256 838a8b986aba0290e56f068231af5f1e9f6d26a9a7a0123c9a9ccfb00cdfd97f, 22 files): if the forfeit claims do not match, the duel is a draw for BOTH sides rather than one side winning and the other losing; and the Japanese font, so the kanji that drew as boxes now render. Told at 10:48. **The cause belongs beside it:** the kana were all there; what was missing was 40 kanji in the custom cards - 79 glyphs across 46 cards - and the face now covers all 1,388 Japanese codepoints of the corpus.
+- **Patch 16 does not exist as a shipped thing.** Published 10:11 and reverted 10:13 to patch 15 byte for byte (see the entries above). **Withdrawn**, for two reasons and both are recorded: its line was wider than its commit, and the commit under it changed the ordinary timeout as well as the mismatch case. A gap in the numbering is not a lost patch.
+
+**NEW, OPEN.**
+- **Deck save silently drops id-0 cards.** A 40-card Kaiba deck saves as 37 and the player is told nothing, and publishing a deck code containing Blue-Eyes answers 400. The fix is IN THE CODE AND DARK - it needs a Manual Deploy in Render, asked twice, not yet done. This is the one open item that is a fix he asked for and cannot get without one button; nothing on this side can press it.
+
+**IN PROGRESS, NOTHING SHIPPED.** The online hub's six complaints from the 18:16 recording - item 1's profile-scroll attempt first, then 2 and 5 with the hovered-control recipe, 3 and 4 in the same pass, then item 6's label.
+
+**NOT LEDGER ITEMS, and deliberately not added to his list:** today's harness work (the identity coverage, R-AD and its forced-outcome split, the touch-injection recipe in the README) and the fixture landings. None of it changes anything a player sees.
