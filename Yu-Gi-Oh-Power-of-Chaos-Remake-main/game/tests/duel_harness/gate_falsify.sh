@@ -41,7 +41,7 @@ FIX3=$HERE/exodia_2660_atk_lp.json
 [ -f "$FIX1" ] && [ -f "$FIX2" ] || { echo "falsify ERROR: the two fixtures this script selects are not in $HERE" >&2; exit 2; }
 
 one() {
-  local case=$1 dir=/tmp/gate_falsify_$1 rc1 rc2
+  local case=$1 dir=/tmp/gate_falsify_$1.$$ rc1 rc2
   rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
   printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
   # CASE E IS THE ONE CASE THAT MUST STAY CUT: the first fixture is the path that never reaches FILE END, on any
@@ -65,7 +65,7 @@ for c in A B C D E; do one "$c"; done
 
 # THE CENSUS ENTRY POINT: no engine, no fixtures, no stub - the gate reads a log written here.
 census() {
-  local case=$1 dir=/tmp/gate_falsify_census_$1 rc
+  local case=$1 dir=/tmp/gate_falsify_census_$1.$$ rc
   rm -rf "$dir"; mkdir -p "$dir"
   case "$case" in
     F) printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in.log";;
@@ -88,7 +88,7 @@ for c in F G H K L; do census "$c"; done
 # CASE M - EVERY PATH SKIPPED. A skip is not a pass: a run that skipped its whole selection measured nothing, and it
 # must say so rather than report a green over a total it no longer counts.
 skipall() {
-  local dir=/tmp/gate_falsify_skipall rc
+  local dir=/tmp/gate_falsify_skipall.$$ rc
   rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
   printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
   OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=M STUB_STATE=$dir/stub_state \
@@ -104,7 +104,7 @@ skipall
 # (never ran) and ran B a second time, and the run read complete. The frozen manifest makes A SKIPPED (named, never
 # finished), B finished, and C - which was never in the run - not silently adopted.
 skipcase() {
-  local dir=/tmp/gate_falsify_skip rc1 rc2
+  local dir=/tmp/gate_falsify_skip.$$ rc1 rc2
   rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
   printf '%s\n' "$FIX1" "$FIX2" > "$dir/list1.txt"
   printf '%s\n' "$FIX1" "$FIX2" "$FIX3" > "$dir/list2.txt"
@@ -123,7 +123,7 @@ skipcase() {
 # CASE J - IDENTITY. The manifest carries tree, driver and pack; a resume against a different pack must stop before
 # it runs, with identity named as the reason, instead of reconciling two worlds into one green.
 idcase() {
-  local dir=/tmp/gate_falsify_identity rc1 rc2
+  local dir=/tmp/gate_falsify_identity.$$ rc1 rc2
   rm -rf "$dir"; mkdir -p "$dir" "$dir/pack2"; echo 0 > "$dir/stub_state"
   printf 'not the pack the run froze\n' > "$dir/pack2/dummy.bin"
   printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
@@ -171,7 +171,7 @@ r_assert() { # name expected_rc log needle...
 # normalises it to res://.../<basename> before freezing, so the manifest records a path that was not selected and the
 # run measures the tree's file. Identity by exact path cannot see a substitution the gate made itself.
 r1() {
-  local dir=/tmp/gate_resid_r1 rc
+  local dir=/tmp/gate_resid_r1.$$ rc
   rm -rf "$dir"; mkdir -p "$dir/other"; echo 0 > "$dir/stub_state"
   { cat "$FIX1"; echo " "; } > "$dir/other/$(basename "$FIX1")"
   printf '%s\n' "$dir/other/$(basename "$FIX1")" > "$dir/list.txt"
@@ -187,7 +187,7 @@ r1() {
 # R2 WORKING TREE: a fixture edited between the invocations. Identity binds HEAD, not the bytes that were selected, so
 # the resume passes and the edited fixture is never re-run.
 r2() {
-  local dir=/tmp/gate_resid_r2 rc1 rc2 fix
+  local dir=/tmp/gate_resid_r2.$$ rc1 rc2 fix
   rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
   fix="$HERE/$(basename "$FIX2")"
   cp "$fix" "$dir/orig.json"
@@ -208,7 +208,7 @@ r2() {
 # R3 MANIFEST MISSING: the manifest deleted, then a resume against a DIFFERENT pack. A missing manifest is identity
 # UNKNOWN, not a fresh start, and today it re-freezes to the new pack and goes green over a log from two packs.
 r3() {
-  local dir=/tmp/gate_resid_r3 rc2
+  local dir=/tmp/gate_resid_r3.$$ rc2
   rm -rf "$dir"; mkdir -p "$dir" "$dir/pack2"; echo 0 > "$dir/stub_state"
   echo "not the pack the run froze" > "$dir/pack2/dummy.bin"
   printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
@@ -226,7 +226,7 @@ r3() {
 # R4 CENSUS RESUME: the census entry point re-freezes its selection on every invocation, so a resume with a wider log
 # adopts a path the run never selected. The two entry points are supposed to share one selection story.
 r4() {
-  local dir=/tmp/gate_resid_r4 rc1 rc2 before after
+  local dir=/tmp/gate_resid_r4.$$ rc1 rc2 before after
   rm -rf "$dir"; mkdir -p "$dir"
   printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in1.log"
   printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== FILE START path=res://tests/duel_harness/two.json scenarios=1\n== CELL 'two B1' GREEN (x)\n== FILE END path=res://tests/duel_harness/two.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in2.log"
@@ -246,7 +246,7 @@ r4() {
 # R5 PF21 vs CUT: a charge the run DID make, plus one path that never finished. PF21 is charged and printed, and the
 # exit belongs to the missing path - the same masking the RED case had before it was fixed.
 r5() {
-  local dir=/tmp/gate_resid_r5 rc
+  local dir=/tmp/gate_resid_r5.$$ rc
   rm -rf "$dir"; mkdir -p "$dir"
   printf "== FILE START path=res://tests/duel_harness/a.json scenarios=1\n== CELL 'a A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/a.json declared=1 executed=1\n== TRAILER pf21_warn=1\n== FILE START path=res://tests/duel_harness/b.json scenarios=1\n== CELL 'b B1' GREEN (x)\n" > "$dir/in.log"
   OUT=$dir/out DATA=$DATA GODOT=/bin/true timeout 25 bash "$GATE" "$TREE" --census-log "$dir/in.log" > "$dir/run.log" 2>&1
@@ -262,7 +262,7 @@ r5() {
 
 # R6 GREEN TOKEN: every green must say so. Restored in 9ffa998a, so this case PASSES today - it is here to keep it so.
 r6() {
-  local dir=/tmp/gate_resid_r6 rc
+  local dir=/tmp/gate_resid_r6.$$ rc
   rm -rf "$dir"; mkdir -p "$dir"
   printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in.log"
   OUT=$dir/out DATA=$DATA GODOT=/bin/true timeout 25 bash "$GATE" "$TREE" --census-log "$dir/in.log" > "$dir/run.log" 2>&1
@@ -274,7 +274,7 @@ r6() {
 # R7 PARTIAL SKIP: a skip beside a finished path exits 0 with skipped=1. This is BY DESIGN, so the case PINS it - the
 # only one of the seven written to hold a behaviour still rather than to catch a defect.
 r7() {
-  local dir=/tmp/gate_resid_r7 rc
+  local dir=/tmp/gate_resid_r7.$$ rc
   rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
   printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
   OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=R7 STUB_STATE=$dir/stub_state \
@@ -290,7 +290,7 @@ r7() {
 # A must stay SKIPPED and never run, B must run exactly once, and nothing may be adopted. Measured on the pre-manifest
 # gate e6d3ec87 this reports TWO FILE ENDs - B running twice - which is the defect it was written for.
 r8() {
-  local dir=/tmp/gate_resid_r8 rc1 rc2 ends a_ran a
+  local dir=/tmp/gate_resid_r8.$$ rc1 rc2 ends a_ran a
   rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
   printf '%s\n' "$FIX1" "$FIX2" > "$dir/list.txt"
   OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=X STUB_STATE=$dir/stub_state \
@@ -336,8 +336,8 @@ r8() {
 # contents to make a test convenient, and neither is worth it for a charge the code already makes at corpus_gate.sh:922.
 roster_cases() {
   local c dir rc rc_pre pre_gate
-  pre_gate=/tmp/gate_pre_roster.sh
-  pre_stub=/tmp/gate_stub_pre_roster.sh
+  pre_gate=/tmp/gate_pre_roster.sh.$$
+  pre_stub=/tmp/gate_stub_pre_roster.sh.$$
   if git -C "$TREE" cat-file -e b0b4a44a64383c2cc3e39e1f26f9159187a7d23b 2>/dev/null; then
     git -C "$TREE" show b0b4a44a64383c2cc3e39e1f26f9159187a7d23b > "$pre_gate" || pre_gate=""
     git -C "$TREE" show 5d32057429cee4b9fe6a4da4895530a47bc4da9a > "$pre_stub" || pre_stub=""
@@ -346,7 +346,7 @@ roster_cases() {
     pre_gate=""
   fi
   for c in MISS EXTRA COUNT; do
-    dir=/tmp/gate_roster_$c
+    dir=/tmp/gate_roster_$c.$$
     rm -rf "$dir"; mkdir -p "$dir"; echo 0 > "$dir/stub_state"
     printf '%s\n' "$FIX3" > "$dir/list.txt"
     OUT=$dir/out DATA=$DATA GODOT=$STUB STUB_CASE=$c STUB_STATE=$dir/stub_state \
