@@ -612,6 +612,21 @@ static func _disciple_candidates(duel, p: int) -> Array:
 	return out
 
 
+## 3406's index at (loc, i) if it is still there, else the first 3406 anywhere in that pile, else -1. `i < 0` means
+## "anywhere in this pile". The stale-index route is what this exists for; the long note in _disciple_step says why.
+static func _disciple_index_in(duel, p: int, loc: int, i: int) -> int:
+	var n: int = CustomDuelOps.pile_count(duel, p, loc)
+	if i >= 0 and i < n:
+		var at: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+		if at != 0 and CustomDuelOps.raw_id(duel, at) == DISCIPLE:
+			return i
+	for j in n:
+		var idx: int = CustomDuelOps.pile_idx(duel, p, loc, j)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) == DISCIPLE:
+			return j
+	return -1
+
+
 static func _disciple_step(duel, p: int, done: int) -> void:
 	if done >= 2 or CustomDuelOps.free_monster_zone(duel, p) < 0:
 		return
@@ -631,7 +646,19 @@ static func _disciple_step(duel, p: int, done: int) -> void:
 		if not (tok is Array):
 			return
 		var t: Array = tok
-		var nz: int = CustomDuelOps.special_summon_from_pile(duel, p, int(t[0]), int(t[1]), p, true, false)
+		# THE TOKEN NAMES A PILE POSITION CAPTURED BEFORE THE DIALOG, AND THE PILE MOVES UNDER IT: a summon out of the
+		# deck shuffles it (custom_duel_ops.gd:4890) and every removal shifts the indexes, so by the time the player
+		# answers, (loc, i) can be a different card. Measured 2026-12-17 on a shipped build: a Spell sitting in a
+		# monster zone at 0/0. So the token is a HINT and not the answer - re-find 3406 at that position, then
+		# anywhere in the same pile, then in the other pile, and summon NOTHING rather than whatever now sits there.
+		var loc: int = int(t[0])
+		var idx: int = _disciple_index_in(duel, p, loc, int(t[1]))
+		if idx < 0:
+			loc = CustomDuelOps.LOC_DECK if loc == CustomDuelOps.LOC_HAND else CustomDuelOps.LOC_HAND
+			idx = _disciple_index_in(duel, p, loc, -1)
+		if idx < 0:
+			return
+		var nz: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, idx, p, true, false)
 		if nz >= 0:
 			_disciple_step(duel, p, done + 1)
 	if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر \"تابع رع\" لاستدعائه", "Elige el \"Discípulo de Ra\" que Invocar", "Choose the \"Ra's Disciple\" to Special Summon"), labels, tokens, pick, 0, false):
