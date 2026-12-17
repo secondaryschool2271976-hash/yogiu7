@@ -95,7 +95,7 @@ all.
 ### 2760 Array of Revealing Light - 1 clause
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | a monster of the declared Type cannot attack the turn it is summoned | **NO CELL** | nothing in the corpus asserts it. The only scenarios naming 2760 are activation probes (`probe_activate_bit_gate.json`, `zz_2760_mask_control.json`, `lane_fz_place_b.json`) and `group_c_recorded.json`. This clause has never had a cell |
+| 1 | a monster of the declared Type cannot attack the turn it is summoned | **NO CELL, and now a named instrument limit** | nothing in the corpus asserts it. I tried to write the first cell and it cannot be expressed as one cell on this harness: activating 2760 from hand and answering its declare is an `st_native` op (`hand_activate`), a real Normal Summon is the act kind `core_hand_action` action 0 (the `summon` step op under `p16_steps` fires the summon TRIGGER only and summons nothing), and the attack question is the `can_attack` step op, also `st_native`. No act kind carries all three. What IS known now and written down for the next lane: the declare is a ROW picker over `RACE_IDS` [1..20] (`CustomDuelOps.ask_declare_race` -> `ask_pick`), so row = rid - 1 and Warrior is row 14; the choice lands in the Field Spell's zone as zflag `declared_race` (`custom_effects_spells.gd:2845-2856`); and if the declare is declined the code falls back to the race of a chosen opponent monster |
 
 ### 2846 Necrovalley - 4 clauses
 | # | printed clause | status | cell / evidence |
@@ -149,16 +149,15 @@ all.
 | 1 | all your monsters gain 500 ATK | **MEASURED** | `zz_seal_of_orichalcos_48179391.json` OC3 (Blue-Eyes 3000 -> 3500) + OC3-CONTROL GREEN-as-designed (claims the printed 3000), and OC3b (the bonus follows the controller: the opponent's Seal gives p0's monster nothing) + its control |
 | 2 | once per turn it cannot be destroyed by card effects | **MEASURED** | OC1 GREEN + OC1-CONTROL GREEN-as-designed (the destroy went through on the control board), and OC2 (with the turn's use spent the same effect takes it) + OC2-CONTROL |
 | 3 | with 2+ Attack Position monsters the opponent cannot target the lowest ATK | **MEASURED** | OC4 GREEN + OC4-CONTROL GREEN-as-designed (the lowest is attackable), and OC4b (with ONE face-up Attack Position monster the restriction is off) + its control |
-| 4 | on activation, destroy all Special Summoned monsters you control | **NOT RE-RUN** | OC5 + OC5-CONTROL: the control printed GREEN in the last attempt, but that run started beside a live Godot left by a killed run and the harness refused it, so the run has no `== CELLS declared=` trailer and is not a measurement |
-| 5 | you cannot Special Summon from the Extra Deck | **NO RUN on this tip** | OC6, OC6c, OC6d |
+| 4 | on activation, destroy all Special Summoned monsters you control | **MEASURED** | OC5 GREEN (the Special Summoned monsters die, the placed one stays) + OC5-CONTROL GREEN-as-designed (claims the placed monster was the one destroyed) |
+| 5 | you cannot Special Summon from the Extra Deck | **PARTIAL** | OC6 baseline GREEN (a real Polymerization summon with no Seal puts Flame Wingman on the field) + OC6-CONTROL GREEN-as-designed, and OC6d GREEN (the Seal face up on the OPPONENT's side does not stop my Polymerization). The discriminating arm, OC6c, is refused **R-AD**: the hand menu's own mask for the fusion is `0x10`, which does not carry action bit `0x1`, so the act would have run a hand action the engine's own menu refused. Its own text names the repair: declare `force_action: true` if the cell means to prove the handler rather than the legality |
 | 6 | once per Duel | **NO RUN on this tip** | `zz_orichalcos_once_per_duel.json` |
 
-12 of this card's 18 cells ran on this tip and all 12 are GREEN with their twins
-failing as designed, in two runs that each printed a trailer. The five static-claim
-repairs the previous lane made ARE present in this tree: every claim names its twin
-in `static_expect_mutant`, every twin sets `mutant: true`, and every witness sits
-BEFORE its claim. What is left is chunk three of the file (OC5, OC6, OC6c, OC6d),
-which needs one clean run of its own.
+14 of this card's 18 cells ran on this tip in three runs that each printed a trailer,
+and every one of them is GREEN with its twin failing as designed. The five
+static-claim repairs the previous lane made ARE present in this tree: every claim
+names its twin in `static_expect_mutant`, every twin sets `mutant: true`, and every
+witness sits BEFORE its claim.
 
 ### 3941 Nightmare Throne - 3 clauses
 | # | printed clause | status | cell / evidence |
@@ -167,12 +166,28 @@ which needs one clean run of its own.
 | 2 | a Yubel leaving by card effect -> add a Yubel one Level off, then optionally SS it | **NO RUN** | `zz_add16_nt_fx.json` (7 cells) |
 | 3 | once per turn activation | **NO RUN** | `zz_3232_yubel_mention.json` |
 
+## Instrument traps found while working this census
+
+- `op "summon"` under act kind `p16_steps` fires the summon TRIGGER only; it does
+  not Normal Summon. A cell that uses it as a summon can go RED for the wrong
+  reason, and one of my own witnesses did exactly that before I caught it. A real
+  summon is act kind `core_hand_action` with action 0.
+- Step ops are per act kind: `hand_activate` and `can_attack` exist under
+  `st_native`; `summon`, `turn` and `pump` exist under `p16_steps`. An op used
+  under the wrong kind is an unknown-op guard, not a failure, and the cell stops.
+- A killed bash call leaves a Godot process alive, and the next run then REFUSES to
+  start rather than measure beside it ("HARNESS REFUSED: 1 other Godot process
+  alive"). Kill stray processes before every run.
+- `declare_picks`/`answers` that the run never reads are charged as R-UA or R-DU.
+  The declare for 2760 is queued (`ask_or_queue`) and is not answered by a plain
+  `pump` step, which is part of why that clause needs more than one cell.
+
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **15**
+- Clause rows measured on this tip with an arm that moves the other way: **16**
   (2576 C1, 2619 C3, 2645 C1, 2697 C2, 2697 C3, 2846 C1, 3078 C1, 3254 C2,
-  3797 C2, 3797 C3, 3798 C2, 3915 C1, 3915 C2, 3915 C3, 3941 C1 with its
-  caveat).
+  3797 C2, 3797 C3, 3798 C2, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with
+  its caveat).
 - Cards with at least one clause measured on this tip: **11 of 17**.
 - Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3292, 3610**.
   Of those, 2760 has no clause cell at all, 2680 is not judgeable on the yugi
@@ -185,17 +200,20 @@ which needs one clean run of its own.
 
 ## The named gaps, in the order they are worth closing
 
-1. **2760 has no cell at all.** One clause, one cell, a declared-Type attack
-   refusal with a contrast arm. Cheapest real gain in the census.
+1. **2760 has no cell and cannot have one as a single cell.** One clause, but it
+   needs an activation, a real Normal Summon and an attack question, which live in
+   three different act kinds. The next attempt should chain two acts (`first` plus
+   the act, the way `alo_2697_summon_level.json` does) or place the Field Spell
+   face-up with `declared_race` already set and measure only the attack gate.
 2. **2680 is not judgeable on the yugi pack.** Either run it `--game=joey` or port
    its three cells off `jst_up` to `field`/`grave`/`deck_top`. Until then its three
    clauses are unmeasured for a reason that has nothing to do with the card.
 3. **2577 needs a rebuild, not a repair.** Declare the two "Choose the type"
    answers, replace the non-existent `banish` op with `send_gy`/`banish_pile`, and
    fix the `hand.count` expect that the padded hand makes meaningless.
-4. **3915's chunk three** (OC5 clause 4, OC6/OC6c/OC6d clause 5) needs one clean
-   run: the last attempt started beside a live Godot from a killed run and the
-   harness refused it. Kill stray Godot processes first.
+4. **3915's clause 5** needs OC6c repaired with `force_action: true` (its own
+   refusal names it), and clause 6 (`zz_orichalcos_once_per_duel.json`) has not been
+   run on this tip.
 5. **2646's positive arm** needs the act that uses the face-up effect (`loc "st"`)
    instead of activating the card from hand, which is why it opens no window.
 6. **3610's R-DU refusals** need the target-click cells to declare the answer they
