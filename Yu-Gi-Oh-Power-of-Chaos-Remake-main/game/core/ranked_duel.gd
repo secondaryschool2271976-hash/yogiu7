@@ -24,6 +24,39 @@ const AGREEMENT_POLL_SEC := 0.25
 ## scores. false: no claim means no points.
 const AGREEMENT_MISSING_SCORES := true
 
+## --- THE TWO SILENCES, SAID OUT LOUD (owner's complaint 6) --------------------------------
+## A resign in a non-ranked match and a loss at the zero floor print the SAME nothing today: the first
+## scores nothing because no session is ranked, the second scores and the number does not move because it
+## cannot go below zero. A player cannot tell them apart, and the second must not read like a reward.
+##
+## THE WORDS ARE THE OWNER'S. No player-facing Arabic is authored in this tree - the one time it was, it
+## was wrong in a way only he could see. Each constant below is the KEY the branch reads; while a key has
+## no text the branch falls back to exactly what shipped before it, so filling the strings in is the whole
+## change and no second pass through this file is needed.
+const NOTICE_NOT_RANKED := "ranked_not_ranked"   # (i) this match does not count for ranking
+const NOTICE_FLOOR := "ranked_floor"             # (ii) it counted, and the floor left the number where it was
+const NOTICE_COUNTED := "ranked_counted"         # (iii) it counted and the number moved - the normal line
+
+
+## TODO(owner): the three Arabic lines, and they drop in here. Empty means "say nothing", which is the
+## behaviour that shipped before this branch existed, so nothing changes for a player until they arrive.
+static func notice_text(key: String) -> String:
+	match key:
+		NOTICE_NOT_RANKED: return ""
+		NOTICE_FLOOR: return ""
+		NOTICE_COUNTED: return ""
+	return ""
+
+
+## Shows one of the three lines when it has words. Returns false when the key is still empty, so every
+## caller can fall back to the notice it used to print.
+static func _say(key: String) -> bool:
+	var text: String = notice_text(key)
+	if text == "" or not is_instance_valid(Online):
+		return false
+	Online.show_top_notice(text, 5.0)
+	return true
+
 ## decide() results besides WIN/LOSS.
 const NO_POINTS := 0
 
@@ -88,7 +121,12 @@ static func decide(mine: int, peer: int) -> int:
 ## Called from normal_duel._start_result with the winner as this client sees it (1 me, 2 rival).
 ## Returns at once; scoring happens when the peer's claim arrives or the wait runs out.
 static func begin_result(token: int, winner: int) -> void:
-	if not active() or token == _last_token:
+	if not active():
+		# The match does not score at all. Until this branch existed that was the same silence as a
+		# floor-eaten loss, so the player had no way to know which one he was in.
+		_say(NOTICE_NOT_RANKED)
+		return
+	if token == _last_token:
 		return
 	_last_token = token
 	var mine: int = RankedPoints.WIN if winner == 1 else (RankedPoints.LOSS if winner == 2 else RankedPoints.DRAW)
@@ -137,7 +175,10 @@ static func take_peer_claim() -> int:
 ## Called from normal_duel._finish_online_forfeit_win. `lost` = this client is the one that left
 ## (surrender / timeout). The peer is gone or already agreed by notice, so no claim exchange.
 static func settle_forfeit(token: int, lost: bool) -> void:
-	if not active() or token == _last_token:
+	if not active():
+		_say(NOTICE_NOT_RANKED)
+		return
+	if token == _last_token:
 		return
 	_last_token = token
 	_score(RankedPoints.LOSS if lost else RankedPoints.WIN, session_pool())
@@ -157,6 +198,9 @@ static func _await_peer(mine: int, pool: String) -> void:
 
 static func _score(outcome: int, pool: String) -> void:
 	if outcome == NO_POINTS:
+		# The two clients disagreed (or nothing was claimed and this build does not score without it):
+		# nothing is written, and that has to be a different sentence from "your points did not move".
+		_say(NOTICE_NOT_RANKED)
 		return
 	var before: int = RankedStore.points(pool)
 	var after: int = RankedStore.apply_outcome(outcome, pool, persist)
@@ -166,10 +210,15 @@ static func _score(outcome: int, pool: String) -> void:
 		# the player has just lost reads like a reward. A sign flip would print "-0", the same odd string on
 		# the same screen, so the parenthetical is dropped instead.
 		if delta == 0:
-			Online.show_top_notice("%s: %d" % [notice_label(pool), after], 5.0)
+			# Counted, and the floor left the number where it was. The bare label is what shipped; the
+			# owner's line replaces it when it arrives and it must not read like a reward.
+			if not _say(NOTICE_FLOOR):
+				Online.show_top_notice("%s: %d" % [notice_label(pool), after], 5.0)
 		else:
 			var sign := "+" if delta > 0 else "-"
-			Online.show_top_notice("%s: %d (%s%d)" % [notice_label(pool), after, sign, absi(delta)], 5.0)
+			var moved := "%s: %d (%s%d)" % [notice_label(pool), after, sign, absi(delta)]
+			if not _say(NOTICE_COUNTED):
+				Online.show_top_notice(moved, 5.0)
 
 
 ## The notice names the board when it is the sandbox one, so a player never mixes the two.
