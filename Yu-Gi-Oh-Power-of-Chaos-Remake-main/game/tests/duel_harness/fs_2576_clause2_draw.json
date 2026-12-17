@@ -1,0 +1,77 @@
+{
+ "scenarios": [
+  {
+   "name": "2576 clause 2 MUTANT (must go RED): the same activation with NO Sacred Beast controlled draws nothing - the claim's own keys fail here",
+   "field": [
+    [
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2576,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.hand.count": 2,
+    "p0.field.0": 2677,
+    "p0.field.10": 2576,
+    "p0.deck.count": 40
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "Mutant twin for clause 2, first in the file. Same empty hand and same activation with the Sacred Beast removed: the offer gate cannot pass, so nothing is drawn and the claim's keys are false here."
+  },
+  {
+   "name": "2576 clause 2 CLAIM: with Uria face up, the face-up 2576 draws 2 - hand 0 -> 2 and the Deck drops by 2",
+   "field": [
+    [
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2677,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2576,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.hand.count": 2,
+    "p0.field.0": 2677,
+    "p0.field.10": 2576,
+    "p0.deck.count": 40
+   },
+   "note": "Clause 2: once per turn, while you control a Sacred Beast, draw 2. Empty hand via `hand_exact: true` so the draw is the only thing that can change the hand count. Gate: can_opt(2576) and _has_any_id_on_field(duel, p, FALLEN_PARADISE_IDS) (custom_effects_spells.gd:2228; the list at custom_duel_ops.gd:76 is 2513, 2589, 2624, 2677). Draw: draw_replicated(duel, p, 2)."
+  }
+ ]
+}

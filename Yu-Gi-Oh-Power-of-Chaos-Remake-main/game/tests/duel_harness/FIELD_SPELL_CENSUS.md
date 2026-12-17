@@ -55,7 +55,7 @@ Two instrument rules that invalidate a cell rather than failing it:
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
 | 1 | opponent cannot target or destroy the Sacred Beasts | **MEASURED** | `field_2576_dh.json`: claim GREEN (Uria survives the opponent's Dark Hole, Gaia and Blue-Eyes die) + mutation GREEN-as-designed (without the Field Spell Uria dies) |
-| 2 | draw 2 while a Sacred Beast is controlled, once per turn | **PARTIAL** | `field_terrain.json` both cells GREEN in one run: with Uria face-up the draw is OFFERED, and with no beast it is NOT (`not offered`). That is the offer, with its own contrast, and it is not the printed "draw 2": no cell in the corpus asserts that two cards reached the hand |
+| 2 | draw 2 while a Sacred Beast is controlled, once per turn | **MEASURED** | `fs_2576_clause2_draw.json` 2/2 GREEN, 4 assertions on each arm. The old `field_terrain.json` measured only the offer; this cell measures the printed draw. Empty hand via `hand_exact: true` so the draw is the only thing that can move the hand count. Claim: hand 0 -> 2, the Deck drops by 2 (42 -> 40), and both cards stay put (2677 still in zone 0, 2576 still in zone 10). Mutant twin, first in the file, same board with the Sacred Beast removed: `can_activate: false` - the effect is not even offered - and it failed as designed on the claim's own keys (`p0.hand.count == 2.0, got 0`, `p0.field.0 == 2677.0, got 0`) with `CONTROL OK`. Gate: `can_opt(2576)` plus `_has_any_id_on_field(duel, p, FALLEN_PARADISE_IDS)` (`custom_effects_spells.gd:2228`; the list at `custom_duel_ops.gd:76` is 2513, 2589, 2624, 2677), draw `draw_replicated(duel, p, 2)`. The once-per-turn half is the same `can_opt` marker, and this cell does not spend it twice - a second activation in the same turn is a separate cell that nobody has written |
 
 ### 2577 Fallen Paradise of the Sacred Beasts - 2 clauses
 | # | printed clause | status | cell / evidence |
@@ -197,14 +197,14 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **36** of **44**
-  2576 C1, 2577 C1, 2577 C2, 2619 C2, 2619 C3, 2619 C4, 2645 C1, 2646 C1, 2680 C1, 2697 C2, 2697 C3,
-  2760 C1, 2846 C1, 2846 C2, 3078 C1, 3078 C2, 3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2, 3797 C1,
-  3797 C2, 3797 C3, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3915 C6,
-  3941 C1, 3941 C2, 3941 C3
+- Clause rows measured on this tip with an arm that moves the other way: **37** of **44**
+  2576 C1, 2576 C2, 2577 C1, 2577 C2, 2619 C2, 2619 C3, 2619 C4, 2645 C1, 2646 C1, 2680 C1, 2697 C2,
+  2697 C3, 2760 C1, 2846 C1, 2846 C2, 3078 C1, 3078 C2, 3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2,
+  3797 C1, 3797 C2, 3797 C3, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5,
+  3915 C6, 3941 C1, 3941 C2, 3941 C3
 - Cards with at least one clause measured on this tip: **17 of 17**.
-- Clause rows still unmeasured, each with its reason in the table above (8 of 44):
-  2576 C2 (the offer is measured, the "draw 2" count is not), 2619 C1 (flags written by setup), 2680 C2/C3
+- Clause rows still unmeasured, each with its reason in the table above (7 of 44):
+  2619 C1 (flags written by setup), 2680 C2/C3
   (blocked: `st_native` acts cannot run on the joey image and the joey board keys do
   not translate to yugi), 2697 C1 ("always treated as Umi": nothing asserts the
   name), 2846 C3 (its cells open no window at all: it needs the 2760 fallback
@@ -216,8 +216,8 @@ witness sits BEFORE its claim.
   clause measured with a discriminating arm; 3610's first clause is recorded but not
   counted, and its second clause is measured on the heads arm.
 - The numbers to stop quoting: "16 cards, 40 clauses" (counted off the card data it is
-  17 and 44) and "zero of sixteen measured" (it is 36 of 44 clause rows and 17 of 17
-  cards with a clause measured on this tip, and the 8 open rows each carry a named
+  17 and 44) and "zero of sixteen measured" (it is 37 of 44 clause rows and 17 of 17
+  cards with a clause measured on this tip, and the 7 open rows each carry a named
   reason and a next step).
 
 ## The named gaps, in the order they are worth closing
