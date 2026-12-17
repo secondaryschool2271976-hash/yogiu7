@@ -108,7 +108,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
 | 1 | no LP payment for Archfiends in the Standby Phase | **MEASURED** | `lane3_3078_pandemonium_lp.json`: claim GREEN (LP stays 8000) + control GREEN-as-designed (without it the Archfiend pays) |
-| 2 | an Archfiend destroyed by a card effect -> add a lower-Level Archfiend | **PARTIAL** | `field_3078_native.json`: claim GREEN (Vilepawn reaches the hand). Its mutation is UNMEASURED (every key already held before the act), so no arm in that run could have failed on the claim's key |
+| 2 | an Archfiend destroyed by a card effect -> add a lower-Level Archfiend | **MEASURED** | `field_3078_native.json`: the claim is GREEN (the opponent's Dark Hole destroys Desrook with Pandemonium up and Vilepawn reaches the hand) and its twin is GREEN-as-designed - the same destroy with no Pandemonium, asserting the CLAIM's own key, reported `!! expected (CONTROL, must fail) p0.hand.has:3058 == true, got false` and `CONTROL OK: false expectation failed as intended`. The old twin was an ABSENCE claim (hand.has:3058 false) which the harness could not measure, because every key of an absence claim already holds before the act; it now asserts the claim's key on the board where nothing is added, which is a shape the harness can count |
 
 ### 3254 Ojama Country - 2 clauses
 | # | printed clause | status | cell / evidence |
