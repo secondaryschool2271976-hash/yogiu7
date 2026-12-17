@@ -590,7 +590,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
+const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -21906,12 +21906,33 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		turns_all[t] = true
 	var turns_sorted: Array = turns_all.keys()
 	turns_sorted.sort()
+	# THE TERMINAL TURN IS DELETED BY THE STOP LINE AND IS NOT CLAIMED (parent order 2026-12-17). The stop
+	# (`tna >= ft_turns and tnb >= ft_turns` -> break, above) fires the instant the LAST machine's counter reaches
+	# ft_turns, so that machine's first sample of the terminal turn is also its last: at ft_turns=4 machine A's
+	# counter reached 4 on frame 284 and the loop broke on that frame, giving A a turn-4 list of [5] against B's
+	# [5,0,1,2]. The run ENDING was being read as a one-sided handover, and no run of this fixture can ever meet a
+	# claim about that turn - the same by-construction exclusion turn 0 already has for the draw-phase claim. Both
+	# claims below are therefore stated over the turns the run can observe: every turn BELOW the terminal one.
+	# Measured 2026-12-17 with the discard window spent: at ft_turns=8, turns 1..7 are walked in full by both
+	# machines ([5,0,1,2] on both, Draw Phase on both), so the subject - a turn walked by both after a handover -
+	# is still measured, and the mutant arm below shows the restated claims still go RED on a real divergence.
+	var ft_terminal: int = maxi(last_t_a, last_t_b)
+	var ft_last_observed: int = ft_terminal - 1
+	# MUTANT ARM (2026-12-17): a cell may declare ft_mutant_no_draw_turn=<turn>, which DELETES that turn's Draw
+	# Phase record from machine A before the claims are classified. It can only remove evidence, never add it, so
+	# it cannot make a claim pass that would otherwise fail - its only use is to show the claims still bite.
+	var ft_mutant_turn: int = int(sc.get("ft_mutant_no_draw_turn", -1))
+	if ft_mutant_turn >= 0:
+		dp_a.erase(ft_mutant_turn)
+		print("  == FT MUTANT: A's Draw Phase record for turn %d DELETED before the claims are classified - an injected divergence, not a measurement of the walk" % ft_mutant_turn)
 	var only_a: Array = []
 	var only_b: Array = []
 	for t in turns_sorted:
 		var a_phases: Array = ph_a.get(t, [])
 		var b_phases: Array = ph_b.get(t, [])
 		print("  FT TURN %d | A phases %s | B phases %s | DP A=%s B=%s" % [t, str(a_phases), str(b_phases), str(dp_a.has(t)), str(dp_b.has(t))])
+		if t >= ft_terminal:
+			continue
 		if dp_a.has(t) and not dp_b.has(t):
 			only_a.append(t)
 		if dp_b.has(t) and not dp_a.has(t):
@@ -21980,11 +22001,14 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		_sc_checks += 1
 	if not sc.has("ft_expect_last_draw"):
 		pass
-	elif dp_a.has(last_t_a) and dp_b.has(last_t_b):
-		print("  FT CLAIM LAST DRAW: the last turn (%d) sampled a Draw Phase on both machines" % last_t_a)
+	elif ft_last_observed >= 1 and dp_a.has(ft_last_observed) and dp_b.has(ft_last_observed):
+		print("  FT CLAIM LAST DRAW: the last turn both machines could observe (%d of terminal %d) sampled a Draw Phase on both" % [ft_last_observed, ft_terminal])
+	elif ft_last_observed < 1:
+		failures += 1
+		print("  !! FT CLAIM LAST DRAW: the run never got past the terminal turn (%d), so no turn below it was observed - the claim is not met" % ft_terminal)
 	else:
 		failures += 1
-		print("  !! FT CLAIM LAST DRAW: the last turn (%d/%d) did not reach a Draw Phase on both machines (A=%s B=%s) - the walk parked" % [last_t_a, last_t_b, str(dp_a.has(last_t_a)), str(dp_b.has(last_t_b))])
+		print("  !! FT CLAIM LAST DRAW: the last observable turn (%d of terminal %d) did not reach a Draw Phase on both machines (A=%s B=%s) - a handover did not reach the phase the run could see" % [ft_last_observed, ft_terminal, str(dp_a.has(ft_last_observed)), str(dp_b.has(ft_last_observed))])
 
 
 ## One frame of player input on one machine, in the shape auto_turn uses: a prompt is opened with a frame of its
