@@ -4166,6 +4166,20 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "flag_tick":
 			var f5 := failures
 			_flag_tick_net(data, sc)
+			# A flag_tick CONTROL MUST BE ACCOUNTED LIKE ANY OTHER (2026-12-17). expect_fail is handled in _scenario,
+			# and a flag_tick cell never goes through _scenario - so the discard control below counted its 7,726
+			# declared failures as this run's red (measured: expect_fail_ran=0, failed=7727). Same shape as the
+			# discard_pick read: the rig that runs the cell is the rig that must honour the cell's declaration.
+			if bool(sc.get("expect_fail", false)):
+				var _ef_got := failures - f5
+				if _ef_got > 0:
+					failures = f5
+					_expect_fail_ran += 1
+					print("  == EXPECT_FAIL (flag_tick): this control failed as declared (%d failure event(s) absorbed) - counted as the control, not as this run's red" % _ef_got)
+				else:
+					_broken += 1
+					failures = f5 + 1
+					print("  !! CONTROL BROKEN (flag_tick): declared expect_fail and nothing failed - it cannot detect a wrong result")
 			_native_net.append("%s [flag_tick, measurement, %s]" % [_sc_name, "FAIL" if failures > f5 else "ran"])
 			_cell_bucket(_sc_name, "rejected" if (failures > f5) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f5)
@@ -21585,6 +21599,19 @@ func _npos_bzones(eng, p: int) -> Array:
 func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	ran += 1
 	print("=== %s" % str(sc.get("name", "flag_tick")))
+	# THE DECLARATION THIS RIG NEVER READ (2026-12-17). discard_pick is read inside _scenario, and a flag_tick
+	# cell never goes through _scenario - the kind is dispatched in _run before that read. Measured: ft_skip_draw
+	# declared discard_pick [2521,2521,2522] and every type-8 window still printed "no `discard_pick` declared; the
+	# engine picks the card, not the cell", because the queue was empty when the window opened. Read here, in the rig
+	# that raises the window, so the declaration reaches the code that spends it.
+	_discard_picks.clear()
+	var _ft_dp = sc.get("discard_pick", 0)
+	if _ft_dp is Array:
+		for _v in _ft_dp:
+			_discard_picks.append(int(_v))
+		_discard_pick = int(_discard_picks[0]) if not _discard_picks.is_empty() else 0
+	else:
+		_discard_pick = int(_ft_dp)
 	var ft_game: String = _arg("game", str(sc.get("game", "yugi")))
 	var da: Duel = Duel.create(data, ft_game)
 	var db: Duel = Duel.create(data, ft_game)
