@@ -9016,6 +9016,63 @@ static func choose_named_deck_or_gy(duel, p: int, cid: int, title: String, take:
 		take_at.call(LOC_DECK if deck else LOC_GRAVE)
 
 
+
+## Pick ONE row out of several piles. `rows` is an Array of [loc, index] pairs the CALLER has already filtered: a
+## pile index for a pile location (hand, GY, Deck, banish, fusion), or a ZONE number for LOC_FIELD_MONSTER. Each
+## row says where it came from in its own label, and DUPLICATE CARD IDS STAY SEPARATE ROWS - each row is a distinct
+## (loc, index), so nothing here dedupes by id and the player can tell two copies apart by the location beside them.
+## A single row needs no question. The list is the same ask_pick window pick_pile_then uses (arbitrary labels and
+## tokens), so this adds no window of its own; without a local player to ask, the first row is taken, which is the
+## scoring fallback the other pickers use.
+static func choose_rows_then(duel, p: int, rows: Array, title: String, take: Callable, cancelable := false) -> void:
+	if rows.is_empty():
+		return
+	if rows.size() == 1:
+		take.call(int(rows[0][0]), int(rows[0][1]))
+		return
+	var labels: Array = []
+	var tokens: Array = []
+	for r in rows.size():
+		var loc: int = int(rows[r][0])
+		var ix: int = int(rows[r][1])
+		var rid: int = 0
+		if loc == LOC_FIELD_MONSTER:
+			rid = zone_id(duel, p, ix)
+		else:
+			if ix < 0 or ix >= pile_count(duel, p, loc):
+				continue
+			rid = raw_id(duel, pile_idx(duel, p, loc, ix))
+		if rid == 0:
+			continue
+		labels.append("%s · %s" % [display_name(duel, rid), _loc_word(loc)])
+		tokens.append(r)
+	if labels.size() <= 1:
+		if labels.size() == 1:
+			take.call(int(rows[int(tokens[0])][0]), int(rows[int(tokens[0])][1]))
+		return
+	if ask_or_queue(duel, p, func() -> bool:
+			return ask_pick(duel, p, title, labels, tokens, func(row_i: int) -> void:
+				if row_i < 0 or row_i >= rows.size():
+					return
+				take.call(int(rows[row_i][0]), int(rows[row_i][1])), 0, cancelable)):
+		return
+	take.call(int(rows[0][0]), int(rows[0][1]))
+
+
+## The location word a row label carries, so two copies of one card in two places read differently.
+static func _loc_word(loc: int) -> String:
+	match loc:
+		LOC_HAND:
+			return lang_text("اليد", "Mano", "Hand")
+		LOC_GRAVE:
+			return lang_text("المقبرة", "Cementerio", "GY")
+		LOC_DECK:
+			return lang_text("المجموعة", "Deck", "Deck")
+		LOC_BANISH:
+			return lang_text("المنفي", "Desterrado", "Banished")
+		LOC_FIELD_MONSTER:
+			return lang_text("الملعب", "Campo", "Field")
+	return lang_text("الملعب", "Campo", "Field")
 ## Banishes the monster `cid` of player `p` from the Graveyard. The Core engine sends a battle-destroyed monster to
 ## the GY after the battle hooks run, so when it is not there yet the banish is kept and retried (same turn only).
 static func banish_destroyed_from_gy(duel, p: int, cid: int) -> void:

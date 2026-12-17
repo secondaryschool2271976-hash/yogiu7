@@ -727,48 +727,38 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				var z = CustomDuelOps.special_summon_from_pile(duel, p, wk6_loc, wk6_slot, p, true, false)
 				return z
 			wk6["tail"] = wk6_tail
-			var pred_gy = func(d, idx, i):
+			# THE COST IS ONE CHOICE OVER THREE PLACES. The printed text is "from your hand, face-up field, or GY", so
+			# the player picks ONE row out of a list that says where each copy is. This block used to try the GY, then the
+			# face-up field, then the hand and never asked, so a legal field copy was invisible while a GY copy existed -
+			# the same defect 3249 had with Deck-versus-GY. choose_rows_then keeps two copies of one card apart by the
+			# location in their row (custom_duel_ops.gd, the sixth picker).
+			var wk6_pred = func(d, idx, _i):
 				var rid = CustomDuelOps.raw_id(d, idx)
 				return idx != wk6_own and (rid == 2681 or (rid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_extra_deck_monster(d, idx)))
-			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, pred_gy, false, func(gi: int) -> void:
-				if loc == CustomDuelOps.LOC_GRAVE and gi < int(wk6["slot"]):
-					wk6["slot"] = int(wk6["slot"]) - 1
-				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+			var wk6_rows: Array = []
+			for wk6_gi in CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_GRAVE, wk6_pred):
+				wk6_rows.append([CustomDuelOps.LOC_GRAVE, int(wk6_gi)])
+			for wk6_fz2 in 5:
+				var wk6_fidx2: int = CustomDuelOps.zone_idx(duel, p, wk6_fz2)
+				if wk6_fidx2 != 0 and CustomDuelOps.is_face_up(duel, p, wk6_fz2) and bool(wk6_pred.call(duel, wk6_fidx2, wk6_fz2)):
+					wk6_rows.append([CustomDuelOps.LOC_FIELD_MONSTER, wk6_fz2])
+			for wk6_hi in CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, wk6_pred):
+				wk6_rows.append([CustomDuelOps.LOC_HAND, int(wk6_hi)])
+			if wk6_rows.is_empty():
+				return -1
+			var wk6_pay = func(src_loc: int, src_ix: int) -> void:
+				if src_loc == CustomDuelOps.LOC_FIELD_MONSTER:
+					CustomDuelOps.banish_zone(duel, p, src_ix)
+				else:
+					if loc == src_loc and src_ix < int(wk6["slot"]):
+						wk6["slot"] = int(wk6["slot"]) - 1
+					CustomDuelOps.banish_from_pile(duel, p, src_loc, src_ix)
 				wk6["done"] = true
 				if bool(wk6["deferred"]):
-					(wk6["tail"] as Callable).call())
-			if not bool(wk6["done"]) and not CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_GRAVE, pred_gy).is_empty():
+					(wk6["tail"] as Callable).call()
+			CustomDuelOps.choose_rows_then(duel, p, wk6_rows, CustomDuelOps.lang_text("اختر البطاقة التي تُنفى كتكلفة", "Elige la carta a desterrar como coste", "Choose the card to banish as the cost"), wk6_pay)
+			if not bool(wk6["done"]):
 				wk6["deferred"] = true
-				return -1
-			if not bool(wk6["done"]):
-				var pred_fz = func(d, pl, zz, idx):
-					var rid = CustomDuelOps.raw_id(d, idx)
-					return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and (rid == 2681 or (rid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_extra_deck_monster(d, idx)))
-				CustomDuelOps.choose_zone_then(duel, p, pred_fz, false, false, func(fz: Dictionary) -> void:
-					CustomDuelOps.banish_zone(duel, p, int(fz["z"]))
-					wk6["done"] = true
-					if bool(wk6["deferred"]):
-						(wk6["tail"] as Callable).call())
-				if not bool(wk6["done"]):
-					for wk6_fz in 5:
-						var wk6_fidx: int = CustomDuelOps.zone_idx(duel, p, wk6_fz)
-						if wk6_fidx != 0 and bool(pred_fz.call(duel, p, wk6_fz, wk6_fidx)):
-							wk6["deferred"] = true
-							return -1
-			if not bool(wk6["done"]):
-				var pred_hand = func(d, idx, i):
-					return idx != wk6_own and CustomDuelOps.raw_id(d, idx) == 2681
-				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, pred_hand, false, func(hi: int) -> void:
-					if loc == CustomDuelOps.LOC_HAND and hi < int(wk6["slot"]):
-						wk6["slot"] = int(wk6["slot"]) - 1
-					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi)
-					wk6["done"] = true
-					if bool(wk6["deferred"]):
-						(wk6["tail"] as Callable).call())
-				if not bool(wk6["done"]) and not CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, pred_hand).is_empty():
-					wk6["deferred"] = true
-					return -1
-			if not bool(wk6["done"]):
 				return -1
 			return wk6_tail.call()
 		2687, 2688, 2689, 2691:
