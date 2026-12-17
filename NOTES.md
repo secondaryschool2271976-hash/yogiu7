@@ -6929,3 +6929,10 @@ if Lan.peer_auto_ends >= 0 and _online_timer.draw:
 - the ft fixture through the duel scene: rc 0, zero `SCRIPT ERROR` lines. THAT is the parse check for `_online_timer.draw`, because `--check-only --script` cannot see autoloads and fails on a clean tree with "Identifier not found: Paths" at `normal_duel.gd:115` - a check that reports a clean tree broken is not a check.
 
 **STILL HELD:** no build and no patch until the stability lane's arm 1 (the receiver's own banner and delta on an ordinary timeout) and arm 2 (both sides draw on a mismatch) are both green. The font work (e2139ad6) and this commit both sit on main and both wait for that, so patch 17 carries them with one honest line.
+
+## 2026-12-17 (11:14): a patch report names the pack the tree carries, beside the base sha
+
+Owner's rule, from the HERO lane's finding the same hour. `game/assets/cards/extra_cards.json` IS the card pool the tree carries: **942 rows, sha256 a5b37db3a3f1ec9e** on main. A tree at `60d5b3f0` carries **891** - fifty-one cards fewer - and a red reproduced there does not exist on main, because it was measuring a different card set.
+
+**THE RULE:** every patch report names the pack by row count and sha256 in the same line as the base sha. A patch cut on a tree with a stale pack can carry a fixture whose board cannot exist on main, and `git apply` takes it silently - the third silent-acceptance route found today after a wrong path and a missing pre-image.
+**STATE HERE, measured not assumed:** main is 580d8b7f and the tree's pool is 942 rows / a5b37db3a3f1ec9e, so the patch-17 cut was made on main's pack. No worktree of mine is at 60d5b3f0; `git worktree list` shows the main tree at 580d8b7f and seven detached leftovers from earlier work, none of them at that commit.
