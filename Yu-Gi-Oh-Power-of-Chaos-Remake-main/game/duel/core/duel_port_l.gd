@@ -1376,9 +1376,14 @@ func _l_tribute_mask() -> int:
 		# pick both sides are open; a card not listed above never gets here and keeps its own zones.
 		# The side the first Tribute came from, recorded in state 4: the packed word 0xa13406 changes shape on the
 		# second pick, so it cannot be decoded here.
-		var side_st: Variant = CustomDuelOps.state(self).get("sphere_side", -1)
-		if int(side_st) >= 0:
-			return 0xf0 << (int(side_st) << 4)
+		# BOTH SIDES STAY OPEN FOR ALL THREE PICKS. The narrowing that used to sit here - once the first Tribute
+		# had named a side, only that side's monsters were offered - is not what the card says ("3 Tributes from
+		# either side of the field" allows any mix), and it was a dead end in ordinary play: pick the opponent's
+		# only monster first and there is no legal second Tribute anywhere, so the machine re-ran state 4/5 every
+		# frame, refused every click, raised nothing and could only be escaped with the right mouse button, which
+		# a phone does not have. Measured 2026-12-17: PICK 0 st 3 -> 4, PICK 1 st 4 -> 5, then st 5 -> 5 for the
+		# rest of the cell with the board untouched. `sphere_side` is still recorded - it is what the destination
+		# side will be read from once the card is sent to the side its Tributes came from.
 		return own | (0xf0 << ((1 - p) << 4))
 	return own
 

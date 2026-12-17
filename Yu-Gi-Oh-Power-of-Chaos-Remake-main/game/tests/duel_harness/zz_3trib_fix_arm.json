@@ -1,0 +1,257 @@
+{
+ "scenarios": [
+  {
+   "name": "TWIN 2503 asserts the control keys (must go RED)",
+   "expect_fail": true,
+   "record_reason": "static-expect witness for the Obelisk control: same board, same act, a card that DOES permit the opponent-side pick, asserting the control's own keys so they go RED when the board moves",
+   "hand": [
+    [
+     2503
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2503,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_ans": 1,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 1,
+      "loc": 0,
+      "z": 0
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1
+     }
+    ],
+    "post_frames": 240
+   },
+   "expect": {
+    "p1.field.0": 81,
+    "p0.hand.has:2500": true
+   }
+  },
+  {
+   "name": "ARM mixed 2503 opponent-tribute-first",
+   "hand": [
+    [
+     2503
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2503,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_ans": 1,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 1,
+      "loc": 0,
+      "z": 0
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1
+     }
+    ],
+    "post_frames": 240
+   },
+   "expect": {
+    "p1.field.0": 2503,
+    "p0.grave.count": 2,
+    "p1.grave.count": 1
+   }
+  },
+  {
+   "name": "ARM all one side 2503",
+   "hand": [
+    [
+     2503
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2503,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_ans": 1,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2
+     }
+    ],
+    "post_frames": 240
+   },
+   "expect": {
+    "p0.field.0": 2503,
+    "p0.grave.count": 3
+   }
+  },
+  {
+   "name": "CONTROL obelisk opponent-side click refused",
+   "allow_static_expect": true,
+   "static_expect_mutant": "TWIN 2503 asserts the control keys (must go RED)",
+   "hand": [
+    [
+     2500
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_ans": 1,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 1,
+      "loc": 0,
+      "z": 0
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1
+     }
+    ],
+    "post_frames": 240
+   },
+   "expect": {
+    "p1.field.0": 81,
+    "p0.hand.has:2500": true
+   }
+  }
+ ]
+}
