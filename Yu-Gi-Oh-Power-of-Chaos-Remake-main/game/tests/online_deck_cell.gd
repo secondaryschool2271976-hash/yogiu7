@@ -2,7 +2,10 @@ extends Node
 ## Cell: the online deck is ONE deck, kept apart from every offline deck, and an online duel cannot
 ## start with a deck that cannot be played.
 ##
-##   godot --headless --path . res://tests/online_deck_cell.tscn
+##   xvfb-run -a godot --path . res://tests/online_deck_cell.tscn
+##
+## NOT with --headless: platform_input needs a screen host, and on a tree without an import cache a
+## headless run never compiles the script and the scene sits there.
 ##
 ## What it proves, cell by cell:
 ##   1. a save with no online deck reads as an empty deck (not as an edition's deck);
@@ -19,6 +22,11 @@ extends Node
 var failures := 0
 var _checks := 0
 const StoreLib := preload("res://core/save_store.gd")
+## La llamada que este archivo vigila, escrita UNA vez. Tres comprobaciones (6b, 6c, 6k) buscan esta
+## linea en el codigo de produccion, y cuando 4168c9a le anadio el tercer argumento cada una se quedo
+## buscando la vieja: 6b y 6k se pusieron rojas por una firma, y 6c se quedo VERDE con find() == -1
+## comparado contra una posicion - verde por no encontrar nada, que es peor que rojo.
+const GATE_CALL := "OnlineDeckGate.check(SaveData.online_deck(), _cards, CardDB.offline_only_ids())"
 
 
 ## Tabla de cartas de mentira: index_of() devuelve 0 para un id que no conoce, que es justo lo que
@@ -144,15 +152,17 @@ func _ready() -> void:
 	# 6. Cableado: la puerta y el dike online estan en el camino real, no solo en este archivo.
 	var lan_src := FileAccess.get_file_as_string("res://scenes/lan/lan_connect.gd")
 	_check("6a the online duel reads SaveData.online_deck()", lan_src.contains("SaveData.online_deck()"), "")
-	_check("6b the online deck is gated before the packet goes out", lan_src.contains("OnlineDeckGate.check(SaveData.online_deck(), _cards)"), "")
+	_check("6b the online deck is gated before the packet goes out", lan_src.contains(GATE_CALL), "")
+	var send_at := lan_src.find("_local_deck = _deck_to_send()")
 	_check("6c the gate runs before _deck_to_send in the same step",
-			lan_src.find("OnlineDeckGate.check(SaveData.online_deck(), _cards)") < lan_src.find("_local_deck = _deck_to_send()"), "")
+			lan_src.find(GATE_CALL) >= 0 and send_at > 0 and lan_src.find(GATE_CALL) < send_at,
+			"%d < %d" % [lan_src.find(GATE_CALL), send_at])
 	var online_at := lan_src.find("var online: Dictionary = SaveData.online_deck()")
 	var edition_at := lan_src.find("var active: Dictionary = SaveData.data.get(\"decks\", {}).get(game, {})")
 	_check("6d the online branch returns before the edition deck is read",
 			online_at > 0 and edition_at > 0 and online_at < edition_at, "%d < %d" % [online_at, edition_at])
 	var seed_at := lan_src.find("SaveData.seed_online_deck_from(game)")
-	var gate_at := lan_src.find("OnlineDeckGate.check(SaveData.online_deck(), _cards)")
+	var gate_at := lan_src.find(GATE_CALL)
 	_check("6k the one-time seed runs at the duel gate, before the check",
 			seed_at > 0 and gate_at > 0 and seed_at < gate_at, "%d < %d" % [seed_at, gate_at])
 	var editor_src := FileAccess.get_file_as_string("res://scenes/deck_editor/deck_editor.gd")
@@ -164,7 +174,8 @@ func _ready() -> void:
 			game_src.contains("SaveData.set_online_deck((deck_val as Dictionary).duplicate(true))"), "")
 	var hub_src := FileAccess.get_file_as_string("res://scenes/launcher/online_hub.gd")
 	_check("6i the hub's deck button opens the online deck", hub_src.contains("open_online_deck_editor_requested.emit(g)"), "")
-	_check("6j the hub counts the online deck next to that button", hub_src.contains("_t(\"online_deck_info\") % _online_deck_card_count()"), "")
+	_check("6j the hub counts the online deck next to that button",
+			hub_src.contains("_t(\"online_deck_info\") % [_online_deck_card_count(), SaveData.online_deck_range_text()]"), "")
 	# El dike solo viaja con la cuenta: sin sincronizacion vinculada la pantalla lo dice y lleva alli.
 	_check("6l the hub warns when sync is not linked", hub_src.contains("not CloudSync.linked()"), "")
 	_check("6m that warning opens the sync dialog", hub_src.contains("open_cloud_sync_requested.emit()"), "")
