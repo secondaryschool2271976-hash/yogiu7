@@ -1,0 +1,130 @@
+{
+ "scenarios": [
+  {
+   "name": "2622 lock control: with 2622 never activated, Hinotama's engine hand mask carries ACTIVATE (bit 8)",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2610,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     343,
+     16,
+     17,
+     18,
+     2610
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 343,
+      "loc": "hand",
+      "can": true,
+      "resolve": false
+     }
+    ]
+   },
+   "note": "Same board as the claim cell with 2622 absent, so the only difference is whether 2622 resolved. 343 Hinotama is a base-set Normal Spell with no condition and no target.",
+   "deck_top": [
+    [
+     19,
+     20
+    ],
+    []
+   ]
+  },
+  {
+   "name": "2622 lock claim: after Obliterate!!! Blaze resolves the same hand card loses ACTIVATE, and it is back next turn",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2610,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2622,
+     16,
+     17,
+     18,
+     2610
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2622,
+      "loc": "hand"
+     },
+     {
+      "op": "engine_draw",
+      "n": 1
+     },
+     {
+      "op": "activate",
+      "card": 343,
+      "loc": "hand",
+      "can": false,
+      "resolve": false
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "activate",
+      "card": 343,
+      "loc": "hand",
+      "can": true,
+      "resolve": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 4000,
+    "p0.hand.has:343": true
+   },
+   "note": "Ran on --game=yugi. Board 2622 itself needs: 2657 The Legendary Exodia Incarnate face up (Level 10, in EXODIA_IDS) for the effect half, four Forbidden One pieces in hand and the fifth in the Deck for the gate's five, and a card in the opponent's S/T zone. pay_half_lp 8000 -> 4000 is the witness that 2622 actually resolved.",
+   "deck_top": [
+    [
+     19,
+     20,
+     343
+    ],
+    []
+   ]
+  }
+ ]
+}
