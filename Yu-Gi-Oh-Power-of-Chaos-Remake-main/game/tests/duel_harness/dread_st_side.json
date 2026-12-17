@@ -46,6 +46,13 @@
    "expect": {
     "p1.field.5": 3163,
     "p0.field.5": 0
+   },
+   "known_red": {
+    "card": "3694",
+    "gap": "two defects, not one: its expects (p1.field.5 == 3163, p0.field.5 == 0) already hold on the setup board, so the act cannot move them and the cell measures nothing; and its answer was spent by the end-of-cell pump, which the pump_at_end charge now counts. The pump half is repairable (move answers into the act, add a pump step); the discrimination half needs an expect the act must move, and that is a claim nobody has measured yet",
+    "failures": 1,
+    "measured": "2026-12-18 on 410894d with the pump_at_end charge: RED (failure_events+1) from the WINDOW ANSWERED AT CELL END line; UNMEASURED (every asserted key already held its expected value before the act) without it",
+    "where_it_leaves": "back to dread_st_side.json unmarked, once its expects are made act-dependent and the pump step is added"
    }
   },
   {
@@ -131,12 +138,16 @@
       "dz": 0,
       "atk_destroyed": true,
       "def_destroyed": false
+     },
+     {
+      "op": "pump",
+      "windows": 1
      }
+    ],
+    "answers": [
+     1
     ]
    },
-   "answers": [
-    1
-   ],
    "expect": {
     "p0.field.5": 0
    }

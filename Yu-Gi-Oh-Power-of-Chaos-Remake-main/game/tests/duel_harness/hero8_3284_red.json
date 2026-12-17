@@ -60,6 +60,10 @@
       "card": 3284,
       "loc": "hand",
       "resolve": true
+     },
+     {
+      "op": "pump",
+      "windows": 1
      }
     ]
    },
@@ -98,6 +102,10 @@
       "card": 3284,
       "loc": "hand",
       "resolve": true
+     },
+     {
+      "op": "pump",
+      "windows": 1
      }
     ]
    },

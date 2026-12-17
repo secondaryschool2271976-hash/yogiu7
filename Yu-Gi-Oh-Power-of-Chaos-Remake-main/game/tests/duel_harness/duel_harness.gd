@@ -608,7 +608,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
+const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -5311,6 +5311,8 @@ func _run() -> void:
 			_sc_absence += 1
 		elif _sc_unmeasured != "":
 			_cell_bucket(_sc_name, "unmeasured")
+		elif sc.has("known_red") and (failures - fail_before) == int((sc["known_red"] as Dictionary).get("failures", -1)):
+			_cell_bucket(_sc_name, "known_red")
 		elif _cell_red:
 			_cell_bucket(_sc_name, "rejected")
 		elif _cell_weak_reason != "":
@@ -5331,7 +5333,22 @@ func _run() -> void:
 			if _final_bucket != "refused":
 				_instrument_fail_events += int(_cell_ev.get(_sc_name, 0))
 		var _cell_verdict: String = "GREEN"
-		if _sc_refused_noop != "":
+		if sc.has("known_red"):
+			var _kr: Dictionary = sc["known_red"]
+			var _kr_events: int = failures - fail_before
+			var _kr_want: int = int(_kr.get("failures", -1))
+			if _kr_events == 0:
+				# A KNOWN RED THAT PASSES IS WORSE THAN THE RED IT REPLACED: the gap closed and the mark is now a lie.
+				_cell_verdict = "KNOWN RED CLOSED (the cell passes, so the gap it recorded is no longer open - remove the mark, or the claim is wrong)"
+				failures += 1
+			elif _kr_want < 0 or _kr_events != _kr_want:
+				_cell_verdict = "KNOWN RED DRIFT (%d failure event(s), the mark records %d - a failure that is not the recorded one is not covered by it)" % [_kr_events, _kr_want]
+				failures += 1
+			else:
+				_cell_verdict = "KNOWN RED (%s: %s - %d recorded failure event(s); neither a pass nor a card finding)" % [str(_kr.get("card", "?")), str(_kr.get("gap", "")), _kr_events]
+				_known_red_fail_events += _kr_events
+				_known_red_cells.append("%s (%s)" % [str(_kr.get("card", "?")), _sc_name])
+		elif _sc_refused_noop != "":
 			_cell_verdict = "REFUSED (R-NOOP: %s)" % _sc_refused_noop
 		elif _sc_refused_seq != "":
 			_cell_verdict = "REFUSED (R-SEQ: %s - the cell measured the SEQ stub, not the card)" % _sc_refused_seq
@@ -5670,6 +5687,8 @@ func _run() -> void:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works. OF THOSE, a core_hand_action drive ACTED on %d cell(s)%s and the handler DECLINED on %d cell(s)%s - a declined drive is not evidence about the card in either direction" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells)), _forced_drove_n, ("" if _forced_drove_cells.is_empty() else ": " + ", ".join(_forced_drove_cells)), _forced_declined_n, ("" if _forced_declined_cells.is_empty() else ": " + ", ".join(_forced_declined_cells))])
 	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | eval_type_mismatch=%d (a cross-type comparison that would have raised)" % _eval_tm) + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
+	if not _known_red_cells.is_empty():
+		print("== KNOWN RED cells=%d: %s" % [_known_red_cells.size(), ", ".join(_known_red_cells)])
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
@@ -5698,8 +5717,8 @@ func _run() -> void:
 	_rec_names.sort()
 	for _rn in _rec_names:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
-	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events - _instrument_fail_events
-	var _exit_code: int = 1 if ((failures - _role_control_fail_events) > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events - _known_red_fail_events - _instrument_fail_events
+	var _exit_code: int = 1 if ((failures - _role_control_fail_events - _known_red_fail_events) > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
 	# A refusal is neither a defect nor a pass. It makes the exit non-zero only under the flag, which is the only way
 	# _refused_cells can be non-empty, so a lane cannot read a refused cell as a clean run.
 	if not _refused_cells.is_empty():
@@ -16952,6 +16971,11 @@ var _sc_role_control := 0
 var _sc_role_control_broken := 0
 var _cell_role := ""
 var _role_control_fail_events := 0
+## KNOWN RED (2026-12-18): a cell whose red is a recorded, open gap. It counts as neither pass nor fail ONLY when
+## the number of failure events equals the number the mark records; a marked cell that passes, or one whose failure
+## count drifted, stays red and fails the run. Printed with its card id on every run.
+var _known_red_fail_events := 0
+var _known_red_cells: Array = []
 var _role_controls: Dictionary = {}
 var _pf_role_control := 0
 var _weak_cells: Dictionary = {}
