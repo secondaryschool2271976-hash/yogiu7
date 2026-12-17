@@ -138,7 +138,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 3798 Dark City at Midnight - 3 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | Special Summoning a Level 8+ Destiny HERO gives Warriors +300 ATK | **NO RUN** | `darkcity_3798.json` clause 1 arms |
+| 1 | Special Summoning a Level 8+ Destiny HERO gives Warriors +300 ATK | **NO CELL, with the route now named** | nothing in the corpus asserts it. I tried to write it and the attempt failed on a card condition, not on the clause: the pool's Level 8 Destiny HEROs cannot be Special Summoned by a bare summon - 3683 Plasma "Must be Special Summoned (from your hand) by Tributing 3 monsters" and 3916 Dreadmaster is Special Summoned by Clock Tower Prison - so `act kind special_summon` on Plasma is refused by the card itself and the cell read `p0.field.1 == 0`. The route that would work is the one `fs_3798_c3_fix.json` already proves for clause 3: destroy 3797 Clock Tower Prison with 4 counters to bring out Dreadmaster 3916 while 3798 is face up, then read the Warrior's ATK |
 | 2 | once per turn, if activated this turn: add a Destiny HERO or a card naming one | **MEASURED** | `darkcity_3798.json` 4/4 GREEN: gate (can:true on both steps), monster half (the search adds the Destiny HERO and leaves the decoy), mentions half (reaches 3797 Clock Tower Prison), refusal control (a face-up Dark City not activated this turn is not offered) |
 | 3 | destroyed -> SS a Destiny HERO from the Deck | **MEASURED** | `fs_3798_c3_fix.json`: claim GREEN (the destroyed Dark City summons a Destiny HERO from the Deck behind the Yes) + decoy GREEN (no Destiny HERO in the Deck: no window, nothing summoned) + provenance GREEN (the summon is treated as Clock Tower Prison's, so Dreadmaster's clause 1 fires) |
 
@@ -205,7 +205,8 @@ witness sits BEFORE its claim.
   not translate to yugi), 2697 C1 ("always treated as Umi": nothing asserts the
   name), 2846 C2/C3/C4 (C3's cells open no window at all, C2/C4 not run), 3078 C2
   twin (the mutation asserts the setup board), 3610 C1 (record-only, needs
-  `can_attack_probe`) and C2 tails, 3798 C1 (no cell exists).
+  `can_attack_probe`) and C2 tails, 3798 C1 (needs a real Special Summon of a Level 8
+  Destiny HERO: route named above).
 - Cards with nothing measured on this tip: **none**. All 17 have at least one printed
   clause measured with a discriminating arm; 3610's first clause is recorded but not
   counted, and its second clause is measured on the heads arm.
