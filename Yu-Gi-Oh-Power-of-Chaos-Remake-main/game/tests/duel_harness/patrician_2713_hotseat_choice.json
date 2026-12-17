@@ -1,0 +1,136 @@
+{
+ "scenarios": [
+  {
+   "name": "2713 Patrician of Darkness, HOT SEAT: the human defender's choice IS the attack target - row 1 (Red-Eyes 81) is attacked, the attacker 38 dies, p0 pays 400, and the DECLARED target 2713 is untouched",
+   "note": "declare_picks [1] is the second row of the attack-decision list; the tokens are the defender's occupied zones in order (0 = Patrician 2713, 1 = Red-Eyes 81). The twin below is the same board and the same act one row apart. Measured 2026-12-17: the declaration held for one tick and the row was the answer the declaration took (taken=1).",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2713,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "declare_picks": [
+     1
+    ],
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": "0",
+    "p0.lp": "7600",
+    "p1.field.0": "2713",
+    "p1.field.1": "81"
+   },
+   "hot_seat": true
+  },
+  {
+   "name": "2713 WITNESS (same board, one row apart): row 0 attacks the Patrician itself - both 2000-ATK monsters die and no damage is dealt",
+   "note": "The witness for the cell above: one row apart, a different board (2713 dead, no damage, versus 2713 alive and p0 at 7600). Without it the claim cell asserts the board it set up, which the instrument refuses as NO DELTA. Measured 2026-12-17: held one tick, taken=0.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 38,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2713,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "declare_picks": [
+     0
+    ],
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "bp_ans": 0,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": "0",
+    "p0.field.0": "0",
+    "p0.lp": "8000",
+    "p1.field.1": "81"
+   },
+   "hot_seat": true
+  }
+ ]
+}

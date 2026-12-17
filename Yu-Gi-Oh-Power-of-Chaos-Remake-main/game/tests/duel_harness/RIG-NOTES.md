@@ -1473,3 +1473,53 @@ landed correctly, and its commit body is a reconstruction rather than the lane's
 
 So: cut every patch with `git format-patch`, one commit per patch, and quote the commit sha in the handoff. A bare diff
 should be rejected on arrival rather than absorbed.
+
+## 65. THE ATTACK DECISION: WHAT A HELD DECISION LOOKS LIKE, AND THE THREE THINGS THAT CAN ANSWER IT (2026-12-17, measured)
+
+Patrician of Darkness (2713) asks the defending controller which monster the opponent's attack hits, and the port
+holds the declaration until that question is answered (CustomDuelOps.attack_decision_*). Until today no cell could
+answer it: the CPU cell passed because the CPU seat answers its own question, and the only route anyone had tried for
+a human seat left the prompt open. The route, measured end to end:
+
+    act: {kind: "st_native", p: 0, phase: 2, auto_answer: -1, declare_picks: [<row>],
+          steps: [{op: "next_turn", n: 2, phase: 2},
+                  {op: "attack", p: 0, z: 0, dz: 0, frames: 300, bp_ans: 0, dlg_ans: 1}]}
+    scenario: hot_seat: true, first: 0
+
+The question is ONE dialog with `declare_mode: "list"`, two buttons, `custom_yes`/`custom_no`, `declare_holder` and
+`declare_options` - there is no separate `list_open` to answer. `dlg_ans: 1` presses YES and `act.declare_picks`
+writes the row first, in the order the defender's occupied zones appear in `declare_options`. Measured on
+patrician_2713_hotseat_choice.json, both cells GREEN:
+
+    row 1 (Red-Eyes 81)   -> the attack lands on 81: p0.field.0 0, p0.lp 7600, p1.field.0 2713, p1.field.1 81
+    row 0 (the Patrician) -> the attack lands on 2713: p1.field.0 0, p0.field.0 0, p0.lp 8000, p1.field.1 81
+
+Two different boards from one row is the witness the claim needs. Without the twin the claim asserts the board it set
+up, and the instrument refuses that as NO DELTA - which is exactly what the first version of this cell got.
+
+THREE THINGS CAN ANSWER THIS DECISION, AND ONLY ONE OF THEM IS A PLAYER:
+
+1. A DECLARED ROW, on a board with `hot_seat: true`. Measured: the declaration held for one tick, the row was
+   written, and the board followed the row. This is the only shape that proves the choice is the player's.
+2. THE SEAT ANSWERING ITSELF, on a board with no human seat (no `hot_seat`, or `cpu: true`). Measured on
+   patrician_2713_cpu_attack.json: the declaration does not wait at all, the engine's own redirect applies and the
+   attack resolves. THIS IS VALID, not a defect - do not read "the declaration never waited" on such a board as a
+   finding, and do not add an expect that treats it as one.
+3. NOBODY. A human seat with no declared answer does not get answered for the player: the declaration waits and times
+   out, and the cell ends REFUSED with the prompt left open (measured 2026-12-17: one hold tick, then 732 frames of
+   the same open window, no resolution). So an undeclared answer is not a silent pass either - it is a refusal, and
+   the cell has to declare the row.
+
+What a tick count is: evidence that the decision WAITED, printed every run as `ATTACK DECISION held N tick(s)`. It is
+not proof of who answered, and a zero is not by itself a failure - see 2.
+
+## 66. `declare_picks` IS READ ONLY AT THE ACT/SCENARIO LEVEL, AND AT STEP LEVEL IT IS SILENTLY IGNORED (2026-12-17)
+
+`_declare_picks` is loaded once per scenario from `sc.declare_picks` or `act.declare_picks` (duel_harness.gd:6762) and
+nowhere from a step. A `steps[].declare_picks` is accepted by the fixture, appears in no diagnostic, and writes
+nothing - the declare dialog is then answered YES with no row, which `ask_pick` treats as "closed without picking" and
+RE-OPENS. Measured 2026-12-17 on the 2713 hot-seat cell: 271 hold ticks and 271 re-opened prompts before the key was
+moved to the act, then a one-tick hold and the right board.
+
+It is the same class as every other silent no-op this week: a declaration the rig never reads is a cell that measures
+nothing and looks like it measures something. Until a step-level reader exists, put `declare_picks` on the act.

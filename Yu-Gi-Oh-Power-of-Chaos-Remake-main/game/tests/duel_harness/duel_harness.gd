@@ -4077,7 +4077,10 @@ func _run() -> void:
 		if _oc_register:
 			_offered_cells[_sc_name] = path.get_file()
 		var _t_sc: int = Time.get_ticks_msec()
-		print("== RUN %d/%d '%s' (t+%.1fs)" % [_seen.size(), _declared, _sc_name, (_t_sc - _t_start) / 1000.0])
+		# THE START STAMP (2026-12-17). Raw Time.get_ticks_msec() at cell ENTRY, before the body runs: a cell that
+		# dies mid-body never reaches its verdict line, so an end-only stamp cannot say which cell started or when.
+		# The relative t+ stays beside it for reading by eye.
+		print("== RUN %d/%d '%s' t_ms=%d (t+%.1fs)" % [_seen.size(), _declared, _sc_name, _t_sc, (_t_sc - _t_start) / 1000.0])
 		_eval_tm_cell0 = _eval_tm
 		# SELF-TEST HOOK (2026-12-16). A cell may hand the instrument a value of the WRONG TYPE on purpose, which is
 		# the value that would have raised at a real comparison site. It exists so the charge above has a failing arm
@@ -5426,7 +5429,7 @@ func _run() -> void:
 		# per cell; the trailer agrees with it on the two counters named here and on nothing else.
 		_decl_unused_total += _c_decl_unused
 		_pump_at_end_total += _c_pump_at_end
-		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""])
+		print(("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""]) + (" t_ms=%d" % Time.get_ticks_msec()))
 		if _late_prompt_n > 0:
 			# NAMES THE CELL AND SAYS WHAT IT READ (parent order 2026-12-16). This used to print OUTSIDE the cell
 			# loop from a per-cell counter, so it described only the last processed cell, named none of them, and
