@@ -6988,3 +6988,14 @@ Owner's rule, from the HERO lane's finding the same hour. `game/assets/cards/ext
 **IN PROGRESS, NOTHING SHIPPED.** The online hub's six complaints from the 18:16 recording - item 1's profile-scroll attempt first, then 2 and 5 with the hovered-control recipe, 3 and 4 in the same pass, then item 6's label.
 
 **NOT LEDGER ITEMS, and deliberately not added to his list:** today's harness work (the identity coverage, R-AD and its forced-outcome split, the touch-injection recipe in the README) and the fixture landings. None of it changes anything a player sees.
+
+## 2026-12-17 (11:41): a GREEN on an expect_fail cell is the CONTROL WORKING, and the trailer is what says so
+
+I reported the 1068 and 1046 twins as "GREEN where it must go RED" and called them holes. **That was a misreading, and it is recorded here so a later lane does not find it and believe it.** The logs say otherwise, in the harness's own words:
+
+- `== DONE 3/6 '1068 TWIN (must go RED) ...' control-ok (5.5s)` - the harness's word for a must-fail control that failed correctly.
+- `== COVERAGE CONTROL STOPPED EARLY: ... reached 1 of its 2 declared claim(s); a must-fail control stops at its first failure, which is what it is for`.
+- the trailer: `excluded=1 expect_fail_ran=1 broken=0` - the twin ran, a failed check was absorbed by it, and no expect_fail control unexpectedly passed. Same three numbers in 1046.
+A cell declared `expect_fail` has its expectation INVERTED, so a control that does its job is reported GREEN and its failed assert is absorbed. **The rule: on a control cell read the DONE word (`control-ok`), the COVERAGE line and `broken=` / `expect_fail_ran=` / `excluded=`, never the colour alone.** A verdict that does not mean what its word suggests, in the other direction from this morning's.
+
+**WHAT IS GENUINELY WRONG IN THOSE TWO FIXTURES IS THREE CONTROLS APIECE, AND IT IS NOT THE SAME THING.** Each comes back UNMEASURED with the harness's own reason - "every asserted key already held its expected value before the act ... the cell asserts the board it set up, not a change the act made" - because they assert an ABSENCE and this instrument cannot witness an absence without something that moves. The remedy the harness itself names: declare `allow_static_expect` with a mutant twin that goes RED on the same board, the way the claim already has one. That is the fix, and it is authoring, not a rewrite.
