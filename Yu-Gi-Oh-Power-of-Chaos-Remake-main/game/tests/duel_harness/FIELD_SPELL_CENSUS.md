@@ -79,7 +79,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 2680 Wedju Temple - 3 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | place 1 monster from hand in the Spell & Trap Zone, then 1 Millennium monster from the Deck | **MEASURED on `--game=joey`** | `wedju_2680_millennium.json`: claim GREEN with 7 assertions (2510 from the hand to zone 5, 2578 from the Deck to zone 6, 2680 in zone 10, 2509 still in hand) + its must-fail control GREEN-as-designed. The repair was `prompt_pick` -> `list_picks: [0]`: the pick is a ROW, and one row, because the second placement has a single candidate and the handler takes it without a window. The file also has to run on the JOEY image: on `--game=yugi` all three cells are not-judgeable because they declare `jst_up`, a joey-only placement block a Core run never executes |
+| 1 | place 1 monster from hand in the Spell & Trap Zone, then 1 Millennium monster from the Deck | **MEASURED on `--game=joey`** | `wedju_2680_millennium.json`: claim GREEN with 7 assertions (2510 from the hand to zone 5, 2578 from the Deck to zone 6, 2680 in zone 10, 2509 still in hand) + its must-fail control GREEN-as-designed + the scope arm GREEN (with NO Millennium monster in the Deck the activation is still offered, the hand monster is still placed and nothing comes from the Deck). The repair was `prompt_pick` -> `list_picks: [0]`: the pick is a ROW, and one row, because the second placement has a single candidate and the handler takes it without a window. The file also has to run on the JOEY image: on `--game=yugi` all three cells are not-judgeable because they declare `jst_up`, a joey-only placement block a Core run never executes |
 | 2 | once per turn | **NO RUN** | same file, third cell |
 | 3 | a Millennium monster destroyed is placed in the Spell & Trap Zone instead of the GY | **NO RUN** | `wedju_2680_battle_arrival.json` |
 
@@ -118,7 +118,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 3292 Neo Space - 2 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | Neos and its Fusion Monsters gain 500 ATK | **PRIOR-LANE ONLY** | `lane_fz_effects_a.json` 8/8 GREEN on the previous harness; **not re-run on this tip** |
+| 1 | Neos and its Fusion Monsters gain 500 ATK | **MEASURED on this tip** | `lane_fz_effects_a.json` 8/8 GREEN: claim (Neos 3000 in the damage window) + witness GREEN-as-designed (2500 on the board without Neo Space), and the same pair again for 3915 |
 | 2 | those Fusion Monsters skip the End Phase shuffle | **NO RUN** | `hero_neos_ep_batch.json` (5 cells) |
 
 ### 3610 Dark Sanctuary - 2 clauses
@@ -182,12 +182,12 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **18**
+- Clause rows measured on this tip with an arm that moves the other way: **19**
   (2576 C1, 2577 C1 send-3 half, 2619 C3, 2645 C1, 2680 C1 on the joey image,
-  2697 C2, 2697 C3, 2846 C1, 3078 C1, 3254 C2, 3797 C2, 3797 C3, 3798 C2,
-  3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat).
-- Cards with at least one clause measured on this tip: **13 of 17**.
-- Cards with nothing measured on this tip: **2760, 2646, 3610, 3292**.
+  2697 C2, 2697 C3, 2846 C1, 3078 C1, 3254 C2, 3292 C1, 3797 C2, 3797 C3,
+  3798 C2, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat).
+- Cards with at least one clause measured on this tip: **14 of 17**.
+- Cards with nothing measured on this tip: **2760, 2646, 3610**.
 - Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3292, 3610**.
   Of those, 2760 has no clause cell at all, 2680 is not judgeable on the yugi
   pack, 2577's cells are refused or mis-built, 3292 rests on a previous harness
