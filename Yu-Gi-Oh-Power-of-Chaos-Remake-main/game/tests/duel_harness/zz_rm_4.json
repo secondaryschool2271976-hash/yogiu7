@@ -1,0 +1,35 @@
+{
+ "scenarios": [
+  {
+   "name": "[zz_zeim_3992_tribute] CONTROL 3992: the same board claiming the pre-change answers (no custom Tribute requirement, Set allowed) must FAIL",
+   "lang": "e",
+   "hand": [
+    [
+     3992,
+     3989
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "can_normal",
+    "card": 3992
+   },
+   "allow_static_expect": true,
+   "expect_fail": true,
+   "mutant": true,
+   "expect": {
+    "p0.tribreq.3992": -1,
+    "p0.cannormal.3992.1": true,
+    "p0.cannormal.3992.0": false,
+    "p0.tribreq.3989": 3,
+    "p0.cannormal.3989.1": false
+   },
+   "note": "The mutation witness for the arm below: every key that arm rests on, claimed the pre-change way on the same board. RED here is what makes that arm a measurement. Runs first because the harness requires the twin to precede the cell that names it."
+  }
+ ]
+}

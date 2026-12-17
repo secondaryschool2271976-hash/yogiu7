@@ -1,0 +1,2320 @@
+{
+ "scenarios": [
+  {
+   "name": "[pumpking_98_castle] 98 MUTANT (flag word): the same p1 Castle board with both zone flag bytes written (zone+6 = 6, counter 1; zone+7 = 16, bit 12 set), claiming the next ",
+   "note": "The witness the 98 + 82 Castle cell needs for the zone-flag-word half of its title. Same board, same act, two writes to the flag bytes of p1's zone 1 (DuelMem.zone(1,1) = 10561348: zone+6 = 0xa1274a, zone+7 = 0xa1274b), and the cell's own three stat keys are claimed unchanged, so the run names what moved. Measured on 855d599b: p1.atk.1 2000, p1.zb.1.6 6, p1.zb.1.7 0 - all three red. The two halves are different kinds of evidence and the note on the cell says so: the counter is the write's value, bit 12 is the act's continuous pass recomputing the high byte (it lands 0, not the 0x10 written). It declares the cell's three board keys too, at the cell's values, because the harness requires a witness to declare every key the claim asserts; they hold on this twin's board and print as declared-only.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 82,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 98,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561354,
+      1,
+      "set",
+      6
+     ],
+     [
+      10561355,
+      1,
+      "set",
+      16
+     ]
+    ]
+   },
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.1": 1900,
+    "p1.zb.1.6": 2,
+    "p1.zb.1.7": 2,
+    "p1.field.0": 82,
+    "p1.field.1": 98,
+    "p0.field.0.present": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[pumpking_98_castle] 98 MUTANT (counter): the same turn-player Castle board with the counter written to 2 (zone+6 = 10), claiming the next cell's 2000 and counter 1",
+   "note": "The witness the 98 + 82 Castle on the turn player's side cell needs for the counter half of its title. Same board, same act, one write to the low flag byte of p0's zone 1 (DuelMem.zone(0,1) = 10557936, zone+6 = 0xa119f6 set 10 = counter 2), and the cell's own keys are claimed unchanged. Measured on 855d599b: p0.atk.1 2100 and p0.zb.1.6 10 - both red, and the counter is the arm's own input, so this is the setup's Standby count moved by one. It declares the cell's three board keys too, at the cell's values; they hold here and print as declared-only.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 82,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 98,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557942,
+      1,
+      "set",
+      10
+     ]
+    ]
+   },
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "kind": "st_native",
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.1": 2000,
+    "p0.zb.1.6": 6,
+    "p0.field.0": 82,
+    "p0.field.1": 98,
+    "p1.field.0.present": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[qp_cast_or_discard] QP A ARM (cast-or-discard board): 2520 in the CPU's hand, p0's 81 FACE UP and nothing else on the board - a GY card here plus a face-down 81 can only ",
+   "note": "MUST-FAIL WITNESS, declared role=control so its red is the DESIGNED outcome and its green is the defect (CONTROL BROKEN) while the run still exits 0 - a restore of the turn-ownership term turns this cell green and the file red, which is the guard), and the only cell that shows the quiet-board cast exists and then stops existing. GREEN on the unpatched tree (evidence-20261214-qp-pair.txt, 13:06 on 14 Dec) and RED on 394b462c 'cpu: a Quick-Play is only worth it with a chain open, not on every opponent turn' - that commit is what this cell witnesses: the CPU's quick-play branch in custom_card_effects.gd cpu_value no longer returns 1 merely because the turn player is not the card's owner. Measured on main b865ed6a, harness e19a239d0d8a5b18da70054c2d711ac3, pack card_id.bin 00129527721aa4f71e1d8e5e519029f9: RED, failure_events+2 - 2520 stays in the CPU's hand and p0's 81 stays face up (evidence-20261215-qp-pair-on-main.txt). IT ALSO CATCHES A RESTORE OF THE EARLIER CUT: gate v1 58a201f9 kept `return 1 if (0xa133f2 & 1) != (p & 1)` after the chain test and reads GREEN here, so a turn-ownership term standing in for 'there is something to respond to' fails this cell. Why the board: p0's 81 is face up at setup and Book of Moon's only effect is to flip a face-up monster face down, so '2520 in the GY plus 81 face down' has one explanation - the card was cast and resolved; a discard or a set cannot produce the face-down monster. THE CONTROL: QP B CONTROL below is the same board claiming the card is not spent; it grades as an absence whose witness is this cell.",
+   "allow_open_prompt": true,
+   "hand": [
+    [],
+    [
+     2520
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2520": true,
+    "p0.up.0": false
+   },
+   "role": "control"
+  },
+  {
+   "name": "[spellimm] MUTANT 2591 zone holds the immune LV6 instead of the LV4: the same 2100 claim must fail",
+   "note": "The witness the static cells need. duel_harness.gd's mutant key writes emulated memory between the before-snapshot and the act, and this cell swaps the monster in p0 zone 0 from Horus LV4 2591 (index 1206) to Horus LV6 2592 (index 1207) by writing the zone's u16 at DuelMem.zone(0,0) = 0xa1195c from 0xc4b6 to 0xc4b7 - the same flags, only the 12-bit card index moved from 1206 (Horus LV4) to 1207 (Horus LV6). The equip is then refused by 2592's Spell immunity and the atk reads its own base 2300 instead of 1600+500, so this cell's claim of 2100 FAILS - which is the point: a red here is what licenses HOR1 and SS1 to assert an unchanged value. Declared expect_fail so its red is absorbed. It mutates the board rather than the +500 itself because the equip's bonus lives in the duel's temp_atk state, not in emulated memory, so no mutant write can reach it.",
+   "hand": [
+    [],
+    [
+     2521,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": "Wicked-Breaking Flamberge - Baou",
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": "Wicked-Breaking Flamberge - Baou",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.atk.0": 2100
+   },
+   "effon": [
+    {
+     "p": 0,
+     "z": 0
+    }
+   ],
+   "mutant": {
+    "mem": [
+     [
+      10557788,
+      2,
+      50359
+     ]
+    ]
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[sun_god_3407_clauses] T3407-2C-MUT: the summoned monster's zone 0 put into Defence Position in memory (DuelMem.zone(0,0)=10557788, bit 11), so it cannot attack - the twin S",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "how": "special"
+   },
+   "expect": {
+    "p0.canatk.0": true
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      4,
+      "or",
+      2048
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "note": "Mutation control for S3407-2C, and it took two shapes to build. A position bit written into zone 0 does NOT survive the cell's own Normal Summon - the summon writes the position back, so the first twin's claim passed and the harness called it CONTROL BROKEN, which is the right verdict for a control that cannot fail. This shape keeps the same board and the same 3407 in zone 5, writes the position bit as well, and reaches the monster by SPECIAL Summon: the printed (2) is exactly what stops a Special Summoned monster from attacking, so the claim 'it can attack' must fail here. What that proves about S3407-2C is narrow and worth stating: canatk on this board is read from the engine's summon history, not from a constant."
+  },
+  {
+   "name": "[sun_god_3407_clauses] T3407-2R-MUT: Ra's zone 0 put into Defence Position in memory (DuelMem.zone(0,0)=10557788, bit 11), so the exemption cannot be read - the twin S3407-2",
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "z": 0,
+    "how": "special"
+   },
+   "expect": {
+    "p0.canatk.0": true
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      4,
+      "or",
+      2048
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "note": "Mutation control for the static cell below. Same board and same act, and the only difference is that the monster in zone 0 is put into Defence Position in the engine's own memory (bit 11 of the zone word, the position bit the fixture's c byte writes), so 'can attack' cannot hold. Emptying the zone was tried first and did NOT move the read: canatk on an empty zone still answers true, so that mutation was a control that could not fail."
+  },
+  {
+   "name": "[sweep_2754] CONTROL SWEEP S/T 2755: claim names card 2756 in zone 5, so the same cell must go RED",
+   "role": "control",
+   "hand": [
+    [
+     2755
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2755,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2755
+     },
+     {
+      "op": "set",
+      "card": 2755
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2755
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2756
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "[sweep_2977] CONTROL SWEEP S/T 2977: claim names card 2978 in zone 5, so the same cell must go RED",
+   "role": "control",
+   "hand": [
+    [
+     2977
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2977,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2977
+     },
+     {
+      "op": "set",
+      "card": 2977
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2977
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2978
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "[sweep_resume] CONTROL SWEEP S/T 2576: claim names card 2577 in zone 10, so the same cell must go RED",
+   "role": "control",
+   "hand": [
+    [
+     2576
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2576,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2576
+     },
+     {
+      "op": "set",
+      "card": 2576
+     },
+     {
+      "op": "expect_fd",
+      "z": 10,
+      "card": 2576
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.10": 2577
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "[sweep_st_all] CONTROL SWEEP S/T 2507: claim names card 2517 in zone 5, so the same cell must go RED",
+   "role": "control",
+   "hand": [
+    [
+     2507
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2507,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2507
+     },
+     {
+      "op": "set",
+      "card": 2507
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2507
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2517
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "[sweep_t] CONTROL SWEEP S/T 2507: claim names card 2517 in zone 5, so the same cell must go RED",
+   "role": "control",
+   "hand": [
+    [
+     2507
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2507,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2507
+     },
+     {
+      "op": "set",
+      "card": 2507
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2507
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2517
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "[tap_2626_slime_mustfail] MUTANT (expect_fail): the no-tap board claiming the tokens must come back RED",
+   "note": "Identical to the control cell except the claim: the tokens are asserted on a run that never taps. This is the mutation control the control cell names, and its red is the only thing that makes the control's no-tokens reading a measurement. COVERAGE (2026-12-13): also declares p0.field.0 at the claim's value. p0.field.0 is DECLARED-ONLY, not witnessed: this twin's mutation is the token that the never-tapped run must not make (asserted in zone 1), and the tapped card's own zone is the board the two cells share, so it reads 2626 on both and the twin cannot falsify it without changing the board it is a mutation OF. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding.",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "tap": false,
+    "frames": 6,
+    "settle": 24
+   },
+   "expect": {
+    "p0.field.1": 1923,
+    "p0.field.0": 2626
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[wotan_cells] WJ-B MUTANT: the same activation with the phase register forced to Main Phase 1 before the act, so end_battle_phase refuses on its guard and the phase",
+   "note": "The witness WJ-B is only allowed to exist because of. Same board, same act, one write: bits 1-3 of 0xa133f2 (the phase byte, the register CustomDuelOps.phase reads) forced to 2 = Main Phase 1, so the guard at custom_duel_ops.gd:3088 returns false and nothing moves the phase. Clause 1 still runs, so this cell separates 'the switch happened' from 'the Battle Phase ended'. If it reads GREEN the write did not land and WJ-B is unmeasured again.",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 3914,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3053
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10564594,
+      1,
+      "and",
+      241
+     ],
+     [
+      10564594,
+      1,
+      "or",
+      4
+     ]
+    ]
+   },
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3914,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 0,
+     "def_p": 1,
+     "atk_z": 0,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p1.hand.has:3053": false,
+    "p1.deck.has:3053": true,
+    "p0.phase": 4
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[zz_add16_k3] ADD16 K3 MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RED",
+   "note": "Mutation control for the three Knight rows: same board, one memory write clearing zone 0, so p0.atk.0 cannot still read 1500. It must go RED for the cell below to count.",
+   "field": [
+    [
+     {
+      "card": 3947,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3948,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3949,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 1500,
+    "p0.def.0": 1600,
+    "p0.level.0": 4,
+    "p0.race.0": 15,
+    "p0.atk.1": 1900,
+    "p0.def.1": 1000,
+    "p0.level.1": 5,
+    "p0.race.1": 15,
+    "p0.atk.2": 1600,
+    "p0.def.2": 1400,
+    "p0.level.2": 4,
+    "p0.race.2": 15
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[zz_add16_load] ADD16 STATS A MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RE",
+   "note": "Mutation control for ADD16 STATS A. Same board, same act, one memory write: the 3000-ATK card at zone 0 is removed from its zone, so p0.atk.0 cannot still read 3000. It must go RED for the control to count as a measurement. It witnesses that the stat keys are read off the live board, not echoed from the fixture. It says nothing about any effect of these cards; none of the sixteen has one yet.",
+   "field": [
+    [
+     {
+      "card": 3950,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3951,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3934,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3944,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 3000,
+    "p0.def.0": 2500,
+    "p0.level.0": 8,
+    "p0.race.0": 1,
+    "p0.atk.1": 2800,
+    "p0.def.1": 2300,
+    "p0.level.1": 8,
+    "p0.race.1": 18,
+    "p0.atk.3": 2800,
+    "p0.def.3": 2300,
+    "p0.level.3": 8,
+    "p0.race.3": 18,
+    "p0.atk.4": 3800,
+    "p0.def.4": 2500,
+    "p0.level.4": 9,
+    "p0.race.4": 15
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[zz_add16_load] ADD16 STATS B MUTANT: p0's zone 0 card id cleared in memory (DuelMem.zone(0,0)=10557788), so p0.atk.0 must read 0 and the control's own key must go RE",
+   "note": "Mutation control for ADD16 STATS B. Same board, same act, one memory write: the 1400-ATK card at zone 0 is removed from its zone, so p0.atk.0 cannot still read 1400. It must go RED for the control to count as a measurement. It witnesses that the stat keys are read off the live board, not echoed from the fixture. It says nothing about any effect of these cards; none of the sixteen has one yet.",
+   "field": [
+    [
+     {
+      "card": 3942,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3936,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3939,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3945,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 1400,
+    "p0.def.0": 1100,
+    "p0.level.0": 3,
+    "p0.race.0": 1,
+    "p0.atk.2": 0,
+    "p0.def.2": 0,
+    "p0.level.2": 1,
+    "p0.race.2": 3,
+    "p0.atk.3": 0,
+    "p0.def.3": 0,
+    "p0.level.3": 1,
+    "p0.race.3": 3,
+    "p0.atk.4": 900,
+    "p0.def.4": 1200,
+    "p0.level.4": 5,
+    "p0.race.4": 10
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[zz_adusted_3218] 3218 Evil HERO Adusted Gold ATTACK MUTANT-CONTROL: the same board and the same declaration with expect_refused=false, claiming the attack goes through",
+   "note": "Not a card claim: a mutation control, declared expect_fail because a control passes on a failure of its OWN checks. It declares the same board and the same p_attack as the ATTACK REFUSED cell but says expect_refused=false and expects Avian gone and p1.lp 6900. With the restriction in the tree the declaration is refused, so its own checks fail and it goes RED - which is what makes it a witness for the refused cell's static claim, and it is the in-file stand-in for the restriction-removed run that is done separately. COVERAGE (2026-12-13): also declares p0.field.0 at the claim's value. p0.field.0 is DECLARED-ONLY, not witnessed: this twin's mutation is the attack resolving (life 6900 and Avian gone from p1 zone 0), and the attacker's own zone holds 3218 on both boards: the twin's mutation is the attack getting through, and the attacker does not leave the field either way. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding.",
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 300,
+      "expect_refused": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.lp": 6900,
+    "p0.field.0": 3218
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[zz_adusted_3218_atk] 3218 ATTACK RESTRICTION WITNESS: the Fusion Monster is cleared out of p0 zone 1 in memory, so the same reader that must answer true on the set-up boar",
+   "note": "Mutation control, declared expect_fail because a control passes on a failure of its OWN checks. Board: 3218 in zone 0 with 3653 Evil HERO Inferno Wing (a Fusion) in zone 1, so can_attack(3218) is true and the cell's declared expect (true) holds. One memory write then clears zone 1 (address from duel_mem.gd: zone(p,z) = PLAYER 0xa11944 + p*0x0d54 + P_ZONES 0x18 + z*0x94; zone(0,0) reproduces as 10557788, the address the existing mutants write, and zone(0,1) is 10557936). With the Fusion gone the reader must answer false, the declared expect fails, and this cell is recorded as the mutation that went RED - which is what lets the static claim below count.",
+   "field": [
+    [
+     {
+      "card": 3218,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3653,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557936,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "card": 3218,
+    "z": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.canatk.0": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[zz_crystal_3929] 3929-EXPIRY MUTANT: the damage window with no battle end, so the printed 1600 cannot hold",
+   "lang": "e",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3929,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "damage_calc",
+    "p": 0,
+    "z": 0,
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "note": "Witness for the expiry cell below: the same board and the same battle with the battle-end step left out, so the window is still open and the Tiger reads 2000. Must go RED. Declared as a mutant control (expect_fail + mutant): it passes only if its own check FAILS, which is what makes it a witness rather than a claim.",
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[zz_crystal_3929] 3929-CONTROL MUTANT: the Tiger as the ATTACKER, so the control's 1600 cannot hold",
+   "lang": "e",
+   "phase": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3929,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "damage_calc",
+    "p": 0,
+    "z": 0,
+    "ap": 0,
+    "az": 0,
+    "dp": 1,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1600
+   },
+   "note": "Witness for the control below: the input moves (Tiger attacks instead of defending) and it must go RED. Declared as a mutant control (expect_fail + mutant): it passes only if its own check FAILS, which is what makes it a witness rather than a claim.",
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[zz_god_standin_2564] GOD-STANDIN 2564 MUTANT: the same board expected to FUSE, so it fails while the exclusion holds",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2561,
+     2500
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2564
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2564
+   },
+   "note": "Witness for the static claim: the same board with the fusion expected. It must FAIL, which is what makes the empty field in the claim a reading rather than a constant.",
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[zz_god_standin_dragon] GOD-DRAGON MUTANT",
+   "note": "The mutant. Same board as the claim (four Dragons plus 2501), but the expect is the fusion that must NOT happen. It has to read RED; if it reads GREEN, the claim above is passing for a reason the board cannot see.",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     2508,
+     2509,
+     2909,
+     2711,
+     2501
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2580
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 55,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 70,
+        "loc": 11,
+        "i": 2
+       },
+       {
+        "f": 85,
+        "loc": 11,
+        "i": 3
+       },
+       {
+        "f": 100,
+        "loc": 11,
+        "i": 4
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2580
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[zz_god_standin_spellcaster] GOD-SPELLCASTER MUTANT",
+   "seed_deck40": true,
+   "hand": [
+    [
+     1003,
+     34,
+     2523
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3934
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3934
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "The mutant: the claim's own board expected to FUSE. 2523 Brain Controller is stored as a Spellcaster (race 18) because the engine has no token for Divine 24, and 3934 The Dark Magicians asks for Dark Magician (34) plus one Spellcaster. It must read RED; if it reads GREEN the claim beside it is passing for a reason the board cannot see.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "[zz_guardian_2588_def_real_attack] T2588-DEF MUTANT: same real attack with card in ATK position",
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 400,
+      "script_attack_windows": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2588": true,
+    "p1.grave.has:2588": false
+   },
+   "lang": "e",
+   "hot_seat": true,
+   "note": "Must-fail static witness: same face-up Slime, same real 1000 ATK attack and same [0,1] answers as the positive cell, but the fixture mutation changes only its position byte from face-up DEF to face-up ATK before the act. The survival claim must fail; this tests the attack outcome as well as both claim readers. Fixture-only mutant, not a product edit.",
+   "answers": [
+    0,
+    1
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561206,
+      1,
+      "set",
+      0
+     ]
+    ]
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[zz_hero_poison_rose_3272] MUTANT for the CLAIM: the same board with p1 monster zone 0 cleared in memory (DuelMem.zone(1,0)=10561200, low 12 bits), so Poison Rose is not there a",
+   "note": "Mutation control for the CLAIM, and the reason the CLAIM is a measurement: same board, same act, one write that removes Poison Rose from p1 monster zone 0. Nothing else changes, so if the CLAIM's reading came from the board rather than from a constant, this cell must go RED - and it does, because the declaration now resolves on Bubbleman (p1.field.1 0, p1.lp 7200). Address from the existing mutant in bifrost_cells.json (DuelMem.zone(1,0)=10561200, low 12 bits, width 2, mask 4095). EXTENDED 2026-12-15 (static witness, PARTIAL cell): a second write, p0's LP word set to 7000 (DuelMem.pl(0) = PLAYER 0xa11944 = 10557764, P_LP 0x00), so the claim's p0.lp == 8000 - the attacker's side of 'no life moves' - is witnessed as well as p1.lp. What the two writes prove and do not: each LP reading is live (the claim cannot rest on a constant), NOT that the effect itself could move p0's total on this board. The one key still DECLARED-ONLY is p0.field.0 (Avian stands): nothing on this board removes it, and the board that would - a retarget onto Poison Rose, Avian dying to 1900 for p0.lp 7100 - is exactly the failure the key exists to separate from a refusal, so it cannot be built as a control here.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      2,
+      "clear",
+      4095
+     ],
+     [
+      10557764,
+      2,
+      "set",
+      7000
+     ]
+    ]
+   },
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.1": 2556,
+    "p0.field.0": 2555,
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[zz_lane_hn_mutant] MUTANT for: 3214 Prisma CONTROL - card 2555's PACK INDEX 1170 written into p0's grave slot 0 (pile_addr loc 14 = 0xa12238 = 10560056, count byte 10557",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:2555": false
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557768,
+      1,
+      "set",
+      1
+     ],
+     [
+      10560056,
+      4,
+      "set",
+      1170
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10557768, 1, \"set\", 1], [10560052, 4, \"set\", 2555]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ENCODING (measured): writing the printed id 2555 did nothing, because a grave entry holds the card's PACK INDEX and raw_id() maps index -> id. extra_cards.json gives internal_id 2555 -> index 1170 (the 'index' field of its row), so the write is 1170, not 2555. THIRD ADDRESS, AND THE ONE THAT IS READ RATHER THAN DERIVED: pile_addr (duel_prims.gd:130 f5419b0) maps loc 14 (LOC_GRAVE) to 0xa12238 + p*PS + i*4, so p0 grave slot 0 is 0xa12238 = 10560056. The two earlier writes used 10560052 (0xa12234), which is four bytes BEFORE the array - that is why both landed and changed nothing."
+  },
+  {
+   "name": "[zz_lane_hn_mutant] MUTANT for: 3227 Honest Neos CONTROL - card 3227's PACK INDEX 1827 written into p0's grave slot 0 (pile_addr loc 14 = 0xa12238 = 10560056, count byte ",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:3227": false
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557768,
+      1,
+      "set",
+      1
+     ],
+     [
+      10560056,
+      4,
+      "set",
+      1827
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10557768, 1, \"set\", 1], [10560052, 4, \"set\", 3227]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ENCODING (measured): a grave entry holds the card's PACK INDEX, not its printed id. extra_cards.json gives internal_id 3227 -> index 1827. THIRD ADDRESS, read from pile_addr (duel_prims.gd:130): loc 14 -> 0xa12238 + p*PS + i*4, p0 slot 0 = 10560056. The earlier writes at 10560052 were four bytes short of the array."
+  },
+  {
+   "name": "[zz_lane_hn_mutant] MUTANT for: 3212 Spirit of Neos CONTROL - p0's monster zone 0 cleared in memory (DuelMem.zone(0,0)=10557788, low 12 bits)",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2620
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3212,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3212
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and act as the control, plus ONE memory write: p0's monster zone 0 entry has its low 12 bits cleared, so the monster is no longer in the zone. The claim is the CONTROL's own claim (p0.field.0 == 3212) and it must fail because of the mutation - that is what registers this cell in _cell_mutant_red (duel_harness.gd:3021 requires a 'mutant' object) and what makes the control's static expectation a measurement instead of an assertion about its own setup. Address: DuelMem.zone(0,0) = PLAYER 0xa11944 + P_ZONES 0x18 = 10557788; the p1 equivalent 10561200 is the address bifrost_cells.json uses."
+  },
+  {
+   "name": "[zz_lane_hn_mutant] MUTANT for: 3296 Neos Wiseman CONTROL - p1's LP written to 7000 in memory (DuelMem.pl(1) 0xa12698 = 10561176, P_LP 0x00)",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10561200, 2, \"set\", 7000]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ADDRESS (measured): the first write used 10561200, which is p1's MONSTER ZONE 0 (pl(1)+P_ZONES 0x18), not its LP - the log showed it changing 0xf34a, a zone word, while p1.lp still read 8000. DuelMem.pl(1) = PLAYER 0xa11944 + PLAYER_SIZE 0xd54 = 0xa12698 = 10561176, and P_LP is 0x00, so the LP word is 10561176.",
+   "mutant": {
+    "mem_ops": [
+     [
+      10561176,
+      2,
+      "set",
+      7000
+     ]
+    ]
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[zz_listreader_ctl] LISTREAD mutant: declares a list window open when the engine has opened none (must fail, witnesses the static cell)",
+   "mutant": true,
+   "expect_fail": true,
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "set_phase",
+    "phase": 3
+   },
+   "expect": {
+    "p0.listopen": 1,
+    "p0.listcount": 2,
+    "p0.listloc": 14,
+    "p0.listrow.0": 2520,
+    "p0.listkind": 0
+   },
+   "note": "The mutation control for the static cell below. Same board and act as that cell, but it claims a window is open when none is, so its own checks MUST fail; the harness records that failure and the static cell is only allowed to be green because this one went red first. COVERAGE (2026-12-13): also declares p0.listloc, p0.listrow.0, p0.listkind at the claim's value. p0.listloc, p0.listrow.0, p0.listkind is DECLARED-ONLY, not witnessed: this twin's mutation is a list window being open with two rows, and the engine opened no window, so location, row and kind read their closed value on the twin's board too; only the open and count keys can differ, and falsifying these would need a board where a window really is open. The harness prints them as 'DECLARES but did not fail on ...', and that sentence is the finding. CLOSED-VALUE KEYS (2026-12-13): this twin used to declare the closed values for listloc, listrow.0 and listkind, so a board with no window satisfied them and only listopen/listcount went red. It now declares what an open window actually reports - loc 14, first row 2520, kind 0, the same values the positive cell in this file reads - so all five keys fail on a board where no window is open, and the negative control's closed-value keys are witnessed by a twin that claimed otherwise."
+  },
+  {
+   "name": "[zz_race_3272_3695] MUTANT 3272: zone 0 is rewritten to a Winged Beast, so the race reader must stop answering 13",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ],
+     [
+      10557788,
+      2,
+      "or",
+      71
+     ]
+    ]
+   },
+   "act": {
+    "kind": "hold",
+    "frames": 4
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.race.0": 13
+   },
+   "note": "0xa1195c is player 0 zone 0; clearing the low 12 bits and writing 71 (Wing Eagle, base race 16) replaces the card the reader looks at. The cell keeps asserting 13, so its own check MUST fail, and the two static race cells below are only allowed to be green because this one went red first."
+  },
+  {
+   "name": "[zz_race_3272_3695] MUTANT 3695: zone 0 is rewritten to a Winged Beast, so the race reader must stop answering 6",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3695,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ],
+     [
+      10557788,
+      2,
+      "or",
+      71
+     ]
+    ]
+   },
+   "act": {
+    "kind": "hold",
+    "frames": 4
+   },
+   "expect_fail": true,
+   "expect": {
+    "p0.race.0": 6
+   }
+  },
+  {
+   "name": "[zz_seal_of_orichalcos_48179391] OC1-CONTROL same board and act, claim the destroy went through: must go RED",
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "z": 10,
+    "kind": "native_destroy",
+    "custom_destroy": true,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.field.10": 0,
+    "p0.grave.has:3915": true
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[zz_seal_of_orichalcos_48179391] OC3-CONTROL same board, claim the printed 3000: must go RED",
+   "field": [
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "field_stats"
+   },
+   "mutant": true
+  },
+  {
+   "name": "[zz_seal_of_orichalcos_48179391] OC3b-CONTROL same board, claim the bonus crossed the field: must go RED",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "expect": {
+    "p0.atk.0": 3500
+   },
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "field_stats"
+   },
+   "mutant": true
+  },
+  {
+   "name": "[zz_seal_of_orichalcos_48179391] OC4-CONTROL same board, claim the lowest is attackable: must go RED",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "expect": {
+    "p1.cantgt.0.0.1": true
+   },
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "field_stats"
+   },
+   "mutant": true
+  },
+  {
+   "name": "[zz_seal_of_orichalcos_48179391] OC4b-CONTROL same board, claim the restriction holds with one monster: must go RED",
+   "field": [
+    [
+     {
+      "card": 1504,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3915,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "expect": {
+    "p1.cantgt.0.0.1": false
+   },
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "z": 1,
+    "kind": "field_stats"
+   },
+   "mutant": true
+  },
+  {
+   "name": "[zz_staples_handtraps] CONTROL 3970 must fail the CLAIM: the same hand and link with a card that does NOT add from the Deck - Ash stays in the hand and the linked card stays",
+   "hand": [
+    [
+     3970
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3970,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "chain_p": 1,
+     "chain_cid": 2521,
+     "target_entry": 0
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3970": true,
+    "p1.field.5": 2863
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "THE SHAPE OF A CONTROL, corrected. It declares the CLAIM's expectation (can_activate true, Ash discarded, 2863 negated in place) and expect_fail, so it is only a valid control if it goes RED - which it does, on both the can and the grave key, because 2521 is not in ASH_DECK_IDS and the offer is refused. The first cut declared expect_can:false with expect_fail, which asserts the card's CORRECT answer and then demands that assertion fail: the harness reads that as a control that passes, which proves nothing."
+  },
+  {
+   "name": "[zz_staples_handtraps] CONTROL 3972 must fail the CLAIM: a chain link that moves nothing out of the Graveyard - Belle stays in the hand",
+   "hand": [
+    [
+     3972
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3972,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "chain_p": 1,
+     "chain_cid": 2521,
+     "target_entry": 0
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3972": true,
+    "p1.field.5": 1008
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "The claim's expectation with 2521 as the linked card: 2521 is in neither curated list, the offer is refused, so the claim's keys fail and the control is valid."
+  },
+  {
+   "name": "[zz_staples_spells] CONTROL 3973 must fail the CLAIM: an EMPTY opponent's Graveyard means no legal target, so the card is not offered",
+   "hand": [
+    [
+     3973
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3973,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3973": true,
+    "p1.grave.has:81": false
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "THE SHAPE OF A CONTROL, corrected. It declares the CLAIM's expectation and expect_fail, so it is a valid control only if it goes RED - which it does, because the Graveyard is empty and the gate refuses the offer. The first cut declared expect_can:false with expect_fail: that asserts the card's CORRECT answer and then demands the assertion fail, and the harness reports it as 'a control that PASSES proves nothing'."
+  },
+  {
+   "name": "[zz_staples_spells] CONTROL 3975 must fail the CLAIM: a face-up monster on the activator's own field refuses the offer",
+   "hand": [
+    [
+     3975
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3975,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3975": true,
+    "p1.field.0": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "The claim's expectation on a board where the activator controls a face-up monster, so 'you control no face-up cards' is false, the card is not offered, and the claim's keys fail. Same corrected control shape as the Called cell above."
+  },
+  {
+   "name": "[zz_staples_spells] 3974 Crossout Designator is OFFERED with an empty board - its only condition is the declaration",
+   "hand": [
+    [
+     3974
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3974
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3974,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_can": false,
+   "phase": 3,
+   "note": "NEGATIVE ARM for the probe in this file (re-cut 2026-12-14 on Main's instruction). The board is a QUIET Battle Phase with Crossout in hand and no chain_entry, and the engine does not offer a hand Quick-Play there - so the correct answer is NOT offered. This cell has NO expect_fail: it goes RED if anyone later makes a hand Quick-Play activatable in a quiet Battle Phase, which would be a real defect, and it is what keeps the chain_entry probe above honest. Asserting the card's correct answer AND demanding the assertion fail is the shape that made three controls worthless tonight; this one asserts the correct answer and lets it stand. Fixture-shape trap #6, in the notes.",
+   "role": "control"
+  },
+  {
+   "name": "[zz_static_witness_pair_1_refused_twin] ZZ1 REFUSED TWIN: declares answers, opens no window, and its own check fails - it must not witness anything",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "mutant": true,
+   "expect_fail": true,
+   "answers": [
+    1,
+    1
+   ],
+   "act": {
+    "kind": "hold",
+    "frames": 8
+   },
+   "expect": {
+    "p1.lp": 7000
+   },
+   "note": "Deliberate: a cell that is REFUSED and whose own check fails. Before the guard fix this records as a witness."
+  },
+  {
+   "name": "[zz_static_witness_pair_2_ran_twin] ZZ3 RAN TWIN: an expect_fail control that RUNS and fails on its own check - a legal witness",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "mutant": true,
+   "expect_fail": true,
+   "act": {
+    "kind": "hold",
+    "frames": 8
+   },
+   "expect": {
+    "p1.lp": 7000
+   }
+  },
+  {
+   "name": "[zz_twin_gate] TWIN MUTANT: the same board with p0's monster zone 0 emptied in memory (DuelMem.zone(0,0)=10557788, low 12 bits), so the static claim below must go RE",
+   "note": "[integration 2026-12-13: expect_fail declared because THIS harness counts a plain mutant cell's red as a failed judged claim; the standalone harness the fixture came from now records it as a witness without the declaration. Dialect difference, not a behaviour difference.]",
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.field.0": 3230
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[zz_ukey_charge_arms] UKEY-CONTROL the same cell with one bogus scenario key: the charge must land on THIS cell",
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "native_destroy",
+    "z": 0
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000
+   },
+   "role": "control",
+   "zz_bogus_key_nothing_reads": 1,
+   "note": "BEFORE/AFTER, measured 2026-12-10 on tip 80e68ca1. With the two baseline lines in their pre-e9149f81 form (a two-line mutant, harness md5 2d43475b062781ba628bee5e7ced6e61, same 17,188 lines) this cell reads: CONTROL BROKEN (a control that PASSES proves nothing) failure_events+0 guards+0 asserted+2 - the declaring cell GREEN while the run charged the key - and the same run also prints: \"!! CENSUS MISMATCH: buckets sum to 3 but executed=2 - -1 cell(s) landed in no bucket ... a failure was charged outside these counters\", which is the mis-accounting naming itself. With the committed harness (a5eed530) it reads CONTROL (goes RED as designed, 2 failure events), guards+1, role_control_broken=0. Both tells - the CONTROL BROKEN verdict and the CENSUS MISMATCH line - are what a later reordering would bring back, and nobody was reading either."
+  }
+ ]
+}

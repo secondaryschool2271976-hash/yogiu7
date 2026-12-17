@@ -1,0 +1,1959 @@
+{
+ "scenarios": [
+  {
+   "name": "[hero_inert8] MUTANT for: 3212 Spirit of Neos CONTROL - p0's monster zone 0 cleared in memory (DuelMem.zone(0,0)=10557788, low 12 bits)",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2620
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3212,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3212
+   },
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and act as the control, plus ONE memory write: p0's monster zone 0 entry has its low 12 bits cleared, so the monster is no longer in the zone. The claim is the CONTROL's own claim (p0.field.0 == 3212) and it must fail because of the mutation - that is what registers this cell in _cell_mutant_red (duel_harness.gd:3021 requires a 'mutant' object) and what makes the control's static expectation a measurement instead of an assertion about its own setup. Address: DuelMem.zone(0,0) = PLAYER 0xa11944 + P_ZONES 0x18 = 10557788; the p1 equivalent 10561200 is the address bifrost_cells.json uses."
+  },
+  {
+   "name": "[hero_inert8] MUTANT for: 3296 Neos Wiseman CONTROL - p1's LP written to 7000 in memory (DuelMem.pl(1) 0xa12698 = 10561176, P_LP 0x00)",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   },
+   "note": "MUTANT TWIN (2026-12-11 control sweep). Same board and same act as the control, plus one MEMORY write that makes the CONTROL's own claim false. The claim here is the control's claim, unchanged: what makes it fail is the mutation, and that is what registers this cell as the witness (duel_harness.gd:3021 registers a twin only when the cell carries a 'mutant' object). A twin that merely asserted a different value would be absorbed by expect_fail and witness nothing. Writes: [[10561200, 2, \"set\", 7000]] . Address arithmetic: DuelMem PLAYER 0xa11944 + p*PLAYER_SIZE 0xd54 = 10557764 (p0) / 10561200 (p1); P_LP 0x00, P_GRAVE 0x8f4, P_GRAVE_N 0x04. CORRECTED ADDRESS (measured): the first write used 10561200, which is p1's MONSTER ZONE 0 (pl(1)+P_ZONES 0x18), not its LP - the log showed it changing 0xf34a, a zone word, while p1.lp still read 8000. DuelMem.pl(1) = PLAYER 0xa11944 + PLAYER_SIZE 0xd54 = 0xa12698 = 10561176, and P_LP is 0x00, so the LP word is 10561176.",
+   "mutant": {
+    "mem_ops": [
+     [
+      10561176,
+      2,
+      "set",
+      7000
+     ]
+    ]
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[hero_lane3545_ignition] 3227 WITNESS (BEFORE the second effect): the CONTROL's own board with zone 0 emptied, so nothing sits in the slot the printed 2500 is read from and th",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 2
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "expect_fail": true,
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      4,
+      "set",
+      0
+     ]
+    ]
+   },
+   "note": "MUST-FAIL INPUT WITNESS for the 3227 CONTROL beside it, built on that cell's own board (empty hand) so the pair differs in nothing but the zone entry. The face-up bit was tried first and did NOT move this read: this ATK comes from the card table by slot, not from the face-up flag."
+  },
+  {
+   "name": "[jfpos_proof] JFPOS TWIN (must fail): the SAME board with no pos key - 2554 sits in attack position, 81 dies and its controller takes 600 -> p1.lp 7400. Must go RED",
+   "hand": [
+    [
+     81
+    ],
+    [
+     2554
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2554,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_battle",
+    "p": 1,
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "dlg": true,
+    "dlg_ans": 1,
+    "turn_hi": 2,
+    "ui_target": true
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.any:2554": true
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[lane2_r7] CONTROL 2951 must fail: the same board and the same Summon link with a Trap that cannot halve ATK in the zone - the monster keeps 2400",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0
+    }
+   },
+   "expect": {
+    "p1.atk.0": 1200
+   },
+   "expect_fail": true,
+   "role": "control",
+   "note": "The must-fail twin of the 2951 claim: expect is the CLAIM's expect (ATK halved to 1200) and this cell must fail it. Same board, same Summon ctx, 2521 Bottomless Trap Hole in the zone instead of the card under test. 2521 cannot activate in this ctx (measured: can_activate false), so nothing resolves and the just-Summoned monster keeps 2400. The older cell named 'CONTROL: full 2400 ATK (must fail)' keeps 2951 itself on the board, so it cannot attribute the halving to the card."
+  },
+  {
+   "name": "[lane2_r7] 2951 Adhesion Trap Hole: CONTROL: full 2400 ATK (must fail)",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2951,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2951,
+    "loc": "st",
+    "kind": "activate",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 2400
+   },
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "[lane_wk6_2683_tribute_destroy] CONTROL 2683 attack arm must fail: the SAME board and the same act, with OUR OWN monster declaring the attack - the gate must refuse and nothing may b",
+   "note": "Condition twin of the attack-arm claim: the only variable is whose monster declares the attack (atk_p 0 instead of 1). The printed clause is 'when an OPPONENT'S monster declares an attack', so can_activate must answer false and the claim's three keys must all fail. Its expect is the claim's expect.",
+   "field": [
+    [
+     {
+      "card": 2683,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2635,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 0,
+     "atk_z": 0,
+     "def_p": 1,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p0.grave.has:2683": true,
+    "p1.field.0": 0,
+    "p1.lp": 7000
+   },
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "[lane_wk6_2683_tribute_destroy] CONTROL 2683 attack arm must fail: the same attack, with the Tribute blocked (cannot_tribute on LV6's zone) - the destroy and the burn must not happen",
+   "note": "Cost twin of the attack-arm claim. Same board, same act, same ctx; the only variable is the zflag cannot_tribute on LV6's own zone, which is the engine's own refusal read by tribute_zone (custom_duel_ops.gd:4339). The cost cannot be paid, so 'and if you do' must keep both the destroy and the burn from happening. Its expect is the claim's expect, so it must fail on all three keys.",
+   "field": [
+    [
+     {
+      "card": 2683,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2635,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "cannot_tribute",
+      "value": true
+     }
+    ],
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p0.grave.has:2683": true,
+    "p1.field.0": 0,
+    "p1.lp": 7000
+   },
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "[lane_wk6_2683_tribute_destroy] CONTROL 2683 attack arm must fail: the same attack, asserting the burn of the monster's ATK ON THE BOARD (3500) instead of its printed ATK - a wrong r",
+   "note": "Wrong-read twin of the attack-arm claim. Same board, same act, same ctx; the only variable is the number: 2635's ATK on the board is 3500 (printed 1000 plus 500 per card in its controller's hand), so a resolver that burned eff_atk would take P1 to 4500. This cell must go RED. It is the cell that would go GREEN if base_atk were ever changed to eff_atk, which is why the claim's 7000 is a claim about the READ and not only about the damage.",
+   "field": [
+    [
+     {
+      "card": 2683,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2635,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 3,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0
+    }
+   },
+   "expect": {
+    "p0.grave.has:2683": true,
+    "p1.field.0": 0,
+    "p1.lp": 4500
+   },
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "[lane_wk6_2683_tribute_destroy] CONTROL 2683 chain arm must fail: the same link with a SPELL in it instead of a monster effect - the gate must refuse and nothing may be destroyed or ",
+   "note": "Condition twin of the chain-arm claim: same board, same entry, same act, and the only variable is is_monster on the ctx, i.e. the printed condition 'a monster effect'. Its expect is the claim's expect.",
+   "field": [
+    [
+     {
+      "card": 2683,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2635,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "is_monster": false,
+     "chain_p": 1,
+     "target_link": 0,
+     "target_entry": 0,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p0.grave.has:2683": true,
+    "p1.field.0": 0,
+    "p1.lp": 7000
+   },
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "[lane_wk6_2683_tribute_destroy] CONTROL 2683 chain arm must fail: the same monster-effect link, with the Tribute blocked (cannot_tribute on LV6's zone) - the destroy and the burn mus",
+   "note": "Cost twin of the chain-arm claim. Same board, same act, same ctx; the only variable is the zflag cannot_tribute on LV6's own zone, so the cost cannot be paid and 'and if you do' must keep both halves from happening. Its expect is the claim's expect.",
+   "field": [
+    [
+     {
+      "card": 2683,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2635,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "cannot_tribute",
+      "value": true
+     }
+    ],
+    "ctx": {
+     "event": "chain_negate",
+     "is_monster": true,
+     "chain_p": 1,
+     "target_link": 0,
+     "target_entry": 0,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p0.grave.has:2683": true,
+    "p1.field.0": 0,
+    "p1.lp": 7000
+   },
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "[lane_wk6_2683_tribute_destroy] CONTROL 2683 chain arm must fail: the same link, asserting the burn of the monster's ATK ON THE BOARD (3500) instead of its printed ATK - a wrong read",
+   "note": "Wrong-read twin of the chain-arm claim, the pair of the attack arm's: same board, same act, and the only variable is the number (4500 instead of 7000). Must go RED; it is the cell that would go GREEN if base_atk were changed to eff_atk.",
+   "field": [
+    [
+     {
+      "card": 2683,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2635,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2683,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_monster": true,
+     "chain_p": 1,
+     "target_link": 0,
+     "target_entry": 0,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p0.grave.has:2683": true,
+    "p1.field.0": 0,
+    "p1.lp": 4500
+   },
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "[list_close_expect] lc_expect_list_closed_no_capture the same board and the same claim with the flag off: this control is SUPPOSED to fail, and its failing is the proof t",
+   "note": "The control for the cell above, on the identical board with the identical act and the identical claim, and the ONLY difference is the missing list_close_capture. With the flag off the engine never writes duel.list_close_choice, so it still reads its -1 default: the harness prints LIST CLOSE NOT CAPTURED and the comparison fails. role=control, so this red is the designed outcome and proves the green beside it comes from the flag and not from the board. If this cell ever PASSES, the key is reading something other than the close. This control is SUPPOSED to fail: the red is the proof the claim beside it is load-bearing, not a card finding and not a defect in the instrument. The harness prints auto_answered=5 prompts on this cell: those are windows the cell did not name, answered by the ENGINE, and they are expected here - the pick is driven through steps.list_ans and the claim is only the close of the window that list_ans 0 named, so an engine-answered dialog beside it neither makes nor breaks this claim. Declaring them would be a claim about a choice this cell does not make.",
+   "role": "control",
+   "hand": [
+    [
+     1003,
+     2531,
+     2668,
+     2602
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2539
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       },
+       {
+        "f": 80,
+        "loc": 11,
+        "i": 2
+       }
+      ]
+     }
+    ]
+   },
+   "expect_list_closed": 0
+  },
+  {
+   "name": "[mischief_cells] MG-B (3910): with one link already on the chain the activation is refused - 'Cannot be activated as Chain Link 2 or higher'.",
+   "note": "The chain counter (Core 0xa15fc0, the register CustomDuelOps.chain_depth reads) is written to 1 before the act, so this activation would be link 2 and can_activate must answer false. A MUTATION-SEEDED PRECONDITION, stated as such: the harness has no fixture key that puts a link on the chain for a plain activate act (chain_entry is an st_native step, and a mutant is applied before the steps run, so a cell cannot both build a chain and mutate it). The claim is the gate itself, asserted with expect_can and no board keys - a refused act leaves every board key already true, and the harness refuses to count that. READ IT BESIDE MG-B-CONTROL AND NOT ALONE: on the unpatched tree (b4045d0c) this cell reads GREEN as well, because an unhandled card is refused for the wrong reason - can_activate answers false because handles() never knew the card. MG-B-CONTROL is the half that separates the two: RED on b4045d0c (the card cannot activate at all) and GREEN here.",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3910
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10575808,
+      2,
+      "set",
+      1
+     ]
+    ]
+   },
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 3910,
+    "loc": "hand"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "[mischief_cells] MG-C MUTANT: the same board with both Valkyrie zones emptied in memory (DuelMem.zone(1,0) and zone(1,1), low 12 bits), so 'all monsters you control ar",
+   "note": "The witness MG-C is only allowed to exist because of. Same board, same act, one shape of write: the two monster zones cleared, so the condition fails on its (min. 1) half and the card cannot send itself to the GY. It must go RED for MG-C to count as a measurement; a green here means the write did not empty the zones.",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3907,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3910,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561200,
+      2,
+      "clear",
+      4095
+     ],
+     [
+      10561348,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "end_phase_tick",
+    "turn_seed": 2,
+    "ep_entries": 1,
+    "enter_frames": 600,
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.grave.has:3910": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[mischief_cells] MG-D MUTANT: the same board with the non-Valkyrie zone emptied in memory (DuelMem.zone(1,1) = 10561348, low 12 bits), so every monster left is a Valky",
+   "note": "The witness MG-D names. One write: p1 zone 1 cleared, so the board MG-D says keeps the card on the field no longer has a non-Valkyrie in it. It must go RED for MG-D's static claim to count; a green here means the write did not empty the zone.",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3910,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561348,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "end_phase_tick",
+    "turn_seed": 2,
+    "ep_entries": 1,
+    "enter_frames": 600,
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.field.5": 3910,
+    "p1.grave.has:3910": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[native_dh_2576] DH335 CONTROL: WITH 2576 expecting Uria destroyed",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 335,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200,
+      "expect": {
+       "p1.field.0": 0,
+       "p0.field.0": 0
+      }
+     }
+    ]
+   },
+   "role": "control"
+  },
+  {
+   "name": "[negate_2546_control] CONTROL 2546 must fail: the same board and card with the link declared as a TRAP, which the printed clause does not cover - nothing is negated",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2546,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2546,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "chain_p": 1,
+     "target_entry": 0
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5
+    }
+   },
+   "expect": {
+    "p1.field.5": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "A condition twin, not an attribution twin: the card under test stays on the board and the only variable is the printed condition. 2546 negates an opponent's SPELL, so with the link declared as a Trap its own gate must refuse and the linked card must stay. It fails the claim's key, which is what makes it a control."
+  },
+  {
+   "name": "[negate_2614_control] CONTROL 2614 must fail: the same board with no legal target at all - nothing is equipped and the ATK is not copied",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2614,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2614,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect": {
+    "p0.field.5": 2000,
+    "p0.atk.0": 3000
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "A condition twin, not an attribution twin: the card under test stays on the board and the only variable is the printed condition. With no opponent monster and an empty opponent GY the gate must refuse, so nothing is equipped and 2614 keeps its own ATK. It fails the claim's keys, which is what makes it a control."
+  },
+  {
+   "name": "[negate_2823_control] CONTROL 2823 must fail: the same hand and the same chain link with a card that cannot negate in hand - it stays in hand and the linked card stays",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "opp_discards": true,
+     "chain_p": 1,
+     "target_entry": 0
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5
+    }
+   },
+   "expect": {
+    "p0.grave.has:2823": true,
+    "p1.field.5": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "The must-fail twin: same board, same link, same ctx, 2521 in hand instead of the card under test. expect is the CLAIM's expect and this cell must fail it. 2521 has no hand negate, so nothing is sent to the GY and the linked card stays."
+  },
+  {
+   "name": "[negate_3102_control] CONTROL 3102 must fail: the same board and the same real chain link with a Trap that cannot negate in the zone - the monster survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "The must-fail twin of the 3102 claim cell. Same board, same real chain link, same ctx; the only thing removed is the card under test - 2521 Bottomless Trap Hole sits in the zone instead, and it has no negate clause, so it cannot destroy the linked monster. expect is the CLAIM's expect (monster destroyed) and this cell must fail it. A control that passes would mean the destroy in the claim cell was never Trap Jammer's."
+  },
+  {
+   "name": "[negate_3102_control] CONTROL 3040 must fail: the same board and the same Spell chain link with a Trap that cannot negate in the zone - no discard, the Spell and the monste",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "destroys_st": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5
+    }
+   },
+   "expect": {
+    "p0.grave.has:2521": true,
+    "p1.field.5": 0,
+    "p1.field.0": 0,
+    "p1.lp": 5000
+   },
+   "phase": 3,
+   "note": "The must-fail twin of the 3040 cell: same board, same real Spell chain link, same ctx, and 2521 Bottomless Trap Hole in the zone instead of Judgment of Anubis. It has no negate clause, so nothing is discarded and the linked Spell stays - the claim's two keys must both fail. No window opens (2521 has no negate clause), so this cell declares no answers and no picks; the absence of a window is itself part of what the twin shows. Measured: can_activate(2521) in this ctx is FALSE, so the substitute card cannot act at all - the control shows the board alone produces nothing, not that a different card tried to negate and failed.",
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "[negate_chain_entry_1] CONTROL 2958 must fail: the same board and the same chain link with a Trap that cannot negate in the zone - no LP is paid and the monster survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "destroys_monster": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p0.lp": 6500,
+    "p1.field.0": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "note": "The must-fail twin of the 2958 claim. Same board, same chain link, same ctx (destroys_monster true); 2521 Bottomless Trap Hole in the zone instead of the card under test, so nothing may be paid and nothing may be destroyed. expect is the CLAIM's expect and this cell must fail it. Measured: can_activate(2521) in this ctx is FALSE, so the substitute card cannot act at all - the control shows the board alone produces nothing, not that a different card tried to negate and failed."
+  },
+  {
+   "name": "[negate_chain_entry_1] CONTROL 3102 must fail: the same board and the same real chain link with a Trap that cannot negate in the zone - the monster survives",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "expect_fail": true,
+   "role": "control",
+   "phase": 3,
+   "note": "The must-fail twin of the 3102 claim cell. Same board, same real chain link, same ctx; the only thing removed is the card under test - 2521 Bottomless Trap Hole sits in the zone instead, and it has no negate clause, so it cannot destroy the linked monster. expect is the CLAIM's expect (monster destroyed) and this cell must fail it. A control that passes would mean the destroy in the claim cell was never Trap Jammer's. Measured: can_activate(2521) in this ctx is FALSE, so the substitute card cannot act at all - the control shows the board alone produces nothing, not that a different card tried to negate and failed."
+  },
+  {
+   "name": "[net_remote_gy_hooks] CONTROL 2588: expecting no card added (must fail)",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2507
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2588,
+    "hook": "gy",
+    "sink": true,
+    "from_loc": 11
+   },
+   "expect": {
+    "p1.hand.has:2507": false
+   },
+   "role": "control"
+  },
+  {
+   "name": "[net_remote_gy_hooks] CONTROL 2504: expecting no summon (must fail)",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2504
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2501,
+    "hook": "gy",
+    "sink": true,
+    "from_loc": 0
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "role": "control"
+  },
+  {
+   "name": "[net_remote_gy_hooks] CONTROL 2534: expecting no request (must fail)",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2533
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2534,
+    "hook": "gy",
+    "from_loc": 11,
+    "sink": true
+   },
+   "expect": {
+    "p0.netreq": 0
+   },
+   "role": "control"
+  },
+  {
+   "name": "[oc_727_toon_world] oc727MUT Toon World gate MUTANT: the same refusal board with 727 already written into p0 zone 0, so the refusal claim must fail",
+   "note": "MUTATION CONTROL for oc727R and oc727S: same board and act, plus a real memory write that puts 727 (pack index 622) into p0's monster zone 0. The refusal claims in this file read p0.field.0 == 0 and p0.hand.has:727, which already hold at setup, so they are static unless a mutation on the same board turns them red - this is that mutation. It MUST go RED.",
+   "hot_seat": false,
+   "hand": [
+    [
+     727
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557788,
+      2,
+      "set",
+      622
+     ]
+    ]
+   },
+   "expect_fail": true,
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 727,
+    "loc": "hand",
+    "action": 0,
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:727": true
+   }
+  },
+  {
+   "name": "[ojama_match] 3181 control: Extra Deck expectation inverted (must fail)",
+   "note": "The declared list_picks is never consumed on this route (PUMP GAP: 1 of 1 declared list_picks were never used). It is KEPT on purpose: a control that loses a declaration is a different claim, and a harmless surplus declaration on a control is better than a control quietly rewritten. Do not delete it.",
+   "grave": [
+    [
+     3181
+    ],
+    []
+   ],
+   "banish": [
+    [
+     3179,
+     2999,
+     3177
+    ],
+    []
+   ],
+   "needs_prompt": true,
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "p": 0,
+    "card": 3181,
+    "loc": "grave",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.deck.has:3179": true
+   },
+   "role": "control"
+  },
+  {
+   "name": "[p20_flip_2603] CONTROL 2603: expecting no damage (must fail)",
+   "field": [
+    [
+     {
+      "card": 2603,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2603,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "role": "control"
+  },
+  {
+   "name": "[p20_flip_2923b] CONTROL 2923: expecting no card added (must fail)",
+   "field": [
+    [
+     {
+      "card": 2923,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2923,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.hand.count": 6
+   },
+   "role": "control"
+  },
+  {
+   "name": "[playerpath_2645_skyscraper] 2645 CONTROL: the same battle with Skyscraper off the board - the 1000-ATK attacker loses to the 1800",
+   "lang": "e",
+   "allow_open_prompt": true,
+   "role": "control",
+   "note": "PAIR to the witness: same seat, same two turn steps, same attack, Field Spell removed. Without the 1000 the attacker loses: p0.grave.has:2555 true, p0.lp 7200, defender alive. A red is the designed outcome.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:2708": true,
+    "p1.lp": 7800
+   }
+  },
+  {
+   "name": "[probe_3310_rainbow_neos] MUTANT 3979 Rainbow Dragon: the same hand and the same can_normal question, claim inverted - it must be RED, because the printed text says \"Cannot be ",
+   "note": "The twin the claim below needs, and it sits EARLIER in the file on purpose. Same board, same act, the opposite expectation: it asserts the engine DOES offer a Normal Summon. If the cannot-Normal-Summon line is ever removed from custom_effects_monsters_2.gd's can_normal_summon, this cell goes GREEN and the claim under it goes RED - which is the only way either cell is known to measure anything.",
+   "hand": [
+    [
+     3979,
+     2000,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "can_normal",
+    "p": 0,
+    "card": 3979
+   },
+   "expect": {
+    "p0.cannormal.3979.0": true
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[probe_3310_rainbow_neos] MUTANT 3979 Rainbow Dragon, the Set question: claim inverted, must be RED - the printed text forbids the Normal Set too",
+   "note": "Same shape as the pair above for key 1 (is_set=true). A card that refuses the Normal Summon and allows the Set is half-gated, and that is what this pair exists to catch.",
+   "hand": [
+    [
+     3979,
+     2000,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "can_normal",
+    "p": 0,
+    "card": 3979
+   },
+   "expect": {
+    "p0.cannormal.3979.1": true
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "[probe_boosters_rows_2_5] MUTANT for 523: row 2 of the 0x59e3e8 table zeroed at 0x59e408, so the same board must read the base",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e408] u16 <- 0, the card-id word of row 2 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891080,
+      2,
+      0
+     ]
+    ],
+    "note": "row 2 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 523,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[probe_boosters_rows_2_5] MUTANT for 597: row 3 of the 0x59e3e8 table zeroed at 0x59e418, so the same board must read the base",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e418] u16 <- 0, the card-id word of row 3 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891096,
+      2,
+      0
+     ]
+    ],
+    "note": "row 3 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 597,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1700
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[probe_boosters_rows_2_5] MUTANT for 526: row 4 of the 0x59e3e8 table zeroed at 0x59e428, so the same board must read the base",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e428] u16 <- 0, the card-id word of row 4 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891112,
+      2,
+      0
+     ]
+    ],
+    "note": "row 4 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 526,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[probe_boosters_rows_2_5] MUTANT for 608: row 5 of the 0x59e3e8 table zeroed at 0x59e438, so the same board must read the base",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e438] u16 <- 0, the card-id word of row 5 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891128,
+      2,
+      0
+     ]
+    ],
+    "note": "row 5 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 608,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 1500
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[probe_guard_decl] GUARD A: the same act with NO expect_guards - the guard fires and the cell must be RED",
+   "hand": [
+    [],
+    [
+     2686
+    ]
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "core_summon",
+      "card": 2686,
+      "p": 1,
+      "frames": 400
+     }
+    ]
+   },
+   "answers": [
+    0
+   ],
+   "expect": {
+    "p1.field.any:2686": true
+   },
+   "note": "Proof 1 of 3 for the expect_guards rules. The set Trap opens a response window, core_summon leaves it open, the guard core-summon-left-a-dialog-open fires, and nothing declares it. Must be RED. [16 Dec: role=control added, and NOT expect_fail - the designed red here is a GUARD charge, not a false expect, and expect_fail on a cell whose expect holds reads CONTROL BROKEN (measured). role=control alone buckets a red control correctly and keeps its failure lines.]",
+   "role": "control"
+  },
+  {
+   "name": "[probe_guard_decl] GUARD C: expect_guards 1 on a board where NO guard fires - a declared guard that never happens must be RED",
+   "hand": [
+    [],
+    [
+     2558
+    ]
+   ],
+   "hand_exact": true,
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "core_summon",
+      "card": 2558,
+      "p": 1,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.any:2558": true
+   },
+   "expect_guards": 1,
+   "note": "Proof 3 of 3, and the one that stops expect_guards being a mute button. No Trap is set, so no window opens, core_summon leaves nothing open, and the guard never fires. The cell declares it anyway, so it must be RED. [16 Dec: role=control added, and NOT expect_fail - the designed red here is a GUARD charge, not a false expect, and expect_fail on a cell whose expect holds reads CONTROL BROKEN (measured). role=control alone buckets a red control correctly and keeps its failure lines.]",
+   "role": "control"
+  },
+  {
+   "name": "[probe_mutant_rmw_clear] RMW: clear the low 12 bits of the zone-5 entry so the equip link is gone - Bubbleman must read 800, so the 1300 expect goes RED",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 310,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10558528,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 1300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[probe_mutant_rmw_noop] RMW NO-OP: clear bits on an empty zone entry - must be a FAILURE with 'changed nothing'",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10558528,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.0": 800
+   }
+  },
+  {
+   "name": "[probe_neospacian_3241_3246_3244] 3241 MUTANT TWIN: p0 monster zone 1 (Neos, 0xa119f0) cleared in memory, so the Dolphin's own 600 is the highest ATK I control and the 1000-ATK Avian i",
+   "note": "Twin for the 3241 claim, same board and same answers, one memory write. With Neos gone my highest ATK is the Dolphin's own 600, which does not cover the 1000-ATK Avian, so the printed otherwise-branch pays ME 500 and leaves Avian in hand. The cell asserts the claim's numbers and must fail. ONE answer, not two: measured on the first run of this file, the discard pick over my own hand is made without consuming a declared answer (the pump answers it), so a second entry was left unused and the cell failed as a PUMP GAP with every one of its own assertions green.",
+   "hand": [
+    [
+     1027,
+     2521,
+     2521,
+     2522,
+     2522
+    ],
+    [
+     2555,
+     2521,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3241,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10557936,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "card": 3241,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "answers": [
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 7500,
+    "p0.lp": 8000,
+    "p1.grave.has:2555": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[probe_neospacian_3245_3242] 3245 MUTANT TWIN: opponent's S/T zone 5 emptied in memory (0xa12994, low 12 bits), so the 1300 cannot stand",
+   "note": "Twin for the 3245 claim, same board. The mutation removes one of the two Spell/Trap the opponent controls, so the printed count falls to 1 and the ATK to 900. The cell asserts the claim's own number (1300) and must fail: a mutation that changed nothing would pass here and the claim would then be unwitnessed.",
+   "field": [
+    [
+     {
+      "card": 3245,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1027,
+      "zone": 6,
+      "c": 0
+     }
+    ]
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561940,
+      2,
+      "clear",
+      4095
+     ]
+    ]
+   },
+   "act": {
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 1300
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[probe_neospacian_3245_3242] 3242 MUTANT TWIN: opponent's hand count byte cut from 5 to 2 in memory (0xa1269a), so the 10500 cannot stand",
+   "note": "Twin for the 3242 claim, same board. The mutation cuts the opponent's hand count byte to 2, so the same activation pays 2x500 = 1000 and the LP lands on 9000, not 10500. The cell asserts the claim's number and must fail; this is also the evidence that the multiplier reads the hand size rather than paying a fixed 2500.",
+   "field": [
+    [
+     {
+      "card": 3242,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "mutant": {
+    "mem_ops": [
+     [
+      10561178,
+      1,
+      "set",
+      2
+     ]
+    ]
+   },
+   "act": {
+    "p": 0,
+    "card": 3242,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 10500
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "[probe_spotcheck_491_hoshiningen] MUTANT for 491: row 0 of the 0x59e3e8 table zeroed at 0x59e3e8, so the same board must read Sparkman's printed 1600",
+   "note": "Mutation control, applied by the harness after the before-snapshot and before the act: mem[0x59e3e8] u16 <- 0, the card-id word of row 0 of the six-row attribute table. Its expects are the probe's own, so it PASSES only if the mutation changed nothing - which would mean the probe's green is not attributable to that row. Declared expect_fail so its red is absorbed; the red is what licenses the probe's green.",
+   "mutant": {
+    "mem": [
+     [
+      5891048,
+      2,
+      0
+     ]
+    ],
+    "note": "row 0 card id -> 0"
+   },
+   "field": [
+    [
+     {
+      "card": 491,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2566,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "m2_phase",
+    "which": "standby"
+   },
+   "expect": {
+    "p0.atk.1": 2100
+   },
+   "expect_fail": true
+  }
+ ]
+}

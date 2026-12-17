@@ -1,0 +1,86 @@
+name: Role and mutant census
+
+# THE NUMBER: of the cells that declare role:"control" or mutant:true, how many produce no
+# "!! expected" line at all. It is a count of cells whose assertions never failed, and it is only
+# worth reading when every fixture actually printed its cells.
+#
+# THE TRAP THIS JOB REFUSES (recorded in harness-delta.yml, run 49270657875): a public runner has no
+# data pack, the harness is handed the repo root instead, it prints no cell lines, and the step still
+# exits 0. Reading that log naively says every cell passed. The count step below exits 2 with
+# "no cells printed, not a measurement", and the control step proves that refusal on every run.
+#
+# THE PACK: the corpus needs the data pack and the pack is not public, so the job takes its path as
+# an input and is workflow_dispatch only - never on push. On a runner without a pack it goes red,
+# which is the truth about a runner without a pack.
+on:
+  workflow_dispatch:
+    inputs:
+      data_pack:
+        description: data pack directory to pass to the harness as --data=
+        default: /tmp/data/data
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: role-mutant-census-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  census:
+    name: Cells with no failed assertion
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Godot 4.7.2
+        run: |
+          mkdir -p "$HOME/godot"
+          curl -sL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/g.zip -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.7.2-stable_linux.x86_64"
+          "$HOME/godot/Godot_v4.7.2-stable_linux.x86_64" --version
+
+      - name: import
+        run: |
+          set -e
+          "$HOME/godot/Godot_v4.7.2-stable_linux.x86_64" --headless --path . --import > /tmp/import.log 2>&1
+          test -s .godot/global_script_class_cache.cfg
+
+      # Serial, one Godot at a time: the harness refuses to run beside another Godot process, and a
+      # second one on a 2GB box is an OOM kill that reads like a harness failure (exit 137).
+      - name: census (serial)
+        run: |
+          mkdir -p /tmp/census-logs
+          for f in zz_rm_1 zz_rm_2 zz_rm_3 zz_rm_4; do
+            echo "== fixture $f $(date -u +%H:%M:%S)"
+            xvfb-run -a "$HOME/godot/Godot_v4.7.2-stable_linux.x86_64" --path . \
+              --manifest-url=http://127.0.0.1:1/manifest.json \
+              res://tests/duel_harness/duel_harness.tscn -- \
+              --data="${{ inputs.data_pack }}" --game=yugi \
+              --scenarios="res://tests/duel_harness/$f.json" \
+              > "/tmp/census-logs/$f.log" 2>&1 || echo "harness exit $? for $f (not a verdict; the count below is)"
+            echo "   cells printed: $(grep -c '^== CELL' "/tmp/census-logs/$f.log")"
+          done
+
+      - name: count
+        run: python3 tests/duel_harness/census_role_mutant.py /tmp/census-logs
+
+      - name: refusal control (empty logs must fail the count)
+        run: |
+          set -e
+          mkdir -p /tmp/census-ctrl
+          for f in zz_rm_1 zz_rm_2 zz_rm_3 zz_rm_4; do : > "/tmp/census-ctrl/$f.log"; done
+          set +e
+          python3 tests/duel_harness/census_role_mutant.py /tmp/census-ctrl
+          rc=$?
+          set -e
+          echo "control exit=$rc (must be 2)"
+          test "$rc" -eq 2
