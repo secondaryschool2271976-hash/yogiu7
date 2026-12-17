@@ -64,7 +64,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 | 1 | Level 10+ monsters cannot be targeted or destroyed by card effects | **UNMEASURED** | `field_2619.json` C1 is a static claim with no witness in file order |
 | 2 | Level 10+ battle destroy -> controller of the destroyed monster takes 1000 | **MEASURED** | `field_2619.json` C2 after `force_activate`: claim GREEN + mutation GREEN (without Mound Hamon dies). Measured on the previous harness, **not re-run on this tip** |
 | 3 | battle destroy by a Level 10+ -> 1000 to the destroyed monster's controller | **MEASURED** | `field_2619_c3.json`: claim GREEN (p1 lp 6000) + mutation GREEN (p1 lp 7000 without Mound) |
-| 4 | when this card is destroyed, add 1 DIVINE monster | **NO RUN** | `field_2619_c4sub.json` |
+| 4 | when this card is destroyed, add 1 DIVINE monster | **MEASURED, with a caveat** | `field_2619_c4sub.json`: claim GREEN (Obelisk 1910 comes to the hand) + mutation GREEN (no BOSS monster in the Deck: nothing to add). Caveat: the claim carries `pump_at_end+1`, so its answer was consumed by the end-of-cell pump rather than by the act |
 
 ### 2645 Skyscraper - 1 clause
 | # | printed clause | status | cell / evidence |
@@ -100,7 +100,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 |---|---|---|---|
 | 1 | Gravekeeper's monsters gain 500 ATK/DEF | **MEASURED** | `lane_fz_effects_b.json`: claim GREEN (Spy 1700) + witness GREEN-as-designed (1200 without it) |
 | 2 | cards in the GY cannot be banished | **NO RUN** | `necrovalley_2846.json` (the file the previous lane found refused R-UA) |
-| 3 | negate any effect that would move a card in the GY | **NO RUN** | `nv2_cost_a.json`, `nv2_cost_b.json`, `nv_cost_cells.json` |
+| 3 | negate any effect that would move a card in the GY | **UNMEASURED** | `nv_cost_cells.json`: NV-F and NV-F-CONTROL are refused **R-DU** (they declare `prompt_pick`/`pile_picks` that no window reads, the same free-text pick defect as 2577 and 2680), NV-N is UNMEASURED (every key held before the act), and NV-N-CONTROL is GREEN (without Necrovalley the Necrom banishes itself and summons). So the control half of the clause works and the claim half has no cell that measures it |
 | 4 | negate any effect that changes Type or Attribute in the GY | **NO RUN** | `lane_field_2846_necrovalley_endtoend.json` |
 
 ### 3078 Pandemonium - 2 clauses
@@ -112,7 +112,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 3254 Ojama Country - 2 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | discard an Ojama card -> SS an Ojama from the GY | **NO RUN** | `lane_fz_3254_clause1_ojama_card.json` |
+| 1 | discard an Ojama card -> SS an Ojama from the GY | **MEASURED** | `lane_fz_3254_clause1_ojama_card.json` HAND HALF cell GREEN with 3 assertions: Ojamagic (a Spell, and an Ojama card) in the hand is a legal cost and the Ojama monster in the GY is summoned. The other two cells in that file are refused (R-KEY: `allow_static_expect` never consulted; R-DU: declared answers no window read) and are cell defects, not card findings |
 | 2 | while you control a face-up Ojama, switch original ATK/DEF of all monsters | **MEASURED** | `lane_fz_effects_b.json`: claim GREEN (Neos reads 2000, its DEF) + witness and control (2500 without it) |
 
 ### 3292 Neo Space - 2 clauses
@@ -130,7 +130,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 3797 Clock Tower Prison - 3 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | place a Clock Counter in the opponent's Standby Phase | **NO RUN** | `clocktower_3797_play.json` |
+| 1 | place a Clock Counter in the opponent's Standby Phase | **PARTIAL** | `clocktower_3797_play.json`: the activation arm is GREEN (an ordinary hand activation places the Field Spell and summons no Dreadmaster) but the counter cell is refused **R-AD** (the hand menu's mask 0x18 lacks action bit 0x1, so the act would have run an action the engine refused). Nothing in the run counts a Clock Counter |
 | 2 | with 4+ counters, no battle damage | **MEASURED** | `hero11_3797_no_battle_damage.json`: claim GREEN + control **goes RED as designed** (800 damage lands with the card off the board) |
 | 3 | with 4+ counters, destroyed -> SS Dreadmaster | **MEASURED** | `lane_fz_3797_clause3_summon_only.json`: claim GREEN (Dreadmaster out of the Deck) + control GREEN-as-designed (3 counters, one short, nothing summoned) |
 
@@ -139,7 +139,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 |---|---|---|---|
 | 1 | Special Summoning a Level 8+ Destiny HERO gives Warriors +300 ATK | **NO RUN** | `darkcity_3798.json` clause 1 arms |
 | 2 | once per turn, if activated this turn: add a Destiny HERO or a card naming one | **MEASURED** | `darkcity_3798.json` 4/4 GREEN: gate (can:true on both steps), monster half (the search adds the Destiny HERO and leaves the decoy), mentions half (reaches 3797 Clock Tower Prison), refusal control (a face-up Dark City not activated this turn is not offered) |
-| 3 | destroyed -> SS a Destiny HERO from the Deck | **PRIOR-LANE ONLY** | claim + decoy + provenance arms GREEN on the previous harness; **not re-run on this tip** |
+| 3 | destroyed -> SS a Destiny HERO from the Deck | **MEASURED** | `fs_3798_c3_fix.json`: claim GREEN (the destroyed Dark City summons a Destiny HERO from the Deck behind the Yes) + decoy GREEN (no Destiny HERO in the Deck: no window, nothing summoned) + provenance GREEN (the summon is treated as Clock Tower Prison's, so Dreadmaster's clause 1 fires) |
 
 ### 3915 The Seal of Orichalcos - 6 clauses
 | # | printed clause | status | cell / evidence |
@@ -149,7 +149,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 | 3 | with 2+ Attack Position monsters the opponent cannot target the lowest ATK | **MEASURED** | OC4 GREEN + OC4-CONTROL GREEN-as-designed (the lowest is attackable), and OC4b (with ONE face-up Attack Position monster the restriction is off) + its control |
 | 4 | on activation, destroy all Special Summoned monsters you control | **MEASURED** | OC5 GREEN (the Special Summoned monsters die, the placed one stays) + OC5-CONTROL GREEN-as-designed (claims the placed monster was the one destroyed) |
 | 5 | you cannot Special Summon from the Extra Deck | **PARTIAL** | OC6 baseline GREEN (a real Polymerization summon with no Seal puts Flame Wingman on the field) + OC6-CONTROL GREEN-as-designed, and OC6d GREEN (the Seal face up on the OPPONENT's side does not stop my Polymerization). The discriminating arm, OC6c, is refused **R-AD**: the hand menu's own mask for the fusion is `0x10`, which does not carry action bit `0x1`, so the act would have run a hand action the engine's own menu refused. Its own text names the repair: declare `force_action: true` if the cell means to prove the handler rather than the legality |
-| 6 | once per Duel | **NO RUN on this tip** | `zz_orichalcos_once_per_duel.json` |
+| 6 | once per Duel | **UNMEASURED** | `zz_orichalcos_once_per_duel.json`: the claim is a static absence (with the use spent, `p0.field.10` and `p0.canopd.3915` already held before the act), while its CONTROL is GREEN (with the store untouched the card IS offered and lands in the Field Zone). The offer half works; the refusal half needs a witness this file does not have |
 
 14 of this card's 18 cells ran on this tip in three runs that each printed a trailer,
 and every one of them is GREEN with its twin failing as designed. The five
@@ -182,10 +182,11 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **21**
-  (2576 C1, 2577 C1 send-3 half, 2619 C3, 2645 C1, 2646 C1, 2680 C1 on the joey
-  image, 2697 C2, 2697 C3, 2760 C1, 2846 C1, 3078 C1, 3254 C2, 3292 C1, 3797 C2,
-  3797 C3, 3798 C2, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat).
+- Clause rows measured on this tip with an arm that moves the other way: **24**
+  (2576 C1, 2577 C1 send-3 half, 2619 C3, 2619 C4 with its caveat, 2645 C1,
+  2646 C1, 2680 C1 on the joey image, 2697 C2, 2697 C3, 2760 C1, 2846 C1, 3078 C1,
+  3254 C1, 3254 C2, 3292 C1, 3797 C2, 3797 C3, 3798 C2, 3798 C3, 3915 C1, 3915 C2,
+  3915 C3, 3915 C4, 3941 C1 with its caveat).
 - Cards with at least one clause measured on this tip: **16 of 17**.
 - Cards with nothing measured on this tip: **3610** (record-only: the engine's answer
   is recorded but the harness will not count a cell with no top-level expect).
