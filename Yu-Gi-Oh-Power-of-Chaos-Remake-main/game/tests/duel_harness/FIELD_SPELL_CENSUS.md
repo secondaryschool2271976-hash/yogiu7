@@ -6,25 +6,26 @@ pack `common/bin/card_id.bin` md5 `00129527721aa4f71e1d8e5e519029f9`
 (`assets/cards/extra_cards.json` rows=942). Every line below comes from a run that
 printed `== CELLS declared=` and `== EXIT code=`, not from reading a cell's name.
 
-## Why the census is 17 cards and 44 clauses
+## Why the census is 17 cards and 43 clauses
 
 `extra_cards.json`, `subcategory == "field"`: **17 cards**. Counting the printed
-clauses in their own text: **44 clauses**. The row this file serves carried
+clauses in their own text: **43 clauses**. The row this file serves carried
 "16 cards, 40 clauses" from NOTES.md; those numbers are retired here because they
 are a quoted figure, not a list. If one card is meant to be excluded, the card has
 to be named; nothing in the data supports dropping one silently.
 
-The count moved from 43 to 44 when the tables were checked against themselves: the
-2619 heading said "3 clauses" over four clause rows, and 2619 prints four ("cannot be
-targeted or destroyed", the two 1000-damage clauses, and the add-a-DIVINE clause), so
-the heading was wrong and the denominator was one short. The same pass deleted a stale
-duplicate row for 2680 clause 2 (a "NO RUN" row left behind when the blocked row
-replaced it). Both were table defects, not measurement changes.
+The count is 43 and it was 43 all along. Patch 24 briefly made it 44 on the reading
+that 2619 had four clause rows; 2619 prints three sentences (the protection, the battle
+1000, the add-a-DIVINE), and the table's "clause 2" and "clause 3" rows were one
+sentence described twice while the Dark Hole cell that measures clause 1's destroy half
+was filed under clause 2. Patch 27 merges them and the denominator returns to 43. The
+one genuine table defect from that pass stands: a stale duplicate row for 2680 clause 2
+(a "NO RUN" row left behind when the blocked row replaced it) is gone.
 
 The 17th and 18th surprises are worth stating: `2680 Wedju Temple` and `3941
 Nightmare Throne` both carry `subcategory "field"` and both are playable, and
 `3915 The Seal of Orichalcos` prints six clauses on its own (a third of the
-difference between 40 and 44).
+difference between 40 and 43).
 
 ## How a row is judged
 
@@ -65,13 +66,12 @@ Two instrument rules that invalidate a cell rather than failing it:
 
 Verdict: no longer the worst card in the census. The send-3 half now measures and the flag it writes is read; what remains is the protection half, and that one is blocked on an op that does not exist. The next attempt should replace the `banish` step with a `destroy` step behind a `source` step (kind spell, src_p 1 against src_p 0), and it must confirm that P2 goes RED **for the right reason** - because the destroy happened and the controller's own Spell took the card - not because the destroy never happened at all.
 
-### 2619 Mound of the Bound Creator - 4 clauses
+### 2619 Mound of the Bound Creator - 3 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | Level 10+ monsters cannot be targeted or destroyed by card effects | **UNMEASURED** | `field_2619.json` C1 and its mutation both come back UNMEASURED: every asserted key (`p0.zflag.0.untargetable`, `p0.zflag.0.indest_effect`, and the L7 monster's two) already held its expected value before the act, because those flags are written by the fixture setup. The clause needs a cell where the flags are a consequence of the act, not of the board |
-| 2 | Level 10+ battle destroy -> controller of the destroyed monster takes 1000 | **MEASURED** | `field_2619.json` C2 after `force_activate`: claim GREEN + mutation GREEN (without Mound Hamon dies). Measured on the previous harness, **not re-run on this tip** |
-| 3 | battle destroy by a Level 10+ -> 1000 to the destroyed monster's controller | **MEASURED** | `field_2619_c3.json`: claim GREEN (p1 lp 6000) + mutation GREEN (p1 lp 7000 without Mound) |
-| 4 | when this card is destroyed, add 1 DIVINE monster | **MEASURED, with a caveat** | `field_2619_c4sub.json`: claim GREEN (Obelisk 1910 comes to the hand) + mutation GREEN (no BOSS monster in the Deck: nothing to add). Caveat: the claim carries `pump_at_end+1`, so its answer was consumed by the end-of-cell pump rather than by the act |
+| 1 | Level 10+ monsters cannot be targeted or destroyed by card effects | **PARTIAL, the destroy half is MEASURED** | Destroy half: the `field_2619.json` Dark Hole cell is GREEN on this tip - with Mound face up Hamon 2589 survives the opponent's Dark Hole while Gaia 37 and Blue-Eyes 2000 die - and its mutation is GREEN-as-designed (without Mound, Hamon dies). The flag behind it is `p0.zflag.0.indest_effect`, written by the continuous-enforce pass and read by `destroy_zone` (`custom_duel_ops.gd:4191`). Targeting half: no cell. `field_2619.json` C1 and its mutation assert `p0.zflag.0.untargetable` and come back UNMEASURED, because the fixture wrote those flags before the act, so the cell asserts the board it set up. The reader exists (`zone_untargetable_for`, `custom_duel_ops.gd:5886`, consulted by `choose_zone` at `:6226`), so the half is measurable with an opponent's card effect that targets through `choose_zone`; nobody has written that cell |
+| 2 | a Level 10+ monster destroys a monster by battle -> the destroyed monster's controller takes 1000 | **MEASURED** | `field_2619_c3.json` GREEN on this tip: Raviel (Level 10, no burn of its own) destroys Blue-Eyes by battle with Mound face up and p1 LP reads 6000, with the mutation GREEN-as-designed at 7000 without Mound. The old row labelled this clause twice - once as a Dark Hole cell that actually measures clause 1's destroy half - which is what made the card look like it had four clauses |
+| 3 | when this card is destroyed, add 1 DIVINE monster | **MEASURED, with a caveat** | `field_2619_c4sub.json`: claim GREEN (Obelisk 1910 comes to the hand) + mutation GREEN (no BOSS monster in the Deck: nothing to add). Caveat: the claim carries `pump_at_end+1`, so its answer was consumed by the end-of-cell pump rather than by the act |
 
 ### 2645 Skyscraper - 1 clause
 | # | printed clause | status | cell / evidence |
@@ -108,7 +108,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 | 1 | Gravekeeper's monsters gain 500 ATK/DEF | **MEASURED** | `lane_fz_effects_b.json`: claim GREEN (Spy 1700) + witness GREEN-as-designed (1200 without it) |
 | 2 | cards in the GY cannot be banished | **MEASURED** | `fs_2846_clause2.json` 2/2 GREEN with 8 assertions on each arm. The instrument is a real card effect and not a harness pile op: 3100 Freed banishes LIGHT monsters out of the GY as its cost, so the refusal is the port's own gate at `custom_duel_ops.gd:3087-3100` (`move_pile_card` returns 0 on any GY-to-elsewhere move while `is_necrovalley_active`), the one place every port route out of the GY passes through. Claim: 2531 and 2000 stay in the GY, the banish pile stays empty, the target (37/426) stays on the board, and `p0.canopt.3100.0` is still true - the once-per-turn was not burned by a cost that could not be paid. Mutant twin, first in the file, same board and same act with Necrovalley removed: it failed as designed on six of the claim's own keys (`!! expected (CONTROL, must fail) p0.banish.has:2531 == false, got true`, `p0.grave.has:2531 == true, got false`, `p0.canopt.3100.0 == true, got false`) and printed `CONTROL OK`. Two instrument facts: the claim is a no-change board, so it needs `allow_static_expect` plus a `static_expect_mutant` that sits EARLIER in the file, and it declares ONE `list_picks` row - the refusal path opens exactly one GY picker (`loc 14`, `selection_limit 1`) and never reaches the target row, which is why the old `prompt_pick`/`pile_picks` version was refused R-DU |
 | 3 | negate any effect that would move a card in the GY | **UNMEASURED** | `nv_cost_cells.json`: NV-F and NV-F-CONTROL are refused **R-DU** (they declare `prompt_pick`/`pile_picks` that no window reads, the same free-text pick defect as 2577 and 2680), NV-N is UNMEASURED (every key held before the act), and NV-N-CONTROL is GREEN (without Necrovalley the Necrom banishes itself and summons). So the control half of the clause works and the claim half has no cell that measures it |
-| 4 | negate any effect that changes Type or Attribute in the GY | **NAMED GAP, could not be measured** | Nothing in the pool can observe this clause and nothing in the port implements it. Checked three ways: (a) no row of the 942-card data prints an effect that changes a Type or Attribute of a card in the GY - a text scan for `graveyard` together with `become`/`treated as`/`change` and `attribute`/`type`/a Type name returns 0 cards, and `graveyard` + `attribute` returns 0; (b) no gate exists - every `is_necrovalley_active` call in the tree sits on a pile move (`custom_duel_ops.gd:3087`, `:4909`, `:5285`), a per-card legality check, or a search filter, and none sits on an Attribute or Type write; (c) there is no Attribute/Type writer that targets a GY entry at all, because a GY card's Attribute and Type are read from the card data. So the clause is latent in the same way as 2697 clause 1: the first card printed to change a Type or Attribute in the GY will see its change go through. That is a gap in the port, not a player-visible defect today, because no card in the pool asks for it |
+| 4 | negate any effect that changes Type or Attribute in the GY | **NAMED GAP, could not be measured** | Nothing in the pool can observe this clause and nothing in the port implements it. Checked three ways: (a) no row of the 942-card data prints an effect that changes a Type or Attribute of a card in the GY - a scan of every card's English description for `graveyard`/`GY` with a change verb and an Attribute or Type word returns 27 loose candidates and none of them changes a Type or Attribute in the GY (the closest are 2532-2537, "this card's name becomes 'Cyber Dragon' while in the GY" - a NAME change read by `name_matches`, not a Type or Attribute change); (b) no gate exists - every `is_necrovalley_active` call in the tree sits on a pile move (`custom_duel_ops.gd:3087`, `:4909`, `:5285`), a per-card legality check, or a search filter, and none sits on an Attribute or Type write; (c) there is no Attribute/Type writer that targets a GY entry at all, because a GY card's Attribute and Type are read from the card data. So the clause is latent in the same way as 2697 clause 1: the first card printed to change a Type or Attribute in the GY will see its change go through. That is a gap in the port, not a player-visible defect today, because no card in the pool asks for it. CORRECTION: the first version of this row reported "0 cards" from a scan that read `id` and `text`, keys the card data does not have (`internal_id` and `descriptions.eng` are the real ones), so that scan proved nothing. The verdict did not change when the scan was redone, but the evidence sentence did |
 
 ### 3078 Pandemonium - 2 clauses
 | # | printed clause | status | cell / evidence |
@@ -197,14 +197,14 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **37** of **44**
-  2576 C1, 2576 C2, 2577 C1, 2577 C2, 2619 C2, 2619 C3, 2619 C4, 2645 C1, 2646 C1, 2680 C1, 2697 C2,
-  2697 C3, 2760 C1, 2846 C1, 2846 C2, 3078 C1, 3078 C2, 3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2,
-  3797 C1, 3797 C2, 3797 C3, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5,
-  3915 C6, 3941 C1, 3941 C2, 3941 C3
+- Clause rows measured on this tip with an arm that moves the other way: **36** of **43**
+  2576 C1, 2576 C2, 2577 C1, 2577 C2, 2619 C2, 2619 C3, 2645 C1, 2646 C1, 2680 C1, 2697 C2, 2697 C3,
+  2760 C1, 2846 C1, 2846 C2, 3078 C1, 3078 C2, 3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2, 3797 C1,
+  3797 C2, 3797 C3, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3915 C6,
+  3941 C1, 3941 C2, 3941 C3
 - Cards with at least one clause measured on this tip: **17 of 17**.
-- Clause rows still unmeasured, each with its reason in the table above (7 of 44):
-  2619 C1 (flags written by setup), 2680 C2/C3
+- Clause rows still unmeasured, each with its reason in the table above (7 of 43):
+  2619 C1 (the destroy half is measured; the targeting half has no cell), 2680 C2/C3
   (blocked: `st_native` acts cannot run on the joey image and the joey board keys do
   not translate to yugi), 2697 C1 ("always treated as Umi": nothing asserts the
   name), 2846 C3 (its cells open no window at all: it needs the 2760 fallback
@@ -216,7 +216,7 @@ witness sits BEFORE its claim.
   clause measured with a discriminating arm; 3610's first clause is recorded but not
   counted, and its second clause is measured on the heads arm.
 - The numbers to stop quoting: "16 cards, 40 clauses" (counted off the card data it is
-  17 and 44) and "zero of sixteen measured" (it is 37 of 44 clause rows and 17 of 17
+  17 and 44) and "zero of sixteen measured" (it is 36 of 43 clause rows and 17 of 17
   cards with a clause measured on this tip, and the 7 open rows each carry a named
   reason and a next step).
 
