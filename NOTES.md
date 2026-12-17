@@ -6906,3 +6906,26 @@ if Lan.peer_auto_ends >= 0:
 **WHERE THE FIX BELONGS.** In C, not in the ranked commit: the condition needs the receiver's own `_online_timer.local_conceded` - the receiver must also be at its own auto-end threshold - rather than merely "his count is not a concession". The stability lane is cutting that; patch 17 carries the correction with the ranked commit and one line that is true for both sides.
 
 **THE LESSON, and it is a general one: a commit's message is not the set of behaviours it changes.** This one was read here as "receiver-side, mismatch only" and shipped inside patch 16 on that reading; what the diff actually did was move the fallthrough for every claim. Read the branch, not the sentence above it.
+
+### 2026-12-17 (10:27): a3a07e62 narrows d8bf50b4's regression the same day - the NORMAL timeout is restored
+
+`d8bf50b4` sent every claim that was not a concession into the mismatch branch, which made an ordinary timeout a draw for the receiver (see the correction above). **a3a07e62** adds one conjunct to that branch:
+
+```
+if Lan.peer_auto_ends >= 0 and _online_timer.draw:
+    _forfeit_claim_mismatch()
+```
+`draw` is `local_conceded and opponent_conceded` (`online_turn_timer.gd:76`, set by `_update_draw()` at :123-124): BOTH sides at their own auto-end threshold. That is the case d8bf50b4 was written for, and it is the only one that still reaches the draw. The normal timeout - claimant healthy (its count is 0), the idle one is me - falls through to `_finish_online_forfeit_win("timeout", true)`, which is my loss, the answer that shipped before the regression. `claim_is_concession()` calls `_update_draw()` just before this test, so `draw` is current at the branch. `local_conceded` alone would have been too wide: it is true when I am the idle side and the other is playing normally.
+
+**A CONJUNCT CAN ONLY NARROW.** The worst case is that the branch never fires, which is exactly the pre-d8bf50b4 behaviour, so main cannot be worse after this commit than before it whatever the arms say - that is why it landed ahead of the two-client arms rather than behind them.
+
+**WHAT RAN ON MAIN, from the runs and not from the commit:**
+- static suite (ygojson + extra effects): `Ran 11 tests ... OK`
+- `boot_duel_reach.py --selftest`: `SELFTEST OK (clean tree passes, one new reference is refused with its line)`
+- `boot_duel_reach.py` ratchet: `OK reachable=95 baseline=95 latent=148` - unchanged, the baseline was not raised
+- `tests/check_pool_indices.py`: `OK rows=942 index=1115..2107 internal_id=1924..3992 ... warnings=1` - the one warning is card 3987 Tokusano Shinkyojin's English description naming "Send", and it is not from this commit
+- `tools/audit_custom_effects_ids.py`: helper-only ids 0, HOOK_ONLY_IDS drift 0, every hook-only id registered
+- `tests/duel_harness/check_census_copies.py`: rc 0, `matched=2 diverged=0 unpaired=10 of 4 fixture(s)`
+- the ft fixture through the duel scene: rc 0, zero `SCRIPT ERROR` lines. THAT is the parse check for `_online_timer.draw`, because `--check-only --script` cannot see autoloads and fails on a clean tree with "Identifier not found: Paths" at `normal_duel.gd:115` - a check that reports a clean tree broken is not a check.
+
+**STILL HELD:** no build and no patch until the stability lane's arm 1 (the receiver's own banner and delta on an ordinary timeout) and arm 2 (both sides draw on a mismatch) are both green. The font work (e2139ad6) and this commit both sit on main and both wait for that, so patch 17 carries them with one honest line.
