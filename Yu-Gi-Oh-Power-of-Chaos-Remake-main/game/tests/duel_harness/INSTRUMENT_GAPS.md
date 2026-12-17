@@ -1187,3 +1187,20 @@ bit 0 to the engine's own toggle command, which lands a frame later (measured 20
 never on the byte cannot tell a monster in Defence Position from one in Attack Position, and the two answers differ for
 every card whose clause depends on position. The probe at `duel_harness.gd:11936` writes bits 0|1 directly for exactly
 this reason; copy that, and print the byte.
+
+**4. Two different readers for "can this card be activated", and they disagree on every native card.** The `activate`
+act kind asks `CustomCardEffects.can_activate`, which is the CUSTOM-FAMILY predicate: it answers "does a custom family
+claim this card", so it returns false by construction for a native card no family claims. The engine's own legality is a
+different read - `f570450` builds the hand menu's mask and bit `0x8` is ACTIVATE (duel_port_l.gd:223) - and that is what
+`p16_steps`' `activate` op reads (it prints `STEP can <id> = <bool> (reader=engine-mask 0x.., custom_effect=<bool>)`).
+MEASURED 2026-12-17 on 1160 Premature Burial with its target in the Graveyard: engine mask `0x18` (ACTIVATE set) while
+`can_activate` returned false. So a cell that tries to activate a NATIVE card through the `activate` kind is refused
+before any window opens, and the refusal reads exactly like a card defect. It is not one. The same board through
+`p16_steps` says true. Use `p16_steps` (or `core_menu`, which prints the mask as `CMENU ... mask=0x..`) when the
+question is legality, and read the mask rather than the custom predicate.
+
+**5. A native card cannot be exercised through `resolve_chain_link`.** The `p16_steps` `activate` op resolves the card
+with `CustomCardEffects.resolve_chain_link`, which returns false for every card with no custom resolver and prints
+`!! STEP unhandled`. For a native card that is not a gap in the cell: the effect only runs through the engine's own
+pipeline. MEASURED 2026-12-17 on 1160. A cell that needs a native card's effect to happen has to let the ENGINE drive it
+(the way the flip lane's 1116 cell does through the battle), not ask a custom resolver to run it.
