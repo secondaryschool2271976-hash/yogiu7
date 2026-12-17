@@ -1,0 +1,307 @@
+From b6324e63c991853b206f8176dcd37e1b91cf89fd Mon Sep 17 00:00:00 2001
+From: lane <lane@local>
+Date: Wed, 16 Dec 2026 14:26:45 +0200
+Subject: [PATCH] 3979 Rainbow Dragon: both printed clauses, with the player
+ choosing between them
+
+Rainbow Dragon prints TWO ignition clauses and both are activated from the
+field, which nothing in this engine could express: the offer menu carries one
+bit per card and zone (duel_port_m.gd:1110 field, :1204 S/T, mask = 8 or 1),
+not one per clause. So the card was offered once and always ran clause 1.
+
+What this changes, card-local in one file, no dispatch change and no new ctx key:
+
+- can_activate is true when EITHER clause is legal, each clause keeping its own
+  once-per-turn slot (can_hopt already takes one): slot 0 for the (Quick
+  Effect) send, slot 1 for the banish-and-shuffle.
+- resolve runs the clause when exactly one is legal and asks nothing. That is
+  every single-clause card in the pool, unchanged by construction - a card with
+  one legal clause never reaches a question.
+- with two legal clauses it asks with the list prompt Dark Coffin already uses
+  (custom_effects_traps.gd:1192), and the pick runs that clause. Both paths
+  call the same _run_3979_clause, so the picked clause and the plain activation
+  cannot drift apart.
+- clause 2 is the banish of every Crystal Beast in the GY (highest index first,
+  because each removal shifts the ones below) then 3221 Storm Neos's own loop:
+  both players, zones 10..0, spin_zone then shuffle_deck. 3979 is on the field
+  and is shuffled with everything else, as the printed text says.
+
+MEASURED, probe_3979_two_clauses.json, both cells GREEN, EXIT 0 on this base:
+
+- CHOOSE CLAUSE 1: board with three face-up Crystal Beasts AND two Crystal
+  Beasts in the GY, so both clauses are legal. Pick row 0: ATK 4000 -> 7000,
+  3924 in the GY, and banish.count 0 - the key that says clause 2 did NOT fire.
+- CHOOSE CLAUSE 2: same board, pick row 1: banish.count 2, grave.count 0, and
+  3924 in the DECK (deck.has:3924) and not in the GY. Clause 1 sends to the GY,
+  so a handler that ran the wrong clause, or both, fails this cell.
+
+No regression on the existing single-clause path: probe_3979_clause1.json 2/2
+and probe_3980_clause1.json 3/3 still EXIT 0 on this base, and both of those
+cells activate with NO declared pick, so they prove the ask does not open when
+only one clause is legal.
+
+BEFORE the slot, on main at b3ab809, the two-clause cells REFUSE with R-UA:
+declared 1 pick, opened 0 windows, so the declaration was never read - the card
+ran clause 1 with no question, which is the defect this commit removes.
+
+STILL OPEN, deliberately not in this patch: the printed "cannot activate the
+following effects the turn it is Special Summoned" on 3979 and 3980 is not
+enforced, because state(duel)["summoned_this_turn"] (custom_duel_ops.gd:4895,
+:4993) is a list of card IDS per player rather than per zone, so with two copies
+on the field it would block the wrong one. Own row, summon path.
+---
+ .../duel/core/custom_effects_monsters_2.gd    |  97 ++++++++++++---
+ .../duel_harness/probe_3979_two_clauses.json  | 117 ++++++++++++++++++
+ 2 files changed, 195 insertions(+), 19 deletions(-)
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/probe_3979_two_clauses.json
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_2.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_2.gd
+index f690aeb..df1b2e1 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_2.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_2.gd
+@@ -1237,6 +1237,56 @@ static func _crystal_faceup_count(duel, p: int) -> int:
+ 	return n
+ 
+ 
++## Rainbow Dragon (3979): run one of its two clauses. slot 0 is the (Quick Effect) send; slot 1 is the banish-and-shuffle.
++## Split out of resolve() so the list prompt's answer and the single-clause path run the same code - two spellings of one
++## clause is how a picker ends up measuring something different from the plain activation.
++static func _run_3979_clause(duel, p: int, z: int, slot: int) -> void:
++	if slot == 1:
++		# "You can banish all "Crystal Beast" monsters from your GY; shuffle all cards on the field into the Deck."
++		# The banish is highest-index-first because each removal shifts the indexes below it. The shuffle is 3221 Storm
++		# Neos's loop verbatim (custom_effects_monsters_2.gd:399-404): both players, zones 10..0, spin_zone then
++		# shuffle_deck. 3979 itself is on the field and is shuffled with everything else, as the printed text says.
++		CustomDuelOps.mark_hopt(duel, p, 3979, 1)
++		for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
++			var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
++			if not (CustomDuelOps.raw_id(duel, gx) in CustomDuelOps.CRYSTAL_BEAST_IDS):
++				continue
++			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
++		for q in 2:
++			for zz in range(10, -1, -1):
++				if CustomDuelOps.zone_idx(duel, q, zz) != 0:
++					CustomDuelOps.spin_zone(duel, q, zz)
++			CustomDuelOps.shuffle_deck(duel, q)
++		return
++	# slot 0, clause 1. The send is NOT a cost and no pick is made: the printed text says "all", so every face-up
++	# Crystal Beast goes, in zone order, and the ATK gain is the number that actually reached the GY (send_zone_to_gy
++	# answers false when a removal is refused, and counting the refusal as a sent monster would pay the player for a
++	# card that stayed). The gain is permanent, not until end of turn.
++	CustomDuelOps.mark_hopt(duel, p, 3979, 0)
++	var rd_sent: int = 0
++	for cz in range(0, 10):
++		var ci: int = CustomDuelOps.zone_idx(duel, p, cz)
++		if ci == 0 or not CustomDuelOps.is_face_up(duel, p, cz):
++			continue
++		if not (CustomDuelOps.raw_id(duel, ci) in CustomDuelOps.CRYSTAL_BEAST_IDS):
++			continue
++		if CustomDuelOps.send_zone_to_gy(duel, p, cz):
++			rd_sent += 1
++	if rd_sent > 0:
++		CustomDuelOps.add_stat_mod(duel, p, z, rd_sent * 1000, 0, false)
++
++
++## Rainbow Dragon (3979) clause 2's condition: "banish all "Crystal Beast" monsters from your GY" needs at least one
++## Crystal Beast card in the GY to do anything.
++static func _crystal_in_gy(duel, p: int) -> int:
++	var n: int = 0
++	for gi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
++		var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
++		if CustomDuelOps.raw_id(duel, gx) in CustomDuelOps.CRYSTAL_BEAST_IDS:
++			n += 1
++	return n
++
++
+ ## Rainbow Dark Dragon (3980) clause 1: how many OTHER DARK monsters this player has to banish - face-up monsters in
+ ## the Monster Zones other than the zone the effect is activated from, plus every DARK monster in the GY. A face-down
+ ## monster is not counted: its attribute is not public, so an effect that banishes DARK monsters cannot see one.
+@@ -1306,9 +1356,17 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
+ 		# (state(duel)["summoned_this_turn"], written at custom_duel_ops.gd:4895 and :4993) but it is a list of card IDS
+ 		# per player, not a per-zone record, so with two copies on the field it would block the wrong one. Writing a
+ 		# per-zone marker at Special Summon is a change to the summon path and is its own row.
+-		if loc != CustomDuelOps.LOC_FIELD_MONSTER or not CustomDuelOps.can_hopt(duel, p, 3979):
++		# TWO clauses, both field ignitions, and the offer menu has one bit per card and zone (duel_port_m.gd:1110,
++		# :1204) - it cannot say which clause the player wants. So the card is offered when EITHER clause is legal, each
++		# clause keeps its own once-per-turn slot (0 and 1), and the choice is asked at resolve, the only place a
++		# player's answer can still change what happens (see the resolve arm).
++		if loc != CustomDuelOps.LOC_FIELD_MONSTER:
+ 			return false
+-		return _crystal_faceup_count(duel, p) >= 1
++		if _crystal_faceup_count(duel, p) >= 1 and CustomDuelOps.can_hopt(duel, p, 3979, 0):
++			return true
++		if _crystal_in_gy(duel, p) >= 1 and CustomDuelOps.can_hopt(duel, p, 3979, 1):
++			return true
++		return false
+ 	if cid == 3980:
+ 		# Rainbow Dark Dragon clause 1: "You can banish all other DARK monsters from your field and GY; this card gains
+ 		# 500 ATK for each card banished this way." A field ignition, once per turn, offered only when there is at least
+@@ -1723,23 +1781,24 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
+ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
+ 	p &= 1
+ 	if cid == 3979:
+-		# Rainbow Dragon clause 1. The send is NOT a cost and no pick is made: the printed text says "all", so every
+-		# face-up Crystal Beast goes, in zone order, and the ATK gain is the number that actually reached the GY
+-		# (send_zone_to_gy answers false when a removal is refused, and counting the refusal as a sent monster would
+-		# pay the player for a card that stayed). The gain is permanent, not until end of turn: add_stat_mod's third
+-		# flag is passed false for that reason.
+-		CustomDuelOps.mark_hopt(duel, p, 3979)
+-		var rd_sent: int = 0
+-		for cz in range(0, 10):
+-			var ci: int = CustomDuelOps.zone_idx(duel, p, cz)
+-			if ci == 0 or not CustomDuelOps.is_face_up(duel, p, cz):
+-				continue
+-			if not (CustomDuelOps.raw_id(duel, ci) in CustomDuelOps.CRYSTAL_BEAST_IDS):
+-				continue
+-			if CustomDuelOps.send_zone_to_gy(duel, p, cz):
+-				rd_sent += 1
+-		if rd_sent > 0:
+-			CustomDuelOps.add_stat_mod(duel, p, z, rd_sent * 1000, 0, false)
++		# Rainbow Dragon, TWO clauses. Which one runs is the player's choice, and this is the only place it can be
++		# asked: the menu that offered the card carries one bit per card and zone (duel_port_m.gd:1110/:1204), not one
++		# per clause. One legal clause runs with no question - which is every single-clause card in the pool, unchanged
++		# by construction. Two legal clauses ask, with the same list prompt Dark Coffin uses (custom_effects_traps.gd:1192).
++		var rd_c1: bool = _crystal_faceup_count(duel, p) >= 1 and CustomDuelOps.can_hopt(duel, p, 3979, 0)
++		var rd_c2: bool = _crystal_in_gy(duel, p) >= 1 and CustomDuelOps.can_hopt(duel, p, 3979, 1)
++		if rd_c1 and rd_c2:
++			var rd_labels: Array = [
++				CustomDuelOps.lang_text("ارسل جميع وحوش الكريستال إلى المقبرة", "Envia los monstruos Cristal al Cementerio",
++					"Send all face-up Crystal Beast monsters to the GY"),
++				CustomDuelOps.lang_text("انف جميع وحوش الكريستال من المقبرة واخلط الميدان", "Destierra los Cristal del Cementerio y baraja el Campo",
++					"Banish all Crystal Beast monsters from the GY; shuffle all cards on the field into the Deck")]
++			CustomDuelOps.ask_pick(duel, p,
++				CustomDuelOps.lang_text("تنين قوس قزح: اختر تاثيرا", "Dragon Arcoiris: elige un efecto", "Rainbow Dragon: choose an effect"),
++				rd_labels, [0, 1], func(rd_tok: Variant) -> void:
++					_run_3979_clause(duel, p, z, int(rd_tok)))
++			return
++		_run_3979_clause(duel, p, z, 0 if rd_c1 else 1)
+ 		return
+ 	if cid == 3980:
+ 		# Rainbow Dark Dragon clause 1. No pick: the printed text says "all other DARK monsters", so the effect takes
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/probe_3979_two_clauses.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/probe_3979_two_clauses.json
+new file mode 100644
+index 0000000..823bd87
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/probe_3979_two_clauses.json
+@@ -0,0 +1,117 @@
++{
++ "scenarios": [
++  {
++   "name": "3979 CHOOSE CLAUSE 1: both clauses are legal, the player picks the send, and the field does NOT shuffle",
++   "note": "Board: Rainbow Dragon plus 3924/3925/3926 face-up, and 3927/3928 Crystal Beasts in the GY, so BOTH printed clauses are legal and the card must ask which one. Pick row 0 (the send). Three Beasts go to the GY so the ATK reads 4000 + 3000 = 7000, and the two GY Beasts are still in the GY - banish.count 0 is the key that says clause 2 did NOT fire. Without that key this cell would pass on a handler that ran both clauses.",
++   "field": [
++    [
++     {
++      "card": 3979,
++      "zone": 0,
++      "c": 0
++     },
++     {
++      "card": 3924,
++      "zone": 1,
++      "c": 0
++     },
++     {
++      "card": 3925,
++      "zone": 2,
++      "c": 0
++     },
++     {
++      "card": 3926,
++      "zone": 3,
++      "c": 0
++     }
++    ],
++    []
++   ],
++   "hand": [
++    [],
++    []
++   ],
++   "grave": [
++    [
++     3927,
++     3928
++    ],
++    []
++   ],
++   "act": {
++    "kind": "activate",
++    "card": 3979,
++    "loc": "field",
++    "p": 0,
++    "z": 0,
++    "frames": 250,
++    "list_picks": [
++     0
++    ]
++   },
++   "expect": {
++    "p0.atk.0": 7000,
++    "p0.grave.has:3924": true,
++    "p0.banish.count": 0
++   }
++  },
++  {
++   "name": "3979 CHOOSE CLAUSE 2: the same board, the player picks the banish-and-shuffle, and clause 1 does NOT fire",
++   "note": "Same board, pick row 1. The two GY Crystal Beasts are banished (banish.count 2, grave.count 0) and every card on the field, Rainbow Dragon and the three Beasts, is shuffled into the Deck - so 3924 is in the DECK and not in the GY. deck.has:3924 is the key clause 1 cannot produce: clause 1 sends to the GY, so a handler that ran the wrong clause, or both, fails here.",
++   "field": [
++    [
++     {
++      "card": 3979,
++      "zone": 0,
++      "c": 0
++     },
++     {
++      "card": 3924,
++      "zone": 1,
++      "c": 0
++     },
++     {
++      "card": 3925,
++      "zone": 2,
++      "c": 0
++     },
++     {
++      "card": 3926,
++      "zone": 3,
++      "c": 0
++     }
++    ],
++    []
++   ],
++   "hand": [
++    [],
++    []
++   ],
++   "grave": [
++    [
++     3927,
++     3928
++    ],
++    []
++   ],
++   "act": {
++    "kind": "activate",
++    "card": 3979,
++    "loc": "field",
++    "p": 0,
++    "z": 0,
++    "frames": 250,
++    "list_picks": [
++     1
++    ]
++   },
++   "expect": {
++    "p0.banish.count": 2,
++    "p0.grave.count": 0,
++    "p0.deck.has:3924": true,
++    "p0.grave.has:3924": false
++   }
++  }
++ ]
++}
+\ No newline at end of file
+-- 
+2.34.1
+
