@@ -1,0 +1,218 @@
+{
+ "scenarios": [
+  {
+   "name": "730-A MUTANT (must fail): the same board, the same act and the same pick, with the claim inverted - if the equip did nothing, Relinquished keeps its printed ATK of 0",
+   "note": "The twin 730-A needs. Same board, same act, same pick; the expectation is what the board would read if the equip never landed. It must be RED wherever the equip works, and it fails on p0.atk.0, a key 730-A asserts. Measured on the yugi duel harness only; joey, kaiba and the online arms are not run.",
+   "field": [
+    [
+     {
+      "card": 730,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 730,
+    "loc": "field",
+    "z": 0,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "730-A EQUIP (claim): Relinquished takes the picked opponent monster into my S/T zone and my ATK becomes that card's ATK, 0 -> 1800",
+   "note": "Printed: 'Once per turn: You can target 1 monster your opponent controls; equip that target to this card. The ATK and DEF of this card become the ATK and DEF of the monster equipped to it by this effect.' 730 is a NATIVE_OVERRIDE arm registered 2026-12-16 (custom_effects_monsters_2.gd:131/:1363/:1987) and no cell had ever driven it. TWO opponent monsters on purpose: choose_zone_then resolves silently with a single candidate, so a one-monster board opens no window and the declared pick is never read (measured on this cell's first cut, R-UA windows=0). 3906 prints 1800 and 2555 prints 1000, so a pick that lands on the other zone reads 1000 and this cell fails. WHAT IT DOES NOT PROVE: that the boost is read from the link rather than stamped - 730-B is that arm - and nothing about DEF, the peer's copy, or any mode other than the yugi harness.",
+   "field": [
+    [
+     {
+      "card": 730,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 730,
+    "loc": "field",
+    "z": 0,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800,
+    "p0.field.0": 730,
+    "p0.field.5": 3906,
+    "p1.field.0": 0,
+    "p1.field.1": 2555
+   }
+  },
+  {
+   "name": "730-B THE BOOST IS READ FROM THE LINK, NOT STAMPED: destroy the equipped card and the ATK goes back to 0",
+   "note": "The arm that separates a link read from a stamped number. The FIRST STEP asserts the boost is there (1800 with 3906 in my S/T zone); the cell-level expect then reads it back at 0 after the equipped card is destroyed. If the ATK were stamped once at resolve, the 1800 would stand on a card with nothing equipped. It reads 0, which is extra_card_effects.gd:1227-1242 reading base_atk of the linked zone and skipping an empty one.",
+   "field": [
+    [
+     {
+      "card": 730,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 730,
+      "loc": "field",
+      "z": 0,
+      "list_picks": [
+       0
+      ],
+      "expect": {
+       "p0.atk.0": 1800,
+       "p0.field.5": 3906
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "card": 3906,
+      "z": 5,
+      "by_battle": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 0,
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "730-C THE ATK FOLLOWS THE PICK: the same board with the OTHER opponent monster picked reads its 1000, not 1800",
+   "note": "Same board, same act, list_picks [1] instead of [0]: 2555 prints 1000. A link keyed on the wrong zone, a stamped 1800, or a helper that took the highest-ATK candidate and ignored the declaration all read something other than 1000 here. With 730-A this is what makes the pick a pick.",
+   "field": [
+    [
+     {
+      "card": 730,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3906,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 730,
+    "loc": "field",
+    "z": 0,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1000,
+    "p0.field.5": 2555,
+    "p1.field.1": 0,
+    "p1.field.0": 3906
+   }
+  }
+ ]
+}
