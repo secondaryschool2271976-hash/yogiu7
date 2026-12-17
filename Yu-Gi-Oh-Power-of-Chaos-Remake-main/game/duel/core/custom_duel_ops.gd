@@ -2647,6 +2647,58 @@ static func set_stat_val(duel, p: int, z: int, atk_val: int, def_val: int, until
 	_net_send_stat(duel, 2 if until_ep else 3, p, z, atk_val, def_val)
 
 
+## --- PHASE COUNTING: THE ONE CONVENTION (written 2026-12-17) -----------------------------
+## Cards that count phases ("during the second Standby Phase after this effect's activation", "your next
+## End Phase") had no stated rule, so every lane that met one worked out its own arithmetic. This is the
+## rule. It is written in terms of what the ENGINE holds, because that is the only thing a later reader can
+## check a card against.
+##
+## 1. THE COUNTER IS PER DUEL, NOT PER PLAYER. turn_number() reads one number that both players share and
+##    that goes up by one at every turn handover (custom_duel_ops.gd:turn_number). "Next turn" is t + 1,
+##    "the turn after" is t + 2, and the turn the effect resolves in is t - for BOTH players. There is no
+##    per-player turn count, so a card that counts its controller's own turns counts every OTHER value of
+##    this one, and a card that counts "turns" and a card that counts "phases" are two different jobs.
+##
+## 2. (turn, phase) IS A THRESHOLD, NOT AN APPOINTMENT. _run_delayed_tasks fires a task on the first tick
+##    where `cur_t > turn` OR (`cur_t == turn` AND `cur_ph >= phase`) (custom_card_effects.gd:2270-2282).
+##    So a task scheduled for a point that has ALREADY passed runs on the very next tick. Scheduling
+##    (t, PHASE_SP) from Main Phase 1 of turn t does not mean "next Standby Phase" - it means "now".
+##
+## 3. THEREFORE, COUNTING FROM A RESOLUTION:
+##      "the Nth Standby Phase after this effect's activation"
+##        resolving at or after this turn's Standby Phase (cur_ph >= PHASE_SP): target turn t + N
+##        resolving before it (Draw Phase, cur_ph == PHASE_DP):              target turn t + N - 1
+##    The same subtraction applies to any other phase used as the yardstick, and it is the whole reason
+##    two lanes guessed differently: the Draw Phase is the only one where the answer shifts.
+##
+## 4. WHOSE PHASE IS IT. The phase NUMBER says nothing about the player; the tick's turn_p does. A plain
+##    schedule_delayed fires on whoever's Standby Phase reaches the threshold first, which for a task
+##    scheduled during your own turn is the OPPONENT's. If the card says "your", use
+##    schedule_delayed_on_turn_of with the owner's own next turn (t + 1 when it is the opponent's turn now,
+##    t + 2 when it is yours) - that variant also requires cur_turn_p == turn_of (custom_card_effects.gd:2276-2278).
+##
+## WORKED EXAMPLES, all from boards this tree already runs:
+##   - 3645 Infernal Gainer, "the second Standby Phase after this effect's activation", resolving in the
+##     controller's Main Phase 1 of turn t: target (t + 2, PHASE_SP). Both players' Standby Phases count:
+##     the opponent's at t + 1 is the FIRST one, the controller's at t + 2 is the SECOND. Resolving in the
+##     Draw Phase of turn t instead: (t + 1, PHASE_SP), because this turn's Standby has not happened yet.
+##   - 3696 (custom_effects_monsters_1.gd:2010) schedules (t, PHASE_EP): the End Phase of the SAME turn,
+##     which is right only because the resolution is before the End Phase. From the End Phase itself the
+##     same call would fire on the next tick.
+##   - 2503 (custom_effects_monsters_1.gd:2179) schedules (t + 1, PHASE_EP): the End Phase of the NEXT turn.
+##   - 3208 (custom_effects_monsters_1.gd:1951) schedules on_turn_of(t + 1, PHASE_SP, opp): the OPPONENT's
+##     next Standby Phase, which the plain variant cannot express during the opponent's own turn.
+##
+## WHAT THIS RULE DOES NOT COVER, and a lane that needs it should stop rather than approximate:
+##   - A card that counts one SPECIFIC player's phases every turn ("each of your Standby Phases") cannot be
+##     expressed as a single scheduled task: it has to re-schedule itself from its own action, and the tick
+##     is the once-per-turn. Written that way, the first one still obeys the arithmetic in rule 3.
+##   - A card that counts phases ACROSS a control change or an extra turn, where the engine's turn counter no
+##     longer says whose turn a past phase belonged to. There is no stored per-phase history, so "the Standby
+##     Phase after the one in which control changed" has no source.
+##   - Sub-phase ordering inside a turn beyond the six constants below (PHASE_DP..PHASE_EP). A card that
+##     counts something finer than a phase is counting something this engine does not model.
+##
 static func schedule_delayed(duel, target_turn: int, target_phase: int, p: int, cid: int, action: String, data := {}) -> void:
 	state(duel)["delayed"].append({
 		"turn": target_turn,
