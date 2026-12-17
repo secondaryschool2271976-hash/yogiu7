@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "name": "2577 clause 2 MUTANT (must go RED): the same activation with an empty hand and NO Level 10 Sacred Beast face up draws nothing - the claim's own keys fail here",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.hand.count": 2,
+    "p0.deck.count": 40,
+    "p0.field.0": 2589
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "Mutant twin, first in the file. Same empty hand and same activation, with the face-up Level 10 Sacred Beast removed: the draw branch cannot run, so the claim's keys are false here.",
+   "hand_exact": true,
+   "hand": [
+    [],
+    []
+   ]
+  },
+  {
+   "name": "2577 clause 2 CLAIM: with an empty hand and a Level 10 Sacred Beast face up, the face-up 2577 draws 2 (the send-3 branch cannot run, so the draw branch is the one under test)",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2589,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.hand.count": 2,
+    "p0.deck.count": 40,
+    "p0.field.0": 2589,
+    "p0.field.10": 2577
+   },
+   "note": "Clause 2: once per turn, with a Level 10 Sacred Beast face up, draw 2. The hand is emptied with `clear_hand` on purpose: the same face-up activation branch runs the send-3 clause first when three same-type cards are in hand, so an empty hand is what makes the draw branch the one under test. Gate: _has_original_level_10_sacred_beast (custom_effects_spells.gd:3770). Draw: draw_replicated(duel, p, 2) at :2348.",
+   "hand_exact": true,
+   "hand": [
+    [],
+    []
+   ]
+  }
+ ]
+}

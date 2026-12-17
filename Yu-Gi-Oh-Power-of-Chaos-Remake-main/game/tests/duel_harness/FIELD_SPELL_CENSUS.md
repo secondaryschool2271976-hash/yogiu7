@@ -61,7 +61,7 @@ Two instrument rules that invalidate a cell rather than failing it:
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
 | 1 | send 3 same-type cards, then SS a Sacred Beast, unaffected by the opponent's activated Spell/Trap | **MEASURED, both halves** | Send-3 half: `field_2577_a.json` A and B GREEN - the declare is a row picker (row 0 = Monster), the three cards go to the GY and 2624 is Special Summoned (`p0.field.0` 2624), and B reads the flag the summon writes (`p0.zflag.0.spell_immune_opp`). The repair was `declare_picks: [0]` plus `list_picks: [0,0]`, two rows and not three because the third pick has a single candidate left and the code takes it without a window. Protection half: `fs_2577_clause1_prot.json` 2/2 GREEN, 7 assertions each. One act does both jobs - it runs the real send-3 summon in a `p16_steps` cell (`activate` 2577 from `fspell`, with `declare_picks`/`list_picks` on the STEP, because a window that opens while a step runs is answered by the step and not by the act), then a `source` step with `kind: spell`, then a `position` step. Claim: with `src_p: 1` the opponent's Spell cannot change the summoned monster's battle position (`p0.atkpos.0` true, and the three cards are in the GY, so the cell is not asserting a board it set up). Contrast: the same act with `src_p: 0` - the controller's own Spell - changes the position (`p0.atkpos.0` false), which is what the card prints. The gate is real code: `CustomDuelOps.change_position` consults `spell_unaffected` (`custom_duel_ops.gd:5566`), which reads `spell_immune_opp` when `effect_source_p` is the other player (`:5539`), and the flag comes from the card's own summon (`custom_effects_spells.gd:2299` sets `sb2577_immune`, and the enforce loop at `custom_effects_monsters_1.gd:3388` turns it into `spell_immune_opp` on every pass). Caveat: both cells carry `pump_at_end+1` for the summon's windows. A third arm covers destruction, `fs_2577_clause1_destroy.json` 2/2 GREEN: an opponent's Spell destroy (`source` with `src_p: 1`, then `destroy` p0 z0) leaves 2624 on the field, and the control - a 2624 the card did NOT summon, so it carries no `sb2577_immune` - goes to the GY under the same step. The destroy path gates on a different reader than the position path (`spell_immune_at`, `custom_duel_ops.gd:8679`, called from `destroy_zone` at `:4140`), which is why the two arms are separate cells. I first wrote here that destruction was NOT covered because `destroy_zone` does not consult `spell_unaffected`; the probe measured the opposite, and the reader it actually uses is `spell_immune_at` |
-| 2 | draw 2 with a Level 10 Sacred Beast | **NO RUN** | `field_2577_c.json`, `field_2577_s1..s3.json` |
+| 2 | draw 2 with a Level 10 Sacred Beast | **MEASURED** | `fs_2577_clause2_draw.json` 2/2 GREEN. The hand is emptied with `hand_exact: true` plus `hand: [[],[]]` on purpose: the same face-up activation runs the send-3 clause FIRST when three same-type cards are in hand, so an empty hand is what puts the draw branch under test. Claim: hand 0 -> 2, the Deck drops by 2 (42 -> 40), and both cards stay where they were (2589 still in zone 0, 2577 still in zone 10). Mutant twin, first in the file, same board with the Level 10 Sacred Beast removed: it failed as designed on the claim's own keys (`!! expected (CONTROL, must fail) p0.hand.count == 2.0, got 0`, `p0.deck.count == 40.0, got 41`, `p0.field.0 == 2589.0, got 0`) and printed `CONTROL OK`. It also shows the gate is a real offer gate, not just a draw guard: with no Level 10 Sacred Beast face up the harness read `can_activate: false`, so the effect is not even offered. The predicate is `_has_original_level_10_sacred_beast` (`custom_effects_spells.gd:3770`: face up, in `SACRED_BEAST_IDS`, printed Level 10) and the draw is `draw_replicated(duel, p, 2)` at `:2348`. Instrument facts: `hand_exact` is a BOOLEAN (true = the declared hand is the whole hand, no filler padding), and `clear_hand` clears the OPPONENT's hand, not yours - two runs were spent before that was clear |
 
 Verdict: no longer the worst card in the census. The send-3 half now measures and the flag it writes is read; what remains is the protection half, and that one is blocked on an op that does not exist. The next attempt should replace the `banish` step with a `destroy` step behind a `source` step (kind spell, src_p 1 against src_p 0), and it must confirm that P2 goes RED **for the right reason** - because the destroy happened and the controller's own Spell took the card - not because the destroy never happened at all.
 
@@ -197,28 +197,27 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **35** of **44**
-  2576 C1, 2577 C1, 2619 C2, 2619 C3, 2619 C4, 2645 C1, 2646 C1, 2680 C1, 2697 C2, 2697 C3, 2760 C1,
-  2846 C1, 2846 C2, 3078 C1, 3078 C2, 3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2, 3797 C1, 3797 C2,
-  3797 C3, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3915 C6, 3941 C1,
-  3941 C2, 3941 C3
+- Clause rows measured on this tip with an arm that moves the other way: **36** of **44**
+  2576 C1, 2577 C1, 2577 C2, 2619 C2, 2619 C3, 2619 C4, 2645 C1, 2646 C1, 2680 C1, 2697 C2, 2697 C3,
+  2760 C1, 2846 C1, 2846 C2, 3078 C1, 3078 C2, 3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2, 3797 C1,
+  3797 C2, 3797 C3, 3798 C1, 3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3915 C6,
+  3941 C1, 3941 C2, 3941 C3
 - Cards with at least one clause measured on this tip: **17 of 17**.
-- Clause rows still unmeasured, each with its reason in the table above (9 of 44):
+- Clause rows still unmeasured, each with its reason in the table above (8 of 44):
   2576 C2 (the offer is measured, the "draw 2" count is not), 2619 C1 (flags written by setup), 2680 C2/C3
   (blocked: `st_native` acts cannot run on the joey image and the joey board keys do
   not translate to yugi), 2697 C1 ("always treated as Umi": nothing asserts the
   name), 2846 C3 (its cells open no window at all: it needs the 2760 fallback
   treatment, not `list_picks`) and C4 (named gap: no card in the pool changes a Type
   or Attribute in the GY, and no gate exists for one), 3610 C1
-  (record-only, needs `can_attack_probe`), and 2577 C2 (draw 2 with a Level 10 Sacred
-  Beast: `field_2577_c.json` and `field_2577_s1..s3.json` have never run). One half of a
-  row already counted stays named and is not counted twice: 3610 C2's tails arm.
+  (record-only, needs `can_attack_probe`). One half of a row already counted stays
+  named and is not counted twice: 3610 C2's tails arm.
 - Cards with nothing measured on this tip: **none**. All 17 have at least one printed
   clause measured with a discriminating arm; 3610's first clause is recorded but not
   counted, and its second clause is measured on the heads arm.
 - The numbers to stop quoting: "16 cards, 40 clauses" (counted off the card data it is
-  17 and 44) and "zero of sixteen measured" (it is 35 of 44 clause rows and 17 of 17
-  cards with a clause measured on this tip, and the 9 open rows each carry a named
+  17 and 44) and "zero of sixteen measured" (it is 36 of 44 clause rows and 17 of 17
+  cards with a clause measured on this tip, and the 8 open rows each carry a named
   reason and a next step).
 
 ## The named gaps, in the order they are worth closing
