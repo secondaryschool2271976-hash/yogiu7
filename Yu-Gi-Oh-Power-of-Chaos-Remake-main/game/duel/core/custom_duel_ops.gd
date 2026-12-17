@@ -6231,6 +6231,17 @@ static func optional_queue(duel) -> Array:
 ## a monster in the "wrong" position is a corner nobody reports, a monster flipping forever is what was filmed.
 static func cont_position_request(duel, p: int, z: int, def_pos: int) -> bool:
 	p &= 1
+	# ONE MACHINE ASKS FOR A MONSTER, AND IT IS THE ONE THAT CONTROLS IT. Both clients run the enforce pass
+	# every frame and change_position queues a TOGGLE (native 0x7f XORs the position bit), so with both
+	# machines asking, every monster controlled by the other player is asked for TWICE per settle: the two
+	# toggles cancel and the monster returns to the position the rule is trying to leave, so the rule asks
+	# again and the effect repeats for as long as the card is face up. Measured online (two Core engines on a
+	# loop transport, 2597 played from the hand): the opponent's monster flipped 4 times and was left in
+	# Attack, while the controller's own monster flipped once (tests/duel_harness/llab_probe.gd, FLIPS line).
+	# The position reaches the other machine with the engine command / op 19, so one ask is enough. Offline
+	# nothing is remote, so this line changes nothing there.
+	if net_remote_owner(duel, p):
+		return false
 	var idx: int = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
