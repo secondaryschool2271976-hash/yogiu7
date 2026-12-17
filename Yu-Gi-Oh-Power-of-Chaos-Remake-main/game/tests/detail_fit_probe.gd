@@ -48,7 +48,7 @@ func _ready() -> void:
 		print("FIT_PROBE calibrate internal=728 h14=%d lines=%d live_h=%d match=%s" % [
 			int(h14), _label.get_line_count(), int(live), str(absi(int(h14) - int(live)) <= 6)])
 
-	var over := {14: 0, 13: 0, 12: 0}
+	var over := {14: 0, 13: 0, 12: 0, 11: 0, 10: 0}
 	var worst: Array = []
 	var arabic_cards := 0
 	for c in cards:
@@ -68,9 +68,16 @@ func _ready() -> void:
 			over[13] += 1
 		if _measure(txt, 12, 13) > BOX_H:
 			over[12] += 1
+		if _measure(txt, 11, 12) > BOX_H:
+			over[11] += 1
+		if _measure(txt, 10, 11) > BOX_H:
+			over[10] += 1
 	worst.sort_custom(func(a, b): return a.h > b.h)
-	print("FIT_PROBE arabic_cards=%d box_h=%d over_14=%d over_13=%d over_12=%d" % [
-		arabic_cards, int(BOX_H), over[14], over[13], over[12]])
+	print("FIT_PROBE arabic_cards=%d box_h=%d over_14=%d over_13=%d over_12=%d over_11=%d over_10=%d" % [
+		arabic_cards, int(BOX_H), over[14], over[13], over[12], over[11], over[10]])
+	print("FIT_PROBE fit_at_14=%d fit_at_13=%d fit_at_12=%d fit_at_11=%d fit_at_10=%d" % [
+		arabic_cards - over[14], arabic_cards - over[13], arabic_cards - over[12], arabic_cards - over[11], arabic_cards - over[10]])
+	print("FIT_PROBE freed_going_to_12=%d freed_going_to_10=%d" % [over[14] - over[12], over[14] - over[10]])
 	var top := worst.slice(0, 20)
 	var parts: Array = []
 	for w in top:
