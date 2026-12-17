@@ -908,9 +908,19 @@ func _card_texture_raw(internal_id: int, mini := false, allow_defer := false) ->
 		if arab_str != "":
 			ordered.append(arab_str)
 	else:
+		# El idioma manda tambien sobre la cara ORIGINAL de la carta, no solo sobre en_<passcode>.
+		# La fila de una carta del pack puede traer dos caras: la suya (image, el arte original que
+		# ya viaja instalado en el arbol de datos y esta impreso en ingles) y el escaneo arabe de
+		# arab-duelists (arab_image). Con el orden de siempre el ad_ existe, gana, y el original no
+		# se alcanza NUNCA: medido con el motor (2026-12-17, 4.7.2, id 1504) la cara que se dibujaba
+		# en ingles era ad_67105242 y lon055.webp estaba resuelto y a un paso. 773 cartas del pack
+		# tienen esa cara original, asi que en ingles va primero y el escaneo queda de respaldo.
+		var english_first := _face_language() == "eng"
+		if english_first and orig_str != "":
+			ordered.append(orig_str)
 		if arab_str != "":
 			ordered.append(arab_str)
-		if orig_str != "":
+		if not english_first and orig_str != "":
 			ordered.append(orig_str)
 	# El idioma manda sobre la cara cuando la carta tiene cara inglesa propia: en ingles se
 	# prueba en_<passcode> antes que nada y, si esa carta no la tiene, se cae a la cara de
