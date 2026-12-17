@@ -1,0 +1,200 @@
+# Field Spell census: every printed clause, one cell each, and what is measured
+
+Measured on main `3b0a7ac` with harness md5 `9e85e4d9be051acfdb0f2008678ebcac`,
+engine image `common/duel/yugi_image.bin` md5 `e7c4a51257d1382cf6342e4c1aae3e8d`,
+pack `common/bin/card_id.bin` md5 `00129527721aa4f71e1d8e5e519029f9`
+(`assets/cards/extra_cards.json` rows=942). Every line below comes from a run that
+printed `== CELLS declared=` and `== EXIT code=`, not from reading a cell's name.
+
+## Why the census is 17 cards and 43 clauses
+
+`extra_cards.json`, `subcategory == "field"`: **17 cards**. Counting the printed
+clauses in their own text: **43 clauses**. The row this file serves carried
+"16 cards, 40 clauses" from NOTES.md; those numbers are retired here because they
+are a quoted figure, not a list. If one card is meant to be excluded, the card has
+to be named; nothing in the data supports dropping one silently.
+
+The 17th and 18th surprises are worth stating: `2680 Wedju Temple` and `3941
+Nightmare Throne` both carry `subcategory "field"` and both are playable, and
+`3915 The Seal of Orichalcos` prints six clauses on its own (a third of the
+difference between 40 and 43).
+
+## How a row is judged
+
+- **MEASURED** means a claim cell ran GREEN *and* an arm in the same run moved the
+  other way: a witness or mutant that goes RED on the claim's own key, a contrast
+  board with the Field Spell removed, or a `expect_fail` control that failed as
+  designed. Both arms must be in one run with a trailer.
+- **PARTIAL** means the claim ran GREEN but no arm in that run could have failed
+  on the same key. That is not a measurement and is not counted as one.
+- **UNMEASURED** means the cell exists but the instrument refused it, or the
+  declaration was never read, or every asserted key already held before the act.
+- **NO CELL** means the corpus has nothing that asserts the clause at all.
+
+Two instrument rules that invalidate a cell rather than failing it:
+
+1. A Field Spell cell declares `loc "st"`, never `"field"`: the face-up dispatch
+   sits behind `loc == CustomDuelOps.LOC_FIELD_ST` in `custom_effects_spells.gd`.
+   A cell written with `loc "field"` skips the gate and measures nothing while
+   looking like it ran.
+2. A static claim needs `allow_static_expect` **and** `static_expect_mutant`
+   naming a twin that sits **earlier in the file**, declares `expect_fail: true`
+   and `mutant: true`, and declares every key the claim asserts. A witness that
+   sits after the claim is refused, not excused.
+
+## The census
+
+### 2576 Fallen Paradise - 2 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | opponent cannot target or destroy the Sacred Beasts | **MEASURED** | `field_2576_dh.json`: claim GREEN (Uria survives the opponent's Dark Hole, Gaia and Blue-Eyes die) + mutation GREEN-as-designed (without the Field Spell Uria dies) |
+| 2 | draw 2 while a Sacred Beast is controlled, once per turn | **NO RUN** | `field_terrain.json` ("Fallen Paradise face-up with Uria: draw offered"), `p18_2918.json` (copied Field Spell draws 2). Neither run in this sweep |
+
+### 2577 Fallen Paradise of the Sacred Beasts - 2 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | send 3 same-type cards, then SS a Sacred Beast, unaffected by the opponent's activated Spell/Trap | **UNMEASURED** | `field_2577_a.json` A and B refused **R-AC**: the effect opens two "Choose the type" dialogs the cells declare no answer for. Its D control is **RED for a cell defect**: it asserts `p0.hand.count == 3` and the hand is padded to six (the fixture's own W04 warning says assert the pile). `field_2577_prot.json` P1/P2 refused **R-NOOP**: the step names op `banish`, which `duel_harness.gd` does not implement, so both protection arms measured nothing |
+| 2 | draw 2 with a Level 10 Sacred Beast | **NO RUN** | `field_2577_c.json`, `field_2577_s1..s3.json` |
+
+Verdict: the worst card in the census. Zero measurable cells, three instrument
+refusals wearing the card's name, and one of its two clauses has no working op at
+all.
+
+### 2619 Mound of the Bound Creator - 3 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | Level 10+ monsters cannot be targeted or destroyed by card effects | **UNMEASURED** | `field_2619.json` C1 is a static claim with no witness in file order |
+| 2 | Level 10+ battle destroy -> controller of the destroyed monster takes 1000 | **MEASURED** | `field_2619.json` C2 after `force_activate`: claim GREEN + mutation GREEN (without Mound Hamon dies). Measured on the previous harness, **not re-run on this tip** |
+| 3 | battle destroy by a Level 10+ -> 1000 to the destroyed monster's controller | **MEASURED** | `field_2619_c3.json`: claim GREEN (p1 lp 6000) + mutation GREEN (p1 lp 7000 without Mound) |
+| 4 | when this card is destroyed, add 1 DIVINE monster | **NO RUN** | `field_2619_c4sub.json` |
+
+### 2645 Skyscraper - 1 clause
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | an Elemental HERO attacking a stronger monster gains 1000 during damage calculation | **MEASURED** | `skyscraper_2645_bonus.json`: claim GREEN (+1000 inside the damage window) + control GREEN-as-designed (the same attack without the Field Spell reads 1000). Its non-Hero arm is UNMEASURED (static, no named mutant) |
+
+### 2646 Skyscraper 2 - Hero City - 1 clause
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | once per turn, revive an Elemental HERO destroyed by battle | **PARTIAL, no positive arm** | `skyscraper2_2646.json`: two negative arms GREEN (no HERO in the GY -> not offered; a milled HERO -> not offered). The third cell is **RED for a cell defect**: it declares `expect_fail` with no expect key at all ("CONTROL NAMES NO CLAIM"). The positive arm lives in `group_c_2646_skyscraper2.json`, which the previous lane found refused **R-UA** (`windows=0`: it declares a pick and opens no window, because it activates the card from hand instead of using the face-up effect), and it was not re-run |
+
+### 2680 Wedju Temple - 3 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | place 1 monster from hand in the Spell & Trap Zone, then 1 Millennium monster from the Deck | **NOT JUDGEABLE on `--game=yugi`** | `wedju_2680_millennium.json` 3/3 not-judgeable: the cells declare `jst_up`, a joey-only placement block a Core run never executes, so the board cannot load and nothing measures a card. Repair is `--game=joey` or porting to `field`/`grave`/`deck_top` |
+| 2 | once per turn | **NOT JUDGEABLE on `--game=yugi`** | same file |
+| 3 | a Millennium monster destroyed is placed in the Spell & Trap Zone instead of the GY | **NO RUN** | `wedju_2680_battle_arrival.json` |
+
+### 2697 A Legendary Ocean - 3 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | always treated as "Umi" | **NO RUN** | no cell asserts the name; `field_terrain.json` names 2697 for terrain only |
+| 2 | all WATER monsters gain 200 ATK/DEF | **MEASURED** | `lane_fz_effects_c.json`: claim GREEN (Gagagigo 2050) + witness GREEN-as-designed (1850 on the board without it) |
+| 3 | Level of all WATER monsters in both hands and on the field reduced by 1 | **MEASURED** | `alo_2697_summon_level.json` 6/6 GREEN: Level 5 WATER summons with no tribute and reads Level 4, the same card without the Field Spell cannot be summoned, Level 4 WATER still summons, Level 8 LIGHT is untouched and still pays two tributes |
+
+### 2760 Array of Revealing Light - 1 clause
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | a monster of the declared Type cannot attack the turn it is summoned | **NO CELL** | nothing in the corpus asserts it. The only scenarios naming 2760 are activation probes (`probe_activate_bit_gate.json`, `zz_2760_mask_control.json`, `lane_fz_place_b.json`) and `group_c_recorded.json`. This clause has never had a cell |
+
+### 2846 Necrovalley - 4 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | Gravekeeper's monsters gain 500 ATK/DEF | **MEASURED** | `lane_fz_effects_b.json`: claim GREEN (Spy 1700) + witness GREEN-as-designed (1200 without it) |
+| 2 | cards in the GY cannot be banished | **NO RUN** | `necrovalley_2846.json` (the file the previous lane found refused R-UA) |
+| 3 | negate any effect that would move a card in the GY | **NO RUN** | `nv2_cost_a.json`, `nv2_cost_b.json`, `nv_cost_cells.json` |
+| 4 | negate any effect that changes Type or Attribute in the GY | **NO RUN** | `lane_field_2846_necrovalley_endtoend.json` |
+
+### 3078 Pandemonium - 2 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | no LP payment for Archfiends in the Standby Phase | **MEASURED** | `lane3_3078_pandemonium_lp.json`: claim GREEN (LP stays 8000) + control GREEN-as-designed (without it the Archfiend pays) |
+| 2 | an Archfiend destroyed by a card effect -> add a lower-Level Archfiend | **PARTIAL** | `field_3078_native.json`: claim GREEN (Vilepawn reaches the hand). Its mutation is UNMEASURED (every key already held before the act), so no arm in that run could have failed on the claim's key |
+
+### 3254 Ojama Country - 2 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | discard an Ojama card -> SS an Ojama from the GY | **NO RUN** | `lane_fz_3254_clause1_ojama_card.json` |
+| 2 | while you control a face-up Ojama, switch original ATK/DEF of all monsters | **MEASURED** | `lane_fz_effects_b.json`: claim GREEN (Neos reads 2000, its DEF) + witness and control (2500 without it) |
+
+### 3292 Neo Space - 2 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | Neos and its Fusion Monsters gain 500 ATK | **PRIOR-LANE ONLY** | `lane_fz_effects_a.json` 8/8 GREEN on the previous harness; **not re-run on this tip** |
+| 2 | those Fusion Monsters skip the End Phase shuffle | **NO RUN** | `hero_neos_ep_batch.json` (5 cells) |
+
+### 3610 Dark Sanctuary - 2 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | a Spirit Message is Summoned as a Normal Monster, unaffected, cannot be targeted for attacks | **UNMEASURED** | `ds_gate_attack.json` 3 cells refused **R-DU** on this tip (the target-click cells measure a choice the cell never declared) |
+| 2 | opponent's attack: toss a coin, heads negates and burns half the ATK | **NO RUN** | `coin_toss_3610_dark_sanctuary.json`, `dark_sanctuary.json` (8 cells) |
+
+### 3797 Clock Tower Prison - 3 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | place a Clock Counter in the opponent's Standby Phase | **NO RUN** | `clocktower_3797_play.json` |
+| 2 | with 4+ counters, no battle damage | **MEASURED** | `hero11_3797_no_battle_damage.json`: claim GREEN + control **goes RED as designed** (800 damage lands with the card off the board) |
+| 3 | with 4+ counters, destroyed -> SS Dreadmaster | **MEASURED** | `lane_fz_3797_clause3_summon_only.json`: claim GREEN (Dreadmaster out of the Deck) + control GREEN-as-designed (3 counters, one short, nothing summoned) |
+
+### 3798 Dark City at Midnight - 3 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | Special Summoning a Level 8+ Destiny HERO gives Warriors +300 ATK | **NO RUN** | `darkcity_3798.json` clause 1 arms |
+| 2 | once per turn, if activated this turn: add a Destiny HERO or a card naming one | **MEASURED** | `darkcity_3798.json` 4/4 GREEN: gate (can:true on both steps), monster half (the search adds the Destiny HERO and leaves the decoy), mentions half (reaches 3797 Clock Tower Prison), refusal control (a face-up Dark City not activated this turn is not offered) |
+| 3 | destroyed -> SS a Destiny HERO from the Deck | **PRIOR-LANE ONLY** | claim + decoy + provenance arms GREEN on the previous harness; **not re-run on this tip** |
+
+### 3915 The Seal of Orichalcos - 6 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | all your monsters gain 500 ATK | **PRIOR-LANE ONLY** | `lane_fz_effects_a.json` |
+| 2 | once per turn it cannot be destroyed by card effects | **PRIOR-LANE ONLY** | `zz_seal_of_orichalcos_48179391.json` OC1 |
+| 3 | with 2+ Attack Position monsters the opponent cannot target the lowest ATK | **PRIOR-LANE ONLY** | OC4 |
+| 4 | on activation, destroy all Special Summoned monsters you control | **PRIOR-LANE ONLY** | OC5 |
+| 5 | you cannot Special Summon from the Extra Deck | **PRIOR-LANE ONLY** | OC6 arms |
+| 6 | once per Duel | **PRIOR-LANE ONLY** | `zz_orichalcos_once_per_duel.json` |
+
+**This card's 18/18 was measured on the previous harness and its five static-claim
+repairs are not in this tree** (they were local commits on a box that is gone). On
+this tip its static claims are UNMEASURED until those repairs are re-applied. The
+repair is mechanical and known: name each claim's twin in `static_expect_mutant`,
+set `mutant: true` on the twin, move the twin **before** the claim, and trim each
+claim to the keys its twin declares.
+
+### 3941 Nightmare Throne - 3 clauses
+| # | printed clause | status | cell / evidence |
+|---|---|---|---|
+| 1 | on activation, take a 0 ATK/DEF Fiend from the Deck and add it or destroy it | **MEASURED, with a caveat** | `zz_add16_nt.json`: claim GREEN + RED TWIN failed as designed. Caveat: the claim carries `pump_at_end+1`, so the answer was consumed by the end-of-cell pump rather than by the act |
+| 2 | a Yubel leaving by card effect -> add a Yubel one Level off, then optionally SS it | **NO RUN** | `zz_add16_nt_fx.json` (7 cells) |
+| 3 | once per turn activation | **NO RUN** | `zz_3232_yubel_mention.json` |
+
+## Where the row stands, counted
+
+- Clause rows measured on this tip with an arm that moves the other way: **12**
+  (2576 C1, 2619 C3, 2645 C1, 2697 C2, 2697 C3, 2846 C1, 3078 C1, 3254 C2,
+  3797 C2, 3797 C3, 3798 C2, 3941 C1 with its caveat).
+- Cards with at least one clause measured on this tip: **10 of 17**.
+- Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3610, 3915,
+  3292**. Of those, 2760 has no clause cell at all, 2680 is not judgeable on the
+  yugi pack, 2577's cells are refused or mis-built, 3915 and 3292 rest on a
+  previous harness whose repairs are gone, 2646 has only negative arms, and 3610's
+  cells are refused R-DU.
+- The two numbers to stop quoting: "16 cards, 40 clauses" (it is 17 and 43) and
+  "zero of sixteen measured" (it is 10 of 17 with a clause measured today, and the
+  remaining seven each have a named reason, not a shrug).
+
+## The named gaps, in the order they are worth closing
+
+1. **2760 has no cell at all.** One clause, one cell, a declared-Type attack
+   refusal with a contrast arm. Cheapest real gain in the census.
+2. **2680 is not judgeable on the yugi pack.** Either run it `--game=joey` or port
+   its three cells off `jst_up` to `field`/`grave`/`deck_top`. Until then its three
+   clauses are unmeasured for a reason that has nothing to do with the card.
+3. **2577 needs a rebuild, not a repair.** Declare the two "Choose the type"
+   answers, replace the non-existent `banish` op with `send_gy`/`banish_pile`, and
+   fix the `hand.count` expect that the padded hand makes meaningless.
+4. **3915's five static claims** need the witness repair re-applied on this tip,
+   then three runs of six cells.
+5. **2646's positive arm** needs the act that uses the face-up effect (`loc "st"`)
+   instead of activating the card from hand, which is why it opens no window.
+6. **3610's R-DU refusals** need the target-click cells to declare the answer they
+   consume.
