@@ -61,7 +61,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 2619 Mound of the Bound Creator - 3 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | Level 10+ monsters cannot be targeted or destroyed by card effects | **UNMEASURED** | `field_2619.json` C1 is a static claim with no witness in file order |
+| 1 | Level 10+ monsters cannot be targeted or destroyed by card effects | **UNMEASURED** | `field_2619.json` C1 and its mutation both come back UNMEASURED: every asserted key (`p0.zflag.0.untargetable`, `p0.zflag.0.indest_effect`, and the L7 monster's two) already held its expected value before the act, because those flags are written by the fixture setup. The clause needs a cell where the flags are a consequence of the act, not of the board |
 | 2 | Level 10+ battle destroy -> controller of the destroyed monster takes 1000 | **MEASURED** | `field_2619.json` C2 after `force_activate`: claim GREEN + mutation GREEN (without Mound Hamon dies). Measured on the previous harness, **not re-run on this tip** |
 | 3 | battle destroy by a Level 10+ -> 1000 to the destroyed monster's controller | **MEASURED** | `field_2619_c3.json`: claim GREEN (p1 lp 6000) + mutation GREEN (p1 lp 7000 without Mound) |
 | 4 | when this card is destroyed, add 1 DIVINE monster | **MEASURED, with a caveat** | `field_2619_c4sub.json`: claim GREEN (Obelisk 1910 comes to the hand) + mutation GREEN (no BOSS monster in the Deck: nothing to add). Caveat: the claim carries `pump_at_end+1`, so its answer was consumed by the end-of-cell pump rather than by the act |
@@ -161,7 +161,7 @@ witness sits BEFORE its claim.
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
 | 1 | on activation, take a 0 ATK/DEF Fiend from the Deck and add it or destroy it | **MEASURED, with a caveat** | `zz_add16_nt.json`: claim GREEN + RED TWIN failed as designed. Caveat: the claim carries `pump_at_end+1`, so the answer was consumed by the end-of-cell pump rather than by the act |
-| 2 | a Yubel leaving by card effect -> add a Yubel one Level off, then optionally SS it | **NO RUN** | `zz_add16_nt_fx.json` (7 cells) |
+| 2 | a Yubel leaving by card effect -> add a Yubel one Level off, then optionally SS it | **MEASURED** | `zz_add16_nt_fx.json` (three cells in one run with a trailer): DECK arm GREEN (a face-up Yubel 3234 L12 leaves by card effect, the Level-11 Yubel 3231 is added from the Deck and then Special Summoned ignoring its Summoning conditions), GY arm GREEN (the same trigger takes the Level-11 from the GY, and declining the Summon leaves it in the hand), and the RED TWIN GREEN-as-designed (with Nightmare Throne not on the field the same destroy and answers put no Yubel in the hand) |
 | 3 | once per turn activation | **NO RUN** | `zz_3232_yubel_mention.json` |
 
 ## Instrument traps found while working this census
@@ -182,11 +182,12 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **26**
+- Clause rows measured on this tip with an arm that moves the other way: **27**
   (2576 C1, 2577 C1 send-3 half, 2619 C3, 2619 C4 with its caveat, 2645 C1,
   2646 C1, 2680 C1 on the joey image, 2697 C2, 2697 C3, 2760 C1, 2846 C1, 3078 C1,
   3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2 heads arm, 3797 C2, 3797 C3,
-  3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat).
+  3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat,
+  3941 C2).
 - Cards with at least one clause measured on this tip: **17 of 17**.
 - Clause rows still unmeasured, each with its reason in the table above: 2576 C2,
   2577 C1 protection half, 2619 C1, 2646 (none, measured), 2680 C2/C3, 2697 C1,
