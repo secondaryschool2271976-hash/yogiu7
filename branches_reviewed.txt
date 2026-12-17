@@ -33,10 +33,22 @@ ship_update_ui                    SUPERSEDED     8/40 by the content test, but t
 timerclaim                        LANDED         every added line present on main
 tmp-1.4.9-test                    DROPPED        36/40; a temporary test line, superseded
 update-feed                       BY DESIGN      holds android_update.json history; not a code branch
-cut-2bfcfe3d                      UNLANDED       real net work never landed: forfeit-claim matching (4473194d, 32 lines),
+cut-2bfcfe3d                      HELD           real net work never landed: forfeit-claim matching (4473194d, 32 lines),
                                                  the auto-ended turn marking (cce12848, 51 lines), auto-discard and own-turn
                                                  prompt answering (4801292e, e6abdedd, 20d16468), plus card data
                                                  (08997992, 53ecad00, ac2fced6, 461d511e) and a harness README rule
                                                  (2bfcfe3d, 12 lines). Its 13 commits have no merge base with main, so
                                                  landing them means a re-cut against today's lan.gd and normal_duel.gd by the
                                                  lane that owns the online path - not a hand-merge here.
+
+# WHAT "HELD" MEANS, and why the build reads this file instead of the ref list: a branch with a verdict
+# and a reason is accounted for. cut-2bfcfe3d is HELD on todo-01MA13G09NEY9J4WF5BNJ0VW1X - its five net
+# commits are queued for a re-cut by the online lane after the stability lane's end-of-turn measurement
+# lands, and its Arabic archetype renaming (53ecad00) waits on the user's word. Deleting it would delete
+# the only copy. A build gate that cannot say "known and carried" is a gate that gets switched off the
+# first time it blocks something real.
+#
+# REFS DELETED 2026-12-17 after this record was committed, because their content is on main: the four
+# LANDED heads (harness/plan-queue-2026-12-13, hold/spellimm-v2, patch-tools, timerclaim) and the one
+# SUPERSEDED head (ship_update_ui). Everything else stays until it is landed, dropped by its owner, or
+# released by the user.
