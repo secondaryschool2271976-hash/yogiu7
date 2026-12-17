@@ -1,0 +1,86 @@
+{
+ "scenarios": [
+  {
+   "name": "3249 Masked HERO Dusk Crow clause 2: with a legal Masked HERO in BOTH the Deck and the GY, the player is asked which and the GY one can be taken",
+   "note": "Printed text (extra_cards.json internal_id 3249): 'If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\".' The board holds 3248 Masked HERO Anki in the Deck and 3256 Masked HERO Furnace in the GY, and Dusk Crow is Normal Summoned. The declaration picks the SECOND label - the Graveyard - and the claim is that the GY copy reaches the hand and the Deck copy does not, which is only possible if the picker offers the GY while the Deck still has a legal target. Red before the fix: the code set the source to the Deck whenever the Deck had a target and never asked, so the declared pick was never consumed. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run. Fixture note: the GY target is 3256 and not a Fusion Monster, because a Fusion Monster seeded in the GY is put back into the Extra Deck by the rig before the expects are read (measured 2026-12-16: 3625 seeded in the GY read fusion=[3625], gy=[] at cell end).",
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3248
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3256
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "card": 3249,
+    "steps": [
+     {
+      "op": "normal_summon",
+      "card": 3249
+     }
+    ]
+   },
+   "list_picks": [
+    1
+   ],
+   "expect": {
+    "p0.hand.has:3256": true,
+    "p0.hand.has:3248": false
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3249 clause 2 FALLBACK: with the Deck holding no Masked HERO and the GY holding one, the add still happens from the GY",
+   "note": "Same board except the Deck top is 2555 Elemental HERO Avian, which is not a Masked HERO, so only the GY qualifies. This proves the fallback half: a fix that only added the ask must not break the single-location case. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "hand": [
+    [
+     3249
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3256
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "card": 3249,
+    "steps": [
+     {
+      "op": "normal_summon",
+      "card": 3249
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3256": true
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

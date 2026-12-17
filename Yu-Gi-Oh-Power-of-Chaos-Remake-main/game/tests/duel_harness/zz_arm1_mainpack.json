@@ -1,0 +1,57 @@
+{
+ "scenarios": [
+  {
+   "name": "POLY ARM 1 ON MAIN'S OWN PACK: 1003 with Avian 2555 + Burstinatrix 2557 in the hand and Flame Wingman 2559 in the Extra Deck is OFFERED (activate bit 8) and fuses",
+   "note": "The ARM 1 control in hero_fusion_arms_27f7225f.json uses 3267 Gaia with Clayman 2558 + Avian 2555, and on main that board is refused R-AB (mask 0x10, no activate bit). This cell rebuilds the legal-pair question from main's own pack with the canonical pair the engine's tables have always carried: Elemental HERO Flame Wingman 2559 from Avian 2555 + Burstinatrix 2557. expect_activate_bit asserts the engine OFFERS the activation, which is the half R-AB could not report. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": true,
+      "list_ans": 0,
+      "dlg_ans": [
+       1,
+       1
+      ],
+      "ui_ans": 0,
+      "frames": 400
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2559": true,
+    "p0.grave.has:1003": true
+   },
+   "list_close_capture": true,
+   "list_picks": [
+    0,
+    1
+   ]
+  }
+ ]
+}

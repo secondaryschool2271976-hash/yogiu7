@@ -3226,22 +3226,36 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	# Summon had already spent the marker, so the add was never offered - the card's printed line could not be played.
 	if cid == 3249 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3249, 1):
 		# Masked HERO Dusk Crow clause 2: "add 1 "Masked HERO" monster from your Deck or GY to your hand, except
-		# "Masked HERO Dusk Crow"". Deck first, then GY, the same shape 3154 Woodsman uses for "Deck or GY"; the
-		# pick inside the pile is the player's through the list window.
+		# "Masked HERO Dusk Crow"". The printed "or" is a CHOICE, so when both piles hold a legal target the player
+		# is asked which, and the fallback only applies when one pile qualifies. This branch used to set the source to
+		# the Deck whenever the Deck had a target and never ask, which is the same defect Elemental HERO Ocean had with
+		# field-versus-GY, and its comment cited 3154 Woodsman as the shape to copy while the body did the opposite of
+		# what Woodsman does (Woodsman ASKS). The pick inside the chosen pile stays the player's through the list
+		# window. Armed by zz_3249_deck_or_gy.json, whose first cell goes red before this change and whose second proves
+		# the single-pile fallback.
 		var dc_add_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) != 3249 and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MASKED_HERO_IDS
-		var dc_loc: int = CustomDuelOps.LOC_DECK
-		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, dc_add_pred, true) < 0:
-			dc_loc = CustomDuelOps.LOC_GRAVE
-		if CustomDuelOps.choose_pile_card(duel, p, dc_loc, dc_add_pred, true) >= 0:
+		var dc_has_deck: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, dc_add_pred, true) >= 0
+		var dc_has_gy: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, dc_add_pred, true) >= 0
+		if dc_has_deck or dc_has_gy:
 			CustomDuelOps.optional_effect(duel, p, 3249, func() -> void:
 				if not CustomDuelOps.can_hopt(duel, p, 3249, 1):
 					return
-				CustomDuelOps.mark_hopt(duel, p, 3249, 1)
-				CustomDuelOps.choose_pile_then(duel, p, dc_loc, dc_add_pred, true, func(dc_j: int) -> void:
-					if dc_j >= 0:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, dc_loc, dc_j)
-						if dc_loc == CustomDuelOps.LOC_DECK:
-							CustomDuelOps.shuffle_deck(duel, p)))
+				var dc_take := func(dc_loc: int) -> void:
+					if not CustomDuelOps.can_hopt(duel, p, 3249, 1):
+						return
+					CustomDuelOps.choose_pile_then(duel, p, dc_loc, dc_add_pred, true, func(dc_j: int) -> void:
+						if dc_j >= 0:
+							CustomDuelOps.mark_hopt(duel, p, 3249, 1)
+							CustomDuelOps.add_from_pile_to_hand(duel, p, dc_loc, dc_j)
+							if dc_loc == CustomDuelOps.LOC_DECK:
+								CustomDuelOps.shuffle_deck(duel, p))
+				if dc_has_deck and dc_has_gy:
+					var dc_title := CustomDuelOps.lang_text("اختر مكان بطاقة البطل المقنع", "Elige de dónde añadir el monstruo Masked HERO", "Choose where to add the Masked HERO from")
+					var dc_labels := [CustomDuelOps.lang_text("مجموعتك", "Tu Deck", "Your Deck"), CustomDuelOps.lang_text("مقبرتك", "Tu Cementerio", "Your Graveyard")]
+					if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+						return CustomDuelOps.ask_pick(duel, p, dc_title, dc_labels, [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE], dc_take)):
+						return
+				dc_take.call(CustomDuelOps.LOC_DECK if dc_has_deck else CustomDuelOps.LOC_GRAVE))
 	if cid == 3257 and (kind == "normal" or kind == "special" or kind == "tribute") and CustomDuelOps.can_hopt(duel, p, 3257):
 		# Vision HERO Gravito, clause 1 only: "If this card is Normal or Special Summoned: You can target 1 of your
 		# banished "HERO" monsters; add it to your hand."
