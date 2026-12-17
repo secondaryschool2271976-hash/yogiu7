@@ -407,7 +407,7 @@ hd = sys.argv[1]
 only = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else ""
 SEQ_OPS = {"activate","banish_pile","bounce","destroy","end_turn","hand_activate",
            "next_turn","normal_summon","resolve","send_gy","ss_by_id","st_menu"}
-bad, files, cells, skipped, keys = [], [], 0, [], []
+bad, files, cells, skipped, keys, roster = [], [], 0, [], [], []
 # SKIPPED BY NAME **AND** BY ABSENCE (parent ruling 2026-12-16): a data table that
 # happens to live in this directory is not a broken fixture, but the skip is printed
 # every run so the list cannot grow quietly into a hole. A file on this list that ever
@@ -439,6 +439,7 @@ for f in paths:
             bad.append("%s: a scenario is not an object" % name); continue
         cells += 1
         n = str(sc.get("name", ""))
+        roster.append("%s|%s" % (name, n))
         if n in seen:
             bad.append("%s: duplicate cell name '%s'" % (name, n[:60]))
         seen.add(n)
@@ -455,6 +456,11 @@ for f in paths:
                         # someone improves the wording, and never a bare count, which absorbs a new instance
                         # silently. Same file, same cell, same op is the same problem.
                         keys.append("%s|%s|seq_op|%s" % (name, n[:80], op))
+for _rn in files:
+    if not any(_r.startswith(_rn + "|") for _r in roster):
+        print("ROSTER-EMPTY " + _rn)
+for _r in roster:
+    print("ROSTER " + _r)
 print("STATIC files=%d cells=%d problems=%d skipped_by_name=%d (%s)" % (len(files), cells, len(bad), len(skipped), ", ".join(skipped) if skipped else "none"))
 for b in bad:
     print("  !! " + b)
@@ -467,6 +473,10 @@ STATIC_PROBLEMS=$(echo "$STATIC_LINE" | sed -n 's/.*problems=\([0-9]*\).*/\1/p')
 STATIC_CELLS=$(echo "$STATIC_LINE" | sed -n 's/.*cells=\([0-9]*\).*/\1/p')
 echo "== $STATIC_LINE"
 [ "$STATIC_PROBLEMS" != "0" ] && grep '^  !!' "$OUT/static.txt" | sed -n '1,40p'
+# THE CELL ROSTER (items 1 and 7, parent order 2026-12-17): the names each selected fixture DECLARES, so the exit can
+# say which selected cell never reached a verdict. The static pass already reads every scenario name.
+grep '^ROSTER ' "$OUT/static.txt" | sed 's/^ROSTER //' > "$OUT/roster.txt" || : > "$OUT/roster.txt"
+grep '^ROSTER-EMPTY ' "$OUT/static.txt" | sed 's/^ROSTER-EMPTY //' > "$OUT/roster_empty.txt" || : > "$OUT/roster_empty.txt"
 
 # ------------------------------------------------- THE STATIC BASELINE (item 3, first customer)
 # A GATE THAT REPORTS A PRE-EXISTING PROBLEM ON EVERY RUN CANNOT TELL "this commit introduced a problem" FROM "this
@@ -759,10 +769,12 @@ finish_census() {
 #   - RED, CONTROL BROKEN, the red list, PF21 and the counts are computed here, never incremented during the
 #     run. Rebuilding from run.log IS the reconciliation: a FILE END whose cells never reached an earlier
 #     state append is replayed from the log rather than lost.
-read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN FIN PF21N SCOPE_CHANGED <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$OUT/red_list.txt" "$MANIFEST" <<'PY3'
+read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN FIN PF21N SCOPE_CHANGED ROSTER_MISS ROSTER_EXTRA ROSTER_COUNT ROSTER_EMPTY <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$OUT/red_list.txt" "$MANIFEST" "$OUT/roster.txt" "$OUT/roster_empty.txt" "$OUT/roster_missing.txt" "$SKIPPED_FILE" <<'PY3'
 import re, sys, os, collections
 exec(open(sys.argv[3], encoding="utf-8").read())
 log, pat_s, redlist, manifest = sys.argv[1], sys.argv[2], sys.argv[4], sys.argv[5]
+roster_f, empty_f, missing_out = sys.argv[6], sys.argv[7], sys.argv[8]
+skipped_f = sys.argv[9] if len(sys.argv) > 9 else ""
 pat = re.compile(pat_s)
 state, paths = {}, {}
 cur_path, cur_cells = None, []
@@ -808,8 +820,77 @@ except FileNotFoundError:
 for p in paths:
     if p not in sel:
         scope_changed = 1
+# THE CELL ROSTER (items 1 and 7). A path is FINISHED when its FILE END appears; that says the file ended, not that
+# every cell it declares produced a verdict. The expected names come from the fixture (static pass), the observed
+# names from the map above, and the difference is named. declared != executed is the same defect one level up.
+roster = {}
+try:
+    for l in open(roster_f, encoding="utf-8"):
+        l = l.rstrip("\n")
+        if "|" in l:
+            b, nm = l.split("|", 1)
+            roster.setdefault(b, set()).add(nm)
+except FileNotFoundError:
+    pass
+empty_files = set()
+try:
+    for l in open(empty_f, encoding="utf-8"):
+        if l.strip():
+            empty_files.add(l.strip())
+except FileNotFoundError:
+    pass
+declared_exec = {}
+for line in open(log, encoding="utf-8", errors="replace"):
+    if line.startswith("== FILE END") and "GROUP" not in line:
+        m = re.search(r"path=(\S+)", line)
+        d = re.search(r"declared=(\d+)", line)
+        e = re.search(r"executed=(\d+)", line)
+        if m and d and e:
+            declared_exec[m.group(1)] = (int(d.group(1)), int(e.group(1)))
+roster_miss = roster_extra = count_bad = empty_hit = 0
+miss_lines = []
+# A SKIPPED PATH IS EXEMPT, AND THE EXEMPTION IS THE RUN'S OWN STATEMENT: skipped=N on the RESULT line already says
+# those cells were not measured, and a skip is a named non-measurement by design. Charging it again would turn every
+# skip into a hard INCOMPLETE and make the ledger unusable - so the roster names cells that SHOULD have run, and a
+# skip says why one did not.
+# THE EXEMPTION DEPENDS ON THE LEDGER STAYING NAMED (parent ruling 2026-12-17): skipped.txt holds "<path>\t<reason>",
+# one named path per skip, so an exemption can always be traced to a path and a stated reason. If a skip ever becomes
+# a number with no names behind it - a counter, a subset, an "N skipped" that names nothing - this exemption has to go
+# with it, because then it would be hiding an arbitrary subset instead of honouring a declared one.
+skipped = set()
+try:
+    for l in open(skipped_f, encoding="utf-8"):
+        if l.strip():
+            skipped.add(l.split("\t")[0].strip())
+except (FileNotFoundError, OSError):
+    pass
+for p in sel:
+    if p in skipped:
+        continue
+    b = p.rsplit("/", 1)[-1]
+    if b in empty_files:
+        empty_hit += 1
+        miss_lines.append("EMPTY %s: the fixture declares no cell, so a green over it measures nothing" % p)
+        continue
+    if b in roster:
+        exp = roster[b]
+        obs = set(nm for (pp, nm) in state if pp == p)
+        for nm in sorted(exp - obs):
+            roster_miss += 1
+            miss_lines.append("MISSING %s: '%s' never reached a verdict" % (p, nm))
+        for nm in sorted(obs - exp):
+            roster_extra += 1
+            miss_lines.append("EXTRA %s: '%s' is not a cell of the frozen fixture" % (p, nm))
+    de = declared_exec.get(p)
+    if de and de[0] != de[1]:
+        count_bad += 1
+        miss_lines.append("COUNT %s: declared=%d executed=%d - the file did not run the cells it declares" % (p, de[0], de[1]))
+try:
+    open(missing_out, "w", encoding="utf-8").write("\n".join(miss_lines) + ("\n" if miss_lines else ""))
+except OSError:
+    pass
 print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTROL"],
-      c["CONTROL BROKEN"], sum(c.values()), len(paths), pf21, scope_changed)
+      c["CONTROL BROKEN"], sum(c.values()), len(paths), pf21, scope_changed, roster_miss, roster_extra, count_bad, empty_hit)
 PY3
 )
 # AN EMPTY MAP IS NOT ALWAYS A BROKEN RUN (item 5, parent order 2026-12-16). This check used to fire BEFORE
@@ -838,6 +919,7 @@ JUDGED=$(( GREEN + RED ))
 # so a resumed batch is not blind to a warning the earlier one emitted.
 INCOMPLETE=$(( RUN_TOTAL - FIN - SKIPPED )); [ "$INCOMPLETE" -lt 0 ] && INCOMPLETE=0
 CUTS=$INCOMPLETE
+  if [ "$ROSTER_EMPTY" != "0" ]; then echo "GATE ERROR: a selected fixture declares no cell ($ROSTER_EMPTY path(s)) - a green over an empty fixture measures nothing" >&2; sed -n '1,40p' "$OUT/roster_missing.txt" >&2; exit 2; fi
 if [ "$CELLS_SEEN" = "0" ]; then
   if [ "$RUN_TOTAL" -gt 0 ] && [ "$SKIPPED" = "$RUN_TOTAL" ]; then
     echo "GATE ERROR: every selected path was SKIPPED ($SKIPPED of $RUN_TOTAL) - a skip is not a pass and this run measured nothing" >&2
@@ -851,8 +933,8 @@ fi
 if [ "$JUDGED" = "0" ] && [ "$CELLS_SEEN" != "0" ]; then
   echo "== NO JUDGED CLAIMS: 0 cells carried a judged pass or fail ($REC record, $REF refused, $UNM unmeasured, $BRK control-broken) - this run measured fixture states and validated nothing" >&2
 fi
-echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS static_new=$STATIC_NEW static_stale=$STATIC_STALE secs=$elapsed"
-if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_NEW" != "0" ] || [ "$STATIC_STALE" != "0" ] || [ "$PF21N" != "0" ]; then
+echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS static_new=$STATIC_NEW static_stale=$STATIC_STALE roster_missing=$ROSTER_MISS roster_extra=$ROSTER_EXTRA count_mismatch=$ROSTER_COUNT empty_roster=$ROSTER_EMPTY secs=$elapsed"
+if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_NEW" != "0" ] || [ "$STATIC_STALE" != "0" ] || [ "$PF21N" != "0" ] || [ "$ROSTER_MISS" != "0" ] || [ "$ROSTER_EXTRA" != "0" ] || [ "$ROSTER_COUNT" != "0" ] || [ "$ROSTER_EMPTY" != "0" ]; then
   # A KNOWN RED IS NOT MASKED BY A MISSING PATH (item 5). The reds are findings about the tree; incompleteness is a
   # fact about the run. Both are printed, and the exit code is the one a reader acts on: RED. Before this, an
   # INCOMPLETE run with a real RED in it exited 3 and printed no red list at all, so the finding disappeared behind
@@ -878,6 +960,9 @@ if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCO
     echo "GATE: INCOMPLETE - cut: $INCOMPLETE of $RUN_TOTAL selected path(s) never reached FILE END ($FIN finished, $SKIPPED skipped)$INC_EXTRA"
     exit 3
   fi
+  if [ "$ROSTER_EXTRA" != "0" ]; then echo "GATE: INCOMPLETE - identity: a cell in run.log is not a cell of the frozen fixture ($ROSTER_EXTRA)" >&2; sed -n '1,40p' "$OUT/roster_missing.txt" >&2; exit 3; fi
+  if [ "$ROSTER_MISS" != "0" ]; then echo "GATE: INCOMPLETE - roster: $ROSTER_MISS selected cell(s) never reached a verdict" >&2; sed -n '1,60p' "$OUT/roster_missing.txt" >&2; exit 3; fi
+  if [ "$ROSTER_COUNT" != "0" ]; then echo "GATE: INCOMPLETE - roster: $ROSTER_COUNT selected path(s) did not run the cells they declare" >&2; sed -n '1,40p' "$OUT/roster_missing.txt" >&2; exit 3; fi
   echo "GATE: RED"
   exit 1
 fi
