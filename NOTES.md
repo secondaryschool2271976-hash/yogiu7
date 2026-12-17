@@ -6883,3 +6883,26 @@ Patch 16 was published and then pulled the same morning. Both halves are on the 
 - FOLLOW-ONS WORTH THEIR OWN ROW if that window is ever too long to live with: point the client at a URL that is not CDN-cached, or carry a revocation field in the manifest the client checks before mounting.
 
 **AND THE PROCESS RULE, written as a rule rather than as an apology.** A line and a commit to ship arrived, and the dispatch went out inside a minute; the correction lost the race by seconds. From here: when a patch line and a commit to ship are both given, dispatch only after the line has been sent back and come back confirmed - the way patch 15 was done - and not before. Nothing else in this ledger changes: patch 16 does not ship, and nothing is struck.
+
+### CORRECTION TO THE 10:18 ENTRY: 16 was withdrawn for a note wider than its commit, and the commit under it was wider than its own intent
+
+The entry above says patch 16 was pulled because its line claimed more than the commit delivered. That is true and it is not the whole truth, and a reader who finds only the wording will assume the code was fine. **The code was not fine.** `d8bf50b4` does not change only the rare mismatch case; it changes the ORDINARY timeout, and it changes it in the wrong direction.
+
+**THE MECHANISM, read here in both versions rather than taken from a report.** In `_handle_online_disconnect`, before the commit the block ended:
+```
+if Lan.peer_auto_ends >= 0 and _online_timer.claim_is_concession(Lan.peer_auto_ends):
+    _finish_online_forfeit_win("timeout")          # I win
+    return
+_finish_online_forfeit_win("timeout", true)        # I lose - the ordinary answer
+```
+The commit inserts a third case between them:
+```
+if Lan.peer_auto_ends >= 0:
+    _forfeit_claim_mismatch()                      # outcome 0 = draw
+    return
+```
+`claim_is_concession(count)` reads the CLAIMANT's count (`note_opponent_auto_ends(count)`, `online_turn_timer.gd:112-114`). In the ordinary timeout the claimant is healthy - its own `auto_ends` is 0 - so `claim_is_concession(0)` is false, the first branch is skipped, `peer_auto_ends >= 0` is true, and the receiver lands in the mismatch branch. **So a player who genuinely idles out now settles a draw instead of a loss.** That is not a rarer case than the one the commit meant to fix; it is the common one.
+
+**WHERE THE FIX BELONGS.** In C, not in the ranked commit: the condition needs the receiver's own `_online_timer.local_conceded` - the receiver must also be at its own auto-end threshold - rather than merely "his count is not a concession". The stability lane is cutting that; patch 17 carries the correction with the ranked commit and one line that is true for both sides.
+
+**THE LESSON, and it is a general one: a commit's message is not the set of behaviours it changes.** This one was read here as "receiver-side, mismatch only" and shipped inside patch 16 on that reading; what the diff actually did was move the fallthrough for every claim. Read the branch, not the sentence above it.
