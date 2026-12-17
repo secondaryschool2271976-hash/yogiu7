@@ -78,6 +78,16 @@ func _run() -> void:
 	get_tree().root.add_child(scene)
 	Game._screen = scene
 	_log("scene started %s" % path)
+	var idle := int(_arg("idle", "0"))
+	if idle > 0:
+		# --idle=N: este cliente se apunta N cierres automaticos propios, para ponerse al umbral sin
+		# esperar el reloj. Es la unica forma de que el RECEPTOR parezca el que lleva sin jugar
+		# mientras el que reclama esta bien, que es el caso normal de un tiempo agotado.
+		var t0 = scene.get("_online_timer")
+		if t0 != null and t0.has_method("_note_local_auto_end"):
+			for i in idle:
+				t0._note_local_auto_end()
+			_log("IDLE auto_ends=%d conceded=%s" % [int(t0.get("auto_ends")), str(t0.get("local_conceded"))])
 	var start := Time.get_ticks_msec()
 	var next_tick := 0.0
 	var freeze_at := float(_arg("freeze_at", "-1"))
@@ -110,6 +120,8 @@ func _run() -> void:
 			# poner al rival delante de una reclamacion que su propio estado no puede confirmar: su cuenta
 			# de cierres automaticos no esta al umbral, asi que N no es una concesion desde su lado.
 			_claimed = true
+			# Igual que el camino real de reclamacion: la de ranked sale junto a la del abandono.
+			RankedDuel.announce_claim(RankedPoints.WIN)
 			Lan.send_forfeit_claim(send_claim)
 			_log("SENT_CLAIM count=%d %s" % [send_claim, _state()])
 		var claim_at := float(_arg("claim_at", "-1"))
@@ -162,13 +174,16 @@ func _state() -> String:
 		lp0 = int(d.m.u16(DuelMem.pl(0)))
 		lp1 = int(d.m.u16(DuelMem.pl(1)))
 	var t = scene.get("_online_timer")
+	var pts := "pts=?"
+	if RankedDuel.active():
+		pts = "pts=%d/%d" % [RankedStore.points(RankedPoints.POOL_COMPETITIVE), RankedStore.points(RankedPoints.POOL_SANDBOX)]
 	var ts := "timer=?"
 	if t != null:
 		ts = "own=%d opp=%d owner=%d auto=%s auto_ends=%d opp_auto_ends=%d concede=%s opp_concede=%s draw=%s stall=%.0f wait=%.0f stalled=%s" % [
 			int(t.turn_left), int(t.opponent_turn_left), int(t.turn_owner), str(t.auto_ending), int(t.auto_ends),
 			int(t.opponent_auto_ends), str(t.local_conceded), str(t.opponent_conceded), str(t.draw),
 			float(t.stall_elapsed), float(t.wait_stuck), str(t.opponent_stalled)]
-	return "turn=%02x winner=%d lp=%d/%d lan=%d rx=%d forfeited=%s timed_out=%s left=%s finished=%s handled=%s text='%s' %s" % [
-		tb, winner, lp0, lp1, int(Lan.state), int(Lan.received_packets), str(Lan.peer_forfeited), str(Lan.peer_timed_out),
+	return "%s turn=%02x winner=%d lp=%d/%d lan=%d rx=%d forfeited=%s timed_out=%s left=%s finished=%s handled=%s text='%s' %s" % [
+		pts, tb, winner, lp0, lp1, int(Lan.state), int(Lan.received_packets), str(Lan.peer_forfeited), str(Lan.peer_timed_out),
 		Lan.peer_left_reason, str(scene.get("_finished")), str(scene.get("_forfeit_handled")),
 		str(scene.get("_text")).substr(0, 60), ts]

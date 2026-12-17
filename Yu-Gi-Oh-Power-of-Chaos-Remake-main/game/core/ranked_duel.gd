@@ -96,13 +96,42 @@ static func begin_result(token: int, winner: int) -> void:
 	_await_peer(mine, session_pool())
 
 
-## Empate: nadie gana puntos. Se puntua como DRAW en este lado; el rival decide el suyo por su
-## cuenta, asi que un duelo asi puede acabar empate en una maquina y victoria en la otra.
-static func settle_draw(token: int) -> void:
+## Manda la reclamacion de este lado por el canal que ranked ya usa. Se llama ANTES de Lan.close():
+## despues del cierre el paquete no sale. Un cliente anterior lo guarda en custom_inbox y no lo toca.
+static func announce_claim(outcome: int) -> void:
+	print("RANKED_ANNOUNCE outcome=%d active=%s online=%s state=%d" % [outcome, str(active()), str(Lan.is_online()) if is_instance_valid(Lan) else "?", int(Lan.state) if is_instance_valid(Lan) else -1])
+	if not active():
+		return
+	Lan.send(claim_packet(outcome))
+
+
+## Empate: este lado manda DRAW y decide con la reclamacion del rival si llego. Si el rival reclamo
+## VICTORIA las dos reclamaciones son incompatibles y decide() da NO_POINTS en los dos lados, asi
+## que las dos maquinas dicen lo mismo: no gana nadie. Sin reclamacion del rival puntua como
+## siempre (cero en el empate, victoria en la reclamacion de abandono).
+static func settle_claim(token: int, mine: int, peer: int) -> void:
 	if not active() or token == _last_token:
 		return
 	_last_token = token
-	_score(RankedPoints.DRAW, session_pool())
+	print("RANKED_CLAIM mine=%d peer=%d" % [mine, peer])
+	_score(decide(mine, peer), session_pool())
+
+
+## La reclamacion del rival, leida ANTES de Lan.close(): el cierre vacia custom_inbox, asi que
+## despues del cierre la reclamacion que si llego ya no existe para decide().
+## La reclamacion del rival sin consumirla, para la ventana del que reclama: mira si ya llego.
+static func peek_peer_claim() -> int:
+	if not is_instance_valid(Lan):
+		return 0
+	return parse_claim(Lan.custom_inbox.get(CLAIM_SEQ, null))
+
+
+static func take_peer_claim() -> int:
+	if not is_instance_valid(Lan):
+		return 0
+	var raw: Variant = Lan.take_custom(CLAIM_SEQ)
+	print("RANKED_TAKE raw=%s parsed=%d" % [str(raw), parse_claim(raw)])
+	return parse_claim(raw)
 
 
 ## Called from normal_duel._finish_online_forfeit_win. `lost` = this client is the one that left

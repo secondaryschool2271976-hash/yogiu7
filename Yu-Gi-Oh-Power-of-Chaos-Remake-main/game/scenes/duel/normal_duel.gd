@@ -583,6 +583,11 @@ func _process(_delta: float) -> void:
 			_duel.engine.set("surrender_requested", false)
 			_finish_online_forfeit_win("surrender", true)
 			return
+		if _online_timer_enabled and Lan.peer_forfeited and not _forfeit_handled:
+			# El aviso llega con el socket todavia abierto. Se resuelve AQUI y no cuando el rival cierra,
+			# porque la reclamacion de este lado (empate) necesita un socket por el que salir.
+			_resolve_forfeit_notice()
+			return
 		if Lan.peer_surrendered:
 			_finish_online_forfeit_win("surrender")
 			return
@@ -1974,6 +1979,25 @@ func _online_deck_refusal(marker: String, player: int) -> void:
 	_show_deck_error_text(_deck_refusal_phrase(marker, not mine), mine)
 
 
+## Resuelve un aviso de abandono del rival: concesion suya (yo gano), reclamacion que no cuadra con
+## mi estado (empate, ver _forfeit_claim_mismatch) o cliente anterior sin cuenta (derrota de siempre).
+## Se llama al RECIBIR el aviso, con el socket abierto, y tambien desde el camino de desconexion.
+func _resolve_forfeit_notice() -> void:
+	if _forfeit_handled or not _online_timer_enabled or not Lan.peer_forfeited:
+		return
+	# Concesion suya (esta al umbral y yo no): gano yo.
+	if Lan.peer_auto_ends >= 0 and _online_timer.claim_is_concession(Lan.peer_auto_ends):
+		_finish_online_forfeit_win("timeout")
+		return
+	# Los DOS al umbral: ni el ni yo hemos jugado y ninguno puede llevarse el duelo. Sin la condicion
+	# `draw` esta rama se comia el caso NORMAL, donde el que reclama esta bien (su cuenta es 0).
+	if Lan.peer_auto_ends >= 0 and _online_timer.draw:
+		_forfeit_claim_mismatch()
+		return
+	# Reclamacion legitima: el que lleva sin jugar soy yo, y el resultado es la derrota de siempre.
+	_finish_online_forfeit_win("timeout", true)
+
+
 func _handle_online_disconnect() -> void:
 	if _forfeit_handled:
 		return
@@ -1986,21 +2010,7 @@ func _handle_online_disconnect() -> void:
 		_begin_grace()
 		return
 	if _online_timer_enabled and Lan.peer_forfeited:
-		# El rival se dio la victoria por mi tiempo agotado: para mi es derrota, no "rival desconectado".
-		# Su reclamacion trae su cuenta de cierres automaticos: si esta al umbral el que lleva sin
-		# jugar es el, y lo que parece su reclamacion es su concesion. -1 = cliente anterior, sin
-		# cuenta: se mantiene la derrota de siempre.
-		if Lan.peer_auto_ends >= 0 and _online_timer.claim_is_concession(Lan.peer_auto_ends):
-			_finish_online_forfeit_win("timeout")
-			return
-		if Lan.peer_auto_ends >= 0 and _online_timer.draw:
-			# Los DOS lados al umbral de cierres automaticos: ni el ni yo hemos jugado, y ninguno de
-			# los dos puede llevarse el duelo. Sin la condicion `draw` esta rama se comia el caso
-			# NORMAL: alli el que reclama esta bien (su cuenta es 0), el que lleva sin jugar soy yo,
-			# y mi resultado correcto es la derrota de siempre, no un empate.
-			_forfeit_claim_mismatch()
-			return
-		_finish_online_forfeit_win("timeout", true)
+		_resolve_forfeit_notice()
 		return
 	if _online_timer_enabled and Lan.peer_left_reason != "" and not Lan.peer_left_reason.begins_with("local_"):
 		_finish_online_forfeit_win(Lan.peer_left_reason)
@@ -2208,9 +2218,22 @@ func _finish_online_forfeit_win(reason: String, lost := false, draw := false, an
 		else:
 			# La reclamacion lleva mi cuenta de cierres automaticos: es la unica evidencia de quien
 			# lleva sin jugar, porque los paquetes de cierre automatico son indistinguibles de actividad.
+			# La reclamacion de ranked sale AQUI, junto a la del abandono y antes de cualquier cierre:
+			# asi el receptor la tiene en la bandeja cuando decide, y su empate contra mi victoria da
+			# NO_POINTS en las dos maquinas. Mandarla al terminar era demasiado tarde.
+			RankedDuel.announce_claim(RankedPoints.WIN)
 			Lan.send_forfeit_claim(_online_timer.auto_ends)
 	if announce and lost and reason == "surrender":
 		Lan.send_surrender()
+	if draw:
+		RankedDuel.announce_claim(RankedPoints.DRAW)
+	var peer_claim := RankedDuel.take_peer_claim()
+	# Si el rival reclama EMPATE y yo reclamo victoria, las dos maquinas tienen que decir lo mismo:
+	# no gana nadie. Sin esto el que reclama pinta "Opponent timed out - you win!" mientras el otro
+	# pinta empate, que es el mismo defecto con el signo cambiado.
+	var agree_draw := not draw and not lost and peer_claim == RankedPoints.DRAW
+	if agree_draw:
+		print("FORFEIT agree_draw: su reclamacion contradice la mia, no gana nadie")
 	_forfeit_handled = true
 	_finished = true
 	_online_auto_ending = false
@@ -2230,7 +2253,7 @@ func _finish_online_forfeit_win(reason: String, lost := false, draw := false, an
 	Lan.close()
 	_cached_resume_snapshot.clear()
 	DuelResume.clear()
-	if draw:
+	if draw or agree_draw:
 		_text = "انتهت المبارزة بالتعادل — لا فائز." if Assets.lang == "a" else ("La partida terminó en empate." if Assets.lang == "s" else "The duel ended in a draw.")
 	elif reason == "surrender":
 		if lost:
@@ -2254,10 +2277,14 @@ func _finish_online_forfeit_win(reason: String, lost := false, draw := false, an
 	banner.add_theme_constant_override("shadow_offset_x", 1)
 	banner.add_theme_constant_override("shadow_offset_y", 1)
 	banner.text = _text
-	var winner := 0 if draw else (2 if lost else 1)
+	var winner := 0 if (draw or agree_draw) else (2 if lost else 1)
 	Game.record_duel_result(winner)
 	if draw:
-		RankedDuel.settle_draw(get_instance_id())
+		RankedDuel.settle_claim(get_instance_id(), RankedPoints.DRAW, peer_claim)
+	elif agree_draw:
+		RankedDuel.settle_claim(get_instance_id(), RankedPoints.WIN, peer_claim)
+	elif not lost and reason == "timeout":
+		RankedDuel.settle_claim(get_instance_id(), RankedPoints.WIN, peer_claim)
 	else:
 		RankedDuel.settle_forfeit(get_instance_id(), lost)
 	# El aviso de puntos del modo ranked se pinta en una capa por encima de la escena y tapaba el
