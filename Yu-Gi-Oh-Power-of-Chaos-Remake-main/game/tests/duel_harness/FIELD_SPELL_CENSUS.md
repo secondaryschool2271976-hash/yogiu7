@@ -124,7 +124,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 3610 Dark Sanctuary - 2 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | a Spirit Message is Summoned as a Normal Monster, unaffected, cannot be targeted for attacks | **UNMEASURED** | `ds_gate_attack.json`. Two states recorded this pass. (a) As shipped the four cells declare `dlg_ans`/`list_ans` that no window reads, so they are refused **R-DU** and measure nothing. (b) With those declarations dropped the cells run and three judged claims FAIL, all on the same key: `p0.lp == 8000` came back 3600 and 5600. That key is not the clause; the card's claim is that the Spirit Message cannot be targeted for an attack, and LP after the attack is a consequence of where the attack landed, not of the targeting rule. So the run is a cell defect, not a card finding, and the file was reverted rather than left failing for the wrong reason. The instrument that would measure the clause is the act kind `can_attack_target`: assert the letter is NOT offered as a target while a plain monster is. The file's own note already records the decisive observation from an earlier tree (target mask `tsel 0x0` against `0xf00000` on the plain board, attack resolving as a direct attack), but that was `a6a2a070`, not this tip |
+| 1 | a Spirit Message is Summoned as a Normal Monster, unaffected, cannot be targeted for attacks | **RECORDED, not measured** | `fs_3610_clause1.json` is a record-only cell that asks the engine directly. On this tip it printed `ATKTGT p1 z0 -> false` for the pretm-marked Spirit Message 1541 and `ATKTGT p1 z1 -> true` for the plain Sangan 47 on the same board, which is the clause working and is self-discriminating (a gate that refused every target would print false for z1 too). It is NOT counted as a pass: with per-target expects the harness refuses the cell as UNASSERTED (no top-level expect), and a top-level expect here can only be a static board read because the act moves no card. `ds_gate_attack.json` stays reverted: its only failing key was `p0.lp`, which is not the clause |
 | 2 | opponent's attack: toss a coin, heads negates and burns half the ATK | **NO RUN** | `coin_toss_3610_dark_sanctuary.json`, `dark_sanctuary.json` (8 cells) |
 
 ### 3797 Clock Tower Prison - 3 clauses
@@ -211,10 +211,9 @@ witness sits BEFORE its claim.
 4. **3915's clause 5** needs OC6c repaired with `force_action: true` (its own
    refusal names it), and clause 6 (`zz_orichalcos_once_per_duel.json`) has not been
    run on this tip.
-5. **3610's clause 1** wants a `can_attack_target` cell, not the LP-keyed
-   `auto_turn` cells: assert the Spirit Message is not offered as an attack target
-   while a plain monster is. The LP assertion in those cells is what makes them fail
-   and it is not the clause.
+5. **3610's clause 1** needs act kind `can_attack_probe` to become a claim: the
+   engine's answer is already recorded (`ATKTGT false` for the letter, `true` for the
+   plain monster) but the harness will not count a cell with no top-level expect.
 6. **3610's clause 1** wants a `can_attack_target` cell, not the LP-keyed
    `auto_turn` cells: assert the Spirit Message is not offered as an attack target
    while a plain monster is. The LP assertion in those cells is what makes them fail

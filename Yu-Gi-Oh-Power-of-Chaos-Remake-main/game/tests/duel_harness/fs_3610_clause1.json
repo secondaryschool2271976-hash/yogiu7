@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "3610 clause 1 RECORD: the Spirit Message Dark Sanctuary Summoned as a monster is not a legal attack target, and the plain monster beside it is",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "first": 0,
+   "rng_seed": 3,
+   "pretm": [
+    {
+     "p": 1,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "kind": "can_attack_target",
+    "ap": 0,
+    "az": 0,
+    "targets": [
+     {
+      "p": 1,
+      "z": 0
+     },
+     {
+      "p": 1,
+      "z": 1
+     }
+    ]
+   },
+   "note": "Printed text (3610): a Spirit Message placed by Destiny Board is Special Summoned as a Normal Monster instead, unaffected by card effects except Destiny Board, and 'cannot be targeted for attacks, but does not prevent your opponent from attacking you directly'. The instrument is act kind can_attack_target, which asks CustomCardEffects.can_attack_target directly and carries a per-target expect, so the cell asks two questions on one board: the Spirit Message (p1 z0, the pretm-marked 1541) must NOT be a legal target, and the plain Sangan 47 beside it (p1 z1) MUST be. The second question is the cell's own contrast: if the gate refused every target, the z1 arm would fail and this cell could not be green. The earlier ds_gate_attack.json cells are not used here because their only failing key was p0.lp, which is not the clause.",
+   "record_only": true,
+   "record_reason": "The engine answers this clause directly and the answer is recorded, not claimed. Act kind can_attack_target asks CustomCardEffects.can_attack_target and prints ATKTGT for each target; on main 3b0a7ac with harness 9e85e4d9 it printed 'ATKTGT p1 z0 -> false' for the pretm-marked Spirit Message 1541 and 'ATKTGT p1 z1 -> true' for the plain Sangan 47 on the same board. That pair is self-discriminating: a gate that refused every target would print false for z1 too. The harness still refuses the cell as UNASSERTED because the act carries no top-level expect, and a top-level expect on this board can only be a static board read (the act changes no card), which would be UNMEASURED rather than a claim. The instrument that could turn this into a claim is act kind can_attack_probe, which no fixture uses yet; until a cell uses it, this clause is a RECORD and the census counts it as unmeasured."
+  }
+ ]
+}
