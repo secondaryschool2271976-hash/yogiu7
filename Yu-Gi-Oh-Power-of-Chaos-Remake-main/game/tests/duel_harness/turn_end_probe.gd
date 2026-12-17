@@ -112,8 +112,10 @@ func _run() -> void:
 		get_tree().quit(3)
 		return
 	var deck := {"main": PackedInt32Array(), "side": PackedInt32Array(), "fusion": PackedInt32Array()}
-	for i in 40:
-		deck["main"].append(2521 + (i % 2))
+	# One card id, 43 copies: the deck the proven online rig (net_client.gd) uses. LAN decks are not
+	# copy-limited, and a deck of many ids is what made both engines sit at frame 1 in my own runs.
+	for i in 43:
+		deck["main"].append(2521)
 	Game.lan_local_deck = deck
 	Game.lan_rival_deck = deck
 	Game.lan_seed = 1234
@@ -122,12 +124,18 @@ func _run() -> void:
 	scene = load("res://scenes/duel/normal_duel.gd").new(game, int(_arg("first", "0")))
 	get_tree().root.add_child(scene)
 	scene._probe_phase = 5
-	_log("duel scene up, lan=%s" % str(scene._lan))
+	_log("duel scene up, lan=%s refusal=%s" % [str(scene._lan), str(scene._duel.deck_refusal) if scene._duel != null else "nodeck"])
 	var n := 0
 	while n < max_frames:
 		await get_tree().process_frame
 		n += 1
 		if scene == null or not is_instance_valid(scene) or scene._finished:
+			_log("BREAK f=%d finished=%s valid=%s text=%s forfeit=%s lan_term=%s status=%s result=%s" % [
+					n, str(scene != null and is_instance_valid(scene) and scene._finished),
+					str(scene != null and is_instance_valid(scene)),
+					str(scene._text) if scene != null and is_instance_valid(scene) else "-",
+					str(scene._forfeit_handled) if scene != null and is_instance_valid(scene) else "-",
+					str(Lan.terminated), str(Lan.status_error), str(scene._result) if scene != null and is_instance_valid(scene) else "-"])
 			break
 		_step(n)
 	_log("END frames=%d presses=%d" % [n, _presses])
@@ -137,6 +145,11 @@ func _run() -> void:
 ## One frame: sample the state the handover is made of, and press end-of-turn once when it is mine.
 func _step(n: int) -> void:
 	var s := scene
+	if s._duel == null:
+		if _last != "nodeck":
+			_last = "nodeck"
+			_log("f=%d duel is null" % n)
+		return
 	if _forcepoll:
 		Lan._poll()
 	if s._duel == null:
@@ -144,7 +157,14 @@ func _step(n: int) -> void:
 	var tp: int = CustomDuelOps.turn_player(s._duel)
 	var ph: int = s._duel.m.u8(0xa16180)
 	var ex: int = s._duel.executed
+	# The scene's own test is DuelMem-shaped (0xa16180 in 2..7). The Joey adapter mirrors that byte
+	# from 0xa577fd, where 1 means "waiting for this player", so the scene's test is false for joey
+	# exactly when the player IS being asked. Use the adapter's own accessor for that game.
 	var wait_local: bool = s._waiting_for_player()
+	var wait_adapter := false
+	if s._duel is JoeyPresentationAdapter:
+		wait_adapter = (s._duel as JoeyPresentationAdapter).waiting_for_player()
+		wait_local = wait_adapter
 	var nw: bool = s._duel.net_waiting()
 	var bl: int = s._presentation_backlog()
 	var inq: int = Lan._incoming.size()
@@ -162,14 +182,15 @@ func _step(n: int) -> void:
 		_log("MARK turn %d->%d f=%d since_press=%d" % [_last_tp, tp, n, (n - _press_frame) if _press_frame >= 0 else -1])
 		_last_tp = tp
 	if tp == 0 and wait_local and _presses < _max_presses and n - _last_press_frame >= 30 \
-			and s._duel.dialog_open.is_empty() and s._duel.list_open.is_empty() and mode == "" and ph >= 2:
+			and s._duel.dialog_open.is_empty() and s._duel.list_open.is_empty() and mode == "":
 		_presses += 1
 		_last_press_frame = n
 		if _press_frame < 0:
 			_press_frame = n
-		s._duel.set_frame_input(0x200, 0, {}, 5)
-		_duel_after = true
-		_log("MARK press%d f=%d ph=%d (end of turn, injected 0x200 ph=5)" % [_presses, n, ph])
+		# Joey's confirm mask is 0x201 (both bits), yugi/kaiba 0x200: normal_duel.gd:768.
+		var mask := 0x201 if game == "joey" else 0x200
+		s._press_bits = mask
+		_log("MARK press%d f=%d ph=%d mask=%x (end of turn)" % [_presses, n, ph, mask])
 	elif _duel_after:
 		_duel_after = false
 		s._duel.set_frame_input(0, 0, {}, 5)
