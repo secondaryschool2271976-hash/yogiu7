@@ -39,8 +39,7 @@
     "p0.grave.has:3201": true,
     "p1.field.0": 81
    },
-   "expect_guards": 1,
-   "note": "RED BEFORE for the acceptance cell: the identical board and the identical expects, with the touch removed (no cursor, no press). It must be RED - lp0 8000, 3201 still on the field, the table stuck at step 1 - or the green means nothing. expect_guards=1 declares the one guard this cell raises on purpose: the act cannot prove a declaration it never made."
+   "note": "DESIGNED RED, 2026-12-17 (todo-01M9WMKWDZM070A5TRFFBGDD9P): this cell is a witness that MUST FAIL - the same board with the touch removed, so the battle never happens and the four claim keys (p0.lp 6600, p1.lp 8000, p0.grave.has:3201, p1.field.0 81) do not hold. expect_guards=1 was removed here because it never covered anything: on the joey engine no guard fires, and the cell is red on its own keys (measured: judged claims failed=3, '!! expected p0.lp == 6600.0, got 8000' and '!! expected p0.grave.has:3201 == true, got false'). It is NOT marked role:control / expect_fail because that marker row (todo-01M9ZJJVMY8RF3HBSMZHXP8TR0) has not landed; until it does, this cell stays red by design and says so here rather than looking like a card defect. RUN IT WITH --game=joey: on yugi its act kind 'joey_pbattle' never runs and the cell is refused R-EK with nothing asserted, which is an instrument result and not a measurement of this cell."
   }
  ]
 }
