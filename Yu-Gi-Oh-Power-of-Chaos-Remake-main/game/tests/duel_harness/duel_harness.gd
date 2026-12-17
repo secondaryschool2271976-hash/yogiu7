@@ -234,6 +234,16 @@ var _sc_refused_seq: String = ""
 ## Forced hand actions this run: counted and printed even at zero.
 var _forced_hand_n: int = 0
 var _forced_hand_cells: Array[String] = []
+## A FORCED DRIVE REPORTS WHAT THE ENGINE DID (2026-12-17). "FORCED" alone was read as success: on 2503 Set the words
+## are written, f53a400 returns 0 and the card stays in the hand, so a FORCED line beside a RED read as a card defect.
+## The two outcomes are counted apart, and the trailer names both, so the count cannot be mistaken for a pass.
+var _forced_drove_n: int = 0
+var _forced_drove_cells: Array[String] = []
+var _forced_declined_n: int = 0
+var _forced_declined_cells: Array[String] = []
+var _forced_pending: bool = false
+var _forced_pending_pile: int = 11
+var _forced_pending_id: int = 0
 ## ACCOUNTING vs CARD (2026-12-13). A charge raised because the harness could not FILE a window the cell demonstrably
 ## answered is not a statement about the card. Four cards tonight (3201, 3209, 3256 and a deck-search window) went RED
 ## with their assertions holding, because a credit that named a window the registry had not filed was charged
@@ -4264,6 +4274,7 @@ func _run() -> void:
 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
 		_sc_refused_ab = ""   # R-AB likewise: per cell
 		_sc_refused_ad = ""   # R-AD likewise: per cell, and for the same reason - a refusal left set would poison every cell after it
+		_forced_pending = false   # a pending forced drive is per act: left set, the next cell's f53a400 would be reported as this one's
 		_sc_refused_noop = "" # R-NOOP likewise: per cell
 		_sc_refused_seq = ""   # R-SEQ likewise: per cell
 		_aa_recorded_note = ""   # R-AA recorded into a record_only cell's body: per cell, same reason
@@ -5651,7 +5662,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells))])
+	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works. OF THOSE, a core_hand_action drive ACTED on %d cell(s)%s and the handler DECLINED on %d cell(s)%s - a declined drive is not evidence about the card in either direction" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells)), _forced_drove_n, ("" if _forced_drove_cells.is_empty() else ": " + ", ".join(_forced_drove_cells)), _forced_declined_n, ("" if _forced_declined_cells.is_empty() else ": " + ", ".join(_forced_declined_cells))])
 	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | eval_type_mismatch=%d (a cross-type comparison that would have raised)" % _eval_tm) + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
@@ -9878,7 +9889,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if bool(act.get("force_action", false)):
 				_forced_hand_n += 1
 				_forced_hand_cells.append(_sc_cur)
-				print("  !! FORCED core_hand_action action=%d past the engine's refusal (mask=0x%x carries no 0x%x): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works" % [int(act.get("action", 0)), cmask, _had_need])
+				_forced_pending = true
+				_forced_pending_pile = _ploc
+				_forced_pending_id = CustomDuelOps.raw_id(eng, cidx)
+				print("  !! FORCED core_hand_action action=%d past the engine's refusal (mask=0x%x carries no 0x%x): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works. What the handler DID is reported after the call" % [int(act.get("action", 0)), cmask, _had_need])
 			elif bool(act.get("expect_refused", false)):
 				_asserted += 1
 				_sc_assert_seen = true
@@ -9905,6 +9919,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u8(0xa1340d, 0)
 			var cret: int = eng.f53a400()
 			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
+			if _forced_pending:
+				# THE OUTCOME, NOT THE INTENT. A drive counts as ACTED only when the engine said so (ret != 0) or the
+				# card actually left the pile it was addressed in; otherwise the handler declined and the cell is not
+				# evidence about the card. Measured: 2503 Set, ret=0, card still in hand -> DECLINED.
+				var _fstill: bool = CustomDuelOps.find_pile_index_by_id(eng, p, _forced_pending_pile, _forced_pending_id) >= 0
+				if cret != 0 or not _fstill:
+					_forced_drove_n += 1
+					_forced_drove_cells.append(_sc_cur)
+					print("  !! FORCED outcome: the handler ACTED (ret=%d, the card left pile %d)" % [cret, _forced_pending_pile])
+				else:
+					_forced_declined_n += 1
+					_forced_declined_cells.append(_sc_cur)
+					print("  !! FORCED outcome: the handler DECLINED (ret=%d, the card is still in pile %d) - the drive did not happen and this cell is not evidence about the card" % [cret, _forced_pending_pile])
+				_forced_pending = false
 			_idle(duel, 3000)
 			# TICK AFTER (2026-12-10): a resolution queued with CustomDuelOps.after_queue is drained by exactly one
 			# thing - CustomCardEffects.on_phase_tick -> _on_phase_tick_inner -> run_after_queue (custom_duel_ops.gd:314,
