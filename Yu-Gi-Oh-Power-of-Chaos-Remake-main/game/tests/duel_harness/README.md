@@ -1249,6 +1249,14 @@ A FOURTH BOARD-BUILDING FACT, MEASURED ON `zz_3249_deck_or_gy.json` (2026-12-17,
   GRAVEYARD target must seed a MAIN-DECK card - the lane moved to 3256 - and a cell that asserts a fusion monster in
   the GY is asserting a board the rig does not keep.
 
+AND THE MOST DANGEROUS OF THEM, BECAUSE IT FAILS AT THE WRONG CELL (2026-12-17, cost both standby fixtures a run):
+
+- **A `static_expect_mutant` MUST SIT BEFORE THE CONTROL IT WITNESSES.** Put it after, and the preflight rejects the
+  CONTROL with `[PF-STATIC-WITNESS] the named twin '...' sits at #4, AFTER this cell (#3)` - so the fixture reports
+  "unmeasured controls" while every cell name is spelled correctly and the board is right. A lane reading that goes
+  looking at the board. Reordering the two cells alone, with no content change, took both fixtures from 3 rejected
+  controls each to `rejected=0, failed=0, broken=0, unmeasured=0`.
+
 A THIRD RULE, FOR TOUCH, AND IT IS HERE BECAUSE FIVE INJECTION PATHS RETURNING ZERO WERE READ AS "THE INSTRUMENT IS BROKEN"
 AND WERE ACTUALLY FIVE PRESSES IN THE WRONG PLACE (2026-12-16, corrected the same hour):
 
