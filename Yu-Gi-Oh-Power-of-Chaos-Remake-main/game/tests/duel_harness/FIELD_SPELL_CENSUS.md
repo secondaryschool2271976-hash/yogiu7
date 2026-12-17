@@ -124,7 +124,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 3610 Dark Sanctuary - 2 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | a Spirit Message is Summoned as a Normal Monster, unaffected, cannot be targeted for attacks | **UNMEASURED** | `ds_gate_attack.json` 3 cells refused **R-DU** on this tip (the target-click cells measure a choice the cell never declared) |
+| 1 | a Spirit Message is Summoned as a Normal Monster, unaffected, cannot be targeted for attacks | **UNMEASURED** | `ds_gate_attack.json`. Two states recorded this pass. (a) As shipped the four cells declare `dlg_ans`/`list_ans` that no window reads, so they are refused **R-DU** and measure nothing. (b) With those declarations dropped the cells run and three judged claims FAIL, all on the same key: `p0.lp == 8000` came back 3600 and 5600. That key is not the clause; the card's claim is that the Spirit Message cannot be targeted for an attack, and LP after the attack is a consequence of where the attack landed, not of the targeting rule. So the run is a cell defect, not a card finding, and the file was reverted rather than left failing for the wrong reason. The instrument that would measure the clause is the act kind `can_attack_target`: assert the letter is NOT offered as a target while a plain monster is. The file's own note already records the decisive observation from an earlier tree (target mask `tsel 0x0` against `0xf00000` on the plain board, attack resolving as a direct attack), but that was `a6a2a070`, not this tip |
 | 2 | opponent's attack: toss a coin, heads negates and burns half the ATK | **NO RUN** | `coin_toss_3610_dark_sanctuary.json`, `dark_sanctuary.json` (8 cells) |
 
 ### 3797 Clock Tower Prison - 3 clauses
@@ -213,5 +213,7 @@ witness sits BEFORE its claim.
    run on this tip.
 5. **2646's positive arm** needs the act that uses the face-up effect (`loc "st"`)
    instead of activating the card from hand, which is why it opens no window.
-6. **3610's R-DU refusals** need the target-click cells to declare the answer they
-   consume.
+6. **3610's clause 1** wants a `can_attack_target` cell, not the LP-keyed
+   `auto_turn` cells: assert the Spirit Message is not offered as an attack target
+   while a plain monster is. The LP assertion in those cells is what makes them fail
+   and it is not the clause.
