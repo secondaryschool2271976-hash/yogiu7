@@ -74,7 +74,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 2646 Skyscraper 2 - Hero City - 1 clause
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | once per turn, revive an Elemental HERO destroyed by battle | **PARTIAL, no positive arm** | `skyscraper2_2646.json`: two negative arms GREEN (no HERO in the GY -> not offered; a milled HERO -> not offered). The third cell is **RED for a cell defect**: it declares `expect_fail` with no expect key at all ("CONTROL NAMES NO CLAIM"). The positive arm lives in `group_c_2646_skyscraper2.json`, which the previous lane found refused **R-UA** (`windows=0`: it declares a pick and opens no window, because it activates the card from hand instead of using the face-up effect), and it was not re-run |
+| 1 | once per turn, revive an Elemental HERO destroyed by battle | **MEASURED** | `fs_2646_clause1.json`: claim GREEN (2555 comes out of the GY to zone 0, `p0.grave.has:2555` false) + witness GREEN-as-designed (the same board without the battle-destroyed marker: "CONTROL OK: false expectation failed as intended", `p0.field.0` came back 0). Two things had to be right: the act uses the FACE-UP ignition `loc "fspell"` at zone 10 rather than activating the card from hand (`group_c_2646_skyscraper2.json` activates from hand, which only places it, and that is why it opened no window and was refused R-UA), and the cell must declare NO `list_picks`: with one HERO in the GY the pick has a single candidate and the handler takes it without a window, so a declared row is charged R-UA as never read |
 
 ### 2680 Wedju Temple - 3 clauses
 | # | printed clause | status | cell / evidence |
@@ -182,12 +182,12 @@ witness sits BEFORE its claim.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **19**
-  (2576 C1, 2577 C1 send-3 half, 2619 C3, 2645 C1, 2680 C1 on the joey image,
-  2697 C2, 2697 C3, 2846 C1, 3078 C1, 3254 C2, 3292 C1, 3797 C2, 3797 C3,
+- Clause rows measured on this tip with an arm that moves the other way: **20**
+  (2576 C1, 2577 C1 send-3 half, 2619 C3, 2645 C1, 2646 C1, 2680 C1 on the joey
+  image, 2697 C2, 2697 C3, 2846 C1, 3078 C1, 3254 C2, 3292 C1, 3797 C2, 3797 C3,
   3798 C2, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3941 C1 with its caveat).
-- Cards with at least one clause measured on this tip: **14 of 17**.
-- Cards with nothing measured on this tip: **2760, 2646, 3610**.
+- Cards with at least one clause measured on this tip: **15 of 17**.
+- Cards with nothing measured on this tip: **2760, 3610**.
 - Cards with nothing measured on this tip: **2577, 2646, 2680, 2760, 3292, 3610**.
   Of those, 2760 has no clause cell at all, 2680 is not judgeable on the yugi
   pack, 2577's cells are refused or mis-built, 3292 rests on a previous harness
@@ -211,8 +211,10 @@ witness sits BEFORE its claim.
 4. **3915's clause 5** needs OC6c repaired with `force_action: true` (its own
    refusal names it), and clause 6 (`zz_orichalcos_once_per_duel.json`) has not been
    run on this tip.
-5. **2646's positive arm** needs the act that uses the face-up effect (`loc "st"`)
-   instead of activating the card from hand, which is why it opens no window.
+5. **3610's clause 1** wants a `can_attack_target` cell, not the LP-keyed
+   `auto_turn` cells: assert the Spirit Message is not offered as an attack target
+   while a plain monster is. The LP assertion in those cells is what makes them fail
+   and it is not the clause.
 6. **3610's clause 1** wants a `can_attack_target` cell, not the LP-keyed
    `auto_turn` cells: assert the Spirit Message is not offered as an attack target
    while a plain monster is. The LP assertion in those cells is what makes them fail

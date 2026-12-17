@@ -1,0 +1,93 @@
+{
+ "scenarios": [
+  {
+   "name": "2646 clause 1 WITNESS (must go RED): the same face-up Hero City and the same HERO in the GY, but that HERO was never destroyed by battle, so nothing is revived",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2646,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2646,
+      "loc": "fspell",
+      "z": 10,
+      "can": true,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "note": "The witness for the claim beside it: one variable removed, the battle-destroyed marker on the GY HERO. If this cell ever goes GREEN the claim proves nothing."
+  },
+  {
+   "name": "2646 clause 1 CLAIM: the face-up Hero City revives an Elemental HERO that was destroyed by battle and sent to the GY",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2646,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "bd_gy": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 2646,
+      "loc": "fspell",
+      "z": 10,
+      "can": true,
+      "frames": 150
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:2555": false
+   },
+   "note": "Printed text (2646): revive 1 Elemental HERO in the GY that was destroyed by battle. The act uses the FACE-UP ignition with loc fspell at zone 10, not an activation from the hand: group_c_2646_skyscraper2.json activates the card from hand, which only places it, and that is why it opened no window and was refused R-UA. bd_gy marks 2555 as destroyed by battle, which is the condition the clause needs."
+  }
+ ]
+}
