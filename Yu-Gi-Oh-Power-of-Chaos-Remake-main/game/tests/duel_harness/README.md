@@ -1242,6 +1242,13 @@ TWO BOARD-BUILDING FACTS THAT COST A LANE FOUR RUNS ON 2026-12-17, both measured
 
 - **An S/T field entry is placed by taking the card out of that player's HAND.** A zone-5..9 entry whose card is not also in that player's `hand` is dropped at setup, and the cell dies with `FIELD ENTRY LOST AT SETUP` and `BOARD NOT LOADED` before its act runs - which reads like a card finding until you read the guard. The reason the trap cells in the corpus work is that 2521/2522 are the filler every hand already holds; 2610 and 343 were both dropped until they were declared in that player's `hand` as well.
 - **`engine_draw` takes the card at the TOP of the deck, and a multi-card `deck_top` leaves the LAST-listed card there.** A claim that needs a specific card in hand after the act must list that card LAST: `deck_top [[19,20,343]]` delivered 343, `[[20,343]]` did not. When the card is not in hand the step falls back to the `effect` reader and prints `reader=effect`, which is the tell that the board, not the card, is wrong.
+A FOURTH BOARD-BUILDING FACT, MEASURED ON `zz_3249_deck_or_gy.json` (2026-12-17, cost the HERO lane two runs):
+
+- **A FUSION MONSTER SEEDED IN THE GRAVEYARD IS PUT BACK INTO THE EXTRA DECK BY THE RIG BEFORE THE EXPECTS ARE READ.**
+  Measured: 3625 Masked HERO Dian seeded in the GY read `fusion=[3625], gy=[]` at cell end. So a fixture that needs a
+  GRAVEYARD target must seed a MAIN-DECK card - the lane moved to 3256 - and a cell that asserts a fusion monster in
+  the GY is asserting a board the rig does not keep.
+
 A THIRD RULE, FOR TOUCH, AND IT IS HERE BECAUSE FIVE INJECTION PATHS RETURNING ZERO WERE READ AS "THE INSTRUMENT IS BROKEN"
 AND WERE ACTUALLY FIVE PRESSES IN THE WRONG PLACE (2026-12-16, corrected the same hour):
 
