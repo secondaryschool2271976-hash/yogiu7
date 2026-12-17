@@ -377,7 +377,56 @@ roster_cases() {
   done
 }
 
-r1; r2; r3; r4; r5; r6; r7; r8; roster_cases
+# R9 THE PROJECT'S OWN BYTES (residual R10, parent order 2026-12-17). The identity named HEAD, the driver, the pack
+# and the selection, so the engine a cell actually executes was covered only by HEAD - and HEAD does not move when a
+# file is edited in the working tree. Measured on 580d8b7f before the fix: one uncommitted line in
+# game/duel/core/custom_effects_monsters_1.gd, resume, identity_changed=0, 0 paths pending, GREEN. The case runs on a
+# COPY of the tree so the edit cannot touch the checkout, and it carries its own control: the same pair with no edit
+# must be GREEN, or the refusal proves nothing about the edit.
+r9() {
+  local dir=/tmp/gate_resid_r9.$$ rc0 rc1 rc2
+  rm -rf "$dir"; mkdir -p "$dir/tree" "$dir/pack"; echo 0 > "$dir/stub_state"
+  printf 'carddata\n' > "$dir/pack/cards.tsv"
+  cp -a "$TREE/Yu-Gi-Oh-Power-of-Chaos-Remake-main" "$dir/tree/" 2>/dev/null || { echo "--- R9 SKIP: could not copy the tree"; return; }
+  # RES:// NAMES, NOT ABSOLUTE PATHS: R1 refuses an absolute entry that is another tree's copy of the fixture, and
+  # this case runs a COPY of the tree on purpose.
+  printf 'res://tests/duel_harness/%s\nres://tests/duel_harness/%s\n' "$(basename "$FIX1")" "$(basename "$FIX2")" > "$dir/list.txt"
+  OUT=$dir/out DATA=$dir/pack GODOT=$STUB STUB_CASE=R9 STUB_STATE=$dir/stub_state \
+    timeout 60 bash "$GATE" "$dir/tree" --batch 1 --files "$dir/list.txt" > "$dir/run1.log" 2>&1
+  rc0=$?
+  OUT=$dir/out DATA=$dir/pack GODOT=$STUB STUB_CASE=R9 STUB_STATE=$dir/stub_state \
+    timeout 60 bash "$GATE" "$dir/tree" --resume --batch 1 --files "$dir/list.txt" > "$dir/run2.log" 2>&1
+  rc1=$?
+  # THE EDIT IS UNCOMMITTED AND ONE CHARACTER LONG, the shape that passed the old identity.
+  printf '\n' >> "$dir/tree/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_1.gd"
+  OUT=$dir/out DATA=$dir/pack GODOT=$STUB STUB_CASE=R9 STUB_STATE=$dir/stub_state \
+    timeout 60 bash "$GATE" "$dir/tree" --resume --batch 1 --files "$dir/list.txt" > "$dir/run3.log" 2>&1
+  rc2=$?
+  echo "--- R9 project bytes  rc_fresh=$rc0 rc_resume=$rc1 rc_after_edit=$rc2"
+  grep -h "GATE RESULT\|GATE:\|changed:\|edited:" "$dir/run3.log" | sed 's/^/    /'
+  r_assert "R9 the same run resumed with no edit is GREEN (the control)" "0" "$rc1" "$dir/run2.log" "GATE: GREEN"
+  r_assert "R9 an uncommitted engine edit between invocations refuses the resume" "3" "$rc2" "$dir/run3.log" "INCOMPLETE - identity" "duel/core/custom_effects_monsters_1.gd"
+}
+
+# R10 THE CENSUS RESUME'S OWN CONTROL. R4 asserts that a census resume with a WIDER log refuses, and that assertion
+# passed while the entry point refused EVERY census resume: the selection component was added to IDENT after the
+# check, so the frozen line always carried one field more than the line it was compared against (measured on
+# 580d8b7f: nothing edited, identity_changed=1). A rule that always fires is not a rule that works, so the same log
+# resumed with nothing changed must come out GREEN.
+r10() {
+  local dir=/tmp/gate_resid_r10.$$ rc1 rc2
+  rm -rf "$dir"; mkdir -p "$dir"
+  printf "== FILE START path=res://tests/duel_harness/one.json scenarios=1\n== CELL 'one A1' GREEN (x)\n== FILE END path=res://tests/duel_harness/one.json declared=1 executed=1\n== TRAILER pf21_warn=0\n" > "$dir/in.log"
+  OUT=$dir/out DATA=$DATA GODOT=/bin/true timeout 25 bash "$GATE" "$TREE" --census-log "$dir/in.log" > "$dir/run1.log" 2>&1
+  rc1=$?
+  OUT=$dir/out DATA=$DATA GODOT=/bin/true timeout 25 bash "$GATE" "$TREE" --resume --census-log "$dir/in.log" > "$dir/run2.log" 2>&1
+  rc2=$?
+  echo "--- R10 census resume control  rc1=$rc1 rc2=$rc2"
+  grep -h "GATE RESULT\|GATE:\|CENSUS-RESUME" "$dir/run2.log" | sed 's/^/    /'
+  r_assert "R10 a census resume with nothing changed is GREEN, so R4's refusal means the change and not the entry point" "0" "$rc2" "$dir/run2.log" "GATE: GREEN" "CENSUS-RESUME"
+}
+
+r1; r2; r3; r4; r5; r6; r7; r8; roster_cases; r9; r10
 echo
 echo "== RESIDUAL CASES: $R_PASS passed, $R_FAIL failed${R_NAMES:+ - failing:$R_NAMES}"
 [ "$R_FAIL" = "0" ] || exit 1

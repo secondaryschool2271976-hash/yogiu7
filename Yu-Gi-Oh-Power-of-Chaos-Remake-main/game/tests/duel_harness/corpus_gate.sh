@@ -120,20 +120,89 @@ PYPARSE_END
 CANON_TREE=$(cd "$TREE" 2>/dev/null && pwd -P)
 TREE_REV=$(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo nogit)
 DRIVER_MD5=$(md5sum "$HD/duel_harness.gd" 2>/dev/null | cut -d' ' -f1)
-PACK_ID=$(python3 - "$DATA" <<'PYPACK'
+GODOT_MD5=$(md5sum "$GODOT" 2>/dev/null | cut -d' ' -f1); GODOT_MD5=${GODOT_MD5:-unknown}
+# THE RUN'S VERDICT DEPENDS ON THE BYTES ON DISK, NOT ON HEAD (residual R10, parent order 2026-12-17). The identity
+# named tree_rev=HEAD, the driver, the pack and the selection, so every file the run actually EXECUTES - duel/core,
+# autoload, core, scenes, the card data a fixture asserts against - was covered only by HEAD, and HEAD does not move
+# when a file is edited in the working tree. Measured on 580d8b7f: invocation one finished its selection, one
+# uncommitted line went into game/duel/core/custom_effects_monsters_1.gd, invocation two resumed with
+# identity_changed=0 and 0 paths pending and reported GREEN - a result measured against code invocation one never ran.
+# It is the R2 selection-digest hole one level out: the guard covered part of what the run depends on and said
+# nothing about the rest.
+# THE COVERAGE IS DERIVED FROM THE TREE, NEVER LISTED BY HAND. The run is `godot --path $GAME`, so the whole project
+# is loadable and the cheap honest answer is to digest all of it: 1,756 files / 113 MB / 0.25 s measured here, against
+# a corpus pass measured in hours. What is NOT digested is printed by the code that scanned the tree, with the reason,
+# so the statement cannot drift from the coverage:
+#   tests/duel_harness/*.json  the fixture corpus - covered by selection= (their CONTENTS), and an unselected fixture
+#                              cannot reach this run because the manifest froze the selection;
+#   .godot/ anywhere           Godot's import cache - derived, rebuilt from files that are covered;
+#   $OUT inside $GAME          the gate's own output, which would otherwise hash its own log mid-run.
+TREE_FILES="$OUT/tree_files.md5"
+TREE_FILES_NOW="$OUT/tree_files.now"
+tree_scan() {
+  python3 - "$GAME" "$HD" "$OUT" <<'PYTREE'
 import hashlib, os, sys
-h = hashlib.md5()
-for n in sorted(os.listdir(sys.argv[1])):
-    p = os.path.join(sys.argv[1], n)
-    if os.path.isfile(p):
-        h.update(("%s %d\n" % (n, os.path.getsize(p))).encode())
-print(h.hexdigest())
+game, hd, out = sys.argv[1], os.path.realpath(sys.argv[2]), os.path.realpath(sys.argv[3])
+for root, dirs, files in os.walk(game):
+    dirs[:] = sorted(d for d in dirs if d != ".godot")
+    rroot = os.path.realpath(root)
+    if out == rroot or out.startswith(rroot + os.sep):
+        dirs[:] = []
+        continue
+    for f in sorted(files):
+        if rroot == hd and f.endswith(".json"):
+            continue
+        p = os.path.join(root, f)
+        h = hashlib.md5()
+        try:
+            with open(p, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+        except OSError:
+            h.update(b"<unreadable>")
+        sys.stdout.write("%s  %s\n" % (h.hexdigest(), os.path.relpath(p, game)))
+PYTREE
+}
+tree_scan > "$TREE_FILES_NOW" || { echo "GATE ERROR: the project tree at $GAME could not be read, so the run's identity is unknown - refusing rather than freezing an identity that covers nothing" >&2; exit 2; }
+TREE_COUNT=$(grep -c . "$TREE_FILES_NOW" || true); TREE_COUNT=${TREE_COUNT:-0}
+TREE_DIGEST=$(md5sum "$TREE_FILES_NOW" | cut -d' ' -f1)
+FIX_COUNT=$(find "$HD" -maxdepth 1 -name '*.json' 2>/dev/null | wc -l | tr -d ' ')
+# THE PACK'S BYTES, NOT ITS FILE SIZES (residual R10b, the same class one component over). This hashed each top-level
+# name and size, so an in-place edit that kept the length passed the identity: measured, one character changed inside
+# the pack's card data between two invocations, identity_changed=0, GREEN. Subdirectories were not hashed at all.
+# Now every file's contents and its relative path, recursively.
+PACK_SUM=$(python3 - "$DATA" <<'PYPACK'
+import hashlib, os, sys
+root = sys.argv[1]
+h = hashlib.md5(); n = b = 0
+for dp, dn, fn in os.walk(root):
+    dn.sort()
+    for name in sorted(fn):
+        p = os.path.join(dp, name); rel = os.path.relpath(p, root)
+        try:
+            sz = os.path.getsize(p)
+            with open(p, "rb") as fh:
+                c = hashlib.md5()
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    c.update(chunk)
+        except OSError:
+            h.update(("%s <unreadable>\n" % rel).encode()); continue
+        h.update(("%s %d %s\n" % (rel, sz, c.hexdigest())).encode())
+        n += 1; b += sz
+print("%s %d %d" % (h.hexdigest(), n, b))
 PYPACK
 )
-IDENT="tree=$CANON_TREE tree_rev=$TREE_REV driver=$DRIVER_MD5 pack=$PACK_ID"
+PACK_ID=${PACK_SUM%% *}; PACK_REST=${PACK_SUM#* }
+PACK_FILES=${PACK_REST%% *}; PACK_BYTES=${PACK_REST#* }
+IDENT="tree=$CANON_TREE tree_rev=$TREE_REV driver=$DRIVER_MD5 tree_files=$TREE_DIGEST tree_count=$TREE_COUNT pack=$PACK_ID pack_files=$PACK_FILES pack_bytes=$PACK_BYTES godot=$GODOT_MD5"
+# THE COVERAGE STATEMENT, FROM THE COUNTS THE SCAN ITSELF PRODUCED.
+echo "== IDENTITY COVERS $TREE_COUNT file(s) under $CANON_TREE by content (md5 per file, path-sorted), the driver duel_harness.gd, the frozen selection, the pack ($PACK_FILES file(s), $PACK_BYTES bytes) and the engine binary"
+echo "== IDENTITY DOES NOT COVER $FIX_COUNT fixture(s) under $HD/*.json - selection= digests their contents instead, and an unselected fixture cannot reach this run - and .godot/ (derived import cache)"
 MANIFEST="$OUT/run_manifest.txt"
 SKIPPED_FILE="$OUT/skipped.txt"
 write_manifest() {
+  # THE FROZEN SCAN IS WHAT LETS A REFUSAL NAME THE FILE instead of only saying that something moved.
+  cp "$TREE_FILES_NOW" "$TREE_FILES" 2>/dev/null || true
   { echo "# identity $IDENT"; echo "# run_id $RUNID"; echo "# frozen $(date -Is)"; cat "$OUT/files.run"; } > "$MANIFEST"
 }
 manifest_paths() { grep -v '^#' "$MANIFEST" 2>/dev/null; }
@@ -141,8 +210,8 @@ manifest_paths() { grep -v '^#' "$MANIFEST" 2>/dev/null; }
 # fixture is edited in the working tree, so a digest of HEAD let an edited fixture pass a resume unmeasured: measured,
 # edit one fixture between invocations and the resume reported 0 pending and went GREEN without re-running it. This
 # digests the SELECTED FILES' contents, so an edit between invocations is an identity change like a changed tree.
-selection_digest() {
-  python3 - "$HD" "$OUT/files.run" <<'PYDIG'
+selection_digest() {   # [list-file] - default $OUT/files.run
+  python3 - "$HD" "${1:-$OUT/files.run}" <<'PYDIG'
 import hashlib, os, sys
 hd, lst = sys.argv[1], sys.argv[2]
 h = hashlib.md5()
@@ -162,6 +231,61 @@ PYDIG
 }
 manifest_identity_ok() {
   [ "$(grep -m1 '^# identity ' "$MANIFEST" 2>/dev/null | sed 's/^# identity //')" = "$IDENT" ]
+}
+# A DIGEST THAT ONLY SAYS "SOMETHING CHANGED" IS NOT A STATEMENT (parent order 2026-12-17). Now that the identity covers
+# the whole project, the refusal has to name what moved or it is unusable: two md5s and no file. This prints the
+# component that differs and, when it is the project's bytes, the changed paths themselves.
+identity_diff() {
+  python3 - "$MANIFEST" "$IDENT" "$TREE_FILES" "$TREE_FILES_NOW" <<'PYDIFF'
+import sys
+froz, now = {}, {}
+def comps(s, d):
+    for tok in s.split():
+        if "=" in tok:
+            k, v = tok.split("=", 1)
+            d[k] = v
+    return d
+try:
+    line = [l for l in open(sys.argv[1], encoding="utf-8") if l.startswith("# identity ")][0]
+except (FileNotFoundError, IndexError):
+    line = ""
+comps(line.strip()[len("# identity "):], froz)
+comps(sys.argv[2], now)
+names = {"tree": "the tree path", "tree_rev": "HEAD", "driver": "duel_harness.gd",
+         "tree_files": "the project's file contents", "tree_count": "the number of project files",
+         "pack": "the data pack's contents", "pack_files": "the pack's file count",
+         "pack_bytes": "the pack's size", "godot": "the engine binary", "selection": "the frozen selection"}
+for k in sorted(set(froz) | set(now)):
+    if froz.get(k) != now.get(k):
+        print("  changed: %s (%s): %s -> %s" % (k, names.get(k, k), froz.get(k, "<absent>"), now.get(k, "<absent>")))
+if froz.get("tree_files") != now.get("tree_files"):
+    def load(p):
+        d = {}
+        try:
+            for l in open(p, encoding="utf-8"):
+                l = l.rstrip("\n")
+                if "  " in l:
+                    h, rel = l.split("  ", 1)
+                    d[rel] = h
+        except FileNotFoundError:
+            return None
+        return d
+    a, b = load(sys.argv[3]), load(sys.argv[4])
+    if a is None or b is None:
+        print("  file-level detail unavailable: %s is missing, so the changed paths cannot be named" % (sys.argv[3] if a is None else sys.argv[4]))
+    else:
+        added = sorted(set(b) - set(a)); removed = sorted(set(a) - set(b))
+        changed = sorted(r for r in set(a) & set(b) if a[r] != b[r])
+        for r in changed[:20]:
+            print("  edited:  %s" % r)
+        for r in added[:20]:
+            print("  added:   %s" % r)
+        for r in removed[:20]:
+            print("  removed: %s" % r)
+        rest = max(0, len(changed) - 20) + max(0, len(added) - 20) + max(0, len(removed) - 20)
+        if rest:
+            print("  ... and %d more" % rest)
+PYDIFF
 }
 skipped_in_manifest() {
   python3 - "$MANIFEST" "$SKIPPED_FILE" <<'PYSKIP'
@@ -208,16 +332,24 @@ if [ -n "${CENSUS_LOG:-}" ]; then
       echo "GATE: INCOMPLETE - identity: --resume was asked for and there is no frozen manifest at $MANIFEST, so this run's identity is unknown. A missing manifest is not a fresh start; drop --resume to begin a new run." >&2
       exit 3
     fi
+    # THE SELECTION IS PART OF THE IDENTITY, AND THIS ENTRY POINT COMPARED WITHOUT IT (residual R11, parent order
+    # 2026-12-17). IDENT gained `selection=` AFTER the resume check here, so the frozen line always carried one more
+    # component than the line it was compared against: measured on 580d8b7f, `--census-log --resume` with NOTHING
+    # edited reported INCOMPLETE identity_changed=1. Every census resume refused, so R4's assertion passed without a
+    # control - and a rule that always fires cannot be told apart from a rule that works, which is the same defect as
+    # a green no control backs. The selection is now taken from the MANIFEST's own paths, which is what the check was
+    # always meant to compare.
+    manifest_paths > "$OUT/files.run"
+    IDENT="$IDENT selection=$(selection_digest)"
     if ! manifest_identity_ok; then
       RT=$(manifest_paths | grep -c . || true); RT=${RT:-0}
       echo "== GATE RESULT run=$RUNID files=$RT finished=0 incomplete=$RT scope_changed=1 identity_changed=1 skipped=0 cells_green=0 cells_red=0 unmeasured=0 record=0 refused=0 control=0 broken=0 cuts=0 pf21=0 static_problems=0 secs=0"
       echo "GATE: INCOMPLETE - identity: this invocation is not the run that froze the manifest" >&2
       echo "  frozen: $(grep -m1 '^# identity ' "$MANIFEST" | sed 's/^# identity //')" >&2
       echo "  now:    $IDENT" >&2
+      identity_diff >&2
       exit 3
     fi
-    manifest_paths > "$OUT/files.run"
-    IDENT="$IDENT selection=$(selection_digest)"
     echo "== CENSUS-RESUME keeps the frozen selection"
   else
     if [ -n "${CENSUS_FILES:-}" ]; then
@@ -605,6 +737,7 @@ if [ "$RESUME" = "1" ] && [ -f "$MANIFEST" ]; then
     echo "GATE: INCOMPLETE - identity: this invocation is not the run that froze the manifest, so its paths were not reconciled across two trees, two drivers or two packs" >&2
     echo "  frozen: $(grep -m1 '^# identity ' "$MANIFEST" | sed 's/^# identity //')" >&2
     echo "  now:    $IDENT" >&2
+    identity_diff >&2
     exit 3
   fi
   python3 - "$MANIFEST" "$OUT/run.log" "$SKIPPED_FILE" > "$OUT/files.tmp" <<'PYPEND'

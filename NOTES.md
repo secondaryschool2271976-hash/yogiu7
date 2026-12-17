@@ -6930,6 +6930,44 @@ if Lan.peer_auto_ends >= 0 and _online_timer.draw:
 
 **STILL HELD:** no build and no patch until the stability lane's arm 1 (the receiver's own banner and delta on an ordinary timeout) and arm 2 (both sides draw on a mismatch) are both green. The font work (e2139ad6) and this commit both sit on main and both wait for that, so patch 17 carries them with one honest line.
 
+### 2026-12-17 (11:00): the guard covered part of what the run depends on and said nothing about the rest - R10, R10b, R11
+
+**THE CLASS, NAMED ONCE.** A check that covers part of the thing it guards, and is silent about the part it does not,
+reads as if it covers all of it. Four instances today, three of them in the gate's own identity:
+
+1. **R2 (2026-12-16), the fixtures.** The identity carried `tree_rev=HEAD`; an edited fixture passed a resume because
+   HEAD does not move in a working tree. Closed by `selection=` (the selected files' contents).
+2. **R10, the engine.** The same hole one level out: the driver and the fixtures were digested, and every file a cell
+   actually EXECUTES - `duel/core`, `autoload`, `core`, `scenes`, the card data a fixture asserts against - was covered
+   only by HEAD. Measured on `580d8b7f`: run one finished its selection, one uncommitted line went into
+   `game/duel/core/custom_effects_monsters_1.gd`, run two resumed with `identity_changed=0`, 0 paths pending, GREEN.
+3. **R10b, the pack.** `pack` hashed each top-level name and size. A same-length edit passed it (measured: one
+   character changed in the pack's card data, `identity_changed=0`, GREEN), and subdirectories were not hashed at all.
+4. **R11, the census resume.** The entry point appended `selection=` to the identity AFTER comparing it, so the frozen
+   line always had one field more than the line it was compared against and EVERY `--census-log --resume` refused,
+   edited or not. R4 asserts that refusal and passed for a year-shaped reason: the rule fired on everything, so it
+   could not be told apart from a rule that works. **A rule that always fires is not a rule that works**, exactly as a
+   green no control backs is not a green.
+
+**HOW THE FIX AVOIDS THE SAME SHAPE.** Not a list of what is covered - a list is the thing that drifts (the per-kind key
+table, the alias sweep that missed `_cd`/`_cdr`/`_cd3`). The coverage is derived from the tree the run loads: the run
+is `godot --path $GAME`, so every file under `game/` is digested by content, 1,756 files / 113 MB / 0.25 s measured,
+against a corpus pass measured in hours. The exclusions are two, each with a mechanism rather than an opinion - the
+fixture corpus (covered by `selection=` instead) and `.godot/` (derived) - and both are printed on every invocation
+with counts the scan produced. A refusal names the component and the paths, because a digest that only says
+"something changed" is not a statement.
+
+**THE SHAPE TO RECOGNISE NEXT TIME.** Ask of any guard: what does the run depend on, and which of those does this check
+touch? Then make the check state the difference itself. The mirror image is the same defect wearing the other hat: a
+verdict that tests nothing - a cell that activates a card the engine's own menu refused, because the op does not gate
+on the Activate bit and the cell declares neither `expect_activate_bit` nor `expect_mask_set` (the HERO lane's finding,
+2026-12-17). A red there blames the card for the instrument; a green there counts an action the game would not allow.
+Both directions: a verdict that does not mean what it says.
+
+**WHERE THE FIX LIVES.** `corpus_gate.sh` identity block (tree scan, pack contents, `godot=`, `identity_diff`), the
+census resume check, and `gate_falsify.sh` R9 (the pair: no edit GREEN, one-line edit refuses) and R10 (the census
+resume control). UNRUN against a real engine - the falsification here is synthetic-log and stub-engine only.
+
 ## 2026-12-17 (11:14): a patch report names the pack the tree carries, beside the base sha
 
 Owner's rule, from the HERO lane's finding the same hour. `game/assets/cards/extra_cards.json` IS the card pool the tree carries: **942 rows, sha256 a5b37db3a3f1ec9e** on main. A tree at `60d5b3f0` carries **891** - fifty-one cards fewer - and a red reproduced there does not exist on main, because it was measuring a different card set.

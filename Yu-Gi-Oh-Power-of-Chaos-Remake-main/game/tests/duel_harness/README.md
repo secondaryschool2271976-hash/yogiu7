@@ -4850,9 +4850,39 @@ A lane that changes the gate runs this first. A lane that weakens one of these c
 
 ## The frozen manifest: what it refuses, and why a refusal is the feature (2026-12-16)
 
-Every run freezes `run_manifest.txt` at start: the exact selected paths plus `tree`, `tree_rev`, `driver`, `pack` and
-`selection` (an md5 over each selected file's name and bytes). A `--resume` compares all five and refuses when any of
-them differs.
+Every run freezes `run_manifest.txt` at start: the exact selected paths plus `tree`, `tree_rev`, `driver`, `tree_files`,
+`pack`, `selection` and `godot`. A `--resume` compares all of them and refuses when any differs, and it NAMES the
+component and, for the project's bytes, the changed paths themselves.
+
+**THE IDENTITY COVERS THE BYTES THE RUN EXECUTES, NOT HEAD (2026-12-17).** It used to name `tree_rev=HEAD` and digest
+only the driver and the selected fixtures, so the engine a cell actually runs was covered by HEAD alone - and HEAD does
+not move when a file is edited in the working tree. Measured on 580d8b7f: invocation one finished its selection, one
+uncommitted line went into `game/duel/core/custom_effects_monsters_1.gd`, invocation two resumed with
+`identity_changed=0` and 0 paths pending and went GREEN - a result measured against code invocation one never ran. The
+run is `godot --path $GAME`, so the whole project is loadable and the coverage is now the whole project: every file
+under `game/` digested by content, 1,756 files / 113 MB / 0.25 s measured, beside a corpus pass measured in hours.
+
+**THE COVERAGE IS DERIVED FROM THE TREE, AND ITS EXCLUSIONS ARE PRINTED WITH THEIR REASON.** Two things are not
+digested: the fixture corpus (`tests/duel_harness/*.json`, covered by `selection=`, which digests their contents - an
+unselected fixture cannot reach the run because the manifest froze the selection) and Godot's `.godot/` import cache
+(derived, rebuilt from files that are covered). Every invocation prints both lines with counts the scan produced, so
+the statement cannot drift from the coverage. A hand-written list of what is covered would be the same drift risk as a
+hand-maintained per-kind key table.
+
+**THE PACK IS DIGESTED BY CONTENT TOO.** `pack` hashed each top-level file's name and size, so an in-place edit that
+kept the length passed: measured, one character changed inside the pack's card data between two invocations,
+`identity_changed=0`, GREEN. Subdirectories were not hashed at all. Same class, one component over.
+
+**A DIGEST THAT ONLY SAYS "SOMETHING CHANGED" IS NOT A STATEMENT.** With the whole project covered, a refusal that
+prints two md5s and no file is unusable, so the gate prints the component that differs and, for `tree_files`, the
+edited, added and removed paths. `gate_falsify.sh` R9 pins both halves: the same run resumed with no edit is GREEN, and
+the one-line uncommitted edit refuses.
+
+**A RULE THAT ALWAYS FIRES IS NOT A RULE THAT WORKS (R11).** The census entry point added `selection=` to the identity
+AFTER its resume check, so the frozen line always carried one field more than the line it was compared against: every
+`--census-log --resume` refused, including with nothing edited, and R4's refusal assertion passed with no control
+behind it. The check now takes the selection from the manifest's own paths, and R10 pins the control (nothing changed
+-> GREEN).
 
 **A MISSING MANIFEST IS NOT A FRESH START - IT IS IDENTITY UNKNOWN.** Delete the manifest and resume, and the gate exits
 3 rather than freezing a new one. It used to re-freeze, which meant a resume against a different pack silently went
