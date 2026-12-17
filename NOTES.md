@@ -1555,7 +1555,6 @@ Every line below is measured unless it says otherwise. Anything marked unmeasure
 
 ## Being worked on right now
 
-- **Level Up! (3130)** - does the game ask which LV monster to send when two are legal. He says it picks at random. One cell with two candidates; a declared pick that raises no window is itself the answer.
 - **Nothing on Arabic translation.** The sweep was cancelled when the finding behind it was withdrawn. The only thing still worth having is whether any string is genuinely half translated through the real call (`keep_marks` true), which nobody has measured.
 - **The target prompt** - hot-seat run that produces the chain prompt through the engine, then the captured text on 1.3.7 and 1.3.10. 1.3.5 cannot be checked out: there is no such tag.
 - **The engine-boundary measurement** for online input - per-frame `executed` and `cursor_action` after a press, both modes, plus outgoing ops.
@@ -7037,3 +7036,12 @@ A cell declared `expect_fail` has its expectation INVERTED, so a control that do
 - **The report system** is not struck either. Its 15 Dec line stands as a measurement made on the live relay that day, and the relay process has still not restarted, so whether the routes on main today are the routes that answered then remains unverified. Not shipped, not withdrawn, unresolved.
 
 **NOT LEDGER ITEMS, as before:** everything else that landed today is tests or harness - `81eb204e` (three stale assertions in online_deck_cell), `e7a7ac97` (2507 Ancient Chant), `1cb928d1` (the 3201 cell), `b1076ce2` (sp2_b33), and `bdf1fa7d` is the cut ref itself. None of it is something a player feels, and a ledger that records it teaches him to stop reading the ledger.
+
+## 2026-12-17 (21:45, hourly ledger delta): patch 20 carries both card fixes
+
+**SHIPPED - PATCH 20 IS LIVE ON THE RAW URL.** patch_version **20**, base and target **97446913**, **7,363,596 bytes**, sha256 `a174e67e4d117a1045a74cd4b9def2d1dfa86f1d8d028722e16a38321bafc8f1`, 29 files, run **50133194396** on `main` at `df9e4e93`, notes equal to the line he approved character for character. It is a patch and not a build because both card files ship inside the pack: `extra_cards.json` and `translations/arabic-cards.json` sit in the APK as ordinary res:// entries, and `make_patch.py` refuses only `project.binary`, `build_version.txt` and `build_info.json`.
+
+- **Level Up! (3130) - STRUCK, shipped in patch 20.** The question this ledger was holding is answered: yes, the game asks which LV monster to send when two are legal. The player chooses between Armed Dragon LV5 and LV10 when both are available, the card no longer picks for him, and LV7 now upgrades itself in the End Phase. The root cause was one missing sentence of card text in all seven languages, which is why the table and the effect both stopped at LV5. Commit `975ce9d0`.
+- **Liquid Soldier (3271) - shipped in patch 20, and it was never in this ledger before.** The draw-2-discard-1 on being used as Fusion Material did not fire because the only fusion hook asks about the card that ARRIVED and never about the materials consumed. Fixed, measured both ways - the claim green with the control green on the same board where no material prints the clause. Commit `54b3db7b`.
+
+**ALSO IN PATCH 20, named so it is not a surprise later:** the Droid Sans Fallback Apache 2.0 notice, carried as the rewritten `third_party_notices.gdc` (4,816 bytes in the APK, 17,292 in the patch) with the full licence text inside the screen. No standalone licence file ships - the export does not carry a bare `.txt`, and the APK never had one.
