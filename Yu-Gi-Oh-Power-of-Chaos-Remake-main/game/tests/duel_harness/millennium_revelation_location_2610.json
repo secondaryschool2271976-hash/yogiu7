@@ -33,25 +33,24 @@
     "p": 0,
     "card": 2610,
     "loc": "st",
-    "phase": 2
+    "phase": 2,
+    "declare_picks": [
+     1
+    ]
    },
    "expect_can": true,
    "lang": "e",
-   "confirm_answers": [
-    true
-   ],
-   "prompt_pick": "Your Graveyard",
-   "expect_prompt_options": [
-    "Your Deck",
-    "Your Graveyard"
-   ],
    "expect": {
     "p0.hand.has:1008": true,
     "p0.grave.has:1008": false,
     "p0.deck.has:1008": true,
     "p0.hand.has:1912": false,
     "p0.grave.has:1912": true
-   }
+   },
+   "answers": [
+    1
+   ],
+   "note": "REPAIRED 2026-12-17 (todo-01M92RQ89JPKXNS7ZNNF57M3TY). The cell declared confirm_answers [True] plus prompt_pick 'Your Graveyard', and the picker it wanted never opened: R-DU 'the cell declared confirm_answers, prompt_pick and no window of any kind read them' on yugi, yugi+hot_seat, kaiba and joey. The handler (custom_effects_spells.gd:2411-2455) is a CHAIN of three questions - ask_optional 'send a Divine-Beast to add Monster Reborn? (No = send this card to the GY)', then choose_pile_then over the hand for the Divine-Beast, then the same two-row ask_pick(['Your Deck','Your Graveyard']) as 2507 - and it only starts when BOTH effects are possible (mr_can1 and mr_can2). MEASURED with a print at the gate: opt0=true, mr_can1=true, opt1=true, mr_can2=true, hand=['1912:divine=true','2500:divine=true',...] - so the question DOES open, and the channel that answers it for the activate act kind is `answers` [1] (YES), NOT confirm_answers and NOT act.dlg_ans: with answers [1] the board follows the YES route (a Divine-Beast discarded to the GY, Monster Reborn to the hand, 2610 staying on the field). The location row is answered by act.declare_picks [1], and the row is visible in the result: p0.grave.has:1008 false with p0.deck.has:1008 true means Monster Reborn came from the GRAVEYARD. MEASURED after the repair: GREEN, exit 0. The three old keys are gone rather than kept - expect_prompt_options alone produces a pump gap and a COVERAGE cell, which is the same trap the 2507 repair hit."
   }
  ]
 }
