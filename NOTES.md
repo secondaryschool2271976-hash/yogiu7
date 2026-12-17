@@ -6814,3 +6814,21 @@ Every line here names the artifact or feed commit that carries the item, because
 **NOT SHIPPED AND NOT COUNTED AS RECEIVED: dfa79a81, the end-of-turn probe.** It is two files under `tests/duel_harness/`, tests are excluded from both export presets, and it landed after 2.2.8's build started. It exists for the stability lane to measure with; no player has it and no player can.
 
 **AND THE THING THAT IS STILL NOT DELIVERED: patch 14 and the feed move.** 2.2.8 is an APK on the release, which he can install by hand today. The app does not offer it: `android_update.json` still declares 2.2.6 until patch 14 is cut with its note line and the feed is republished. So no line above should be read as "his phone updated".
+
+## 2026-12-17 (08:44): patch 14 ships the two fixes he reported, on the build he already runs
+
+**PATCH 14 IS PUBLISHED AND VERIFIED FROM THE SERVED BYTES.** Feed commit d43e819e on update-feed, built by run 49994181489 from tag patch-14-target at 8c7f261a. 852,500 bytes, sha256 552530ed988f8692bae238389a3e3b03f2f3401dc81441b2c124c29dc1107dde, 14 files, 4 chunks. base_apk_version 97446913 (2.2.6, the code he has) and target_apk_version the same, so the patch deliberately does not move the version code.
+- THE NOTE IS HIS, character for character, compared in Python rather than by eye against the string he approved at 08:41: «تابع رع مش بينزّل كارت غلط في زون الوحوش، وليفل ليميت بطل يتكرر أونلاين.» 72 characters both.
+- THE SIGNATURE WAS VERIFIED HERE, not taken from the run: the signed payload was rebuilt by hand (patch-pipeline/v1, version, base, target, size, sha256, sha256(notes)), the signature decoded, and `openssl dgst -sha256 -verify` run against the public key read out of `game/core/patch_public_key.gd` - the one that ships inside the APK. Verified OK.
+- THE SERVED PACK WAS HASHED: the file at the raw URL is 852,500 bytes and hashes to the manifest's patch_sha256 exactly.
+
+**STRUCK OUT - SHIPPED IN PATCH 14** (and in 2.2.8 for anyone who takes the APK instead):
+- **9f17471e, Ra's Disciple re-finds 3406 at pick time** - `duel/core/custom_effects_horus.gdc` is in the patch's file list.
+- **8d0f59d9, the 2597 continuous-rule fix** - `duel/core/custom_duel_ops.gdc` is in the patch's file list.
+Both were written into this ledger earlier today as "in no build he has". That was true at 06:11 and is now false: he does not need 2.2.8 at all, because patch 14 mounts on his 2.2.6 install.
+
+**THE FEED STAYS AT 2.2.6, deliberately.** The feed's APK is what a FRESH INSTALL gets. Moving it to 2.2.8 would put a 130 MB prompt in front of an existing install for fixes it can get in 852 KB. That is the documented gap in the nightly rule and not a surprise.
+
+**NEW ROW - THE EXPORT FILTER STILL LETS TEST LEFTOVERS THROUGH.** Patch 14's file list carries four export-scratch `.scn` files under `.godot/exported/`, `.godot/uid_cache.bin`, two `.import` files, and - new in this patch - five scenario JSONs inside the exported tree: `scenarios/route_fgate_two.json`, `route_poly_field.json`, `route_poly_hand.json`, `route_poly_missing.json`, `zz_hh.json`. They are harmless and they carry no product change, but they are test material reaching a player's install, they inflate every patch, and no rule has been written that stops them. The fix belongs in the export filter, not in a patch report.
+
+**NOT CUT AND NOT TO BE CUT YET:** a52ec2ea (trace close), 4455ef79 (probe) and a4434552 (auto-discard slot) are a trace close, a test probe and a test-only slot rule. Nothing a player would feel, so no build. They ride the next build that carries real work.
