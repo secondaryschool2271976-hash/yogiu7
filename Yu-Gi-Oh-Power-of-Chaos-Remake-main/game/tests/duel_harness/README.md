@@ -1632,7 +1632,7 @@ any of them. 3618 is at custom_effects_monsters_2.gd:88. A grep finds shape (c) 
 lambda inside it, which is how :4484 was nearly missed - a grep plus a read of the hook that matched is what found it in the
 end, and the table is what makes that read cheap.
 THE UNION HAS ONE CARD IT DOES NOT COVER - 966 Flute of Summoning Dragon, claimed only by `JoeyFlute.handles`
-(duel/joey/joey_flute.gd:10,14-15) - AND THE INSTRUMENT DETECTS THAT. `_nohandler_claim` (duel_harness.gd:15079)
+(duel/joey/joey_flute.gd:10,14-15) - AND THE INSTRUMENT DETECTS THAT. `_nohandler_claim` (`func _nohandler_claim`; duel_harness.gd:19578 at d37c078e - the symbol is the stable handle, the line is pinned to a revision)
 computes the blind spot BEFORE it consults the union: it tests `CustomOjama.handles(cid)` (custom_ojama.gd:28) and then
 `JoeyFlute.handles(cid)`, and if either matches it takes a named blind-spot branch that ASSERTS NOTHING. So an uncovered
 card reads as SILENT, never as unhandled, and no cell can read green on it. The three Ojama cards are double-claimed -
@@ -1913,7 +1913,7 @@ What to write instead:
   frame with `dlg` defaulting to true and `dlg_ans` defaulting to 1, i.e. YES (`duel_harness.gd:10080-10081`);
 - declare the answer as a scenario-level `"answers": [n]`, which is what the pump consumes;
 - declare NO answer and no `list_picks` that the prompt will not consume. An unconsumed declared answer is itself a
-  PUMP GAP red (`_pump_gap`, `duel_harness.gd:12854`), so a cell that over-declares fails for its declaration and
+  PUMP GAP red (`_pump_gap`, `func _pump_gap`; duel_harness.gd:19503 at d37c078e - symbol first, line pinned to a revision), so a cell that over-declares fails for its declaration and
   not for its card. One declaration is one verdict: the repeat is printed and not counted twice.
 
 **An optional dialog inside a GY resolution is answered by `answers: [n]`, and by nothing else.** Measured on the
