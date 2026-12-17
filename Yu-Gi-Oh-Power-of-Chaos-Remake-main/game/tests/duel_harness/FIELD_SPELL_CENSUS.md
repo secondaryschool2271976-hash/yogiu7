@@ -48,7 +48,7 @@ Two instrument rules that invalidate a cell rather than failing it:
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
 | 1 | opponent cannot target or destroy the Sacred Beasts | **MEASURED** | `field_2576_dh.json`: claim GREEN (Uria survives the opponent's Dark Hole, Gaia and Blue-Eyes die) + mutation GREEN-as-designed (without the Field Spell Uria dies) |
-| 2 | draw 2 while a Sacred Beast is controlled, once per turn | **NO RUN** | `field_terrain.json` ("Fallen Paradise face-up with Uria: draw offered"), `p18_2918.json` (copied Field Spell draws 2). Neither run in this sweep |
+| 2 | draw 2 while a Sacred Beast is controlled, once per turn | **PARTIAL** | `field_terrain.json` both cells GREEN in one run: with Uria face-up the draw is OFFERED, and with no beast it is NOT (`not offered`). That is the offer, with its own contrast, and it is not the printed "draw 2": no cell in the corpus asserts that two cards reached the hand |
 
 ### 2577 Fallen Paradise of the Sacred Beasts - 2 clauses
 | # | printed clause | status | cell / evidence |
@@ -130,7 +130,7 @@ Verdict: no longer the worst card in the census. The send-3 half now measures an
 ### 3797 Clock Tower Prison - 3 clauses
 | # | printed clause | status | cell / evidence |
 |---|---|---|---|
-| 1 | place a Clock Counter in the opponent's Standby Phase | **PARTIAL** | `clocktower_3797_play.json`: the activation arm is GREEN (an ordinary hand activation places the Field Spell and summons no Dreadmaster) but the counter cell is refused **R-AD** (the hand menu's mask 0x18 lacks action bit 0x1, so the act would have run an action the engine refused). Nothing in the run counts a Clock Counter |
+| 1 | place a Clock Counter in the opponent's Standby Phase | **MEASURED** | `fs_3797_clause1.json`: claim GREEN (`p0.counter.10.clock` 1 and the card still in zone 10) + witness GREEN-as-designed (the same pass with no Clock Tower Prison: `!! expected (CONTROL, must fail) p0.counter.10.clock == 1.0, got 0`). The instrument is act kind `draw_standby` with `standby_p: 1` and `n: 0`, which runs a REAL Standby pass for engine player 1 through `CustomCardEffects.on_phase_tick` (`duel_harness.gd:9212`). That is the only instrument in this harness that runs a named player's Standby Phase: `next_turn` issues the turn-start command with no phase transition (the harness prints that itself) and the `turn` op only flips the turn-player byte, which is why two earlier attempts read a counter of 0 |
 | 2 | with 4+ counters, no battle damage | **MEASURED** | `hero11_3797_no_battle_damage.json`: claim GREEN + control **goes RED as designed** (800 damage lands with the card off the board) |
 | 3 | with 4+ counters, destroyed -> SS Dreadmaster | **MEASURED** | `lane_fz_3797_clause3_summon_only.json`: claim GREEN (Dreadmaster out of the Deck) + control GREEN-as-designed (3 counters, one short, nothing summoned) |
 
@@ -179,13 +179,21 @@ witness sits BEFORE its claim.
 - `declare_picks`/`answers` that the run never reads are charged as R-UA or R-DU.
   The declare for 2760 is queued (`ask_or_queue`) and is not answered by a plain
   `pump` step, which is part of why that clause needs more than one cell.
+- A named player's STANDBY PHASE runs only through act kind `draw_standby` with
+  `standby_p` (and `n: 0` when no draw is wanted), which calls
+  `CustomCardEffects.on_phase_tick` directly (`duel_harness.gd:9212`). `next_turn`
+  issues the turn-start command with NO phase transition (the harness prints that
+  itself), the `turn` op only flips the turn-player byte, and `engine_standby` pumps
+  frames with the phase parked at 2 (measured: `phases_seen=[2] sp_entries=0`).
+  Anyone measuring a "during your opponent's Standby Phase" clause should start at
+  `draw_standby` and not spend three runs like this lane did.
 
 ## Where the row stands, counted
 
-- Clause rows measured on this tip with an arm that moves the other way: **28**
+- Clause rows measured on this tip with an arm that moves the other way: **29**
   (2576 C1, 2577 C1 send-3 half, 2619 C3, 2619 C4 with its caveat, 2645 C1,
   2646 C1, 2680 C1 on the joey image, 2697 C2, 2697 C3, 2760 C1, 2846 C1, 3078 C1,
-  3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2 heads arm, 3797 C2, 3797 C3,
+  3254 C1, 3254 C2, 3292 C1, 3292 C2, 3610 C2 heads arm, 3797 C1, 3797 C2, 3797 C3,
   3798 C2, 3798 C3, 3915 C1, 3915 C2, 3915 C3, 3915 C4, 3915 C5, 3941 C1 with its
   caveat, 3941 C2).
 - Cards with at least one clause measured on this tip: **17 of 17**.

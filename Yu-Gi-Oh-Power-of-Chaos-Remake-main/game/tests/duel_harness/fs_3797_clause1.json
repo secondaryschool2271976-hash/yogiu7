@@ -1,0 +1,24 @@
+{
+ "scenarios": [
+  {
+   "name": "3797 clause 1 WITNESS (must go RED): the same opponent Standby pass with NO Clock Tower Prison on the field - no clock counter is placed",
+   "lang": "e",
+   "field": [[], []],
+   "hand": [[2521], [2521]],
+   "act": {"kind": "draw_standby", "p": 1, "n": 0, "standby_p": 1},
+   "expect": {"p0.counter.10.clock": 1},
+   "expect_fail": true,
+   "mutant": true,
+   "note": "The witness for the claim beside it: one variable removed, the Field Spell."
+  },
+  {
+   "name": "3797 clause 1 CLAIM: during the opponent's Standby Phase Clock Tower Prison places 1 Clock Counter on itself",
+   "lang": "e",
+   "field": [[{"card": 3797, "zone": 10, "c": 0}], []],
+   "hand": [[2521], [2521]],
+   "act": {"kind": "draw_standby", "p": 1, "n": 0, "standby_p": 1},
+   "expect": {"p0.counter.10.clock": 1, "p0.field.10": 3797},
+   "note": "Printed text (3797): place 1 Clock Counter during the opponent's Standby Phase. Counter kind 'clock' (COUNTER_KINDS, custom_duel_ops.gd:2367), reader p0.counter.<zone>.<kind>. Act kind draw_standby with standby_p 1 runs a REAL Standby pass for engine player 1 via CustomCardEffects.on_phase_tick (duel_harness.gd:9212), the only instrument that runs a named player's Standby Phase."
+  }
+ ]
+}
