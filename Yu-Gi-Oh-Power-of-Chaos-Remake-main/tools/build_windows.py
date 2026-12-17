@@ -72,6 +72,15 @@ DEV_ONLY = (
     # The other six are no longer in this tree: on 2026-12-14 they moved to the private internal
     # repo, because the public repository is readable by anyone and they are working records, not
     # game material. Do not re-add them here - if one comes back it belongs in that repo.
+    #
+    # 2026-12-17: the two that blocked the Windows build the night patch 20 shipped. Both came into
+    # the tree today and neither is read at runtime, which is the question this list asks. The
+    # licence text reaches the player INSIDE scenes/launcher/third_party_notices.gd, which embeds
+    # the whole Apache 2.0 text - measured when patch 20 went out: the published pack carries no
+    # standalone .txt and the APK never had one - so nothing opens the file itself.
+    # ja-corpus.txt is an input to the Japanese font subsetting step and never enters a pack.
+    "game/assets/fonts/DroidSansFallback-LICENSE.txt",
+    "game/assets/fonts/ja-corpus.txt",
 )
 
 
