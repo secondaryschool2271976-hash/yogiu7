@@ -42,7 +42,7 @@
    "custom_effect": true,
    "ara_source": "arab-duelists.com/cards/99599062",
    "monster_kind": "",
-   "_note": "17 Dec batch. NO handler yet: needs the DARK-Fusion route plus a GY-banish effect. Not registered in any IDS list, so nothing half-fires."
+   "_note": "17 Dec batch. BOTH effects written: Fusion Summon 1 DARK Fusion Monster from the Extra Deck using monsters from the hand or field (the shared FusionExtra primitive, so it is a real Fusion Summon), Main Phase only unless a card is in a Field Zone; and from the GY, banish this card to Special Summon 1 Earthbound monster from the hand or GY. GAP: the Extra Deck lock (except Fusion/Synchro) is NOT written - ss_lock_refuses has no fusion kind. NEVER RUN."
   },
   {
    "index": 0,
@@ -256,7 +256,7 @@
    "card_shape": "effect",
    "custom_effect": true,
    "ara_source": "arab-duelists.com/cards/95136979",
-   "_note": "17 Dec batch. NO handler yet. Not registered in any IDS list."
+   "_note": "17 Dec batch. Hand quick effect: discard this card, Special Summon 1 Fiend from the hand, then destroy 1 card you control. GY trigger on any field destroy by card effect or battle: add this card to the hand or Special Summon it. GAP: the rider 'place it on the bottom of the Deck when it leaves the field' is NOT written - the tree keeps no per-copy marker for a card already in the GY. NEVER RUN."
   },
   {
    "index": 0,
@@ -474,7 +474,7 @@
    "card_shape": "effect",
    "custom_effect": true,
    "ara_source": "arab-duelists.com/cards/41165831",
-   "_note": "17 Dec batch. NO handler yet. Not registered in any IDS list."
+   "_note": "17 Dec batch. Hand quick effect: destroy 1 Fiend monster or 1 face-down card you control, then Special Summon this card; the printed 'cannot Special Summon except Fiends while face-up' is read in CustomDuelOps.ss_lock_refuses. On sent to the GY, Set 1 Unchained Spell/Trap from the Deck (3988 is the pool's only one). GAP: if the destroy is replaced the summon still happens - destroy_zone's answer is not read there. NEVER RUN."
   },
   {
    "index": 0,
@@ -518,7 +518,7 @@
    "card_shape": "effect",
    "custom_effect": true,
    "ara_source": "arab-duelists.com/cards/68625623",
-   "_note": "17 Dec batch. NO handler yet. Not registered in any IDS list."
+   "_note": "17 Dec batch. Hand: destroy up to 3 cards you control, Special Summon this card, then apply per ORIGINAL type destroyed - Monster draw 1, Spell change 1 battle position, Trap destroy 1 other card. Destroyed by card effect on the field: destroy all monsters on the field. NEVER RUN."
   },
   {
    "index": 0,

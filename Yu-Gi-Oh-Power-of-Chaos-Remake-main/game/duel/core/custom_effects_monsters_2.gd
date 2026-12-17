@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	# 44710391 Geoglyph, 5267507 Red Nova. 3998 Oni of Shara, 4003 Sharvara and 4004 Kamra are in the pool with
 	# their rows and art and are NOT registered yet - their handlers are the next pass, so they sit as plain bodies
 	# rather than as half-implemented effects.
-	3997, 3999, 4000, 4001, 4005, 4006,
+	3997, 3998, 3999, 4000, 4001, 4003, 4004, 4005, 4006,
 	3231, 3234, # Yubel - Terror Incarnate / Ultimate Nightmare: claimed so the "Cannot be Normal Summoned or Set"
 	# row in can_normal_summon actually runs for them. MEASURED 2026-12-08: without the claim handles() was false,
 	# the row never executed and the hand menu offered a Normal Summon and a Set (mask 0x11); with the claim the
@@ -710,6 +710,93 @@ static func _lw_add(duel, p: int) -> void:
 		"Line Walker: add 1 Earthbound Prison from your Deck or GY?"),
 		func(lw_row_loc: int, lw_row_i: int) -> void:
 			CustomDuelOps.add_from_pile_to_hand(duel, p, lw_row_loc, lw_row_i))
+
+
+static func _controls_any_card(duel, p: int) -> bool:
+	# "a card you control" is a card in any of your zones: Monster, Spell/Trap or Field. zone_idx covers 0..10.
+	for ca_z in 11:
+		if CustomDuelOps.zone_idx(duel, p, ca_z) != 0:
+			return true
+	return false
+
+
+static func _shara_hand_fiend(duel, p: int) -> int:
+	# Oni of Shara's own copy cannot be the Fiend it summons - it is the card paying the cost.
+	for sf_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		var sf_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, sf_i)
+		if sf_idx != 0 and CustomDuelOps.raw_id(duel, sf_idx) != 3998 \
+				and CustomDuelOps.is_monster(duel, sf_idx) and CustomDuelOps.monster_race(duel, sf_idx) == 3:
+			return sf_i
+	return -1
+
+
+static func _shara_gy_trigger(duel, p: int) -> void:
+	# Oni of Shara: "If a card(s) on the field is destroyed by card effect (except the effect of 'Unchained Oni of
+	# Shara') or by battle, while this card is in your GY: You can add this card to your hand or Special Summon it, but
+	# place it on the bottom of the Deck when it leaves the field."
+	# THE RIDER IS A NAMED GAP: the tree keeps no per-copy marker on a card that has already reached the GY, so "the
+	# copy summoned this way goes to the bottom when it leaves" cannot be told apart from any other copy of it. The
+	# add-or-summon half IS written.
+	if int(CustomDuelOps.pflags(duel, p).get("shara_own_destroy", 0)) == 1:
+		# The destroy the card's own first effect just performed is excluded by the printed text. The flag is consumed
+		# by the first destroy it meets.
+		CustomDuelOps.set_pflag_net(duel, p, "shara_own_destroy", 0)
+		return
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3998) < 0:
+		return
+	if not CustomDuelOps.can_hopt(duel, p, 3998, 1):
+		return
+	var sg_texts: Array = []
+	var sg_bodies: Array = []
+	sg_texts.append(CustomDuelOps.lang_text("شارا: أضف هذه البطاقة إلى يدك؟", "Shara: ¿añadir esta carta a tu mano?", "Oni of Shara: add this card to your hand?"))
+	sg_bodies.append(func() -> void:
+		CustomDuelOps.mark_hopt(duel, p, 3998, 1)
+		var sg_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3998)
+		if sg_i >= 0:
+			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, sg_i))
+	sg_texts.append(CustomDuelOps.lang_text("شارا: استدعاء هذه البطاقة استدعاءً خاصًا؟", "Shara: ¿Invocar esta carta por Procedimiento Especial?", "Oni of Shara: Special Summon this card?"))
+	sg_bodies.append(func() -> void:
+		CustomDuelOps.mark_hopt(duel, p, 3998, 1)
+		var ss_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3998)
+		if ss_i >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ss_i, p, true, false))
+	CustomDuelOps.optional_one_of(duel, p, sg_texts, sg_bodies, 0)
+
+
+static func _sharvara_set(duel, p: int) -> void:
+	# Sharvara: "If this card is sent to the GY: You can Set 1 'Unchained' Spell/Trap directly from your Deck." The
+	# archetype is the printed NAME, not an id list, and the pool carries exactly one such card today (3988 Abominable
+	# Chamber of the Unchained); a second one lands in the search for free.
+	if not CustomDuelOps.can_hopt(duel, p, 4003):
+		return
+	var sv_rows: Array = []
+	for sv_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+		var sv_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, sv_i)
+		if sv_idx != 0 and (CustomDuelOps.is_spell(duel, sv_idx) or CustomDuelOps.is_trap(duel, sv_idx)) \
+				and CustomDuelOps.name_matches(duel, sv_idx, "unchained"):
+			sv_rows.append([CustomDuelOps.LOC_DECK, sv_i])
+	if sv_rows.is_empty():
+		return
+	CustomDuelOps.mark_hopt(duel, p, 4003)
+	CustomDuelOps.choose_rows_then(duel, p, sv_rows, CustomDuelOps.lang_text(
+		"شارفارا: ضع بطاقة المتحرر من نوع سحر أو فخ من مجموعتك؟",
+		"Sharvara: ¿Colocar una Mágica/Trampa Desencadenado de tu Deck?",
+		"Sharvara: Set 1 Unchained Spell/Trap from your Deck?"),
+		func(sv_loc: int, sv_pi: int) -> void:
+			CustomDuelOps.set_st_from_pile(duel, p, sv_loc, sv_pi, p, false))
+
+
+static func _kamra_wipe(duel, p: int) -> void:
+	# Kamra: "If this card on the field is destroyed by card effect: You can destroy all monsters on the field." Both
+	# sides, every monster, face-up or face-down - the text says monsters, not face-up monsters.
+	if not CustomDuelOps.can_hopt(duel, p, 4004, 1):
+		return
+	CustomDuelOps.mark_hopt(duel, p, 4004, 1)
+	CustomDuelOps.optional_effect(duel, p, 4004, func() -> void:
+		for kw_p in 2:
+			for kw_z in 5:
+				if CustomDuelOps.zone_idx(duel, kw_p, kw_z) != 0:
+					CustomDuelOps.destroy_zone(duel, kw_p, kw_z))
 
 
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
@@ -1419,6 +1506,43 @@ static func _banish_dark_names_gy(duel, p: int, want: int) -> int:
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 3998:
+		# Oni of Shara: "During the Main Phase (Quick Effect): You can discard this card; Special Summon 1 Fiend monster
+		# from your hand, then destroy 1 card you control." A hand effect is only offered in the Main Phase by the
+		# engine's own quick-effect window, so no phase test is added here; the gate refuses when either half has
+		# nothing to act on, because the discard would otherwise be paid for half an effect.
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3998):
+			return false
+		if _shara_hand_fiend(duel, p) < 0:
+			return false
+		return _controls_any_card(duel, p)
+	if cid == 4003:
+		# Sharvara: "During the Main Phase, if this card is in your hand (Quick Effect): You can target 1 Fiend monster
+		# or 1 face-down card you control; destroy it, and if you do, Special Summon this card." The target set is the
+		# printed one: a face-up Fiend monster, or any face-down card, on your own side.
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 4003):
+			return false
+		for sv_z in 11:
+			var sv_idx: int = CustomDuelOps.zone_idx(duel, p, sv_z)
+			if sv_idx == 0:
+				continue
+			if not CustomDuelOps.is_face_up(duel, p, sv_z):
+				return true
+			if sv_z < 5 and CustomDuelOps.monster_race(duel, sv_idx) == 3:
+				return true
+		return false
+	if cid == 4004:
+		# Kamra: "If this card is in your hand: You can target up to 3 cards you control; destroy them, Special Summon
+		# this card, then ...". At least one card of yours must be there to destroy, and a zone must be free for it.
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 4004):
+			return false
+		return _controls_any_card(duel, p)
 	if cid == 3999:
 		# Stone Sweeper: "You can discard this card; add 1 Level 3 or lower Fiend Tuner from your Deck to your hand,
 		# also you cannot Special Summon from the Extra Deck for the rest of this turn, except Fusion or Synchro
@@ -1892,6 +2016,73 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3998:
+		# Oni of Shara: the discard is the COST and it is this card, so it is found by id and discarded first; then the
+		# Fiend comes out of the hand, then one card you control is destroyed. That destroy is this card's OWN effect,
+		# so a flag is set before it: the GY trigger excludes it (printed "except the effect of 'Unchained Oni of
+		# Shara'") and consumes the flag.
+		CustomDuelOps.mark_hopt(duel, p, 3998)
+		var sh_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3998)
+		if sh_hi < 0:
+			return
+		CustomDuelOps.discard_hand_slot(duel, p, sh_hi)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 3, true, func(sh_fi: int) -> void:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, sh_fi, p, true, false)
+			CustomDuelOps.set_pflag_net(duel, p, "shara_own_destroy", 1)
+			var sh_title: String = CustomDuelOps.lang_text("شارا: دمّر بطاقة تسيطر عليها", "Shara: destruye una carta que controles", "Oni of Shara: destroy 1 card you control")
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == (p & 1) and idx != 0, true, false, func(sh_pick: Dictionary) -> void:
+				CustomDuelOps.destroy_zone(duel, p, int(sh_pick["z"])), sh_title))
+		return
+	if cid == 4003:
+		# Sharvara: the target is destroyed first, then this card is Special Summoned from the hand. If the destroy was
+		# replaced the summon still happens - the printed text says "destroy it, and if you do", and the tree has no way
+		# to ask destroy_zone's answer at this point, so the summon is unconditional. Stated, not hidden.
+		CustomDuelOps.mark_hopt(duel, p, 4003)
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == (p & 1) and idx != 0 and (not CustomDuelOps.is_face_up(d, pl, zz) or (zz < 5 and CustomDuelOps.monster_race(d, idx) == 3)), true, false, func(sv_pick: Dictionary) -> void:
+			CustomDuelOps.destroy_zone(duel, p, int(sv_pick["z"]))
+			var sv_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 4003)
+			if sv_hi >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, sv_hi, p, true, false))
+		return
+	if cid == 4004:
+		# Kamra: up to three of your own cards are destroyed, the card is Special Summoned, and then the effects the
+		# printed text grants are applied per ORIGINAL TYPE of what was destroyed. The types are read BEFORE the first
+		# destroy: destroy_zone empties the zone, so a type read afterwards reads nothing.
+		CustomDuelOps.mark_hopt(duel, p, 4004)
+		var km_n: int = 0
+		for km_z in 11:
+			if CustomDuelOps.zone_idx(duel, p, km_z) != 0:
+				km_n += 1
+		if km_n <= 0:
+			return
+		var km_take: int = mini(3, km_n)
+		CustomDuelOps.pick_zones_then(duel, p, func(d, pl, zz, idx): return pl == (p & 1) and idx != 0, km_take, false, func(km_picks: Array) -> void:
+			var km_types: Array = []
+			for km_pk in km_picks:
+				var km_idx: int = CustomDuelOps.zone_idx(duel, p, int(km_pk[1]))
+				if km_idx != 0:
+					km_types.append(CustomDuelOps.ctype(duel, km_idx))
+			for km_pk2 in km_picks:
+				CustomDuelOps.destroy_zone(duel, p, int(km_pk2[1]))
+			var km_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 4004)
+			if km_hi >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, km_hi, p, true, false)
+			for km_t in km_types:
+				if km_t == 0x16:
+					# Spell destroyed: "Change 1 monster's battle position." Any face-up monster on either side.
+					CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(kp_pick: Dictionary) -> void:
+						var kp_p: int = int(kp_pick["p"])
+						var kp_z: int = int(kp_pick["z"])
+						CustomDuelOps.change_position(duel, kp_p, kp_z, 1 if CustomDuelOps.is_atk_pos(duel, kp_p, kp_z) else 0))
+				elif km_t == 0x15:
+					# Trap destroyed: "Destroy 1 other card on the field."
+					var kt_title: String = CustomDuelOps.lang_text("كامرا: دمّر بطاقة أخرى في الملعب", "Kamra: destruye otra carta en el campo", "Kamra: destroy 1 other card on the field")
+					CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return idx != 0, true, true, func(kt_pick: Dictionary) -> void:
+						CustomDuelOps.destroy_zone(duel, int(kt_pick["p"]), int(kt_pick["z"])), kt_title)
+				else:
+					# Monster destroyed: "Draw 1 card."
+					CustomDuelOps.draw(duel, p, 1))
+		return
 	if cid == 3999:
 		# Stone Sweeper: the discard is the COST and it is THIS card, so the card is found by id and discarded before
 		# the search window opens - the order The Tricky's arm uses for its own discard.
@@ -5449,6 +5640,13 @@ static func _dm_find(duel, p: int, want: int) -> Vector2i:
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int, destruction: Dictionary = {}) -> void:
+	# 2026-12-17 Unchained batch. Both arms live in helpers so their early returns cannot skip the rest of this hook.
+	if cid != 3998:
+		# Oni of Shara's GY trigger: any card destroyed on the field, by battle or by card effect, arms it.
+		_shara_gy_trigger(duel, int(p) & 1)
+	if cid == 4004 and not by_battle:
+		# Kamra's second clause is "destroyed by CARD EFFECT", so a battle destruction does not arm it.
+		_kamra_wipe(duel, int(p) & 1)
 	# Evil HERO Vicious Claws (3618) clause 2: "If a monster(s) you control is destroyed by battle or card effect,
 	# while this card is in your GY: You can Special Summon this card, then if you have a monster that mentions
 	# 'Dark Fusion' in your GY, you can destroy 1 card on the field. You can only use this effect of 'Evil HERO
@@ -5830,6 +6028,9 @@ static func _the_shining_pick(duel, p: int, left: int) -> void:
 
 static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: bool) -> void:
 	p &= 1
+	if cid == 4003:
+		# Sharvara: "If this card is sent to the GY: You can Set 1 'Unchained' Spell/Trap directly from your Deck."
+		_sharvara_set(duel, p)
 	var opp = 1 - p
 	# Ojamagic (3255, a Spell): reached through this hook because CustomCardEffects.on_sent_to_gy and the
 	# harness card_event "sent_gy" both route here. Fires once, from the hand or the field only.

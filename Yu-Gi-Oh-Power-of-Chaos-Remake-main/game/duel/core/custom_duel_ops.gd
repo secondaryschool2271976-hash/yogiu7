@@ -4839,6 +4839,14 @@ static func ss_lock_refuses(duel, p: int, cid: int) -> bool:
 	p &= 1
 	if cid <= 0:
 		return false
+	# Unchained Soul of Sharvara (4003): "while it is face-up in the Monster Zone, you cannot Special Summon monsters,
+	# except Fiend monsters." A CONTINUOUS clause, so it is read here from the board every time a summon is asked
+	# instead of being written into a flag once - a flag would have to be re-armed every time the card came or went.
+	# Its own summon is a Fiend and passes. Race 3 is Fiend in this tree (race_label records the order).
+	if has_faceup_id(duel, p, 4003):
+		var svl_i: int = card_idx(duel, cid)
+		if svl_i == 0 or monster_race(duel, svl_i) != 3:
+			return true
 	var pf: Dictionary = pflags(duel, p)
 	var t: int = turn_number(duel)
 	var src_id: int = int(state(duel).get("effect_source_id", -1))

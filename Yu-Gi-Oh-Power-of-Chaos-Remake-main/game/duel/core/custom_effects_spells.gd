@@ -16,7 +16,7 @@ const IDS: Array[int] = [
 	# 2026-12-17 EARTHBOUND BATCH: 3995 Earthbound Immortal Revival and 3996 Dark Spirit's Mastery. 3993 Earthbound
 	# Fusion, 3994 Earthbound Prison and 4002 Orichalcos Sword of Sealing are in the pool with rows and art and are NOT
 	# registered here yet - their handlers are the next pass, so they sit as plain cards rather than as half-effects.
-	3995, 3996,
+	3993, 3995, 3996,
 	3983, # One Day of Peace: each player draws 1; neither player takes damage until the end of the opponent's next turn.
 	3937, # Nightmare Pain: Main Phase effect, destroy a DARK monster to add a Yubel card.
 	3938, # Opening of the Spirit Gates: activation search for the three Sacred Beasts.
@@ -765,6 +765,20 @@ static func _field_spell_row(d, idx: int) -> bool:
 	return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 2
 
 
+static func _eb_fz_occupied(duel) -> bool:
+	# Earthbound Fusion prints "a card is in a Field Zone", not "a face-up Field Spell" - a face-down Field Spell counts,
+	# which is why CustomDuelOps.has_faceup_field_spell is the wrong reader for this card.
+	for fz_p in 2:
+		if CustomDuelOps.zone_idx(duel, fz_p, CustomDuelOps.LOC_FIELD_SPELL) != 0:
+			return true
+	return false
+
+
+static func _eb_fusion_dark(d, idx: int, _fid: int) -> bool:
+	# "1 DARK Fusion Monster": attribute 2 is DARK in this tree (custom_effects_monsters_1.gd:241 records the order).
+	return CustomDuelOps.monster_attr(d, idx) == 2
+
+
 static func _lvl8_fiend_row(d, idx: int) -> bool:
 	# "1 Level 8 Fiend monster": race 3 is Fiend in this tree (CustomDuelOps.race_label records the order).
 	return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 3 \
@@ -773,6 +787,35 @@ static func _lvl8_fiend_row(d, idx: int) -> bool:
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 3993 and loc == CustomDuelOps.LOC_GRAVE:
+		# Earthbound Fusion's SECOND effect, activated from the GY: "During your Main Phase, if a card is in a Field Zone:
+		# You can banish this card from your GY; Special Summon 1 'Earthbound' monster from your hand or GY, also you
+		# cannot Special Summon from the Extra Deck for the rest of this turn, except Fusion or Synchro Monsters." The
+		# hand and the GY are two different effects on this card, which is the one shape that tells them apart by loc.
+		if not CustomDuelOps.can_hopt(duel, p, 3993, 1):
+			return false
+		if not _eb_fz_occupied(duel):
+			return false
+		if CustomDuelOps.free_monster_zone(duel, p) < 0:
+			return false
+		for eb_loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+			for eb_i in CustomDuelOps.pile_count(duel, p, eb_loc):
+				var eb_idx: int = CustomDuelOps.pile_idx(duel, p, eb_loc, eb_i)
+				if eb_idx != 0 and CustomDuelOps.is_monster(duel, eb_idx) and CustomDuelOps.name_matches(duel, eb_idx, "earthbound"):
+					return true
+		return false
+	if cid == 3993:
+		# Earthbound Fusion's FIRST effect: "You can only activate this card during the Main Phase, unless a card is in a
+		# Field Zone. Fusion Summon 1 DARK Fusion Monster from your Extra Deck, using monsters from your hand or field
+		# as material." The summon is the shared FusionExtra primitive, so it is a real Fusion Summon and the summoned
+		# card's own on-Fusion-Summon clause fires. The materials may come from the hand or the field, which is what
+		# locs [LOC_HAND] means here: the field arm is always searched first by FusionExtra.sources.
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		var eb_ph: int = CustomDuelOps.phase(duel)
+		if eb_ph != CustomDuelOps.PHASE_M1 and eb_ph != CustomDuelOps.PHASE_M2 and not _eb_fz_occupied(duel):
+			return false
+		return FusionExtra.can(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], _eb_fusion_dark)
 	if cid == 3995:
 		# Earthbound Immortal Revival: "Discard 1 card, then target 1 'Earthbound Immortal' monster and 1 Field Spell in
 		# your GY; add those targets to your hand." Both targets must exist when the card is activated - with either one
@@ -1491,6 +1534,33 @@ static func _ctp_mark_and_clause1(duel, p: int, z: int) -> void:
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 3993 and loc == CustomDuelOps.LOC_GRAVE:
+		# Earthbound Fusion from the GY: the banish is the cost and it is this card, so it is found by id and banished
+		# first; the rows for the summon are collected AFTER that, because banishing renumbers the pile. The Extra Deck
+		# lock the card prints is a NAMED GAP, the same one 3999's arm records: ss_lock_refuses knows the kinds divine,
+		# machine, dark_hero, hero and heroic and has no "fusion" kind, so writing it here would do nothing while
+		# reading as done. Synchro does not exist in this tree at all, so the printed exception is Fusion only.
+		CustomDuelOps.mark_hopt(duel, p, 3993, 1)
+		var eb_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3993)
+		if eb_gi < 0:
+			return true
+		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, eb_gi)
+		var eb_rows: Array = []
+		for eb_l2 in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+			for eb_i2 in CustomDuelOps.pile_count(duel, p, eb_l2):
+				var eb_x2: int = CustomDuelOps.pile_idx(duel, p, eb_l2, eb_i2)
+				if eb_x2 != 0 and CustomDuelOps.is_monster(duel, eb_x2) and CustomDuelOps.name_matches(duel, eb_x2, "earthbound"):
+					eb_rows.append([eb_l2, eb_i2])
+		if eb_rows.is_empty():
+			return true
+		var eb_title: String = CustomDuelOps.lang_text("دمج الأرضي: استدعاء وحش أرضي من اليد أو المقبرة", "Fusión Terrestre: invoca un monstruo Terrestre de la mano o el Cementerio", "Earthbound Fusion: Special Summon 1 Earthbound monster from your hand or GY")
+		CustomDuelOps.choose_rows_then(duel, p, eb_rows, eb_title, func(eb_rl: int, eb_ri: int) -> void:
+			CustomDuelOps.special_summon_from_pile(duel, p, eb_rl, eb_ri, p, true, false))
+		return true
+	if cid == 3993:
+		# Earthbound Fusion's Fusion Summon. dest is where the MATERIALS go, not where the monster lands: the Graveyard.
+		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], CustomDuelOps.LOC_GRAVE, _eb_fusion_dark)
+		return true
 	if cid == 3995:
 		# Earthbound Immortal Revival: the discard is the cost and is paid first; the two targets are picked in the
 		# order the text names them, and the second window opens AFTER the first card has left the GY so its filter
