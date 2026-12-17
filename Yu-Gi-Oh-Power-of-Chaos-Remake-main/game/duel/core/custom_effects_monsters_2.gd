@@ -2755,6 +2755,31 @@ const FUSION_SUMMON_IDS: Array[int] = [3250, 3267, 3233, 3266, 3688]
 
 static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
 	p &= 1
+	# Elemental HERO Liquid Soldier (3271), clause 2: "If this card is used as Fusion Material for a "HERO"
+	# monster, and sent to the GY or banished: You can draw 2 cards, then discard 1 card." It fires for the
+	# MATERIAL, not for the summoned card, so it is read from fused_ids (written by _note_fusion_materials before
+	# this hook runs, keyed by the summoned zone) and it does not care which HERO fusion arrived - only that the
+	# fusion was a HERO and that this card was one of its materials. The card has already left the field, so its
+	# own copy is looked for in the GY or the banished pile, which is the "sent to the GY or banished" half.
+	# The once-per-turn is shared with clause 1 ("You can only use 1 "Elemental HERO Liquid Soldier" effect per
+	# turn"): both clauses take can_opt/mark_opt on slot 0, so one copy cannot use both in the same turn.
+	if not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_opt(duel, p, 3271, 0) \
+			and CustomDuelOps.is_hero_name(duel, CustomDuelOps.zone_idx(duel, p, z)):
+		var ls_mats: Array = CustomDuelOps.state(duel).get("fused_ids", {}).get(CustomDuelOps.fusion_key(p, z), [])
+		var ls_used := false
+		for ls_mi in ls_mats:
+			if CustomDuelOps.raw_id(duel, int(ls_mi)) == 3271:
+				ls_used = true
+				break
+		if ls_used and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3271) >= 0 \
+				or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_BANISH, 3271) >= 0):
+			CustomDuelOps.optional_effect(duel, p, 3271, func() -> void:
+				CustomDuelOps.mark_opt(duel, p, 3271, 0)
+				CustomDuelOps.draw(duel, p, 2)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND,
+					func(_d, _i, _s) -> bool: return true, true,
+					func(ls_hi: int) -> void:
+						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, ls_hi, p, CustomDuelOps.LOC_GRAVE)))
 	if not (cid in FUSION_SUMMON_IDS) or CustomDuelOps.is_skill_drain_active(duel):
 		return
 	var opp: int = 1 - p
@@ -3545,9 +3570,12 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ss_pred, true, func(ss_i: int) -> void:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ss_i, p, true, false)))
 	if cid == 3271 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Liquid Soldier
+		# Clause 1 shares its once-per-turn with clause 2 (custom_effects_monsters_2 on_fusion_summon): one copy
+		# cannot both revive a HERO and draw off being a Fusion Material in the same turn.
 		var ls_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4 and CustomDuelOps.raw_id(d, idx) != 3271
-		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+		if CustomDuelOps.can_opt(duel, p, 3271, 0) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 			CustomDuelOps.optional_effect(duel, p, 3271, func() -> void:
+				CustomDuelOps.mark_opt(duel, p, 3271, 0)
 				# Same rule as Solid Soldier: the card is the player's pick, asked, scored pick as fallback only.
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true, func(ls_i: int) -> void:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ls_i, p, true, false)))

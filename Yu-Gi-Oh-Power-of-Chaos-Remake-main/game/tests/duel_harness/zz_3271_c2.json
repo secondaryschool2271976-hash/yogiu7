@@ -1,0 +1,148 @@
+{
+ "scenarios": [
+  {
+   "name": "3271 Liquid Soldier clause 2: 3271 on the field plus Avian in the hand fuse into 2569, and the deck's top two must be drawn then one discarded",
+   "note": "The 3256 control's own material shape - one field material, one hand material - because two hand materials open a different window shape on this tip and the cell was refused R-DU. 3271 is WATER on the field, Avian 2555 is WIND in the hand, which is what recipe 2569 (9001 plus a HERO of a different Attribute) asks for. Clause 2: if this card is used as Fusion Material for a HERO monster and sent to the GY or banished, draw 2 then discard 1. The deck top is 2557, so a fired clause leaves 2557 in the hand. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run. The draw is asserted as the two deck cards LEAVING the deck (2557 and 2556), not as a named card in the hand, because the discard that follows chooses one of them and which one it takes is not the clause. Measured after the fix: the two draws took 2556 and a filler, the discard took a filler, so the asserts are 2556 IN the hand and OUT of the Deck (either one alone would also hold if only one half ran),. The discard is not asserted as a named card: the filler it takes is not a declared id, and the pre-flight rejects a grave.has on an undeclared card. It is visible in the cell's own end dump (GY gains one filler that can only come from the hand) and the net hand change is +1, not +2.",
+   "hand": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2557,
+     2556
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2569
+    ],
+    []
+   ],
+   "list_close_capture": true,
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 600,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2569,
+    "p0.grave.has:3271": true,
+    "p0.hand.has:2556": true,
+    "p0.deck.has:2556": false
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3271 clause 2 CONTROL: same act and deck top, Avian plus Burstinatrix into Flame Wingman 2559, so no material prints the clause and 2557 stays in the Deck",
+   "note": "The must-fail twin: same Polymerization, same deck top, same window shape, but the fusion is Avian 2555 plus Burstinatrix 2557 into Flame Wingman 2559. If the draw fired on any HERO Fusion Summon rather than on Liquid Soldier being a material, 2557 would reach the hand and this cell goes red. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "hand": [
+    [
+     1003,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2556,
+     2521
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "list_close_capture": true,
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 600,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559,
+    "p0.hand.has:2556": false,
+    "p0.deck.has:2556": true
+   }
+  }
+ ]
+}
