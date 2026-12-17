@@ -55,10 +55,7 @@
     "p0.field.any:3268": true,
     "p0.hand.count": 8
    },
-   "note": "Printed text: \"If this card is Special Summoned from the Extra Deck: Draw cards equal to the number of cards your opponent controls, then negate 1 face-up card.\" The opponent controls 2 cards (81, 2554), the deal gives 6, so the hand must read 8: the draw is the measured half. LIMIT, named: the negate's target pick is answered by the engine in this cell, so the negate itself is not asserted here, only that the clause ran to its draw. Cell-level answers:[1] is declared on purpose (the push's pattern): on a Yes/No dialog 1 is Yes and 0 is No, so 0 would measure the decline.",
-   "answers": [
-    1
-   ],
+   "note": "Printed text: \"If this card is Special Summoned from the Extra Deck: Draw cards equal to the number of cards your opponent controls, then negate 1 face-up card.\" The opponent controls 2 cards (81, 2554), the deal gives 6, so the hand must read 8: the draw is the measured half. LIMIT, named: the negate's target pick is answered by the engine in this cell, so the negate itself is not asserted here, only that the clause ran to its draw. Cell-level answers:[1] is declared on purpose (the push's pattern): on a Yes/No dialog 1 is Yes and 0 is No, so 0 would measure the decline. FIXTURE DRIFT REPAIRED 2026-12-16: the cell declared answers:[1] for a Yes/No window that never opens - clause 2 is mandatory ('Draw... then negate'), so nothing asks - and the harness REFUSED the cell R-DU ('1 of 1 declared answers were never used'), leaving the clause with no verdict. The declaration is removed; the board, the claim and list_picks are unchanged.",
    "list_picks": [
     0
    ]
