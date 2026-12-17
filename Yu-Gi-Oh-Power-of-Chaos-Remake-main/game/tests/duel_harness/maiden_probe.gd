@@ -363,6 +363,41 @@ func _arm_orphan_watch(data: String) -> void:
 	print("  phase2 (link written straight into the active list): frames=%d orphan_frames=%d" % [frames2, orphan2])
 	_check("phase 2 reproduced the orphan shape (the repeat row's precondition)", orphan2 > 0, "orphan_frames=%d of %d" % [orphan2, frames2])
 
+	# PHASE 3: a chain of TWO links that both come in through the pending list - the shape where a live active
+	# list of 2 has to survive frames while the prep bit is being cleared. This is the case that decides
+	# whether a clear on the count == 0 path could delete a chain that is still resolving.
+	var d3 := _duel(data)
+	d3.start_normal([_main_deck([MAIDEN]), _main_deck([OPP_SPELL])], 0, 1234)
+	d3.apply_scenario({"hands": [[OPP_SPELL], [OPP_SPELL]], "field": [[{"card": MAIDEN, "zone": 5, "c": 0}], []], "grave": [[], []], "lp": []})
+	_idle(d3, BOOT)
+	var i1: int = CustomDuelOps.pile_idx(d3, 1, CustomDuelOps.LOC_HAND, 0)
+	var i2: int = CustomDuelOps.pile_idx(d3, 0, CustomDuelOps.LOC_HAND, 0)
+	d3.f53baa0((1 << 31) | ((5 & 0x3f) << 16) | (i1 & 0xffff), 0)
+	d3.f53baa0(((5 & 0x3f) << 16) | (i2 & 0xffff), 0)
+	var orphan3 := 0
+	var frames3 := 0
+	var peak3 := 0
+	var prep3 := 0
+	for f in 240:
+		var pr: int = d3.m.u16(0xa15fce) & 1
+		var ex: int = d3.m.u8(0xa15fd0) & 1
+		var pe: int = d3.m.u16(0xa15fc2)
+		var ac: int = d3.m.u16(0xa15fc0)
+		frames3 += 1
+		if ac > peak3:
+			peak3 = ac
+		if pr != 0:
+			prep3 += 1
+		if ac > 0 and pr == 0 and ex == 0 and pe == 0:
+			orphan3 += 1
+			if orphan3 <= 3:
+				print("  ORPHAN3 FRAME f%d prep=%d exec=%d pending=%d active=%d" % [f, pr, ex, pe, ac])
+		d3.frame()
+	print("  phase3 (two links through the pending list): frames=%d peak_active=%d prep_frames=%d orphan_frames=%d" % [frames3, peak3, prep3, orphan3])
+	_check("phase 3 built a chain of 2 links", peak3 >= 2, "peak_active=%d" % peak3)
+	_check("phase 3: a resolving 2-link chain never sits on the count==0 path", orphan3 == 0, "orphan_frames=%d of %d" % [orphan3, frames3])
+
+
 	_check("no frame leaves a live active list on the count==0 early return", orphan == 0, "orphan_frames=%d of %d" % [orphan, frames])
 
 
