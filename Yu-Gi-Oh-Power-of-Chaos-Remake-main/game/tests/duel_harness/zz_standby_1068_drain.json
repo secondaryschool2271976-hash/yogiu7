@@ -1,0 +1,338 @@
+{
+ "file_note": "1068 Snatch Steal's standby clause, v2. Read at main 580d8b7f. v1 result: PRECONDITION green, CLAIM green (p1.lp 8000 -> 9000), and the TWIN's own check FAILED as declared - which is what an expect_fail control is supposed to do (duel_harness.gd:4475-4510 absorbs that failure and counts the control as run; a control whose check PASSES prints 'CONTROL BROKEN' and adds a failure, and neither file reported one). The six UNMEASURED cells in v1 were all the NO DELTA guard (duel_harness.gd:4609-4620): a cell whose every asserted key already held before the act asserts the board it set up. v2 adds, for each static control, the two things that guard names - allow_static_expect and a named static_expect_mutant that goes RED on the same board - and adds those mutant cells. The mutants are declared expect_fail and must be RED; if one of them comes back as a control that PASSED, the witness is dead and the cell it names is UNMEASURED again.",
+ "scenarios": [
+  {
+   "name": "1068 PRECONDITION (player route): the take lands - p0.field.6 == 37 after hand_activate.",
+   "note": "Green in v1. Kept: a red below must not be confused with a take that never landed.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1068,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1068,
+      "dlg_ans": 1,
+      "frames": 120,
+      "pick_p": 1,
+      "pick_loc": 4,
+      "pick_i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.6": 37
+   }
+  },
+  {
+   "name": "1068 CLAIM (tick): the OPPONENT's standby pass heals the opponent 1000 LP - p1.lp == 9000.",
+   "note": "Green in v1 with the right number (8000 -> 9000 in the log's own STANDBY line), so the setup pass did NOT pay first and 9000 is the total.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 6,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.lp": 9000
+   }
+  },
+  {
+   "name": "1068 TWIN (must go RED, and did in v1): identical board and pass, asserting p1.lp == 8000.",
+   "note": "This is the witness for the CLAIM and it is already the mutant the PHASE and FLAG controls need: same board, same act, an assertion that must fail. Its own check failed in v1, which is the correct outcome for an expect_fail control.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 6,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "1068 PHASE MUTANT (must go RED): the same board and MY OWN standby, asserting p1.lp == 9000 - the number only the opponent's pass produces.",
+   "note": "The witness for the PHASE CONTROL: it asserts on the same board and the same act, so a green here would mean the key cannot tell my standby from the opponent's and the control proves nothing.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 6,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 9000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "1068 PHASE CONTROL: the same live equip, but the standby pass is MY OWN (turn_p 0) - p1.lp stays 8000.",
+   "note": "Static by nature, so it carries the two keys the NO DELTA guard requires: allow_static_expect, and a named mutant that goes RED on this same board.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 6,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "1068 PHASE MUTANT (must go RED): the same board and MY OWN standby, asserting p1.lp == 9000 - the number only the opponent's pass produces."
+  },
+  {
+   "name": "1068 FLAG MUTANT (must go RED): the same flagless board and the opponent's standby, asserting p1.lp == 9000.",
+   "note": "Witness for the FLAG CONTROL: it proves the key can move on this board, so the control's 8000 is a measurement of the missing flag and not a key that never reads.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "phase": 2,
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.lp": 9000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "1068 FLAG CONTROL: the card is still in zone 6 but the equip_from_opponent flag is absent - p1.lp stays 8000.",
+   "note": "The arm the flag decides. Static, so it names a mutant on the same board.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "phase": 2,
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "1068 FLAG MUTANT (must go RED): the same flagless board and the opponent's standby, asserting p1.lp == 9000."
+  },
+  {
+   "name": "1068 GONE-EQUIP MUTANT (must go RED): the same empty zone 6 and the opponent's standby, asserting p0.field.6 == 37 and p1.lp == 9000.",
+   "note": "Witness for the GONE-EQUIP CONTROL, declaring every key that control asserts.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "expect": {
+    "p0.field.6": 37,
+    "p1.lp": 9000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "1068 GONE-EQUIP CONTROL: zone 6 is empty, so there is no flag and no heal - p0.field.6 == 0 and p1.lp == 8000.",
+   "note": "The state the parent asked about: the equip gone. Static, so it names a mutant that declares the same two keys.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "expect": {
+    "p0.field.6": 0,
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "1068 GONE-EQUIP MUTANT (must go RED): the same empty zone 6 and the opponent's standby, asserting p0.field.6 == 37 and p1.lp == 9000."
+  }
+ ]
+}
