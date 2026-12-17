@@ -1,86 +1,122 @@
 {
-  "patch_version": 17,
+  "patch_version": 18,
   "platform": "android",
   "base_apk_version": 97446913,
   "target_apk_version": 97446913,
   "engine": "4.7.2",
-  "patch_size_bytes": 1909076,
-  "patch_sha256": "838a8b986aba0290e56f068231af5f1e9f6d26a9a7a0123c9a9ccfb00cdfd97f",
+  "patch_size_bytes": 3618016,
+  "patch_sha256": "997fedbdc768e43c9eff0927b0499df827291ee7a82fb625f82b9ac4f5e3e4ec",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "0da6d836faa25a537cc58e48b5090fc56f677c379483673a083cea912f4155be"
+      "sha256": "492d1adc48d023d8fcc1aaa328f3f5c1c8b9f54623ed0a6536fa04b93ee2d513"
     },
     {
       "index": 1,
       "offset": 262144,
       "size": 262144,
-      "sha256": "5b09131afb93b2ccd35ee61e39e9b6af296933a1f6b68c06be51de253c71fac9"
+      "sha256": "beb21374d96493ac5adbf036309be141bba2770869649b0883b94ff98e579a7c"
     },
     {
       "index": 2,
       "offset": 524288,
       "size": 262144,
-      "sha256": "e62032f1e60227e52e13abf5e26ecf711281ffa175c626c0343bb73c2f667e64"
+      "sha256": "295e34beaa5e85af60c21581c4e30a18f6e571a2abdf43587a946e75f2f3e1b7"
     },
     {
       "index": 3,
       "offset": 786432,
       "size": 262144,
-      "sha256": "d00d95c4158fd0feab56551303a8a43a0d687851475bd94010b21a22a08eeee2"
+      "sha256": "0666b383a65100482b2edb29e1c0bc9845c4d0477c8faa3de13b7cdc1da2c94a"
     },
     {
       "index": 4,
       "offset": 1048576,
       "size": 262144,
-      "sha256": "1a0a9be3e5492cdc92aac66f7483b7acb650125af80b5ec1d2969b6abcf36027"
+      "sha256": "d9ddae43ed6cd897f564f2bc0ed9d318aeea37a77c886c2efd5bb0b1f90af0d0"
     },
     {
       "index": 5,
       "offset": 1310720,
       "size": 262144,
-      "sha256": "257053164ffe37b0891210ba4f3f7ddd1bc59d278812605010c116ff3b0d4546"
+      "sha256": "04348dff256797800dc8fbe693f8309a7449e1f96da9e6766ac8b88dcf8af6e9"
     },
     {
       "index": 6,
       "offset": 1572864,
       "size": 262144,
-      "sha256": "ba8cbb351dfa589584baede328c5c6d1de851976c747495b93f258e8048ac1af"
+      "sha256": "2213d150c6a893238a65d16fc7cbf655dfd222ac2ce8a3f53ae53d106a3d7142"
     },
     {
       "index": 7,
       "offset": 1835008,
-      "size": 74068,
-      "sha256": "6db2030926ed7f6a7646f2d9ba819fe3c8b8aa9b339a34d0a71f47b166d21475"
+      "size": 262144,
+      "sha256": "118921fb52d70f29608b477f98ae6c2aaf9a1b71efde560ed18160f0d4af4d2c"
+    },
+    {
+      "index": 8,
+      "offset": 2097152,
+      "size": 262144,
+      "sha256": "9d63b07d4b111142998dd0795d8075887a9ed3e0a306dec0e2b9ace9ca25d476"
+    },
+    {
+      "index": 9,
+      "offset": 2359296,
+      "size": 262144,
+      "sha256": "9069109ecfd68779b14e5e8df29fff15ba94cf6ae277fa9875bd96c7aad7fcc4"
+    },
+    {
+      "index": 10,
+      "offset": 2621440,
+      "size": 262144,
+      "sha256": "edf53b7855657ec0a9c42398af26d336f28ed556b66417bbb55c803640fcb09f"
+    },
+    {
+      "index": 11,
+      "offset": 2883584,
+      "size": 262144,
+      "sha256": "fbe3cedf84a697e6103a510211fb0f830a1697803c51dd0a96c674f080240916"
+    },
+    {
+      "index": 12,
+      "offset": 3145728,
+      "size": 262144,
+      "sha256": "ceb5837314d43ca3eab1404bdcf20ec86c182cdd64cf9b58ec67e2136ef9b22e"
+    },
+    {
+      "index": 13,
+      "offset": 3407872,
+      "size": 210144,
+      "sha256": "dff34b5314916883d59b23d59c1d5aa683ac5cdf5c8860f1b8b1a98f8825b92a"
     }
   ],
-  "files_count": 22,
+  "files_count": 25,
   "files": [
     {
       "path": ".godot/exported/133200997/export-379b6f5bffe3225fbab8517b43fd9982-joey_native_duel.scn",
       "size": 703,
-      "sha256": "73f0b157ef0076e633752671101853a89e6f1666a0e2780f3235222f1c9e9170",
+      "sha256": "9a5756a1354584da9a2fe6b4b9111a430c8b4d762b7dd0b2baab2a057b90adeb",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-b9a7aa257e6e7f4363cf6ab9707171b0-boot.scn",
       "size": 681,
-      "sha256": "7618ee111e9fd6a9cc83b5a7a543d1ecdadf925b07764e396a036c4f0c4eb0c5",
+      "sha256": "4fabd6dea834ad5e03c692f769338680834cf765d81fe83c86a47ac29eb79392",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-d349b7dacc1bc5c68d98e9fac039ed62-card_effect_test.scn",
       "size": 904,
-      "sha256": "0095ec096be10ad832ea5b099c6ea0b5ea61e283126b721b1183826008b6d6c1",
+      "sha256": "03b1c1da8186024d6dd9889b7cd6899cc1866a12d421a4d897eb1bd9055144fc",
       "kind": "changed"
     },
     {
       "path": ".godot/exported/133200997/export-e344d815c9c02851ecc031ce4d870fb4-spectate_view.scn",
       "size": 887,
-      "sha256": "51dede09dae5fdd080c0dd3e40aad5f9557c8cb187f50ca148f1a5db51b749ad",
+      "sha256": "d01c2e775f103793d807f25830176d8e850840407c852155124e2911d3a24383",
       "kind": "changed"
     },
     {
@@ -92,7 +128,7 @@
     {
       "path": ".godot/uid_cache.bin",
       "size": 18862,
-      "sha256": "fd8b3ea09f7fcba865b612905b4e4c8c957a2e6ae44081bd41a77c6762040426",
+      "sha256": "eb76e872f857a389070a328449d2fa6bffbc8c45c7ff3be4ce7df90be820b1df",
       "kind": "changed"
     },
     {
@@ -115,20 +151,38 @@
     },
     {
       "path": "core/ranked_duel.gdc",
-      "size": 13068,
-      "sha256": "ddd2ef4efc3885ad26f04619189d6ea5070836f83c7f93ca2cbbefc85b4706f7",
+      "size": 14836,
+      "sha256": "bef10608f9062480ff63ce8b9f00c19fb9acb40db843cfaa8b50156d2474eade",
       "kind": "changed"
     },
     {
       "path": "duel/core/custom_duel_ops.gdc",
-      "size": 743796,
-      "sha256": "0f9aab435d10ec3138934235308ced6b239cadd6a2e3168a627a749dcf1c5b54",
+      "size": 748620,
+      "sha256": "cbbb533cb2ef83b3629fe14ee51f9c61a1fdc05f2a44d255167962a5eb5f16ea",
       "kind": "changed"
     },
     {
       "path": "duel/core/custom_effects_horus.gdc",
       "size": 83032,
       "sha256": "fc011934ea84e3c2b771732e7ae44e09a544bd431f02e2b632b060bee9b91030",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/custom_effects_monsters_1.gdc",
+      "size": 472444,
+      "sha256": "5b7fe0f3a9dbc398f9a472186f49c7c7066303844a2031ee3b7a172b48b66da2",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/custom_effects_monsters_2.gdc",
+      "size": 675268,
+      "sha256": "0dbd5f711d81e08bbd506b304175e4e9b3ad678c75915bfdc36f18733ac90823",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/custom_effects_spells.gdc",
+      "size": 552684,
+      "sha256": "512f4d9ec5234a9101f9f04dc494dfb1ece041c3c751d85b53c5adccba5849a6",
       "kind": "changed"
     },
     {
@@ -157,8 +211,8 @@
     },
     {
       "path": "scenes/duel/normal_duel.gdc",
-      "size": 204760,
-      "sha256": "07b96f33e9a81d5a69624ccc8c9a6530f0004dd416af4a4081de29a60b094b98",
+      "size": 206404,
+      "sha256": "566b64e377731f742b5d14a1d4462b8bede4daeac520f9a990201492e821130d",
       "kind": "changed"
     },
     {
@@ -208,10 +262,10 @@
   ],
   "base_commit": "",
   "target_commit": "",
-  "notes": "لو الاستسلام ميتطابقش، الماتش بقى تعادل للطرفين.",
+  "notes": "بطاقة ١٠٤٦ بقت تنقّص هجوم الوحش فعلاً. قبل كده كانت بتنقل الوحش من مكانه من غير ما الـATK يتغير.",
   "signature": null,
-  "patch_signature": "j5js8ZH3sLTz4hkSeE4tsVLDVSebfPAmjVfd15FUTFA479sffNZ88nRZAfaTVPZopTkWemV0hzt3wiEFwkGfKYynRDopdczZ9Hk+RYKjhgMEBUaJKrjnNVj4kHqK5CHlUSlNjUT7IGU0mopzjPpnHoqa2l0p2C5jOE/U4Q2NvFeMgKgzupXPs9/wo6ypNulCDVdVOZ66QYh0jAKziA04sytmVza7kF8TZXbocSTPcSpncucSGIcfjF4GsECYxlVSVzBLw9frc3QuyxTHQ203zNW4H9HBGPFyBAY3H4oCucgNhdduGXSBalXyKXyc3bY3AqrmGCdpa3ZIGlPMUv+JuQ==",
+  "patch_signature": "VCUrdvQ2KiQUOJTD4khx7EolqKvOns0q3/tm48wROSe07ktxiScK/ZPPW7cap1guDMF/GvjEp2hL1u7a7aI2YHii8JylomnMWM6QFVryl5e1mcgE2BSiEvBSVsIF7Q7vvbP/Kcan+zo0pqBK7JBc36NYxjfp+lTgUR6wFMJ+3BoIHadQkqwh8wSUzlQmr3WmPaDtCCMU2Q751BIZ0kjVARlzDXs289Nq/hQQEjwy9sTO7E787An/MzLFQeMcXOCdvJNDG8LjUiIfsojV2MG570YKLA+igYolnkWAkAA8hgL+0HlYC0nc+mUbZQBhu1akiMJw19LkKiYwa17yXVm50Q==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-17.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-18.pck"
 }
