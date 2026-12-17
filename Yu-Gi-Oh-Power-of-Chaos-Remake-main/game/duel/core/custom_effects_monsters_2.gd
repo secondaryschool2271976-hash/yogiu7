@@ -14,6 +14,13 @@ extends RefCounted
 ## can route, and the answer should be a short list of hook-only arms you can account for.
 
 const IDS: Array[int] = [
+	# 2026-12-17 EARTHBOUND / UNCHAINED BATCH. Registered here: 3997 Aslla piscu, 3999 Stone Sweeper,
+	# 4000 Ccapac Apu, 4001 Uru, 4005 Ground Keeper, 4006 Line Walker. The four cards from that batch that need a
+	# Synchro Summon are NOT in the pool and are NOT registered: 71101678 Geo Grasha, 45836982 Greater Linewalker,
+	# 44710391 Geoglyph, 5267507 Red Nova. 3998 Oni of Shara, 4003 Sharvara and 4004 Kamra are in the pool with
+	# their rows and art and are NOT registered yet - their handlers are the next pass, so they sit as plain bodies
+	# rather than as half-implemented effects.
+	3997, 3999, 4000, 4001, 4005, 4006,
 	3231, 3234, # Yubel - Terror Incarnate / Ultimate Nightmare: claimed so the "Cannot be Normal Summoned or Set"
 	# row in can_normal_summon actually runs for them. MEASURED 2026-12-08: without the claim handles() was false,
 	# the row never executed and the hand menu offered a Normal Summon and a Set (mask 0x11); with the claim the
@@ -609,8 +616,109 @@ static func is_spirit(_cid: int) -> bool:
 	return false
 
 
+## 2026-12-17 (Earthbound batch). The three "Earthbound Immortal" monsters added that day print four clauses word
+## for word: only one may be on the field, it destroys itself while no face-up Field Spell is up, the opponent cannot
+## target it for attacks, and it can attack directly. One table serves all three so they cannot drift apart; the attack
+## and direct-attack halves are read in custom_card_effects.gd (can_attack_target / can_direct_attack).
+## 3981 Earthbound Immortal Chacu Challhua is the fourth member: it is already in the pool from the 2026-12-15 batch
+## with the same four clauses and had NO handler at all, so its four shared clauses are enforced here and its own two
+## clauses are the 3981 arms in can_activate / resolve / on_standby_tick.
+const EB_IMMORTAL_IDS: Array[int] = [3981, 3997, 4000, 4001]
+## The pck's card row carries no Tuner bit, so "a Fiend Tuner" is read from this list: the two Tuners the 17 Dec batch
+## adds are the only ones in the pack. A third Tuner must be added here - the same "keep it in step with the pool" rule
+## extra_card_effects.gd:251 records for EARTHBOUND_IDS.
+const EB_TUNER_IDS: Array[int] = [4005, 4006]
+
+
+static func _eb_immortal_on_field(duel, skip_p: int, skip_z: int) -> bool:
+	for eb_p in 2:
+		for eb_z in 5:
+			if eb_p == skip_p and eb_z == skip_z:
+				continue
+			if CustomDuelOps.zone_idx(duel, eb_p, eb_z) != 0 and CustomDuelOps.is_face_up(duel, eb_p, eb_z) \
+					and CustomDuelOps.zone_id(duel, eb_p, eb_z) in EB_IMMORTAL_IDS:
+				return true
+	return false
+
+
+static func _field_zone_occupied(duel) -> bool:
+	# "a card in a Field Zone" is either player's, and face-down counts: the text says card, not face-up card. The
+	# face-up-only reading lives in CustomDuelOps.has_faceup_field_spell and is a different clause.
+	for fz_p in 2:
+		if CustomDuelOps.zone_idx(duel, fz_p, CustomDuelOps.LOC_FIELD_SPELL) != 0:
+			return true
+	return false
+
+
+static func _eb_tuner_row(d, idx: int) -> bool:
+	return CustomDuelOps.raw_id(d, idx) in EB_TUNER_IDS and CustomDuelOps.monster_race(d, idx) == 3 \
+		and CustomDuelOps.monster_level(d, idx) <= 3
+
+
+static func _eb_tuner_in_deck(duel, p: int) -> int:
+	for et_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+		if _eb_tuner_row(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, et_i)):
+			return et_i
+	return -1
+
+
+static func _gk_ss(duel, p: int) -> void:
+	# Ground Keeper: "Special Summon 1 Level 5 or lower 'Earthbound' monster from your Deck or GY, except 'Earthbound
+	# Prisoner Ground Keeper'". Both piles are offered as ONE list because the printed text names one choice, and the
+	# "Earthbound" test is the NAME every member prints (the rule extra_card_effects.gd:251 records), not an id list.
+	var gk_rows: Array = []
+	for gk_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
+		for gk_i in CustomDuelOps.pile_count(duel, p, gk_loc):
+			var gk_idx: int = CustomDuelOps.pile_idx(duel, p, gk_loc, gk_i)
+			if gk_idx == 0 or CustomDuelOps.raw_id(duel, gk_idx) == 4005:
+				continue
+			if CustomDuelOps.raw_id(duel, gk_idx) in EB_IMMORTAL_IDS and _eb_immortal_on_field(duel, -1, -1):
+				# "There can only be 1 'Earthbound Immortal' monster on the field" is enforced at the two gates the engine
+				# asks for a card's OWN summon, and CustomDuelOps.special_summon_from_pile does not ask them. This arm is the
+				# one route in the pool that could put a second one on the field, so it refuses the candidate itself rather
+				# than shipping a clause the rule does not reach.
+				continue
+			if CustomDuelOps.is_monster(duel, gk_idx) and CustomDuelOps.name_matches(duel, gk_idx, "earthbound") \
+					and CustomDuelOps.monster_level(duel, gk_idx) <= 5:
+				gk_rows.append([gk_loc, gk_i])
+	if gk_rows.is_empty():
+		return
+	CustomDuelOps.choose_rows_then(duel, p, gk_rows, CustomDuelOps.lang_text(
+		"حامي الأرض: استدعاء وحش أرضي من المستوى 5 أو أقل من المجموعة أو المقبرة؟",
+		"Guardián Terrestre: ¿Invocar un monstruo Terrestre de Nivel 5 o menos del Deck o Cementerio?",
+		"Ground Keeper: Special Summon 1 Level 5 or lower Earthbound monster from your Deck or GY?"),
+		func(gk_row_loc: int, gk_row_i: int) -> void:
+			CustomDuelOps.special_summon_from_pile(duel, p, gk_row_loc, gk_row_i, p, true, false))
+
+
+static func _lw_add(duel, p: int) -> void:
+	# Line Walker: "add 1 'Earthbound Prison' or 'Harmonic Synchro Fusion' from your Deck or GY to your hand."
+	# Earthbound Prison is 3994 in this pack. Harmonic Synchro Fusion is in NO TABLE in this tree (searched by name
+	# across assets/cards/extra_cards.json and the data pack: zero rows), so the search can only ever find 3994 - the
+	# honest shape 3706's arm records for Obsidim, and a NAMED GAP rather than a narrowed clause.
+	var lw_rows: Array = []
+	for lw_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
+		for lw_i in CustomDuelOps.pile_count(duel, p, lw_loc):
+			var lw_idx: int = CustomDuelOps.pile_idx(duel, p, lw_loc, lw_i)
+			if lw_idx != 0 and CustomDuelOps.raw_id(duel, lw_idx) == 3994:
+				lw_rows.append([lw_loc, lw_i])
+	if lw_rows.is_empty():
+		return
+	CustomDuelOps.choose_rows_then(duel, p, lw_rows, CustomDuelOps.lang_text(
+		"مراقب الحد: أضف السجن الأرضي من المجموعة أو المقبرة؟",
+		"Vigía del Confín: ¿añadir Prisión Terrestre del Deck o Cementerio?",
+		"Line Walker: add 1 Earthbound Prison from your Deck or GY?"),
+		func(lw_row_loc: int, lw_row_i: int) -> void:
+			CustomDuelOps.add_from_pile_to_hand(duel, p, lw_row_loc, lw_row_i))
+
+
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	p &= 1
+	if cid in EB_IMMORTAL_IDS and _eb_immortal_on_field(duel, -1, -1):
+		# "There can only be 1 'Earthbound Immortal' monster on the field." BOTH sides are read: the restriction is
+		# about the field, not about one player's board, so a second copy cannot be Normal Summoned or Set while any
+		# is face-up anywhere.
+		return false
 	if CustomLegendary.handles(cid):
 		return CustomLegendary.can_normal_summon(duel, p, cid, is_set)
 	if cid in [2833, 3034, 3070, 3085, 3133]:
@@ -801,6 +909,18 @@ static func _thousand_blades_deck(duel, p: int) -> int:
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
+	if cid in EB_IMMORTAL_IDS and _eb_immortal_on_field(duel, -1, -1):
+		return false
+	if cid == 3999:
+		# Earthbound Prisoner Stone Sweeper: "If there is a card in a Field Zone, you can Special Summon this card (from
+		# your hand). You can only Special Summon 'Earthbound Prisoner Stone Sweeper' once per turn this way." The
+		# once-per-turn is recorded in special_summon when the card lands, NOT here: marking it in this gate made the
+		# engine's second ask refuse the summon it had just allowed (the trap 3695's arm records).
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		if int(CustomDuelOps.pflags(duel, p).get("stone_ss_turn", -1)) == CustomDuelOps.turn_number(duel):
+			return false
+		return _field_zone_occupied(duel)
 	if cid == 3625:
 		# Masked HERO Dian: "Must be Special Summoned with 'Mask Change'." Mask Change is not in this tree (plan section 4,
 		# another lane's gate), so no route to the field exists. This case is reached only because 3625 is in IDS; before
@@ -996,6 +1116,16 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 		return -1
 	if CONTACT_FUSION_RECIPES.has(cid):
 		return _cf_start(duel, p, cid, loc, slot, 0, [])
+	if cid == 3999:
+		# Stone Sweeper has no cost to pay: "a card in a Field Zone" is a state can_special_summon has already checked,
+		# so this is the plain hand summon 3979's arm models. The once-per-turn is recorded HERE, where the card lands.
+		var sts_h: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3999)
+		if sts_h < 0:
+			return -1
+		var sts_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, sts_h, p, true, false)
+		if sts_z >= 0:
+			CustomDuelOps.set_pflag_net(duel, p, "stone_ss_turn", CustomDuelOps.turn_number(duel))
+		return sts_z
 	match cid:
 		3979: # Rainbow Dragon: no cost to pay - the printed condition is a state ("having 7 Crystal Beast cards with
 			# different names on your field and/or GY"), already checked by can_special_summon above, so this is the
@@ -1289,6 +1419,46 @@ static func _banish_dark_names_gy(duel, p: int, want: int) -> int:
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 3999:
+		# Stone Sweeper: "You can discard this card; add 1 Level 3 or lower Fiend Tuner from your Deck to your hand,
+		# also you cannot Special Summon from the Extra Deck for the rest of this turn, except Fusion or Synchro
+		# Monsters." The Extra Deck lock is a NAMED GAP: CustomDuelOps.ss_lock_refuses knows the kinds "divine",
+		# "machine", "dark_hero", "hero" and "heroic" and has no "fusion" kind, so writing the lock here would do
+		# nothing while reading as done. Synchro does not exist in this tree at all, so the printed exception is Fusion
+		# only. With no legal Tuner in the Deck the effect is not offered: the discard would be paid for nothing.
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3999):
+			return false
+		return _eb_tuner_in_deck(duel, p) >= 0
+	if cid == 3981:
+		# Chacu Challhua: "Once per turn: You can inflict damage to your opponent equal to half this card's DEF. This
+		# card cannot attack during the turn you activate this effect." Its four shared Immortal clauses come from
+		# EB_IMMORTAL_IDS; this is its own ignition. With 0 DEF printed there is nothing to deal, so it is not offered.
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3981):
+			return false
+		return CustomDuelOps.eff_def(duel, p, z) > 0
+	if cid == 4001:
+		# Uru: "Once per turn: You can Tribute 1 other monster, then target 1 face-up monster your opponent controls;
+		# take control of that target, until the End Phase." Both halves must be possible before the turn's use is
+		# spent, so the gate counts another monster of yours AND a face-up monster of theirs.
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 4001):
+			return false
+		var uru_other := false
+		for uru_z in 5:
+			if uru_z != z and CustomDuelOps.zone_idx(duel, p, uru_z) != 0:
+				uru_other = true
+				break
+		if not uru_other:
+			return false
+		for uru_oz in 5:
+			if CustomDuelOps.zone_idx(duel, 1 - p, uru_oz) != 0 and CustomDuelOps.is_face_up(duel, 1 - p, uru_oz):
+				return true
+		return false
 	# Crystal Beast Cobalt Eagle (3928): "Once per turn: You can target 1 face-up "Crystal Beast" card you control;
 	# return that target to the top of the Deck." A field ignition: offered from a Monster Zone only, it needs a face-up
 	# Crystal Beast card you control (it may be itself) and its once-per-turn slot.
@@ -1722,6 +1892,37 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3999:
+		# Stone Sweeper: the discard is the COST and it is THIS card, so the card is found by id and discarded before
+		# the search window opens - the order The Tricky's arm uses for its own discard.
+		CustomDuelOps.mark_hopt(duel, p, 3999)
+		var sts_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3999)
+		if sts_hi < 0:
+			return
+		CustomDuelOps.discard_hand_slot(duel, p, sts_hi)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return _eb_tuner_row(d, idx), true, func(sts_di: int) -> void:
+			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, sts_di)
+			CustomDuelOps.shuffle_deck(duel, p))
+		return
+	if cid == 3981:
+		# Chacu Challhua: half the DEF this card has on the field, dealt to the opponent, and then this card may not
+		# attack for the rest of the turn (the cannot_attack_turn zone flag custom_card_effects.gd:1821 reads).
+		CustomDuelOps.mark_hopt(duel, p, 3981)
+		var cc_def: int = CustomDuelOps.eff_def(duel, p, z)
+		if cc_def > 0:
+			CustomDuelOps.effect_damage_to(duel, 1 - (p & 1), cc_def / 2)
+		CustomDuelOps.set_zflag_net(duel, p, z, "cannot_attack_turn", CustomDuelOps.turn_number(duel))
+		return
+	if cid == 4001:
+		# Uru: the Tribute is paid first and the player picks which monster, then the target is picked out of the
+		# opponent's face-up monsters, then control moves until the End Phase (change_control's own default).
+		CustomDuelOps.mark_hopt(duel, p, 4001)
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == (p & 1) and zz != z and idx != 0, true, false, func(uru_pick: Dictionary) -> void:
+			CustomDuelOps.tribute_zone(duel, p, int(uru_pick["z"]))
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == (1 - (p & 1)) and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(uru_t: Dictionary) -> void:
+				CustomDuelOps.change_control(duel, 1 - (p & 1), int(uru_t["z"]), p, true)), CustomDuelOps.lang_text(
+			"أورو: اضحِّ بوحش آخر", "Uru: Sacrifica otro monstruo", "Uru: Tribute 1 other monster"))
+		return
 	if cid == 3979:
 		# Rainbow Dragon clause 1. The send is NOT a cost and no pick is made: the printed text says "all", so every
 		# face-up Crystal Beast goes, in zone order, and the ATK gain is the number that actually reached the GY
@@ -2935,6 +3136,26 @@ static func _neb_step(duel, p: int, self_z: int, left: int) -> void:
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
 	p &= 1
+	if cid == 4005 and (kind == "normal" or kind == "special"):
+		# Ground Keeper: "If this card is Normal or Special Summoned: You can Special Summon 1 Level 5 or lower
+		# 'Earthbound' monster from your Deck or GY, except 'Earthbound Prisoner Ground Keeper', also you cannot
+		# Special Summon from the Extra Deck for the rest of this turn, except Fusion or Synchro Monsters." Optional
+		# and once per turn; the Extra Deck lock is the same NAMED GAP 3999's can_activate arm records.
+		if CustomDuelOps.can_hopt(duel, p, 4005):
+			CustomDuelOps.optional_effect(duel, p, 4005, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 4005)
+				_gk_ss(duel, p))
+	if cid == 4006 and (kind == "normal" or kind == "special"):
+		# Line Walker: "If this card is Normal or Special Summoned: You can add 1 'Earthbound Prison' or 'Harmonic
+		# Synchro Fusion' from your Deck or GY to your hand." Harmonic Synchro Fusion is in no table in this tree; see
+		# _lw_add for the gap note. Its second effect (banish this card from the GY, shuffle an opponent's Extra-Deck
+		# Special Summon back into the Deck) is NOT written: this tree records no per-zone "was Special Summoned from
+		# the Extra Deck" marker to test the target with, and the follow-up gives the OPPONENT a Special Summon out of
+		# their Extra Deck by name, which no route here reaches. Named, not silently dropped.
+		if CustomDuelOps.can_hopt(duel, p, 4006):
+			CustomDuelOps.optional_effect(duel, p, 4006, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 4006)
+				_lw_add(duel, p))
 	# Elemental HERO Shining Neos Wingman (3220): "If this card is Special Summoned: You can destroy cards your
 	# opponent controls up to the number of different Attributes among the monsters on the field." The count is the
 	# number of DISTINCT attributes among the face-up monsters on BOTH sides at resolution (attr 0 is a non-monster
@@ -4328,6 +4549,15 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> void:
 	atk_p &= 1
 	def_p &= 1
+	if def_z >= 0 and def_z < 5 and CustomDuelOps.zone_id(duel, atk_p, atk_z) == 4000:
+		# Ccapac Apu: "If this card destroys an opponent's monster by battle: Inflict damage to your opponent equal to
+		# the destroyed monster's original ATK." The destroyed card has left its zone by the time on_battle_end runs,
+		# so its printed ATK is captured HERE, before the destruction, and read back there.
+		var ca_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
+		if ca_idx != 0:
+			CustomDuelOps.set_pflag_net(duel, atk_p, "eb_ca_atk", CustomDuelOps.orig_stat(duel, ca_idx, false))
+			CustomDuelOps.set_pflag_net(duel, atk_p, "eb_ca_z", def_z)
+			CustomDuelOps.set_pflag_net(duel, atk_p, "eb_ca_turn", CustomDuelOps.turn_number(duel))
 	CustomLegendary.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
@@ -4628,6 +4858,11 @@ static func _loving_ds_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
 	_loving_ds_end(duel, atk_p, atk_z, def_p, def_z)
+	if def_destroyed and not atk_destroyed and CustomDuelOps.zone_id(duel, atk_p & 1, atk_z) == 4000:
+		# Ccapac Apu's burn, from the number on_damage_calc captured before the monster left the field.
+		var ca_pf: Dictionary = CustomDuelOps.pflags(duel, atk_p & 1)
+		if int(ca_pf.get("eb_ca_turn", -1)) == CustomDuelOps.turn_number(duel) and int(ca_pf.get("eb_ca_z", -1)) == def_z:
+			CustomDuelOps.effect_damage_to(duel, def_p & 1, int(ca_pf.get("eb_ca_atk", 0)))
 	# Neos Wiseman (3296): "At the end of the Damage Step, if this card battled an opponent's monster: Inflict damage
 	# to your opponent equal to the ATK of the monster it battled, and you gain Life Points equal to that monster's
 	# DEF." The battled monster may already be in the GY by the time this runs, so both stats come from the battle
@@ -5122,6 +5357,26 @@ static func _yubel_ss_from_hand_deck_gy(duel, p: int, ss_cid: int) -> void:
 ## Ultimate Nightmare' from your hand, Deck, or GY." GAP: a face-down 3231 (only reachable through a flip-down effect,
 ## since the card cannot be Normal Set) also fires this, because the zone is already empty when the hook is told.
 static func on_left_field(duel, p: int, left_cid: int) -> void:
+	if left_cid == 3997:
+		# Aslla piscu: "When this face-up card leaves the field, except by its own effect: Destroy as many face-up
+		# monsters your opponent controls as possible, and if you do, inflict 800 damage to your opponent for each
+		# monster destroyed." Mandatory. The damage counts the cards destroy_zone actually destroyed, not the cards it
+		# tried to destroy. The printed "except by its own effect" is the one condition this hook cannot see, so the
+		# self-destruct clause below stamps eb_self_left on its owner before it fires and that stamp is consumed here:
+		# a card that left by its own no-Field-Spell clause does not burn. One stamp per turn is enough because the
+		# clause destroys at most one card.
+		var ap_owner: int = int(p) & 1
+		if int(CustomDuelOps.pflags(duel, ap_owner).get("eb_self_left", -1)) == CustomDuelOps.turn_number(duel):
+			CustomDuelOps.set_pflag_net(duel, ap_owner, "eb_self_left", -1)
+			return
+		var ap_opp: int = ap_owner ^ 1
+		var ap_n: int = 0
+		for ap_z in 5:
+			if CustomDuelOps.zone_idx(duel, ap_opp, ap_z) != 0 and CustomDuelOps.is_face_up(duel, ap_opp, ap_z):
+				if CustomDuelOps.destroy_zone(duel, ap_opp, ap_z):
+					ap_n += 1
+		if ap_n > 0:
+			CustomDuelOps.effect_damage_to(duel, ap_opp, ap_n * 800)
 	# Evil HERO Infernal Gainer (3705, plan row 3645): the second attack it grants sits on the TARGET's zone, so it is swept off
 	# here when the granted monster leaves the field - otherwise the next monster summoned into that zone inherits a
 	# second attack it never earned. This runs for every card, ahead of the 3231 early return below.
@@ -5720,6 +5975,18 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 	turn_p &= 1
 	var opp = 1 - turn_p
 	var t = CustomDuelOps.turn_number(duel)
+	# Earthbound Immortal Chacu Challhua (3981): "While this card is in Defense Position, your opponent cannot conduct
+	# their Battle Phase." Armed at the OPPONENT's own Standby Phase and for that turn, because duel_port_m.gd:197
+	# CLEARS skip_bp_turn when it reads it - a value written once and left would be consumed by the first Battle Phase
+	# it stopped and never re-armed. LIMIT, stated rather than papered over: a Chacu switched to Defense Position
+	# during the opponent's own turn, after their Standby Phase, does not arm it for that turn.
+	for cc_p in 2:
+		if cc_p == turn_p:
+			continue
+		for cc_z in 5:
+			if CustomDuelOps.zone_id(duel, cc_p, cc_z) == 3981 and CustomDuelOps.is_face_up(duel, cc_p, cc_z) \
+					and not CustomDuelOps.is_atk_pos(duel, cc_p, cc_z) and not CustomDuelOps.is_skill_drain_active(duel):
+				CustomDuelOps.set_pflag_net(duel, turn_p, "skip_bp_turn", t)
 	# 3704 Destiny HERO - Double Dude: "During your Standby Phase, if this card is in your GY: You can Special Summon
 	# 2 "Double Dude Tokens" (Warrior/DARK/Level 4/ATK 1000/DEF 1000) to your side of the field. You cannot Special
 	# Summon other monsters the turn you activate this effect." Optional, so it is offered and the answer decides.
@@ -6042,6 +6309,61 @@ static func on_end_phase(duel, turn_p: int) -> void:
 
 
 static func on_continuous_enforce(duel) -> void:
+	# 2026-12-17: the three Earthbound Immortals added that day print "If there is no face-up Field Spell Card on the
+	# field, destroy this card." Mandatory and continuous, so it is re-derived here from replicated board state every
+	# pass like the flags below, and the destroy itself is deferred through after_queue so it does not run inside this
+	# pass. eb_queued is the "already queued" marker, cleared the moment a Field Spell is up again so a destruction
+	# that was replaced is retried on the next pass instead of being forgotten.
+	var eb_field: bool = CustomDuelOps.has_faceup_field_spell(duel)
+	for eb_p in 2:
+		for eb_z in 5:
+			if CustomDuelOps.zone_idx(duel, eb_p, eb_z) == 0 or not CustomDuelOps.is_face_up(duel, eb_p, eb_z):
+				continue
+			if not (CustomDuelOps.zone_id(duel, eb_p, eb_z) in EB_IMMORTAL_IDS):
+				continue
+			if eb_field:
+				CustomDuelOps.zflags(duel, eb_p, eb_z)["eb_queued"] = false
+				continue
+			if bool(CustomDuelOps.zflags(duel, eb_p, eb_z).get("eb_queued", false)):
+				continue
+			CustomDuelOps.zflags(duel, eb_p, eb_z)["eb_queued"] = true
+			var eb_dp: int = eb_p
+			var eb_dz: int = eb_z
+			CustomDuelOps.set_pflag_net(duel, eb_dp, "eb_self_left", CustomDuelOps.turn_number(duel))
+			CustomDuelOps.after_queue(duel, func() -> void:
+				CustomDuelOps.destroy_zone(duel, eb_dp, eb_dz))
+	# Earthbound Prisoner Ground Keeper (4005): "'Earthbound' monsters you control cannot be destroyed by battle or card
+	# effects while there is a card in a Field Zone." Derived every pass and written locally for the reason the block
+	# above records, with the previous set tracked so the flags come off when Ground Keeper or the Field Zone goes -
+	# the same shape 3683 Plasma's negation sweep uses. Only the CONTROLLER's monsters are protected: "you control".
+	var gk_prev: Dictionary = CustomDuelOps.state(duel).get_or_add("gk_prot", {})
+	var gk_now: Dictionary = {}
+	var gk_zone: bool = _field_zone_occupied(duel)
+	for gk_p in 2:
+		var gk_has := false
+		for gk_z in 5:
+			if CustomDuelOps.zone_id(duel, gk_p, gk_z) == 4005 and CustomDuelOps.is_face_up(duel, gk_p, gk_z) \
+					and not CustomDuelOps.is_skill_drain_active(duel):
+				gk_has = true
+		if not gk_has or not gk_zone:
+			continue
+		for gk_z2 in 5:
+			var gk_i2: int = CustomDuelOps.zone_idx(duel, gk_p, gk_z2)
+			if gk_i2 != 0 and CustomDuelOps.is_face_up(duel, gk_p, gk_z2) and CustomDuelOps.name_matches(duel, gk_i2, "earthbound"):
+				gk_now["%d:%d" % [gk_p, gk_z2]] = true
+	for gk_k in gk_now.keys():
+		var gk_a: PackedStringArray = str(gk_k).split(":")
+		CustomDuelOps.zflags(duel, int(gk_a[0]), int(gk_a[1]))["indest_battle"] = true
+		CustomDuelOps.zflags(duel, int(gk_a[0]), int(gk_a[1]))["indest_effect"] = true
+	for gk_k2 in gk_prev.keys():
+		if gk_now.has(gk_k2):
+			continue
+		var gk_b: PackedStringArray = str(gk_k2).split(":")
+		CustomDuelOps.zflags(duel, int(gk_b[0]), int(gk_b[1]))["indest_battle"] = false
+		CustomDuelOps.zflags(duel, int(gk_b[0]), int(gk_b[1]))["indest_effect"] = false
+	gk_prev.clear()
+	for gk_k3 in gk_now.keys():
+		gk_prev[gk_k3] = true
 	# DERIVED FLAGS, WRITTEN LOCALLY ON PURPOSE. Every flag this function sets is recomputed here, from the
 	# replicated board state, on both clients, every frame: there is nothing to replicate, and a set_*_net call
 	# would put a packet per zone per frame on the wire. So the direct writes below are the design, not a missed

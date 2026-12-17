@@ -47197,7 +47197,8 @@
    "divine": false,
    "series": [],
    "custom_effect": true,
-   "ara_source": "user photo of the official Arabic print"
+   "ara_source": "user photo of the official Arabic print",
+   "_note": "15 Dec batch, folded in 2026-12-17: had NO handler at all. Now the shared Immortal block + half-DEF burn (cannot attack that turn) + opponent's Battle Phase skipped while in Defense Position (armed at their Standby Phase). NEVER RUN."
   },
   {
    "index": 2095,
@@ -47664,6 +47665,618 @@
    "custom_effect": true,
    "online": "offline_only",
    "ara_source": "user transcription of the fan card text, recorded in NOTES 2026-12-16; not an official Konami row"
+  },
+  {
+   "index": 2108,
+   "internal_id": 3993,
+   "password": "99599062",
+   "names": {
+    "eng": "Earthbound Fusion",
+    "ara": "دمج الأرضي"
+   },
+   "descriptions": {
+    "eng": "You can only activate this card during the Main Phase, unless a card is in a Field Zone. Fusion Summon 1 DARK Fusion Monster from your Extra Deck, using monsters from your hand or field as material. During your Main Phase, if a card is in a Field Zone: You can banish this card from your GY; Special Summon 1 \"Earthbound\" monster from your hand or GY, also you cannot Special Summon from the Extra Deck for the rest of this turn, except Fusion or Synchro Monsters. You can only use this effect of \"Earthbound Fusion\" once per turn.",
+    "ara": "يمكنك فقط تفعيل هذه البطاقة خلال المرحلة الرئيسية، ما لم تكن هناك بطاقة في منطقة الملعب. \n(1) استدع بالدمج وحش دمج ظلام 1 من مجموعتك الإضافية، باستخدام وحوش من يدك أو ملعبك كمواد. \n(2) خلال مرحلتك الرئيسية، إذا كانت هناك بطاقة في منطقة الملعب: يمكنك استبعاد هذه البطاقة من مقبرتك؛ استدع وحشًا 1 \"الأرضي\" بشكل خاص من يدك أو مقبرتك، أيضا لا يمكنك استدعاء وحوش بشكل خاص لبقية هذا الدور، باستثناء وحوش الدمج والتزامن. يمكنك فقط استخدام هذا التأثير لـ\"دمج الأرضي\" مرة كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "none",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_99599062.webp",
+   "prop": 23724032,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "subcategory": "quickplay",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_quickplay",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/99599062",
+   "monster_kind": "",
+   "_note": "17 Dec batch. NO handler yet: needs the DARK-Fusion route plus a GY-banish effect. Not registered in any IDS list, so nothing half-fires."
+  },
+  {
+   "index": 2109,
+   "internal_id": 3994,
+   "password": "71089030",
+   "names": {
+    "eng": "Earthbound Prison",
+    "ara": "السجن الأرضي"
+   },
+   "descriptions": {
+    "eng": "When this card is activated: You can target 1 Effect Monster your opponent controls; this card gains this effect.\r\n● While this card is in the Field Zone, negate the effects of that face-up Effect Monster while it is on the field.\r\nDuring your Main Phase, you can Normal Summon 1 \"Earthbound\" monster in addition to your Normal Summon/Set. (You can only gain this effect once per turn.) If this card in your possession is destroyed by an opponent's card effect, and you have an \"Earthbound\" monster in your field or GY: Halve your opponent's LP, and if you do, negate the effects of all face-up cards your opponent currently controls, until the end of this turn.",
+    "ara": "عند تفعيل هذه البطاقة: يمكنك استهداف وحش تأثير 1 يتحكم به خصمك؛  تكسب هذه البطاقة هذا التأثير.\n● طالما هذه البطاقة في منطقة سحر الملعب، ألغِ تأثيرات ذلك الوحش.\n خلال المرحلة الرئيسية، يمكنك استدعاء وحش 1 \"الأرضي\"  بشكل عادي بالإضافة إلى استدعائك العادي/المحجوب.  (يمكنك الحصول على هذا التأثير مرة كل دور.) إذا تم تدمير هذه البطاقة تحت تحكم مالكها بتأثير بطاقة للخصم وكان لديك وحش \"الأرضي\" في ملعبك و / أو في مقبرتك: فخفض نقاط حياة خصمك إلى النصف، وإذا فعلت ذلك، فألغِ تأثيرات جميع البطاقات المكشوفة التي يتحكم بها خصمك حالًيا حتى نهاية هذا الدور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "none",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_71089030.webp",
+   "prop": 23330816,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "subcategory": "field",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "frame_type": "spell",
+   "card_shape": "spell_field",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/71089030",
+   "series": [],
+   "monster_kind": "",
+   "_note": "17 Dec batch. NO handler yet: needs the extra Normal Summon and a field-wide negation. Not registered in any IDS list."
+  },
+  {
+   "index": 2110,
+   "internal_id": 3995,
+   "password": "64187086",
+   "names": {
+    "eng": "Earthbound Immortal Revival",
+    "ara": "تجدد الأرضي الخالد"
+   },
+   "descriptions": {
+    "eng": "Discard 1 card, then target 1 \"Earthbound Immortal\" monster and 1 Field Spell in your GY; add those targets to your hand.",
+    "ara": "ارمِ بطاقة 1، ثم استهدف وحش 1 \"الأرضي الخالد\" وسحر ملعب 1 في مقبرتك؛ أضفهما  إلى يدك."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "none",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_64187086.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/64187086",
+   "monster_kind": "",
+   "_note": "17 Dec batch. Handler written 2026-12-17 (discard 1, add 1 Earthbound Immortal + 1 Field Spell from the GY). NEVER RUN."
+  },
+  {
+   "index": 2111,
+   "internal_id": 3996,
+   "password": "14386013",
+   "names": {
+    "eng": "Dark Spirit's Mastery",
+    "ara": "إتقان روح الظلام"
+   },
+   "descriptions": {
+    "eng": "Discard 1 card; add 1 \"Destiny Board\" or 1 Level 8 Fiend monster from your Deck or GY to your hand. You can banish this card from your GY, except the turn this card was sent to the GY; place any number of \"Destiny Board\" and/or \"Spirit Message\" cards with different names from your hand or GY on the bottom of the Deck in any order, then draw the same number of cards. You can only use each effect of \"Dark Spirit's Mastery\" once per turn.",
+    "ara": "ارمِ بطاقة 1؛ أضف 1 \"لوح المصير\" أو وحش شيطان 1 من المستوى 8 من مجموعتك أو مقبرتك إلى يدك. يمكنك استبعاد هذه البطاقة من مقبرتك، باستثناء الدور الذي أُرسلت فيه هذه البطاقة إلى المقبرة؛ ضع أي عدد من بطاقات \"لوح المصير\" و/أو \"رسالة الروح\" بأسماء مختلفة من يدك أو مقبرتك في أسفل مجموعتك بأي ترتيب، ثم اسحب نفس عدد البطاقات. يمكنك فقط استخدام كل تأثير لـ\"إتقان روح الظلام\" مرة كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "none",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_14386013.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/14386013",
+   "monster_kind": "",
+   "_note": "17 Dec batch. FIRST CLAUSE ONLY: Destiny Board is in no table in this tree, so the add is Level 8 Fiend only; the GY effect (Destiny Board / Spirit Message to the bottom of the Deck, then draw) is NOT written. NEVER RUN."
+  },
+  {
+   "index": 2112,
+   "internal_id": 3997,
+   "password": "10875327",
+   "names": {
+    "eng": "Earthbound Immortal Aslla piscu",
+    "ara": "الأرضي الخالد اسلا بيسكو"
+   },
+   "descriptions": {
+    "eng": "There can only be 1 \"Earthbound Immortal\" monster on the field. If there is no face-up Field Spell Card on the field, destroy this card. Your opponent cannot target this card for attacks. This card can attack your opponent directly. When this face-up card leaves the field, except by its own effect: Destroy as many face-up monsters your opponent controls as possible, and if you do, inflict 800 damage to your opponent for each monster destroyed.",
+    "ara": "يمكن ان يوجد وحش 1 \"الأرضي الخالد\" فقط على الملعب. إذا كان لا يوجد سحر ملعب مكشوف في الملعب، دمر هذه البطاقة. لا يمكن لخصمك استهداف هذه البطاقة للهجوم. يمكن لهذه البطاقة مهاجمة خصمك مباشرة. عندما تُغادِر هذه البطاقة المكشوفة الملعب، باستثناء تأثيرها الخاص: دمر أكبر عدد ممكن من الوحوش المكشوفة التي يتحكم بها خصمك، وإذا فعلت، ألحق 800 نقطة ضرر لخصمك لكل وحش تَدَمَر."
+   },
+   "atk": 2500,
+   "defense": 2500,
+   "level": 10,
+   "attribute": "dark",
+   "type_id": 16,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_10875327.webp",
+   "prop": 1426453754,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/10875327",
+   "_note": "17 Dec batch. Shared Immortal block (one on the field, dies without a face-up Field Spell, untargetable for attacks, attacks directly) + leave trigger (destroy face-up opponent monsters, 800 each). NEVER RUN."
+  },
+  {
+   "index": 2113,
+   "internal_id": 3998,
+   "password": "95136979",
+   "names": {
+    "eng": "Unchained Oni of Shara",
+    "ara": "شارا، الغول المتحرر"
+   },
+   "descriptions": {
+    "eng": "During the Main Phase (Quick Effect): You can discard this card; Special Summon 1 Fiend monster from your hand, then destroy 1 card you control. If a card(s) on the field is destroyed by card effect (except the effect of \"Unchained Oni of Shara\") or by battle, while this card is in your GY: You can add this card to your hand or Special Summon it, but place it on the bottom of the Deck when it leaves the field. You can only use each effect of \"Unchained Oni of Shara\" once per turn.",
+    "ara": "(1) خلال المرحلة الرئيسية (تأثير سريع): يمكنك رمي هذه البطاقة؛ استدعِ وحش شيطان 1 بشكل خاص من يدك، ثم دمر بطاقة 1 تتحكم بها.\n(2) إذا تم تدمير بطاقة(ـات) في الملعب بتأثير بطاقة، إلا بتأثير \"شارا، الغول المتحرر\"، أو بالمعركة، بينما هذه البطاقة في مقبرتك: فيمكنك استدعاء هذه البطاقة بشكل خاص (لكن ضعها في أسفل المجموعة عندما تغادر الملعب) أو أضافها إلى يدك.\nيمكنك فقط استخدام كل تأثير لـ \"شارا، الغول المتحرر\" مرة كل دور."
+   },
+   "atk": 1500,
+   "defense": 2000,
+   "level": 4,
+   "attribute": "fire",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_95136979.webp",
+   "prop": 2285186248,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/95136979",
+   "_note": "17 Dec batch. NO handler yet. Not registered in any IDS list."
+  },
+  {
+   "index": 2114,
+   "internal_id": 3999,
+   "password": "72323266",
+   "names": {
+    "eng": "Earthbound Prisoner Stone Sweeper",
+    "ara": "السجين الأرضي كاسح الصخور"
+   },
+   "descriptions": {
+    "eng": "If there is a card in a Field Zone, you can Special Summon this card (from your hand). You can only Special Summon \"Earthbound Prisoner Stone Sweeper\" once per turn this way. You can discard this card; add 1 Level 3 or lower Fiend Tuner from your Deck to your hand, also you cannot Special Summon from the Extra Deck for the rest of this turn, except Fusion or Synchro Monsters. You can only use this effect of \"Earthbound Prisoner Stone Sweeper\" once per turn.",
+    "ara": "إذا كان هناك بطاقة في خانة سحر الملعب، يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك). يمكنك فقط استدعاء \"السجين الأرضي كاسح الصخور\" مرة كل دور بهذه الطريقة. يمكنك رمي هذه البطاقة؛ أضف وحش شيطان 1 متناغم من المستوى 3 أو أقل من مجموعتك إلى يدك، كما لا يمكنك استدعاء وحوش بشكل خاص من المجموعة الإضافية لبقية هذا الدور، باستثناء وحوش الدمج والتزامن.  يمكنك فقط استخدام هذا التأثير لـ \"السجين الأرضي كاسح الصخور\" مرة كل دور."
+   },
+   "atk": 1600,
+   "defense": 1600,
+   "level": 5,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_72323266.webp",
+   "prop": 1245003936,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/72323266",
+   "_note": "17 Dec batch. Hand Special Summon while a card is in a Field Zone + discard-to-search a Fiend Tuner. GAP: the Extra Deck lock (except Fusion/Synchro) is NOT written - ss_lock_refuses has no fusion kind. NEVER RUN."
+  },
+  {
+   "index": 2115,
+   "internal_id": 4000,
+   "password": "46263076",
+   "names": {
+    "eng": "Earthbound Immortal Ccapac Apu",
+    "ara": "الأرضي الخالد كاپاك اپو"
+   },
+   "descriptions": {
+    "eng": "There can only be 1 \"Earthbound Immortal\" monster on the field. If there is no face-up Field Spell on the field, destroy this card. Your opponent's monsters cannot target this card for attacks. This card can attack directly. If this card destroys an opponent's monster by battle: Inflict damage to your opponent equal to the destroyed monster's original ATK.",
+    "ara": "يمكن ان يوجد وحش 1 \"الأرضي الخالد\" فقط على الملعب. إذا كان لا يوجد سحر ملعب مكشوف في الملعب، دمر هذه البطاقة. لا يمكن لخصمك استهداف هذه البطاقة للهجوم. يمكن لهذه البطاقة مهاجمة خصمك مباشرة. إذا دَمَّرت هذه البطاقة وحشاً للخصم بالمعركة: ألحق ضرر بخصمك مساوياً لنقاط الهجوم الأصلية اذلك الوحش المُدَمَر."
+   },
+   "atk": 3000,
+   "defense": 2500,
+   "level": 10,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_46263076.webp",
+   "prop": 1412847866,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/46263076",
+   "_note": "17 Dec batch. Shared Immortal block + burn equal to the destroyed monster's printed ATK. NEVER RUN."
+  },
+  {
+   "index": 2116,
+   "internal_id": 4001,
+   "password": "15187079",
+   "names": {
+    "eng": "Earthbound Immortal Uru",
+    "ara": "الأرضي الخالد اورو"
+   },
+   "descriptions": {
+    "eng": "There can only be 1 \"Earthbound Immortal\" monster on the field. If there is no face-up Field Spell Card on the field, destroy this card. Your opponent cannot target this card for attacks. This card can attack your opponent directly. Once per turn: You can Tribute 1 other monster, then target 1 face-up monster your opponent controls; take control of that target, until the End Phase.",
+    "ara": "يمكن ان يوجد وحش 1 \"الأرضي الخالد\" فقط على الملعب. إذا كان لا يوجد سحر ملعب مكشوف في الملعب، دمر هذه البطاقة. لا يمكن لخصمك استهداف هذه البطاقة للهجوم. يمكن لهذه البطاقة مهاجمة خصمك مباشرة. مرة واحدة كل دور: يمكنك التضحية بوحش 1 آخر، ثم استهدف وحش 1 مكشوف يتحكم به خصمك، سيطر على ذلك الهدف، حتى مرحلة النهاية."
+   },
+   "atk": 3000,
+   "defense": 3000,
+   "level": 10,
+   "attribute": "dark",
+   "type_id": 10,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_15187079.webp",
+   "prop": 1420187948,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/15187079",
+   "_note": "17 Dec batch. Shared Immortal block + once per turn Tribute 1 other monster to take control until the End Phase. NEVER RUN."
+  },
+  {
+   "index": 2117,
+   "internal_id": 4002,
+   "password": "847217",
+   "names": {
+    "eng": "Orichalcos Sword of Sealing",
+    "ara": "سيف ختم الأوريكالكوس"
+   },
+   "descriptions": {
+    "eng": "The equipped monster's effects are negated. You can only use the following effect of \"Orichalcos Sword of Sealing\" once per turn. If you control a card in your Field Zone: You can target 1 Effect Monster you control; that Effect Monster gains this effect until the end of your opponent's turn.\r\n● Once per turn (Quick Effect): You can send 1 card from your hand to the GY, then target 1 face-up card on the field; destroy that target.",
+    "ara": "(1) تلغى تأثيرات الوحش المجهز بهذه البطاقة.\n(2) إذا كنت تملك بطاقة في منطقة ملعبك: فيمكنك استهداف وحش تأثير 1 تتحكم به؛ يكسب وحش التأثير ذلك هذا التأثير حتى نهاية دور خصمك. يمكنك فقط استخدام التأثير السابق لـ \"سيف ختم الأوريكالكوس\" مرة كل دور.\n● مرة كل دور (تأثير سريع): يمكنك إرسال بطاقة 1 من يدك إلى المقبرة، ثم استهدف بطاقة 1 مكشوفة في الملعب؛ دمر ذلك الهدف."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "none",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_847217.webp",
+   "prop": 23461888,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "subcategory": "equip",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "frame_type": "spell",
+   "card_shape": "spell_equip",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/847217",
+   "series": [],
+   "monster_kind": "",
+   "_note": "17 Dec batch. NO handler yet: needs the equip negation and the granted quick effect. Not registered in any IDS list."
+  },
+  {
+   "index": 2118,
+   "internal_id": 4003,
+   "password": "41165831",
+   "names": {
+    "eng": "Unchained Soul of Sharvara",
+    "ara": "شارفارا روح المتحرر"
+   },
+   "descriptions": {
+    "eng": "During the Main Phase, if this card is in your hand (Quick Effect): You can target 1 Fiend monster or 1 face-down card you control; destroy it, and if you do, Special Summon this card, but while it is face-up in the Monster Zone, you cannot Special Summon monsters, except Fiend monsters. If this card is sent to the GY: You can Set 1 \"Unchained\" Spell/Trap directly from your Deck. You can only use each effect of \"Unchained Soul of Sharvara\" once per turn.",
+    "ara": "خلال المرحلة الرئيسية، إذا كانت هذه البطاقة في يدك (تأثير سريع): يمكنك استهداف وحش شيطان 1، أو بطاقة 1 محجوبة، تتحكم بها؛ دمرها، وإذا فعلت، فاستدع هذه البطاقة بشكل خاص، أيضًا بينما هذه البطاقة مكشوفة في منطقة الوحوش، لا يمكنك استدعاء وحوش بشكل خاص، باستثناء وحوش من نوع شيطان. إذا تم إرسال هذه البطاقة إلى المقبرة: يمكنك وضع سحر/فخ 1 \"المتحرر\" مباشرة من مجموعتك بشكل محجوب. يمكنك فقط استخدام كل تأثير لـ\"شارفارا روح المتحرر\" مرة كل دور."
+   },
+   "atk": 2000,
+   "defense": 1500,
+   "level": 6,
+   "attribute": "fire",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_41165831.webp",
+   "prop": 2352320662,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/41165831",
+   "_note": "17 Dec batch. NO handler yet. Not registered in any IDS list."
+  },
+  {
+   "index": 2119,
+   "internal_id": 4004,
+   "password": "68625623",
+   "names": {
+    "eng": "Unchained Zealot - Kamra",
+    "ara": "كامورا، الحاكم الخبيث المتحرر"
+   },
+   "descriptions": {
+    "eng": "If this card is in your hand: You can target up to 3 cards you control; destroy them, Special Summon this card, then you can apply any of these effects in sequence (once each), based on the original types of those destroyed cards.\r\n● Monster: Draw 1 card.\r\n● Spell: Change 1 monster's battle position.\r\n● Trap: Destroy 1 other card on the field.\r\nIf this card on the field is destroyed by card effect: You can destroy all monsters on the field. You can only use each effect of \"Unchained Zealot - Kamra\" once per turn.",
+    "ara": "(1) يمكنك استهداف ما يصل إلى 3 بطاقات تتحكم بها؛ دمرهم، وإذا فعلت، فاستدعِ هذه البطاقة بشكل خاص من يدك، ثم طبق أي تاثير من التاثيرات التالية، بالتسلسل، اعتمادًا على أنواع البطاقات المُدَمَّرة.\n● وحش: اسحب بطاقة 1.\n● سحر: غير وضعية معركة وحش 1 في الملعب.\n● فخ: دمِّر بطاقة 1 أخرى في الملعب.\n(2) إذا تم تدمير هذه البطاقة في الملعب بتأثير بطاقة: فيمكنك تدمير كل الوحوش التي في الملعب. يمكنك فقط استخدام كل تأثير 1 \"كامورا، الحاكم الخبيث المتحرر\" مرة كل دور."
+   },
+   "atk": 2000,
+   "defense": 2500,
+   "level": 8,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_68625623.webp",
+   "prop": 1345687802,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/68625623",
+   "_note": "17 Dec batch. NO handler yet. Not registered in any IDS list."
+  },
+  {
+   "index": 2120,
+   "internal_id": 4005,
+   "password": "46939151",
+   "names": {
+    "eng": "Earthbound Prisoner Ground Keeper",
+    "ara": "السجين الأرضي حامي الأرض"
+   },
+   "descriptions": {
+    "eng": "If this card is Normal or Special Summoned: You can Special Summon 1 Level 5 or lower \"Earthbound\" monster from your Deck or GY, except \"Earthbound Prisoner Ground Keeper\", also you cannot Special Summon from the Extra Deck for the rest of this turn, except Fusion or Synchro Monsters. You can only use this effect of \"Earthbound Prisoner Ground Keeper\" once per turn. \"Earthbound\" monsters you control cannot be destroyed by battle or card effects while there is a card in a Field Zone.",
+    "ara": "إذا تم استدعاء هذه البطاقة بشكل عادي أو خاص: يمكنك استدعاء وحش 1 \"الأرضي\" من المستوى 5 أو أقل بشكل خاص من مجموعتك أو مقبرتك، باستثناء \"السجين الأرضي حامي الأرض\" ، كما لا يمكنك استدعاء وحوش بشكل خاص من المجموعة الإضافية لبقية هذا الدور، باستثناء وحوش الدمج والتزامن. يمكنك فقط استخدام هذا التأثير لـ\"السجين الأرضي حامي الأرض\" مرة كل دور. لا يمكن تدمير وحوش \"الأرضي\" التي تتحكم بها بتأثيرات البطاقات ولا بالمعركة طالما يوجد بطاقة سحر ملعب في منطقة الملعب."
+   },
+   "atk": 300,
+   "defense": 300,
+   "level": 1,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_46939151.webp",
+   "prop": 1110719518,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [
+    "tuner"
+   ],
+   "classifications": [
+    "effect",
+    "tuner"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/46939151",
+   "_note": "17 Dec batch. Summon trigger (Level 5 or lower Earthbound from Deck or GY) + protection for your Earthbound monsters while a Field Zone card is up. GAP: Extra Deck lock not written. This arm refuses to summon a second Earthbound Immortal. NEVER RUN."
+  },
+  {
+   "index": 2121,
+   "internal_id": 4006,
+   "password": "19322865",
+   "names": {
+    "eng": "Earthbound Prisoner Line Walker",
+    "ara": "السجين الأرضي مراقب الحدود"
+   },
+   "descriptions": {
+    "eng": "If this card is Normal or Special Summoned: You can add 1 \"Earthbound Prison\" or \"Harmonic Synchro Fusion\" from your Deck or GY to your hand. If you control a Level 6 or higher \"Earthbound\" monster: You can banish this card from your GY, then target 1 Effect Monster your opponent controls that was Special Summoned from the Extra Deck; shuffle that face-up Effect Monster into the Deck, then your opponent can Special Summon 1 monster with the same name from their Extra Deck. You can only use each effect of \"Earthbound Prisoner Line Walker\" once per turn.",
+    "ara": "إذا تم استدعاء هذه البطاقة بشكل عادي أو خاص: يمكنك إضافة 1 \"السجن الأرضي\" أو \"دمج التزامن التوافقي\" من مجموعتك أو مقبرتك إلى يدك. إذا كنت تتحكم بوحش \"الأرضي\" من المستوى 6 أو أعلى: يمكنك استبعاد هذه البطاقة من مقبرتك، ثم استهدف وحش تأثير 1 للخصم تم استدعاؤه بشكل خاص من المجموعة الإضافية؛ اخلطه في المجموعة، ثم يمكن لخصمك استدعاء وحش 1 بشكل خاص بنفس الاسم من مجموعته الإضافية. يمكنك فقط استخدام كل تأثير لـ \"السجين الأرضي مراقب الحدود\" مرة كل دور."
+   },
+   "atk": 800,
+   "defense": 1100,
+   "level": 3,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_19322865.webp",
+   "prop": 1177854062,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [
+    "tuner"
+   ],
+   "classifications": [
+    "effect",
+    "tuner"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com/cards/19322865",
+   "_note": "17 Dec batch. Summon trigger adds 3994 Earthbound Prison only - Harmonic Synchro Fusion is in no table in this tree. GAP: second effect (GY banish, shuffle an opponent's Extra Deck Special Summon) NOT written - no per-zone marker for 'came from the Extra Deck'. NEVER RUN."
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

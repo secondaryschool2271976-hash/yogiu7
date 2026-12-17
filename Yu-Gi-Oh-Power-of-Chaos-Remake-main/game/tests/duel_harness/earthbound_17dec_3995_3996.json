@@ -1,0 +1,143 @@
+{
+ "scenarios": [
+  {
+   "name": "3995 Earthbound Immortal Revival: discard 1, then add the Earthbound Immortal and the Field Spell from the GY",
+   "note": "Hand holds the spell and exactly one other card (3697 Mask Change), so the discard cost has one legal payer and opens no window; the GY holds exactly one Earthbound Immortal (3997 Aslla piscu) and exactly one Field Spell (3994 Earthbound Prison), so neither add picker has a choice to offer. The claim is four things: both targets reach the hand, both leave the GY, and the spell itself plus the card it discarded are in the GY. NEVER RUN YET.",
+   "hand": [
+    [
+     3995,
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3997,
+     3994
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3995,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3997": true,
+    "p0.hand.has:3994": true,
+    "p0.grave.has:3997": false,
+    "p0.grave.has:3994": false,
+    "p0.grave.has:3995": true,
+    "p0.grave.has:3697": true
+   }
+  },
+  {
+   "name": "CONTROL 3995 (no Earthbound Immortal in the GY): the card is not offered",
+   "note": "Same board with the GY holding the Field Spell only. One of the two printed targets is missing, so the activation must be refused rather than resolve into half an effect.",
+   "hand": [
+    [
+     3995,
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3994
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3995,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": false
+  },
+  {
+   "name": "CONTROL 3995 (no Field Spell in the GY): the card is not offered",
+   "note": "The other half of the same pair: the GY holds the Earthbound Immortal and no Field Spell.",
+   "hand": [
+    [
+     3995,
+     3697
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3997
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3995,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3996 Dark Spirit's Mastery: discard 1, add the Level 8 Fiend from the Deck",
+   "note": "4004 Unchained Zealot - Kamra is the only Level 8 Fiend in the pool, so it is the only legal add and the Deck picker has one row. Hand holds the spell plus one other card, so the discard cost has one legal payer and opens no window. NEVER RUN YET.",
+   "hand": [
+    [
+     3996,
+     3697
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     4004
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3996,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:4004": true,
+    "p0.grave.has:3996": true,
+    "p0.grave.has:3697": true
+   }
+  },
+  {
+   "name": "CONTROL 3996 (nothing to add): the card is not offered",
+   "note": "The Deck top is a Spell and the GY is empty, so there is no Level 8 Fiend anywhere and the discard would be paid for nothing.",
+   "hand": [
+    [
+     3996,
+     3697
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2522
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3996,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": false
+  }
+ ]
+}

@@ -1885,6 +1885,12 @@ static func must_attack_zone(duel, p: int, z: int) -> bool:
 static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
 	if def_z < 0 or def_z >= 5 or CustomDuelOps.zone_idx(duel, def_p, def_z) == 0:
 		return true
+	# 2026-12-17 Earthbound Immortals (3997 Aslla piscu, 4000 Ccapac Apu, 4001 Uru): "Your opponent cannot target this
+	# card for attacks." Read on the DEFENDER and only when the attacker is the other side - the same direction the
+	# Raregold and Nightmare Pain arms below read - and the ids live in one table in the module that owns the cards.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.zone_id(duel, def_p, def_z) in CustomEffectsMonsters2.EB_IMMORTAL_IDS \
+			and CustomDuelOps.is_face_up(duel, def_p, def_z):
+		return false
 	# The DEFENDER may be a copier (a zone holding 3243 that copied this clause). Every "except X itself" test below
 	# asks whether the target IS the card whose clause is running, which is a self-identity question, so it reads the
 	# RESOLVED id. Found by tests/tools/check_copy_binding_identity.py after the first cut of this patch missed all four.
@@ -2039,6 +2045,10 @@ static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 	var zf: Dictionary = CustomDuelOps.zflags(duel, p & 1, z)
 	if int(zf.get("cannot_direct_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return false
+	# 2026-12-17 Earthbound Immortals: "This card can attack your opponent directly." An id arm read AFTER the
+	# cannot-direct flag, so an effect that forbids direct attacks still wins over the printed permission.
+	if id in CustomEffectsMonsters2.EB_IMMORTAL_IDS:
+		return true
 	if bool(zf.get("direct_atk", false)) or ExtraCardEffects._union_equipped_to(duel, p, z, 3082): # Shooting Star Bow - Ceal
 		return true
 	# Nightmare Pain (3937) clause 2, the direct half: while the opponent controls a face-up Nightmare Pain and a

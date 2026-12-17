@@ -1,0 +1,56 @@
+{
+ "scenarios": [
+  {
+   "name": "3999 Stone Sweeper: with a card in the Field Zone it Special Summons itself from the hand",
+   "note": "The printed clause is an inherent Special Summon: 'If there is a card in a Field Zone, you can Special Summon this card (from your hand).' 3994 Earthbound Prison is placed in the Field Zone, which is the only thing the clause asks for. The claim is the placement in zone 0 and that the hand copy left. NEVER RUN YET - this cell was written on a box with no Godot, so it is a claim waiting for its numbers, not a measurement.",
+   "hand": [
+    [
+     3999
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3999,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3999,
+    "p0.hand.has:3999": false
+   }
+  },
+  {
+   "name": "CONTROL 3999: same hand and an EMPTY Field Zone - the condition is not met and the summon is refused",
+   "note": "The same board with the Field Zone emptied. If this answers true, the gate is not reading the Field Zone at all and the green above would be worthless.",
+   "hand": [
+    [
+     3999
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3999,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false
+  }
+ ]
+}

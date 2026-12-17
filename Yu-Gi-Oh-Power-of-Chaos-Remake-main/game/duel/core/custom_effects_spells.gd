@@ -13,6 +13,10 @@ const FusionExtra := preload("res://duel/core/custom_fusion_extra.gd")
 const YUBEL_MENTION_IDS: Array[int] = [2563, 3230, 3231, 3232, 3233, 3234, 3296, 3936, 3939, 3940, 3941]
 
 const IDS: Array[int] = [
+	# 2026-12-17 EARTHBOUND BATCH: 3995 Earthbound Immortal Revival and 3996 Dark Spirit's Mastery. 3993 Earthbound
+	# Fusion, 3994 Earthbound Prison and 4002 Orichalcos Sword of Sealing are in the pool with rows and art and are NOT
+	# registered here yet - their handlers are the next pass, so they sit as plain cards rather than as half-effects.
+	3995, 3996,
 	3983, # One Day of Peace: each player draws 1; neither player takes damage until the end of the opponent's next turn.
 	3937, # Nightmare Pain: Main Phase effect, destroy a DARK monster to add a Yubel card.
 	3938, # Opening of the Spirit Gates: activation search for the three Sacred Beasts.
@@ -751,8 +755,59 @@ static func mature_chronicle_counter(duel, p: int, _z: int, cid: int) -> void:
 			CustomDuelOps.add_counter(duel, p & 1, mc_z, "chronicle", 1)
 
 
+## 2026-12-17 (Earthbound batch). Two row predicates shared by the activation gate and the resolve arm of the two
+## spells below, so the gate and the effect cannot disagree about what a legal target is.
+static func _ebi_row_ok(d, idx: int) -> bool:
+	return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "earthbound immortal")
+
+
+static func _field_spell_row(d, idx: int) -> bool:
+	return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 2
+
+
+static func _lvl8_fiend_row(d, idx: int) -> bool:
+	# "1 Level 8 Fiend monster": race 3 is Fiend in this tree (CustomDuelOps.race_label records the order).
+	return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 3 \
+		and CustomDuelOps.monster_level(d, idx) == 8
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 3995:
+		# Earthbound Immortal Revival: "Discard 1 card, then target 1 'Earthbound Immortal' monster and 1 Field Spell in
+		# your GY; add those targets to your hand." Both targets must exist when the card is activated - with either one
+		# missing the discard would be paid for nothing - and the hand must hold a second card to pay with, because a
+		# card cannot pay its own discard cost (the D. D. Designator ruling CustomDuelOps.discard_cost records).
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) < 2:
+			return false
+		var ebr_mon := false
+		var ebr_fld := false
+		for ebr_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+			var ebr_x: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, ebr_i)
+			if ebr_x == 0:
+				continue
+			if _ebi_row_ok(duel, ebr_x):
+				ebr_mon = true
+			if _field_spell_row(duel, ebr_x):
+				ebr_fld = true
+		return ebr_mon and ebr_fld
+	if cid == 3996:
+		# Dark Spirit's Mastery: "Discard 1 card; add 1 'Destiny Board' or 1 Level 8 Fiend monster from your Deck or GY
+		# to your hand." Destiny Board is in NO TABLE in this tree (searched by name across the pack: zero rows), so the
+		# Level 8 Fiend arm is the only legal add today - a NAMED GAP, not a narrowed clause. The GY half of the card
+		# ("banish this card from your GY ... place 'Destiny Board' and/or 'Spirit Message' cards on the bottom of the
+		# Deck, then draw the same number") has nothing to place for the same reason and is NOT written.
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) < 2:
+			return false
+		for ds_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
+			for ds_i in CustomDuelOps.pile_count(duel, p, ds_loc):
+				if _lvl8_fiend_row(duel, CustomDuelOps.pile_idx(duel, p, ds_loc, ds_i)):
+					return true
+		return false
 	var opp = 1 - p
 	var ev := str(ctx.get("event", "free"))
 	var pf = CustomDuelOps.pflags(duel, p)
@@ -1436,6 +1491,34 @@ static func _ctp_mark_and_clause1(duel, p: int, z: int) -> void:
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 3995:
+		# Earthbound Immortal Revival: the discard is the cost and is paid first; the two targets are picked in the
+		# order the text names them, and the second window opens AFTER the first card has left the GY so its filter
+		# reads the pile as it stands then (the shape 3931 Fusion Recovery uses).
+		CustomDuelOps.discard_cost(duel, p, func() -> void:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return _ebi_row_ok(d, idx), true, func(ebr_mi: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ebr_mi)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return _field_spell_row(d, idx), true, func(ebr_fi: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ebr_fi))), 1, false, 3995)
+		return true
+	if cid == 3996:
+		# Dark Spirit's Mastery: discard the cost, then ONE add out of the Deck or the GY as a single list of rows -
+		# the printed text names both locations in one choice, so the player sees them together.
+		CustomDuelOps.discard_cost(duel, p, func() -> void:
+			var ds_rows: Array = []
+			for ds_loc2 in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
+				for ds_i2 in CustomDuelOps.pile_count(duel, p, ds_loc2):
+					if _lvl8_fiend_row(duel, CustomDuelOps.pile_idx(duel, p, ds_loc2, ds_i2)):
+						ds_rows.append([ds_loc2, ds_i2])
+			if ds_rows.is_empty():
+				return
+			CustomDuelOps.choose_rows_then(duel, p, ds_rows, CustomDuelOps.lang_text(
+				"إتقان روح الظلام: أضف وحشًا شيطانيًا من المستوى 8 من المجموعة أو المقبرة؟",
+				"Maestría del Espíritu Oscuro: ¿añadir un monstruo Demonio de Nivel 8 del Deck o Cementerio?",
+				"Dark Spirit's Mastery: add 1 Level 8 Fiend from your Deck or GY?"),
+				func(ds_row_loc: int, ds_row_i: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, ds_row_loc, ds_row_i)), 1, false, 3996)
+		return true
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	if cid == 3953 and loc == CustomDuelOps.LOC_FIELD_ST: # Mature Chronicle: the five removable-counter effects.
