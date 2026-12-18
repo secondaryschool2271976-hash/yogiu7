@@ -175,9 +175,9 @@ jobs:
           print("PATCHPROOF downloaded %s bytes=%d" % (name, out.stat().st_size))
           PY
           python3 - "$WORK" "$GAME" "$PROOF_SCRIPT" <<'PY'
-          import sys, zipfile, pathlib
+          import os, sys, zipfile, pathlib
           work, game, rel = sys.argv[1:4]
-          apk = next(pathlib.Path(work).glob("PowerOfChaos-v2.2.6.apk"))
+          apk = pathlib.Path(work, os.environ["PROOF_APK"])
           with zipfile.ZipFile(apk) as z:
               blob = z.read("assets/" + rel[:-3] + ".gdc")
           out = pathlib.Path(work, "stage", game, rel[:-3] + ".gdc")
