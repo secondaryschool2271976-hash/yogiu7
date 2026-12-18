@@ -292,6 +292,14 @@ func _mouse() -> Vector2i:
 ## devuelve 0 para entradas vivas (excepcion 0x1e, y en Joey la comprobacion de excluidas). Se recalcula por
 ## fotograma desde la fila actual: la ranura que se dibuja y la que se toca son la misma fila.
 func _refresh_slots() -> void:
+	# NO ENGINE READ ONCE THE WINDOW IS CLOSING (2026-12-19). _pick hands the engine the chosen entry through
+	# f4073a0, and the close that tells the engine the window is done has not happened yet. Every frame in
+	# between used to ask the engine for that same list again - count and per-slot words - so the window read
+	# a list it had just answered. That is wrong on its own terms, and his trail dies exactly in that gap:
+	# "press after f4073a0" with no close line after it. The slots are frozen at what they were when the pick
+	# landed, which is also what the player is looking at.
+	if closing:
+		return
 	var n := duel.f4073e0()
 	for i in SLOTS:
 		slot_exists[i] = (row + i) < n and duel.f4073f0(row + i) != 0
@@ -515,9 +523,11 @@ func _preview(index: int) -> void:
 
 ## FUN_0042fda0: FUN_00540d80(valor) y la vtable +0x28 (FUN_00540d80(0)); empieza a cerrar.
 func _close(value: int) -> void:
+	CustomDuelOps.pick_trace_append("close path: _close entered value=%d" % value)
 	t = -1
 	answer = value
 	duel.list_close(value)
+	CustomDuelOps.pick_trace_append("close path: list_close returned value=%d" % value)
 
 
 ## 0x42dc10 (+8) con la base 0x42ff70 y las cartas (0x410030).
@@ -525,6 +535,7 @@ func _update() -> void:
 	if t == 0:
 		_decoration_tick += 1 # Ka42dbf0 +0x40, tambien con cierre solicitado.
 		if closing and _cards_idle():
+			CustomDuelOps.pick_trace_append("close path: cards idle, calling _close answer=%d" % answer)
 			_close(answer)
 	else:
 		t -= 0x20
@@ -665,6 +676,10 @@ func _draw() -> void:
 	if has_scroll:
 		_draw_scroll()
 	if not shown:
+		return
+	# The same rule as _refresh_slots: while closing, the per-slot block below would read f4073f0/f407440/
+	# f401a20 from a list the pick has already answered. The window keeps its frame and stops reading.
+	if closing:
 		return
 	for i in SLOTS:
 		if not slot_exists[i]:
