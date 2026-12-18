@@ -76,3 +76,24 @@ verified against Konami's own database, only against Yugipedia's rulings page.
 - **The reported +2000**: still unmeasured. One pass through the standby hook gives +1000; the engine cannot reach a
   Standby Phase under the frame pump without player input (`phases_seen=[2]`, `sp_entries=0` over 240 frames), so two
   distinct opponent Standby Phases have not been observed.
+
+## WHICH DESTROY PATH IS LIVE - the question the joey lane raised
+
+**Core (Yugi): both paths converge on the same cleanup, so the core green is on a path a player takes.**
+- The engine's own destroy, `duel_port_e.gd:f54de00` - the route every card effect takes on this engine, and the one
+  `f54e250` wraps - ends with `CustomDuelOps.clear_zone_state(self, p, z)` ("the zone's per-zone state is not
+  inherited"). The 1068 reversion arm lives inside that function's equip-leave loop.
+- `CustomDuelOps.destroy_zone` (what the harness's `destroy` step calls) calls `clear_zone_state` too.
+- So on core the reversion fires whichever primitive destroys the Equip.
+
+**Joey: the engine path never reached the cleanup - and that was the whole gap.** `duel/joey/` contains no
+reference to `clear_zone_state` at all, so an Equip destroyed by `f576960` left its link behind and the monster stayed
+on the activator's field, which is exactly what the joey lane measured. **Fixed in this candidate**: `joey_port_o.gd`'s
+`f576960` now ends with the same `CustomDuelOps.clear_zone_state(self, p, z)`, at the same point (after `f577280`, when
+the card is out of the zone). Verified the change does not disturb an existing joey fixture: `flip_joey_489.json` gives
+identical results with and without it (cell 1 RED pre-existing, control GREEN, both runs).
+**Not yet verified end to end on Joey**: needs the joey lane's `joey_native_cast` + `joey_native_destroy` fixture.
+
+**A core runtime measurement of the engine primitive was attempted and FAILED to measure**: the `native_destroy` act's
+`pre_resolve` resolves the effect without placing the card, so 1068 stayed in hand and the destroy hit an empty zone.
+The core answer above is therefore a source-level one (exact function and line), not a board print.
