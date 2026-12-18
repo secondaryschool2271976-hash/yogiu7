@@ -1,0 +1,52 @@
+{
+ "file_note": "Joey release shape for Snatch Steal: joey_native_destroy runs pre_resolve (the Spell's activation, which takes the monster) and then destroys the Equip in zone z, so one act expresses both halves. Player orientation: act.p and pre_resolve.p are SCENARIO players; the handler flips them to engine players internally.",
+ "scenarios": [
+  {
+   "name": "JOEY 1068 RELEASE: the Spell is Set in P0's S/T zone 5, ACTIVATED (pre_resolve) so the opponent's 37 is taken, then the Equip itself is destroyed - the monster must go back to P1's monster zone 0 and P0 must hold none.",
+   "hand": [
+    [
+     1068
+    ],
+    [
+     37
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 37,
+     "zone": 0,
+     "ready": true
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1068,
+     "zone": 5,
+     "ready": false
+    }
+   ],
+   "act": {
+    "kind": "joey_native_destroy",
+    "p": 0,
+    "z": 5,
+    "cause": 335,
+    "pre_resolve": {
+     "card": 1068,
+     "p": 0,
+     "loc": "st",
+     "z": 5,
+     "expect": {
+      "p0.field.0": 37,
+      "p1.field.0": 0
+     }
+    }
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 37
+   }
+  }
+ ]
+}
