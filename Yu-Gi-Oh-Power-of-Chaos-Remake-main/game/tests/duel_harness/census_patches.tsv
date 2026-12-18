@@ -8,3 +8,6 @@ instr-v2-2026-12-18-a23e9fff.patch		2026-12-18T15:34	DROPPED			"test-only instru
 instr-v3-2026-12-18-f68b8fbf.patch		2026-12-18T15:40	DROPPED			"test-only instrument patch; superseded by instr-v5 in the same series, and the programme is frozen"
 instr-v4-2026-12-18-bea68de1.patch		2026-12-18T15:42	DROPPED			"test-only instrument patch; superseded by instr-v5 in the same series, and the programme is frozen"
 instr-v5-2026-12-18-b55642d3.patch		2026-12-18T15:44	DROPPED			"test-only instrument patch; the programme is frozen, so the known-red rejection work it carries is not shipped by any build"
+3979-two-clauses-recut-6aefcf68.patch	45349e6220557d796cd5e32590de0276	2026-12-18T17:47	LANDED	991f2833		"3979 Rainbow Dragon, both printed clauses with the player choosing; the code pre-image was HEAD's blob so no three-way was needed"
+0001-mobile-pointer-third-tribute-hint-4e8b89ef.patch	44f1336a3e16e0a1a5017346d355407f	2026-12-18T17:53	LANDED	779d6be8		"the third-Tribute hint and the sticky label; its pre-image bb017a33 is HEAD minus a 148-line pure insertion, hunks applied with offset 148 and zero rejects"
+0002-tests-tribute-hint-shot-rig-74763ffb.patch	d9fccf8c6e505be21a34404dc9a4fe25	2026-12-18T17:53	LANDED	2ea95fdc		"the pixel rig for the third-Tribute hint, test-only, landed so the arm can be re-run"
