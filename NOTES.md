@@ -7099,3 +7099,9 @@ A cell declared `expect_fail` has its expectation INVERTED, so a control that do
 
 - **رفع المستوى:** he confirmed the settings row is present, so patch 22 is mounted and the filter is dark for the reason above. His board: **OFFLINE**, LV7 on the field, an LV10 in his HAND and in his deck, and LV5 arrived. Plus the always-ask ruling at 10:59 - the window opens even at one candidate, and still refuses at zero.
 - He was told at 11:01 that duel fixes in past patches never reached him, and at 11:02 that the next delivery is a full build.
+
+## 2026-12-18 (19:24, the PC patch workflow): a gate that promised a comparison it never made
+
+- **`patch-release-pc.yml`'s base check was dead twice over.** Its comment said the base pack must be the build the patch claims and that it reads the pack's own `build_info.json` "rather than trusting the number that was typed into the form". The code then (a) iterated `read_pack(...)["files"]`, which is a dict keyed by path, indexing each key as if it were an entry, and (b) never compared the version at all - it only asserted that `build_info.json` existed. First run of the workflow, `50348570313`, died on (a) with `TypeError: string indices must be integers, not 'str'` at line 9. Fixed in `cd92d6f6`: dict access plus a real `pc_version_code != want` refusal.
+- **Same class of defect as the dead ritual guard: a gate whose comment describes a check the code does not perform.** It was caught only because the job died on the bug next to it - a check that merely *asserted existence* would have passed silently forever and cut patches against bases nobody has.
+- **Rule that follows:** a gate is measured by the failure it produces. For every step that says "must be", the artifact should be one that fails when the operand is wrong - and the failure has to name the operands.
