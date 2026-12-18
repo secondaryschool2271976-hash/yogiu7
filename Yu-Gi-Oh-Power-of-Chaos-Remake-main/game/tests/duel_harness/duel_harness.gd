@@ -3571,6 +3571,21 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 				df.store_line(str(_r))
 			df.close()
 			print("== PF21 UNATTRIBUTABLE dump written to %s (%d line(s))" % [_dump, _pf21_unattr_rows.size()])
+	# UNTRACKED FIXTURES INFLATE THE WALK (2026-12-18). The walk counts every *.json in the fixture folder, so a
+	# lane's scratch fixture raises files= and cells= and the count stops describing the corpus - measured: 21
+	# untracked files read as files=1827 cells=6764 against the tracked tree's files=1806 cells=6731. The line is
+	# printed beside the WALK line so a count that moved because of scratch says so on the same page. Silent when
+	# git is not there (an export has no .git and no untracked concept): this never guesses and never fails a run.
+	var _ut_out: Array = []
+	var _ut_rc: int = OS.execute("git", ["-C", ProjectSettings.globalize_path("res://"), "status", "--porcelain", "--", "tests/duel_harness"], _ut_out, false)
+	if _ut_rc == 0:
+		var _ut_names: Array = []
+		for _ln in "".join(_ut_out).split("\n", false):
+			var _t: String = str(_ln).strip_edges()
+			if _t.begins_with("?? ") and _t.ends_with(".json"):
+				_ut_names.append(_t.substr(3).get_file())
+		if not _ut_names.is_empty():
+			print("  !! UNTRACKED FIXTURES %d: the walk counted them, so files= and cells= above are NOT the tracked corpus until they go: %s" % [_ut_names.size(), ", ".join(_ut_names)])
 	print("== PRE-FLIGHT WALK complete files=%d cells=%d rejects=%d (printed only when the walk reached its end; its absence means the walk stopped early)" % [_pf_files_seen, _pf_cells_seen, _pf_rejects.size()])
 	return _pf_rejects.size()
 
