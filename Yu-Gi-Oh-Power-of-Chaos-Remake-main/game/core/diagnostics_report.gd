@@ -20,9 +20,14 @@ const LOG_PATH := "user://logs/godot.log"
 ## whether a patch arrived and whether it mounted. It was missing from this report until 2026-12-18,
 ## and that gap is why a patch that did not take could only be argued about, never checked.
 const PATCH_PATH := "user://patch.log"
+## The pick trail: every row press in a list window, flushed per line by CustomDuelOps.pick_trace_append.
+## A player's report is "I tapped a row and it crashed", and this is the only thing on the phone that says
+## which row, which index it became, and how far it got.
+const PICK_PATH := "user://pick_trace.txt"
 const MARKER_LINES := 40
 const LOG_LINES := 60
 const PATCH_LINES := 30
+const PICK_LINES := 20
 ## One Telegram message is 4096 characters. Leaving room for the separators and the header keeps
 ## the paste inside a single message, which is the difference between "paste it here" and "paste it
 ## in three parts".
@@ -41,16 +46,48 @@ static func build(platform: String = "") -> String:
 	var marker := _tail(MARKER_PATH, MARKER_LINES)
 	var log := _tail(LOG_PATH, LOG_LINES)
 	var patch := _tail(PATCH_PATH, PATCH_LINES)
-	var text := "%s\n%s\nmarker %s (%d lines):\n%s\n%s\nlog %s (%d lines):\n%s\n%s\npatch %s (%d lines):\n%s\n%s" % [
-		head, SEPARATOR, MARKER_PATH, marker["lines"], marker["text"],
-		SEPARATOR, LOG_PATH, log["lines"], log["text"],
-		SEPARATOR, PATCH_PATH, patch["lines"], patch["text"], SEPARATOR,
+	var pick := _tail(PICK_PATH, PICK_LINES)
+	# PRIORITY, NOT FILE ORDER (2026-12-18). A long godot.log used to eat everything after it: measured, a
+	# 60-line log trimmed 3204 characters from the front and took the whole patch section with it - the one
+	# section a patch report exists for. So the sections are added in the order that answers the question,
+	# and each one is given only what is left of the budget; the log and the marker are the ones that lose
+	# lines, never the patch or the pick trail.
+	var text := "%s\n%s" % [head, SEPARATOR]
+	var sections := [
+		{"title": "patch %s (%d lines):" % [PATCH_PATH, patch["lines"]], "body": patch["text"]},
+		{"title": "pick %s (%d lines):" % [PICK_PATH, pick["lines"]], "body": pick["text"]},
+		{"title": "marker %s (%d lines):" % [MARKER_PATH, marker["lines"]], "body": marker["text"]},
+		{"title": "log %s (%d lines):" % [LOG_PATH, log["lines"]], "body": log["text"]},
 	]
-	if text.length() > MAX_CHARS:
-		# Keep the END: the last lines are the ones that were being written when it died.
-		var cut := text.length() - MAX_CHARS
-		text = "[... %d characters trimmed from the front ...]\n%s" % [cut, text.substr(cut)]
-	return text
+	for sec in sections:
+		var title: String = sec["title"]
+		var body: String = sec["body"]
+		var block := "%s\n%s\n%s" % [SEPARATOR, title, body]
+		var room := MAX_CHARS - text.length()
+		if block.length() > room:
+			body = _drop_leading_lines(body, block.length() - room)
+			block = "%s\n%s\n%s" % [SEPARATOR, title, body]
+		if block.length() > room:
+			block = "%s\n%s\n(omitted: it does not fit in one message)" % [SEPARATOR, title]
+		text += block
+	return text + "\n" + SEPARATOR
+
+
+## Drop whole lines from the front until `want` characters are gone, and say so. A partial line is never
+## left behind: half a log line reads as a fact and is worse than a missing one.
+static func _drop_leading_lines(body: String, want: int) -> String:
+	if want <= 0:
+		return body
+	var lines := body.split("\n")
+	var dropped := 0
+	var cut := 0
+	while cut < want and dropped < lines.size() - 1:
+		cut += lines[dropped].length() + 1
+		dropped += 1
+	var rest := PackedStringArray()
+	for i in range(dropped, lines.size()):
+		rest.append(lines[i])
+	return "[... %d line(s) trimmed from the front ...]\n%s" % [dropped, "\n".join(rest)]
 
 
 ## Last `want` lines of a file, and how many it actually had. A missing or unreadable file is a

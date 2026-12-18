@@ -430,11 +430,17 @@ func _pick(i: int, from_row: int = -1) -> void:
 	var index := (row if from_row < 0 else from_row) + i
 	if PICK_TRACE:
 		_trace_pick(i, from_row, index)
+	# THE PRESS, ON THE RECORD (2026-12-18): a player's report is "I tapped a row and it crashed", and until
+	# this line the press left nothing behind. It names the slot, the scroll offset, the index that index
+	# becomes and what the list holds, then the same again after f4073a0 returns - so a crash between the two
+	# is a missing second line, and a wrong pick is a number that can be checked against the row count.
+	CustomDuelOps.pick_trace_append("press slot=%d from_row=%d row=%d index=%d mode=%d limit=%d" % [i, from_row, row, index, mode, selection_limit])
 	if mode == 1:
 		slot_blink[i] = 0x100
 		closing = true
 		answer = index
 		duel.f4073a0(index)
+		CustomDuelOps.pick_trace_append("press after f4073a0 index=%d answer=%d closing=%s" % [index, answer, str(closing)])
 	elif mode >= 2 and mode <= 3 and native_selection and duel.f407570(index) != 0:
 		var previous := duel.f407570(index)
 		duel.f407540(index, 0)

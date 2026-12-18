@@ -8218,10 +8218,32 @@ static var queued_pile_count := 0
 ## says which of the three moved. stdout gets the same text with a PICKLINE prefix for logcat.
 static var pick_trace_label: Label = null
 
+## THE SAME TRACE, TO A FILE THAT SURVIVES A KILL (2026-12-18). stdout only reaches logcat, and a player
+## cannot read logcat; user://logs/godot.log is buffered and dies with the process, which is why the report
+## from a crash is empty. This appends one line and FLUSHES per line, the way session_marker.gd does - the
+## file on the player's phone is then the last thing that happened, not nothing. Capped like patch.log so a
+## long session cannot fill the app's private directory.
+const PICK_TRACE_PATH := "user://pick_trace.txt"
+const PICK_TRACE_MAX_BYTES := 32 * 1024
+
 static func pick_trace_append(txt: String) -> void:
 	print("PICKLINE ", txt)
 	if pick_trace_label != null and is_instance_valid(pick_trace_label):
 		pick_trace_label.text = String(pick_trace_label.text) + "\n" + txt
+	var f := FileAccess.open(PICK_TRACE_PATH, FileAccess.READ_WRITE)
+	if f == null:
+		f = FileAccess.open(PICK_TRACE_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	if f.get_length() > PICK_TRACE_MAX_BYTES:
+		f.close()
+		f = FileAccess.open(PICK_TRACE_PATH, FileAccess.WRITE)
+		if f == null:
+			return
+	f.seek_end()
+	f.store_string("%s %s\n" % [Time.get_datetime_string_from_system(false, true), txt])
+	f.flush()
+	f.close()
 
 
 static func ask_or_queue(duel, p: int, ask: Callable) -> bool:
