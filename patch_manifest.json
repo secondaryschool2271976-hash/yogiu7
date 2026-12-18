@@ -1,18 +1,18 @@
 {
-  "patch_version": 26,
+  "patch_version": 27,
   "platform": "android",
   "base_apk_version": 97625074,
   "target_apk_version": 97625074,
   "engine": "4.7.2",
-  "patch_size_bytes": 842840,
-  "patch_sha256": "e3a016bc463d28b1f8148e9dcd3b0623ea9e4beae0bb85d12d057b15d5a4e294",
+  "patch_size_bytes": 868032,
+  "patch_sha256": "6200d5e16fcf2ce2ea132815d8c7545655f36ee954b4ebc154e7412d2d8fbb34",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "3128170915fba58e7f030adc0f80a3ccba2fecbb5b38c7356e86ad28b0669ae7"
+      "sha256": "05de92a44c468dd7a4381e75a290b0abcc31d3e70cf8659cb1e7a156c1e6044b"
     },
     {
       "index": 1,
@@ -24,16 +24,16 @@
       "index": 2,
       "offset": 524288,
       "size": 262144,
-      "sha256": "876418cb141ded5f5ee025a052163113688409b3b8933875ad3bc42b83474b55"
+      "sha256": "3962a144db11477b7c8ef6fa6fb59c7caf69d75febc269e4c53d73c551fd51a1"
     },
     {
       "index": 3,
       "offset": 786432,
-      "size": 56408,
-      "sha256": "7f68e9d8f39bec183944f01abf55ef4546d5ea980a9d241a6a82242faea41e90"
+      "size": 81600,
+      "sha256": "13c0a4c867dfc5b45e58b22ba3f5ed4085748474f5ac4cfec0cb3f9e0f1a11ca"
     }
   ],
-  "files_count": 3,
+  "files_count": 4,
   "files": [
     {
       "path": "core/diagnostics_report.gdc",
@@ -45,6 +45,12 @@
       "path": "duel/core/custom_duel_ops.gdc",
       "size": 756760,
       "sha256": "66d955d64eac92f2cb84a9a08fe4929f25d806b611f5a881baf589d452e866ca",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/card_name_picker.gdc",
+      "size": 25108,
+      "sha256": "41b37adc38a6f5f3803b3fe63abf3683e8320455d473b422c4186a0e48b65cac",
       "kind": "changed"
     },
     {
@@ -93,11 +99,11 @@
     }
   ],
   "base_commit": "",
-  "target_commit": "3290f3c158f804b241986d5432c74a303716811b",
+  "target_commit": "d36197173144589ea8bb5be3826135194980d5c3",
   "notes": "تقرير اللعبة بقى بيوريك آخر خطوة في القائمة ومسار الباتش، عشان لو حصل كراش نعرف سببه",
   "signature": null,
-  "patch_signature": "YpWsIeZqqxM4eox6J/L8m0mZgCjHI1DpgUJoWdUaRwDusNSbIVM6BbeT/Q+hZeLBuZqijdD38HBRXsAqlWEhxHD7iYYMpK9CmGP4xjEniOSNSx8OjyK+aBrFllijCoT7vJACZTyAQ3bNqXuBqGeUmVYCcU7daxeoymDbNCZlqujRcjudoVC6DsYrwDbtqZugHBrAVS07fplEVuoZScmEsgKafW/Gwyqn24UlQpn02hgVA3OrlRd1H3H31Zcxwiuz2SqJM+Tchz7nM0c8Zumffw6wpmVucjiniz8jb1Nv2mTU4U2tcliW4mYrIVx5e3vit/PF+BmTKgSFjwFBZByEdg==",
+  "patch_signature": "JQfFwtkwLIQFTNYUe6Hr7a89+oINxiu64UF0Mst4QVpe+Sk2mlqqUK83DUeRr76nPfNwxjNjcJJixebCuQ7xCEeapxr/AHY7KlVys4c+xd4/3gY38qn7rCvNX4hcXaxW737w9IfG2cDg2wZn8CjKDnLA7UYzHRnMKcHIAYuz8Yxo1KLGNQXb7mx2/gJ5EypJMUdYm3KuvSnWJLXmeEx4iTB9rN/KF2uAviBJ/ybOETsXJViCQglHTpZb/8H6mRwHONZCKw2Z+4ZhhgyvW6dKnMntg/YzhvTX/KcCNvQXIEeZOt3QCyqzY4scz9Ud434bNYZ3iR4yZNmrVS6CLW9JVA==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-26.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-27.pck"
 }
