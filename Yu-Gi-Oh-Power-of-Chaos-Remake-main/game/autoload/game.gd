@@ -334,6 +334,16 @@ func has_active_root_dialog(skip_invite := false) -> bool:
 		return true
 	if _surrender_match_dialog != null and is_instance_valid(_surrender_match_dialog) and _surrender_match_dialog.visible:
 		return true
+	# EL AVISO DEL PARCHE ES UN MODAL Y ESTA PUERTA NO LO VEIA. update_dialog.gd es un Control a
+	# pantalla completa con MOUSE_FILTER_STOP, colgado de un CanvasLayer en la capa 200 sobre
+	# get_tree().root (patch_boot.gd:171-193). No es un subwindow incrustado y no es ninguno de los
+	# dialogos de arriba, asi que mientras el aviso tapaba la pantalla esta funcion decia que no
+	# habia nada: el duelo seguia cogiendo pulsaciones (normal_duel.gd:1191) y la capa de toque
+	# mandaba el evento al viewport de la escena en vez de al de la raiz (mobile_pointer.gd:119-131).
+	# Medido: tests/patch_notice_over_duel_cell.gd, la pulsacion con el aviso visible ponia
+	# _press_bits=0x200 y con el aviso oculto tambien; con esta linea, 0 y 0x200.
+	if is_instance_valid(PatchBoot) and PatchBoot.patch_notice_visible():
+		return true
 	if not skip_invite and is_instance_valid(Online) and Online._global_invite_panel != null and is_instance_valid(Online._global_invite_panel) and Online._global_invite_panel.visible:
 		return true
 	if is_instance_valid(_screen):
