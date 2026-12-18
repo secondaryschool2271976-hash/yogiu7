@@ -301,6 +301,15 @@ func _hover_probe() -> void:
 	print("HOVERPROBE tested=", tested, " fields_differing=", diffs)
 
 
+
+## A fixture deck in the shape normal_duel reads. Passing the raw Array here is what produced
+## "Trying to assign value of type 'Array' to a variable of type 'Dictionary'" and then "needs two decks",
+## so a cell that needed a chosen deck could not run at all (measured 2026-12-18).
+func _deck_arg(ids: Array) -> Variant:
+	if ids.is_empty():
+		return null
+	return {"main": PackedInt32Array(ids), "side": PackedInt32Array([]), "fusion": PackedInt32Array([])}
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -340,7 +349,7 @@ func _run() -> void:
 			"field": [opts["field_p"], opts["field_o"]], "grave": [opts["grave_p"], opts["grave_o"]], "lp": [], "fusion": [[], []],
 			# --deck_p was reaching the HAND through open_card_effect_test (measured: hand grew by exactly the deck list),
 			# so a deck-search cell measured a starter deck it never chose. In this branch it is the real P0 deck.
-			"decks": [deck_p_ids if not deck_p_ids.is_empty() else null, deck_o_ids if not deck_o_ids.is_empty() else null], "hot_seat": false}
+			"decks": [_deck_arg(deck_p_ids), _deck_arg(deck_o_ids)], "hot_seat": false}
 		DuelResume.clear()
 		Game.duel_mode = 0; Game.match_duel = 1; Game.match_results = [0, 0, 0]; Game.match_outcome = 0; Game.joey_demo = false
 		Game.rival_deck = Game.choose_rival_deck(g); Game.current_game = g
