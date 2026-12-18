@@ -282,6 +282,15 @@ func _signature_ok(dict: Dictionary) -> bool:
 ## Descarga por trozos con Range, reanudando lo que ya hay. Cualquier senal de que el servidor no
 ## respeta Range cae a descarga completa desde cero.
 func _download() -> bool:
+	# LA CARPETA PRIMERO (2026-12-18). Esto escribia su archivo de marca (<tmp>.sha) antes de que
+	# existiera user://patch, que solo se creaba despues, en _append (:512) y en _install (:348).
+	# En una instalacion limpia FileAccess.open devolvia null, store_string moria en null, y la
+	# descarga no empezaba NUNCA: el manifiesto se leia, el aviso salia, y ni una peticion del .pck
+	# salia del cliente. Medido 18 Dec con un user dir vacio: "Cannot call method 'store_string' on
+	# a null value", un solo GET en el servidor (el manifiesto) y ninguna carpeta creada. Ningun
+	# parche ha podido instalarse nunca en una instalacion limpia, en ninguna plataforma; las
+	# pruebas de montaje no lo vieron porque todas creaban la carpeta antes.
+	DirAccess.make_dir_recursive_absolute(patch_dir)
 	var chunks: Array = manifest.get("chunks", [])
 	if chunks.is_empty():
 		return await _download_whole("manifest_has_no_chunks")
