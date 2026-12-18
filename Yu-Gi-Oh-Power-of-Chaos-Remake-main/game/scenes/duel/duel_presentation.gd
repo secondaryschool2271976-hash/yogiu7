@@ -474,6 +474,26 @@ func pile_object_position(p: int, loc: int, index: int) -> Vector2:
 	if game == "joey": return preload("res://scenes/duel/joey_pile.gd").object_position(p, loc, index, count)
 	return preload("res://scenes/duel/classic_pile.gd").object_position(p, loc, index, count)
 
+## Whether the card a presentation command names has anything to activate, read from the card row the engine
+## already loaded - never from a flag on the command, which is serialized into the replay records and sent to
+## the peer, so a flag added here would be lost on playback and on the other client.
+##
+## False only for a MONSTER of the Normal class (prop bits 18-19: 0 normal, 1 effect, 2 fusion, 3 ritual) that
+## no custom effect table handles. A card the table cannot resolve keeps the old presentation: hiding a real
+## activation is worse than drawing one too many.
+static func activation_applies(duel: Duel, card_id: int) -> bool:
+	var index: int = duel.cards.index_of_exact(card_id)
+	if index < 0:
+		return true
+	var ctype: int = duel.cards.type_of(index)
+	if ctype <= 0 or ctype >= 0x15:
+		return true
+	if ((duel.cards.prop(index) >> 18) & 3) != 0:
+		return true
+	# A Normal Monster the custom layer gives an effect to does have something to activate.
+	return CustomCardEffects.handles(card_id)
+
+
 func enqueue(e: Dictionary, duel: Duel) -> void:
 	var kind: String = e.get("kind", "")
 	var p: int = int(e.get("p", 0)) & 1
@@ -942,6 +962,12 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 			_field_value = int(e.get("a", -1))
 		"highlight_card":
 			# 0x407190: activaciones simultaneas sobre cada copia boca arriba.
+			# A NORMAL MONSTER HAS NOTHING TO ACTIVATE (2026-12-18, «وحوش عاديه بتظهر اكنها بتتفعل»): the
+			# engine raises 0x1e for whatever it wants highlighted and this consumer drew the activation over
+			# every face-up copy with no test of what the card can do, so Earthbound Spirit looked as if its
+			# effect was activating. The role is read from the card row, never from a flag on the command:
+			# the command is serialized into the replay records and sent to the peer.
+			if not activation_applies(duel, int(e.get("card", 0))): return
 			var index = duel.cards.index_of(int(e.get("card", 0)))
 			var subs: Array = []
 			for q in 2:
@@ -1188,6 +1214,14 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 		var count = duel.m.u8(DuelMem.pl(p) + 2)
 		d["center"] = hand(p, int(d["hand_slot"]), count)
 		d["hide"] = [d["center"]]
+	# A card the board cannot locate has nothing to activate (2026-12-18, «دا بتفعل كروت مش موجوده في الملعب ولا
+	# الدك اصلا»). The normalizer's fallback for that case is a 200x290 card plus the kouka waves at (525, 300),
+	# the middle of the board: the player sees a card activate that is in neither the field nor the deck. The
+	# detached arm above is the one case with no zone that still has an object to draw on and it clears
+	# large_activation; a native activation never reaches here with it set. Dropping the event is the same
+	# no-presentation path this file already takes for a skipped reaction.
+	if d["mode"] == "card_effect" and bool(d.get("large_activation", false)):
+		return
 	if int(d.get("frames", 0)) <= 0: return
 	d["game"] = game
 	d = SpecialEffects.normalize(d, duel)
