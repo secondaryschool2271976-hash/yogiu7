@@ -3597,6 +3597,10 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 		if not _ut_names.is_empty():
 			print("  !! UNTRACKED FIXTURES %d: the walk counted them, so files= and cells= above are NOT the tracked corpus until they go: %s" % [_ut_names.size(), ", ".join(_ut_names)])
 	_pf_walked = true
+	# PRINTED WHERE THE WALK ENDS, not only in the run summary: the summary comes after the fall-through scenarios,
+	# so a run that is cut short still owes the reader the corpus census of marks. Same numbers, earlier place.
+	if _pf_known_red_declared > 0:
+		print("== KNOWN RED DECLARED BY THE CORPUS %d (%s) across %d walked file(s)" % [_pf_known_red_declared, ", ".join(_pf_known_red_cards), _pf_files_seen])
 	print("== PRE-FLIGHT WALK complete files=%d cells=%d rejects=%d (printed only when the walk reached its end; its absence means the walk stopped early)" % [_pf_files_seen, _pf_cells_seen, _pf_rejects.size()])
 	return _pf_rejects.size()
 
