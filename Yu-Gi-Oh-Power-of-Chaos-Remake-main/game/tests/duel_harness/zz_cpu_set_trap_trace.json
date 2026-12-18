@@ -1,0 +1,71 @@
+{
+ "file_note": "Custom Trap activation vs removal on a CPU main phase: 2751 Bubble Crash, whose effect moves cards to the GY.",
+ "scenarios": [
+  {
+   "name": "CPU 2751 Bubble Crash SET face-down, driven to the CPU main phase: its effect is unmistakable (both players send cards to the GY until 5), so the GY says whether the CPU ACTIVATED it.",
+   "note": "Decides activation vs removal for a custom Trap that leaves its zone. 2751 gate needs field+hand >= 6 on one side; the CPU has 1 monster + 3 set + 3 hand.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2751,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 300,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "does the CPU activate a SET custom Trap whose effect leaves a large, unmistakable trace?"
+  }
+ ]
+}
