@@ -1454,6 +1454,56 @@ static func _crystal_faceup_count(duel, p: int) -> int:
 	return n
 
 
+## Rainbow Dragon (3979): run one of its two clauses. slot 0 is the (Quick Effect) send; slot 1 is the banish-and-shuffle.
+## Split out of resolve() so the list prompt's answer and the single-clause path run the same code - two spellings of one
+## clause is how a picker ends up measuring something different from the plain activation.
+static func _run_3979_clause(duel, p: int, z: int, slot: int) -> void:
+	if slot == 1:
+		# "You can banish all "Crystal Beast" monsters from your GY; shuffle all cards on the field into the Deck."
+		# The banish is highest-index-first because each removal shifts the indexes below it. The shuffle is 3221 Storm
+		# Neos's loop verbatim (custom_effects_monsters_2.gd:399-404): both players, zones 10..0, spin_zone then
+		# shuffle_deck. 3979 itself is on the field and is shuffled with everything else, as the printed text says.
+		CustomDuelOps.mark_hopt(duel, p, 3979, 1)
+		for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+			var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+			if not (CustomDuelOps.raw_id(duel, gx) in CustomDuelOps.CRYSTAL_BEAST_IDS):
+				continue
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		for q in 2:
+			for zz in range(10, -1, -1):
+				if CustomDuelOps.zone_idx(duel, q, zz) != 0:
+					CustomDuelOps.spin_zone(duel, q, zz)
+			CustomDuelOps.shuffle_deck(duel, q)
+		return
+	# slot 0, clause 1. The send is NOT a cost and no pick is made: the printed text says "all", so every face-up
+	# Crystal Beast goes, in zone order, and the ATK gain is the number that actually reached the GY (send_zone_to_gy
+	# answers false when a removal is refused, and counting the refusal as a sent monster would pay the player for a
+	# card that stayed). The gain is permanent, not until end of turn.
+	CustomDuelOps.mark_hopt(duel, p, 3979, 0)
+	var rd_sent: int = 0
+	for cz in range(0, 10):
+		var ci: int = CustomDuelOps.zone_idx(duel, p, cz)
+		if ci == 0 or not CustomDuelOps.is_face_up(duel, p, cz):
+			continue
+		if not (CustomDuelOps.raw_id(duel, ci) in CustomDuelOps.CRYSTAL_BEAST_IDS):
+			continue
+		if CustomDuelOps.send_zone_to_gy(duel, p, cz):
+			rd_sent += 1
+	if rd_sent > 0:
+		CustomDuelOps.add_stat_mod(duel, p, z, rd_sent * 1000, 0, false)
+
+
+## Rainbow Dragon (3979) clause 2's condition: "banish all "Crystal Beast" monsters from your GY" needs at least one
+## Crystal Beast card in the GY to do anything.
+static func _crystal_in_gy(duel, p: int) -> int:
+	var n: int = 0
+	for gi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		if CustomDuelOps.raw_id(duel, gx) in CustomDuelOps.CRYSTAL_BEAST_IDS:
+			n += 1
+	return n
+
+
 ## Rainbow Dark Dragon (3980) clause 1: how many OTHER DARK monsters this player has to banish - face-up monsters in
 ## the Monster Zones other than the zone the effect is activated from, plus every DARK monster in the GY. A face-down
 ## monster is not counted: its attribute is not public, so an effect that banishes DARK monsters cannot see one.
@@ -1600,9 +1650,17 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# (state(duel)["summoned_this_turn"], written at custom_duel_ops.gd:4895 and :4993) but it is a list of card IDS
 		# per player, not a per-zone record, so with two copies on the field it would block the wrong one. Writing a
 		# per-zone marker at Special Summon is a change to the summon path and is its own row.
-		if loc != CustomDuelOps.LOC_FIELD_MONSTER or not CustomDuelOps.can_hopt(duel, p, 3979):
+		# TWO clauses, both field ignitions, and the offer menu has one bit per card and zone (duel_port_m.gd:1110,
+		# :1204) - it cannot say which clause the player wants. So the card is offered when EITHER clause is legal, each
+		# clause keeps its own once-per-turn slot (0 and 1), and the choice is asked at resolve, the only place a
+		# player's answer can still change what happens (see the resolve arm).
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER:
 			return false
-		return _crystal_faceup_count(duel, p) >= 1
+		if _crystal_faceup_count(duel, p) >= 1 and CustomDuelOps.can_hopt(duel, p, 3979, 0):
+			return true
+		if _crystal_in_gy(duel, p) >= 1 and CustomDuelOps.can_hopt(duel, p, 3979, 1):
+			return true
+		return false
 	if cid == 3980:
 		# Rainbow Dark Dragon clause 1: "You can banish all other DARK monsters from your field and GY; this card gains
 		# 500 ATK for each card banished this way." A field ignition, once per turn, offered only when there is at least
@@ -2115,23 +2173,24 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			"أورو: اضحِّ بوحش آخر", "Uru: Sacrifica otro monstruo", "Uru: Tribute 1 other monster"))
 		return
 	if cid == 3979:
-		# Rainbow Dragon clause 1. The send is NOT a cost and no pick is made: the printed text says "all", so every
-		# face-up Crystal Beast goes, in zone order, and the ATK gain is the number that actually reached the GY
-		# (send_zone_to_gy answers false when a removal is refused, and counting the refusal as a sent monster would
-		# pay the player for a card that stayed). The gain is permanent, not until end of turn: add_stat_mod's third
-		# flag is passed false for that reason.
-		CustomDuelOps.mark_hopt(duel, p, 3979)
-		var rd_sent: int = 0
-		for cz in range(0, 10):
-			var ci: int = CustomDuelOps.zone_idx(duel, p, cz)
-			if ci == 0 or not CustomDuelOps.is_face_up(duel, p, cz):
-				continue
-			if not (CustomDuelOps.raw_id(duel, ci) in CustomDuelOps.CRYSTAL_BEAST_IDS):
-				continue
-			if CustomDuelOps.send_zone_to_gy(duel, p, cz):
-				rd_sent += 1
-		if rd_sent > 0:
-			CustomDuelOps.add_stat_mod(duel, p, z, rd_sent * 1000, 0, false)
+		# Rainbow Dragon, TWO clauses. Which one runs is the player's choice, and this is the only place it can be
+		# asked: the menu that offered the card carries one bit per card and zone (duel_port_m.gd:1110/:1204), not one
+		# per clause. One legal clause runs with no question - which is every single-clause card in the pool, unchanged
+		# by construction. Two legal clauses ask, with the same list prompt Dark Coffin uses (custom_effects_traps.gd:1192).
+		var rd_c1: bool = _crystal_faceup_count(duel, p) >= 1 and CustomDuelOps.can_hopt(duel, p, 3979, 0)
+		var rd_c2: bool = _crystal_in_gy(duel, p) >= 1 and CustomDuelOps.can_hopt(duel, p, 3979, 1)
+		if rd_c1 and rd_c2:
+			var rd_labels: Array = [
+				CustomDuelOps.lang_text("ارسل جميع وحوش الكريستال إلى المقبرة", "Envia los monstruos Cristal al Cementerio",
+					"Send all face-up Crystal Beast monsters to the GY"),
+				CustomDuelOps.lang_text("انف جميع وحوش الكريستال من المقبرة واخلط الميدان", "Destierra los Cristal del Cementerio y baraja el Campo",
+					"Banish all Crystal Beast monsters from the GY; shuffle all cards on the field into the Deck")]
+			CustomDuelOps.ask_pick(duel, p,
+				CustomDuelOps.lang_text("تنين قوس قزح: اختر تاثيرا", "Dragon Arcoiris: elige un efecto", "Rainbow Dragon: choose an effect"),
+				rd_labels, [0, 1], func(rd_tok: Variant) -> void:
+					_run_3979_clause(duel, p, z, int(rd_tok)))
+			return
+		_run_3979_clause(duel, p, z, 0 if rd_c1 else 1)
 		return
 	if cid == 3980:
 		# Rainbow Dark Dragon clause 1. No pick: the printed text says "all other DARK monsters", so the effect takes

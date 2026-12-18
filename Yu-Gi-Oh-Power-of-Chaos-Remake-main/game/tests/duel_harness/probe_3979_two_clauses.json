@@ -1,0 +1,117 @@
+{
+ "scenarios": [
+  {
+   "name": "3979 CHOOSE CLAUSE 1: both clauses are legal, the player picks the send, and the field does NOT shuffle",
+   "note": "Board: Rainbow Dragon plus 3924/3925/3926 face-up, and 3927/3928 Crystal Beasts in the GY, so BOTH printed clauses are legal and the card must ask which one. Pick row 0 (the send). Three Beasts go to the GY so the ATK reads 4000 + 3000 = 7000, and the two GY Beasts are still in the GY - banish.count 0 is the key that says clause 2 did NOT fire. Without that key this cell would pass on a handler that ran both clauses.",
+   "field": [
+    [
+     {
+      "card": 3979,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3924,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3925,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3926,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3927,
+     3928
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3979,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "frames": 250,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 7000,
+    "p0.grave.has:3924": true,
+    "p0.banish.count": 0
+   }
+  },
+  {
+   "name": "3979 CHOOSE CLAUSE 2: the same board, the player picks the banish-and-shuffle, and clause 1 does NOT fire",
+   "note": "Same board, pick row 1. The two GY Crystal Beasts are banished (banish.count 2, grave.count 0) and every card on the field, Rainbow Dragon and the three Beasts, is shuffled into the Deck - so 3924 is in the DECK and not in the GY. deck.has:3924 is the key clause 1 cannot produce: clause 1 sends to the GY, so a handler that ran the wrong clause, or both, fails here.",
+   "field": [
+    [
+     {
+      "card": 3979,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3924,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3925,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3926,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3927,
+     3928
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3979,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "frames": 250,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.banish.count": 2,
+    "p0.grave.count": 0,
+    "p0.deck.has:3924": true,
+    "p0.grave.has:3924": false
+   }
+  }
+ ]
+}
