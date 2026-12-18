@@ -394,6 +394,10 @@ var _pump_at_end_total: int = 0
 ## cell verdict line prints its own three numbers, and the trailer adds them up once at cell end.
 var _c_decl_unused: int = 0
 var _c_pump_at_end: int = 0
+## WINDOWS A CELL'S OWN PUMP STEP ANSWERED INSIDE ITS ACT (2026-12-18). The end-of-cell charge says WHEN a pump
+## answered; it cannot say that a cell needed a pump at all. This counts the windows the in-act pump op actually
+## consumed, so a green that needed one is distinguishable from a green that did not.
+var _c_pump_in_act: int = 0
 var _c_unconsumed_decl: int = 0
 var _c_wrong_window: int = 0               # this cell: ANSWER SPENT ON ANOTHER WINDOW charges
 var _c_credit_open: int = 0                # this cell: CREDITED BUT STILL OPEN charges
@@ -4338,6 +4342,7 @@ func _run() -> void:
 		_net_win_ord = 0
 		_c_decl_unused = 0
 		_c_pump_at_end = 0
+		_c_pump_in_act = 0
 		_c_unconsumed_decl = 0
 		_c_wrong_window = 0
 		_c_credit_open = 0
@@ -5497,7 +5502,7 @@ func _run() -> void:
 		# per cell; the trailer agrees with it on the two counters named here and on nothing else.
 		_decl_unused_total += _c_decl_unused
 		_pump_at_end_total += _c_pump_at_end
-		print(("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""]) + (" t_ms=%d" % Time.get_ticks_msec()))
+		print(("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, (",pumped_in_act=%d" % _c_pump_in_act) if _c_pump_in_act > 0 else "", _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""]) + (" t_ms=%d" % Time.get_ticks_msec()))
 		if _late_prompt_n > 0:
 			# NAMES THE CELL AND SAYS WHAT IT READ (parent order 2026-12-16). This used to print OUTSIDE the cell
 			# loop from a per-cell counter, so it described only the last processed cell, named none of them, and
@@ -12509,6 +12514,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						continue
 					_got_w += 1
 				_pump_choices_answered = _got_w
+				_c_pump_in_act += _got_w
 				print("  PUMP op: answers=%s list_picks=%s open_now=%s windows_declared=%d answered=%d" % [str(psc["answers"]), str(psc["list_picks"]), str(duel.get("dialog_open")), _want_w, _got_w])
 				if _want_w > 0 and _got_w < _want_w:
 					print("  !! PUMP op answered %d of the %d window(s) it declared - the rest were never open while this step ran, so they will land on the end-of-cell pump and be charged there" % [_got_w, _want_w])
