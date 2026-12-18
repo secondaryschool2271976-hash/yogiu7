@@ -1,28 +1,34 @@
 {
-  "patch_version": 24,
+  "patch_version": 25,
   "platform": "android",
   "base_apk_version": 97618909,
   "target_apk_version": 97618909,
   "engine": "4.7.2",
-  "patch_size_bytes": 263248,
-  "patch_sha256": "b016e7212743f20d3088c375143b07abed400421bcab64638f5aa8f17b422913",
+  "patch_size_bytes": 270100,
+  "patch_sha256": "817b3554b6e9c013efd6f71b5f88ddb738f5bf10a925565ea3a94f40ea3f85b0",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "91c424a2f571484dd5372db1cfd471052190d2199b7862c09d938cdf7e59dd33"
+      "sha256": "605fe80fd58f755e53df56a071d23f7aa7408c867075394384e641f8ef1b69a8"
     },
     {
       "index": 1,
       "offset": 262144,
-      "size": 1104,
-      "sha256": "a26f48497b78d7747d2245a18a40dc041a128fba9cbfe959e0a2b77243179479"
+      "size": 7956,
+      "sha256": "8663afc1a9eade52434742b38e7c3ee1fd1383d02a8718ed4b92a29644f17e2b"
     }
   ],
-  "files_count": 1,
+  "files_count": 2,
   "files": [
+    {
+      "path": "core/diagnostics_report.gdc",
+      "size": 6768,
+      "sha256": "05dd41b9d7a67ffb6a43cb935ef2ab29269b8bd3dccb53257e7dcd1f9da35b7c",
+      "kind": "changed"
+    },
     {
       "path": "duel/core/custom_effects_traps.gdc",
       "size": 263024,
@@ -69,11 +75,11 @@
     }
   ],
   "base_commit": "",
-  "target_commit": "0b8b2db7eb768580b66420551f12b9bac3c02abb",
-  "notes": "الشرك المكشوفة اللي مفيهاش تفعيل مفيد مابقتش تعرض زرار التفعيل تاني",
+  "target_commit": "84ad12f653648941c26b47205b5496d7ea75599a",
+  "notes": "تقرير اللعبة بقى بيوضح إذا الباتش نزل وركب، وإصلاح الفخاخ المستمرة جوه الباتش ده كمان",
   "signature": null,
-  "patch_signature": "OlVvcdHh25bAionDFxEWG9tUmjEjroiJ2Bn2Djxo10SMbB7uq4vfDDgvn7R3/eltH2JbJph+0raCMK+h8CYf39megF6EiWfnu4iIu9IoHKLKHgL0lcd+gJNbVdw8hNHeIBOUf4wQjk4uqS9i23dfwjNwd/5XAXOzb4Y6porkqsDVkwQzQ9GJtesA+qD3sV1MZ5RkqS4s9gGirRDiKkg9mwXu3GILWJurPkBrDEPnA9UanaBgt2Tlj5Z/JACvEwR09b1PQruDvh4VF8gqrYNaRGOTHfH/nzx9rQUIeJORQrqEBCWS65VWTrUzkOwrMP8WDM+q7um7jNopD1V6iyFoxQ==",
+  "patch_signature": "IyywEs0tUgQSeCqR7Mz9EZOhRcH/wJcM7DYCH8EBrqCzyt+C8vo5jSLcJ3tiAm7ZIW+diEVvhk3IqVIDrhx8Q40H4QYEz9TVFp4n67/NqdCR6CXdZGXs13Zx0lydtx00oy5y56rN5yaaYhmJEWrIrylThTaYvfBX+QuvlJhELk+OZasDfPs5S3Ce1R2BIrnNIbi3nvhQK9eu2sF6V9REqlvkUz0x2FcZk2a00pkMKLtleCZ7D0WSH1PnoaZtJszqOlf0qgmNgFTls1evb1ycOQQ+KWUvAVgcK7fm6NecA//O7S15b/h6UXZA3wmS4hWo3C8hEslP+fyZ3beq3zRUnw==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-24.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-25.pck"
 }
