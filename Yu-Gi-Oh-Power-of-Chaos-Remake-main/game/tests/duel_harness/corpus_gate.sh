@@ -1066,7 +1066,26 @@ fi
 if [ "$JUDGED" = "0" ] && [ "$CELLS_SEEN" != "0" ]; then
   echo "== NO JUDGED CLAIMS: 0 cells carried a judged pass or fail ($REC record, $REF refused, $UNM unmeasured, $BRK control-broken) - this run measured fixture states and validated nothing" >&2
 fi
-echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS static_new=$STATIC_NEW static_stale=$STATIC_STALE roster_missing=$ROSTER_MISS roster_extra=$ROSTER_EXTRA count_mismatch=$ROSTER_COUNT empty_roster=$ROSTER_EMPTY secs=$elapsed"
+# A SCRIPT ERROR IS A FACT ABOUT THE INSTRUMENT, NOT ABOUT A CELL (2026-12-18). A throw cannot be caught in GDScript:
+# the function aborts and the caller reads its default, so a cell whose evaluator threw can still print a verdict. The
+# count is taken from the batch logs the gate already writes, kept SEPARATE from the process status above (RED /
+# INCOMPLETE / NO JUDGED CLAIMS still decide the exit for their own reasons), and printed on the RESULT line so a
+# reader sees it without opening a log.
+# SCOPED TO THIS RUN: scan_script_errors reads only batch_<RUNID>_*.log, because a broad batch_*.log glob counts a
+# stale run's errors (or misses this run's) and a wrong count in the quiet direction is worse than no count. An
+# unreadable expected log is named, never counted as zero.
+. "$HD/script_error_scan.sh" 2>/dev/null || SCRIPT_SCAN_MISSING=1
+SCRIPT_SCAN_OUT=$(scan_script_errors "$OUT" "$RUNID" 2>/dev/null) || SCRIPT_SCAN_RC=$?
+SCRIPT_ERR=$(printf '%s' "$SCRIPT_SCAN_OUT" | sed -n 's/.*script_errors=\([0-9]*\).*/\1/p')
+SCRIPT_UNREAD=$(printf '%s' "$SCRIPT_SCAN_OUT" | sed -n 's/.*unreadable=\([0-9]*\).*/\1/p')
+SCRIPT_LOGS=$(printf '%s' "$SCRIPT_SCAN_OUT" | sed -n 's/.*logs=\([0-9]*\).*/\1/p')
+[ -z "$SCRIPT_ERR" ] && SCRIPT_ERR=0
+[ -z "$SCRIPT_UNREAD" ] && SCRIPT_UNREAD=0
+[ -z "$SCRIPT_LOGS" ] && SCRIPT_LOGS=0
+[ -n "${SCRIPT_SCAN_MISSING:-}" ] && SCRIPT_UNREAD=$((SCRIPT_UNREAD + 1))
+[ "$SCRIPT_ERR" != "0" ] && echo "== SCRIPT ERRORS: $SCRIPT_ERR line(s) in this run's own batch logs - the run's cells may carry verdicts an aborted evaluator produced"
+[ "$SCRIPT_UNREAD" != "0" ] && echo "== SCRIPT SCAN INCOMPLETE: $SCRIPT_UNREAD expected batch log(s) could not be read (of $SCRIPT_LOGS seen); an unreadable log is not a zero"
+echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 script_errors=$SCRIPT_ERR script_scan_unreadable=$SCRIPT_UNREAD cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS static_new=$STATIC_NEW static_stale=$STATIC_STALE roster_missing=$ROSTER_MISS roster_extra=$ROSTER_EXTRA count_mismatch=$ROSTER_COUNT empty_roster=$ROSTER_EMPTY secs=$elapsed"
 if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_NEW" != "0" ] || [ "$STATIC_STALE" != "0" ] || [ "$PF21N" != "0" ] || [ "$ROSTER_MISS" != "0" ] || [ "$ROSTER_EXTRA" != "0" ] || [ "$ROSTER_COUNT" != "0" ] || [ "$ROSTER_EMPTY" != "0" ]; then
   # A KNOWN RED IS NOT MASKED BY A MISSING PATH (item 5). The reds are findings about the tree; incompleteness is a
   # fact about the run. Both are printed, and the exit code is the one a reader acts on: RED. Before this, an
@@ -1104,6 +1123,16 @@ if [ "$JUDGED" = "0" ]; then echo "GATE: NO JUDGED CLAIMS (not a green)"; exit 2
 # item 5, leaving `exit 0` alone at the end: a green run then printed only "== GATE RESULT ..." and no GATE: token
 # at all, while every failure path still named itself. Green became the one outcome a reader - or a workflow - had
 # to infer from a missing line, which is the same shape as a run that judged nothing reading as a pass.
+# A THROW MUST NEVER READ AS A PASS (2026-12-18, parent order). Placed last so every existing outcome keeps its own
+# name and code: this only refuses to call a run GREEN while its own logs carry script errors.
+if [ "$SCRIPT_ERR" != "0" ]; then
+  echo "GATE: NON-GREEN - $SCRIPT_ERR script error(s) in this run's own logs; a cell whose evaluator threw may still have printed a verdict, so this run is not a pass"
+  exit 1
+fi
+if [ "$SCRIPT_UNREAD" != "0" ]; then
+  echo "GATE: NON-GREEN - $SCRIPT_UNREAD batch log(s) this run was supposed to produce could not be read, so its script-error count is unknown rather than zero"
+  exit 1
+fi
 echo "GATE: GREEN"
 exit 0
 }
