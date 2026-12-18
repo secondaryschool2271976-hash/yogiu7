@@ -142,7 +142,35 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release download latest-build --repo "$GITHUB_REPOSITORY" -p 'PowerOfChaos-v2.2.6.apk' -D "$WORK"
+          # Downloaded through the API rather than the CLI so a failure prints its own status and body
+          # instead of a bare exit code - the first run of this job failed here with no message.
+          python3 - <<'PY'
+          import json, os, pathlib, urllib.request
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          work = pathlib.Path(os.environ["WORK"])
+          def api(url, accept="application/vnd.github+json"):
+              req = urllib.request.Request(url)
+              req.add_header("Authorization", "Bearer " + token)
+              req.add_header("Accept", accept)
+              return urllib.request.urlopen(req, timeout=120)
+          try:
+              rel = json.load(api("https://api.github.com/repos/%s/releases/tags/latest-build" % repo))
+          except Exception as exc:
+              raise SystemExit("PATCHPROOF FAILED: could not read the latest-build release: %r" % (exc,))
+          assets = {a["name"]: a for a in rel.get("assets", [])}
+          name = "PowerOfChaos-v2.2.6.apk"
+          if name not in assets:
+              raise SystemExit("PATCHPROOF FAILED: %s is not on the release. Assets seen: %s" % (
+                  name, ", ".join(sorted(assets)[:12])))
+          out = work / name
+          try:
+              with api(assets[name]["url"], "application/octet-stream") as r, open(out, "wb") as fh:
+                  fh.write(r.read())
+          except Exception as exc:
+              raise SystemExit("PATCHPROOF FAILED: could not download %s: %r" % (name, exc))
+          print("PATCHPROOF downloaded %s bytes=%d" % (name, out.stat().st_size))
+          PY
           python3 - "$WORK" "$GAME" "$PROOF_SCRIPT" <<'PY'
           import sys, zipfile, pathlib
           work, game, rel = sys.argv[1:4]
