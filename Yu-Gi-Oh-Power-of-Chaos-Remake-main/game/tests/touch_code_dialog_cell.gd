@@ -141,6 +141,21 @@ func _mark(img: Image, at: Vector2i, colour: Color, ring: bool) -> void:
 				img.set_pixel(p.x, p.y, colour)
 
 
+## The patch notice, built the way autoload/patch_boot.gd:174-177 builds it: a full-rect Control
+## with MOUSE_FILTER_STOP on a CanvasLayer at layer 200 over the root. A 0-size stub would absorb
+## nothing and the arm would measure the stub instead of the gate.
+func _fake_notice() -> Control:
+	var layer := CanvasLayer.new()
+	layer.layer = 200
+	get_tree().root.add_child(layer)
+	var notice := Control.new()
+	notice.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	notice.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(notice)
+	PatchBoot._dialog = notice
+	return notice
+
+
 func _run() -> void:
 	await _frames(6)
 	LauncherSettings.aspect = "balanced"
@@ -174,7 +189,9 @@ func _run() -> void:
 
 	_dlg = load("res://scenes/deck_editor/deck_code_dialog.gd").new()
 	_dlg.setup("save", "ديك جديد 1")
-	_dlg.submitted.connect(func(_n: String, _c: String) -> void: _submitted = true)
+	_dlg.submitted.connect(func(_n: String, _c: String) -> void:
+		_submitted = true
+		print("SUBMITTED from stack: %s" % [get_stack().slice(0, 6)]))
 	_dlg.cancelled.connect(func() -> void: _cancelled = true)
 	_stub._modal = _dlg
 	_stub.add_child(_dlg)
@@ -238,19 +255,19 @@ func _run() -> void:
 	# (Game.has_active_root_dialog() true). mobile_pointer._scene_point() answers the raw
 	# root-canvas point while that gate is open, so the dialog's own hit test compares root-canvas
 	# coordinates against its 800x600 rects: the press lands on another control.
-	var notice0 := Control.new()
-	notice0.visible = true
-	get_tree().root.add_child(notice0)
-	PatchBoot._dialog = notice0
+	var notice0 := _fake_notice()
 	await _frames(3)
 	print("GATE0 has_active_root_dialog=%s" % str(Game.has_active_root_dialog()))
 	_submitted = false
 	_dlg._done = false
+	_dlg._press_point = Vector2(-1, -1)
 	await _touch(confirm_win)
-	_check("C0: phone arrangement, with a root dialog up the button still takes the touch where it is drawn",
-			_submitted, "submitted=%s cancelled=%s" % [_submitted, _cancelled])
+	print("C0 press_point=%s (if it moved, the modal did take the press)" % [_dlg._press_point])
+	_check("C0: phone arrangement, a tap under a root dialog presses NOTHING in the dialog it covers",
+			not _submitted and not _cancelled, "submitted=%s cancelled=%s (the same tap with no dialog up is A2)" % [_submitted, _cancelled])
 	notice0.visible = false
 	PatchBoot._dialog = null
+	notice0.get_parent().queue_free()
 	await _frames(2)
 
 	# ---- D: the same field with the screen hosted the other way (desktop, or a phone set to
@@ -282,10 +299,7 @@ func _run() -> void:
 	# ---- C: the same button, with a root dialog up (Game.has_active_root_dialog() true) ----
 	# This is the arm that would make a press land on a DIFFERENT control, because
 	# mobile_pointer._scene_point() answers the raw root-canvas point while the gate is true.
-	var notice := Control.new()
-	notice.visible = true
-	get_tree().root.add_child(notice)
-	PatchBoot._dialog = notice
+	var notice := _fake_notice()
 	await _frames(3)
 	print("GATE has_active_root_dialog=%s" % str(Game.has_active_root_dialog()))
 	var confirm2_duel: Vector2 = confirm.get_global_rect().get_center()
@@ -293,10 +307,11 @@ func _run() -> void:
 	_submitted = false
 	_dlg._done = false
 	await _touch(confirm2_win)
-	_check("C1: with a root dialog up the button still takes the touch where it is drawn", _submitted,
-			"submitted=%s cancelled=%s" % [_submitted, _cancelled])
+	_check("C1: root-hosted, a tap under a root dialog presses NOTHING in the dialog it covers",
+			not _submitted and not _cancelled, "submitted=%s cancelled=%s" % [_submitted, _cancelled])
 	notice.visible = false
 	PatchBoot._dialog = null
+	notice.get_parent().queue_free()
 	await _frames(2)
 
 	print("== CELL RESULT: %s (%d failed of %d)" % ["PASS" if _fails == 0 else "FAIL", _fails, _checks])

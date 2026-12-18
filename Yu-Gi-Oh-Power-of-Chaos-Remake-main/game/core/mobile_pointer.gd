@@ -108,6 +108,15 @@ static func _action_name(action: int) -> String:
 func _modal_handles(method: String, event: InputEvent) -> bool:
 	if not is_instance_valid(Game._screen):
 		return false
+	# Un dialogo de raiz tapa la pantalla (el aviso del parche, el aviso de reto, una ventana
+	# incrustada): lo de debajo no esta para el jugador, asi que tampoco recibe entrada. Sin esta
+	# puerta el modal de la pantalla seguia corriendo aunque el aviso lo tapara, y una pulsacion
+	# dirigida al aviso pulsaba el dialogo de debajo. Medido en tests/touch_code_dialog_cell.gd:
+	# casilla C1 (pantalla colgada de la raiz, aviso encima) - ROJO con el aviso tomando la
+	# pulsacion y VERDE con esta linea, con la misma pulsacion sobre el mismo boton; casilla C0
+	# hace lo mismo con la pantalla dentro del SubViewport del duelo.
+	if Game.has_active_root_dialog():
+		return false
 	var modal: Variant = Game._screen.get("_modal")
 	if modal == null or not is_instance_valid(modal):
 		return false
