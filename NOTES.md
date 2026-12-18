@@ -7078,3 +7078,24 @@ A cell declared `expect_fail` has its expectation INVERTED, so a control that do
 - The NO DELTA guard in the harness - **uncommitted until its red arm exists**: a cell whose act does nothing plus one step-level expect that moves on its own.
 
 **NOT LEDGER ITEMS:** the two note guards (one line, 200 characters) and the comment that now carries both limits, the fixture-recut bookkeeping, and the amended discard_cost fixture, which is still refused in both shapes it has been sent in.
+
+## 2026-12-18 (11:52, hourly ledger delta): the patch mounts and never replaces a preloaded script
+
+**THE FINDING OF THE DAY, and it is a defect in the delivery system rather than in a card.**
+
+- **THE PATCH MOUNTS AND NEVER REPLACES A PRELOADED SCRIPT.** Measured on the base pack built from the 2.2.6 APK with `patch-22.pck` mounted exactly the way `PatchBoot` does, `load_resource_pack(..., true)` returning true: `duel/core/custom_effects_spells.gd` is `cached=true`, **157 methods**, and **no `_level_up_reliefs`** before AND after the mount; `core/mobile_pointer.gd` is **55 methods** with **no `_own_hand_card`** either way. Why: `custom_effects_spells.gd` line 1 is `class_name CustomEffectsSpells`, so Godot loads it at startup, before any autoload can mount anything - 154 scripts carry a `class_name`, and `mobile_pointer.gd` is cached too by something else. So every patch to a preloaded script has been silently ignored.
+- **THE EVICTION PASS DOES NOT WORK.** 24 of 24 scripts reloaded with `CACHE_MODE_REPLACE` plus `take_over_path` in **867 ms**, and neither body changed. Arm A says why: the patch's own `.gdc` IS reachable at its path through the mounted pack but loads with **zero methods**, while the same path without the patch loads 157 - the `.gd` name resolves through the base pack's `.gd.remap` to the base `.gdc`, and nothing points the name at the patch's file.
+- **WHAT IT EXPLAINS:** his Level Up! downgrade, the field-card guard being dark, and why only screens behaved - scenes are built after the mount.
+- **CONSEQUENCE, ORDERED:** the next fix goes out as a **full build**; patches carry data and art only. Release commit **`c8352010`** is in - name **2.2.9**, code **97446914**, counter 95 - and is **NOT DISPATCHED**: it waits on the Level Up! lane.
+- **INSTRUMENTS LANDED:** `b38c5b16` `tests/mount_cache_probe.gd` and `485244ad` `tests/level_up_level_probe.gd`. The second one also killed its own hypothesis: with our `extra_cards.json` and with the APK's own copy, 2512 reads level 7, 2508 reads 10, 2511 reads 5, refused=0 - the levels are right on both packs, so "the sent level reads 0" is not the cause.
+
+**STRIKE - LANDED AND WAITING FOR THE BUILD.**
+
+- **`f716e938` the activation presentation pair:** a Normal Monster with nothing to activate no longer gets the burst, and a card that is NOWHERE no longer gets a phantom one. Measured both directions on the real consumer; the lane's own limit travels with it - no data pack on that box, so no real duel and no phone, and the phantom is measured as "no event produced" rather than as frames. This is the one he asked about twice, the last time at 11:13.
+- **`12761d7a` the field-card guard** (from the 10:51 delta, still unshipped).
+- **`5841bca5` the desktop arm of the deck-code cell** - the PC measurement he asked for, and he has been told the result.
+
+**OPEN AND BLOCKING THE BUILD.**
+
+- **رفع المستوى:** he confirmed the settings row is present, so patch 22 is mounted and the filter is dark for the reason above. His board: **OFFLINE**, LV7 on the field, an LV10 in his HAND and in his deck, and LV5 arrived. Plus the always-ask ruling at 10:59 - the window opens even at one candidate, and still refuses at zero.
+- He was told at 11:01 that duel fixes in past patches never reached him, and at 11:02 that the next delivery is a full build.
