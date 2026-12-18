@@ -771,6 +771,18 @@ func _begin_touch(point: Vector2) -> void:
 		_touch_active = true
 		if _pending_release:
 			_touch_active = false
+			# A HIT IS A HIT (18 Dec, his method: make ours look like the build that works). The identity
+			# is thrown away while the engine is in a target selection - _card_identity answers "" there -
+			# and the point can still be on one of his cards. Recovering it from the hit test is the whole
+			# fix: the tap then takes the normal card path, so the card under his finger gets the menu
+			# instead of a raw click that plays it.
+			var hit: Dictionary = {}
+			if is_instance_valid(Game._screen) and Game._screen.has_method("_hit_card"):
+				hit = Game._screen._hit_card(_scene_point(_tap_point()))
+			if not hit.is_empty() and int(hit.get("id", -1)) > 0:
+				_touch_card = "duel:%d:%d:%d:%d" % [int(hit.get("p", -1)), int(hit.get("loc", -1)), int(hit.get("i", -1)), int(hit.get("id", -1))]
+				_finish_card_tap(_tap_point())
+				return
 			_dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _target)
 	elif not _right_available:
 		_touch_active = true
@@ -1448,7 +1460,15 @@ func _finish_card_tap(point: Vector2) -> void:
 		# With the switch ON nothing below changes: the menu, the help click and the engine's own
 		# windows are exactly what they were. _no_engine_window() keeps the engine's questions: a
 		# discard or a selection still takes the tap.
-		if _own_hand_card() and not _tap_hand_activates() and _no_engine_window():
+		if _own_hand_card() and not _tap_hand_activates():
+			# THE REFERENCE ENDS AT _show_at, and so does this now. Its tap path is _begin_touch ->
+			# _finish_card_tap -> _show_at and it has none of our doors: no help click, no window test,
+			# no switch deciding whether a menu exists. A tap on a card in his own hand raises the menu,
+			# full stop - that is what he means by "there are no menus to summon, to activate". The
+			# window test and the mask are not consulted here because they were the reason the menu
+			# went missing in states nobody enumerated.
+			_selected_card = _touch_card
+			_show_at(point)
 			return
 		var scene: Node = Game._screen
 		if _duel_result_active(scene) or (is_instance_valid(scene) and _target_selection(scene)):
@@ -1460,6 +1480,8 @@ func _finish_card_tap(point: Vector2) -> void:
 			# card in his OWN HAND stops here too: whatever the engine thinks is open, one touch does
 			# not play it.
 			if _own_hand_card() and not _tap_hand_activates():
+				_selected_card = _touch_card
+				_show_at(point)
 				return
 			_dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, point)
 			return
@@ -1488,6 +1510,11 @@ func _finish_card_tap(point: Vector2) -> void:
 			# «الكرت بيتفعل اول ما يتلمس». Off is the default and the old behaviour: preview and menu,
 			# never a click.
 			if _own_hand_card() and not _tap_hand_activates():
+				# The reference has no help click at all, so nothing depends on this one playing a card
+				# without a menu. With the switch off it raises the menu instead - the same end the
+				# reference reaches, on the door that used to press and release the button on the card.
+				_selected_card = _touch_card
+				_show_at(point)
 				return
 			_dispatch_help_click.call_deferred(point)
 		return
