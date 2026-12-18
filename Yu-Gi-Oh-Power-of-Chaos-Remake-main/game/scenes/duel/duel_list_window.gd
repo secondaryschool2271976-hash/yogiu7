@@ -411,7 +411,20 @@ func _list_input() -> void:
 			# entrada (duel_port_i.gd:1086, estado 0x7c -> return 100) sin aplicar nada. El original no tiene este camino
 			# portado: esto es una emulacion que encaja con la forma del consumidor, no una conducta
 			# recuperada del binario.
-			duel.f4073a0(duel.f4073e0())
+			# A CANCEL MUST NEVER PRODUCE A CARD (2026-12-19). This used to hand the engine f4073e0() - one
+			# past the last entry - and close with 0. For a custom pick the consumer does not read that
+			# sentinel: finish_pile_pick (custom_duel_ops.gd:8467) takes the CLOSE VALUE as the row and reads
+			# keep[clampi(marks, 0, ...)], so a cancel handed the player the FIRST matching card. Measured:
+			# three cancels, three cards given away (ui_kitab --open_pick_repeat=3 --tap_button=right).
+			# The caller already has a representation for "closed with no click" - normal_duel.gd:1857-1862
+			# sets custom_pick["no_click"] and the pick then leaves idx at -1 - so the window uses the same
+			# one instead of inventing a number the reader would interpret differently.
+			if duel.list_open.has("custom_pick"):
+				(duel.list_open["custom_pick"] as Dictionary)["no_click"] = true
+			else:
+				# A native list has no such flag: the engine's own consumer reads the entry word, and a
+				# position past the last entry is its "no entry" (duel_port_i.gd:1086, state 0x7c). Unchanged.
+				duel.f4073a0(duel.f4073e0())
 			_close(0)
 		elif native_selection:
 			if allow_early_close and marks > 0: _close(marks)
