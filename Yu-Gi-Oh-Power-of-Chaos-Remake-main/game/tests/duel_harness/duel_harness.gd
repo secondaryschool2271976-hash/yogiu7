@@ -1092,6 +1092,12 @@ const STEP_KEY_CHARGE := {
 	"allow_missing": "no code in this file reads it",
 	"pick_yes": "read at ACT level only (act.get(\"pick_yes\", sc.get(\"pick_yes\", 1))), so on a step nothing reads it",
 	"auto_answer": "read at duel_harness.gd:14539 in the SHARED PUMP - sa_auto = int(stp.get(\"auto_answer\", act.get(\"auto_answer\", -1 if sa_declared else 0))) - which this op's arm never reaches because it ends in continue/return. It IS a live key, so do not delete the claim: either move it to the act (act.auto_answer, read by that same line and by :14782/:15256), where it applies to every step of the scenario, or leave it and record the cell as unmeasurable on this op",
+	# DELIBERATE BASELINE MOVE (parent ruling 2026-12-18): these three are charged with the 24 cells they refuse named
+	# in kind-charge-baseline.txt, so a reader who sees refused climb and green fall knows it is the checker refusing a
+	# key the step's op never reads, not a card breaking. Nothing else in this change touches a verdict.
+	"kind": "a STEP-LEVEL kind is read by exactly one op, `counter` (:12850 and :12894), and counter's row already lists it (:931) - so charging it cannot refuse a counter step. On end_phase, next_turn, send_gy, destroy, place_after_setup, core_summon, attack and direct_attack nothing reads it, so a step carrying it selected nothing",
+	"mask_has": "read by the attack, bp_attack, direct_attack, p_attack, mask and st_menu arms; pile_menu (:13930) reads neither this nor mask_not, and pile_menu does not fall through, so the shared code cannot read it either",
+	"mask_not": "same arm set as mask_has: read by mask and st_menu, never by pile_menu, which does not fall through",
 	"tp": "read at ACT level only (act.get at 8627, 10604, 11028, 11699) and there is no step-level read of tp anywhere, so a step declaring it reaches nothing",
 }
 
