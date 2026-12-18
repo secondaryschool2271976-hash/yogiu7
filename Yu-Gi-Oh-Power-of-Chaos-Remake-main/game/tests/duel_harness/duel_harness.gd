@@ -1388,6 +1388,7 @@ var _pf21_seen_keys: int = 0   # every claim key the wrong-player extractor ran 
 # each labelled with what it counts.
 var _pf21_unattr_pairs: Array = []   # "file::cell"
 var _pf21_unattr_rows: Array = []   # "file :: cell :: key :: reader"
+var _pf_wp_file: String = ""   # the file whose pre-flight is being run, so the verdict can key the warn pairs on it
 var _pf21_warn_pairs: Array = []    # "file::cell", same rule as the unattributable container
 # PF25 (2026-12-10): the same wrong-player test as PF21, extended to the two key families whose card can be recovered
 # WITHOUT the key naming it. `p0.atk.0` names a zone, and a zone either holds a card this cell declared or it does not;
@@ -3082,6 +3083,7 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 	for _mv in sc.get("moves_to", []):
 		if typeof(_mv) == TYPE_ARRAY and (_mv as Array).size() >= 2:
 			_moves_to[int(_mv[0])] = int(_mv[1])
+	_pf_wp_file = fname
 	for a in asserts:
 		var id2: int = int(a[2])
 		if not drv.has(id2):
@@ -3468,6 +3470,7 @@ func _pf_wrong_player_zone(fname: String, sname: String, sc: Dictionary) -> void
 			_pf25_zone_keys += 1
 		else:
 			_pf25_count_keys += 1
+		_pf_wp_file = fname
 		var pair := "%s::%s" % [fname, sname]
 		if not _pf25_pairs.has(pair):
 			_pf25_pairs.append(pair)
@@ -5302,6 +5305,12 @@ func _run() -> void:
 		# added here or it kept charging a cell that was already refused - which is exactly what happened to R-OP on the
 		# ship tree, where a refusal still charged one failure event. _refused_cells is written by every registration
 		# above (R-OP's included), so a rule added tomorrow is covered without touching this line.
+		# THE WRONG-PLAYER WARNINGS THIS CELL CARRIES, by file::cell, exactly as the pre-flight recorded them. Read at
+		# the verdict so the count belongs to the cell that produced it and not to the file.
+		var _wp_key: String = "%s::%s" % [_pf_wp_file, _sc_name]
+		var _wp_here: bool = _pf21_warn_pairs.has(_wp_key) or _pf25_pairs.has(_wp_key)
+		if _wp_here:
+			_sc_wp_warned += 1
 		if _engine_dead:
 			_instrument_cells.append(_sc_name)
 			_cell_bucket(_sc_name, "instrument")
@@ -5377,6 +5386,8 @@ func _run() -> void:
 			_weak_cells[_sc_name] = _cell_weak_reason
 		else:
 			_cell_bucket(_sc_name, "passed")
+			if _wp_here:
+				_sc_wp_warned_passed += 1
 		# BANKED FROM THE BUCKET THAT WON, after every rule has had its say: a cell that ended REFUSED contributes
 		# nothing here (its events are already given back), and a cell that ended SETUP/COVERAGE/INSTRUMENT has its
 		# events taken out of "judged claims failed" and its red taken out of failed_scenarios.
@@ -5662,7 +5673,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d known_red=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_known_red, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _sc_setup_n, _sc_coverage_n, _sc_instrument_n, _wrong_window_charged, _credit_open_charged])
+	print("== CENSUS executed=%d wrong_player_warned=%d of which passed=%d known_red=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_wp_warned, _sc_wp_warned_passed, _sc_known_red, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _sc_setup_n, _sc_coverage_n, _sc_instrument_n, _wrong_window_charged, _credit_open_charged])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -17031,6 +17042,12 @@ var _sc_record_red := 0
 # counted, so a file with one mark printed "buckets sum to 5 but executed=6" and named no cell - the sum was short by
 # exactly the marks. Counted here where the bucket is decided, like every other bucket.
 var _sc_known_red := 0
+# A WARNING THAT APPEARS IN NO NUMBER IS THE DEFECT THIS ROW EXISTS TO KILL (2026-12-18): the wrong-player guard
+# prints 259 warnings across 168 cells in the 1806-file walk and none of them reaches a count, so a cell can rest its
+# claim on a measurement that said it was set up against the wrong player and still read as a plain pass. Counted
+# here, never charged: no verdict moves, the pass just stops being anonymous.
+var _sc_wp_warned := 0
+var _sc_wp_warned_passed := 0
 # Failure EVENTS raised inside record-only cells. Kept apart from `failures` only so the end of the run can say
 # whether a non-zero exit is a card finding or an unclaimed observation; it does not move the exit code.
 var _record_fail_events := 0
