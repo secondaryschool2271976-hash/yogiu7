@@ -494,6 +494,28 @@ static func activation_applies(duel: Duel, card_id: int) -> bool:
 	return CustomCardEffects.handles(card_id)
 
 
+## Whether the card a presentation command names stands anywhere on this board: a zone of either side, a hand, or a
+## grave. The normalizer's own fallback for a card it cannot find is a 200x290 card at (525, 300), the middle of the
+## board - that is the phantom the player reported, so a flash for a card that is nowhere is dropped instead.
+##
+## A native activation may legitimately have left its zone already (duel_basic_effects.gd:135 says so), which is why
+## a zone is not the only place that counts: a resolved Spell is in the grave, an activated Trap is still in its S/T
+## zone, and a monster's effect is on the field. The index is read exactly as the normalizer reads it, sentinel
+## included, so this test and that fallback can never disagree about which card the command names.
+static func card_is_present(duel: Duel, card_id: int) -> bool:
+	var index: int = duel.cards.index_of(card_id)
+	if index < 0 or index > 0xfff:
+		return false
+	for p in 2:
+		for z in 11:
+			if (duel.m.u16(DuelMem.zone(p, z)) & 0xfff) == index: return true
+		var hand_count: int = int(duel.m.u8(DuelMem.pl(p) + DuelMem.P_HAND_N))
+		for k in hand_count:
+			if (duel.m.u16(DuelMem.pl(p) + DuelMem.P_HAND + k * 4) & 0xfff) == index: return true
+		if duel.f544a00(p, card_id) != 0: return true
+	return false
+
+
 func enqueue(e: Dictionary, duel: Duel) -> void:
 	var kind: String = e.get("kind", "")
 	var p: int = int(e.get("p", 0)) & 1
@@ -939,8 +961,25 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 				if int(e.loc) == 11: d["hand_slot"] = int(e.slot)
 			d["frames"] = 26 # 439930: explosión hasta contador 0xd0, +8.
 		"card_effect":
+			# THE FLASH ASKS WHAT THE CARD IS AND WHERE IT IS (2026-12-18, «دا بتفعل كروت مش موجوده في الملعب ولا
+			# الدك اصلا»). Two producers reach this branch and neither validated anything: op 0x72 step 2
+			# (duel/core/duel_port_a.gd:740) posts the id the engine's index register holds, and the Joey adapter's
+			# event 450260 (scenes/duel/joey_presentation_adapter.gd:805) posts one with native_activation set, which
+			# the normalizer turns into exists=true - so the large_activation drop at :1223 can never fire on that
+			# path. Measured on 972415ae with tests/duel_harness/card_effect_where_test.gd: a card standing nowhere
+			# drew at zone 2's position and at a hand slot through the native shape, and Earthbound Spirit, a Normal
+			# Monster on the field, drew the burst through both shapes.
+			#
+			# Both tests are already this file's on highlight_card, and neither costs a real activation: a card with
+			# nothing to activate has no burst, and a card in no zone, no hand and no grave is not on this board. The
+			# legitimate cases are arms of the same cell - a located activation draws at its zone, a Spell in the hand
+			# draws at the hand, a card in the grave draws at the grave, and a native activation whose card the engine
+			# already retired draws because the grave scan finds it.
+			var card_id: int = int(e.get("card", 0))
+			if not activation_applies(duel, card_id): return
+			if not card_is_present(duel, card_id): return
 			d["frames"] = 33
-			var index = duel.cards.index_of(e["card"])
+			var index = duel.cards.index_of(card_id)
 			d["monster"] = duel.cards.type_of(index) < 21
 			d["center"] = Vector2(525, 300)
 		"zone_move":
