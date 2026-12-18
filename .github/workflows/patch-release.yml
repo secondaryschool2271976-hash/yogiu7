@@ -71,6 +71,22 @@ jobs:
         with:
           fetch-depth: 0
 
+      # THE PATCH MUST BE CUT FROM THE COMMIT THAT WAS ASKED FOR, AND THE MANIFEST MUST SAY WHICH.
+      # 18 Dec: a publish was dispatched against main and main had moved two commits past the tree
+      # the note had been written for, and nothing in the artifact recorded the commit it came from -
+      # so "what is in patch 21" could only be answered by inference, twice wrongly. This step refuses
+      # a checkout that is not the dispatched sha, and the next one stamps that sha into the manifest.
+      - name: The tree must be the commit this run was dispatched for
+        run: |
+          set -euo pipefail
+          head="$(git rev-parse HEAD)"
+          echo "dispatched=${{ github.sha }}"
+          echo "checked out=$head"
+          if [ "$head" != "${{ github.sha }}" ]; then
+            echo "::error::checkout is $head but this run was dispatched for ${{ github.sha }} - refusing to cut a patch from a tree nobody asked for"
+            exit 1
+          fi
+
       - name: Install Godot 4.7.2 and its export templates
         run: |
           set -euo pipefail
@@ -189,6 +205,25 @@ jobs:
                              capture_output=True, text=True)
           print(r.stdout.strip() or r.stderr.strip())
           raise SystemExit(0 if r.returncode == 0 else 1)
+          PY
+
+      # The signature covers patch_version, base, target, size, sha256 and the notes hash - not the
+      # commit fields - so stamping them here cannot invalidate it. base_commit stays empty on
+      # purpose: the base APK's build_info.json carries version, android_version_code, package and
+      # signing sha, and no commit, so there is nothing honest to put in that field until a build
+      # records one.
+      - name: Stamp the commit this patch was cut from into the manifest
+        run: |
+          set -euo pipefail
+          manifest="$RUNNER_TEMP/out/patch-${{ inputs.patch_version }}.pck.json"
+          python3 - "$manifest" "${{ github.sha }}" <<'PY'
+          import json, sys
+          path, sha = sys.argv[1], sys.argv[2]
+          m = json.load(open(path, encoding="utf8"))
+          m["target_commit"] = sha
+          m.setdefault("base_commit", "")
+          json.dump(m, open(path, "w", encoding="utf8"), indent=2, ensure_ascii=False)
+          print("target_commit:", sha)
           PY
 
       - uses: actions/upload-artifact@v4
