@@ -424,23 +424,47 @@ func handle_mobile_touch(event: InputEventScreenTouch, scene_pos: Vector2) -> bo
 ## Un clic de raton de verdad en el punto del toque, para que el Control lo trate como en
 ## escritorio (es lo mismo que hace core/mobile_pointer.gd con _press/_release).
 ##
-## `point` viene en pixeles del viewport; Input.parse_input_event espera pixeles de ventana, y
-## con el lienzo de 800x600 estirado a una ventana mayor el clic caia corto. La transformacion
-## final es la que usa el resto del arbol (tests/picker_shot.gd:48, autoload/debug.gd:386).
+## `point` viene en el lienzo de ESTE viewport; Input.parse_input_event espera pixeles de la
+## VENTANA. En un movil la pantalla no vive en la ventana: con el modo de pantalla de fabrica
+## («balanced», autoload/launcher_settings.gd:65) Game.goto la mete en el SubViewport de
+## scenes/duel/duel_margins.gd, que a su vez esta colocado dentro del lienzo de la raiz. Convertir
+## solo con el transform del viewport propio saltaba el sitio del contenedor y el clic caia 133 px
+## de lienzo a la izquierda del dedo (240 px de ventana a 2400x1080) - medido en
+## tests/touch_code_dialog_cell.gd, casilla A4.
+##
+## Las dos marcas del final no son cosmeticas: core/mobile_pointer.gd:940-942 y
+## autoload/platform_input.gd:161-162 marcan asi cada raton sintetizado. Sin ellas
+## scenes/duel/duel_cursor_visual.gd:73-76 toma el clic por un raton fisico y enciende el puntero
+## del PC encima del movil - la «يد الكمبيوتر» de estas dos pantallas (casilla B2).
 func _press_mouse(point: Vector2) -> void:
-	var win: Vector2 = get_viewport().get_final_transform() * point
+	var root_vp := get_tree().root
+	var win: Vector2
+	if get_viewport() == root_vp:
+		# Pantalla colgada de la raiz (escritorio, o un movil con el modo "original").
+		win = root_vp.get_final_transform() * point
+	elif is_instance_valid(Game) and is_instance_valid(Game._screen_host) \
+			and Game._screen_host.has_method("duel_transform"):
+		# Pantalla dentro del SubViewport del duelo: el mismo camino que el toque, al reves
+		# (core/mobile_pointer.gd:126-131 lo usa para entrar; aqui se usa para salir).
+		win = root_vp.get_final_transform() * (Game._screen_host.duel_transform() * point)
+	else:
+		win = get_viewport().get_final_transform() * point
 	var press := InputEventMouseButton.new()
 	press.position = win
 	press.global_position = win
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.button_mask = MOUSE_BUTTON_MASK_LEFT
 	press.pressed = true
+	press.device = InputEvent.DEVICE_ID_EMULATION
+	press.set_meta("platform_touch", true)
 	Input.parse_input_event(press)
 	var release := InputEventMouseButton.new()
 	release.position = win
 	release.global_position = win
 	release.button_index = MOUSE_BUTTON_LEFT
 	release.pressed = false
+	release.device = InputEvent.DEVICE_ID_EMULATION
+	release.set_meta("platform_touch", true)
 	Input.parse_input_event(release)
 
 
