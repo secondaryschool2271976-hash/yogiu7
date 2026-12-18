@@ -314,6 +314,9 @@ func _run() -> void:
 	SaveData.load_or_create()   # a fresh box has no save; choose_rival_deck reads data["collection"] (save_data.gd:104)
 	var card := int(_arg("card"))
 	var deck_p_ids := _list(_arg("deck_p"), 0)
+	# --deck_o: the same fixture deck for P1. Without it this branch passed decks=[<p0>, null] and normal_duel
+	# refused with "La partida necesita dos mazos", so any cell that needed a chosen P0 deck could not run at all.
+	var deck_o_ids := _list(_arg("deck_o"), 0)
 	var opts := {"game": _arg("game", "yugi"), "hand_p": _list(_arg("hand_p", str(card)), 0), "hand_o": _list(_arg("hand_o"), 0),
 		"field_p": _list(_arg("field_p"), 1), "field_o": _list(_arg("field_o"), 1),
 		"grave_p": _list(_arg("grave_p"), 0), "grave_o": _list(_arg("grave_o"), 0)}
@@ -337,7 +340,7 @@ func _run() -> void:
 			"field": [opts["field_p"], opts["field_o"]], "grave": [opts["grave_p"], opts["grave_o"]], "lp": [], "fusion": [[], []],
 			# --deck_p was reaching the HAND through open_card_effect_test (measured: hand grew by exactly the deck list),
 			# so a deck-search cell measured a starter deck it never chose. In this branch it is the real P0 deck.
-			"decks": [deck_p_ids if not deck_p_ids.is_empty() else null, null], "hot_seat": false}
+			"decks": [deck_p_ids if not deck_p_ids.is_empty() else null, deck_o_ids if not deck_o_ids.is_empty() else null], "hot_seat": false}
 		DuelResume.clear()
 		Game.duel_mode = 0; Game.match_duel = 1; Game.match_results = [0, 0, 0]; Game.match_outcome = 0; Game.joey_demo = false
 		Game.rival_deck = Game.choose_rival_deck(g); Game.current_game = g
@@ -353,6 +356,29 @@ func _run() -> void:
 		get_tree().quit(5)
 		return
 	scene = Game._screen
+	# --open_pick=1: OPEN A REAL PICK LIST and leave it up, so the window's own press path can be driven.
+	# choose_pile_then (custom_duel_ops.gd:8402) is what a search card calls: it puts the filtered pile in a
+	# mode-1 window and hands the pick to a callback. Nothing here calls f4073a0 or list_close - the tap below
+	# is the only thing that closes it, which is the whole point of the cell.
+	if _arg("open_pick") == "1":
+		var op_loc := int(_arg("open_pick_loc", str(CustomDuelOps.LOC_DECK)))
+		var op_slot := int(_arg("list_slot", "0"))
+		var op_filt := func(_d, idx, _i): return CustomDuelOps.is_monster(_d, idx)
+		CustomDuelOps.choose_pile_then(scene._duel, 0, op_loc, op_filt, false, func(pi: int): print("PICK RESULT idx=", pi))
+		var op_w = null
+		for _ow in 300:
+			op_w = scene.get("_list_window")
+			if op_w != null and is_instance_valid(op_w):
+				break
+			await get_tree().process_frame
+		print("OPEN_PICK loc=%d window=%s open=%s" % [op_loc, str(op_w), str(not scene._duel.list_open.is_empty())])
+		await _frames(2)
+		var op_done: bool = await _list_tap(op_w, op_slot, "open_pick")
+		await _frames(30)
+		print("OPEN_PICK tap_done=%s list_open_after=%s" % [str(op_done), str(not scene._duel.list_open.is_empty())])
+		await _shot("open_pick_after")
+		get_tree().quit(0)
+		return
 	var _dt = Assets.dialog_texts()
 	print("LANGCHECK Assets.lang=", Assets.lang, " text_language=", Assets.text_language(), " dlg258=", str(_dt[258]) if _dt is Array and _dt.size() > 258 else "?", " dlg8=", str(_dt[8]) if _dt is Array and _dt.size() > 8 else "?", " dlg101=", str(_dt[101]) if _dt is Array and _dt.size() > 101 else "?", " dlg251=", str(_dt[251]) if _dt is Array and _dt.size() > 251 else "?")
 	print("scene=", scene, " game=", opts["game"])
