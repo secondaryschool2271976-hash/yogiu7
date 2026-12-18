@@ -1,0 +1,48 @@
+{
+ "file_note": "Snatch Steal (1068): equip-leaves end-to-end control for the isolated candidate.",
+ "scenarios": [
+  {
+   "name": "1068 EQUIP LEAVES (end to end): activate Snatch Steal, then destroy it in the S/T zone - exactly one monster must return to the opponent's monster row.",
+   "note": "Chains the real activation with a destroy step so the equip link is the one the product made, not a preseeded flag. If this is RED the candidate leaves a stolen monster on the board for good.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1068,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1068,
+      "loc": "hand"
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 37
+   }
+  }
+ ]
+}

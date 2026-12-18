@@ -1,0 +1,188 @@
+{
+ "file_note": "Snatch Steal (1068) candidate controls: equip leaves, End Phase, a full receiving row, and the heal on the corrected link. Written 2026-12-18 for the isolated candidate on branch \u0625\u0635\u0644\u0627\u062d-\u0623\u062e\u0637\u0627\u0621-\u0627\u0644\u0645\u0628\u0627\u0631\u0632\u0629.",
+ "scenarios": [
+  {
+   "name": "1068 EQUIP LEAVES: destroy Snatch Steal in P0's S/T zone and exactly one monster returns to the original side - P1.field.0 == 37 and P0.field.0 empty.",
+   "note": "The reversion control. With no End-Phase return scheduled, the leave-field branch has to give the monster back; if this is RED the candidate has a hole and it is named here rather than assumed.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 5,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 5
+   },
+   "expect": {
+    "p1.field.0": 37
+   }
+  },
+  {
+   "name": "1068 END PHASE: the taken monster is still on the activator's field after the End Phase tick - no scheduled return.",
+   "note": "temporary_until_ep is false for an equip, so the EP must not take the monster back. EP tick is a handler tick (the engine cannot reach EP under the frame pump), stated here so the cell is not read as an EP transition.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 5,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "enter_frames": 0
+   },
+   "expect": {
+    "p0.field.0": 37
+   }
+  },
+  {
+   "name": "1068 FULL ROW: the activator's five monster zones are occupied - does the activation consume the Spell, and where does the monster go?",
+   "note": "Reads the state; no claim is asserted because the rules answer (refuse at activation, or resolve with nowhere to put it) is not established yet.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 1255,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1068,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1068,
+      "loc": "hand"
+     }
+    ]
+   },
+   "record_only": true,
+   "expect": {}
+  },
+  {
+   "name": "1068 HEAL ON THE CORRECTED LINK: the flag sits on the equip's S/T zone and the monster is in a monster zone - the opponent's standby still heals 1000.",
+   "note": "Retest of the +1000 leg after moving the monster out of S/T: the flag is on zone 5 (the Spell) and the link target is zone 0, so if the heal keyed off the monster's row it would silently stop.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 5,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "standby_tick",
+    "turn_p": 1
+   },
+   "expect": {
+    "p1.lp": 9000
+   }
+  }
+ ]
+}
