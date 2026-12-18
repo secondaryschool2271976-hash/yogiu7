@@ -788,6 +788,15 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 			# 548e80: la memoria ya tiene la carta en la mano; el objeto sale del mazo al final.
 			d["src"] = [p, DuelMem.LOC_DECK, 0]
 			d["dst"] = [p, DuelMem.LOC_HAND, -1]
+			# THE CARD IS DRAWN IN THE HAND BEFORE THE FLIGHT ARRIVES (2026-12-18, «انت تحس حركه الكارت بيجي
+			# مرتين»): the draw command writes the card into the hand before it presents the motion
+			# (duel_cmds.gd:528), so the table, synced from memory, draws it at rest from the first frame while the
+			# flight's own copy plays and lands on it - two visible copies of the same card for ten frames, measured
+			# on tests/duel_bugs_probe.gd ARM W. The destination slot is hidden for the length of the flight, the
+			# same contract the summon and set arms keep (duel_basic_effects.gd:35). A move that carries no
+			# native_lifetime leaves no overlay behind (duel_presentation.gd:1714), so the slot is drawn again on
+			# the frame the flight lands. Command layer untouched: the memory write is not the defect.
+			d["hide"] = [d["to_pos"]]
 		"move":
 			d["from_pos"] = packed_position(e["from"], duel)
 			d["to_pos"] = packed_position(e["to"], duel)

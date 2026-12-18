@@ -73,6 +73,42 @@ What a fix would have to touch, NOT DONE: the destination hand slot has to be hi
 (the same contract the summon arms use), and the `hand_slot` bookkeeping already exists on the event
 (`_event_hides` reads `hand_slot` at `duel_presentation.gd:1320`). This is written down, not changed.
 
+## Fix 1 - the draw, measured both ways (commit on this branch)
+
+One line in the draw arm of `duel_presentation.gd` (`:783`): the destination hand slot is hidden for the length
+of the flight, `d["hide"] = [d["to_pos"]]`, the same contract the summon and set arms keep. The command layer is
+untouched - the memory write before the motion is not the defect.
+
+Same probe, same draw, both trees:
+
+| | frames with two visible copies | flight frames with the slot hidden | visible on the frame after landing |
+| --- | --- | --- | --- |
+| before (line removed) | 10 | 0 of 19 (`hide_missing=19`) | 1 |
+| after | 0 | 19 of 19 | 1 |
+
+`RESULT RED fails=2` before, `RESULT GREEN` after. The assertion is on frames, not on the event count: a cell
+that asserted "one draw event" passes on the broken tree, because there always was exactly one event. The third
+assertion (one copy visible on the frame after the flight lands) is the control against a fix that simply hides
+the card for good, and it passes on both trees, which is what makes it a control and not a second claim.
+
+Two things this fix does not cover, both stated so they are not read into it:
+
+- **The phone.** Every number here is the board in this sandbox. He has not seen it.
+- **A one-frame flash remains.** On F01 the card is drawn at rest in the hand before the flight's first frame,
+  because the engine writes it into the hand before the presentation collects the event. One frame at 60 Hz. It
+  was there before the fix too and it is not what "it drops twice" describes, but it is a frame where the card
+  is somewhere it has not arrived yet.
+
+### The same question asked of the other arms (found / not found)
+
+- **summon, set, special**: the destination zone IS hidden for the animation (`duel_basic_effects.gd:35`, `:51`,
+  `:62`). Found, covered.
+- **a search or a return from the Graveyard into the hand**: these go through the generic `move` arm, which hides
+  nothing at the destination, so the same shape as the draw. FOUND, NOT FIXED - no frames measured on it here,
+  and it is deliberately outside this one-line change.
+- **a mill (deck -> Graveyard)**: the destination is a pile rather than a slot and the pile redraws from memory
+  the moment the card is written. Suspected same shape, NOT MEASURED.
+
 ## Finding 2 - "it disappears before it is destroyed". NOT REPRODUCED on the 0x79 route (arms `d`, `e`)
 
 The destroy route the engine uses for an effect destruction (`0x79` -> `duel/core/duel_port_a.gd:551`, `present("destroy_effect")` at `:570`, the zone clear at `:572`):

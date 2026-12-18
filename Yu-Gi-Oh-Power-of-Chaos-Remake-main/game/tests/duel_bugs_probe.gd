@@ -109,6 +109,15 @@ func _count_visible(n: Node, cid: int, out: Array) -> int:
 	return found
 
 
+func _collect_ids(n: Node, out: Array) -> void:
+	if n is Sprite2D and n.visible and n.texture != null:
+		var id := _card_of(n.texture)
+		var tag := "%s@%s" % [str(id), str(n.position.round())]
+		if not out.has(tag): out.append(tag)
+	for ch in n.get_children():
+		_collect_ids(ch, out)
+
+
 func _pump() -> void:
 	viewer._collect_visual_events()
 	pres.advance(DT)
@@ -121,6 +130,15 @@ func _overlays() -> String:
 		var e: Dictionary = o.get("event", {})
 		ov.append("%s@%s" % [str(e.get("mode", "?")), str(o.get("frame", 0))])
 	return ",".join(ov)
+
+
+var _fails := 0
+
+
+func _check(name: String, ok: bool, detail := "") -> void:
+	print("%s %s%s" % ["PASS" if ok else "FAIL", name, "" if ok else " -> " + detail])
+	if not ok:
+		_fails += 1
 
 
 func _ready() -> void:
@@ -273,17 +291,40 @@ func _arm_draw() -> void:
 	var arrivals := 0
 	var was_visible := false
 	var two_at_once := 0
-	var trace := 0
+	var saw_flight := false
+	var landing_frame := -1
+	var after_landing := -1
+	var flight_frames := 0
+	var hide_missing := 0
 	for f in 50:
 		duel.exec_commands()
 		_pump()
 		var pos := []
 		var n := _count_visible(viewer, drawn_id, pos) if drawn_id >= 0 else 0
+		var mode := str(pres.active.get("mode", "-"))
 		if n > 1: two_at_once += 1
 		if n >= 1 and not was_visible: arrivals += 1
 		was_visible = n >= 1
+		if mode == "move":
+			saw_flight = true
+			flight_frames += 1
+			if not pres.hides(pres.hand(0, 0, 1)): hide_missing += 1
+		elif saw_flight and landing_frame < 0:
+			landing_frame = f
+			after_landing = n
 		if f < 40:
-			print("F%02d visible=%d at=%s pending=%d active=%s" % [f, n, str(pos), pres.pending.size(), str(pres.active.get("mode", "-"))])
-	print("TALLY draw arrivals=%d frames_with_two_visible=%d" % [arrivals, two_at_once])
-	print("VERDICT %s" % ("TWO ARRIVALS ON ONE DRAW" if arrivals > 1 else
-		("TWO VISIBLE COPIES AT ONCE" if two_at_once > 0 else "ONE ARRIVAL: not reproduced at the board")))
+			var ids: Array = []
+			_collect_ids(viewer, ids)
+			print("F%02d visible=%d at=%s active=%s drawn_ids=%s card=%s" % [f, n, str(pos), mode, str(ids), str(pres.active.get("card", "-"))])
+	print("TALLY draw arrivals=%d frames_with_two_visible=%d flight_frames=%d landing_frame=%d visible_after_landing=%d hide_missing=%d" % [
+		arrivals, two_at_once, flight_frames, landing_frame, after_landing, hide_missing])
+	# FRAME assertions, not event assertions: a cell that counts draw events passes on the tree that draws the card
+	# twice, which is the mistake this branch exists to stop.
+	_check("no frame draws two visible copies of the drawn card", two_at_once == 0, "two_at_once=%d" % two_at_once)
+	_check("the flight runs at least one frame (the assertion above is not vacuous)", flight_frames > 0, "flight_frames=0")
+	_check("the destination slot is hidden on every frame of the flight", hide_missing == 0, "hide_missing=%d" % hide_missing)
+	_check("exactly one copy is visible on the frame after the flight lands", after_landing == 1, "visible_after_landing=%d" % after_landing)
+	print("RESULT %s" % ("GREEN" if _fails == 0 else "RED fails=%d" % _fails))
+	# arrivals counts visible FACE transitions, and the flight draws the card BACK for its first half, so arrivals=2
+	# on a tree where nothing is wrong. The verdict is on the two frame facts, not on that counter.
+	print("VERDICT %s" % ("TWO COPIES OR A DRAWN-THROUGH SLOT" if (two_at_once > 0 or hide_missing > 0) else "ONE ARRIVAL: the card reaches the hand once"))
