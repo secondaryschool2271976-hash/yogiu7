@@ -113,13 +113,30 @@ static func _combo_attack_candidates(duel, p: int) -> Array:
 
 ## Level Up! (3130): every relief the sent monster names that is actually in the player's hand or Deck, in
 ## LEVEL_UP_TABLE order (the upgrade first). Empty means that monster is not a legal thing to send.
+## NUNCA UN NIVEL MENOR NI IGUAL (his rule, 2026-12-18: "المفروض مترجعش المستوى الاقل ابدا"): a relief that is not
+## HIGHER than the monster being sent is dropped, so the card can only ever move a monster up. Two consequences, both
+## accepted by him: 2512 keeps LV10 alone, so the two-row relief window that could send an Armed Dragon LV7 for an
+## LV5 no longer exists; and the five rows whose only named monster is lower (2508, 2593, 2637, 2642, 2683) come back
+## empty, so the card cannot be activated on those monsters at all - a refused activation instead of a downgrade.
 static func _level_up_reliefs(duel, p: int, rid: int) -> Array:
 	var out: Array = []
+	# The sent monster is the face-up one on the field (this is only ever asked for a send target), so its level comes
+	# from its zone: LEVEL_UP_TABLE keys are ids and monster_level() reads a card INDEX.
+	var sent_z: int = CustomDuelOps.find_zone_of_id(duel, p, rid, true)
+	if sent_z < 0:
+		return out
+	var sent_lv: int = CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, sent_z))
 	for to_id in LEVEL_UP_TABLE.get(rid, []):
-		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(to_id)) >= 0:
-			out.append(int(to_id))
-		elif CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, int(to_id)) >= 0:
-			out.append(int(to_id))
+		var loc: int = CustomDuelOps.LOC_DECK
+		var i: int = CustomDuelOps.find_pile_index_by_id(duel, p, loc, int(to_id))
+		if i < 0:
+			loc = CustomDuelOps.LOC_HAND
+			i = CustomDuelOps.find_pile_index_by_id(duel, p, loc, int(to_id))
+		if i < 0:
+			continue
+		if CustomDuelOps.monster_level(duel, CustomDuelOps.pile_idx(duel, p, loc, i)) <= sent_lv:
+			continue
+		out.append(int(to_id))
 	return out
 
 
