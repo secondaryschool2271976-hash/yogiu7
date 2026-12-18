@@ -170,6 +170,8 @@ func _ready() -> void:
 	var arm := _arg("arm", "d")
 	if arm == "w":
 		_arm_draw()
+	elif arm == "p":
+		_arm_phantom()
 	elif arm == "t":
 		_arm_set_monster()
 	elif arm == "n":
@@ -306,6 +308,32 @@ func _arm_set_monster() -> void:
 		backs, settled, after])
 	print("VERDICT %s" % ("THE SET MONSTER IS DRAWN" if backs > 0 and after > 0 else
 		("THE PLACEMENT DRAWS NOTHING" if backs == 0 else "THE ZONE IS EMPTY AFTER THE PLACEMENT")))
+
+
+## ARM P: a card_effect naming a card that is nowhere - not on the field, not in the hand, not in the deck. This is
+## symptom 4 ("cards appear in the middle of the screen") and symptom 5, and the ledger says the fix for it
+## (f716e938) was measured as "no event produced" rather than as frames. This counts what is DRAWN at the middle of
+## the board (525, 300) on every frame, which is the thing the eye sees.
+func _arm_phantom() -> void:
+	var centre := Vector2(525, 300)
+	print("SETUP phantom card_effect for 2556, which is nowhere on the board")
+	pres.enqueue({"kind": "card_effect", "mode": "card_effect", "p": 0, "card": 2556, "loc": 0, "c": 0}, duel)
+	var frames_with_a_card_at_centre := 0
+	var first := -1
+	for f in 40:
+		_pump()
+		var n := 0
+		for ch in viewer._board.get_children():
+			if ch is Sprite2D and ch.visible and ch.texture != null and ch.position.distance_to(centre) < 80.0:
+				if _card_of(ch.texture) != -2: n += 1
+		if n > 0:
+			frames_with_a_card_at_centre += 1
+			if first < 0: first = f
+		if f < 12:
+			print("P%02d cards_at_centre=%d active=%s" % [f, n, str(pres.active.get("mode", "-"))])
+	print("TALLY phantom frames_with_a_card_drawn_at_the_centre=%d first=%d" % [frames_with_a_card_at_centre, first])
+	print("VERDICT %s" % ("A CARD IS DRAWN IN THE MIDDLE FOR A CARD THAT IS NOWHERE" if frames_with_a_card_at_centre > 0
+		else "nothing is drawn in the middle for a card that is nowhere"))
 
 
 ## ARM N: a normal summon from the hand into monster zone 0 (0xc4, face-up bit set). Symptom 1 is "a card comes
