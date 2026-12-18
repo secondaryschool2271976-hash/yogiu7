@@ -316,6 +316,12 @@ var _sc_unmeasured_instrument: bool = false
 ## vacuous green in the corpus, and it needs no allowance: activate a card on an empty zone, declare "p0.lp": 8000,
 ## and the cell reads GREEN asserted+1 with nothing measured.
 var _pre_expect: Dictionary = {}
+# THE ACT'S OWN SNAPSHOT (2026-12-18): the NO DELTA guard asked "did anything move between before the act and the
+# verdict", not "did the ACT move it". One asserted key moving for any other reason - the end-of-cell pump, an engine
+# tick, the setup tail - shrank _no_delta_keys and the cell went GREEN with an act that did nothing. This holds the
+# same keys as they stood the moment the act returned, so a key that moved only afterwards is not the act's doing.
+var _post_act_expect: Dictionary = {}
+var _post_act_step: Dictionary = {}
 var _no_delta_keys: Array[String] = []
 ## WITNESS KEYS (parent ruling 2026-12-11): a mutation twin that went RED for a reason unrelated to the claim witnessed
 ## nothing. `_sc_fail_keys` records WHICH cell-level expect keys failed in the current cell, and `_cell_mutant_keys`
@@ -4396,6 +4402,20 @@ func _run() -> void:
 		var _a_before: int = _asserted
 		var _g_before: int = guard_failures
 		await _scenario(data, sc)
+		# SNAPSHOT THE ACT'S OWN RESULT, before the pump and before any verdict code: a key that differs here from
+		# _pre_expect moved while the act was running, and a key that only moves later did not.
+		_post_act_expect.clear()
+		for _pk2 in _pre_expect.keys():
+			var _gf2: int = guard_failures
+			var _pv2: Variant = _query(_cur, str(_bound(str(_pk2)).get("base", _pk2)))
+			if guard_failures == _gf2:
+				_post_act_expect[str(_pk2)] = _pv2
+		_post_act_step.clear()
+		for _sk2 in _pre_step.keys():
+			var _gf3: int = guard_failures
+			var _sv2: Variant = _query(_cur, str(_sk2))
+			if guard_failures == _gf3:
+				_post_act_step[str(_sk2)] = _sv2
 		if _arg("rng-witness", "0") != "0":
 			_rng_witness(_cur, "after-cell", _sc_name)
 		# DECLARE_PICKS VERDICT, once per scenario and only here. A declaration nothing ever asked for is a cell that
@@ -4681,7 +4701,23 @@ func _run() -> void:
 		# changed during the act is a change the cell can point at, and it clears the NO DELTA guard below.
 		if _step_moved > 0:
 			print("  .. STEP DELTA: %d step-level expect(s) moved during the act, so this cell did produce a change%s" % [_step_moved, ("; the cell-level key(s) that coincide with the opening board are %s and are backed by that measurement" % ", ".join(_no_delta_keys)) if not _no_delta_keys.is_empty() else ""])
-		if _ex_n > 0 and _no_delta_keys.size() == _ex_n and _step_moved == 0 and failures == fail_before and _sc_unmeasured == "":
+		# DID THE ACT MOVE ANYTHING? (2026-12-18) The guard below used to ask whether any asserted key was still at its
+		# pre-act value AT THE VERDICT, so one key moved by the end-of-cell pump, an engine tick or the setup tail took
+		# the cell out of the guard and left it GREEN with an act that did nothing. The snapshots taken the moment the
+		# act returned answer the question the guard meant: a key that moved only afterwards is not the act's work.
+		var _act_moved: Array[String] = []
+		for _ak in _pre_expect.keys():
+			if _post_act_expect.has(str(_ak)) and not _same(_post_act_expect[str(_ak)], _pre_expect[str(_ak)]):
+				_act_moved.append(str(_ak))
+		var _step_act_moved: int = 0
+		for _sk3 in _pre_step.keys():
+			if _post_act_step.has(str(_sk3)) and not _same(_post_act_step[str(_sk3)], _pre_step[str(_sk3)]):
+				_step_act_moved += 1
+		var _late_moved: Array[String] = []
+		for _lk in _pre_expect.keys():
+			if not _no_delta_keys.has(str(_lk)) and not _act_moved.has(str(_lk)):
+				_late_moved.append(str(_lk))
+		if _ex_n > 0 and _act_moved.is_empty() and _step_act_moved == 0 and failures == fail_before and _sc_unmeasured == "":
 			_static_block_ran = true
 			var _static_decl: Variant = sc.get("allow_static_expect", false)
 			var _covered: bool = false
@@ -4826,7 +4862,11 @@ func _run() -> void:
 					# cannot call the refusal CORRECT - it has no marker for it (measured on nv_cost_cells NV-F:
 					# can_activate true, PROMPT pile answered, resolved true, and not one engine event saying the gate
 					# refused) - so the sentence names what is missing instead of guessing: a witness. Verdict unchanged.
-					_sc_unmeasured = "every asserted key already held its expected value before the act (%d of %d: %s) - the cell asserts the board it set up, not a change the act made. THE ACT ITSELF RAN AND RESOLVED (this is not an unrun cell): what is missing is a WITNESS that the unchanged values are the claim - declare allow_static_expect and name a mutant twin that goes RED on the same board, or point at a sibling control cell whose act does move the board. Neither the refusal nor its correctness is visible to this instrument, so this cell cannot say the card refused correctly" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
+					if not _late_moved.is_empty():
+						# THE HOLE'S SIGNATURE, named so the corpus can be counted: these keys moved, but only AFTER the
+						# act returned - which is exactly what used to take the cell out of this guard and leave it GREEN.
+						print("  .. LATE MOVER: %d asserted key(s) moved only after the act (%s); before 2026-12-18 this cell passed on them" % [_late_moved.size(), ", ".join(_late_moved)])
+					_sc_unmeasured = "no asserted key moved WHILE THE ACT RAN (%d of %d already held before it%s) - the cell asserts the board it set up, not a change the act made. THE ACT ITSELF RAN AND RESOLVED (this is not an unrun cell): what is missing is a WITNESS that the unchanged values are the claim - declare allow_static_expect and name a mutant twin that goes RED on the same board, or point at a sibling control cell whose act does move the board. Neither the refusal nor its correctness is visible to this instrument, so this cell cannot say the card refused correctly" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
 					_sc_unmeasured_nodelta = true
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
