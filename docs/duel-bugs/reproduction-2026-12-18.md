@@ -129,6 +129,24 @@ here would be a line nobody measured a need for.
 Not measured, and named so it is not assumed: a return from the Graveyard to the hand (the same presenter and the
 same arm; only the source pile differs, and that difference was not run), and a mill.
 
+## The phantom at the centre of the board - the frame measurement is blocked too (arm `p`)
+
+Symptom 4 (cards appear in the middle of the screen) and the `card_effect` half of symptom 5 sit at
+`Vector2(525, 300)`, the board centre, set by the fallback in `duel_basic_effects.gd:162`. The ledger's fix for it
+(`f716e938`) was measured as "no event produced", and this arm was written to answer it in frames instead.
+
+It cannot, and the control is what says so. Same event, a `card_effect` naming a card that is nowhere:
+
+```
+with f716e938:      the event is dropped at enqueue, active="-" on every frame, nothing drawn at the centre
+with f716e938 reverted (git revert --no-commit):  active=card_effect for every frame ... and still nothing drawn
+```
+
+The event runs on the unfixed tree and no card appears at the centre, which means the card in a `card_effect` is
+drawn through effect art this rig does not have - the same wall as the battle arm. A reader that reports "nothing
+drawn" on both trees is measuring the missing art, not the product. So #4 and #5 stay UNMEASURED in frames, and
+the arm is left in the probe with this note rather than deleted, so the next lane does not write it again.
+
 ## A normal summon and a set monster - the card is drawn on every frame (arms `n`, `t`)
 
 Symptom 1 is "a card comes down and disappears". Measured on the engine's own placement command (`0xc4`), face
