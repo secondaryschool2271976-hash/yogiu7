@@ -383,6 +383,95 @@ static func clear_normal_summon_used(duel, p: int) -> void:
 		duel.m.set_u8(b, duel.m.u8(b) & ~0x10)
 
 
+## --- THE TURN'S NORMAL SUMMON ALLOWANCE ---------------------------------------------------------------
+## The engine sells ONE Normal Summon or Set per turn and records it as a single BIT, not a count: Core bit 0x10
+## of the player byte at +8 (set by the summon descriptor f57c800, duel_port_n.gd:790), Joey bit 20 of the player
+## flags at 0xa56430. There is no per-turn counter anywhere to extend, so a card that grants another summon cannot
+## add to one - it has to make the bit say "not used yet" again, and the engine then records the new summon itself.
+## Two shapes of grant exist and BOTH are answered here, never inside a card:
+##   GRANT  (3144 Double Summon): one extra summon this turn, spent when it is used.
+##   RENT   (1017 Ultimate Offering): an extra summon for as long as the card is face up on your own side and its
+##          500 LP can be paid; charged at the moment the summon is made, and usable again the same turn.
+## `normal_summon_slot_open` is the question every offer gate asks (the two hand menus, and the custom cards that
+## offer a summon); `spend_normal_summon_slot` is the one place a summon consumes an allowance and the one place
+## the rent is paid. A gate that reads the raw bit instead of `normal_summon_slot_open` will refuse the second
+## summon, so the pair has to move together.
+const ULTIMATE_OFFERING := 1017
+const ULTIMATE_OFFERING_COST := 500
+
+
+## Add `n` extra Normal Summons/Sets to the current turn. Stamped with the turn number: a grant from an earlier
+## turn is dead, and nothing has to clear it at the turn boundary.
+static func grant_normal_summon(duel, p: int, n := 1) -> void:
+	var grants: Dictionary = state(duel).get_or_add("normal_summon_grants", {})
+	var t: int = turn_number(duel)
+	var cur: Dictionary = grants.get(p & 1, {})
+	if int(cur.get("turn", -1)) != t:
+		cur = {"turn": t, "left": 0}
+	cur["left"] = int(cur.get("left", 0)) + n
+	grants[p & 1] = cur
+
+
+## Extra Normal Summons/Sets still available this turn from a GRANT. 0 on any turn the player was not granted one.
+static func normal_summon_grants(duel, p: int) -> int:
+	var grants: Dictionary = state(duel).get("normal_summon_grants", {})
+	var cur: Dictionary = grants.get(p & 1, {})
+	if int(cur.get("turn", -1)) != turn_number(duel):
+		return 0
+	return maxi(0, int(cur.get("left", 0)))
+
+
+## Ultimate Offering (1017) face up on `p`'s own side with its 500 LP payable. Read live from the board: the
+## permission IS the card's presence, so a card that leaves the field takes the permission with it and nothing
+## has to be cleared. The cost is the engine's own row for the card (duel_port_h.gd f551230 answers 500 for 0x3f9)
+## and the payment is the shared pay_lp, so both clients see the same LP move.
+static func ultimate_offering_ready(duel, p: int) -> bool:
+	if not has_faceup_id(duel, p & 1, ULTIMATE_OFFERING):
+		return false
+	return can_pay_lp(duel, p & 1, ULTIMATE_OFFERING_COST)
+
+
+## May `p` Normal Summon or Set right now? True when the turn's own slot is unused, or an extra one is available.
+## THE OFFER GATES ASK THIS, not `normal_summon_used`: with a grant or a face-up Ultimate Offering the engine's bit
+## is set and the raw answer would refuse the summon the card just paid for.
+static func normal_summon_slot_open(duel, p: int) -> bool:
+	if not normal_summon_used(duel, p & 1):
+		return true
+	if normal_summon_grants(duel, p) > 0:
+		return true
+	return ultimate_offering_ready(duel, p)
+
+
+## Consume the allowance a Normal Summon/Set is about to use, and pay for it. Called from the summon descriptor
+## builders (Core f57c800 and f57c9a0, Joey f59df40) - the point where the engine is committed to the summon and
+## before it records the bit itself. Returns false when there is no allowance left, which is a caller that got
+## past the offer gate; it pays and clears nothing in that case.
+## ORDER: pay, THEN clear the bit. If the payment fails the summon is left as unaffordable rather than free.
+static func spend_normal_summon_slot(duel, p: int) -> bool:
+	p &= 1
+	# A SUMMON REPLAYED FROM THE NETWORK IS NOT A LOCAL SUMMON: the LP move already travelled on set_lp's
+	# _net_send_lp, and paying again on this side would charge the same 500 twice. Same guard, same reason, as the
+	# summon-trigger suppression in special_summon_from_pile. NOT MEASURED on a network duel - this change has no
+	# online arm, so the guard is code-read only.
+	if int(state(duel).get("net_apply", 0)) != 0:
+		return true
+	if not normal_summon_used(duel, p):
+		return true  # the turn's own slot: the engine records it itself, nothing to consume
+	if normal_summon_grants(duel, p) > 0:
+		var grants: Dictionary = state(duel).get_or_add("normal_summon_grants", {})
+		var cur: Dictionary = grants.get(p, {})
+		cur["left"] = maxi(0, int(cur.get("left", 0)) - 1)
+		grants[p] = cur
+		clear_normal_summon_used(duel, p)
+		return true
+	if ultimate_offering_ready(duel, p):
+		if not pay_lp(duel, p, ULTIMATE_OFFERING_COST):
+			return false
+		clear_normal_summon_used(duel, p)
+		return true
+	return false
+
+
 ## Joey solo ENCOLA los comandos de traslado (send_zone_to_gy...): la zona sigue ocupada en memoria hasta que
 ## el motor procesa la cola. Lo que dependa de la zona ya libre (Invocar en su lugar) se aplaza con esto: en Joey
 ## corre cuando la cola esta vacia y sin comando en curso (on_phase_tick); en Core es inmediato.

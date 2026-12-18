@@ -2,9 +2,12 @@ class_name CustomEffectsTraps
 extends RefCounted
 ## Faithful implementations for all 97 custom Trap cards (2521..3108) across Core and Joey.
 
+## 1017 Ultimate Offering is a BASE-PACK trap like 969: it is reachable only through NATIVE_OVERRIDES
+## (custom_card_effects.gd:43), which makes f56e540 answer "no engine row" for it and sends its activation and its
+## resolution to this file. Without that override an entry for it here would be dead code.
 const IDS: Array[int] = [
 	3690,
-	969,
+	969, 1017,
 	2521, 2529, 2553, 2605, 2606, 2621, 2629, 2631, 2644, 2650,
 	2652, 2658, 2707, 2715, 2718, 2720, 2724, 2734, 2737, 2745,
 	2747, 2750, 2751, 2759, 2766, 2769, 2773, 2774, 2779, 2780,
@@ -196,6 +199,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			and not (cid == 3297 and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.count_st(duel, p, true) == 0):
 		return false
 	match cid:
+		1017: # Ultimate Offering: the ONE activation turns it face up; after that there is nothing left to activate,
+			# because the extra Normal Summon/Set it grants is a standing permission the summon gate reads from the
+			# face-up card itself (CustomDuelOps.ultimate_offering_ready). Offering a second activation on a card
+			# that is already face up would be a button that does nothing.
+			return loc == CustomDuelOps.LOC_FIELD_ST and _z >= 5 and _z <= 9 \
+					and not CustomDuelOps.is_face_up(duel, p, _z)
 		3914: # Wotan's Judgment: a monster is targeted for an attack, and there is a Spell in the hand to switch with
 			# the top of the Deck. Both halves are written as of 2026-12-12: the "negate the attack and end the Battle
 			# Phase" half used to be refused here with a note saying this tree could not end a Battle Phase, and that note
@@ -529,6 +538,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		1017: # Ultimate Offering: activating the card does nothing by itself. It turns face up, stays there (a Continuous
+			# Trap, csub 4, so the engine keeps it), and from then on the summon gate offers an extra Normal Summon or
+			# Set for 500 LP - CustomDuelOps.ultimate_offering_ready answers from the face-up card, and
+			# spend_normal_summon_slot pays. No flag is written here and none has to be cleared when the card leaves.
+			return true
 		3914: # Wotan's Judgment, BOTH CLAUSES: switch the top card of the Deck with a Spell Card in the hand, then shuffle
 			# "to negate the attack and end the Battle Phase". The shuffle is the condition the printed text puts in front of
 			# the second half ("then shuffle your Deck TO ..."), so the negation is issued after it, inside the same pick

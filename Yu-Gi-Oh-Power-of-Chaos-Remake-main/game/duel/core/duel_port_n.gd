@@ -776,6 +776,13 @@ func _n_pack_position(v: int) -> int:
 
 ## FUN_0057c800: descriptor de invocación normal desde la mano.
 func f57c800(p: int, hand: int, zone: int, pos: int, mode: int) -> int:
+	# THE TURN'S ALLOWANCE IS CONSUMED HERE, at the one place the engine commits to a Normal Summon (this builder
+	# writes the flag itself a few lines down). The OFFER was already decided by the hand menu's gate
+	# (CustomDuelOps.normal_summon_slot_open, duel_port_l.gd f570450); this call is what spends a granted extra
+	# summon (3144) or pays Ultimate Offering's 500 LP (1017). Its answer is deliberately not a refusal: a caller
+	# that reached here with no allowance is the pre-existing behaviour, and turning it into a silent no-op would
+	# change routes this change never measured.
+	CustomDuelOps.spend_normal_summon_slot(self, p)
 	var location := (((hand & 0xff) << 5) | (zone & 31)) << 1
 	var v := location | (m.u32(0xa15be0) & (0xffff8000 if mode == 0 else 0xffff4000)) | (p & 1) | (0x8000 if mode == 0 else 0x4000)
 	if f542f30(0, 0x47f) != 0 or f542f30(1, 0x47f) != 0:
@@ -798,6 +805,9 @@ func f57c800(p: int, hand: int, zone: int, pos: int, mode: int) -> int:
 
 ## FUN_0057c9a0: descriptor de colocación desde la mano.
 func f57c9a0(p: int, hand: int, zone: int, pos: int) -> int:
+	# A SET IS A NORMAL SUMMON for the turn's allowance ("Normal Summon or Set" is one slot in the engine): same
+	# consumption point and the same reason as f57c800 above.
+	CustomDuelOps.spend_normal_summon_slot(self, p)
 	var v := ((((hand & 0xff) << 5) | (zone & 31)) << 1) | (m.u32(0xa15be0) & 0xffff8000) | (p & 1)
 	if f542f30(0, 0x47f) != 0 or f542f30(1, 0x47f) != 0:
 		v |= 0x4000

@@ -169,7 +169,10 @@ func f570a10(p: int, index: int) -> int:
 
 ## Joey FUN_00570a70: 1 si p puede robar/buscar: sin bit 20 de a56430, sin 0x592 propio ni 0x5f6.
 func f570a70(p: int) -> int:
-	if (m.u32(_JM_PFLAGS + (p & 1) * JoeyMem.PLAYER_SIZE) & 0x100000) != 0:
+	# THE TURN'S ALLOWANCE, not the raw bit: the same question Core's hand menu asks through
+	# CustomDuelOps.normal_summon_slot_open, so a granted extra summon (3144) and a face-up Ultimate Offering (1017)
+	# open Joey's menu exactly as they open Core's. The bit alone would refuse the summon the card paid for.
+	if not CustomDuelOps.normal_summon_slot_open(self, p):
 		return 0
 	if f5699a0(p, 0x592) != 0:
 		return 0

@@ -61,7 +61,6 @@ const DIRECT_ALLOWED: Array[Dictionary] = [
 ]
 
 const ALIAS_ALLOWED: Array[Dictionary] = [
-	{"file": "res://duel/core/custom_card_effects.gd", "func": "double_summon_refresh", "key": "double_summon_used", "why": "T - stamped with the local turn; this refresh runs when the hand menu is built on both engines (its own comment says so), so the peer writes it too"},
 	{"file": "res://duel/core/custom_card_effects.gd", "func": "on_attack_declare", "key": "first_attacker_turn", "why": "T - stamped with the local turn at attack declare, an engine event both machines raise"},
 	{"file": "res://duel/core/custom_card_effects.gd", "func": "on_attack_declare", "key": "first_attacker_idx", "why": "D - the attacking zone index is identical on both machines"},
 	{"file": "res://duel/core/custom_card_effects.gd", "func": "on_attack_declare", "key": "blaze_cannon_gain_used", "why": "T - stamped with the local turn, gated on blaze_cannon_turn which both machines hold"},

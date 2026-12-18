@@ -42,7 +42,7 @@ static func all_registered_ids() -> Array[int]:
 ## Destiny HERO - Plasma already use. Ids only on the array line: the test that reads this list scans the
 ## whole initialiser for numbers, so prose inside it registers phantom overrides.
 const NATIVE_OVERRIDES: Array[int] = [1532, 489, 540, 729, 1048, 1330, 1337, 1521,
-	1068, 1046, 730]
+	1068, 1046, 730, 1017]
 
 
 
@@ -793,17 +793,14 @@ static func tribute_any_side(_duel, p: int, cid: int) -> bool:
 	return cid in TRIBUTE_ANY_SIDE_IDS
 
 
-## Double Summon (3144): "1 additional Normal Summon/Set this turn". El motor tiene una sola bandera de
-## "ya Invoque/Coloque este turno" por jugador; la primera vez que esta puesta despues de ganar el efecto se
-## borra y se anota como gastado. Se llama al construir el menu de la mano (los dos motores) y al activar.
-static func double_summon_refresh(duel, p: int) -> void:
-	var pf: Dictionary = CustomDuelOps.pflags(duel, p & 1)
-	var t: int = CustomDuelOps.turn_number(duel)
-	if int(pf.get("double_summon_turn", -1)) != t or int(pf.get("double_summon_used", -1)) == t:
-		return
-	if CustomDuelOps.normal_summon_used(duel, p & 1):
-		CustomDuelOps.clear_normal_summon_used(duel, p & 1)
-		pf["double_summon_used"] = t
+## Double Summon (3144): "1 additional Normal Summon/Set this turn". The engine has one flag per player for "already
+## Normal Summoned/Set this turn" and no count, so the extra summon is a GRANT the turn owns - see
+## CustomDuelOps.grant_normal_summon and normal_summon_slot_open, which is the one place that answers "may this
+## player summon now" for both engines. This function used to clear the engine's flag as the hand menu was built,
+## which spent the extra summon whether or not the player used it; the grant is spent at the summon instead.
+## Kept as the named entry point the Spell's resolve calls, so the card never touches the mechanism itself.
+static func double_summon_grant(duel, p: int) -> void:
+	CustomDuelOps.grant_normal_summon(duel, p & 1, 1)
 
 
 ## True si el jugador `p` no puede Invocar de Modo Normal ni Colocar monstruos ahora mismo: la propia

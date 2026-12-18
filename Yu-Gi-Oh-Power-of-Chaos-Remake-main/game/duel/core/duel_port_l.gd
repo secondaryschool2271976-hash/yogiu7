@@ -221,7 +221,6 @@ func f567f30(e: int) -> int:
 
 ## FUN_00570450: mascara de acciones de una carta de la mano (indice en EAX).
 func f570450(p: int, hand: int, index: int) -> int:
-	CustomCardEffects.double_summon_refresh(self, p)
 	var phase := (m.u8(0xa133f2) >> 1) & 7
 	var kind := (f401a20(index) >> 20) & 0x1f
 	var id := effect_card_id(index)
@@ -250,7 +249,10 @@ func f570450(p: int, hand: int, index: int) -> int:
 					f4437a0(0xd)
 			else:
 				if f5421c0(index) == 0:
-					if (m.u8(DuelMem.pl(p & 1) + 8) & 0x10) == 0:
+					# THE TURN'S ALLOWANCE, not the raw bit (CustomDuelOps.normal_summon_slot_open): with a granted
+					# extra summon (3144) or a face-up Ultimate Offering (1017) the engine's bit is set and this gate
+					# must still offer the summon, because the allowance is what the player paid for.
+					if CustomDuelOps.normal_summon_slot_open(self, p):
 						mask = 0x11
 						# A card whose Tribute requirement is lower for a face-up Summon (Evil HERO Malicious Edge: one
 						# Tribute while the opponent controls a monster) cannot be Set with that many: the clause is for a

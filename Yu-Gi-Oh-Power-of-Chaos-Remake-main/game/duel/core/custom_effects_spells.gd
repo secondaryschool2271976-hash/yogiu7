@@ -2257,11 +2257,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.set_zflag_net(duel, p, if_zz, "cannot_atk_turn", t)
 			CustomDuelOps.set_pflag_net(duel, p, "inferno_fire_blast_turn", t)
 			return true
-		3144: # Double Summon: custom_card_effects.double_summon_refresh clears the engine's "already Normal Summoned/Set" flag once
+		3144: # Double Summon: one extra Normal Summon/Set this turn. The turn's allowance is the shared mechanism
+			# (CustomDuelOps.grant_normal_summon); this card only adds the grant. The pflag keeps it once per turn, the
+			# same key can_activate reads.
 			var ds_pf: Dictionary = CustomDuelOps.pflags(duel, p)
 			if int(ds_pf.get("double_summon_turn", -1)) != t:
 				ds_pf["double_summon_turn"] = t
-			CustomCardEffects.double_summon_refresh(duel, p)
+			CustomCardEffects.double_summon_grant(duel, p)
 			return true
 		3143: # Dark Factory of Mass Production: add 2 Normal Monsters from the GY to the hand (the player picks them)
 			if not CustomDuelOps.is_necrovalley_active(duel) and _factory_targets(duel, p).size() == 2:

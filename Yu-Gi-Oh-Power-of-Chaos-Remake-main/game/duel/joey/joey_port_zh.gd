@@ -71,6 +71,11 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 						and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, false) \
 						and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, true):
 					return _jh_done()
+			# THE TURN'S ALLOWANCE IS CONSUMED HERE (see CustomDuelOps.spend_normal_summon_slot): Core does it in the
+			# summon descriptor builders f57c800/f57c9a0, Joey has no such builder and commits in this state machine.
+			# kind 10 is a Normal Summon and 11 a Set, and both spend the one slot.
+			if kind in [10, 11]:
+				CustomDuelOps.spend_normal_summon_slot(self, p)
 			if raw_ns_guard == 2574:
 				# Exodia the Legendary Defender: Tribute Summon with 5 Tributes (never Set). Custom picks pay them, state 0x70 waits
 				# and then runs the native Normal Summon with no Tributes.

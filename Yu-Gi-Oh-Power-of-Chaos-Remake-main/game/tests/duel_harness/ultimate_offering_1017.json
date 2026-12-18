@@ -1,0 +1,164 @@
+{
+ "scenarios": [
+  {
+   "name": "1017 Ultimate Offering: with the Trap face up and 500 LP, a second Normal Summon IS offered and paying takes the LP",
+   "note": "THE CLAIM. Printed text: pay 500 LP per monster for an additional Normal Summon or Set. The engine sells one Normal Summon per turn as a single bit (player byte +8 bit 0x10) with no count, so the card cannot extend anything: the shared mechanism (CustomDuelOps.normal_summon_slot_open / spend_normal_summon_slot) makes the hand menu offer the summon while the card is face up and takes the 500 LP at the summon itself. Drive: a real Normal Summon of 1444 through the engine's own hand action (the slot is spent), then the same action for 1408 - that second step is what is under test, and the seq op fails the cell by itself when the hand menu's mask carries no bit 1. WHAT THIS DOES NOT PROVE: nothing about presentation, and nothing about the opponent's Battle Phase (the hand menu only offers summons in a Main Phase).",
+   "field": [
+    [
+     {
+      "card": 1017,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1444,
+     1408
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1444
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1408
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 1017,
+    "p0.field.0": 1444,
+    "p0.field.1": 1408,
+    "p0.lp": 7500
+   }
+  },
+  {
+   "name": "CONTROL 1017 absent: the same board and the same two summons, and the second one is NOT offered",
+   "note": "THE FIRST CONTROL, and it must fail. Same board, same hand, same two steps, with the Trap taken off the field. Without a face-up 1017 there is no allowance, so the second normal_summon step prints '!! seq normal_summon: the hand menu offers no Normal Summon' (mask without bit 1) and the cell is red on p0.lp (8000, never 7500) and on p0.field.1 (0). Removing the card is the thing under test; if this cell passed, the claim above would be measuring nothing.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     1444,
+     1408
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1444
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1408
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 1408,
+    "p0.lp": 7500
+   },
+   "role": "control"
+  },
+  {
+   "name": "CONTROL 1017 face up with only 400 LP: the second Normal Summon is NOT offered",
+   "note": "THE SECOND CONTROL, and it must fail. Same board as the claim with the Trap face up, and p0 at 400 LP - less than the printed 500. The offer gate asks CustomDuelOps.ultimate_offering_ready, which asks can_pay_lp for the engine's own cost row for 0x3f9 (duel_port_h.gd f551230 answers 500), so the second normal_summon step refuses on the mask and the cell is red on p0.lp (400) and p0.field.1 (0). This is the arm that separates 'the card is face up' from 'the card can be paid for'.",
+   "lp": [
+    400,
+    8000
+   ],
+   "field": [
+    [
+     {
+      "card": 1017,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1444,
+     1408
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1444
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1408
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 1408,
+    "p0.lp": 7500
+   },
+   "role": "control"
+  },
+  {
+   "name": "WITNESS 1017 face up, FIRST summon of the turn: it is free, the 500 LP is charged only for the extra one",
+   "note": "THE WITNESS that the cost belongs to the extra summon and not to summoning with the card face up. One summon, the turn's own slot, 1017 face up: p0.lp stays 8000 and the monster lands. If the payment had been hung on the card's presence instead of on the second summon, this reads 7500.",
+   "field": [
+    [
+     {
+      "card": 1017,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1444
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1444
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 1444,
+    "p0.lp": 8000
+   }
+  }
+ ]
+}
