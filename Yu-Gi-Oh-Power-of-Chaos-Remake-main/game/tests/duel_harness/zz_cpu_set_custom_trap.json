@@ -1,0 +1,56 @@
+{
+ "file_note": "CPU and a custom Trap already SET: quiet main phase, panel pressed to its end, zone state read. Written 2026-12-18.",
+ "scenarios": [
+  {
+   "name": "CPU 2759 A Feint Plan: a custom Trap already SET face-down in the CPU's S/T zone on a quiet main phase - is it ever activated?",
+   "note": "The row's own board. 2759's can_activate is unconditional (custom_effects_traps.gd, 'return true'), so legality is not the question: if the CPU never activates it, the cause is inside its main-phase decision. Read from the log, not from an expect: PANEL transitions, ZONE STATE 1.5 (ARMED/EMPTY), and the final board.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2759,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "panel_cpu",
+      "frames": 300,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "quiet main phase, CPU turn player: does the set custom Trap get asked about and activated? No expect - the log is the measurement."
+  }
+ ]
+}
