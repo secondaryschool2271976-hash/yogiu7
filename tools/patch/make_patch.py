@@ -87,6 +87,10 @@ HEX_LITERAL = re.compile(r"0[xX][0-9a-fA-F]{2,}")
 HEX_RUN = re.compile(r"(?<![0-9a-zA-Z])[0-9a-fA-F]{7,40}(?![0-9a-zA-Z])")
 PATHISH = re.compile(r"(/|\\|\b[A-Za-z]:\\)|\.(gd|tscn|tres|res|json|pck|zip|py|sh|cfg|godot|gdshader|import)\b")
 UNDERSCORE_IDENT = re.compile(r"(?<![0-9A-Za-z])[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+")
+# EL DIALOGO MUESTRA UNA LINEA, Y EL GUARDIA NO LO DICE HASTA DESPUES DEL EXPORT: 18 Dec, patch 21,
+# cuatro lineas aprobadas por el dueno llegaron hasta "Build and sign the patch" y ahi murieron con
+# "--notes is not publishable: not one line: the dialog shows a single line", despues de gastar el
+# export entero. Una nota de cuatro puntos se escribe en una linea, o no se publica.
 NOTES_MAX = 200
 
 
