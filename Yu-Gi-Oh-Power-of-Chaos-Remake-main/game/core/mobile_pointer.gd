@@ -189,12 +189,23 @@ func _has_right_action(point: Vector2) -> bool:
 	return false
 
 
-## True when the gesture this tap belongs to went down on a card in the player's OWN HAND.
-## _touch_card is "duel:<p>:<loc>:<i>:<id>" (see _card_identity), and the hand is DuelMem.LOC_HAND.
-## Only the player's own hand: the rival's hand and every field zone keep whatever they do today.
+## True when the gesture this tap belongs to went down on a CARD THE PLAYER OWNS: his hand, or a card
+## in his own monster / Spell-Trap / field zone. _touch_card is "duel:<p>:<loc>:<i>:<id>" (see
+## _card_identity); id "0" is an empty zone, not a card, and is left alone. The rival's cards, the
+## deck pile and the graveyard keep whatever they do today.
+##
+## WHY IT IS NOT THE HAND ALONE. It was, and he found the rest of it the next morning: a tap on a
+## monster on his own field flipped its battle position with no menu and no choice («اتقلبت لوضع
+## الدفاع من غير ما تخير»). Same branch, same click: the engine's own answer to a left click on a
+## face-up monster in his Main Phase is the position change, which is why the field symptom is a flip
+## where the hand symptom was a summon.
+const OWN_CARD_LOCS := [DuelMem.LOC_HAND, CustomDuelOps.LOC_FIELD_MONSTER, CustomDuelOps.LOC_FIELD_ST, CustomDuelOps.LOC_FIELD_SPELL]
+
 func _own_hand_card() -> bool:
 	var parts := _touch_card.split(":")
-	return parts.size() == 5 and parts[1] == "0" and parts[2] == str(DuelMem.LOC_HAND)
+	if parts.size() != 5 or parts[1] != "0" or parts[4] == "0":
+		return false
+	return parts[2].to_int() in OWN_CARD_LOCS
 
 
 ## «لمسة الكارت تفعّله», the owner's switch. Off unless he turned it on; the flag is on disk in
@@ -1335,7 +1346,7 @@ func _finish_card_tap(point: Vector2) -> void:
 			return
 		_selected_card = _touch_card
 		if is_instance_valid(scene) and not _response_selection(scene) and _touch_card.begins_with("duel:0:"):
-			# A tap on a card in the player's OWN HAND stops here unless he has switched the engine
+			# A tap on a card the player OWNS stops here unless he has switched the engine
 			# click back on. What this branch sends is a real click at the card, and until 17 Dec it was
 			# spent on the step that saw it: a step that popped nothing dropped it, so a tap on a card
 			# whose action the probe had not seen yet did nothing. A press is now held until a step
