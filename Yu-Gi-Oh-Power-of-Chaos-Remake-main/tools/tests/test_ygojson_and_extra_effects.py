@@ -221,7 +221,7 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		# incorrectly reports valid native registrations as missing custom data.
 		native_ids_by_module = {
 			"custom_effects_monsters_1.gd": {373, 1350, 1518},
-			"custom_effects_traps.gd": {969},
+			"custom_effects_traps.gd": {969, 1017},
 			# The equip-to-the-opponent arms, registered on 16 Dec 2026 for three base-pack cards whose
 			# native path offered the activation and then linked nothing. They are rows of the native
 			# database, not of extra_cards.json, so they are declared here rather than added to the pack.
