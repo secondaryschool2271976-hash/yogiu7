@@ -1096,6 +1096,15 @@ func f53d550() -> int:
 		return f53ca00()
 	var count := m.u16(0xa15fc2)
 	if count == 0:
+		# THE ORPHAN ENTRY (chain-link row, 2026-12-18). A link written STRAIGHT into the active list with nothing
+		# pending behind it never reaches the copy below - this branch returns first - so nothing ever drains it and
+		# it re-resolves every frame. That is the panel the player filmed repeating on his phone, and it is the only
+		# shape that sits here: a chain that comes through the pending list has count > 0 and takes the path below
+		# (measured: 0 orphan frames of 240 at one link, 0 of 600 at two).
+		# Guarded on the counter so the ordinary empty frame writes nothing at all.
+		if m.u16(0xa15fc0) != 0:
+			CustomDuelOps.clear_native_chain_cards(self)
+			m.set_u16(0xa15fc0, 0)
 		# Kaiba (53fc20) devuelve el resultado de 53df70; Yugi devuelve 0.
 		var busy := f53b8b0()
 		return busy if rules_game != "yugi" else 0
