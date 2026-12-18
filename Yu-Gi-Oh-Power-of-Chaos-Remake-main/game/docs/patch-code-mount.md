@@ -51,3 +51,22 @@ eso, los cambios de comportamiento del guardado viajan en parches pequeños.
 - El test que carga el script a mano (`tests/unlock_revert_test.gd`) sigue pasando.
 - **Sin medir todavia**: un parche que sustituya `impl/save_impl.gd` cambiando el comportamiento del
   guardado, montado desde un autoload anterior al cargador, con el archivo existente aun legible.
+
+## Lo que el build de bootstrap tiene que traer (esto es lo que compra la instalacion unica)
+
+Para que los arreglos futuros viajen como parches, el build de bootstrap debe incluir, ya resuelto
+por el motor antes del montaje:
+
+1. **PatchBoot** como primer autoload: monta `user://patch/current.pck` con la comprobacion de
+   firma y las reglas de base (version, plataforma, sha256). Sin el, no hay montaje.
+2. **PatchFetch** como segundo autoload: descarga el manifiesto y el parche, con reintentos de
+   conectividad y reanudacion solo contra el mismo `patch_sha256`.
+3. **Los cargadores** de cada autoload cuyo comportamiento se quiera poder parchear. Hoy:
+   `autoload/save_data.gd` (cargador) + `impl/save_impl.gd` (cuerpo). Un autoload sin cargador no
+   puede cambiar nunca por parche.
+4. **La clave publica** (`core/patch_public_key.gd`) y `project.godot` con el orden de autoloads:
+   cambiar cualquiera de los dos ya es otro build completo.
+5. **La escena principal y todo lo que se precargue al arrancar** antes del montaje.
+
+Todo lo que falte de esta lista queda fuera del alcance de los parches para siempre. Es un build
+completo, una sola vez; despues de eso, los arreglos de comportamiento viajan en parches pequeños.
