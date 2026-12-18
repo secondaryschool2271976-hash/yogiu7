@@ -32,6 +32,9 @@ const TIMEOUT := 30.0
 const MAX_RESTARTS := 1
 
 var manifest_url := DEFAULT_MANIFEST_URL
+## Ultimo codigo HTTP visto por _get_bytes. El fallback al nombre viejo SOLO se hace con un
+## 404 confirmado: un 500, un timeout o un cuerpo que no es JSON no son "no hay manifiesto".
+var last_status := 0
 var patch_dir := "user://patch"
 var state := "idle"
 var detail := ""
@@ -76,7 +79,43 @@ func _read_installed_version() -> int:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(man))
 	if not (parsed is Dictionary):
 		return 0
+	# El parche instalado es de ESTE build o no cuenta. Sin esto, un cliente que actualiza el APK de
+	# la base A a la base B y trae el parche 7 de A rechazaria el parche 3 de B para siempre, porque
+	# `want <= installed_version` compara numeros de dos series distintas.
+	if int(parsed.get("base_apk_version", 0)) != _build_version_code():
+		return 0
 	return int(parsed.get("patch_version", 0))
+
+
+## Cual de las dos URLs respondio: el nombre de este build o el viejo. Solo para el log y las
+## pruebas; la decision la toma route_for_status().
+var manifest_source := ""
+
+
+static func _busted(url: String) -> String:
+	var sep := "&" if "?" in url else "?"
+	return url + sep + "t=" + str(int(Time.get_unix_time_from_system()))
+
+
+## El nombre del manifiesto PARA ESTE BUILD, derivado del nombre viejo insertando el codigo antes de
+## la extension: patch_manifest.json -> patch_manifest-<code>.json. La misma regla da
+## patch_manifest_pc.json -> patch_manifest_pc-<code>.json sin ramas por plataforma, y no puede
+## colisionar con el nombre viejo ni con el de otro build.
+static func base_specific_url(url: String, code: int) -> String:
+	if code <= 0 or not url.ends_with(".json"):
+		return ""
+	return url.substr(0, url.length() - 5) + "-" + str(code) + ".json"
+
+
+## Que fuente se usa, dada la respuesta al nombre especifico. "specific" si existe, "legacy" SOLO
+## con un 404 confirmado, "error" para cualquier otro fallo: un manifiesto malformado o una firma
+## mala no se tapan leyendo el nombre viejo.
+static func route_for_status(status: int) -> String:
+	if status == 404:
+		return "legacy"
+	if status == 200 or status == 206:
+		return "specific"
+	return "error"
 
 
 ## Punto de entrada. Devuelve cuando termina, con `state` en ready o error.
@@ -135,17 +174,35 @@ func _load_manifest() -> bool:
 	# `want <= installed_version` y no ofrece el parche: el jugador no ve nada y cree que no salio.
 	# Medido 2026-12-15: era la unica peticion del cliente que podia recibir una copia vieja,
 	# porque update_feed ya mandaba los dos y esta no mandaba ninguno.
-	var sep := "&" if "?" in manifest_url else "?"
-	var busted := manifest_url + sep + "t=" + str(int(Time.get_unix_time_from_system()))
-	var body := await _get_text(busted, true)
-	if body == "":
-		_finish(false, "manifest_unreachable")
-		return false
-	var parsed: Variant = JSON.parse_string(body)
-	if not (parsed is Dictionary):
-		_finish(false, "manifest_not_json")
-		return false
-	var dict: Dictionary = parsed
+	var code := _build_version_code()
+	var specific := base_specific_url(manifest_url, code)
+	var dict: Dictionary = {}
+	if specific != "":
+		var body := await _get_text(_busted(specific), true)
+		match route_for_status(last_status):
+			"specific":
+				var parsed: Variant = JSON.parse_string(body)
+				if not (parsed is Dictionary):
+					_finish(false, "manifest_not_json specific=%s" % specific)
+					return false
+				dict = parsed
+				manifest_source = specific
+			"legacy":
+				pass
+			_:
+				_finish(false, "manifest_unreachable specific=%s" % specific)
+				return false
+	if dict.is_empty():
+		var body := await _get_text(_busted(manifest_url), true)
+		if body == "":
+			_finish(false, "manifest_unreachable")
+			return false
+		var parsed: Variant = JSON.parse_string(body)
+		if not (parsed is Dictionary):
+			_finish(false, "manifest_not_json")
+			return false
+		dict = parsed
+		manifest_source = manifest_url
 	# UN MANIFIESTO QUE NO SE PUEDE APLICAR NO ES UNA ACTUALIZACION PENDIENTE. Antes se asignaba
 	# `manifest` antes de estas comprobaciones, y patch_pending() no mira `state`: un manifiesto de
 	# otra plataforma, o de otro base, dejaba la linea del menu anunciando para siempre una
@@ -254,11 +311,13 @@ func _get_bytes(url: String, from: int, to: int, no_cache := false) -> PackedByt
 		headers.append("Cache-Control: no-cache")
 	if from >= 0:
 		headers.append("Range: bytes=%d-%d" % [from, to])
+	last_status = 0
 	var err := _http.request(url, headers)
 	if err != OK:
 		return PackedByteArray()
 	var result: Array = await _http.request_completed
 	var code := int(result[1])
+	last_status = code
 	var body: PackedByteArray = result[3]
 	if code == 206:
 		return body
