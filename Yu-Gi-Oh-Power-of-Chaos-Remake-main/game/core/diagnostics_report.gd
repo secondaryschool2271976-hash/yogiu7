@@ -15,8 +15,14 @@ extends RefCounted
 
 const MARKER_PATH := "user://session_marker.txt"
 const LOG_PATH := "user://logs/godot.log"
+## The patch trail. patch_boot.gd writes PATCHBOOT start/mounted/scripts_reloaded here and the fetch
+## writes its own lines beside them, so this file is the only place on a player's phone that says
+## whether a patch arrived and whether it mounted. It was missing from this report until 2026-12-18,
+## and that gap is why a patch that did not take could only be argued about, never checked.
+const PATCH_PATH := "user://patch.log"
 const MARKER_LINES := 40
 const LOG_LINES := 60
+const PATCH_LINES := 30
 ## One Telegram message is 4096 characters. Leaving room for the separators and the header keeps
 ## the paste inside a single message, which is the difference between "paste it here" and "paste it
 ## in three parts".
@@ -34,9 +40,11 @@ static func build(platform: String = "") -> String:
 	]
 	var marker := _tail(MARKER_PATH, MARKER_LINES)
 	var log := _tail(LOG_PATH, LOG_LINES)
-	var text := "%s\n%s\nmarker %s (%d lines):\n%s\n%s\nlog %s (%d lines):\n%s\n%s" % [
+	var patch := _tail(PATCH_PATH, PATCH_LINES)
+	var text := "%s\n%s\nmarker %s (%d lines):\n%s\n%s\nlog %s (%d lines):\n%s\n%s\npatch %s (%d lines):\n%s\n%s" % [
 		head, SEPARATOR, MARKER_PATH, marker["lines"], marker["text"],
-		SEPARATOR, LOG_PATH, log["lines"], log["text"], SEPARATOR,
+		SEPARATOR, LOG_PATH, log["lines"], log["text"],
+		SEPARATOR, PATCH_PATH, patch["lines"], patch["text"], SEPARATOR,
 	]
 	if text.length() > MAX_CHARS:
 		# Keep the END: the last lines are the ones that were being written when it died.
