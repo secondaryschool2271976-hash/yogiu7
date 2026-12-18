@@ -1,0 +1,724 @@
+{
+ "scenarios": [
+  {
+   "name": "sweep 2707 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2707,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2734 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2734,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2745 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2745,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2750 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2750,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2769 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2769,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2779 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2779,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2781 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2781,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2828 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2828,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2860 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2860,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2867 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2867,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2927 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2927,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 3103 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 3103,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 3105 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 3105,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2644 face-up zone 5 (on the deny list)",
+   "note": "Record of the 2026-12-18 sweep. BEFORE the deny list this card read 0x28 (the activate offer with nothing behind it); with the list it must read 0x20.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim: the assertion form of these two states lives in faceup_trap_activate_offer.json",
+   "field": [
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2979 face-up zone 5 (deliberately off the list)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x28 before and after: these three stay off the deny list because their arms change state with no ctx event.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 2979,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 3037 face-up zone 5 (deliberately off the list)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x28 before and after: these three stay off the deny list because their arms change state with no ctx event.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 3037,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2652 face-up zone 5 (deliberately off the list)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x28 before and after: these three stay off the deny list because their arms change state with no ctx event.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 2652,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2621 face-up zone 5 (condition false on this board)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x20 here only because its own gate is false on an empty board - 2766 with 2922 and 3077 with an Archfiend both read 0x28, so 'clean' is not the right word for this group.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 2621,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2780 face-up zone 5 (condition false on this board)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x20 here only because its own gate is false on an empty board - 2766 with 2922 and 3077 with an Archfiend both read 0x28, so 'clean' is not the right word for this group.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 3940 face-up zone 5 (condition false on this board)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x20 here only because its own gate is false on an empty board - 2766 with 2922 and 3077 with an Archfiend both read 0x28, so 'clean' is not the right word for this group.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 3940,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2766 face-up zone 5 (condition false on this board)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x20 here only because its own gate is false on an empty board - 2766 with 2922 and 3077 with an Archfiend both read 0x28, so 'clean' is not the right word for this group.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 2766,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2852 face-up zone 5 (condition false on this board)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x20 here only because its own gate is false on an empty board - 2766 with 2922 and 3077 with an Archfiend both read 0x28, so 'clean' is not the right word for this group.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 2852,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 3077 face-up zone 5 (condition false on this board)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x20 here only because its own gate is false on an empty board - 2766 with 2922 and 3077 with an Archfiend both read 0x28, so 'clean' is not the right word for this group.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 3077,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  },
+  {
+   "name": "sweep 2832 face-up zone 5 (condition false on this board)",
+   "note": "Record of the 2026-12-18 sweep. Reads 0x20 here only because its own gate is false on an empty board - 2766 with 2922 and 3077 with an Archfiend both read 0x28, so 'clean' is not the right word for this group.",
+   "record_only": true,
+   "record_reason": "a reading, not a claim",
+   "field": [
+    [
+     {
+      "card": 2832,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8
+   }
+  }
+ ]
+}
