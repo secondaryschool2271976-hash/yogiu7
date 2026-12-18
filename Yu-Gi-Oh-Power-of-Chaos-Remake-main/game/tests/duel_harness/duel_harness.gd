@@ -5348,6 +5348,7 @@ func _run() -> void:
 			_cell_bucket(_sc_name, "unmeasured")
 		elif sc.has("known_red") and (failures - fail_before) == int((sc["known_red"] as Dictionary).get("failures", -1)):
 			_cell_bucket(_sc_name, "known_red")
+			_sc_known_red += 1
 		elif _cell_red:
 			_cell_bucket(_sc_name, "rejected")
 		elif _cell_weak_reason != "":
@@ -5575,7 +5576,7 @@ func _run() -> void:
 	# is the defect this whole lane is about, so it is in the sum.
 	# REFUSED IS ONE OF THE BOOKS (parent ruling 2026-12-10). It was bucketed and then left out of this sum, so any run
 	# with a refusal printed "buckets sum to 2 but executed=4" - the cells were counted as refused and as nothing else.
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence + _sc_refused_n + _sc_setup_n + _sc_coverage_n + _sc_instrument_n
+	var _census_sum: int = _sc_known_red + _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence + _sc_refused_n + _sc_setup_n + _sc_coverage_n + _sc_instrument_n
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -5655,7 +5656,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _sc_setup_n, _sc_coverage_n, _sc_instrument_n, _wrong_window_charged, _credit_open_charged])
+	print("== CENSUS executed=%d known_red=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_known_red, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _sc_setup_n, _sc_coverage_n, _sc_instrument_n, _wrong_window_charged, _credit_open_charged])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -17020,6 +17021,10 @@ var _ctl_designed_events := 0
 # the trailer so the record population is named, not just counted.
 var _sc_record := 0
 var _sc_record_red := 0
+# A BUCKET WITH NO COUNTER IS A BUCKET THE CENSUS CANNOT SUM (2026-12-18): "known_red" was bucketed but never
+# counted, so a file with one mark printed "buckets sum to 5 but executed=6" and named no cell - the sum was short by
+# exactly the marks. Counted here where the bucket is decided, like every other bucket.
+var _sc_known_red := 0
 # Failure EVENTS raised inside record-only cells. Kept apart from `failures` only so the end of the run can say
 # whether a non-zero exit is a card finding or an unclaimed observation; it does not move the exit code.
 var _record_fail_events := 0
