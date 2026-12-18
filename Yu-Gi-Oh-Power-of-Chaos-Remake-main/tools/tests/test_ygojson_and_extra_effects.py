@@ -716,9 +716,28 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 			if stack:
 				self.fail(f"Unclosed '{stack[-1][0]}' at {path.name}:{stack[-1][1]}")
 
+		# THE SAVE BODY MAY LIVE IN THE AUTOLOAD OR IN THE IMPL IT DELEGATES TO (2026-12-18). The
+		# SaveData-behind-a-thin-loader change moved the body, including the deck-import filter and the
+		# startup guard, into game/impl/save_impl.gd, so assertions pinned to save_data.gd alone read a file
+		# that no longer holds them and failed a tree whose behaviour was unchanged. Each marker must still
+		# exist in EXACTLY ONE of the two files, and when it lives in the impl the loader must be the thing
+		# that names that impl - "appears somewhere" would pass while nothing routed through it.
+		save_impl_path = REPO_ROOT / "game/impl/save_impl.gd"
 		save_text = save_path.read_text(encoding="utf-8")
-		self.assertIn('preload("res://core/native_deck_import.gd").filter(', save_text)
-		self.assertIn("_startup_checked[game] = true", save_text)
+		body_markers = (
+			'preload("res://core/native_deck_import.gd").filter(',
+			"_startup_checked[game] = true",
+		)
+		candidates = [p for p in (save_path, save_impl_path) if p.is_file()]
+		for marker in body_markers:
+			holders = [p for p in candidates if marker in p.read_text(encoding="utf-8")]
+			self.assertEqual(
+				len(holders), 1,
+				f"{marker!r} must exist in exactly one of save_data.gd / save_impl.gd; found {[p.name for p in holders]}")
+			if holders[0] == save_impl_path:
+				self.assertIn(
+					"res://impl/save_impl.gd", save_text,
+					"this marker lives in the impl, so save_data.gd must name that impl as the body it delegates to")
 
 		dlg_text = dlg_path.read_text(encoding="utf-8")
 		self.assertIn("const FORBIDDEN :=", dlg_text)
