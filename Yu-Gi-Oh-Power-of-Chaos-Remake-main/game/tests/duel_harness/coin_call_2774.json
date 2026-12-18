@@ -91,9 +91,10 @@
    "expect_can": true,
    "expect": {
     "p0.grave.has:81": true,
-    "p1.banish.count": 0
+    "p1.banish.count": 0,
+    "p0.grave.count": 3
    },
-   "note": "The answered pair for the call: the only difference from the tails cell is the declared row (1 = tails, 0 = heads) and the outcome is the opposite, so the branch is the player's call and not the raw face the code used to read. The claim is the named deck-top card (81) arriving in the owner's GY, which is what the wrong-call mill does and the board does not already show.",
+   "note": "The answered pair for the call: the only difference from the tails cell is the declared row (1 = tails, 0 = heads) and the outcome is the opposite, so the branch is the player's call and not the raw face the code used to read. The claim is the named deck-top card (81) arriving in the owner's GY, which is what the wrong-call mill does and the board does not already show. | THE CLAIM IS WHAT THE MILL DID, NOT WHAT DID NOT HAPPEN: p0.grave.count==3 is the milled cards landing (measured, not assumed), and p1.banish.count==0 is kept only beside it. An absence claim on a pile this cell never populates can only go red if something arrives there, never on the card being wrong (parent 2026-12-18).",
    "deck_top": [
     [
      81
