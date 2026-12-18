@@ -388,6 +388,57 @@ func _run() -> void:
 		await _shot("open_pick_after")
 		get_tree().quit(0)
 		return
+	# --seam=1: THE SEAM THIS ROW HAS NOT MEASURED. The harness opens real effect lists but calls f4073a0
+	# directly (it has no window node); ui_kitab taps the window but I opened the list for it. This does both:
+	# it plays the card through the engine's own hand-action entry (f53a400, the words the harness writes),
+	# answers the dialogs the card asks, and then taps the list that the EFFECT opened with a real mouse.
+	if _arg("seam") == "1":
+		await _frames(45)
+		var sd = scene._duel
+		var s_card := int(_arg("seam_card", str(card)))
+		var s_loc := int(_arg("seam_loc", str(CustomDuelOps.LOC_HAND)))
+		var s_i: int = CustomDuelOps.find_pile_index_by_id(sd, 0, s_loc, s_card)
+		print("SEAM card=%d loc=%d pile_i=%d hand=%s" % [s_card, s_loc, s_i, str(_pile_ids(0, s_loc))])
+		if s_i < 0:
+			print("SEAM: the card is not in that pile, nothing to play"); get_tree().quit(3); return
+		var s_idx: int = CustomDuelOps.pile_idx(sd, 0, s_loc, s_i)
+		sd.m.set_u32(0xa13408, (sd.m.u32(0xa13408) & ~0x3c) | (0 << 2))
+		sd.m.set_u8(0xa1340f, (s_loc << 1) | 0)
+		sd.m.set_u8(0xa13410, s_i)
+		sd.m.set_u16(0xa13404, s_idx)
+		sd.m.set_u8(0xa1340d, 0)
+		var s_ret: int = sd.f53a400()
+		print("SEAM CACT ret=%d pending=%s" % [s_ret, str(sd.ui_pending).substr(0, 120)])
+		var s_seq := _list(_arg("seam_answers", "1,0"), 0)
+		for _sa in s_seq:
+			var seen := false
+			for _w in 180:
+				if not sd.dialog_open.is_empty():
+					seen = true
+					break
+				await get_tree().process_frame
+			if not seen:
+				print("SEAM no dialog appeared for answer ", _sa)
+				break
+			print("SEAM dialog ", str(sd.dialog_open.get("msg", -1)), " -> answer ", _sa)
+			await _dlg_click(int(_sa), "seam")
+			await _frames(10)
+		await _frames(30)
+		var sw = null
+		for _sw in 300:
+			sw = scene.get("_list_window")
+			if sw != null and is_instance_valid(sw):
+				break
+			await get_tree().process_frame
+		print("SEAM list window=%s open=%s" % [str(sw), str(not sd.list_open.is_empty())])
+		if sw == null:
+			print("SEAM RESULT: the effect opened no list"); await _shot("seam_nolist"); get_tree().quit(0); return
+		var s_done: bool = await _list_tap(sw, int(_arg("list_slot", "0")), "seam")
+		await _frames(30)
+		print("SEAM RESULT tap_done=%s list_open_after=%s hand=%s" % [str(s_done), str(not sd.list_open.is_empty()), str(_pile_ids(0, 11))])
+		await _shot("seam_after")
+		get_tree().quit(0)
+		return
 	var _dt = Assets.dialog_texts()
 	print("LANGCHECK Assets.lang=", Assets.lang, " text_language=", Assets.text_language(), " dlg258=", str(_dt[258]) if _dt is Array and _dt.size() > 258 else "?", " dlg8=", str(_dt[8]) if _dt is Array and _dt.size() > 8 else "?", " dlg101=", str(_dt[101]) if _dt is Array and _dt.size() > 101 else "?", " dlg251=", str(_dt[251]) if _dt is Array and _dt.size() > 251 else "?")
 	print("scene=", scene, " game=", opts["game"])
