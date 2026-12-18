@@ -238,8 +238,22 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
             android_version = str(android_release.get("version", ""))
             android_core = "v" + android_version.split("-")[0].lstrip("v")
             release_core = "v" + release_version.split("-")[0].lstrip("v")
-            if android_core != release_core or digest(android_apk) != android_release.get("sha256"):
-                raise ValueError("El APK Android no corresponde a esta versión: " + android_version)
+            # A FAILURE THAT NEEDS AN INFERENCE IS A FAILURE THAT GETS MISREAD (2026-12-18): this used to be one
+            # raise covering two conditions and naming neither operand, so a real mismatch read as a version
+            # problem. Print both cores, both hashes and the path that was hashed, then raise on each condition
+            # separately so the next failure names itself.
+            apk_sha256 = digest(android_apk)
+            manifest_sha256 = str(android_release.get("sha256", ""))
+            print("APK IDENTIDAD ruta=%s apk_sha256=%s manifiesto_sha256=%s core_android=%s core_release=%s"
+                  % (android_apk, apk_sha256, manifest_sha256, android_core, release_core))
+            if android_core != release_core:
+                raise ValueError("El APK Android no corresponde a esta versión: el núcleo no coincide - "
+                                 "android=%s (%r) release=%s (%r)"
+                                 % (android_core, android_version, release_core, release_version))
+            if apk_sha256 != manifest_sha256:
+                raise ValueError("El APK Android no corresponde a esta versión: el sha256 no coincide - "
+                                 "APK %s (%s) vs ANDROID_RELEASE.json %s; el manifiesto describe un artefacto "
+                                 "que ya no es este archivo" % (apk_sha256, android_apk, manifest_sha256))
             android_source = work/"android-source.zip"
             android_release["source_manifest_sha256"] = bundle_source(android/"source", android_source)
             android_info = work/"android-release.json"
