@@ -1475,7 +1475,15 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			# LOC_FIELD_ST as well as the hand: an Equip Spell may be Set first and activated later, which is legal play
 			# and is also the only shape this harness can judge - a hand activation of a base-id Spell hits the SPELL->GY
 			# placement, which has no row for base ids and returns UNMEASURED.
-			return (loc == CustomDuelOps.LOC_HAND or loc == CustomDuelOps.LOC_FIELD_ST) and CustomDuelOps.count_monsters(duel, opp, true) > 0
+			# NO EMPTY MONSTER ZONE, NO ACTIVATION (2026-12-18). Taking control of a monster puts it in a monster zone of
+			# yours, so with all five occupied the card cannot resolve the take and must not be offered at all.
+			# Ruling on record (Yugipedia, Snatch Steal rulings, Spirit Reaper): "You cannot activate Snatch Steal or
+			# Change of Heart and target Spirit Reaper if you do not have an empty Monster Card Zone."
+			# Deliberately NOT handled here: a legal activation that loses its last free slot while the chain resolves
+			# (that case destroys the monster), and reversion into a full original row. Both are unmeasured.
+			return (loc == CustomDuelOps.LOC_HAND or loc == CustomDuelOps.LOC_FIELD_ST) \
+					and CustomDuelOps.count_monsters(duel, opp, true) > 0 \
+					and CustomDuelOps.count_monsters(duel, p, false) < 5
 		1046: # Germ Infection (base id): "Can be equipped to a NON-MACHINE monster on your opponent's field"
 			if loc != CustomDuelOps.LOC_HAND and loc != CustomDuelOps.LOC_FIELD_ST:
 				return false

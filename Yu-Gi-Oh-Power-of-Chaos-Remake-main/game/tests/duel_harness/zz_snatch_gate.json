@@ -1,0 +1,118 @@
+{
+ "file_note": "Snatch Steal (1068) activation gate: full row -> not offered; one free zone -> offered. Paired arms.",
+ "scenarios": [
+  {
+   "name": "1068 GATE: five Monster Zones occupied - the card is NOT offered (can_activate false).",
+   "note": "Ruling on record: cannot activate Snatch Steal without an empty Monster Card Zone. RED on baseline (the game offers it), GREEN with the gate.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 1255,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 10,
+    "pre_resolve": {
+     "card": 1068,
+     "p": 0,
+     "loc": "st",
+     "z": 5,
+     "expect_can": false
+    }
+   },
+   "expect": {}
+  },
+  {
+   "name": "1068 GATE CONTROL: one free Monster Zone - the card IS offered (can_activate true).",
+   "note": "The paired arm: the gate must not close the normal case. Same board with zone 4 empty.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 10,
+    "pre_resolve": {
+     "card": 1068,
+     "p": 0,
+     "loc": "st",
+     "z": 5,
+     "expect_can": true
+    }
+   },
+   "expect": {}
+  }
+ ]
+}
