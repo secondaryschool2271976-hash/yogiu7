@@ -353,3 +353,30 @@ So his symptom 2 is real but not this route. The open candidates, in the order t
 Nothing here is a fix, and nothing here may be reported to him as fixed. Two of the seven have a measured
 sentence each (2: not on the 0x79 route; and the draw: reproduced), one is already in code and unverified on a
 device (5), and four are code-read only.
+
+## Snatch Steal (1068), his 13:49 report - first pass
+
+**Symptom 1, the monster kept as a Spell/Trap: CODE-CONFIRMED, with the line.** 1068 is in
+`CustomCardEffects.NATIVE_OVERRIDES` (`custom_card_effects.gd:44-45`), and the engine's own effect-table lookup
+returns -1 for every override card (`duel_port_l.gd:811` in `f56e540`), so the engine does NOT run a native effect
+for it: the custom arm is the one that resolves. That arm is `custom_effects_spells.gd:3621` ->
+`_equip_from_opponent(duel, p, 1068, false)`, and it does exactly what he describes - it takes the opponent's
+monster out of its monster zone and puts it in the activator's OWN Spell/Trap zone
+(`duel.f5423a0(p, my_st - 5, tmp, 1)` at `:3731`, then `link_equip`/`set_zflag_net` on that same S/T zone at
+`:3735-3736`). Real Snatch Steal takes control of the monster: the monster stays in a MONSTER zone, and the Spell
+is what sits in the S/T zone.
+
+**Symptom 2, 2000 LP instead of 1000: NOT REPRODUCED YET.** The clause is
+`CustomEffectsSpells.on_standby_tick` (`:3739`): for each S/T zone on the non-turn player carrying the
+`equip_from_opponent` flag it calls `heal(1 - pl, 1000)`. The flag is written in ONE place per resolution
+(`:3736`), and the hook has ONE call site (`custom_card_effects.gd:1090`, once per turn/phase change). So a 2000
+needs either two flagged zones or two ticks of the same standby phase, and neither is visible in the code alone.
+The rig could not drive it yet: `CustomEffectsSpells.can_activate(1068)` refuses in a headless board without an
+activation context, so the resolution was never reached and the tick healed nothing. What that measurement needs:
+the card resolved through the engine's own activation (the same entry point the set-first path is missing), then
+one real Standby Phase through the phase machine, counting every LP change.
+
+**A fix candidate, NOT applied:** move the monster to the controller's monster zone instead of the S/T zone in
+`_equip_from_opponent`, and point the equip link at that monster zone. It is one function, but it touches the
+equip readers, the online replication pair (`net_rep_monster_to_st`) and the 1046 twin that shares the function,
+so it is not a one-line change and it is not made here.

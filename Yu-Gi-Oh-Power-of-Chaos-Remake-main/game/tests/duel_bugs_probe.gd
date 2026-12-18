@@ -171,6 +171,8 @@ func _ready() -> void:
 	var arm := _arg("arm", "d")
 	if arm == "w":
 		_arm_draw()
+	elif arm == "sn":
+		_arm_snatch()
 	elif arm == "a2":
 		_arm_activate()
 	elif arm == "p":
@@ -311,6 +313,53 @@ func _arm_set_monster() -> void:
 		backs, settled, after])
 	print("VERDICT %s" % ("THE SET MONSTER IS DRAWN" if backs > 0 and after > 0 else
 		("THE PLACEMENT DRAWS NOTHING" if backs == 0 else "THE ZONE IS EMPTY AFTER THE PLACEMENT")))
+
+
+## ARM SN: Snatch Steal (1068). Two questions, kept apart: WHERE the stolen monster ends up (monster zone or S/T
+## zone, in memory and in the table), and HOW MUCH LP the opponent gains on one standby tick of the clause.
+func _arm_snatch() -> void:
+	var m1 := DuelMem.zone(1, 0)
+	duel.m.set_u16(m1, duel.f401ad0(CARD_ID) & 0xfff)
+	duel.m.set_u8(m1 + 6, 0x02)
+	var st := DuelMem.zone(0, 5)
+	duel.m.set_u16(st, duel.f401ad0(1068) & 0xfff)
+	duel.m.set_u8(st + 6, 0x02)
+	pres.table.sync_from_memory(duel)
+	viewer._redraw()
+	for i in 2: _pump()
+	print("SETUP p1 zone0 mem=%d | p0 zone5 mem=%d | lp p0=%d p1=%d" % [_mem_zone(0), _mem_zone(5),
+		CustomDuelOps.get_lp(duel, 0), CustomDuelOps.get_lp(duel, 1)])
+	CustomDuelOps.set_lp(duel, 0, 8000)
+	CustomDuelOps.set_lp(duel, 1, 8000)
+	var okc: bool = CustomEffectsSpells.can_activate(duel, 0, 1068, CustomDuelOps.LOC_FIELD_ST, 5, {"cmd_c5": true})
+	print("CAN_ACTIVATE 1068 -> %s" % str(okc))
+	var okr: bool = CustomEffectsSpells.resolve(duel, 0, 1068, CustomDuelOps.LOC_FIELD_ST, 5, {"cmd_c5": true})
+	print("RESOLVE CustomEffectsSpells.resolve(1068) -> %s" % str(okr))
+	for i in 6: _pump()
+	var where := []
+	for z in 11:
+		var a := DuelCardTable.memory_zone(duel, 0, z)
+		var b := DuelCardTable.memory_zone(duel, 1, z)
+		if not a.is_empty(): where.append("p0z%d=%d" % [z, int(a.get("card", -1))])
+		if not b.is_empty(): where.append("p1z%d=%d" % [z, int(b.get("card", -1))])
+	print("AFTER snatch memory holds: %s" % str(where))
+	var tab := []
+	for z in 11:
+		var t: Dictionary = pres.table.field[0][z]
+		if not t.is_empty(): tab.append("p0z%d=%d" % [z, int(t.get("card", -1))])
+	print("AFTER snatch table draws: %s" % str(tab))
+	var lp_before := CustomDuelOps.get_lp(duel, 1)
+	CustomEffectsSpells.on_standby_tick(duel, 1)
+	var lp_after := CustomDuelOps.get_lp(duel, 1)
+	print("STANDBY one tick with tp=1 (the opponent): opponent lp %d -> %d (delta %d)" % [lp_before, lp_after, lp_after - lp_before])
+	CustomEffectsSpells.on_standby_tick(duel, 1)
+	var lp_after2 := CustomDuelOps.get_lp(duel, 1)
+	print("STANDBY second tick: opponent lp %d -> %d (delta %d)" % [lp_after, lp_after2, lp_after2 - lp_after])
+	var zones := []
+	for z in range(5, 11):
+		var f: Dictionary = CustomDuelOps.zflags(duel, 0, z)
+		if int(f.get("equip_from_opponent", 0)) != 0: zones.append("p0z%d=%d" % [z, int(f["equip_from_opponent"])])
+	print("FLAGGED zones on p0: %s" % str(zones))
 
 
 ## ARM A2: a Spell ACTIVATED from the hand, run through to the Graveyard write. His point 2 - «بيختفي أول ما بطاقة
