@@ -401,6 +401,51 @@ func _arm_orphan_watch(data: String) -> void:
 	_check("no frame leaves a live active list on the count==0 early return", orphan == 0, "orphan_frames=%d of %d" % [orphan, frames])
 
 
+## ARM 9 THE REPEAT ARM (the chain-link row): a link written STRAIGHT into the active list with nothing pending
+## behind it is the shape that never drains - the stuck entry re-resolves, which is the panel the player filmed.
+## Two claims: (a) the active list clears once and STAYS clear, so the panel appears once or not at all; (b) the
+## chain still resolves, so the clear did not delete a resolution that had work to do.
+func _arm_repeat_once(data: String) -> void:
+	print("-- ARM 9 THE REPEAT: a link written straight into the active list must clear once, and the chain must still resolve")
+	var d := _duel(data)
+	d.start_normal([_main_deck([MAIDEN]), _main_deck([OPP_SPELL])], 0, 1234)
+	d.apply_scenario({"hands": [[], [OPP_SPELL]], "field": [[{"card": MAIDEN, "zone": 5, "c": 0}], []], "grave": [[], []], "lp": []})
+	_idle(d, BOOT)
+	_turn_to(d, 1)
+	var idx: int = CustomDuelOps.pile_idx(d, 1, CustomDuelOps.LOC_HAND, 0)
+	var before_hand := _hand_ids(d, 1)
+	var before_where := _where(d, 1, OPP_SPELL)
+	d.f53bac0((1 << 31) | ((5 & 0x3f) << 16) | (idx & 0xffff), 0)
+	var frames_with_active := 0
+	var last_active := -1
+	var peak := 0
+	for f in 240:
+		var active: int = d.m.u16(0xa15fc0)
+		if active > peak:
+			peak = active
+		if active > 0:
+			frames_with_active += 1
+			last_active = f
+		d.frame()
+	print("  repeat arm: peak_active=%d frames_with_active=%d last_active_frame=%d" % [peak, frames_with_active, last_active])
+	print("  repeat arm: hand before=%s after=%s | spell before=%s after=%s" % [str(before_hand), str(_hand_ids(d, 1)), before_where, _where(d, 1, OPP_SPELL)])
+	_check("the stuck link was written at all (peak active > 0)", peak > 0, "peak_active=%d" % peak)
+	_check("(a) the active list clears once and stays clear - the panel appears once or not at all", last_active >= 0 and last_active < 30, "frames_with_active=%d of 240, last_active_frame=%d" % [frames_with_active, last_active])
+	# (b) IS ITS OWN CELL, below: a REAL activation, the door the player uses. It must resolve both before and
+	# after the clear, so it is the control that says the clear did not eat a resolution that had work to do.
+	print("  repeat arm 9a done: the stuck shape was written by f53bac0, not by a player door, so the hand is not expected to change here")
+	var d2 := _duel(data)
+	d2.start_normal([_main_deck([MAIDEN]), _main_deck([OPP_SPELL])], 0, 1234)
+	d2.apply_scenario({"hands": [[], [OPP_SPELL]], "field": [[{"card": MAIDEN, "zone": 5, "c": 0}], []], "grave": [[], []], "lp": []})
+	_idle(d2, BOOT)
+	_turn_to(d2, 1)
+	var h_before := _hand_ids(d2, 1)
+	var r2: int = _activate_from_hand(d2, 1, OPP_SPELL)
+	_drive_action(d2, "repeat9b")
+	print("  repeat arm 9b: real activation ret=%d hand before=%s after=%s spell at %s | %s" % [r2, str(h_before), str(_hand_ids(d2, 1)), _where(d2, 1, OPP_SPELL), _counters(d2)])
+	_check("(b) a REAL activation still resolves - the Spell leaves the hand", _hand_ids(d2, 1) != h_before, "before=%s after=%s" % [str(h_before), str(_hand_ids(d2, 1))])
+
+
 func _arm_online(data: String) -> void:
 	print("-- ARM 4 ONLINE: two engines on a loop transport; the opponent's machine activates")
 	var da := _duel(data)
@@ -462,6 +507,7 @@ func _ready() -> void:
 	_arm_placement_continues(data)
 	_arm_online_placement(data)
 	_arm_orphan_watch(data)
+	_arm_repeat_once(data)
 	_arm_online(data)
 	if unverified > 0:
 		print("== MAIDEN PROBE UNVERIFIED (%d arm(s) could not be built); nothing above is a measurement" % unverified)
