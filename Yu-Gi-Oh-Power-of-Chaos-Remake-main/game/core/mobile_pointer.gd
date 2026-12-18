@@ -179,6 +179,20 @@ func _has_right_action(point: Vector2) -> bool:
 		return false
 	return false
 
+
+## True when the gesture this tap belongs to went down on a card in the player's OWN HAND.
+## _touch_card is "duel:<p>:<loc>:<i>:<id>" (see _card_identity), and the hand is DuelMem.LOC_HAND.
+## Only the player's own hand: the rival's hand and every field zone keep whatever they do today.
+func _own_hand_card() -> bool:
+	var parts := _touch_card.split(":")
+	return parts.size() == 5 and parts[1] == "0" and parts[2] == str(DuelMem.LOC_HAND)
+
+
+## «لمسة الكارت تفعّله», the owner's switch. Off unless he turned it on; the flag is on disk in
+## LauncherSettings so the default survives a restart and is the same on every screen.
+func _tap_hand_activates() -> bool:
+	return is_instance_valid(LauncherSettings) and bool(LauncherSettings.tap_hand_activates)
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		cancel()
@@ -1312,6 +1326,16 @@ func _finish_card_tap(point: Vector2) -> void:
 			return
 		_selected_card = _touch_card
 		if is_instance_valid(scene) and not _response_selection(scene) and _touch_card.begins_with("duel:0:"):
+			# A tap on a card in the player's OWN HAND stops here unless he has switched the engine
+			# click back on. What this branch sends is a real click at the card, and until 17 Dec it was
+			# spent on the step that saw it: a step that popped nothing dropped it, so a tap on a card
+			# whose action the probe had not seen yet did nothing. A press is now held until a step
+			# reads it (dbcd2218, patch 17), so the same click lands on a LATER step - by then the card
+			# has an action the tap never saw, and one touch plays it. His report, 18 Dec:
+			# «الكرت بيتفعل اول ما يتلمس». Off is the default and the old behaviour: preview and menu,
+			# never a click.
+			if _own_hand_card() and not _tap_hand_activates():
+				return
 			_dispatch_help_click.call_deferred(point)
 		return
 	if _deck_touch:

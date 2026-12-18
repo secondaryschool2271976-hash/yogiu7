@@ -44,6 +44,12 @@ var improved_card_texts := false
 ## and can repeat cards he already has. Read where the offer is drawn (scenes/duel/duel_result.gd ->
 ## core/card_reward.gd), so the offline duel, the match and the online duel obey one switch.
 var new_cards_only := false
+## «لمسة الكارت تفعّله»: off - the default, and what the game did before 17 Dec - a tap on a card in
+## the player's OWN HAND only previews it and opens the action menu; the engine is never handed a
+## click for that card, so one touch cannot play it. On, the tap may reach the engine the way it does
+## today. Read in core/mobile_pointer.gd where a card tap ends, so the offline duel and both online
+## engines obey one switch. Why it exists: the owner's report of 18 Dec - «الكرت بيتفعل اول ما يتلمس».
+var tap_hand_activates := false
 ## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
 var music_percent := 100
 var voice_percent := 100
@@ -108,6 +114,7 @@ func reload_preferences() -> void:
 		sfx_percent = Audio.sfx_percent
 	improved_card_texts = bool(config.get_value("launcher", "improved_card_texts", false))
 	new_cards_only = bool(config.get_value("launcher", "new_cards_only", false))
+	tap_hand_activates = bool(config.get_value("launcher", "tap_hand_activates", false))
 	dub_language = str(config.get_value("launcher", "dub_language", ""))
 	if dub_language not in ["a", "e"]: dub_language = ""
 	Assets.dub_override = dub_language
@@ -147,6 +154,7 @@ func save_preferences() -> void:
 	config.set_value("launcher", "sfx_percent", sfx_percent)
 	config.set_value("launcher", "improved_card_texts", improved_card_texts)
 	config.set_value("launcher", "new_cards_only", new_cards_only)
+	config.set_value("launcher", "tap_hand_activates", tap_hand_activates)
 	config.set_value("launcher", "dub_language", dub_language)
 	for g: String in ["yugi", "kaiba", "joey"]:
 		config.set_value("offline", g + "_difficulty", str(offline_difficulty.get(g, "auto")))
@@ -180,6 +188,13 @@ func set_net_trace(on: bool) -> void:
 ## reaching the disk.
 func set_new_cards_only(on: bool) -> void:
 	new_cards_only = on
+	save_preferences()
+
+
+## The hand-tap switch. Same shape as set_new_cards_only(): one call that means "he changed this",
+## and the flag cannot be set without reaching the disk.
+func set_tap_hand_activates(on: bool) -> void:
+	tap_hand_activates = on
 	save_preferences()
 
 
