@@ -1,5 +1,18 @@
 # Duel-mechanics defects: reproduction, 2026-12-18
 
+## THE BOUNDARY OF EVERY MEASUREMENT IN THIS FILE
+
+The duel scene never issues a command: `grep "issue("` over `scenes/duel/` returns nothing. Player input reaches
+the engine as KEY BITS (`core/duel_input.gd`, "5407f0: bits que consume el motor"), and the engine's own command
+machine reads those bits and enqueues the command itself. Every `issue(0xc5)` in the tree is the engine acting for
+itself (`duel_port_o.gd:720`, `:1411`, `duel_port_j.gd:1641`, `duel_port_k.gd:328`, `duel_port_l.gd:569`), and
+`0xc5` takes a HAND slot, so it cannot activate a card already in a zone.
+
+Consequence, and it is why the set-first activation is not measured: any player action the engine's menu machine
+owns - activating a placed card, choosing a target, picking from a list - is reachable in this probe only by
+driving input bits. The harness has its own helper layer for the same reason. Every arm below measures the
+engine's decisions, not the player's taps.
+
 ## THE ONE LINE
 
 **His description does not match any frame this rig can produce - on either tree (main and the 2.2.6 he runs),
