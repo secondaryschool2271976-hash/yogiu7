@@ -10356,6 +10356,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.set_frame_input(0, 0, thov, -1)
 		duel.frame()
 		print("  ZTAP hover mask=0x%x a13408=0x%x" % [eng.m.u16(0xa1340a), eng.m.u32(0xa13408)])
+		# expect_mask_has / expect_mask_not ON THE S/T HOVER (added 2026-12-18). The hand and pile menus already
+		# offered these keys; the S/T zone tap did not, so a cell about "does a face-up Continuous Trap still offer
+		# Activate" had no way to assert the answer - it could print 0x20 or 0x28 and nothing went red either way.
+		# Bit 3 (0x8) of 0xa1340a is the Activate offer on this path.
+		var zt_mask: int = eng.m.u16(0xa1340a)
+		for zt_b in act.get("expect_mask_has", []):
+			_asserted += 1
+			_sc_assert_seen = true
+			_asserted_claim += 1
+			_sc_checks += 1
+			if (zt_mask & int(zt_b)) == 0:
+				failures += 1
+				print("  !! ZTAP mask 0x%x is missing bit 0x%x, expected it present" % [zt_mask, int(zt_b)])
+		for zt_b2 in act.get("expect_mask_not", []):
+			_asserted += 1
+			_sc_assert_seen = true
+			_asserted_claim += 1
+			_sc_checks += 1
+			if (zt_mask & int(zt_b2)) != 0:
+				failures += 1
+				print("  !! ZTAP mask 0x%x HAS bit 0x%x, expected it absent" % [zt_mask, int(zt_b2)])
 		var tpress: int = 0x201 if bool(act.get("tap", true)) else 0
 		for ti in int(act.get("frames", 6)):
 			duel.set_frame_input(tpress, 0, thov, -1)

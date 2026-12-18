@@ -1,0 +1,134 @@
+{
+ "scenarios": [
+  {
+   "name": "MUTANT 2644 Skill Drain: claims the activate offer is PRESENT",
+   "note": "The mutation control. 2644 IS on the deny list, so its 0x8 bit is gone and this claim must go RED. If it ever passes, the deny entry has stopped working and the cell below is meaningless.",
+   "field": [
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8,
+    "expect_mask_has": [
+     8
+    ]
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MUTANT 2979 Rivalry: claims the activate offer is ABSENT",
+   "note": "The mutation control on the other side. 2979 is NOT on the deny list, so its 0x8 bit is set and this claim must go RED. If it ever passes, a blanket rule has replaced the list.",
+   "field": [
+    [
+     {
+      "card": 2979,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8,
+    "expect_mask_not": [
+     8
+    ]
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2644 Skill Drain face-up zone 5: the activate offer is ABSENT",
+   "note": "THE FALSIFIER FOR THE DENY LIST. Remove 2644 from FACEUP_DEAD_ACTIVATE_IDS in duel/core/custom_effects_traps.gd and this goes red while its mutant goes green.",
+   "field": [
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8,
+    "expect_mask_not": [
+     8
+    ]
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 2644 Skill Drain: claims the activate offer is PRESENT"
+  },
+  {
+   "name": "2979 Rivalry of Warlords face-up zone 5: the activate offer is PRESENT",
+   "note": "THE CONTROL AGAINST A ZONE RULE. 2979 stays off the deny list on purpose: its resolve re-enforces Rivalry, which can destroy monsters.",
+   "field": [
+    [
+     {
+      "card": 2979,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "first": 0,
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 5,
+    "phase": 2,
+    "tap": true,
+    "frames": 3,
+    "settle": 8,
+    "expect_mask_has": [
+     8
+    ]
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "MUTANT 2979 Rivalry: claims the activate offer is ABSENT"
+  }
+ ]
+}
