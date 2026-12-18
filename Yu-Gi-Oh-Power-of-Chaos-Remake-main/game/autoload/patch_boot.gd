@@ -64,12 +64,6 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	# Costura de prueba: montar un .pck suelto antes que nada, para medir que codigo puede viajar
-	# en un parche sin pasar por el manifiesto firmado. Un build real nunca pasa este argumento.
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--mount-pack="):
-			var pack_path := arg.substr("--mount-pack=".length())
-			print("PATCHBOOT mount_pack=", 1 if ProjectSettings.load_resource_pack(pack_path) else 0, " path=", pack_path)
 	# El montaje ya ocurrio en _init. El vigilante se arma dentro de _mount() porque necesita
 	# get_tree(), que en _init todavia no existe.
 	#
