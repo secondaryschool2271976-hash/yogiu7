@@ -5029,3 +5029,21 @@ different cell with the same name.
    NOTHING.** Locate code by its exact text and assert exactly one site. "the cell declared  and no window of any kind
    read them" - a refusal with a hole where its subject should be - cost as much as any wrong verdict, because nobody
    can act on it.
+
+## A tree with no import cache does not hang: it throws, and the gate now charges it (2026-12-18)
+
+Measured on a fresh worktree at `09ef7fe6` with no `.godot` directory, running the gate on one fixture
+(`hero8_3284_red.json`) to check a change to the gate's own tail. The static pass was clean, the engine started, and the
+run never reached a cell. It sat in a runaway `SCRIPT ERROR: Invalid access to property or key '_screen_host' on a base
+object of type 'Nil'` at `res://autoload/platform_input.gd:155`: 23,597 of those lines and a 6 MB `run.log` in under two
+minutes, with `grep -c '^== CELL '` still 0. That is not a slow import and it is not a hang; it is the scene failing to
+build while a `_process` keeps running.
+
+The fix is the one this README already gives elsewhere: one `--headless --editor --quit --path .` in the game directory,
+43 s here, which writes a 35 MB `.godot`. The identical run then finished in 68 s with `GATE: GREEN`, `finished=1
+incomplete=0 script_errors=0`.
+
+Two consequences worth knowing. With the script-error rule from `70251c64` this state is no longer silent: those lines
+are counted and the run is refused as NON-GREEN, so a stale or missing import cache reads as an instrument failure
+instead of as a batch that produced nothing. And a run that never reaches `== FILE END` was already INCOMPLETE, so the
+two charges agree here rather than one masking the other.
