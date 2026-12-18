@@ -407,3 +407,49 @@ Runtime on 2.2.6, for the record: `issue 0xc5 1068 256 0` places the card face-u
 opponent monsters untouched (`waiting=true`, no dialog, no list, no mask) - the activation does not resolve from
 that command, and neither a real click nor a viewport touch on the hand card starts it (`touch_card` empty,
 `press_bits` 0x200). The rendered row question is open on 2.2.6.
+
+## Snatch Steal on 2.2.9, measured with the harness (fixture `zz_standby_1068_drain.json`)
+
+Run in a `ba1967d8` worktree (exact 2.2.9) with the real pack, fixture md5 `bbff0bcde0107832225676eea28d1c16`.
+
+**The wrong row is measured in state, on the build he runs.** Cell 1 is the real route (`st_native` /
+`hand_activate`, dialog and target answered):
+
+```
+before: P1 field={ 0: "37@2300" }
+after:  P0 field={ 5: "1068", 6: "37" } | P1 field={}      phase=2 turn=1
+```
+
+Zone 6 is a Spell/Trap zone. The stolen monster leaves the opponent's monster row and is placed in the activator's
+S/T row beside Snatch Steal in zone 5. **The cell is GREEN and asserts `p0.field.6 == 37`** - the existing fixture
+encodes the defect as the expected result, so it will go red on a correct fix and has to be recut with it.
+
+**The standby clause gives 1000, not 2000, per pass.** Cell 2 (`standby_tick`, preseeded board):
+`P1 lp=8000 -> 9000`, GREEN, with its controls behaving (own standby leaves 8000; flagless and empty-zone controls
+declared static with their mutants). So one pass through the phase hook is +1000 on current source.
+
+**A natural phase progression cannot be driven here, measured.** `engine_standby` (the act that pumps the engine's
+own frames and lets IT enter the phase, no forced register) over 240 frames on that board:
+`phases_seen=[2] sp_entries=0` - the engine sits in Main 1 waiting for the player and never reaches a Standby
+Phase. The no-equip control ran the same 240 frames and its LP did not move (UNMEASURED as a claim, correctly,
+because nothing moved). So "two distinct opponent Standby Phases, naturally" needs the player's input, which is the
+same blocked door as the activation; it is NOT measured, and two manual passes in one phase are not offered as
+proof.
+
+### Narrow source proposal for the wrong zone (NOT applied, NOT landed)
+
+In `custom_effects_spells.gd:_equip_from_opponent` (`:3716-3736`), the monster is moved into `my_st` - a free
+S/T zone - and the equip link points there. The bounded change is: move it into a free MONSTER zone of the
+activator instead, and point the link at that monster zone. Scope: this function and its two replication calls
+(`net_rep_monster_to_st` becomes a monster-to-monster move; `net_rep_send_move` keeps op 9 with the monster's new
+zone as the target). Explicitly out: 1046 Germ Infection (`_equip_in_place`, the monster must not move), and the
+2.2.6 native path, which is a different mechanism.
+
+**Must-fail comparison:** the existing PRECONDITION cell (`p0.field.6 == 37`) is the wrong-zone arm - it must go
+RED once the monster lands in a monster zone - and a new cell asserting `p0.field.<free monster zone> == 37` is the
+claim. Neither exists yet; the first already exists as the fixture's own precondition.
+
+**Gaps this proposal does not close, named so they are not assumed:** control transfer must revert when Snatch
+Steal leaves the field (the leave-field branch and `clear_zone_state`), the online peer must be told the same move
+and the same link target, and the monster must keep its position/flags when it changes rows. None of those is
+measured here.
