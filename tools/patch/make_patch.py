@@ -91,6 +91,10 @@ UNDERSCORE_IDENT = re.compile(r"(?<![0-9A-Za-z])[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_
 # cuatro lineas aprobadas por el dueno llegaron hasta "Build and sign the patch" y ahi murieron con
 # "--notes is not publishable: not one line: the dialog shows a single line", despues de gastar el
 # export entero. Una nota de cuatro puntos se escribe en una linea, o no se publica.
+# DOS LIMITES, Y LOS DOS SE DESCUBREN TARDE SI NO ESTAN AQUI: una linea (18 Dec, cuatro puntos
+# aprobados murieron en "not one line") y 200 caracteres (la misma tarde: las mismas cuatro lineas
+# unidas con espacios dieron 308 y murieron en "longer than 200 characters"). La nota se escribe para
+# caber, no se recorta despues: recortar es cambiarle las palabras al dueno.
 NOTES_MAX = 200
 
 
