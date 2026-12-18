@@ -109,6 +109,48 @@ Two things this fix does not cover, both stated so they are not read into it:
 - **a mill (deck -> Graveyard)**: the destination is a pile rather than a slot and the pile redraws from memory
   the moment the card is written. Suspected same shape, NOT MEASURED.
 
+## The generic move arm - measured, and it does NOT need the same line (arm `m`)
+
+A search out of the deck into the hand (`CustomDuelOps.add_from_pile_to_hand` -> the generic move presenter,
+`duel/core/duel_port_d.gd:39`), traced the same way as the draw:
+
+```
+TALLY frames_with_two_visible=0 flight_frames=19 landing_frame=19 visible_after_landing=1 hide_missing=19
+PASS  no frame draws two visible copies of the arriving card
+PASS  the flight runs at least one frame
+PASS  exactly one copy is visible on the frame after the flight lands
+RESULT GREEN
+```
+
+The destination is not hidden and does not need to be: unlike the draw, the card is not written into the hand
+before the motion. The table picks it up on the landing frame (`table_sync`). So this arm gets no change - a hide
+here would be a line nobody measured a need for.
+
+Not measured, and named so it is not assumed: a return from the Graveyard to the hand (the same presenter and the
+same arm; only the source pile differs, and that difference was not run), and a mill.
+
+## Battle destruction, 0x7a - frames measured, and this rig cannot answer the question yet (arm `b`)
+
+`0x7a` issued through the engine's own queue on a monster in zone 0:
+
+```
+B00 drawn=2555
+B01-B17 drawn=2555, explosion overlay alive
+B18 tab=-1 drawn=-1 (the engine's own detach; the zone word keeps the id until the Grave write)
+B18-B33 drawn=-1, overlay explosion@9..16
+```
+
+The card is drawn for 18 frames and the detach lands while the explosion is still running. Whether anything is
+drawn at the zone AFTER the card leaves cannot be answered here, and the reason is in the data, not in the
+product: **this rig has no effect art**. The repo's data root carries only the three engine images
+(`common/duel/{yugi,kaiba,joey}_image.bin`, 296 KB in total) and `find common -name "*expl*"` is empty, so every
+effect sprite resolves to nothing. `fx=0` on those frames is the missing art, not a measurement. The shatter on
+the 0x79 route was measurable only because it is built from the card's own face, which the pack does carry.
+
+What would unblock it: the effect art out of the published APK added to the data root, or the same measurement on
+the device. Until one of those, "the card goes before its destruction is drawn" on the battle route stays
+UNMEASURED, and this file does not claim it.
+
 ## Finding 2 - "it disappears before it is destroyed". NOT REPRODUCED on the 0x79 route (arms `d`, `e`)
 
 The destroy route the engine uses for an effect destruction (`0x79` -> `duel/core/duel_port_a.gd:551`, `present("destroy_effect")` at `:570`, the zone clear at `:572`):

@@ -86,6 +86,10 @@ func _fx_near(z: int) -> int:
 					if at.distance_to(c) < 260.0:
 						n += 1
 						break
+			elif ch is Sprite2D and ch.visible and ch.texture != null and _card_of(ch.texture) == -2:
+				# Effect art (explosion, shine, set flash): a sprite, not a card face. The destruction is drawn this
+				# way on the battle route, so a reader that only counts card faces calls those frames empty.
+				if ch.position.distance_to(c) < 120.0: n += 1
 	return n
 
 
@@ -166,6 +170,10 @@ func _ready() -> void:
 	var arm := _arg("arm", "d")
 	if arm == "w":
 		_arm_draw()
+	elif arm == "m":
+		_arm_move()
+	elif arm == "b":
+		_arm_battle()
 	elif arm == "e":
 		_arm_destroy_two()
 	else:
@@ -251,6 +259,97 @@ func _arm_destroy_two() -> void:
 	print("TALLY two-destroy zone1 blank_nothing_drawn=%d first_blank=%d fx_frames=%d" % [blank, first_blank, fx_frames])
 	print("VERDICT %s" % ("THE SECOND CARD IS GONE BEFORE ITS OWN SHATTER DRAWS" if blank > 0 else
 		"NOT REPRODUCED: the second card's shatter covers its zone"))
+
+
+## ARM M: the generic move arm - a card that arrives in the hand from somewhere that is NOT the draw command
+## (a search out of the deck, a return from the Graveyard). Same question as the draw, same frame assertions: does
+## the destination hand slot draw a copy at rest while the flight's own copy is still in the air?
+func _arm_move() -> void:
+	var pl0 := DuelMem.pl(0)
+	var fidx: int = duel.f401ad0(FILLER)
+	duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 0)
+	duel.m.set_u8(pl0 + DuelMem.P_DECK_N, 4)
+	for i in 4: duel.m.set_u16(pl0 + DuelMem.P_DECK + i * 4, fidx & 0xfff)
+	pres.table.sync_from_memory(duel)
+	viewer._redraw()
+	for i in 2: _pump()
+	print("SETUP move deck_n=%d hand_n=%d top=%d" % [duel.m.u8(pl0 + DuelMem.P_DECK_N),
+		duel.m.u8(pl0 + DuelMem.P_HAND_N), duel.cards.id_of(duel.m.u16(pl0 + DuelMem.P_DECK) & 0xfff)])
+	var got: int = CustomDuelOps.add_from_pile_to_hand(duel, 0, CustomDuelOps.LOC_DECK, 0)
+	print("MOVE add_from_pile_to_hand(deck,0) returned %d queue=%d" % [got, duel.m.u16(DuelMem.QUEUE_COUNT)])
+	var drawn_id := FILLER
+	var two_at_once := 0
+	var flight_frames := 0
+	var hide_missing := 0
+	var saw_flight := false
+	var landing_frame := -1
+	var after_landing := -1
+	for f in 50:
+		duel.exec_commands()
+		_pump()
+		var pos := []
+		var n := _count_visible(viewer, drawn_id, pos)
+		var mode := str(pres.active.get("mode", "-"))
+		if n > 1: two_at_once += 1
+		if mode == "move":
+			saw_flight = true
+			flight_frames += 1
+			if not pres.hides(pres.hand(0, 0, 1)): hide_missing += 1
+		elif saw_flight and landing_frame < 0:
+			landing_frame = f
+			after_landing = n
+		if f < 40:
+			print("M%02d visible=%d at=%s active=%s" % [f, n, str(pos), mode])
+	print("TALLY move frames_with_two_visible=%d flight_frames=%d landing_frame=%d visible_after_landing=%d hide_missing=%d" % [
+		two_at_once, flight_frames, landing_frame, after_landing, hide_missing])
+	_check("move: no frame draws two visible copies of the arriving card", two_at_once == 0, "two_at_once=%d" % two_at_once)
+	_check("move: the flight runs at least one frame", flight_frames > 0, "flight_frames=0")
+	# NOT an assertion on this arm. The draw needs a hide because the engine writes the card into the hand BEFORE it
+	# presents the motion; a search writes it only when the move lands (the table syncs on the landing frame), so
+	# there is no copy at rest to double and no hide to add. Measured, not assumed: hide_missing=19 and
+	# frames_with_two_visible=0 on the same run.
+	print("NOTE move: no hide at the destination (hide_missing=%d) and none is needed - the card is not written into the hand until the move lands" % hide_missing)
+	_check("move: exactly one copy is visible on the frame after the flight lands", after_landing == 1, "visible_after_landing=%d" % after_landing)
+	print("RESULT %s" % ("GREEN" if _fails == 0 else "RED fails=%d" % _fails))
+
+
+## ARM B: battle destruction, 0x7a (duel_port_a.gd:615) - its own handler and its own animation. The card is
+## cleared from the zone at step 3, after a wait for the animation; the question is what the board shows on each
+## frame in between, and whether the destruction is drawn on the frames where the card is not.
+func _arm_battle() -> void:
+	var index: int = duel.f401ad0(CARD_ID)
+	var zone := DuelMem.zone(0, 0)
+	duel.m.set_u16(zone, index & 0xfff)
+	duel.m.set_u8(zone + 6, 0x02)
+	pres.table.sync_from_memory(duel)
+	viewer._redraw()
+	print("SETUP zone0 mem=%d drawn=%d" % [_mem(0), _drawn(0)])
+	duel.issue(0x7a, 0, 0, 0)
+	print("ISSUE 0x7a zone0 queue=%d" % duel.m.u16(DuelMem.QUEUE_COUNT))
+	var blank := 0
+	var first_blank := -1
+	var gone_at := -1
+	var fx_at := -1
+	var mem_cleared_at := -1
+	for f in 60:
+		duel.exec_commands()
+		_pump()
+		var m := _mem(0)
+		var d := _drawn(0)
+		var fx := _fx_near(0)
+		if d < 0 and gone_at < 0: gone_at = f
+		if fx > 0 and fx_at < 0: fx_at = f
+		if m < 0 and mem_cleared_at < 0: mem_cleared_at = f
+		if d < 0 and fx == 0 and f > 0:
+			blank += 1
+			if first_blank < 0: first_blank = f
+		if f < 34:
+			print("B%02d mem=%d tab=%d drawn=%d fx=%d active=%s overlays[%s]" % [f, m, _tab(0), d, fx,
+				str(pres.active.get("mode", "-")), _overlays()])
+	print("TALLY battle sprite_gone_at=%d fx_first_at=%d memory_cleared_at=%d blank_nothing_drawn=%d first_blank=%d" % [
+		gone_at, fx_at, mem_cleared_at, blank, first_blank])
+	print("VERDICT %s" % ("THE CARD GOES BEFORE ITS DESTRUCTION IS DRAWN" if (gone_at >= 0 and (fx_at < 0 or fx_at > gone_at)) else
+		("NOTHING DRAWN AT THE ZONE WHILE THE CARD IS GONE" if blank > 0 else "the destruction covers every frame the card is gone")))
 
 
 ## ARM W: one draw, and how many times the card arrives on screen.
