@@ -83,19 +83,25 @@ jobs:
           curl -sSL -o base.pck "https://github.com/${{ github.repository }}/releases/download/${{ inputs.base_pck_tag }}/${{ inputs.base_pck_asset }}"
           ls -l base.pck
           python3 - "${{ inputs.base_pc_version }}" <<'PY'
-          import sys, zipfile
+          import json, sys
           # The base pack must be the build the patch claims: read its own build_info.json rather than
-          # trusting the number that was typed into the form.
+          # trusting the number that was typed into the form. And it must COMPARE - this step said it
+          # would and did not, so a run could cut a patch against a base the players do not have.
+          # read_pack returns {"files": {path: entry}}: the first run of this workflow (18 Dec, run
+          # 50348570313) died here with "TypeError: string indices must be integers, not 'str'" because
+          # it iterated the mapping's keys as if they were entries.
           sys.path.insert(0, "tools/patch")
           import pck
-          got = pck.read_pack("base.pck")
-          info = None
-          for f in got["files"]:
-              if f["path"] == "build_info.json":
-                  info = f
-          if info is None:
+          want = int(sys.argv[1])
+          files = pck.read_pack("base.pck")["files"]
+          entry = files.get("build_info.json")
+          if entry is None:
               raise SystemExit("base pack carries no build_info.json: it is not a PC build this patcher can aim at")
-          print("base pack carries build_info.json")
+          info = json.loads(entry["data"].decode("utf8"))
+          got = int(info.get("pc_version_code", 0))
+          print("base pack pc_version_code", got, "version", info.get("version", "?"), "platform", info.get("platform", "?"))
+          if got != want:
+              raise SystemExit("base pack is %d, the patch declares %d" % (got, want))
           PY
 
       - name: Export the target tree as a PC pack
