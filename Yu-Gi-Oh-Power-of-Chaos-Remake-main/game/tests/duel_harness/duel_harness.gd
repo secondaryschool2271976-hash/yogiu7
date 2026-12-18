@@ -17134,13 +17134,16 @@ func _cell_bucket(name: String, bucket: String) -> void:
 		return
 	# COVERAGE WINS wherever it has an opinion (parent ruling 2026-12-06): a cell that declared no claim at all is
 	# no_declared_claim whatever its handler concluded. core_resp is the case - kind=core_resp, no expect key, handler green.
-	# A REFUSED CELL IS REFUSED (2026-12-18). The override below rewrote 'refused' to no_declared_claim whenever the
-	# cell declared no claim, so nm_limiter's two R-NOOP cells printed REFUSED on their CELL lines while the census of
-	# the same run said refused=0 no_declared_claim=2 - and the log said it out loud ("COVERAGE OVERRIDES BUCKET ...
-	# concluded 'refused' but declares no claim"). A refusal is the most specific fact about a cell: it is not a
-	# verdict, it is the reason there is none, and no later reader may overwrite it. The override can only take a cell
-	# that was never refused.
-	if bucket != "not_judgeable" and bucket != "refused":
+	# THE OVERRIDE MAY ONLY TAKE A CELL THAT CONCLUDED NOTHING (2026-12-18). It used to rewrite ANY bucket to
+	# no_declared_claim when the cell declared no claim, so a cell that reached a conclusion lost it in the counts:
+	# nm_limiter's two R-NOOP cells printed REFUSED while the census said refused=0 no_declared_claim=2, and
+	# dust_tornado_rcl concluded 'rejected' while the census said judged_rejected=0 no_declared_claim=1 - a red
+	# disappearing out of the numbers. A cell that reached a conclusion keeps it, whatever it declared; the only bucket
+	# this may take is 'passed', which is the bucket a handler that concluded nothing leaves behind (the core_resp
+	# case: kind=core_resp, no expect key, handler green). Written as one rule rather than a list of exclusions,
+	# because a list needs extending every time a bucket is added and this question has already been answered in three
+	# places tonight.
+	if bucket == "passed":
 		var _cd0 = _cov_by_cell.get(name, null)
 		var _cd_n: int = -1
 		if typeof(_cd0) == TYPE_ARRAY:
