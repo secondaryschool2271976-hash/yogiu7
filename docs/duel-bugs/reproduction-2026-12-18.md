@@ -380,3 +380,30 @@ one real Standby Phase through the phase machine, counting every LP change.
 `_equip_from_opponent`, and point the equip link at that monster zone. It is one function, but it touches the
 equip readers, the online replication pair (`net_rep_monster_to_st`) and the 1046 twin that shares the function,
 so it is not a one-line change and it is not made here.
+
+### CORRECTION, same day: the path CHANGED between 2.2.6 and 2.2.9
+
+The first Snatch Steal pass above compared the dispatch line and reported the two builds as the same. They are not,
+and the check that shows it is membership, not the call site:
+
+| | 2.2.6 (1b5cbaa1) | 2.2.9 (ba1967d8) |
+| --- | --- | --- |
+| 1068 in `CustomCardEffects.NATIVE_OVERRIDES` | no | yes |
+| 1068 in `CustomEffectsSpells.IDS` | no | yes |
+| a `1068:` dispatch arm in the module | none | `:3620` -> `_equip_from_opponent` |
+| `CustomEffectsSpells.handles(1068)` at runtime | **false** (measured in the 2.2.6 worktree) | true |
+| who resolves the card | the ENGINE's native effect | our custom code |
+
+So on 2.2.6 the engine runs Snatch Steal itself and the only custom piece is `note_native_control_equip`, which
+records the link after the engine's own equip. On 2.2.9 the engine's effect lookup returns -1 for the override and
+`_equip_from_opponent` moves the monster into the S/T zone. He reported the same symptom on both, but the
+mechanism under it changed - and a fix in `_equip_from_opponent` cannot explain his pre-update screenshot.
+
+The LP splits the same way: on 2.2.6 the only possible source of a heal is the engine's native clause (the custom
+one cannot fire - no flag is ever written for it there); on 2.2.9 the native clause is suppressed and the custom
+one gives 1000 per flagged zone, so a 2000 there needs two flagged zones or two ticks.
+
+Runtime on 2.2.6, for the record: `issue 0xc5 1068 256 0` places the card face-up in P0's S/T zone with both
+opponent monsters untouched (`waiting=true`, no dialog, no list, no mask) - the activation does not resolve from
+that command, and neither a real click nor a viewport touch on the hand card starts it (`touch_card` empty,
+`press_bits` 0x200). The rendered row question is open on 2.2.6.
