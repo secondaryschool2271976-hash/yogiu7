@@ -642,9 +642,27 @@ func _list_tap(w, slot: int, label: String) -> bool:
 	_mouse(lp)
 	await _frames(12)
 	print("LIST TAP ", label, " pointer=", w._mouse(), " hovered=", w.hovered, " t=", w.t, " img=", (w._window_img != null), " over=", w._over_window(w._mouse()), " top_left=", w._top_left(), " size=", w.size, " processing=", w.is_processing())
-	_mouse(lp, true)
-	await _frames(5)
-	_mouse(lp, false)
+	if _arg("tap_button") == "right":
+		# THE CANCEL SHAPE. duel_list_window._list_input: a right click (or key 0xc) in a mode-1 window runs
+		# duel.f4073a0(duel.f4073e0()) - one position past the last entry, the "no entry" sentinel - then
+		# _close(0). The list dismisses itself and nothing is applied, which is exactly the report: the press
+		# lands, the list closes, nothing happens. Sending it here gives the trace its fingerprint.
+		print("LIST TAP ", label, " RIGHT BUTTON (cancel path) at ", lp)
+		var rb := InputEventMouseButton.new()
+		rb.position = _to_window(lp); rb.global_position = rb.position
+		rb.button_index = MOUSE_BUTTON_RIGHT
+		rb.pressed = true; rb.button_mask = MOUSE_BUTTON_MASK_RIGHT
+		Input.parse_input_event(rb)
+		await _frames(5)
+		var rb2 := InputEventMouseButton.new()
+		rb2.position = _to_window(lp); rb2.global_position = rb2.position
+		rb2.button_index = MOUSE_BUTTON_RIGHT
+		rb2.pressed = false; rb2.button_mask = 0
+		Input.parse_input_event(rb2)
+	else:
+		_mouse(lp, true)
+		await _frames(5)
+		_mouse(lp, false)
 	var closed := false
 	for i in 200:
 		await get_tree().process_frame
