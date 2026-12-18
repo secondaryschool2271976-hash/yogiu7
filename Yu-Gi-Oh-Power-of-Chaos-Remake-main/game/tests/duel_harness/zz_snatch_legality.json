@@ -1,0 +1,69 @@
+{
+ "file_note": "Snatch Steal (1068): activation legality when the receiving Monster row is already full. Expected behaviour per Yugipedia's Snatch Steal rulings (Spirit Reaper): cannot activate without an empty Monster Card Zone. Written 2026-12-18 on the isolated candidate.",
+ "scenarios": [
+  {
+   "name": "1068 ACTIVATION LEGALITY (full row): the player's five Monster Zones are full when 1068 is activated - the game should NOT offer the activation, so the Spell stays out of the S/T zone and the target is untouched.",
+   "note": "Narrow legality check only. Asserts the expected behaviour (no placement), so on a tree that still offers the activation this cell is RED and says so. It does NOT cover a legal activation that loses its last free slot while resolving, nor reversion into a full original row - both are separate and unmeasured.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 1255,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1068,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1068,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p1.field.0": 37
+   }
+  }
+ ]
+}

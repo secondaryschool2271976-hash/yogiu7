@@ -5,6 +5,8 @@
 ## Base and preimages
 
 - Base commit (main at the time of the candidate): `d7610948bc21df341872a2f9426e3e1d31554654`
+- **Verified against current remote main `09ef7fe6be4997e1f5f16cec83bbb26a979925cf` (2026-12-18): both preimage blob
+  hashes are IDENTICAL, so the patch applies there unchanged.**
 - Patch: `snatch-steal-1068.patch` (the two commits, `git format-patch -2`), applies on the base.
 
 | file | preimage (base) | postimage (candidate) |
@@ -39,6 +41,7 @@ Run: `xvfb-run -a godot --path game res://tests/duel_harness/duel_harness.tscn -
 | `zz_snatch_row_controls.json` | heal on the corrected link | opponent standby `8000 → 9000` **GREEN** |
 | `zz_snatch_row_controls.json` | End Phase | monster still on the activator's side after the EP tick (no scheduled return) |
 | `zz_snatch_full_row.json` | full receiving row | `P0 field={0..4 full, 5:"1068"} | P1 {0:"37@2300"}` — nothing moved to S/T, the Spell sits face up with no target |
+| `zz_snatch_legality.json` | activation legality, full row | **RED**, and that is the finding: `mask=0x18` (the engine still offers the activation) and the Spell is placed in zone 5 with the target untouched, where the ruling says it must not be offered |
 
 ## Rules grounding (with the caveat that these are the *previously official* rulings)
 
