@@ -171,6 +171,8 @@ func _ready() -> void:
 	var arm := _arg("arm", "d")
 	if arm == "w":
 		_arm_draw()
+	elif arm == "a2":
+		_arm_activate()
 	elif arm == "p":
 		_arm_phantom()
 	elif arm == "t":
@@ -311,6 +313,46 @@ func _arm_set_monster() -> void:
 		("THE PLACEMENT DRAWS NOTHING" if backs == 0 else "THE ZONE IS EMPTY AFTER THE PLACEMENT")))
 
 
+## ARM A2: a Spell ACTIVATED from the hand, run through to the Graveyard write. His point 2 - «بيختفي أول ما بطاقة
+## السحر تتفعل». The only frame that would be his sentence is one where MEMORY HOLDS THE CARD AT THE ZONE and
+## nothing is drawn at the zone: a card in flight is drawn, just not at the zone, and a portrait is drawn in the
+## middle. So the portrait and the zone card are separated by POSITION, never by count.
+func _arm_activate() -> void:
+	var pl0 := DuelMem.pl(0)
+	duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 1)
+	duel.m.set_u16(pl0 + DuelMem.P_HAND, duel.f401ad0(2521) & 0xfff)
+	pres.table.sync_from_memory(duel)
+	viewer._redraw()
+	for i in 2: _pump()
+	var zone_at: Vector2 = pres.zone(0, 5)
+	duel.issue(0xc5, 2521, 0x100, 0)
+	print("ISSUE 0xc5 activate 2521 queue=%d" % duel.m.u16(DuelMem.QUEUE_COUNT))
+	var holds_draws_nothing := 0
+	var first_hn := -1
+	var ever_at_zone := 0
+	for f in 120:
+		duel.exec_commands()
+		_pump()
+		var at_zone := 0
+		var elsewhere := 0
+		for ch in viewer._board.get_children():
+			if ch is Sprite2D and ch.visible and ch.texture != null and _card_of(ch.texture) == 2521:
+				if ch.position.distance_to(zone_at) < 60.0: at_zone += 1
+				else: elsewhere += 1
+		var mem := _mem_zone(5)
+		if at_zone > 0: ever_at_zone += 1
+		if mem == 2521 and at_zone == 0:
+			holds_draws_nothing += 1
+			if first_hn < 0: first_hn = f
+		if f < 72:
+			print("A2%02d mem=%d tab=%d at_zone=%d elsewhere=%d active=%s" % [f, mem, _tab_zone(5), at_zone,
+				elsewhere, str(pres.active.get("mode", "-"))])
+	print("TALLY activation frames_with_card_at_zone=%d frames_memory_holds_it_at_the_zone_and_nothing_drawn=%d first=%d" % [
+		ever_at_zone, holds_draws_nothing, first_hn])
+	print("VERDICT %s" % ("THE CARD IS GONE FROM ITS ZONE WHILE MEMORY HOLDS IT THERE" if holds_draws_nothing > 0
+		else "the zone draws the card whenever memory holds it there"))
+
+
 ## ARM P: a card_effect naming a card that is nowhere - not on the field, not in the hand, not in the deck. This is
 ## symptom 4 ("cards appear in the middle of the screen") and symptom 5, and the ledger says the fix for it
 ## (f716e938) was measured as "no event produced" rather than as frames. This counts what is DRAWN at the middle of
@@ -407,8 +449,9 @@ func _arm_set_spell() -> void:
 	viewer._redraw()
 	for i in 2: _pump()
 	print("SETUP monster_zone4=%s hand[0]=2521" % str(with_monster))
-	duel.issue(0xc5, 2521, 0x00, 0)
-	print("ISSUE 0xc5 set spell zone5 queue=%d" % duel.m.u16(DuelMem.QUEUE_COUNT))
+	var activate := _arg("activate", "0") == "1"
+	duel.issue(0xc5, 2521, 0x100 if activate else 0x00, 0)
+	print("ISSUE 0xc5 %s spell zone5 queue=%d" % ["activate" if activate else "set", duel.m.u16(DuelMem.QUEUE_COUNT)])
 	var backs := 0
 	var face_frames := 0
 	for f in 40:

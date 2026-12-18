@@ -178,6 +178,37 @@ frames. Two things this rig still cannot see, and they are where the difference 
 pile, which draws as a pile rather than as a card face, so "it appears in the Graveyard" was not measurable here
 (`card_first_drawn_in_the_grave_at=-1` on every run).
 
+## STANDING RULE for this probe
+
+**Only a frame where the card is drawn NOWHERE counts as a vanish.** A card in flight is drawn, just not at the
+zone; a portrait draws the card in the middle of the board. Twice on 2026-12-18 a "nothing drawn at the zone" count
+looked like a red and was a flight (arm `n`, 19 frames) or the shatter travelling to the Graveyard (arm `d` on main,
+18 frames). Every arm below separates the two by POSITION, and a reader that counts only at the zone is measuring
+geometry, not the product.
+
+## The activation arm - measured, not reproduced (arms `s --activate=1`, `a2`)
+
+His point 2: a Spell that vanishes while it is activating. A Spell activated from the hand (`0xc5`, activation bit
+set), zone 5, 120 frames, on 2.2.6 with the real art, the portrait and the zone card separated by position:
+
+```
+A2 02-20  the table holds 2521 in the zone, nothing drawn AT the zone - the card is in flight from the hand
+A2 21     the card face appears at the zone
+A2 23+    active=portrait_native, the card face still drawn at the zone
+A2 25     memory finally holds 2521 in the zone
+TALLY frames_with_card_at_zone=99  frames_memory_holds_it_at_the_zone_and_nothing_drawn=0
+```
+
+Two answers, both negative for the defect:
+
+- **the card is not moved on activation.** Memory writes it into the zone at A2 25 and it stays there while the
+  portrait runs. Nothing sends it to the Graveyard at the moment it activates.
+- **the zone draws the card whenever memory holds it there**: 99 frames drawn, 0 frames with the card held and
+  nothing drawn.
+
+Not covered, and named: the activation of a card that was SET first (the face-down path), a Trap, and the frames
+after the effect resolves when the card finally leaves for the Graveyard.
+
 ## A normal summon and a set monster - the card is drawn on every frame (arms `n`, `t`)
 
 Symptom 1 is "a card comes down and disappears". Measured on the engine's own placement command (`0xc4`), face
