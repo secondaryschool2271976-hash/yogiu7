@@ -34,10 +34,14 @@ const SIGNING_DOMAIN := "patch-pipeline/v1"
 
 ## Reintentos: SOLO fallos de conectividad, nunca una firma mala, un manifiesto roto ni una base que
 ## no es la de este build - esos son respuestas, no cortes, y reintentarlos seria taparlos.
-const RETRY_MAX := 3
-const RETRY_BASE_SECONDS := 30.0
+## Un corte de red puede durar minutos: el margen es de tiempo, no de numero de intentos, y la
+## espera crece hasta un techo. Se acaba cuando se acaba el margen, no cuando se acaba la paciencia.
+const RETRY_WINDOW_SECONDS := 600.0
+const RETRY_BASE_SECONDS := 5.0
+const RETRY_MAX_WAIT := 60.0
 var retry_attempts := 0
 var _retry_pending := false
+var _retry_deadline_ms := 0
 const PatchPublicKey := preload("res://core/patch_public_key.gd")
 
 var manifest_url := DEFAULT_MANIFEST_URL
@@ -369,16 +373,20 @@ static func is_retryable(reason: String) -> bool:
 	return head in ["manifest_unreachable", "download_empty"]
 
 
-## Reintento con espera creciente, solo con un launcher delante: nunca en mitad de un duelo.
+## Reintento con espera creciente dentro de un margen de tiempo, y solo fuera de un duelo.
 func _schedule_retry() -> void:
-	if _retry_pending or retry_attempts >= RETRY_MAX:
+	if _retry_pending or not is_inside_tree():
 		return
-	if not is_inside_tree():
+	var now := Time.get_ticks_msec()
+	if _retry_deadline_ms == 0:
+		_retry_deadline_ms = now + int(_retry_window() * 1000.0)
+	if now >= _retry_deadline_ms:
+		print("PATCHFETCH retry_give_up attempts=%d window=%ds" % [retry_attempts, int(_retry_window())])
 		return
 	_retry_pending = true
 	retry_attempts += 1
-	var wait := _retry_base() * float(retry_attempts)
-	print("PATCHFETCH retry_in=%ds attempt=%d/%d" % [int(wait), retry_attempts, RETRY_MAX])
+	var wait := retry_wait(retry_attempts, _retry_base())
+	print("PATCHFETCH retry_in=%ds attempt=%d window_left=%ds" % [int(wait), retry_attempts, int((_retry_deadline_ms - now) / 1000)])
 	var timer := get_tree().create_timer(wait)
 	timer.timeout.connect(func() -> void:
 		_retry_pending = false
@@ -387,13 +395,42 @@ func _schedule_retry() -> void:
 		if not in_safe_scene():
 			_schedule_retry()
 			return
-		print("PATCHFETCH retry_now attempt=%d/%d" % [retry_attempts, RETRY_MAX])
+		print("PATCHFETCH retry_now attempt=%d" % retry_attempts)
 		run())
+
+
+## Espera del intento n: 5, 10, 20, 40, 60, 60... con la base por defecto.
+static func retry_wait(attempt: int, base: float) -> float:
+	return minf(base * pow(2.0, float(maxi(attempt, 1) - 1)), RETRY_MAX_WAIT)
+
+
+## Al volver la app al primer plano se pregunta otra vez en el acto: es la senal de sesion que el
+## motor expone en todas las plataformas, y es la que cubre "vuelvo con la conexion ya puesta" sin
+## esperar al temporizador.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_resume_retry()
+
+
+func _resume_retry() -> void:
+	if state != "error" or not is_retryable(detail) or not is_inside_tree():
+		return
+	if not in_safe_scene():
+		return
+	_retry_deadline_ms = 0
+	_retry_pending = false
+	retry_attempts += 1
+	print("PATCHFETCH retry_resume attempt=%d" % retry_attempts)
+	run()
 
 
 ## La espera base, con el mismo tipo de gancho que --manifest-url: solo para las pruebas.
 func _retry_base() -> float:
 	return float(_arg("--patch-retry-seconds=", str(RETRY_BASE_SECONDS)))
+
+
+func _retry_window() -> float:
+	return float(_arg("--patch-retry-window=", str(RETRY_WINDOW_SECONDS)))
 
 
 ## El reintento solo actua fuera de un duelo. La escena de arranque es boot.tscn, no el launcher,

@@ -81,6 +81,8 @@ func _arm_retry_policy(pf) -> void:
 	_check("E4 a malformed manifest is NOT retryable", pf.is_retryable("manifest_not_json specific=x") == false)
 	_check("E5 a wrong base is NOT retryable", pf.is_retryable("base_version_mismatch want=1 have=2") == false)
 	_check("E6 a wrong platform is NOT retryable", pf.is_retryable("platform_mismatch want=pc have=android") == false)
+	_check("E7 the wait doubles and stops at the ceiling", [pf.retry_wait(1, 5.0), pf.retry_wait(2, 5.0), pf.retry_wait(3, 5.0), pf.retry_wait(9, 5.0)] == [5.0, 10.0, 20.0, 60.0])
+	_check("E8 a long outage fits in the retry window", pf.retry_wait(1, 30.0) + pf.retry_wait(2, 30.0) + pf.retry_wait(3, 30.0) + pf.retry_wait(4, 30.0) + pf.retry_wait(5, 30.0) <= 600.0)
 
 
 func _arm_legacy_name(pf) -> void:
