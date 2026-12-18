@@ -129,7 +129,30 @@ here would be a line nobody measured a need for.
 Not measured, and named so it is not assumed: a return from the Graveyard to the hand (the same presenter and the
 same arm; only the source pile differs, and that difference was not run), and a mill.
 
-## The Spell/Trap placement staleness suspicion - MEASURED, AND DISPROVED (arm `s`)
+## A normal summon and a set monster - the card is drawn on every frame (arms `n`, `t`)
+
+Symptom 1 is "a card comes down and disappears". Measured on the engine's own placement command (`0xc4`), face
+up and face down, 60 frames:
+
+```
+summon (face up):   the card is drawn at the hand, then in flight for 19 frames, then at zone 0 from frame 21.
+                    frames where the card is drawn NOWHERE while the table already holds it: 0
+set monster:        the flight draws the card back, it lands at frame 21, and the set animation draws a back at
+                    the zone on every frame it runs (T23 onward)
+```
+
+So on these routes the card never leaves the screen: it flies and lands. Symptom 1 is NOT reproduced here.
+
+Two instrument corrections are recorded because both of them would have produced a false red on these arms, and
+one of them did before it was caught:
+
+- "not drawn AT the zone" is not "not drawn": a card in flight is at neither end. The first version of arm `n`
+  counted 19 frames of "nothing drawn" while the card was visibly travelling; the count that means a vanish is
+  frames where the card is drawn NOWHERE.
+- a sprite can sit at the zone and still be missed by a reader that only walks the board's direct children. The
+  set monster's back is one of those.
+
+## The Spell/Trap placement staleness suspicion## The Spell/Trap placement staleness suspicion - MEASURED, AND DISPROVED (arm `s`)
 
 The suspicion was that `BasicEffects.zone_stale` (`duel_basic_effects.gd:339`) clamps the zone to 0..4 and reads
 `table.field[p][z]`, so a placement in zone 5-9 would be judged against monster zone 4. Measured both ways on the

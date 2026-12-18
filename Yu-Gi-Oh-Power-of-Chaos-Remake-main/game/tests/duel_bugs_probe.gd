@@ -170,6 +170,10 @@ func _ready() -> void:
 	var arm := _arg("arm", "d")
 	if arm == "w":
 		_arm_draw()
+	elif arm == "t":
+		_arm_set_monster()
+	elif arm == "n":
+		_arm_summon()
 	elif arm == "s":
 		_arm_set_spell()
 	elif arm == "m":
@@ -261,6 +265,89 @@ func _arm_destroy_two() -> void:
 	print("TALLY two-destroy zone1 blank_nothing_drawn=%d first_blank=%d fx_frames=%d" % [blank, first_blank, fx_frames])
 	print("VERDICT %s" % ("THE SECOND CARD IS GONE BEFORE ITS OWN SHATTER DRAWS" if blank > 0 else
 		"NOT REPRODUCED: the second card's shatter covers its zone"))
+
+
+## ARM T: a SET MONSTER (0xc4, face-up bit clear) - the arm where zone_stale actually runs. The card is placed
+## face down, so the placement's own copy is a card BACK; the question is whether that copy is drawn and whether
+## the zone keeps something drawn once the placement ends.
+func _arm_set_monster() -> void:
+	var pl0 := DuelMem.pl(0)
+	var idx: int = duel.f401ad0(CARD_ID)
+	duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 1)
+	duel.m.set_u16(pl0 + DuelMem.P_HAND, idx & 0xfff)
+	pres.table.sync_from_memory(duel)
+	viewer._redraw()
+	for i in 2: _pump()
+	print("SETUP set-monster hand[0]=%d" % CARD_ID)
+	duel.issue(0xc4, CARD_ID, 0x000, 0)
+	print("ISSUE 0xc4 set zone0 queue=%d" % duel.m.u16(DuelMem.QUEUE_COUNT))
+	var backs := 0
+	var after := 0
+	var settled := -1
+	for f in 60:
+		duel.exec_commands()
+		_pump()
+		var at: Vector2 = pres.zone(0, 0)
+		var n_back := 0
+		for ch in viewer._board.get_children():
+			if ch is Sprite2D and ch.visible and ch.texture != null and ch.position.distance_to(at) < 60.0 \
+					and _card_of(ch.texture) == -2:
+				n_back += 1
+		if n_back > 0: backs += 1
+		if settled < 0 and str(pres.active.get("mode", "-")) == "-" and _tab(0) >= 0:
+			settled = f
+			after = n_back
+		if f >= 18 and f < 40:
+			var ids: Array = []
+			_collect_ids(viewer, ids)
+			print("T%02d zone0 tab=%d backs=%d active=%s drawn_ids=%s" % [f, _tab(0), n_back,
+				str(pres.active.get("mode", "-")), str(ids)])
+	print("TALLY set_monster frames_with_a_back_at_zone0=%d settled_frame=%d backs_when_settled=%d" % [
+		backs, settled, after])
+	print("VERDICT %s" % ("THE SET MONSTER IS DRAWN" if backs > 0 and after > 0 else
+		("THE PLACEMENT DRAWS NOTHING" if backs == 0 else "THE ZONE IS EMPTY AFTER THE PLACEMENT")))
+
+
+## ARM N: a normal summon from the hand into monster zone 0 (0xc4, face-up bit set). Symptom 1 is "a card comes
+## down and disappears": the placement hides its zone while its own copy is drawn, so the question is whether any
+## frame after the card is on the field leaves the zone empty while the table and memory hold it.
+func _arm_summon() -> void:
+	var pl0 := DuelMem.pl(0)
+	var idx: int = duel.f401ad0(CARD_ID)
+	duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 1)
+	duel.m.set_u16(pl0 + DuelMem.P_HAND, idx & 0xfff)
+	pres.table.sync_from_memory(duel)
+	viewer._redraw()
+	for i in 2: _pump()
+	print("SETUP summon hand[0]=%d zone0 mem=%d" % [CARD_ID, _mem(0)])
+	duel.issue(0xc4, CARD_ID, 0x100, 0)
+	print("ISSUE 0xc4 summon zone0 queue=%d" % duel.m.u16(DuelMem.QUEUE_COUNT))
+	var blank_on_field := 0
+	var first_blank := -1
+	var settled := -1
+	for f in 60:
+		duel.exec_commands()
+		_pump()
+		var m := _mem(0)
+		var t := _tab(0)
+		var d := _drawn(0)
+		if d >= 0 and settled < 0: settled = f
+		var anywhere: Array = []
+		var n_anywhere := _count_visible(viewer, CARD_ID, anywhere)
+		if t >= 0 and d < 0 and n_anywhere == 0:
+			blank_on_field += 1
+			if first_blank < 0: first_blank = f
+		if f < 34:
+			var ids: Array = []
+			_collect_ids(viewer, ids)
+			print("N%02d zone0 mem=%d tab=%d drawn=%d active=%s drawn_ids=%s" % [f, m, t, d,
+				str(pres.active.get("mode", "-")), str(ids)])
+	print("TALLY summon first_drawn_frame=%d frames_table_holds_card_but_nothing_drawn=%d first_blank=%d" % [
+		settled, blank_on_field, first_blank])
+	# "At the zone" is not the same question as "on screen": a card in flight is at neither end. The tally above
+	# counts only frames where the card is drawn NOWHERE while the table already holds it, which is the vanish.
+	print("VERDICT %s" % ("THE CARD IS NOWHERE WHILE THE TABLE HOLDS IT" if blank_on_field > 0 else
+		"the card is drawn somewhere on every frame the table holds it (in flight, then at the zone)"))
 
 
 ## ARM S: a Spell SET into a Spell/Trap zone (field zone 5) while monster zone 4 holds a different card, against
