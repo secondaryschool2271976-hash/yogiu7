@@ -5387,11 +5387,18 @@ func _run() -> void:
 			if _c_unconsumed_decl > 0:
 				_kr_seen.append("unconsumed_decl")
 			_kr_seen.sort()
+			# A REFUSED CELL CANNOT CLOSE A MARK (2026-12-18): the refusal branches below decide the verdict for a
+			# cell that measured nothing, but this block ran first and read "no events" as "the cell passes" - so
+			# zz_known_reds_open_gaps 3273 (R-DU) and 3271 (R-UW) printed KNOWN RED CLOSED while the census in the
+			# same run said refused=2. A refused, unmeasured or setup cell neither closes nor confirms a mark.
+			var _kr_refused: bool = _engine_dead or _sc_unmeasured != "" or _sc_refused_noop != "" or _sc_refused_seq != "" or _sc_refused_ek != "" or _sc_refused_ab != "" or _sc_refused_ad != "" or _sc_refused_ua != "" or _sc_refused_uw != "" or _sc_refused_aa != "" or _sc_refused_sent != "" or _sc_refused_guard != "" or _sc_refused_decl != "" or _sc_refused_pw != "" or _sc_refused_op != "" or _sc_refused_key != "" or _sc_refused_kc != "" or _sc_refused_ac != ""
 			var _kr_want: Array = []
 			for _k2 in (_kr.get("keys", []) as Array):
 				_kr_want.append(str(_k2))
 			_kr_want.sort()
-			if _kr_events == 0:
+			if _kr_refused:
+				_cell_verdict = "KNOWN RED HELD (cell refused, the mark is neither closed nor confirmed)"
+			elif _kr_events == 0:
 				# A KNOWN RED THAT PASSES IS WORSE THAN THE RED IT REPLACED: the gap closed and the mark is now a lie.
 				_cell_verdict = "KNOWN RED CLOSED (the cell passes, so the gap it recorded is no longer open - remove the mark, or the claim is wrong)"
 				failures += 1
