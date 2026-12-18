@@ -13,6 +13,12 @@ const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
 const ProfileStore := preload("res://core/profile_store.gd")
 const ProfilePanel := preload("res://scenes/launcher/profile_panel.gd")
 const ReportsPanel := preload("res://scenes/launcher/reports_panel.gd")
+## The bell and its panel. The phone launcher has had both since 2026-12-14; the PC launcher never
+## had either, and on 2026-12-18 he named that gap himself ("البتاع بتاع الاشعارات مش موجودة في
+## البيسي"). Same two scripts on both platforms: the bell is drawn with primitives and the panel
+## reads the Notifications autoload, so nothing here is phone-only.
+const NotificationBell := preload("res://scenes/launcher/notification_bell.gd")
+const NotificationsModal := preload("res://scenes/launcher/notifications_modal.gd")
 ## Avatar in the top bar: 32px inside the 56px bar, at its left end.
 const AVATAR_SIZE := 32.0
 const AVATAR_X := 10.0
@@ -22,6 +28,16 @@ const AVATAR_GAP := 6.0
 ## false: the avatar takes the crest's place, the crest is not drawn, and nothing else moves.
 const AVATAR_SHIFTS_BAR := false
 const AVATAR_SHIFT := AVATAR_X + AVATAR_SIZE + AVATAR_GAP - 18.0
+## The bell, at the left end of the row the check-updates pill sits at the right end of (that pill's
+## top is CHECK_TOP = 58 in launcher_controls.gd, the same band the phone puts both in). The word
+## under it is the phone's own choice, for the same reason he gave there: a bare glyph reads as
+## decoration. The bell's own box takes the press; the word never does.
+const BELL_TOP := 58.0
+const BELL_X := 16.0
+const BELL_SIZE := Vector2(44.0, 34.0)
+const BELL_LABEL_FONT := 11
+const BELL_LABEL_GAP := 1.0
+const BELL_LABEL_PAD := 8.0
 const DESIGN := Vector2(800, 600)
 const SLOT := Vector2(204, 132)          # caja en la que se encaja cada logo
 const SLOT_GAP := 26.0
@@ -105,6 +121,9 @@ var _resume_summary: Dictionary = {}
 var _avatar: Button = null
 var _online_state_dot: Panel = null
 var _profile_panel: CanvasLayer = null
+var _bell: NotificationBell = null
+var _bell_label: Label = null
+var _notifications: CanvasLayer = null
 ## How far the bar's left cluster (crest, wordmark, name chip) moves right to make room for the avatar.
 var _bar_shift := 0.0
 var _release_footer: Node = preload("res://scenes/launcher/release_footer.gd").new()
@@ -135,6 +154,9 @@ func _exit_tree() -> void:
 	if _card_back_modal != null and is_instance_valid(_card_back_modal):
 		_card_back_modal.queue_free()
 		_card_back_modal = null
+	if _notifications != null and is_instance_valid(_notifications):
+		_notifications.queue_free()
+		_notifications = null
 
 
 func _ready() -> void:
@@ -196,6 +218,7 @@ func _ready() -> void:
 	_setup_online_controls()
 	_show_online_launch_prompt()
 	_setup_profile_avatar()
+	_setup_notification_bell()
 	_setup_reward_controls()
 	for key: String in Assets.LANGUAGES:
 		_language.add_item(Assets.language_name(key))
@@ -379,6 +402,7 @@ func _language_updated() -> void:
 	_setup_button.tooltip_text = Tips.text("import", Assets.lang)
 	_setup_button.text = "ISO / " + _folder_label()
 	_refresh_online_button()
+	_refresh_bell()
 	_refresh_reward_buttons()
 	_refresh_resume_button()
 	if _release_footer.is_node_ready():
@@ -471,6 +495,58 @@ func _open_profile() -> void:
 	if _leaving or _profile_panel == null or not is_instance_valid(_profile_panel):
 		return
 	_profile_panel.call("open_panel")
+
+
+## The bell and the panel behind it, written here exactly as the phone launcher has it: a Control in
+## the second band, a CanvasLayer built on the first press, and one signal that keeps the dot true.
+## Both screens of this scene (the library and the first-run import page) go through this one call,
+## because on PC this scene IS the launcher in both states - which is also why the avatar below is no
+## longer hidden here.
+func _setup_notification_bell() -> void:
+	_bell = NotificationBell.new()
+	_bell.visible = DisplayServer.get_name() != "headless"
+	_bell.tooltip_text = {"a": "الإشعارات", "s": "Notificaciones"}.get(Assets.lang, "Notifications")
+	_bell.pressed.connect(_open_notifications)
+	add_child(_bell)
+	_bell_label = Label.new()
+	_bell_label.text = {"a": "الإشعارات", "s": "Notificaciones"}.get(Assets.lang, "Notifications")
+	_bell_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bell_label.add_theme_font_override("font", Assets.ui_font(700))
+	_bell_label.add_theme_font_size_override("font_size", BELL_LABEL_FONT)
+	_bell_label.add_theme_color_override("font_color", GOLD_LIGHT)
+	_bell_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bell_label)
+	Notifications.changed.connect(_refresh_bell)
+	_refresh_bell()
+
+
+func _refresh_bell() -> void:
+	if _bell_label != null and is_instance_valid(_bell_label):
+		# Re-read here so a language change that refreshes the bell also renames it.
+		_bell_label.text = {"a": "الإشعارات", "s": "Notificaciones"}.get(Assets.lang, "Notifications")
+	if _bell == null or not is_instance_valid(_bell):
+		return
+	_bell.tooltip_text = {"a": "الإشعارات", "s": "Notificaciones"}.get(Assets.lang, "Notifications")
+	_bell.set_unseen(Notifications.unseen_count())
+
+
+func _open_notifications() -> void:
+	if _leaving:
+		return
+	var modal := _ensure_notifications()
+	if modal != null:
+		modal.open_modal()
+
+
+func _ensure_notifications() -> NotificationsModal:
+	if _notifications != null and is_instance_valid(_notifications):
+		return _notifications
+	if DisplayServer.get_name() == "headless":
+		return null
+	_notifications = NotificationsModal.new()
+	_notifications.closed.connect(_refresh_bell)
+	add_child(_notifications)
+	return _notifications
 
 
 ## Whether the online section is on screen with nothing in the way. That is what "idle in the online
@@ -959,9 +1035,24 @@ func _layout() -> void:
 	_origin = ((_screen - DESIGN) / 2.0).floor()
 	# El avatar abre la barra superior; el resto de la barra se corre a su derecha.
 	if _avatar != null:
-		_avatar.visible = DisplayServer.get_name() != "headless" and not import_mode
+		# NOT gated on import_mode any more. On PC this scene is the launcher in BOTH states -
+		# content_setup.gd sets import_mode = true for the whole life of the screen, so the avatar
+		# was drawn on no PC build at all, which is the missing profile icon he reported on
+		# 2026-12-18. The phone never gated it, and the profile is not a feature of an installed
+		# game: signing in is how the avatar, the online chip and the friends list get a name.
+		_avatar.visible = DisplayServer.get_name() != "headless"
 		_avatar.size = Vector2(AVATAR_SIZE, AVATAR_SIZE)
 		_avatar.position = Vector2(AVATAR_X, 12)
+	if _bell != null:
+		# Same band as the check-updates pill, opposite end: the only row this screen leaves empty
+		# at the left, and the row the phone puts both in.
+		_bell.visible = DisplayServer.get_name() != "headless"
+		_bell.size = BELL_SIZE
+		_bell.position = Vector2(BELL_X, BELL_TOP)
+	if _bell_label != null:
+		_bell_label.visible = _bell != null and _bell.visible
+		_bell_label.position = Vector2(BELL_X - BELL_LABEL_PAD, BELL_TOP + BELL_SIZE.y + BELL_LABEL_GAP)
+		_bell_label.size = Vector2(BELL_SIZE.x + BELL_LABEL_PAD * 2.0, BELL_LABEL_FONT + 6.0)
 	_bar_shift = AVATAR_SHIFT if (AVATAR_SHIFTS_BAR and _avatar != null and _avatar.visible) else 0.0
 	var x := _screen.x / 2.0 - (SLOT.x + SLOT_GAP)
 	for logo in _logos:

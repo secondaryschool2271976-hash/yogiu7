@@ -42,15 +42,34 @@ static func text() -> String:
 
 ## Texto con una sola "v" inicial, para cualquier pantalla.
 static func display() -> String:
-	var stamp := text()
+	var stamp := display_text()
 	return stamp if stamp.begins_with("v") else "v" + stamp
+
+
+## El rotulo que se lee en pantalla, con la plataforma que corre de verdad.
+##
+## Una compilacion de PC lleva el MISMO sufijo de plataforma que el APK ("-android", o
+## "-custom-android" cuando el CI escribe el sello) porque el CI compila las dos desde el mismo
+## project.godot y una sola cadena. En Windows eso se lee como una version de telefono: el rotulo
+## del launcher decia "v2.3.6-ʂĦαdow-android" en un .exe, y el dueno lo reporto el 2026-12-18.
+## Aqui se corrige SOLO al dibujar. text() sigue devolviendo la cadena exacta: es la que comparan
+## el feed de actualizaciones y el manifiesto del parche, y cambiar su valor por una etiqueta mas
+## bonita romperia esa comparacion sin que se note.
+static func display_text() -> String:
+	var stamp := text()
+	if platform_id() != "pc":
+		return stamp
+	for suffix: String in ["-custom-android", "-android"]:
+		if stamp.ends_with(suffix):
+			return stamp.substr(0, stamp.length() - suffix.length()) + suffix.replace("android", "pc")
+	return stamp
 
 
 ## Esquina del rotulo: abajo a la izquierda (titulo) o arriba a la derecha (duelo).
 static func make_label(top_right := false) -> Label:
 	var label := Label.new()
 	label.name = "BuildVersionLabel"
-	label.text = text()
+	label.text = display_text()
 	# Fuente explicita del proyecto, no la del tema por defecto ni un fallback del sistema: si el
 	# rotulo cae en otra fuente, el texto (que lleva letras fuera de ASCII) se dibuja distinto o
 	# con cuadros en un telefono con otro tipo de letra instalado.

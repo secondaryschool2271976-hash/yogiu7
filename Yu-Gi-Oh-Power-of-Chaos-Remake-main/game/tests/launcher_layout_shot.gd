@@ -83,6 +83,7 @@ func _report() -> void:
 	for name: String in ["_language", "_setup_button", "_online_button", "_online_mode_button",
 			"_wheel_button", "_special_wheel_button", "_code_button", "_card_back_button",
 			"_ydc_button", "_ydc_export_button", "_admin_code_button", "_card_test_button",
+			"_avatar", "_bell", "_bell_label",
 			"_first_run_dock", "_data_download", "_import_pck", "_convert", "_telegram", "_how_to_run"]:
 		var node: Node = _menu.get(name)
 		if node == null:
