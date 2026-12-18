@@ -68,7 +68,7 @@ OUT=${OUT:-/tmp/corpus_gate}
 # token anywhere in the line. A cell named "probe CONTROL (must fail)" used to have its true RED read as
 # CONTROL, so neither the RED count nor the UNPARSED check saw it and the gate could return GREEN on a
 # red cell. It existed as three copies of the same regex before this line; now it exists once.
-CELL_VERDICT_RE=$(printf '%s' "'\\s+(CONTROL BROKEN|GREEN|RED|UNMEASURED|RECORD|REFUSED|CONTROL)\\s*\\(")
+CELL_VERDICT_RE=$(printf '%s' "'\\s+(KNOWN RED VALUE MISMATCH|KNOWN RED HELD|KNOWN RED CLOSED|KNOWN RED DRIFT|KNOWN RED|CONTROL NAMES NO CLAIM|CONTROL BROKEN|GREEN|RED|UNMEASURED|RECORD|REFUSED|SETUP|CONTROL)\\s*\\(")
 # ONE FILE-END MATCHER, TWO READERS (parent order 2026-12-16). '== FILE END GROUP' also starts with
 # '== FILE END', and counting it made one group trailer pay for one unfinished file in the batch-cut
 # test while the resume path had already been fixed for the same thing. It existed twice; now once.
@@ -98,7 +98,9 @@ cat > "$OUT/cell_parse.py" <<'PYPARSE_END'
 # A CELL line is:  == CELL '<complete name>' <VERDICT> (<details>)
 # The verdict is the token that FOLLOWS THE COMPLETE NAME, immediately after the name's closing quote -
 # never the first verdict-shaped token in the line, which may sit inside the quoted name.
-VERDICT_WORDS = ("CONTROL BROKEN", "GREEN", "RED", "UNMEASURED", "RECORD", "REFUSED", "CONTROL")
+VERDICT_WORDS = ("KNOWN RED VALUE MISMATCH", "KNOWN RED HELD", "KNOWN RED CLOSED", "KNOWN RED DRIFT", "KNOWN RED",
+                "CONTROL NAMES NO CLAIM", "CONTROL BROKEN", "GREEN", "RED", "UNMEASURED", "RECORD", "REFUSED",
+                "SETUP", "CONTROL")
 
 
 def verdict_of(pat, line):
@@ -902,7 +904,7 @@ finish_census() {
 #   - RED, CONTROL BROKEN, the red list, PF21 and the counts are computed here, never incremented during the
 #     run. Rebuilding from run.log IS the reconciliation: a FILE END whose cells never reached an earlier
 #     state append is replayed from the log rather than lost.
-read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN FIN PF21N SCOPE_CHANGED ROSTER_MISS ROSTER_EXTRA ROSTER_COUNT ROSTER_EMPTY <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$OUT/red_list.txt" "$MANIFEST" "$OUT/roster.txt" "$OUT/roster_empty.txt" "$OUT/roster_missing.txt" "$SKIPPED_FILE" <<'PY3'
+read -r GREEN RED UNM REC REF CTL BRK CELLS_SEEN FIN PF21N SCOPE_CHANGED ROSTER_MISS ROSTER_EXTRA ROSTER_COUNT ROSTER_EMPTY REJ <<< $(python3 - "$OUT/run.log" "$CELL_VERDICT_RE" "$OUT/cell_parse.py" "$OUT/red_list.txt" "$MANIFEST" "$OUT/roster.txt" "$OUT/roster_empty.txt" "$OUT/roster_missing.txt" "$SKIPPED_FILE" <<'PY3'
 import re, sys, os, collections
 exec(open(sys.argv[3], encoding="utf-8").read())
 log, pat_s, redlist, manifest = sys.argv[1], sys.argv[2], sys.argv[4], sys.argv[5]
@@ -1023,7 +1025,7 @@ try:
 except OSError:
     pass
 print(c["GREEN"], c["RED"], c["UNMEASURED"], c["RECORD"], c["REFUSED"], c["CONTROL"],
-      c["CONTROL BROKEN"], sum(c.values()), len(paths), pf21, scope_changed, roster_miss, roster_extra, count_bad, empty_hit)
+      c["CONTROL BROKEN"], sum(c.values()), len(paths), pf21, scope_changed, roster_miss, roster_extra, count_bad, empty_hit, c["KNOWN RED VALUE MISMATCH"])
 PY3
 )
 # AN EMPTY MAP IS NOT ALWAYS A BROKEN RUN (item 5, parent order 2026-12-16). This check used to fire BEFORE
@@ -1043,7 +1045,10 @@ print(n)
 PY4
 )
 [ "$UNPARSED" != "0" ] && { echo "GATE ERROR: $UNPARSED cell line(s) carried no verdict this parser understands - refusing to call that green" >&2; exit 2; }
-JUDGED=$(( GREEN + RED ))
+# A REJECTED CLAIM IS A JUDGED CLAIM (2026-12-18): KNOWN RED VALUE MISMATCH is a cell whose mark was checked and
+# refused, so a run whose only judgement is one rejection measured something. Before this, JUDGED counted GREEN and
+# RED only and that run reported GATE: NO JUDGED CLAIMS - the instrument saying it measured nothing after measuring.
+JUDGED=$(( GREEN + RED + REJ ))
 # INCOMPLETE IS ITS OWN OUTCOME (parent order 2026-12-16). A selected path that never reached its own FILE
 # END is neither a pass nor a fail, and "the clock took it" must not be readable as success. A cut that is
 # later recovered stops counting, because FIN is counted from run.log: only paths still missing at the end
@@ -1085,8 +1090,8 @@ SCRIPT_LOGS=$(printf '%s' "$SCRIPT_SCAN_OUT" | sed -n 's/.*logs=\([0-9]*\).*/\1/
 [ -n "${SCRIPT_SCAN_MISSING:-}" ] && SCRIPT_UNREAD=$((SCRIPT_UNREAD + 1))
 [ "$SCRIPT_ERR" != "0" ] && echo "== SCRIPT ERRORS: $SCRIPT_ERR line(s) in this run's own batch logs - the run's cells may carry verdicts an aborted evaluator produced"
 [ "$SCRIPT_UNREAD" != "0" ] && echo "== SCRIPT SCAN INCOMPLETE: $SCRIPT_UNREAD expected batch log(s) could not be read (of $SCRIPT_LOGS seen); an unreadable log is not a zero"
-echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 script_errors=$SCRIPT_ERR script_scan_unreadable=$SCRIPT_UNREAD cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS static_new=$STATIC_NEW static_stale=$STATIC_STALE roster_missing=$ROSTER_MISS roster_extra=$ROSTER_EXTRA count_mismatch=$ROSTER_COUNT empty_roster=$ROSTER_EMPTY secs=$elapsed"
-if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_NEW" != "0" ] || [ "$STATIC_STALE" != "0" ] || [ "$PF21N" != "0" ] || [ "$ROSTER_MISS" != "0" ] || [ "$ROSTER_EXTRA" != "0" ] || [ "$ROSTER_COUNT" != "0" ] || [ "$ROSTER_EMPTY" != "0" ]; then
+echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 script_errors=$SCRIPT_ERR script_scan_unreadable=$SCRIPT_UNREAD cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK known_red_rejected=$REJ cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS static_new=$STATIC_NEW static_stale=$STATIC_STALE roster_missing=$ROSTER_MISS roster_extra=$ROSTER_EXTRA count_mismatch=$ROSTER_COUNT empty_roster=$ROSTER_EMPTY secs=$elapsed"
+if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$REJ" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_NEW" != "0" ] || [ "$STATIC_STALE" != "0" ] || [ "$PF21N" != "0" ] || [ "$ROSTER_MISS" != "0" ] || [ "$ROSTER_EXTRA" != "0" ] || [ "$ROSTER_COUNT" != "0" ] || [ "$ROSTER_EMPTY" != "0" ]; then
   # A KNOWN RED IS NOT MASKED BY A MISSING PATH (item 5). The reds are findings about the tree; incompleteness is a
   # fact about the run. Both are printed, and the exit code is the one a reader acts on: RED. Before this, an
   # INCOMPLETE run with a real RED in it exited 3 and printed no red list at all, so the finding disappeared behind
@@ -1101,6 +1106,15 @@ if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCO
   [ "$STATIC_NEW" != "0" ] && echo "== STATIC - $STATIC_NEW NEW problem(s) this run introduced, not in the baseline"
   [ "$STATIC_STALE" != "0" ] && echo "== STATIC - $STATIC_STALE baselined problem(s) no longer appear: the baseline is out of date"
   if [ "$RED" != "0" ] || [ "$BRK" != "0" ]; then echo "GATE: RED"; exit 1; fi
+  # A KNOWN RED MARK THAT DOES NOT DESCRIBE ITS OWN CELL IS NOT A PASS (parent ruling 2026-12-18). It is not a
+  # card finding either, so it does not join RED: the run is non-green, the cells are named, and the exit line says
+  # which kind of outcome this is. Placed after RED/BRK so a run carrying a real red still reports RED first.
+  if [ "$REJ" != "0" ]; then
+    echo "== KNOWN RED REJECTED - the list:"
+    grep -E "^== CELL .*KNOWN RED VALUE MISMATCH" "$OUT/run.log" 2>/dev/null | head -50
+    echo "GATE: KNOWN RED REJECTED - $REJ cell(s) carry a known_red mark that does not describe its own cell (listed above): the mark names keys or values the cell did not fail, so the mark is wrong or the cell changed, and neither is a pass"
+    exit 1
+  fi
   if [ "$SCOPE_CHANGED" != "0" ]; then echo "GATE: INCOMPLETE - identity: a path in run.log is not in the frozen manifest by exact path (the selection, the tree or the directory changed between invocations)"; exit 3; fi
   if [ "$INCOMPLETE" != "0" ]; then
     # A RUN-LEVEL CHARGE IS NAMED ON THE EXIT LINE (residual R5, parent ruling 2026-12-16). PF21 does NOT win the exit

@@ -652,6 +652,15 @@ var _in_control := false      # inside an expect_fail scenario, so a printed fai
 ## allow_static_expect is only a measurement when the twin it names went RED here first. See _apply_mutant.
 var _cell_mutant_red := {}
 var _cell_mutant_keys := {}  # cell name -> the expect keys that failed in that cell (see _sc_fail_keys)
+## KNOWN_RED VALUES (2026-12-18): the mark's key NAMES are compared at the verdict, never the value the mark says the
+## key should hold, so a cell marked known_red passes while a DIFFERENT defect fails the same keys. These record what
+## each failed key actually held, and which marks carry no value at all, so that shape is counted instead of invisible.
+var _sc_fail_vals: Dictionary = {}
+var _kr_unvalued_cells: Array = []
+## The verdict block runs AFTER the bucket chain and must not call _kr_matches a second time (it prints). The
+## bucket site stores the answer here and the verdict block reads it: true means the mark was satisfied, false
+## means it was not, and the DRIFT branch has already claimed the key-set case before this is read.
+var _kr_ok_cache: bool = true
 var _mut_applied: bool = false  # did THIS cell's mutation actually write anything (see _apply_mutant)
 var _controls := 0           # flipped keys evaluated
 var _control_caught := 0     # flipped keys that the check correctly rejected
@@ -4153,6 +4162,7 @@ func _run() -> void:
 		_cell_deadline = _t_sc + _cell_budget_ms
 		_idle_calls = 0
 		_idle_frames = 0
+		_idle_cap_exhausted = 0
 		# The charge for an unknown key lands BEFORE the per-cell baselines are taken below, so it used to be
 		# counted on the run and never on the cell that declared the key: the validator bit, the run went red, and
 		# the cell still read GREEN with guards+0 (measured 2026-12-09: a deliberately bogus key produced "one cell
@@ -4379,6 +4389,7 @@ func _run() -> void:
 		_mut_applied = false
 		_no_delta_keys.clear()
 		_sc_fail_keys.clear()
+		_sc_fail_vals.clear()
 		_sc_unmeasured_nodelta = false
 		_absence_this_cell = ""
 		var guard_before := guard_failures - _uk_guard
@@ -5419,7 +5430,7 @@ func _run() -> void:
 			# charged a failure) or DRIFT (charged a failure), and both are rejections. Measured before this: a green
 			# cell carrying a mark with keys it never fails printed KNOWN RED CLOSED and the census said
 			# judged_passed=1 known_red=0 - a cell charged a failure counted as a pass.
-			if (failures - fail_before) > 0 and str(_kr_seen_keys()) == str(_kr_want_keys(sc["known_red"] as Dictionary)):
+			if (failures - fail_before) > 0 and _kr_matches(sc["known_red"] as Dictionary, _sc_name):
 				_cell_bucket(_sc_name, "known_red")
 				_sc_known_red += 1
 			else:
@@ -5464,16 +5475,27 @@ func _run() -> void:
 			var _kr_refused: bool = _engine_dead or _sc_unmeasured != "" or _sc_refused_noop != "" or _sc_refused_seq != "" or _sc_refused_ek != "" or _sc_refused_ab != "" or _sc_refused_ad != "" or _sc_refused_ua != "" or _sc_refused_uw != "" or _sc_refused_aa != "" or _sc_refused_sent != "" or _sc_refused_guard != "" or _sc_refused_decl != "" or _sc_refused_pw != "" or _sc_refused_op != "" or _sc_refused_key != "" or _sc_refused_kc != "" or _sc_refused_ac != ""
 			var _kr_want: Array = _kr_want_keys(_kr)
 			if _kr_refused:
-				_cell_verdict = "KNOWN RED HELD (cell refused, the mark is neither closed nor confirmed)"
+				print("  .. KNOWN RED HELD '%s': the cell was refused, so the mark is neither closed nor confirmed" % _sc_name)
+				_cell_verdict = "KNOWN RED HELD"
 			elif _kr_events == 0:
 				# A KNOWN RED THAT PASSES IS WORSE THAN THE RED IT REPLACED: the gap closed and the mark is now a lie.
-				_cell_verdict = "KNOWN RED CLOSED (the cell passes, so the gap it recorded is no longer open - remove the mark, or the claim is wrong)"
+				print("  .. KNOWN RED CLOSED '%s': the cell passes, so the gap it recorded is no longer open - remove the mark, or the claim is wrong" % _sc_name)
+				_cell_verdict = "KNOWN RED CLOSED"
 				failures += 1
 			elif _kr_want.is_empty() or str(_kr_seen) != str(_kr_want):
-				_cell_verdict = "KNOWN RED DRIFT (failed %s, the mark records %s - a failure that is not the recorded one is not covered by it)" % [str(_kr_seen), str(_kr_want)]
+				print("  .. KNOWN RED DRIFT '%s': failed %s, the mark records %s - a failure that is not the recorded one is not covered by it" % [_sc_name, str(_kr_seen), str(_kr_want)])
+				_cell_verdict = "KNOWN RED DRIFT"
 				failures += 1
 			else:
-				_cell_verdict = "KNOWN RED (%s: %s - %s; neither a pass nor a card finding)" % [str(_kr.get("card", "?")), str(_kr.get("gap", "")), str(_kr_seen)]
+				print("  .. KNOWN RED '%s' (%s: %s - %s; neither a pass nor a card finding)" % [_sc_name, str(_kr.get("card", "?")), str(_kr.get("gap", "")), str(_kr_seen)])
+				if not _kr_ok_cache:
+					# A REJECTED CELL MUST NOT WEAR THE COVERED TOKEN (2026-12-18): the bucket chain already counted this
+					# cell rejected, so the cell line has to say so with its own token - a line reading KNOWN RED while the
+					# census says judged_rejected=1 is the same defect one level up.
+					_cell_verdict = "KNOWN RED VALUE MISMATCH"
+					failures += 1
+				else:
+					_cell_verdict = "KNOWN RED"
 				# PER CELL, BY IDENTITY, AT THE VERDICT SITE: this cell's own events leave `failures` here, so there is
 				# no run-level sum to subtract later and nothing to double-subtract against another bucket.
 				failures = fail_before
@@ -5513,7 +5535,8 @@ func _run() -> void:
 		elif _sc_refused_ac != "":
 			_cell_verdict = "REFUSED (R-AC: %s - the cell measured answers it never declared)" % _sc_refused_ac
 		elif _setup_here:
-			_cell_verdict = "SETUP (declared %d claim(s) and evaluated 0: the board was never built, so this is not a card finding - the guard lines above name the cause)" % _cov_decl_n
+			print("  .. SETUP '%s': declared %d claim(s) and evaluated 0 - the board was never built, so this is not a card finding; the guard lines above name the cause" % [_sc_name, _cov_decl_n])
+			_cell_verdict = "SETUP"
 		elif _coverage_here:
 			_cell_verdict = "COVERAGE (every failure event in this cell was a coverage guard - the cell's own claim never failed; read the guard lines, not the card)"
 		elif _sc_wrong_dialect:
@@ -5526,11 +5549,21 @@ func _run() -> void:
 			# The mirror of the bug above: a broken control bumps `failures`, so it IS red here, and the control
 			# branch below printed CONTROL on the CELL line while the diagnostic above said CONTROL BROKEN and the
 			# bucket said controls_broken. The verdict line now agrees with both.
-			_cell_verdict = ("CONTROL NAMES NO CLAIM (RED, its own verdict: expect_fail is set and the cell declares no expect key anywhere, so the failure it absorbed names nothing)" if _ctl_nameless_this_cell else "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)")
+			if _ctl_nameless_this_cell:
+				print("  .. CONTROL NAMES NO CLAIM '%s': expect_fail is set and the cell declares no expect key anywhere, so the failure it absorbed names nothing" % _sc_name)
+				_cell_verdict = "CONTROL NAMES NO CLAIM"
+			else:
+				print("  .. CONTROL BROKEN '%s': a control that PASSES proves nothing - the claim it was built to falsify is passing for a reason the control cannot see" % _sc_name)
+				_cell_verdict = "CONTROL BROKEN"
 		elif _cell_role == "control" and (_cell_red or _ctl_designed_red):
 			_cell_verdict = "CONTROL (goes RED as designed: this cell exists to prove the claim beside it can fail - %d failure event(s), not a card finding)" % ((failures - fail_before) + _ctl_designed_events)
 		elif _cell_role == "control":
-			_cell_verdict = ("CONTROL NAMES NO CLAIM (RED, its own verdict: expect_fail is set and the cell declares no expect key anywhere, so the failure it absorbed names nothing)" if _ctl_nameless_this_cell else "CONTROL BROKEN (a control that PASSES proves nothing: the claim it was built to falsify is passing for a reason the control cannot see)")
+			if _ctl_nameless_this_cell:
+				print("  .. CONTROL NAMES NO CLAIM '%s': expect_fail is set and the cell declares no expect key anywhere, so the failure it absorbed names nothing" % _sc_name)
+				_cell_verdict = "CONTROL NAMES NO CLAIM"
+			else:
+				print("  .. CONTROL BROKEN '%s': a control that PASSES proves nothing - the claim it was built to falsify is passing for a reason the control cannot see" % _sc_name)
+				_cell_verdict = "CONTROL BROKEN"
 		elif _cell_weak_reason != "" and not _cell_red:
 			_cell_verdict = "WEAK (asserted, but its own declaration says the claim cannot catch a defect: %s - not a pass, not a card finding)" % _cell_weak_reason
 		elif _absence_this_cell != "":
@@ -5574,6 +5607,8 @@ func _run() -> void:
 		# trailer's unconsumed_decl= counts CELLS (_unconsumed_decl_cells), not the events this line prints, and
 		# setup_clears, wrong_window, credit_still_open and refused_dropped have no run total at all. Read this line
 		# per cell; the trailer agrees with it on the two counters named here and on nothing else.
+		if _idle_cap_exhausted > 0:
+			print("  .. IDLE CAP EXHAUSTED %d time(s) in '%s' (%d idle call(s), %d cap frame(s) granted): the engine still had work when the cap ran out, so this cell is the one to re-read before trusting a CONTENDED run" % [_idle_cap_exhausted, _sc_name, _idle_calls, _idle_frames])
 		_decl_unused_total += _c_decl_unused
 		_pump_at_end_total += _c_pump_at_end
 		print(("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, (",pumped_in_act=%d" % _c_pump_in_act) if _c_pump_in_act > 0 else "", _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""]) + (" t_ms=%d" % Time.get_ticks_msec()))
@@ -5819,6 +5854,8 @@ func _run() -> void:
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works. OF THOSE, a core_hand_action drive ACTED on %d cell(s)%s and the handler DECLINED on %d cell(s)%s - a declined drive is not evidence about the card in either direction" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells)), _forced_drove_n, ("" if _forced_drove_cells.is_empty() else ": " + ", ".join(_forced_drove_cells)), _forced_declined_n, ("" if _forced_declined_cells.is_empty() else ": " + ", ".join(_forced_declined_cells))])
+	if not _kr_unvalued_cells.is_empty():
+		print("== KNOWN RED UNVALUED %d cell(s): marked by key name only, so a different defect failing the same key(s) would satisfy them: %s" % [_kr_unvalued_cells.size(), ", ".join(_kr_unvalued_cells)])
 	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | eval_type_mismatch=%d (a cross-type comparison that would have raised)" % _eval_tm) + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
 	# THE DECLARED CENSUS IS A WALK FACT (2026-12-18): a --scenarios run loads files, it does not walk the folder,
 	# so counting marks among the loaded cells answers a narrower question than the sentence claims. Only the walk
@@ -16137,6 +16174,7 @@ var _cells_over := 0
 var _idle_calls := 0
 var _scripted_windows := 0   # windows the port answered itself (auto_answer) instead of opening them
 var _idle_frames := 0
+var _idle_cap_exhausted := 0   # idles that used their whole cap: the one case a slower box can resolve differently
 const IDLE_CHUNK := 250      # frames per chunk while a budget is armed
 
 ## One phase-panel click, the primitive both acts need (2026-12-11). `auto_turn` and `end_phase_tick` must not carry two
@@ -16155,7 +16193,14 @@ func _idle(obj, cap: int) -> bool:
 	_idle_calls += 1
 	if _cell_budget_ms <= 0:
 		_idle_frames += cap
-		obj.run_until_idle(cap)
+		# ATTRIBUTION (2026-12-18): run_until_idle returns whether it went idle INSIDE the cap and nothing else - duel.gd
+		# keeps no frame counter - so the frames actually consumed are not knowable from here. A cap that was used up is
+		# the one case a slower box can resolve differently, so it is counted and named per cell instead of being inferred
+		# from a wall-clock CONTENDED flag. call() is used because the test stub's run_until_idle is declared void and a
+		# typed bool would raise on it.
+		var _ret: Variant = obj.call("run_until_idle", cap)
+		if typeof(_ret) == TYPE_BOOL and not bool(_ret):
+			_idle_cap_exhausted += 1
 		return true
 	var left: int = cap
 	while left > 0:
@@ -17157,6 +17202,38 @@ func _kr_want_keys(kr: Dictionary) -> Array:
 		want.append(str(k))
 	want.sort()
 	return want
+
+
+func _kr_matches(kr: Dictionary, cell: String) -> bool:
+	# THE MARK IS COMPARED BY WHAT IT CARRIES (2026-12-18). Key names alone let a cell marked known_red pass while a
+	# DIFFERENT defect fails the same keys: the mark says which keys fail, never what they should hold. A mark may now
+	# carry "values": {key: expected}, compared against what the key actually held when it failed (_sc_fail_vals).
+	# A mark that carries no value cannot be compared - it is printed and counted once per run instead of being read as
+	# specific, so the population still marked by name only is visible rather than invisible.
+	# `cell` is a PARAMETER and not _sc_name: _sc_name is a local of _run() (see the note at :5979, where a first cut of
+	# the witness made exactly this mistake), so a method reading it does not parse at all.
+	_kr_ok_cache = false
+	if str(_kr_seen_keys()) != str(_kr_want_keys(kr)):
+		return false
+	var vals: Dictionary = {}
+	if typeof(kr.get("values", null)) == TYPE_DICTIONARY:
+		vals = kr["values"]
+	if vals.is_empty():
+		if not _kr_unvalued_cells.has(cell):
+			_kr_unvalued_cells.append(cell)
+			_kr_ok_cache = true
+			print("  .. KNOWN RED UNVALUED: '%s' marks %s by NAME only, so a different defect failing the same key(s) would satisfy it - add \"values\" to the mark to make it specific" % [cell, ", ".join(_kr_want_keys(kr))])
+		_kr_ok_cache = true
+		return true
+	for k in vals.keys():
+		if not _sc_fail_vals.has(str(k)):
+			print("  !! KNOWN RED VALUE MISMATCH: '%s' marks key '%s' with a value, but that key did not fail in this cell" % [cell, str(k)])
+			return false
+		if not _same(_sc_fail_vals[str(k)], vals[k]):
+			print("  !! KNOWN RED VALUE MISMATCH: '%s' key '%s' failed holding %s, the mark says %s - the same key failing for a different reason is not the marked defect" % [cell, str(k), str(_sc_fail_vals[str(k)]), str(vals[k])])
+			return false
+	_kr_ok_cache = true
+	return true
 
 var _known_red_cells: Array = []
 var _role_controls: Dictionary = {}
@@ -20506,6 +20583,7 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 		if not ok_here:
 			bad += 1
 			_sc_fail_keys.append(str(key))
+			_sc_fail_vals[str(key)] = got
 			if loud:
 				print("  !! expected%s %s == %s, got %s" % [" (CONTROL, must fail)" if _in_control else "", key, want, got])
 		elif loud and not _in_control and _pre_expect.has(str(key)) and ((_bound_ok(_pre_expect[str(key)], str(bnd["op"]), int(bnd["n"])) if not bnd.is_empty() else _same(_pre_expect[str(key)], got))):
