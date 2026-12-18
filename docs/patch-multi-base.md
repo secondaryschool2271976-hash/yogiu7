@@ -79,3 +79,20 @@ Not covered by the cell, and how each is covered instead:
   base-specific manifest is never swapped for the legacy one.
 - **routing over real HTTP** - needs a server and two manifests; measured in the rig, not in the
   cell.
+
+## Two corrections from the first round of tests (2026-12-18)
+
+**The signature is now checked before anything is replaced.** It used to be a mount-time check only,
+so a manifest signed by the wrong key was downloaded and installed OVER a patch that was installed
+and working, and the next boot refused to mount it: the player lost a good patch to a bad candidate.
+Measured on the rig: patch 5 active, candidate 6 signed by another key -> "installed
+patch_version=6", then "PATCHBOOT mounted=0 reason=signature_invalid" with the good patch already
+gone. `_signature_ok()` in patch_fetch now runs before `manifest` is set, with the same signed
+payload and the same public key the mount uses. After the change: the candidate is refused at fetch
+("signature_invalid patch_version=6"), current.json keeps patch 5, and the next boot still mounts
+patch 5.
+
+**The base-specific name is Android only.** The first cut applied the rule on both platforms, which
+made the PC client ask for a URL it never asked for before - a behaviour change with no benefit,
+since no PC base-specific manifest exists. The rule is now gated on `_platform() == "android"`, and
+the request log confirms the PC client makes exactly one call, to `patch_manifest_pc.json`.

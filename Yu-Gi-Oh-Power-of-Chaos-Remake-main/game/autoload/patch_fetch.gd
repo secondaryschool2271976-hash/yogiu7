@@ -30,6 +30,8 @@ const PC_MANIFEST_URL := "https://raw.githubusercontent.com/secondaryschool22719
 const CHUNK := 256 * 1024
 const TIMEOUT := 30.0
 const MAX_RESTARTS := 1
+const SIGNING_DOMAIN := "patch-pipeline/v1"
+const PatchPublicKey := preload("res://core/patch_public_key.gd")
 
 var manifest_url := DEFAULT_MANIFEST_URL
 ## Ultimo codigo HTTP visto por _get_bytes. El fallback al nombre viejo SOLO se hace con un
@@ -174,8 +176,10 @@ func _load_manifest() -> bool:
 	# `want <= installed_version` y no ofrece el parche: el jugador no ve nada y cree que no salio.
 	# Medido 2026-12-15: era la unica peticion del cliente que podia recibir una copia vieja,
 	# porque update_feed ya mandaba los dos y esta no mandaba ninguno.
+	# SOLO ANDROID. En PC la ruta no cambia ni una peticion: el cliente hace exactamente la misma
+	# llamada que hacia antes, sin un nombre nuevo que nadie publica todavia.
 	var code := _build_version_code()
-	var specific := base_specific_url(manifest_url, code)
+	var specific := base_specific_url(manifest_url, code) if _platform() == "android" else ""
 	var dict: Dictionary = {}
 	if specific != "":
 		var body := await _get_text(_busted(specific), true)
@@ -222,8 +226,46 @@ func _load_manifest() -> bool:
 	if str(dict.get("patch_url", "")) == "":
 		_finish(false, "manifest_has_no_patch_url")
 		return false
+	# LA FIRMA SE COMPRUEBA ANTES DE TOCAR NADA. Antes solo la miraba el montaje, asi que un
+	# manifiesto con firma mala se descargaba y sustituia el parche bueno que ya estaba montado, y
+	# el jugador se quedaba sin parche en el siguiente arranque. Medido 2026-12-18: parche 5 activo,
+	# candidato 6 con firma de otra clave -> "installed patch_version=6", y el montaje siguiente
+	# "signature_invalid" con el parche bueno ya perdido.
+	if not _signature_ok(dict):
+		_finish(false, "signature_invalid patch_version=%s" % str(dict.get("patch_version", "?")))
+		return false
 	manifest = dict
 	return true
+
+
+## La firma del manifiesto, con la misma carga firmada y la misma clave que usa el montaje.
+func _signature_ok(dict: Dictionary) -> bool:
+	var signature := str(dict.get("patch_signature", ""))
+	if signature == "":
+		return false
+	var notes := str(dict.get("notes", ""))
+	var notes_hash := HashingContext.new()
+	if notes_hash.start(HashingContext.HASH_SHA256) != OK:
+		return false
+	notes_hash.update(notes.to_utf8_buffer())
+	var text := "%s\n%d\n%d\n%d\n%d\n%s\n%s\n" % [
+		SIGNING_DOMAIN,
+		int(dict.get("patch_version", 0)),
+		int(dict.get("base_apk_version", 0)),
+		int(dict.get("target_apk_version", 0)),
+		int(dict.get("patch_size_bytes", 0)),
+		str(dict.get("patch_sha256", "")),
+		notes_hash.finish().hex_encode(),
+	]
+	var digest := HashingContext.new()
+	if digest.start(HashingContext.HASH_SHA256) != OK:
+		return false
+	digest.update(text.to_utf8_buffer())
+	var key := CryptoKey.new()
+	if key.load_from_string(PatchPublicKey.PEM, true) != OK:
+		push_error("PATCHFETCH public key does not load")
+		return false
+	return Crypto.new().verify(HashingContext.HASH_SHA256, digest.finish(), Marshalls.base64_to_raw(signature), key)
 
 
 ## Descarga por trozos con Range, reanudando lo que ya hay. Cualquier senal de que el servidor no
