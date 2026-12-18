@@ -1,26 +1,50 @@
 {
-  "patch_version": 3,
+  "patch_version": 4,
   "platform": "pc",
   "base_apk_version": 103,
   "target_apk_version": 103,
   "engine": "4.7.2",
-  "patch_size_bytes": 11584,
-  "patch_sha256": "3d37f122558ae1c7200a68c22eb6c1e0e7f70103e1b54a993a6820242e832a4a",
+  "patch_size_bytes": 440976,
+  "patch_sha256": "0e7eca2ffc41e81a1ba0e22956d3776fb354dc3ca1db0b10c2757020ad558665",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
-      "size": 11584,
-      "sha256": "3d37f122558ae1c7200a68c22eb6c1e0e7f70103e1b54a993a6820242e832a4a"
+      "size": 262144,
+      "sha256": "b446707012b5d81554ea2668d0868b67ebaaf6b2a9de1ea029fd280d7ea3a792"
+    },
+    {
+      "index": 1,
+      "offset": 262144,
+      "size": 178832,
+      "sha256": "e36dbd754049f041ddd66e3c38c3229c60c3c5ed64dfb0ba122d847ffacad156"
     }
   ],
-  "files_count": 1,
+  "files_count": 4,
   "files": [
     {
       "path": "core/build_info.gdc",
       "size": 11376,
       "sha256": "ee1cab30f380b78317a792f43c9b14a78f10d4e4f92ca24767e0e23aa18a4d50",
+      "kind": "changed"
+    },
+    {
+      "path": "core/diagnostics_report.gdc",
+      "size": 6768,
+      "sha256": "05dd41b9d7a67ffb6a43cb935ef2ab29269b8bd3dccb53257e7dcd1f9da35b7c",
+      "kind": "changed"
+    },
+    {
+      "path": "core/mobile_pointer.gdc",
+      "size": 159332,
+      "sha256": "7a763d588ded580dd1ad4ee2ab0191432700ae33c601ee50c4fed9198147999e",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/custom_effects_traps.gdc",
+      "size": 263024,
+      "sha256": "d091f3d59a6e8c3358d637fd47c31bdd960bbc23824dbc6c1cbe466b255d5137",
       "kind": "changed"
     }
   ],
@@ -64,10 +88,10 @@
   ],
   "base_commit": "",
   "target_commit": "",
-  "notes": "تحديث صغير: لما يتنزل، سطر الإصدار تحت على الشمال هيبقى مكتوب فيه patch 3 جنب pc.",
+  "notes": "إصلاح الفخاخ المستمرة اللي كانت بتعرض تفعيل من غير فايدة، وتقرير اللعبة بقى بيوضح إذا الباتش ركب",
   "signature": null,
-  "patch_signature": "3eJuoR49HzQngy/3cFVLxVWnsbZL7jnrdbM3ipS0uuPidvZrXu5d3RJ0JCajvn63OyXsOjLg1Vtkry0sBUtDVBYEcQNugDdHBs7/gXfS2kG9K5o/HcEjHTa3kp/Y9qD07s5CGq80M5Noyohg8d35bZswUPDmUGe3cCSm8ySEsTzIdq9Wr8eh/kdxONaUIOyyqe4fDY863dj8ce26VfUqqia7H3WrUwF0e3V5b5d8Lesc8qydHz2mpdpjIuJQRfn9RI8cdsbnA42sbJyuaHsjxzkpdIXX3PfKoJQSSR3ElhZU+DjpnkapWH/P+3APonMkRJFigWlER3YWlbC20Cuyhg==",
+  "patch_signature": "bBdAucSaHkkSLaETNQg3dLiKoNaZh1wb19rz5XsDhq2OVkWyPircQwIYLsVz652mzrDt4o2Nb99X4RgfpTpiVT8t3IJoJ+FbakCim8mnn0z+kVya6ohLuzZvEHpzE4a2wzQpR0j6HLy5VwjIYU+acRspRyO3HChezIouL6K1V/HuzrFVgx/t76HOd2sRtkGk2QUBpc1a49i58i8U51EJr20pUOSQrNNwCPt6lfV9q9DvE75RPAIWUIKiVzwojJWOkAhYuOC4B86JkI+tLV33nZKhS7idqmkpJyX8aTCjH5NCtGO5LvkuNvabFQtPY5vhufZeFgi0uxx5OTaGR9YF3g==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-3-pc.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-4-pc.pck"
 }
