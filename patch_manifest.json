@@ -1,18 +1,18 @@
 {
-  "patch_version": 27,
+  "patch_version": 28,
   "platform": "android",
   "base_apk_version": 97625074,
   "target_apk_version": 97625074,
   "engine": "4.7.2",
-  "patch_size_bytes": 868032,
-  "patch_sha256": "6200d5e16fcf2ce2ea132815d8c7545655f36ee954b4ebc154e7412d2d8fbb34",
+  "patch_size_bytes": 868544,
+  "patch_sha256": "9e54ff1f1077a310caca8007df683d76912e714bd63b23c65b409bd354c1c3c1",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "05de92a44c468dd7a4381e75a290b0abcc31d3e70cf8659cb1e7a156c1e6044b"
+      "sha256": "1d567d91c0307d04d6a43f32c2f1fd60dbdaefb843b6a8d2f2c55d91aaf72a86"
     },
     {
       "index": 1,
@@ -29,8 +29,8 @@
     {
       "index": 3,
       "offset": 786432,
-      "size": 81600,
-      "sha256": "13c0a4c867dfc5b45e58b22ba3f5ed4085748474f5ac4cfec0cb3f9e0f1a11ca"
+      "size": 82112,
+      "sha256": "077f6404af1c300e461738039bf9e9a486fa2cd79130e16ff8e74b156df0365e"
     }
   ],
   "files_count": 4,
@@ -55,8 +55,8 @@
     },
     {
       "path": "scenes/duel/duel_list_window.gdc",
-      "size": 75888,
-      "sha256": "dead508baa6372d171837290e03690e1d3d1071917383e884a49a412d90ecc41",
+      "size": 76404,
+      "sha256": "e7e8c610eb0ebbc55d4ccd896cc9ab89952b89a6ebc6c80ae5523e2d5f71ffeb",
       "kind": "changed"
     }
   ],
@@ -99,11 +99,11 @@
     }
   ],
   "base_commit": "",
-  "target_commit": "d36197173144589ea8bb5be3826135194980d5c3",
+  "target_commit": "d4f81946bb1d08f3b180ceda426170a0e6988ddf",
   "notes": "تقرير اللعبة بقى بيوريك آخر خطوة في القائمة ومسار الباتش، عشان لو حصل كراش نعرف سببه",
   "signature": null,
-  "patch_signature": "JQfFwtkwLIQFTNYUe6Hr7a89+oINxiu64UF0Mst4QVpe+Sk2mlqqUK83DUeRr76nPfNwxjNjcJJixebCuQ7xCEeapxr/AHY7KlVys4c+xd4/3gY38qn7rCvNX4hcXaxW737w9IfG2cDg2wZn8CjKDnLA7UYzHRnMKcHIAYuz8Yxo1KLGNQXb7mx2/gJ5EypJMUdYm3KuvSnWJLXmeEx4iTB9rN/KF2uAviBJ/ybOETsXJViCQglHTpZb/8H6mRwHONZCKw2Z+4ZhhgyvW6dKnMntg/YzhvTX/KcCNvQXIEeZOt3QCyqzY4scz9Ud434bNYZ3iR4yZNmrVS6CLW9JVA==",
+  "patch_signature": "sm4BpsreRpoJxA18zC4rOTOasurp82sja4KEbikt3Zsewa5Usswu3c8ljfY2qTGfxVE4hIWXen2n9p8t2wOwQk1Dh0RvG7V/kg4YKhCdC+Qge43q8WjnQs4HismEg5xM1vAfQ0AeLJtQJ8qdezmqfOmhW7bYCshO053pLFnJa0z826Nl2nQZHWK6MeKTyeMD3sQe5L2mVXFHUYy3U4xV0ztElnv2p4fP9SCox2OFHYbwxuzHZGjjBeXTh26an6PajRtYKq42JU51GLRMMqSzPvqvLPShCrEeiV00DXFLueszgfEN9qJaYRK41Yf6Hxub52Hh/uehccePAhqJTdnDqw==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-27.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-28.pck"
 }
