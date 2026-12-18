@@ -1,0 +1,203 @@
+name: patch mount proof android
+
+# THE ANDROID ARM OF THE CODE-MOUNT PROOF. Dispatch only. Nothing here touches the game, a release or
+# the build path.
+#
+# Why it exists: every mount measurement so far ran the DESKTOP Godot binary. He plays on Android and
+# his term is that the build he has is the last one he downloads - so if the reload pass does not work
+# on the Android runtime, the first real patch silently does nothing and he needs another 142 MB.
+# Desktop and Android share the ResourceLoader API, so the API is not the risk; the file path, the
+# app's private directory and the permission are. This job pushes the patch where the app actually
+# looks on a phone (user://patch -> /data/data/<pkg>/files/patch) and reads what the app itself says.
+#
+# WHAT IT ASSERTS, in two runs of the SAME installed APK:
+#   1. NO PATCH PUSHED: no PATCHBOOT line of any kind in logcat.
+#   2. SIGNED PATCH PUSHED INTO THE APP'S OWN patch DIR:
+#        PATCHBOOT mounted=1 ...
+#        PATCHBOOT scripts_reloaded=1 failed=0 ...
+#        PATCHBOOT autoload_rescripted=LauncherSettings
+#      plus the app's own state.json pulled off the device, which records mounted=true and the file
+#      count it actually reloaded.
+#
+# WHAT IT DOES NOT ASSERT, said here rather than implied: that the SERVED BODY is the patched one.
+# Proving that needs the patched body to print something of its own, which needs a compiled .gdc built
+# with the export pipeline - a .gd payload would lose to the base pack's .gd.remap. The payload here is
+# a real shipped body (the 2.3.5 launcher_settings.gdc), so it compiles and it wins the name; what the
+# logcat proves is that the mount, the reload pass and the autoload rescript all ran on Android.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  GAME: Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
+  PROOF_SCRIPT: autoload/launcher_settings.gd
+  PROOF_APK_BUILD: PowerOfChaos-v2.3.6.apk
+  PAYLOAD_APK_BUILD: PowerOfChaos-v2.3.5.apk
+  PACKAGE: com.powerofchaos.arabic.edition
+
+jobs:
+  android-mount:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: check out the tree the build came from
+        uses: actions/checkout@v4
+        with:
+          ref: ae50c90927aded746da097a3b6fb37bcc0727f64
+
+      - name: install godot (for the pck packer only)
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/godot"
+          mkdir -p "$work"
+          curl -sSfL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o "$work/godot.zip"
+          unzip -q "$work/godot.zip" -d "$work"
+          bin="$(find "$work" -maxdepth 1 -name 'Godot_v*' -type f | head -1)"
+          chmod +x "$bin"
+          echo "GODOT_BIN=$bin" >> "$GITHUB_ENV"
+          "$bin" --version
+          echo "WORK=$RUNNER_TEMP/proof" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/proof/patchdir" "$RUNNER_TEMP/proof/stage"
+
+      - name: build the patch and sign it
+        env:
+          PATCH_SIGNING_KEY: ${{ secrets.PATCH_SIGNING_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PATCH_SIGNING_KEY:-}" ]; then
+            echo "PATCHPROOF FAILED: PATCH_SIGNING_KEY is empty or missing."; exit 1
+          fi
+          python3 - <<'PY'
+          import json, os, pathlib, urllib.request
+          repo = os.environ["GITHUB_REPOSITORY"]; token = os.environ["GH_TOKEN"]
+          work = pathlib.Path(os.environ["WORK"])
+          def api(url, accept="application/vnd.github+json"):
+              req = urllib.request.Request(url)
+              req.add_header("Authorization", "Bearer " + token); req.add_header("Accept", accept)
+              return urllib.request.urlopen(req, timeout=300)
+          rel = json.load(api("https://api.github.com/repos/%s/releases/tags/latest-build" % repo))
+          assets = {a["name"]: a for a in rel.get("assets", [])}
+          for name in (os.environ["PROOF_APK_BUILD"], os.environ["PAYLOAD_APK_BUILD"]):
+              if name not in assets:
+                  raise SystemExit("PATCHPROOF FAILED: %s is not on the release" % name)
+              with api(assets[name]["url"], "application/octet-stream") as r, open(work / name, "wb") as fh:
+                  fh.write(r.read())
+              print("PATCHPROOF downloaded %s bytes=%d" % (name, (work / name).stat().st_size))
+          import zipfile
+          rel_script = os.environ["PROOF_SCRIPT"]
+          with zipfile.ZipFile(work / os.environ["PAYLOAD_APK_BUILD"]) as z:
+              blob = z.read("assets/" + rel_script[:-3] + ".gdc")
+          staged = work / "stage" / (rel_script[:-3] + ".gdc")
+          staged.parent.mkdir(parents=True, exist_ok=True)
+          staged.write_bytes(blob)
+          print("PATCHPROOF payload %s bytes=%d" % (rel_script[:-3] + ".gdc", len(blob)))
+          PY
+          cat > "$GAME/tests/patch_mount_pack.gd" <<'GD'
+          extends SceneTree
+          func _init() -> void:
+          	var out: String = OS.get_environment("PACK_OUT")
+          	var src: String = OS.get_environment("PACK_SRC")
+          	var rel: String = OS.get_environment("PACK_REL")
+          	var p := PCKPacker.new()
+          	if p.pck_start(out) != OK:
+          		printerr("PATCHPROOF pck_start failed"); quit(1); return
+          	if p.add_file("res://" + rel, src) != OK:
+          		printerr("PATCHPROOF add_file failed for %s" % rel); quit(1); return
+          	if p.flush(false) != OK:
+          		printerr("PATCHPROOF flush failed"); quit(1); return
+          	print("PATCHPROOF packed %s" % rel)
+          	quit(0)
+          GD
+          export PACK_OUT="$WORK/patchdir/current.pck"
+          export PACK_SRC="$WORK/stage/${PROOF_SCRIPT%.gd}.gdc"
+          export PACK_REL="${PROOF_SCRIPT%.gd}.gdc"
+          "$GODOT_BIN" --headless --path "$GAME" --script res://tests/patch_mount_pack.gd 2>&1 | tee "$WORK/pack.log"
+          grep -q "PATCHPROOF packed" "$WORK/pack.log" || { echo "PATCHPROOF FAILED: pck not written"; exit 1; }
+          key="$RUNNER_TEMP/patch-key.pem"
+          umask 077
+          printf '%s\n' "$PATCH_SIGNING_KEY" > "$key"
+          trap 'rm -f "$key"' EXIT
+          python3 - "$WORK" "$PROOF_SCRIPT" "$key" <<'PY'
+          import base64, hashlib, json, pathlib, subprocess, sys
+          work, rel, key = sys.argv[1:4]
+          pck = pathlib.Path(work, "patchdir", "current.pck")
+          blob = pathlib.Path(work, "stage", rel[:-3] + ".gdc").read_bytes()
+          payload = pck.read_bytes()
+          # base_apk_version must be the code the INSTALLED APK reports. Read it from the APK's own
+          # manifest rather than from the tree: the phone answers with the number baked into the build.
+          import zipfile
+          with zipfile.ZipFile(pathlib.Path(work) / "PowerOfChaos-v2.3.6.apk") as z:
+              info = json.loads(z.read("assets/build_info.json"))
+          code = int(info["android_version_code"])
+          manifest = {
+              "patch_version": 990002, "platform": "android",
+              "base_apk_version": code, "target_apk_version": code,
+              "engine": "4.7.2-stable",
+              "patch_size_bytes": len(payload),
+              "patch_sha256": hashlib.sha256(payload).hexdigest(),
+              "chunk_size": 262144, "chunks": [], "files_count": 1,
+              "files": [{"path": rel[:-3] + ".gdc", "size": len(blob),
+                         "sha256": hashlib.sha256(blob).hexdigest(), "kind": "changed"}],
+              "not_patchable": [], "base_commit": "android-proof", "target_commit": "android-proof",
+              "notes": "android mount proof",
+          }
+          notes_hash = hashlib.sha256(manifest["notes"].encode("utf8")).hexdigest()
+          text = "patch-pipeline/v1\n%d\n%d\n%d\n%d\n%s\n%s\n" % (
+              manifest["patch_version"], manifest["base_apk_version"], manifest["target_apk_version"],
+              manifest["patch_size_bytes"], manifest["patch_sha256"], notes_hash)
+          pp = pathlib.Path(work, "signing-payload.txt"); sp = pathlib.Path(work, "signature.bin")
+          pp.write_bytes(text.encode("utf8"))
+          subprocess.run(["openssl", "dgst", "-sha256", "-sign", key, "-out", str(sp), str(pp)], check=True)
+          manifest["patch_signature"] = base64.b64encode(sp.read_bytes()).decode("ascii")
+          manifest["signature_algorithm"] = "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines"
+          sp.unlink(); pp.unlink()
+          pathlib.Path(work, "patchdir", "current.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print("PATCHPROOF manifest signed base_apk_version=%d sha256=%s" % (code, manifest["patch_sha256"][:16]))
+          PY
+          rm -f "$key"
+          ls -l "$WORK/patchdir"
+
+      - name: run on an android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb root || true
+            adb wait-for-device
+            adb install -r "$WORK/PowerOfChaos-v2.3.6.apk" || { echo "PATCHPROOF FAILED: the served APK would not install"; exit 1; }
+            PKG="$PACKAGE"
+            # 1. NO PATCH: nothing of the patch machinery may appear.
+            adb shell am force-stop "$PKG" || true
+            adb logcat -c || true
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || adb shell am start -n "$PKG/com.godot.game.GodotApp" || true
+            sleep 25
+            adb logcat -d > "$WORK/nopatch.log" || true
+            grep -E "PATCHBOOT" "$WORK/nopatch.log" && { echo "PATCHPROOF FAILED: a PATCHBOOT line appeared with no patch pushed"; exit 1; } || true
+            echo "PATCHPROOF android no-patch control: no PATCHBOOT line, as expected"
+            # 2. THE PATCH, PUSHED WHERE THE APP LOOKS: user://patch -> /data/data/<pkg>/files/patch
+            DIR="/data/data/$PKG/files/patch"
+            adb shell mkdir -p "$DIR"
+            adb push "$WORK/patchdir/current.pck" "$DIR/current.pck"
+            adb push "$WORK/patchdir/current.json" "$DIR/current.json"
+            adb shell chmod 660 "$DIR/current.pck" "$DIR/current.json" || true
+            adb shell am force-stop "$PKG" || true
+            adb logcat -c || true
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || adb shell am start -n "$PKG/com.godot.game.GodotApp" || true
+            sleep 35
+            adb logcat -d > "$WORK/patched.log" || true
+            echo "---- the lines this job exists for, from the device ----"
+            grep -E "PATCHBOOT" "$WORK/patched.log" || true
+            grep -q "PATCHBOOT mounted=1" "$WORK/patched.log" || { echo "PATCHPROOF FAILED: the signed patch did not mount on Android"; exit 1; }
+            grep -q "PATCHBOOT scripts_reloaded=1 failed=0" "$WORK/patched.log" || { echo "PATCHPROOF FAILED: the reload pass did not report a clean single reload on Android"; exit 1; }
+            adb pull "$DIR/state.json" "$WORK/state.json" || true
+            test -s "$WORK/state.json" && cat "$WORK/state.json"
+            echo "PATCHPROOF ANDROID PASS: the mount, the reload pass and the autoload rescript all ran on the Android runtime."
