@@ -1,0 +1,244 @@
+name: patch mount proof
+
+# PROVES THE CODE-MOUNT PASS END TO END, IN A TREE PINNED TO THE COMMIT THE LAST FULL BUILD WAS CUT
+# FROM. Nothing here is product code, nothing here touches a release, and nothing here runs on a push.
+#
+# Why it exists: the client mounts a patch pck, but the engine resolves the scripts before the mount,
+# so a mounted patch used to change no code at all. The fix reloads each .gdc the patch carries with
+# CACHE_MODE_REPLACE and hands the name over with take_over_path. That path can only be exercised with
+# a SIGNED manifest, and the private key exists only as the repository secret PATCH_SIGNING_KEY - so
+# this job is the only place the real client path can be run.
+#
+# WHAT IT ASSERTS, as a pair from the SAME tree:
+#   1. NO PATCH: no PATCHBOOT line at all, and the class_name script answers with its base body.
+#   2. SIGNED PATCH INSTALLED: PATCHBOOT mounted=1, a scripts_reloaded line, and the SAME class_name
+#      script now answers with the patched body - a different method count, and the marker method the
+#      newer body has is gone. That is the mount replacing code that was already loaded.
+#
+# The patched body is real shipped bytecode (custom_effects_spells.gdc out of the 2.2.6 APK, which
+# predates _level_up_reliefs), not something synthesized here, so the payload is exactly the kind of
+# file a patch carries.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PINNED_COMMIT: ae50c90927aded746da097a3b6fb37bcc0727f64
+  GODOT_VERSION: 4.7.2-stable
+  GAME: Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
+  PROOF_SCRIPT: duel/core/custom_effects_spells.gd
+
+jobs:
+  mount:
+    runs-on: ubuntu-latest
+    steps:
+      - name: check out the pinned tree
+        uses: actions/checkout@v4
+        with:
+          ref: ae50c90927aded746da097a3b6fb37bcc0727f64
+
+      - name: confirm the tree is the pinned commit and carries the pass
+        run: |
+          set -euo pipefail
+          got="$(git rev-parse HEAD)"
+          echo "PATCHPROOF tree=$got"
+          test "$got" = "$PINNED_COMMIT" || { echo "PATCHPROOF FAILED: tree is $got, not $PINNED_COMMIT"; exit 1; }
+          grep -q "_reload_patched_scripts" "$GAME/autoload/patch_boot.gd" || {
+            echo "PATCHPROOF FAILED: this tree has no reload pass, so there is nothing to prove"; exit 1; }
+
+      - name: install godot
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/godot"
+          mkdir -p "$work"
+          curl -sSfL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o "$work/godot.zip"
+          unzip -q "$work/godot.zip" -d "$work"
+          bin="$(find "$work" -maxdepth 1 -name 'Godot_v*' -type f | head -1)"
+          chmod +x "$bin"
+          echo "GODOT_BIN=$bin" >> "$GITHUB_ENV"
+          "$bin" --version
+
+      - name: write the probe and the packer
+        run: |
+          set -euo pipefail
+          mkdir -p "$GAME/tests"
+          cat > "$GAME/tests/patch_mount_proof.gd" <<'GD'
+          extends Node
+          ## Prints the body of the class_name script the patch carries, plus the code the client will
+          ## demand in the manifest, so the same line can be read with and without the patch installed.
+          ## Base body: _level_up_reliefs present. Patched body (2.2.6 bytecode): absent, one method fewer.
+          func _ready() -> void:
+          	var path := "res://duel/core/custom_effects_spells.gd"
+          	var s = load(path)
+          	if s == null:
+          		print("PATCHPROOF probe LOAD_FAILED %s" % path)
+          		get_tree().quit(1)
+          		return
+          	var names := []
+          	for m in s.get_script_method_list(): names.append(str(m.get("name", "")))
+          	print("PATCHPROOF probe path=%s methods=%d level_up_reliefs=%s version_code=%d" % [
+          		path, names.size(), str(names.has("_level_up_reliefs")), BuildInfo.version_code()])
+          	get_tree().quit(0)
+          GD
+          printf '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://tests/patch_mount_proof.gd" id="1"]\n\n[node name="Proof" type="Node"]\nscript = ExtResource("1")\n' \
+            > "$GAME/tests/patch_mount_proof.tscn"
+          cat > "$GAME/tests/patch_mount_pack.gd" <<'GD'
+          extends SceneTree
+          ## Packs exactly one file into a pck, at the res:// path the client will reload.
+          func _init() -> void:
+          	var out: String = OS.get_environment("PACK_OUT")
+          	var root: String = OS.get_environment("PACK_ROOT")
+          	var rel: String = OS.get_environment("PACK_REL")
+          	var p := PCKPacker.new()
+          	if p.pck_start(out) != OK:
+          		printerr("PATCHPROOF pck_start failed")
+          		quit(1)
+          		return
+          	if p.add_file("res://" + rel, root.path_join(rel)) != OK:
+          		printerr("PATCHPROOF add_file failed for %s" % rel)
+          		quit(1)
+          		return
+          	if p.flush(false) != OK:
+          		printerr("PATCHPROOF flush failed")
+          		quit(1)
+          		return
+          	print("PATCHPROOF packed %s -> %s" % [rel, out])
+          	quit(0)
+          GD
+          echo "WORK=$RUNNER_TEMP/proof" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/proof/patchdir" "$RUNNER_TEMP/proof/emptydir" "$RUNNER_TEMP/proof/stage"
+
+      - name: run 1 - no patch installed
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path "$GAME" res://tests/patch_mount_proof.tscn -- \
+            --patch-dir="$WORK/emptydir" --no-patch-update > "$WORK/nopatch.log" 2>&1 || true
+          grep -E "^(PATCHBOOT|PATCHPROOF)" "$WORK/nopatch.log" || true
+          if grep -q "^PATCHBOOT" "$WORK/nopatch.log"; then
+            echo "PATCHPROOF FAILED: a PATCHBOOT line appeared with no patch installed."
+            exit 1
+          fi
+          grep -E "^PATCHPROOF probe" "$WORK/nopatch.log" | tail -1 > "$WORK/base.txt"
+          test -s "$WORK/base.txt" || { echo "PATCHPROOF FAILED: the probe did not run without a patch"; exit 1; }
+          echo "BASE  $(cat "$WORK/base.txt")"
+
+      - name: fetch the shipped bytecode that will travel in the patch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download latest-build --repo "$GITHUB_REPOSITORY" -p 'PowerOfChaos-v2.2.6.apk' -D "$WORK"
+          python3 - "$WORK" "$GAME" "$PROOF_SCRIPT" <<'PY'
+          import sys, zipfile, pathlib
+          work, game, rel = sys.argv[1:4]
+          apk = next(pathlib.Path(work).glob("PowerOfChaos-v2.2.6.apk"))
+          with zipfile.ZipFile(apk) as z:
+              blob = z.read("assets/" + rel[:-3] + ".gdc")
+          out = pathlib.Path(work, "stage", game, rel[:-3] + ".gdc")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_bytes(blob)
+          print("PATCHPROOF payload %s bytes=%d" % (rel[:-3] + ".gdc", len(blob)))
+          PY
+          export PACK_OUT="$WORK/patchdir/current.pck"
+          export PACK_ROOT="$WORK/stage/$GAME"
+          export PACK_REL="$PROOF_SCRIPT"
+          "$GODOT_BIN" --headless --path "$GAME" --script res://tests/patch_mount_pack.gd 2>&1 | tee "$WORK/pack.log"
+          grep -q "PATCHPROOF packed" "$WORK/pack.log" || { echo "PATCHPROOF FAILED: the pck was not written"; exit 1; }
+          ls -l "$WORK/patchdir/current.pck"
+
+      - name: sign the manifest with the repository key
+        env:
+          PATCH_SIGNING_KEY: ${{ secrets.PATCH_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PATCH_SIGNING_KEY:-}" ]; then
+            echo "PATCHPROOF FAILED: PATCH_SIGNING_KEY is empty or missing, so no client would mount this patch."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/patch-key.pem"
+          umask 077
+          printf '%s\n' "$PATCH_SIGNING_KEY" > "$key"
+          trap 'rm -f "$key"' EXIT
+          code="$(sed -E 's/.*version_code=([0-9]+).*/\1/' "$WORK/base.txt")"
+          echo "PATCHPROOF base_apk_version=$code (read from the client itself, not assumed)"
+          python3 - "$WORK" "$GAME" "$PROOF_SCRIPT" "$key" "$code" <<'PY'
+          import base64, hashlib, json, pathlib, subprocess, sys
+          work, game, rel, key, code = sys.argv[1:6]
+          pck = pathlib.Path(work, "patchdir", "current.pck")
+          blob = pathlib.Path(work, "stage", game, rel[:-3] + ".gdc").read_bytes()
+          payload = pck.read_bytes()
+          manifest = {
+              "patch_version": 990001,
+              "platform": "android",
+              "base_apk_version": int(code),
+              "target_apk_version": int(code),
+              "engine": "4.7.2-stable",
+              "patch_size_bytes": len(payload),
+              "patch_sha256": hashlib.sha256(payload).hexdigest(),
+              "chunk_size": 262144,
+              "chunks": [],
+              "files_count": 1,
+              "files": [{"path": rel[:-3] + ".gdc", "size": len(blob),
+                         "sha256": hashlib.sha256(blob).hexdigest(), "kind": "changed"}],
+              "not_patchable": [],
+              "base_commit": "mount-proof",
+              "target_commit": "mount-proof",
+              "notes": "mount proof: one script, signed with the repository key",
+          }
+          notes_hash = hashlib.sha256(manifest["notes"].encode("utf8")).hexdigest()
+          signing_text = "patch-pipeline/v1\n%d\n%d\n%d\n%d\n%s\n%s\n" % (
+              manifest["patch_version"], manifest["base_apk_version"],
+              manifest["target_apk_version"], manifest["patch_size_bytes"],
+              manifest["patch_sha256"], notes_hash)
+          payload_path = pathlib.Path(work, "signing-payload.txt")
+          sig_path = pathlib.Path(work, "signature.bin")
+          payload_path.write_bytes(signing_text.encode("utf8"))
+          subprocess.run(["openssl", "dgst", "-sha256", "-sign", key,
+                          "-out", str(sig_path), str(payload_path)], check=True)
+          manifest["patch_signature"] = base64.b64encode(sig_path.read_bytes()).decode("ascii")
+          manifest["signature_algorithm"] = "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines"
+          sig_path.unlink()
+          payload_path.unlink()
+          pathlib.Path(work, "patchdir", "current.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print("PATCHPROOF manifest signed patch_version=%d sha256=%s" % (
+              manifest["patch_version"], manifest["patch_sha256"][:16]))
+          PY
+          rm -f "$key"
+
+      - name: run 2 - the signed patch installed
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path "$GAME" res://tests/patch_mount_proof.tscn -- \
+            --patch-dir="$WORK/patchdir" --no-patch-update > "$WORK/patched.log" 2>&1 || true
+          grep -E "^(PATCHBOOT|PATCHPROOF)" "$WORK/patched.log" || true
+          echo "---- the two lines this job exists for ----"
+          grep -E "^PATCHBOOT mounted=1" "$WORK/patched.log" || {
+            echo "PATCHPROOF FAILED: the signed patch did not mount. Refusal line follows:"
+            grep -E "^PATCHBOOT" "$WORK/patched.log" || true
+            exit 1; }
+          grep -E "^PATCHBOOT scripts_reloaded" "$WORK/patched.log" || {
+            echo "PATCHPROOF FAILED: the mount happened but no scripts_reloaded line was printed."
+            exit 1; }
+          grep -E "^PATCHPROOF probe" "$WORK/patched.log" | tail -1 > "$WORK/patched.txt"
+          echo "---- pair, same tree, same binary ----"
+          echo "BASE    $(cat "$WORK/base.txt")"
+          echo "PATCHED $(cat "$WORK/patched.txt")"
+          base_methods="$(sed -E 's/.*methods=([0-9]+).*/\1/' "$WORK/base.txt")"
+          patched_methods="$(sed -E 's/.*methods=([0-9]+).*/\1/' "$WORK/patched.txt")"
+          echo "PATCHPROOF methods base=$base_methods patched=$patched_methods"
+          if grep -q "level_up_reliefs=false" "$WORK/base.txt"; then
+            echo "PATCHPROOF FAILED: the base body does not carry the marker, so this tree cannot tell the two bodies apart."
+            exit 1
+          fi
+          if ! grep -q "level_up_reliefs=false" "$WORK/patched.txt"; then
+            echo "PATCHPROOF FAILED: after the mount the name still serves the base body - the patch changed no code."
+            exit 1
+          fi
+          if [ "$base_methods" = "$patched_methods" ]; then
+            echo "PATCHPROOF FAILED: same method count before and after the mount."
+            exit 1
+          fi
+          echo "PATCHPROOF PASS: a signed patch mounted and replaced a script the engine had already loaded."
