@@ -1,0 +1,115 @@
+{
+ "file_note": "CPU set-trap control pair: a native Trap and a custom Trap, same board and walk, to tell a card finding from a fixture artefact.",
+ "scenarios": [
+  {
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2759,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 300,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "control",
+   "name": "CUSTOM Trap 2759 A Feint Plan set in the CPU zone 5, same walk"
+  },
+  {
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2553,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 300,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "control",
+   "name": "CONTROL native Trap 2553 Draining Shield set in the CPU zone 5, same walk - does it also leave the zone at the End Phase?"
+  }
+ ]
+}

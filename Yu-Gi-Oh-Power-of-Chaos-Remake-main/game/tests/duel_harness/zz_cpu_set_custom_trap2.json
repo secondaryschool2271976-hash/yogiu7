@@ -1,0 +1,61 @@
+{
+ "file_note": "CPU and a custom Trap already SET, driven to the CPU main phase. Written 2026-12-18.",
+ "scenarios": [
+  {
+   "name": "CPU 2759 A Feint Plan: custom Trap SET in the CPU's S/T zone, driven to the CPU's MAIN PHASE (next_turn n=1 phase=2, then the panel) - is it asked about and activated?",
+   "note": "Shape borrowed from cpu_legality_pair: next_turn lands on the CPU turn main phase, then panel_cpu presses the phase panel. 2759 can_activate is unconditional, so legality is not the question. Read the log: ZONE STATE at the main phase, any dialog/list, and whether 2759 ends in the graveyard with zone 5 emptied.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2759,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 300,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "the CPU own main phase with a custom Trap already set: asked or not, activated or not. No expect."
+  }
+ ]
+}
