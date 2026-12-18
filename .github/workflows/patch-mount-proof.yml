@@ -114,7 +114,9 @@ jobs:
       - name: run 1 - no patch installed
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path "$GAME" res://tests/patch_mount_proof.tscn -- \
+          # --quit-after is a hard stop: the probe calls quit() itself, but autoload timers can hold the
+          # loop open, and the lane already lost time to exactly that once.
+          timeout 240 "$GODOT_BIN" --headless --path "$GAME" res://tests/patch_mount_proof.tscn --quit-after 600 -- \
             --patch-dir="$WORK/emptydir" --no-patch-update > "$WORK/nopatch.log" 2>&1 || true
           grep -E "^(PATCHBOOT|PATCHPROOF)" "$WORK/nopatch.log" || true
           if grep -q "^PATCHBOOT" "$WORK/nopatch.log"; then
@@ -211,7 +213,7 @@ jobs:
       - name: run 2 - the signed patch installed
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path "$GAME" res://tests/patch_mount_proof.tscn -- \
+          timeout 240 "$GODOT_BIN" --headless --path "$GAME" res://tests/patch_mount_proof.tscn --quit-after 600 -- \
             --patch-dir="$WORK/patchdir" --no-patch-update > "$WORK/patched.log" 2>&1 || true
           grep -E "^(PATCHBOOT|PATCHPROOF)" "$WORK/patched.log" || true
           echo "---- the two lines this job exists for ----"
