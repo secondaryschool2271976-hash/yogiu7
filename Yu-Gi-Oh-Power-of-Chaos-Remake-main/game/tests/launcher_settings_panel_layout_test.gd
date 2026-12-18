@@ -6,7 +6,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/launcher_settings_panel_layout_test.gd -- --mobile-controls=true
 ##
 ## What it holds down, so the arithmetic is not re-done by hand each time:
-## - the panel is 542 (desktop) / 554 (phone) tall, one row pitch taller while a revert row exists,
+## - the panel is 573 (desktop) / 584 (phone) tall, one row pitch taller while a revert row exists,
 ##   and it always fits the canvas. These numbers move when the panel's ROWS move, and they have
 ##   moved twice on 2026-12-14: card style, background and card back left the panel at the owner's
 ##   request (three rows out, 604 -> 511 desktop / 614 -> 524 phone, which this cell did not follow
@@ -118,7 +118,9 @@ func _run() -> void:
 				# four pitches below the 604/614 this cell first carried and one above the 511/524 it
 				# measured with the three rows gone. Re-derive it from _panel_content_height() rather
 				# than trusting this comment if a row is added or removed again.
-				var want: float = (584.0 if mobile else 573.0) if snapshot else (554.0 if mobile else 542.0)
+				# 2026-12-18: the hand-tap row «لمسة الكارت تفعّله» landed, one row in, so every number
+				# here moved by one pitch again: 542/573 -> 573/604 desktop, 554/584 -> 584/614 phone.
+				var want: float = (614.0 if mobile else 604.0) if snapshot else (584.0 if mobile else 573.0)
 				_check("%s: panel is %.0f px tall" % [label, want],
 					is_equal_approx(panel.size.y, want), "%.1f" % panel.size.y)
 
@@ -227,8 +229,9 @@ func _run() -> void:
 	_check("the panel air is between 0 and one row pitch",
 		controls._panel_air() > 0.0 and controls._panel_air() < controls._base_pitch(),
 		"%.1f" % controls._panel_air())
-	# The panel's row set decides this table (see the header): 542/573 desktop, 554/584 phone.
-	var expected := {false: 554.0 if mobile else 542.0, true: 584.0 if mobile else 573.0}
+	# The panel's row set decides this table (see the header): 573/604 desktop, 584/614 phone, after the
+	# hand-tap row landed on 2026-12-18.
+	var expected := {false: 584.0 if mobile else 573.0, true: 614.0 if mobile else 604.0}
 	for spec in [[540, 600], [560, 600], [720, 1280], [1280, 1024]]:
 		root.size = Vector2i(spec[0], spec[1])
 		root.content_scale_size = Vector2i(spec[0], spec[1])

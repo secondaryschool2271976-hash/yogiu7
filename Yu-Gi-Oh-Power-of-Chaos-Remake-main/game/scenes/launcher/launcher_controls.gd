@@ -82,7 +82,7 @@ const SLIDER_KEYS := ["slider", "voice_slider", "sfx_slider"]
 ## panel on 2026-12-14 because the main menu's "Cards & BG" entry already carries all three, and two
 ## doors to one setting is what made him think the panel duplicated the menu. The settings and their
 ## setters are untouched - only this panel's rows are gone.
-const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "dub", "new_cards_only"]
+const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "dub", "new_cards_only", "tap_hand_activates"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const TOOLTIP_DELAY := 0.45
 
@@ -639,7 +639,7 @@ func _input(event: InputEvent) -> void:
 				_focused_row = _drag_row
 				_dragging = true
 				_set_volume_from(local_pos.x, _drag_row)
-			"aspect", "fps", "speed", "fast_play", "translations", "dub", "new_cards_only":
+			"aspect", "fps", "speed", "fast_play", "translations", "dub", "new_cards_only", "tap_hand_activates":
 				_focused_row = OPTION_KEYS.find(_hit(local_pos)) + SLIDERS
 				_cycle_option(_focused_row - SLIDERS, 1)
 			"panel":
@@ -1118,6 +1118,14 @@ func _cycle_option(row: int, step: int) -> void:
 			queue_redraw()
 			return
 		7:
+			# «لمسة الكارت تفعّله». Two states, default OFF, and off is the behaviour the game had
+			# before 17 Dec: a tap on a card in his hand previews it and opens the menu, it does not
+			# play it. core/mobile_pointer.gd reads the flag where a card tap ends.
+			LauncherSettings.set_tap_hand_activates(not LauncherSettings.tap_hand_activates)
+			changed.emit()
+			queue_redraw()
+			return
+		8:
 			pointer_mode = "menu"
 			_save_pointer_mode()
 	LauncherSettings.save_preferences()
@@ -1358,9 +1366,9 @@ func _draw_panel() -> void:
 	var spanish := Assets.lang == "s"
 	var names := [Assets.port_label(2), _tr("صوت الشخصيات", "Voces", "Voices"), _tr("المؤثرات الصوتية", "Efectos", "Effects")]
 	names.append_array(
-		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "الدبلجة", "كسب ورق جديد فقط"] if arabic else (
-		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Doblaje", "Ganar solo nuevas"] if spanish else
-		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Dubbing", "New cards only"]))
+		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "الدبلجة", "كسب ورق جديد فقط", "لمسة الكارت تفعّله"] if arabic else (
+		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Doblaje", "Ganar solo nuevas", "Toque activa la carta"] if spanish else
+		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Dubbing", "New cards only", "Tap plays the card"]))
 	var values := option_values()
 	var keys := SLIDER_KEYS + OPTION_KEYS
 	for row in OPTION_KEYS.size() + SLIDERS:
@@ -1457,7 +1465,8 @@ func option_values() -> Array:
 		_tr("مفعّل", "Activado", "On") if LauncherSettings.fast_play else _tr("معطّل", "Desactivado", "Off"),
 		trans_label,
 		"العربية" if Assets.dub_lang() == "a" else "English",
-		_tr("مفعّل", "Activado", "On") if LauncherSettings.new_cards_only else _tr("معطّل", "Desactivado", "Off")]
+		_tr("مفعّل", "Activado", "On") if LauncherSettings.new_cards_only else _tr("معطّل", "Desactivado", "Off"),
+		_tr("مفعّل", "Activado", "On") if LauncherSettings.tap_hand_activates else _tr("معطّل", "Desactivado", "Off")]
 	return values
 
 
