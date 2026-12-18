@@ -61,6 +61,13 @@ jobs:
           echo "GODOT_BIN=$bin" >> "$GITHUB_ENV"
           "$bin" --version
 
+      - name: build the import cache
+        run: |
+          set -euo pipefail
+          timeout 420 "$GODOT_BIN" --headless --path "$GAME" --import > "$RUNNER_TEMP/import.log" 2>&1 || true
+          echo "import log lines: $(wc -l < "$RUNNER_TEMP/import.log")"
+          tail -5 "$RUNNER_TEMP/import.log" || true
+
       - name: write the probe and the packer
         run: |
           set -euo pipefail
@@ -124,7 +131,10 @@ jobs:
             exit 1
           fi
           grep -E "^PATCHPROOF probe" "$WORK/nopatch.log" | tail -1 > "$WORK/base.txt"
-          test -s "$WORK/base.txt" || { echo "PATCHPROOF FAILED: the probe did not run without a patch"; exit 1; }
+          test -s "$WORK/base.txt" || {
+            echo "PATCHPROOF FAILED: the probe did not run without a patch. Boot log follows:"
+            tail -40 "$WORK/nopatch.log" || true
+            exit 1; }
           echo "BASE  $(cat "$WORK/base.txt")"
 
       - name: fetch the shipped bytecode that will travel in the patch
@@ -225,6 +235,11 @@ jobs:
             echo "PATCHPROOF FAILED: the mount happened but no scripts_reloaded line was printed."
             exit 1; }
           grep -E "^PATCHPROOF probe" "$WORK/patched.log" | tail -1 > "$WORK/patched.txt"
+          if [ ! -s "$WORK/patched.txt" ]; then
+            echo "PATCHPROOF FAILED: the probe did not print with the patch installed. Boot log follows:"
+            tail -40 "$WORK/patched.log" || true
+            exit 1
+          fi
           echo "---- pair, same tree, same binary ----"
           echo "BASE    $(cat "$WORK/base.txt")"
           echo "PATCHED $(cat "$WORK/patched.txt")"
