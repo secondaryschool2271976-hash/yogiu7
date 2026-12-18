@@ -9,6 +9,11 @@ const STAMP_PATH := "res://build_version.txt"
 
 const INFO_PATH := "res://build_info.json"
 
+## MARCA DE ENTREGA (2026-12-18). Este comentario existe para que el cuerpo cambie y el parche 3
+## tenga algo que llevar: la prueba no es el cambio, es que el parche llegue, se instale y se monte,
+## y la unica prueba visible que tiene el jugador es la linea del pie, que pasa a leer el numero de
+## parche cuando hay uno montado. Sin cambio de contenido no hay parche que cortar.
+
 
 ## EL CODIGO DE VERSION DE ESTA COMPILACION, en el espacio de numeros de su plataforma: un build
 ## de Android lleva `android_version_code` y uno de PC `pc_version_code`, y los dos no se comparan
