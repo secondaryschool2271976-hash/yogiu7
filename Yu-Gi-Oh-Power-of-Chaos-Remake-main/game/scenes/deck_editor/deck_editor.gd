@@ -519,7 +519,7 @@ func _apply_view() -> void:
 	_view.clear()
 	for card in source:
 		if (_filter == "all" or CardDB.group_of(card) == _filter_group(_filter)) and CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race")) \
-				and (not _fav_only or SaveData.is_favorite(SaveData.FAVORITE_CARD, game, int(card["internal_id"]))):
+				and (not _fav_only or SaveData.is_favorite(SaveData.FAVORITE_CARD, "", int(card["internal_id"]))):
 			_view.append(card)
 	if _sort != "default":
 		_sort_records(_view, func(card): return _native_sort_key(card, _sort))
@@ -1519,7 +1519,7 @@ func _update_filter_button_labels() -> void:
 		_filter_race_btn.add_theme_stylebox_override("normal", race_style)
 	if _filter_fav_btn != null:
 		var fav_label: String = "المفضلة" if is_arabic else ("Favoritos" if Assets.lang == "s" else "Favourites")
-		_filter_fav_btn.text = "%s  %s (%d)" % ["★" if _fav_only else "☆", fav_label, SaveData.favorite_count(SaveData.FAVORITE_CARD, game)]
+		_filter_fav_btn.text = "%s  %s (%d)" % ["★" if _fav_only else "☆", fav_label, SaveData.favorite_count(SaveData.FAVORITE_CARD, "")]
 		_filter_fav_btn.add_theme_stylebox_override("normal", _filter_opt_active_style if _fav_only else _filter_opt_normal_style)
 		_filter_fav_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.62, 1.0) if _fav_only else Color(0.98, 0.95, 0.86, 1.0))
 
@@ -2028,14 +2028,14 @@ func _refresh_fav_star() -> void:
 	_fav_star.visible = shown
 	_fav_star.position = _fav_star_rect().position
 	if shown:
-		_fav_star.on = SaveData.is_favorite(SaveData.FAVORITE_CARD, game, _detail_id())
+		_fav_star.on = SaveData.is_favorite(SaveData.FAVORITE_CARD, "", _detail_id())
 
 
 func _on_fav_star_toggled(on: bool) -> void:
 	var id := _detail_id()
 	if id < 0:
 		return
-	SaveData.set_favorite(SaveData.FAVORITE_CARD, game, id, on)
+	SaveData.set_favorite(SaveData.FAVORITE_CARD, "", id, on)
 	_update_filter_button_labels()
 	if _fav_only:
 		# La pestana ensena solo las marcadas: la que acaba de salir se va de la lista.
@@ -3002,7 +3002,7 @@ func _draw_signature() -> String:
 	parts.append(str(_nav_hold_age))
 	parts.append(str(_leaving))
 	parts.append(str(_fav_only))
-	parts.append(str(SaveData.is_favorite(SaveData.FAVORITE_CARD, game, _detail_id())))
+	parts.append(str(SaveData.is_favorite(SaveData.FAVORITE_CARD, "", _detail_id())))
 	parts.append(str(Assets.lang))
 	return "|".join(parts)
 

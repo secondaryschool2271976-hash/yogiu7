@@ -96,7 +96,7 @@ func _star() -> Control:
 
 
 func _is_fav(id: int) -> bool:
-	return SaveData.is_favorite(SaveData.FAVORITE_CARD, game_id, id)
+	return SaveData.is_favorite(SaveData.FAVORITE_CARD, "", id)
 
 
 func _ready() -> void:
@@ -385,7 +385,7 @@ func _arm_persistence() -> void:
 		if fav is Dictionary:
 			var by_kind: Variant = (fav as Dictionary).get(SaveData.FAVORITE_CARD)
 			if by_kind is Dictionary:
-				var row: Variant = (by_kind as Dictionary).get(game_id)
+				var row: Variant = (by_kind as Dictionary).get("")
 				on_disk = row is Dictionary and (row as Dictionary).has(str(id))
 	print("FAV_CELL arm=persistence file=%s on_disk=%s" % [SaveData.path(), str(on_disk)])
 	_check("la marca se escribe en system.json", on_disk, SaveData.path())

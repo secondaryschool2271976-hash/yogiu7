@@ -69,6 +69,7 @@ func load_or_create() -> void:
 	var parsed: Variant = loaded["data"]
 	if parsed is Dictionary:
 		data = parsed
+		var favorites_scope_migrated := _migrate_card_favorites_to_shared()
 		data.get_or_add("seen", {})
 		var migrated := int(data.get("version", 0)) == 1
 		if migrated:
@@ -90,7 +91,7 @@ func load_or_create() -> void:
 				push_error("La retirada de la concesion no se aplica: no se pudo respaldar la partida, que queda intacta")
 		if loaded["recovered"]:
 			push_warning("Partida recuperada desde %s.bak; archivos danados conservados como .damaged" % path())
-		if (migrated or loaded["recovered"] or reverted_extra) and not revert_blocked:
+		if (migrated or loaded["recovered"] or reverted_extra or favorites_scope_migrated) and not revert_blocked:
 			if not save():
 				push_error("La partida no se pudo guardar tras la migracion; se reintentara en el siguiente arranque")
 		return
@@ -247,10 +248,48 @@ func mark_seen(internal_id: int) -> void:
 const FAVORITES_KEY := "favorites"
 const FAVORITE_CARD := "card"
 const FAVORITE_DECK := "deck"
+const FAVORITES_CARD_SHARED_MIGRATION_KEY := "favorites_card_shared_scope_v1"
+
+
+## Older saves grouped card stars under each edition. Merge those rows into the empty shared scope once,
+## preserving the originals as rollback evidence. The marker prevents a later unstar from being restored
+## from those retained legacy rows; SaveStore writes the merged row and marker atomically.
+func _migrate_card_favorites_to_shared() -> bool:
+	if bool(data.get(FAVORITES_CARD_SHARED_MIGRATION_KEY, false)):
+		return false
+	var all: Variant = data.get(FAVORITES_KEY)
+	if not (all is Dictionary):
+		all = {}
+		data[FAVORITES_KEY] = all
+	var by_kind: Variant = (all as Dictionary).get(FAVORITE_CARD)
+	if not (by_kind is Dictionary):
+		by_kind = {}
+		(all as Dictionary)[FAVORITE_CARD] = by_kind
+	var card_rows: Dictionary = by_kind
+	var shared: Variant = card_rows.get("")
+	if not (shared is Dictionary):
+		shared = {}
+		card_rows[""] = shared
+	var shared_row: Dictionary = shared
+	for game in GAMES:
+		var legacy: Variant = card_rows.get(game)
+		if not (legacy is Dictionary):
+			continue
+		for raw_key: Variant in (legacy as Dictionary).keys():
+			var key := str(raw_key)
+			if not shared_row.has(key):
+				shared_row[key] = (legacy as Dictionary)[raw_key]
+	data[FAVORITES_CARD_SHARED_MIGRATION_KEY] = true
+	return true
+
+
+func _favorite_scope(kind: String, scope: String) -> String:
+	return "" if kind == FAVORITE_CARD else scope
 
 
 ## Fila de una clase y un ambito: marca (como texto, por JSON) -> true. Vacia si no hay nada.
 func favorites(kind: String, scope := "") -> Dictionary:
+	scope = _favorite_scope(kind, scope)
 	var all: Variant = data.get(FAVORITES_KEY)
 	if not (all is Dictionary):
 		return {}
@@ -276,6 +315,7 @@ func favorite_count(kind: String, scope := "") -> int:
 func set_favorite(kind: String, scope: String, key: Variant, on: bool) -> bool:
 	if kind == "" or str(key) == "":
 		return false
+	scope = _favorite_scope(kind, scope)
 	if not (data.get(FAVORITES_KEY) is Dictionary):
 		data[FAVORITES_KEY] = {}
 	var all: Dictionary = data[FAVORITES_KEY]
