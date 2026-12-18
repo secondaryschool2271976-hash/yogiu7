@@ -150,6 +150,72 @@ func _mount() -> void:
 	print("PATCHBOOT mounted=1 base=%d patch_version=%d files=%d sha256=%s" % [code,
 		int(manifest.get("patch_version", 0)), int(manifest.get("files_count", 0)), got])
 
+	# 6. LAS CLASES YA CARGADAS. El motor resolvio los scripts de este build antes del montaje, asi
+	#    que el nombre .gd sigue sirviendo el cuerpo viejo aunque el .gdc del pack ya sea el nuevo:
+	#    el montaje reemplaza el archivo, no el nombre. Se recarga el .gdc con CACHE_MODE_REPLACE y
+	#    se le entrega el nombre con take_over_path. SOLO sobre la lista del parche: sin parche esta
+	#    funcion no llega a ejecutarse ni una vez.
+	_reload_patched_scripts()
+
+
+## Releva los scripts que trae el parche: recarga el .gdc y le entrega el nombre .gd.
+## Un fallo no tumba el arranque: se cuenta y se sigue, porque el juego con el cuerpo viejo sigue
+## siendo jugable y el vigilante ya vigila el montaje.
+func _reload_patched_scripts() -> int:
+	var done := 0
+	var failed := 0
+	var t0 := Time.get_ticks_msec()
+	var pending: Array = []
+	for f in manifest.get("files", []):
+		var entry := ""
+		if f is Dictionary:
+			entry = String(f.get("path", ""))
+		elif f is String:
+			entry = String(f)
+		if not entry.ends_with(".gdc"):
+			continue
+		var gdc := "res://" + entry.trim_prefix("res://")
+		var gd := gdc.trim_suffix(".gdc") + ".gd"
+		var fresh: Script = ResourceLoader.load(gdc, "", ResourceLoader.CACHE_MODE_REPLACE)
+		if fresh == null:
+			failed += 1
+			continue
+		fresh.take_over_path(gd)
+		done += 1
+		pending.append([gd, fresh])
+	print("PATCHBOOT scripts_reloaded=%d failed=%d ms=%d" % [done, failed, Time.get_ticks_msec() - t0])
+	# Los autoloads no existen todavia en _init: el motor los instancia despues de este nodo. El
+	# cambio de script se hace en cuanto hay arbol, que es cuando ya estan.
+	if not pending.is_empty():
+		if is_inside_tree():
+			_rescript_autoloads(pending)
+		else:
+			call_deferred("_rescript_autoloads", pending)
+	return done
+
+
+## Un autoload ya instanciado se quedo con el script viejo aunque el nombre ya apunte al nuevo.
+## set_script no vuelve a correr _ready: el estado que el nodo ya tenia se queda y solo cambian los
+## metodos, que es justo lo que un parche de codigo quiere cambiar.
+func _rescript_autoloads(pending: Array) -> void:
+	if not is_inside_tree():
+		return
+	var changed := 0
+	# En un pack exportado ProjectSettings("autoload") viene vacio, asi que se busca por el script
+	# que el nodo ya tiene: es la misma pregunta y no depende de como se empaquete.
+	for pair in pending:
+		var gd_path := String(pair[0])
+		var fresh: Script = pair[1]
+		for child in get_tree().root.get_children():
+			var current: Script = child.get_script()
+			if current == null or String(current.resource_path) != gd_path:
+				continue
+			child.set_script(fresh)
+			changed += 1
+			print("PATCHBOOT autoload_rescripted=%s" % String(child.name))
+	if changed > 0:
+		print("PATCHBOOT autoloads_rescripted=%d" % changed)
+
 
 ## Confirma el arranque en la senal del propio juego, no en un reloj. Medido 2026-12-14: con un
 ## temporizador de 20 s un arranque lento en un telefono lento se leia como fallo, y uno que se
