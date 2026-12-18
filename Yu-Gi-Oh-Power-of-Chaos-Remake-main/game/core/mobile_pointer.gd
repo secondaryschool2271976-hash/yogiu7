@@ -1688,6 +1688,43 @@ func _trigger_cancel() -> void:
 	var bounds := get_viewport().get_visible_rect()
 	_dispatch_click.call_deferred(MOUSE_BUTTON_RIGHT, bounds.position + Vector2(4, 4))
 
+## Which Tribute the state machine is asking the player for, as the phone hint names it. "" means this
+## state asks for nothing and the hint stays hidden.
+## STATES 6 AND 0x60 ARE THE THIRD PICK AND THEY WERE MISSING. State 6 decides that a third Tribute is
+## needed (duel_port_l.gd, the `6:` arm) and state 0x60 takes the pick (the `0x60:` arm); the walk for a
+## three-Tribute summon is 3 -> 4 -> 6 -> 0x60 -> 0x61. Neither state was in this list, so at the exact
+## moment the Gods and 2503 ask for a third monster the hint hid and the board sat still with nothing on
+## screen - which is what he reported as the duel stopping. The old label also stuck: the ternary chain
+## said "second Tribute" for every state that was not 2/3 or 10/11, so the label that did survive the
+## transition was the wrong one. Both are fixed by deciding the text from the state that is drawn.
+static func tribute_hint_key(state: int) -> String:
+	match state:
+		2, 3: return "first"
+		4, 5: return "second"
+		6, 0x60: return "third"
+		10, 11: return "one"
+	return ""
+
+static func tribute_hint_text(key: String, lang: String) -> String:
+	if lang == "a":
+		match key:
+			"one": return "اضغط على وحش للتضحية به"
+			"first": return "اختر التضحية الأولى"
+			"second": return "اختر التضحية الثانية"
+			"third": return "اختر التضحية الثالثة"
+	elif lang == "s":
+		match key:
+			"one": return "Toca un monstruo para sacrificarlo"
+			"first": return "Selecciona el primer sacrificio"
+			"second": return "Selecciona el segundo sacrificio"
+			"third": return "Selecciona el tercer sacrificio"
+	match key:
+		"one": return "Tap a monster to Tribute"
+		"first": return "Select first Tribute"
+		"second": return "Select second Tribute"
+		"third": return "Select third Tribute"
+	return ""
+
 func _update_tribute_hint() -> void:
 	_tribute_hint.hide()
 	var scene: Node = Game._screen
@@ -1696,14 +1733,9 @@ func _update_tribute_hint() -> void:
 	var action: int = d.m.u32(0xa13408)
 	if not _material_selection(scene) or ((action >> 2) & 15) not in [0, 4] or not d.dialog_open.is_empty(): return
 	var state: int = d.m.u8(0xa1340d)
-	if state not in [2, 3, 4, 5, 10, 11]: return
-	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
-	if lang == "a":
-		_tribute_hint.text = "اضغط على وحش للتضحية به" if state in [10, 11] else "اختر التضحية الأولى" if state in [2, 3] else "اختر التضحية الثانية"
-	elif lang == "s":
-		_tribute_hint.text = "Toca un monstruo para sacrificarlo" if state in [10, 11] else "Selecciona el primer sacrificio" if state in [2, 3] else "Selecciona el segundo sacrificio"
-	else:
-		_tribute_hint.text = "Tap a monster to Tribute" if state in [10, 11] else "Select first Tribute" if state in [2, 3] else "Select second Tribute"
+	var pick: String = tribute_hint_key(state)
+	if pick == "": return
+	_tribute_hint.text = tribute_hint_text(pick, Assets.lang if is_instance_valid(Assets) else "e")
 	var bounds := get_viewport().get_visible_rect()
 	_tribute_hint.position = bounds.position + Vector2(4, 8)
 	_tribute_hint.size = Vector2(bounds.size.x - 8, 36)
