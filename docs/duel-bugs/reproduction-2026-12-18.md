@@ -1,0 +1,127 @@
+# Duel-mechanics defects: reproduction, 2026-12-18
+
+Branch: `إصلاح-أخطاء-المبارزة` (git does not allow spaces in a ref name, so the spaces in his name are hyphens),
+cut from `main` at `d7610948`. Nothing in the product is changed on this branch. This file and the instrument
+below are the whole of it so far.
+
+His list, in his words, none of it about a card's effect text:
+
+1. a card comes down and disappears;
+2. a card disappears the moment it is destroyed - restated at 12:55 as «الكارت لما بيجي يتدمر بيختفي قبل ما
+   يتدمر» (it goes BEFORE the destruction);
+3. a Spell activates and disappears;
+4. cards appear in the middle of the screen;
+5. Normal monsters with no effect activate by themselves, in the middle of the screen, while they are not on the
+   field and not in the deck - seen against the CPU;
+6. things happen he did not do, when he does something that should require something;
+7. and it produces a freeze.
+
+Added at 12:55, and he asked for these first: the draw looks like it happens twice - «تحس الكارت بينزل مرتين...
+انت تحس حركه الكارت بيجي مرتين» (one card, two arrivals).
+
+## The instrument
+
+`game/tests/duel_bugs_probe.gd` + `.tscn`. It stands up the real product board (`replay_viewer` +
+`duel_presentation`) on a real `Duel` built from `common/duel/yugi_image.bin`, drives the real command machine
+(`duel.exec_commands`), and samples every rendered frame:
+
+- the card the board actually DRAWS in a zone (mapped from the sprite's texture back to a card id),
+- what the presentation's table projects and what engine memory holds,
+- whether anything is drawn at the zone at all - the shatter is a `RegionBatch`, not a `Sprite2D`, so a
+  sprite-only reader reports "nothing" while the destruction is on screen. That mistake was made once in this
+  probe's own history and is recorded here so it is not repeated.
+
+```
+xvfb-run -a <godot 4.7.2> --path Yu-Gi-Oh-Power-of-Chaos-Remake-main/game \
+    res://tests/duel_bugs_probe.tscn -- --data=<repo root> --arm=d|e|w
+```
+
+Limit, and it decides what the numbers mean: no phone, no eye. This measures the board's own draw against the
+model on the same frames. A symptom that only exists on the device, or in a route this rig cannot drive (battle
+destruction), is not measured here and is not called reproduced.
+
+## Finding 1 - the draw arrives twice. REPRODUCED (arm `w`)
+
+One draw, issued through the engine's own draw (`CustomDuelOps.draw`), 4-card deck, empty hand:
+
+```
+F00 visible=0
+F01 visible=1 at=(521,584)          <- the card is ALREADY drawn in the hand
+...
+F11 visible=2 at=(521,584) (591,547) <- a second copy appears at the deck and starts to fly
+F20 visible=2 at=(521,584) (521,583) <- the flight lands on top of the copy already there
+F21 visible=1 at=(521,584)
+TALLY arrivals=1 frames_with_two_visible=10
+```
+
+So it is not the event being emitted twice: one draw produced one queued event. It is one event drawn twice. The
+card is drawn at rest in the hand from the first frame, and the draw's own flight then plays and lands on it.
+
+Where the two copies come from:
+
+- `duel/core/duel_cmds.gd:528` - the draw command (`0x61`, `f548e80`) moves the card into the hand in memory
+  (`f542960(p)`) and THEN presents the motion (`present_card_motion(3, index, LOC_DECK, LOC_HAND, "draw", ...)`).
+  The hand already holds the card when the animation is enqueued, so the table, which is synced from memory,
+  draws it in the hand immediately.
+- `scenes/duel/duel_presentation.gd:783` - the `draw` arm builds the flight (`from_pos` deck, `to_pos` hand) but
+  never hides the destination hand slot. The `hand_to_monster` / `set` / `summon` arms do exactly that
+  (`d["hide"] = [d["center"]]`), which is why a summon does not show the card twice and a draw does.
+- `scenes/duel/duel_presentation.gd:1237` - the one thing the draw arm adds is a one-frame `wait` before the
+  flight, which shifts the flight later (F11) instead of hiding the card that is already there.
+
+What a fix would have to touch, NOT DONE: the destination hand slot has to be hidden for the flight's duration
+(the same contract the summon arms use), and the `hand_slot` bookkeeping already exists on the event
+(`_event_hides` reads `hand_slot` at `duel_presentation.gd:1320`). This is written down, not changed.
+
+## Finding 2 - "it disappears before it is destroyed". NOT REPRODUCED on the 0x79 route (arms `d`, `e`)
+
+The destroy route the engine uses for an effect destruction (`0x79` -> `duel/core/duel_port_a.gd:551`, `present("destroy_effect")` at `:570`, the zone clear at `:572`):
+`destroy_effect` is presented at step 1, the zone is cleared and the card is written to the Graveyard at step 2.
+Traced frame by frame on one monster:
+
+```
+F00 mem=2555 drawn=2555 fx=0 active=-
+F01 mem=2555 drawn=-1   fx=1 active=destroy_effect  <- card sprite gone, shatter IS drawn (1 batch)
+F02 mem=-1   drawn=-1   fx=1 active=destroy_effect  <- memory clears one frame after the shatter starts
+...  shatter travels to the Graveyard inside the effect (duel_basic_effects.gd:450)
+```
+
+Two destructions in the same tick, traced on the second card (the queue is one deep, so its shatter waits behind
+the first):
+
+```
+G07 mem=2556 drawn=2556 fx=1
+G08 mem=2556 drawn=-1   fx=2 active=destroy_effect  <- its shatter starts 8 frames after the first
+G09 mem=-1   drawn=-1   fx=2
+```
+
+In both traces there is no frame where the zone is empty and nothing is drawn at it: the shatter covers the zone
+from the frame the card sprite leaves, and memory clears at or after that frame. On this route the card does not
+go before the destruction is drawn.
+
+So his symptom 2 is real but not this route. The open candidates, in the order they should be tested:
+
+- **Battle destruction** (`0x7a` -> `duel/core/duel_port_a.gd:615` `f4054b0`), which is a different
+  handler and a different presentation mode (`explosion`, not `destroy_effect`). A monster killed in battle is
+  the commonest destruction he sees, and this rig has not driven one yet.
+- **The routes that bypass `0x79`**: `CustomDuelOps.send_zone_to_gy` (`custom_duel_ops.gd:2124`) calls
+  `f544300` directly, and `f54e250 -> f54de00` issues `0x79` but the battle route moves the card itself
+  (`duel_port_a.gd`, the comment block at the banishing diversion names both).
+- **The phone**: the same frames at a different frame rate. Not measurable here.
+
+## The rest of the seven, as they stand
+
+| # | symptom | status |
+| --- | --- | --- |
+| 1 | a card comes down and disappears | not reproduced yet. Next test: a set into a Spell/Trap zone. `BasicEffects.zone_stale` (`duel_basic_effects.gd:339`) clamps the zone to 0..4 and reads `table.field[p][z]`, while `normalize` accepts zones 0..10 - a placement in zone 5-9 is checked against monster zone 4, so the staleness test can answer about the wrong slot. CODE-READ, NOT MEASURED. |
+| 3 | a Spell activates and disappears | not reproduced yet. Same suspicion as #1 for the set/activate path, plus the `card_effect` `hide` contract (`duel_basic_effects.gd:168`). CODE-READ, NOT MEASURED. |
+| 4 | cards appear in the middle of the screen | the position is known and named: `Vector2(525, 300)` is the board centre, set by the `card_effect` fallback (`duel_basic_effects.gd:162`) and by `duel_presentation.gd:937`. |
+| 5 | Normal monsters activate by themselves | already addressed on `main` by `f716e938` (activation presentation pair): a Normal-class monster with no handler no longer gets the burst, and a `card_effect` the board cannot locate is dropped instead of drawn. That lane measured it as "no event produced", never as frames and never on a phone. UNMEASURED on a device, so it is not closed. |
+| 6 | things happen he did not do | not reproduced. Named candidate from the ledger (2026-12-17): an op that does not gate on the Activate bit, so an effect resolves on a card the game would not let him activate. CODE-READ in NOTES.md, NOT MEASURED here. |
+| 7 | the freeze | not reproduced. The ledger's open 3295 hang row is the nearest thing on record and is still unmeasured. |
+
+## What this does not say
+
+Nothing here is a fix, and nothing here may be reported to him as fixed. Two of the seven have a measured
+sentence each (2: not on the 0x79 route; and the draw: reproduced), one is already in code and unverified on a
+device (5), and four are code-read only.
