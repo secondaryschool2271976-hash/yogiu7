@@ -1,5 +1,17 @@
 # Duel-mechanics defects: reproduction, 2026-12-18
 
+## THE ONE LINE
+
+**His description does not match any frame this rig can produce - on either tree (main and the 2.2.6 he runs),
+across six routes: effect destruction 0x79, battle destruction 0x7a, a normal summon, a set monster, a Spell set
+into a S/T zone, and a Spell activated from the hand.** What the frames do show is a card in flight, a shatter
+travelling to the Graveyard, and a portrait - each of which reads as "nothing at the zone" to a careless reader and
+is none of them a vanish. Start from the six arms and their false reds, not from his sentence.
+
+The one route not measured: activating a card that was SET first (his commonest). The engine's own command for
+activating a placed card was not identified here, and the project's harness reaches activation through its own
+helpers rather than a command, so wiring that path is work rather than one run.
+
 Branch: `إصلاح-أخطاء-المبارزة` (git does not allow spaces in a ref name, so the spaces in his name are hyphens),
 cut from `main` at `d7610948`. Nothing in the product is changed on this branch. This file and the instrument
 below are the whole of it so far.
