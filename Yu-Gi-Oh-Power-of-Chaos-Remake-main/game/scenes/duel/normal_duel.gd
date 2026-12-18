@@ -1083,6 +1083,14 @@ func _hover_input() -> Dictionary:
 ## hoja 0 (pha_s_dr) no transparente (vtable +0x6c). Las fichas se solapan 8 px: gana la
 ## primera con pixel opaco.
 func _phase_hover() -> int:
+	return _phase_hover_at(_pointer_pos)
+
+
+## The plate's hit area, asked with a point instead of the pointer's own position. ONE body, so the
+## pointer's gate and the plate's own reading cannot drift apart: two copies of this rectangle is how
+## the plate stopped matching its own drawing once already (:1121-1126). The body is the old _phase_hover
+## verbatim with its single _pointer_pos read replaced by pos_in.
+func _phase_hover_at(pos_in: Vector2) -> int:
 	# Probe hook (tests only, --probe-phase=N): headless cannot hit-test the phase sheet, so the
 	# probe forces the hovered cell. Inert unless the flag is passed.
 	if _probe_phase >= 0 and _duel != null and _duel.dialog_open.is_empty() and _duel.list_open.is_empty():
@@ -1095,7 +1103,7 @@ func _phase_hover() -> int:
 		return -1
 	if is_instance_valid(Game._mobile_pointer) and (Game._mobile_pointer._menu.visible or Game._mobile_pointer._preparing or Game._mobile_pointer._executing_card_action):
 		return -1
-	var pos := Vector2i(_pointer_pos.floor())
+	var pos := Vector2i(pos_in.floor())
 	if game == "kaiba":
 		return _phase_hover_kaiba(pos)
 	if game == "joey":

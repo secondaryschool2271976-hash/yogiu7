@@ -7,6 +7,8 @@ var _target := Vector2.ZERO
 var _finger := -1
 var _previous_emulation := true
 var _pressed_button := MOUSE_BUTTON_NONE
+## A duel drag is in flight: the finger left the tap slop on his own card and a press is held for it.
+var _duel_drag := false
 var _dispatching := false
 var _start := Vector2.ZERO
 var _generation := 0
@@ -210,6 +212,49 @@ func _own_hand_card() -> bool:
 
 ## «لمسة الكارت تفعّله», the owner's switch. Off unless he turned it on; the flag is on disk in
 ## LauncherSettings so the default survives a restart and is the same on every screen.
+## True when the point is over a card in the player's OWN HAND. Used where there is no _touch_card to
+## read: _card_identity answers "" while a selection window is open, and that is exactly the tap that
+## used to reach the engine as a click.
+## True when the engine has NOT put up a window of its own. A dialog or a list is the engine asking a
+## question, and a tap is the answer to it: swallowing those would take away discarding a card from
+## his hand, which is a cost he pays on purpose. The guard at the release handler therefore only
+## applies when no such window is up, where the click was the engine acting on the card by itself.
+func _no_engine_window() -> bool:
+	if not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
+		return true
+	return Game._screen._duel.dialog_open.is_empty() and Game._screen._duel.list_open.is_empty()
+
+
+func _own_hand_under(point: Vector2) -> bool:
+	if not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
+		return false
+	if not Game._screen.has_method("_hit_card"):
+		return false
+	var hit: Dictionary = Game._screen._hit_card(_scene_point(point))
+	if hit.is_empty():
+		return false
+	return int(hit.get("p", -1)) == 0 and int(hit.get("loc", -1)) == DuelMem.LOC_HAND
+
+
+## A tap on the duel board in a state where the engine is not asking anything: no dialog, no list, no
+## result window, and no card under the point. That is the combination that used to dispatch a click
+## into nothing and let a held press land later on a card with an action.
+func _quiet_board_no_card(point: Vector2) -> bool:
+	var scene: Node = Game._screen
+	if not is_instance_valid(scene) or not PlatformInput._normal_duel_active() or scene.get("_duel") == null:
+		return false
+	if Game.has_active_root_dialog() or _duel_result_active(scene) or not _no_engine_window():
+		return false
+	# THE PHASE PLATE has neither a card identity nor a Control - the scene reads it out of _press_bits
+	# plus the cursor position - so a gate that only asked about cards would swallow every phase tap, the
+	# most tapped control in a duel. Asked through the scene's own body so the rectangle cannot drift
+	# from the drawing, and defaulting TRUE (the plate is there) when the scene cannot answer: a missing
+	# method must leave the plate working and only make this gate dark, never swallow the plate.
+	if not scene.has_method("_phase_hover_at") or int(scene._phase_hover_at(_scene_point(point))) >= 0:
+		return false
+	return scene._hit_card(_scene_point(point)).is_empty()
+
+
 func _tap_hand_activates() -> bool:
 	return is_instance_valid(LauncherSettings) and bool(LauncherSettings.tap_hand_activates)
 
@@ -343,6 +388,9 @@ func _exit_tree() -> void:
 	_release()
 
 func cancel() -> void:
+	if _duel_drag:
+		_duel_drag = false
+		_release(_target)
 	_menu.hide()
 	_tribute_hint.hide()
 	_cancel_btn.hide()
@@ -393,6 +441,21 @@ func _input(event: InputEvent) -> void:
 			if _pressed_button == MOUSE_BUTTON_NONE and not PlatformInput._normal_duel_active() and _deck_touch \
 					and not _within_drag_slop(_target) and not _still_on_pressed_card(_target):
 				_begin_drag(_start)
+				return
+			# A FINGER CAN DRAG IN A DUEL (18 Dec). Until now this branch only hovered: the drag entry
+			# below is gated on `not PlatformInput._normal_duel_active()`, so in a duel no press was
+			# ever dispatched, every finger movement ended as a tap on release, and a tap was the
+			# only thing the pointer could produce - which is why a card played by itself when he
+			# touched it. This is the deck editor's shape, with the port's own drop doing the commit
+			# exactly as the mouse does: press on the card once the finger has left the tap slop,
+			# follow the finger, release at the drop. A finger that never leaves the slop stays a tap,
+			# so a shaky hand holding the phone does not summon by accident.
+			if _duel_drag or (_touch_card.begins_with("duel:") and _own_hand_card() and _no_engine_window()
+					and not _within_slop(_target)):
+				if _pressed_button == MOUSE_BUTTON_NONE:
+					_press(MOUSE_BUTTON_LEFT, _start)
+					_duel_drag = true
+				_move_mouse(_target)
 				return
 			if not PlatformInput._normal_duel_active() or Game.has_active_root_dialog():
 				_move_mouse(_target)
@@ -464,6 +527,11 @@ func _input(event: InputEvent) -> void:
 				if _preparing:
 					_pending_release = true
 					return
+				if _duel_drag:
+					_duel_drag = false
+					_touch_active = false
+					_release(_target)
+					return
 				if _touch_active:
 					_touch_active = false
 					if _pressed_button == MOUSE_BUTTON_NONE:
@@ -472,6 +540,22 @@ func _input(event: InputEvent) -> void:
 						elif _deck_touch:
 							if is_instance_valid(Game._screen) and Game._screen.has_method("handle_mobile_card_tap"):
 								Game._screen.handle_mobile_card_tap(_scene_point(_tap_point()))
+						elif _own_hand_under(_tap_point()) and not _tap_hand_activates() and _no_engine_window():
+							# THE SECOND DOOR, the other half. _card_identity answers "" while
+							# _target_selection() is true, so this branch is where a tap on a hand card
+							# went while a window was open - a raw click at the card, which the engine
+							# answered by playing it. Off, it stops here. The card is read from the hit
+							# test because there is no identity string to read.
+							pass
+						elif _quiet_board_no_card(_tap_point()):
+							# THE THIRD DOOR (ship's reading, 18 Dec). A tap that identified NO card fell
+							# straight through to a click with no condition at all, and since patch 17 the
+							# press is held until a later step reads it - so it landed where a card had an
+							# action and played it. That is his report: the switch off, and the card plays
+							# anyway. The identity is empty exactly where the presentation hides a slot, so
+							# the point can show a card the hit list does not hold. On a quiet board a tap
+							# that names nothing and hits nothing does nothing.
+							pass
 						else: _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _tap_point())
 					else: _release(_tap_point() if _within_slop(_target) else _target)
 			return
@@ -1326,8 +1410,28 @@ func _card_identity(point: Vector2) -> String:
 func _finish_card_tap(point: Vector2) -> void:
 	if _touch_card.begins_with("duel:"):
 		_preview_duel_card(point)
+		# THE DEFAULT IS THE REFERENCE BUILD, and it was observed rather than assumed: on the build the
+		# player calls good, a tap on one of his own cards SELECTS it and opens its detail and stops
+		# there - a second tap leaves it selected and in hand, an empty zone does nothing, and a field
+		# card shows that its position is already set. Across eight runs no single tap committed
+		# anything; a DRAG out of the hand is what commits (a monster summons face up, a spell or trap
+		# is set face down, and the drop need not land on the exact zone). So this returns here.
+		# With the switch ON nothing below changes: the menu, the help click and the engine's own
+		# windows are exactly what they were. _no_engine_window() keeps the engine's questions: a
+		# discard or a selection still takes the tap.
+		if _own_hand_card() and not _tap_hand_activates() and _no_engine_window():
+			return
 		var scene: Node = Game._screen
 		if _duel_result_active(scene) or (is_instance_valid(scene) and _target_selection(scene)):
+			# THE SECOND DOOR (18 Dec, after he confirmed the switch is OFF and it still played, and
+			# then narrowed it: «مش دايماً، أحياناً»). While _target_selection() answers true the tap
+			# never reaches the guard below - THIS branch is the one that fires, and it sent a raw
+			# click at the card, which the engine answered by playing it. That is also why the report
+			# is intermittent and why a quiet seeded Main Phase never reproduced it. Off, a tap on a
+			# card in his OWN HAND stops here too: whatever the engine thinks is open, one touch does
+			# not play it.
+			if _own_hand_card() and not _tap_hand_activates():
+				return
 			_dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, point)
 			return
 		if _actions.is_empty() and is_instance_valid(scene) and scene._duel != null and _has_right_action(point):
