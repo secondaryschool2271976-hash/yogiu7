@@ -1456,6 +1456,7 @@ var _pf_aborts: Array = []
 var _pf_cells_seen := 0   # scenarios it walked
 ## KNOWN RED DECLARED (2026-12-18): the marks the FIXTURES declare, counted statically by the pre-flight walk, so a
 ## subset run that executes none of them still prints how many exist. The seen count is separate and is what ran.
+var _pf_walked := false   # true only when the directory walk ran: the declared census is a walk fact, not a load fact
 var _pf_known_red_declared := 0
 var _pf_known_red_cards: Array = []
 var _pf_noclaim_cells := 0  # scenarios declaring no claim at all, by the SAME rule the runtime bucket uses (_count_declared)
@@ -3595,6 +3596,7 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 				_ut_names.append(_t.substr(3).get_file())
 		if not _ut_names.is_empty():
 			print("  !! UNTRACKED FIXTURES %d: the walk counted them, so files= and cells= above are NOT the tracked corpus until they go: %s" % [_ut_names.size(), ", ".join(_ut_names)])
+	_pf_walked = true
 	print("== PRE-FLIGHT WALK complete files=%d cells=%d rejects=%d (printed only when the walk reached its end; its absence means the walk stopped early)" % [_pf_files_seen, _pf_cells_seen, _pf_rejects.size()])
 	return _pf_rejects.size()
 
@@ -5732,8 +5734,13 @@ func _run() -> void:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works. OF THOSE, a core_hand_action drive ACTED on %d cell(s)%s and the handler DECLINED on %d cell(s)%s - a declined drive is not evidence about the card in either direction" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells)), _forced_drove_n, ("" if _forced_drove_cells.is_empty() else ": " + ", ".join(_forced_drove_cells)), _forced_declined_n, ("" if _forced_declined_cells.is_empty() else ": " + ", ".join(_forced_declined_cells))])
 	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | eval_type_mismatch=%d (a cross-type comparison that would have raised)" % _eval_tm) + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
-	if _pf_known_red_declared > 0 or not _known_red_cells.is_empty():
-		print("== KNOWN RED declared=%d (%s) seen=%d%s" % [_pf_known_red_declared, ", ".join(_pf_known_red_cards), _known_red_cells.size(), (": " + ", ".join(_known_red_cells)) if not _known_red_cells.is_empty() else " (none executed in this run)"])
+	# THE DECLARED CENSUS IS A WALK FACT (2026-12-18): a --scenarios run loads files, it does not walk the folder,
+	# so counting marks among the loaded cells answers a narrower question than the sentence claims. Only the walk
+	# can say how many marks the CORPUS declares; a load-only run says so instead of printing a smaller number.
+	if _pf_walked and (_pf_known_red_declared > 0 or not _known_red_cells.is_empty()):
+		print("== KNOWN RED declared=%d (%s) in %d walked file(s) %s; seen=%d%s" % [_pf_known_red_declared, ", ".join(_pf_known_red_cards), _pf_files_seen, ("from " + str(_pf_dir)) if str(_pf_dir) != "" else "(this run loaded its files, it did not walk the fixture folder: the corpus census of marks needs --preflight)", _known_red_cells.size(), (": " + ", ".join(_known_red_cells)) if not _known_red_cells.is_empty() else " (none executed in this run)"])
+	elif not _pf_walked:
+		print("== KNOWN RED declared=NOT WALKED (this run loaded %d file(s) and walked none; the corpus census of marks needs --preflight) seen=%d%s" % [_pf_files_seen, _known_red_cells.size(), (": " + ", ".join(_known_red_cells)) if not _known_red_cells.is_empty() else ""])
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
