@@ -104,8 +104,9 @@ jobs:
           		printerr("PATCHPROOF pck_start failed")
           		quit(1)
           		return
-          	if p.add_file("res://" + rel, root.path_join(rel)) != OK:
-          		printerr("PATCHPROOF add_file failed for %s" % rel)
+          	var err_code := p.add_file("res://" + rel, root.path_join(rel))
+          	if err_code != OK:
+          		printerr("PATCHPROOF add_file failed for %s (root=%s err=%d)" % [rel, root, err_code])
           		quit(1)
           		return
           	if p.flush(false) != OK:
@@ -184,7 +185,9 @@ jobs:
           PY
           export PACK_OUT="$WORK/patchdir/current.pck"
           export PACK_ROOT="$WORK/stage/$GAME"
-          export PACK_REL="$PROOF_SCRIPT"
+          # The pck entry is the .gdc, not the .gd: that is the file the client reloads and the file the
+          # manifest lists. Handing the .gd name here made add_file look for a file that does not exist.
+          export PACK_REL="${PROOF_SCRIPT%.gd}.gdc"
           "$GODOT_BIN" --headless --path "$GAME" --script res://tests/patch_mount_pack.gd 2>&1 | tee "$WORK/pack.log"
           grep -q "PATCHPROOF packed" "$WORK/pack.log" || { echo "PATCHPROOF FAILED: the pck was not written"; exit 1; }
           ls -l "$WORK/patchdir/current.pck"
