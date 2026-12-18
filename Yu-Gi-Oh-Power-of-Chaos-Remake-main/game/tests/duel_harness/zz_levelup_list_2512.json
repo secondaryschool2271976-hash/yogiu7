@@ -1,0 +1,352 @@
+{
+ "_note": "3130 Level Up! with the rule he stated on 2026-12-18 («المفروض مترجعش المستوى الاقل ابدا»): a relief that is not HIGHER than the sent monster is filtered out in _level_up_reliefs. Board A is the one he reported (face-up Armed Dragon LV7 2512, Armed Dragon LV5 2511, Silent Swordsman LV5 2641; Armed Dragon LV10 2508 in hand). Board B is the same LV7 with no LV10 anywhere and a LV5 in the Deck. Measured on main plus the filter.",
+ "format": "duel_harness_scenarios",
+ "scenarios": [
+  {
+   "name": "REPORTED 3130 his board: rows are SS LV5 / AD LV5 / AD LV7, and row 2 sends the LV7 for Armed Dragon LV10 with no second window",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2641,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2512,
+     2642
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "answers": [
+    1
+   ],
+   "declare_picks": [
+    2
+   ],
+   "needs_prompt": true,
+   "expect": {
+    "p0.field.0": 2508,
+    "p0.level.0": 10,
+    "p0.grave.has:2512": true,
+    "p0.field.1": 2511,
+    "p0.field.2": 2641,
+    "p0.hand.has:2508": false
+   },
+   "note": "ONE declared answer and ONE declared row. If the relief window still opened, both would be left unconsumed and the cell would not be green, so the green IS the proof that the LV5 relief row is gone and the LV7 resolves straight to the LV10."
+  },
+  {
+   "name": "REPORTED 3130 his board: row 1 (Armed Dragon LV5) still sends the LV5 for Armed Dragon LV7",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2641,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2512,
+     2642
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "answers": [
+    1
+   ],
+   "declare_picks": [
+    1
+   ],
+   "needs_prompt": true,
+   "expect": {
+    "p0.level.1": 7,
+    "p0.grave.has:2511": true,
+    "p0.field.2": 2641,
+    "p0.hand.has:2508": true
+   },
+   "note": "The filter must not touch an upgrade: the LV5 is still a legal thing to send and the LV7 still arrives at level 7."
+  },
+  {
+   "name": "CONTROL REPORTED 3130 row 2 is the LV7: a claim that the LV5 went instead must go red",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2641,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2512,
+     2642
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "answers": [
+    1
+   ],
+   "declare_picks": [
+    2
+   ],
+   "needs_prompt": true,
+   "expect": {
+    "p0.field.0": 2511,
+    "p0.grave.has:2512": false
+   },
+   "expect_fail": true,
+   "note": "The twin the first cell needs: same board, same row, the claim that the LV5 was sent instead of the LV7."
+  },
+  {
+   "name": "CONTROL INERT 3130 the same Armed Dragon board claiming the LV5 arrives must go red",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2511
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2511,
+    "p0.level.0": 5,
+    "p0.grave.has:2512": true,
+    "p0.hand.has:3130": false
+   },
+   "expect_fail": true,
+   "note": "The red arm for the Armed Dragon inert cell, declaring the same four keys it asserts and claiming the pre-filter outcome on the same board: the LV7 is sent (grave has 2512), an Armed Dragon LV5 arrives in its place at level 5, and Level Up! leaves the hand. Every one of the four must fail on this tree."
+  },
+  {
+   "name": "INERT 3130 his board with no Armed Dragon LV10: the LV7 names only a LV5, which is now filtered, so the card is not activatable",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2511
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2512,
+    "p0.level.0": 7,
+    "p0.grave.has:2512": false,
+    "p0.hand.has:3130": true
+   },
+   "note": "THE BOARD HE HIT. Before the filter this activation was legal and sent the LV7 for an Armed Dragon LV5 with no window; with it there is no legal LV monster at all and nothing happens. The act is a REFUSED activation, so every asserted key is the board as it was set up; the witness is the twin cell named in static_expect_mutant, which claims the pre-filter outcome on the same board and goes red.",
+   "allow_static_expect": true,
+   "static_expect_mutant": "CONTROL INERT 3130 the same Armed Dragon board claiming the LV5 arrives must go red"
+  },
+  {
+   "name": "CONTROL INERT 3130 the same Silent Swordsman board claiming the LV5 arrives must go red",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2642,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2641
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2641,
+    "p0.level.0": 5,
+    "p0.grave.has:2642": true,
+    "p0.hand.has:3130": false
+   },
+   "expect_fail": true,
+   "note": "The red arm for the Silent Swordsman inert cell: same four keys, claiming the pre-filter outcome (the LV7 is sent, the LV5 arrives at level 5, Level Up! leaves the hand). All four must fail."
+  },
+  {
+   "name": "INERT 3130 downgrade row 2642 -> 2641: Silent Swordsman LV7 with a Silent Swordsman LV5 in the Deck is not activatable",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2642,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2641
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2642,
+    "p0.level.0": 7,
+    "p0.grave.has:2642": false,
+    "p0.hand.has:3130": true
+   },
+   "note": "One of the five downgrade-only rows. The LV5 is in the Deck exactly as the table names it, and the row is inert because the level check drops it. The witness is the twin named in static_expect_mutant (same board, claims the LV5 arrives, must go red).",
+   "allow_static_expect": true,
+   "static_expect_mutant": "CONTROL INERT 3130 the same Silent Swordsman board claiming the LV5 arrives must go red"
+  }
+ ]
+}

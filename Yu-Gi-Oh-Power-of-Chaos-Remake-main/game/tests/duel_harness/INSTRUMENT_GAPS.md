@@ -1204,3 +1204,15 @@ with `CustomCardEffects.resolve_chain_link`, which returns false for every card 
 `!! STEP unhandled`. For a native card that is not a gap in the cell: the effect only runs through the engine's own
 pipeline. MEASURED 2026-12-17 on 1160. A cell that needs a native card's effect to happen has to let the ENGINE drive it
 (the way the flip lane's 1116 cell does through the battle), not ask a custom resolver to run it.
+
+**6. A hand-mask read outside the main phase is `0x0`, and it looks exactly like an illegal card.** `f570450` answers
+"which hand actions are legal for this card right now", and the phase is part of the question: the same card on the same
+board reads `0x18` (bit `0x10` SET, bit `0x8` ACTIVATE) in the main phase and `0x0` in the standby phase. MEASURED
+2026-12-18 on 1160 Premature Burial with its target in the Graveyard, one variable, two runs:
+`st_native set phase 2` -> `mask=0x18 set=true`; `st_native set phase 1` -> `mask=0x0 set=false`. The `set` op takes the
+phase from the step (`stp["phase"]`), so a step that omits it falls back to the act's phase, which is not necessarily the
+main phase. A cell that asserts on a mask must pin the phase in the step; otherwise a legal card reads as illegal, and it
+reads that way in the same shape as a genuine card defect. The three readers (`st_native set`, `core_menu`, `p16_steps`
+activate) agree on `0x18` once the phase is the same - they were never the problem. This entry exists because the lane
+nearly filed "three readers disagree" as a corpus-wide doubt on one board; it would have been believed, it would have
+been cited, and unwinding it would have cost more than finding it did.

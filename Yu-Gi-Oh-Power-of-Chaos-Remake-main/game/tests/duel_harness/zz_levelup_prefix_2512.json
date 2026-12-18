@@ -1,0 +1,46 @@
+{
+ "_note": "Discriminator for the row itself, not for the level filter: with the LV7 alone on the field and Armed Dragon LV10 in the hand, the 2.2.6 script cannot send the LV7 at all (can_activate false) while a script whose row names 2508 sends it and brings the LV10 out. Used on 2026-12-18 to show that patch 21's compiled custom_effects_spells.gdc carries that row.",
+ "format": "duel_harness_scenarios",
+ "scenarios": [
+  {
+   "name": "PREFIX 3130 LV7 alone with LV10 in hand: is the LV7 sendable and does the LV10 arrive",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2642
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2508,
+    "p0.level.0": 10,
+    "p0.grave.has:2512": true
+   },
+   "note": "One claim set, two possible scripts: the fixed script sends the LV7 and summons the LV10 (green); the 2.2.6 script finds no legal LV monster and the card does nothing (red, field 0 stays 2512)."
+  }
+ ]
+}

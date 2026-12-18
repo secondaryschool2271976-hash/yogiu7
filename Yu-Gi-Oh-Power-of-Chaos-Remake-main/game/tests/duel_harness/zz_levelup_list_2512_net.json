@@ -1,0 +1,129 @@
+{
+ "_note": "The reported board on the network path: act.net arms the network drive (game_mode GAME_NETWORK with the recording sink), so the pick list is built and answered in net mode rather than offline. Measured on main plus the level filter.",
+ "format": "duel_harness_scenarios",
+ "scenarios": [
+  {
+   "name": "NET 3130 his board: the online path offers the face-up Armed Dragon LV7 and row 2 sends it straight to Armed Dragon LV10",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2641,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2512,
+     2642
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200,
+    "net": true,
+    "net_picks": [
+     {
+      "kind": "opt",
+      "has": "choose the face-up LV monster",
+      "yes": true,
+      "val": 2
+     }
+    ]
+   },
+   "needs_prompt": true,
+   "expect": {
+    "p0.field.0": 2508,
+    "p0.level.0": 10,
+    "p0.grave.has:2512": true,
+    "p0.field.2": 2641
+   },
+   "note": "One declared pick only: the LV5 relief row is filtered, so the LV7 resolves to the LV10 without a second window. A second window would have consumed nothing and left the declaration unspent."
+  },
+  {
+   "name": "NET 3130 his board: the online path offers Armed Dragon LV5 too and row 1 sends the LV5 for Armed Dragon LV7",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2641,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2512,
+     2642
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200,
+    "net": true,
+    "net_picks": [
+     {
+      "kind": "opt",
+      "has": "choose the face-up LV monster",
+      "yes": true,
+      "val": 1
+     }
+    ]
+   },
+   "needs_prompt": true,
+   "expect": {
+    "p0.level.1": 7,
+    "p0.grave.has:2511": true,
+    "p0.field.2": 2641
+   },
+   "note": "The other arm on the net path: same board, the other row, so the two cells measure the choice and not a fixed order."
+  }
+ ]
+}
