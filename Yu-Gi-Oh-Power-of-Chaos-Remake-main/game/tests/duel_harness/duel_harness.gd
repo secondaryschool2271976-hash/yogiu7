@@ -1454,6 +1454,10 @@ var _pf_phase: String = ""   # NON-EMPTY WHILE A PER-FILE CHECK IS RUNNING. GDSc
 var _pf_aborted_files := 0
 var _pf_aborts: Array = []
 var _pf_cells_seen := 0   # scenarios it walked
+## KNOWN RED DECLARED (2026-12-18): the marks the FIXTURES declare, counted statically by the pre-flight walk, so a
+## subset run that executes none of them still prints how many exist. The seen count is separate and is what ran.
+var _pf_known_red_declared := 0
+var _pf_known_red_cards: Array = []
 var _pf_noclaim_cells := 0  # scenarios declaring no claim at all, by the SAME rule the runtime bucket uses (_count_declared)
 # Act kinds that reach the generic prelude's pile/zone lookup ("var cid: int = _id(act[\"card\"])"). A kind
 # dispatched ABOVE that line returns before the lookup, so its act.card is not required to be in any pile
@@ -2157,6 +2161,11 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		print("== PF-EK CELL CANNOT RUN ON THIS ENGINE: %s :: %s" % [_pfek_pair, _pfek])
 	var sname := str(sc.get("name", sc.get("card", "?")))
 	_pf_cells_seen += 1
+	if sc.has("known_red"):
+		_pf_known_red_declared += 1
+		var _krc: String = str((sc["known_red"] as Dictionary).get("card", "?"))
+		if not _pf_known_red_cards.has(_krc):
+			_pf_known_red_cards.append(_krc)
 	# The same counter the runtime bucket uses (_count_declared), so the census number and the trailer number are the
 	# same question asked at the same place. Static: it needs no execution, which is why a capped run can still print it.
 	_count_declared(sc)
@@ -5349,19 +5358,40 @@ func _run() -> void:
 				_instrument_fail_events += int(_cell_ev.get(_sc_name, 0))
 		var _cell_verdict: String = "GREEN"
 		if sc.has("known_red"):
+			# A MARK THAT RECORDS A COUNT IS NOT A MARK (2026-12-18): with only a count, a cell marked 1 for one
+			# expect stays KNOWN RED when that expect is fixed and a DIFFERENT one breaks with one event. The mark
+			# therefore records the failing IDENTITIES - expect keys, plus the named charges a cell can raise - and
+			# the cell matches only when the set it actually failed is the set the mark records.
 			var _kr: Dictionary = sc["known_red"]
 			var _kr_events: int = failures - fail_before
-			var _kr_want: int = int(_kr.get("failures", -1))
+			var _kr_seen: Array = []
+			for _k in _sc_fail_keys:
+				_kr_seen.append(str(_k))
+			if _c_pump_at_end > 0:
+				_kr_seen.append("pump_at_end")
+			if _c_wrong_window > 0:
+				_kr_seen.append("wrong_window")
+			if _c_decl_unused > 0:
+				_kr_seen.append("decl_unused")
+			if _c_unconsumed_decl > 0:
+				_kr_seen.append("unconsumed_decl")
+			_kr_seen.sort()
+			var _kr_want: Array = []
+			for _k2 in (_kr.get("keys", []) as Array):
+				_kr_want.append(str(_k2))
+			_kr_want.sort()
 			if _kr_events == 0:
 				# A KNOWN RED THAT PASSES IS WORSE THAN THE RED IT REPLACED: the gap closed and the mark is now a lie.
 				_cell_verdict = "KNOWN RED CLOSED (the cell passes, so the gap it recorded is no longer open - remove the mark, or the claim is wrong)"
 				failures += 1
-			elif _kr_want < 0 or _kr_events != _kr_want:
-				_cell_verdict = "KNOWN RED DRIFT (%d failure event(s), the mark records %d - a failure that is not the recorded one is not covered by it)" % [_kr_events, _kr_want]
+			elif _kr_want.is_empty() or str(_kr_seen) != str(_kr_want):
+				_cell_verdict = "KNOWN RED DRIFT (failed %s, the mark records %s - a failure that is not the recorded one is not covered by it)" % [str(_kr_seen), str(_kr_want)]
 				failures += 1
 			else:
-				_cell_verdict = "KNOWN RED (%s: %s - %d recorded failure event(s); neither a pass nor a card finding)" % [str(_kr.get("card", "?")), str(_kr.get("gap", "")), _kr_events]
-				_known_red_fail_events += _kr_events
+				_cell_verdict = "KNOWN RED (%s: %s - %s; neither a pass nor a card finding)" % [str(_kr.get("card", "?")), str(_kr.get("gap", "")), str(_kr_seen)]
+				# PER CELL, BY IDENTITY, AT THE VERDICT SITE: this cell's own events leave `failures` here, so there is
+				# no run-level sum to subtract later and nothing to double-subtract against another bucket.
+				failures = fail_before
 				_known_red_cells.append("%s (%s)" % [str(_kr.get("card", "?")), _sc_name])
 		elif _sc_refused_noop != "":
 			_cell_verdict = "REFUSED (R-NOOP: %s)" % _sc_refused_noop
@@ -5702,8 +5732,8 @@ func _run() -> void:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works. OF THOSE, a core_hand_action drive ACTED on %d cell(s)%s and the handler DECLINED on %d cell(s)%s - a declined drive is not evidence about the card in either direction" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells)), _forced_drove_n, ("" if _forced_drove_cells.is_empty() else ": " + ", ".join(_forced_drove_cells)), _forced_declined_n, ("" if _forced_declined_cells.is_empty() else ": " + ", ".join(_forced_declined_cells))])
 	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | eval_type_mismatch=%d (a cross-type comparison that would have raised)" % _eval_tm) + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
-	if not _known_red_cells.is_empty():
-		print("== KNOWN RED cells=%d: %s" % [_known_red_cells.size(), ", ".join(_known_red_cells)])
+	if _pf_known_red_declared > 0 or not _known_red_cells.is_empty():
+		print("== KNOWN RED declared=%d (%s) seen=%d%s" % [_pf_known_red_declared, ", ".join(_pf_known_red_cards), _known_red_cells.size(), (": " + ", ".join(_known_red_cells)) if not _known_red_cells.is_empty() else " (none executed in this run)"])
 	if not _auto_answered_cells.is_empty():
 		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
@@ -5732,8 +5762,8 @@ func _run() -> void:
 	_rec_names.sort()
 	for _rn in _rec_names:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
-	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events - _known_red_fail_events - _instrument_fail_events
-	var _exit_code: int = 1 if ((failures - _role_control_fail_events - _known_red_fail_events) > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events - _instrument_fail_events
+	var _exit_code: int = 1 if ((failures - _role_control_fail_events) > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
 	# A refusal is neither a defect nor a pass. It makes the exit non-zero only under the flag, which is the only way
 	# _refused_cells can be non-empty, so a lane cannot read a refused cell as a clean run.
 	if not _refused_cells.is_empty():
