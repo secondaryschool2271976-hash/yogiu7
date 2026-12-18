@@ -4093,6 +4093,7 @@ func _run() -> void:
 		_setup_consumes_used = false
 		_cell_kinds[_sc_name] = str(sc.get("kind", ""))
 		_count_declared(sc)
+		_cell_false_expect = false
 		_cell_record_reason = _record_reason_of(sc)
 		_cell_weak_reason = str(sc.get("weak_claim", ""))
 		_cell_role = str(sc.get("role", ""))
@@ -4578,6 +4579,11 @@ func _run() -> void:
 				_ctl_designed_events += got_check
 				if _cell_role == "control":
 					_ctl_designed_red = true
+				_cell_false_expect = true
+				if _cell_role != "control":
+					_sc_expect_fail_no_role += 1
+					if not _expect_fail_no_role.has(_sc_name):
+						_expect_fail_no_role.append(_sc_name)
 				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
 		if _no_dialog and not _no_dialog_consulted:
 			# THE PROPERTY IS "CANNOT CONSULT", NOT "NEVER CHARGES" (2026-12-13). The old sentence named charging,
@@ -5384,6 +5390,9 @@ func _run() -> void:
 			_cell_bucket(_sc_name, "weak_claim")
 			_sc_weak += 1
 			_weak_cells[_sc_name] = _cell_weak_reason
+		elif _cell_false_expect:
+			_cell_bucket(_sc_name, "false_expect")
+			_sc_false_expect += 1
 		else:
 			_cell_bucket(_sc_name, "passed")
 			if _wp_here:
@@ -5593,7 +5602,7 @@ func _run() -> void:
 	# is the defect this whole lane is about, so it is in the sum.
 	# REFUSED IS ONE OF THE BOOKS (parent ruling 2026-12-10). It was bucketed and then left out of this sum, so any run
 	# with a refusal printed "buckets sum to 2 but executed=4" - the cells were counted as refused and as nothing else.
-	var _census_sum: int = _sc_known_red + _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence + _sc_refused_n + _sc_setup_n + _sc_coverage_n + _sc_instrument_n
+	var _census_sum: int = _sc_false_expect + _sc_known_red + _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence + _sc_refused_n + _sc_setup_n + _sc_coverage_n + _sc_instrument_n
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -5673,7 +5682,10 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d wrong_player_warned=%d of which passed=%d known_red=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_wp_warned, _sc_wp_warned_passed, _sc_known_red, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _sc_setup_n, _sc_coverage_n, _sc_instrument_n, _wrong_window_charged, _credit_open_charged])
+	print("== CENSUS executed=%d false_expect=%d expect_fail_no_role=%d wrong_player_warned=%d of which passed=%d known_red=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_false_expect, _sc_expect_fail_no_role, _sc_wp_warned, _sc_wp_warned_passed, _sc_known_red, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _sc_setup_n, _sc_coverage_n, _sc_instrument_n, _wrong_window_charged, _credit_open_charged])
+	if not _expect_fail_no_role.is_empty():
+		# THE LIST, because a count a lane cannot act on is a number that gets quoted and never fixed.
+		print("== EXPECT_FAIL WITHOUT role=\"control\" (%d cell(s)): %s" % [_expect_fail_no_role.size(), ", ".join(_expect_fail_no_role)])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -17047,6 +17059,14 @@ var _sc_known_red := 0
 # claim on a measurement that said it was set up against the wrong player and still read as a plain pass. Counted
 # here, never charged: no verdict moves, the pass just stops being anonymous.
 var _sc_wp_warned := 0
+# A BUCKET WORD IS NOT A VERDICT, IT IS A VERDICT READ AGAINST THE CELL'S ROLE (2026-12-18). A cell whose expects failed
+# BY DESIGN had its failures taken back out of the count, and it then bucketed "passed" - so judged_passed, which is
+# meant to be "cells whose claims passed", counted coin_call_2774's must-fail control as a pass (judged_passed=3,
+# role_control=0). Such a cell goes to its own bucket, never to judged_passed, whether or not it declared a role.
+var _sc_false_expect := 0
+var _sc_expect_fail_no_role := 0
+var _expect_fail_no_role: Array = []
+var _cell_false_expect := false
 var _sc_wp_warned_passed := 0
 # Failure EVENTS raised inside record-only cells. Kept apart from `failures` only so the end of the run can say
 # whether a non-zero exit is a card finding or an unclaimed observation; it does not move the exit code.
