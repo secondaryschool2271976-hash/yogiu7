@@ -18815,7 +18815,7 @@ func _state(duel) -> String:
 	# THE WINDOW STATE IS PART OF THE BOARD (2026-12-18, the discard-prompt row): dialog_open and list_open are
 	# what the client tests before it lets a tap through (mobile_pointer.gd:_no_engine_window), so a state line
 	# that omits them cannot answer "is the engine asking something and did it register". Printed on every line.
-	var win := "dlg=%s list=%s ui=%d" % [str(duel.dialog_open.get("msg", -1)) if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() else "-", str(duel.list_open.keys()) if duel.get("list_open") != null and not duel.list_open.is_empty() else "-", duel.ui_pending.size()]
+	var win := "dlg=%s list=%s ui=%d sel=0x%x run=%s" % [str(duel.dialog_open.get("msg", -1)) if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() else "-", str(duel.list_open.keys()) if duel.get("list_open") != null and not duel.list_open.is_empty() else "-", duel.ui_pending.size(), duel.ui_target_selection_mask, str(duel.is_running())]
 	return " | ".join(s) + " | phase=%d turn=%d | %s" % [CustomDuelOps.phase(duel), CustomDuelOps.turn_number(duel), win]
 
 

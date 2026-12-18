@@ -222,7 +222,18 @@ func _own_hand_card() -> bool:
 func _no_engine_window() -> bool:
 	if not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
 		return true
-	return Game._screen._duel.dialog_open.is_empty() and Game._screen._duel.list_open.is_empty()
+	var d = Game._screen._duel
+	# THE ENGINE'S OWN SELECTION ASK (2026-12-18, the hand-discard stall). dialog_open and list_open are NOT the
+	# whole story: the engine asks for a card from the hand through the selection mask, and while it does, both of
+	# those dictionaries are empty. Measured on 1023 Tribute to The Doomed waiting for its discard:
+	# dlg=- list=- ui=0 sel=0xf000f0. With only the two dictionaries tested this returned TRUE, the tap on the
+	# player's own hand card returned before anything was dispatched, and the prompt could never be answered -
+	# the duel he filmed stalling. The mask is the engine saying what it wants, so it is asked here.
+	# The other arm this must keep: with nothing pending the mask is 0 (measured 0x0 on the same board after the
+	# effect resolved), so browsing the hand still selects and shows and does not play.
+	if int(d.ui_target_selection_mask) != 0:
+		return false
+	return d.dialog_open.is_empty() and d.list_open.is_empty()
 
 
 func _own_hand_under(point: Vector2) -> bool:
