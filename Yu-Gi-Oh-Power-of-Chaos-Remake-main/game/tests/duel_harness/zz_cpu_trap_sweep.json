@@ -1,0 +1,731 @@
+{
+ "file_note": "Bounded sweep of custom Traps already SET on a quiet CPU main phase. Activation = the id's resolve line. Written 2026-12-18.",
+ "scenarios": [
+  {
+   "name": "SWEEP 2621: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2621,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 2759: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2759,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 2774: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2774,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 2779: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2779,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 2781: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2781,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 2791: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2791,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 2856: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2856,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 2953: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2953,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 2985: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2985,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 3068: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3068,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  },
+  {
+   "name": "SWEEP 2751: custom Trap SET face-down in the CPU's S/T zone, quiet main phase - is it activated?",
+   "note": "Bounded sweep: only the custom Traps whose can_activate can be satisfied with no attack, no target and no damage (the unconditional-true arms), plus 2751 Bubble Crash as the known-good. Generous board so a simple board requirement is met.",
+   "first": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2751,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 90,
+      "plates": [
+       3,
+       5
+      ],
+      "zone_state": [
+       {
+        "p": 1,
+        "z": 5
+       }
+      ]
+     }
+    ]
+   },
+   "record_only": "sweep cell: activation read from the resolve log line for this id"
+  }
+ ]
+}
