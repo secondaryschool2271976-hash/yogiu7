@@ -1088,6 +1088,17 @@ func _open_filter_dropdown(mode: String) -> void:
 		_filter_dropdown_panel.position = Vector2(_search_popup.position.x, _search_popup.position.y + _search_popup.size.y + 4.0)
 	_filter_dropdown_panel.visible = true
 	_filter_dropdown_panel.reset_size()
+	# El panel crece con la lista y se abre bajo la ventana de busqueda: los 22 tipos de monstruo
+	# en tres columnas son 361 px, y en el editor de mazos su borde inferior caia en 653 de un
+	# lienzo de 600, asi que la ultima fila - el id 24, «زعيم» - nacia FUERA de la pantalla. Este
+	# panel no lleva ScrollContainer, asi que no habia nada que bajar: el jugador veia la lista
+	# cortada y el tipo no existia para el. Se sube lo justo para que quepa entero; si aun asi no
+	# cupiera, el borde superior se queda dentro y el resto lo corta el lienzo como hasta ahora,
+	# asi que una lista que ya cabia no se mueve ni un pixel.
+	var canvas := get_viewport().get_visible_rect()
+	var panel_end: float = _filter_dropdown_panel.position.y + _filter_dropdown_panel.size.y
+	if panel_end > canvas.end.y - 4.0:
+		_filter_dropdown_panel.position.y = maxf(canvas.position.y + 4.0, canvas.end.y - 4.0 - _filter_dropdown_panel.size.y)
 	_update_filter_button_labels()
 	Audio.play_sfx("%s/voice/internal/cursor.wav" % game)
 
