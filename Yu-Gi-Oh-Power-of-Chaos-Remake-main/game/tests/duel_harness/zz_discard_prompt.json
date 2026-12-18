@@ -1,0 +1,81 @@
+{
+ "file_note": "The discard-prompt board: two cards that raise dialog 235, no answers declared, dictionaries read from the state line.",
+ "scenarios": [
+  {
+   "name": "DISCARD PROMPT 1023 Tribute to The Doomed: does the engine discard-from-hand ask register in dialog_open / list_open?",
+   "note": "The stall row board. Activate from the hand with NO answers declared, so the prompt stays up, then read the dictionaries and the dialog msg id from the state line.",
+   "hand": [
+    [
+     1023,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1023,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1023,
+      "loc": "hand"
+     }
+    ]
+   },
+   "record_only": "read the dictionaries at the frame the prompt is up; no answers declared on purpose"
+  },
+  {
+   "name": "DISCARD PROMPT 968 Graceful Charity: does the engine discard-from-hand ask register in dialog_open / list_open?",
+   "note": "The stall row board. Activate from the hand with NO answers declared, so the prompt stays up, then read the dictionaries and the dialog msg id from the state line.",
+   "hand": [
+    [
+     968,
+     2521,
+     2521
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 968,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 968,
+      "loc": "hand"
+     }
+    ]
+   },
+   "record_only": "read the dictionaries at the frame the prompt is up; no answers declared on purpose"
+  }
+ ]
+}

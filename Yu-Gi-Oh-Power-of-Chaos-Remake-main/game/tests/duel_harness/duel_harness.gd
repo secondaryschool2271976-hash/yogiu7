@@ -18812,7 +18812,11 @@ func _state(duel) -> String:
 		var fu := _pile(duel, rp, 12)
 		var dt: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, rp, 13, 0)) if CustomDuelOps.pile_count(duel, rp, 13) > 0 else 0
 		s.append("P%d lp=%d hand=%s field=%s gy=%s banish=%s fusion=%s deck=%d decktop=%d" % [p, CustomDuelOps.get_lp(duel, rp), hand, field, gy, bn, fu, CustomDuelOps.pile_count(duel, rp, 13), dt])
-	return " | ".join(s) + " | phase=%d turn=%d" % [CustomDuelOps.phase(duel), CustomDuelOps.turn_number(duel)]
+	# THE WINDOW STATE IS PART OF THE BOARD (2026-12-18, the discard-prompt row): dialog_open and list_open are
+	# what the client tests before it lets a tap through (mobile_pointer.gd:_no_engine_window), so a state line
+	# that omits them cannot answer "is the engine asking something and did it register". Printed on every line.
+	var win := "dlg=%s list=%s ui=%d" % [str(duel.dialog_open.get("msg", -1)) if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() else "-", str(duel.list_open.keys()) if duel.get("list_open") != null and not duel.list_open.is_empty() else "-", duel.ui_pending.size()]
+	return " | ".join(s) + " | phase=%d turn=%d | %s" % [CustomDuelOps.phase(duel), CustomDuelOps.turn_number(duel), win]
 
 
 ## Shared live expect check, used by every scenario kind and step.
