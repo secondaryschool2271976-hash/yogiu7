@@ -872,6 +872,13 @@ func _key_registry() -> Dictionary:
 ## `step.get("K")` / `step["K"]` inside it. It is a CONST because a runtime parse of this file proved too easy to
 ## get wrong (two attempts, 33 and 12 branches against a true 34). REGENERATE IT when the chain changes; an op the
 ## table does not know prints STEP OP NOT IN THE PER-OP KEY TABLE rather than passing silently.
+## THE OPS THE p16_steps CHAIN ACTUALLY DISPATCHES (2026-12-18). STEP_OP_KEYS says which ops the harness KNOWS by
+## name - it gates key validation - and an op can be in it and still have no branch in the chain, which is the case for
+## print, setlang, cname, rcl and tick. Such a step runs nothing and the cell still produced a verdict: measured on
+## field_2577_prot (banish) and nm_limiter (setlang, cname), whose cells printed a RED that read as a card defect.
+## An op that reaches the chain's else without a branch is refused (R-NOOP), never charged as a red.
+const P16_STEP_OPS := ["activate", "resolve_window", "chainlink", "window", "spell_counters", "arm_st", "phase", "draw", "spell", "enforce", "damage", "pick_one", "pump", "sent", "summon", "summon_trigger", "turn", "enter_phase", "end_battle_phase", "trim", "ondestroyed", "destroy", "send_zone", "engine_draw", "change_control", "ss", "source", "damagecalc", "battleend", "position", "effon", "dbgstat", "probe", "counter", "attack"]
+
 ## PRINT ONLY. It charges nothing: 19 corpus cells would start refusing the day it did, and that is a separate
 ## ruling. See README 2026-12-12, "Which window a cell can own".
 ## PER-OP KEY MAP, NOW GENERATED RATHER THAN HAND-KEPT (2026-12-15). The file-wide registry above answers "does
@@ -5255,6 +5262,12 @@ func _run() -> void:
 			_refused_cells[_sc_name] = "R-PW :: %s" % _sc_refused_pw
 		elif _sc_refused_uw != "":
 			_refused_cells[_sc_name] = "R-UW :: %s" % _sc_refused_uw
+		if _sc_refused_noop != "":
+			# R-NOOP: the step named an op the chain has no dispatch branch for, so nothing ran. Registered in the same
+			# voice as R-OP so the census bucket and the exit code see it: measured on nm_limiter (2 cells refused
+			# R-NOOP, both declaring no claim) - the CELL lines said REFUSED while the census said refused=0
+			# no_declared_claim=2, because this registry did not carry R-NOOP and the later bucket took the cell.
+			_refused_cells[_sc_name] = "R-NOOP :: %s" % _sc_refused_noop
 		if _sc_refused_op != "":
 			# R-OP: an st_native step named an op that does not exist, so nothing ran and the act stopped. Registered
 			# in the same voice as R-DU/R-AA/R-SENT/R-GA: == REFUSED cells=N and the exit code see it, nothing charged.
@@ -12826,12 +12839,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					failures += 1
 				print("  P16 attack result lp0=%d lp1=%d p0field0=%d p1field0=%d" % [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), CustomDuelOps.zone_id(eng, 0, 0), CustomDuelOps.zone_id(eng, 1, 0)])
 			else:
-				if not STEP_OP_KEYS.has(typ):
+				if not STEP_OP_KEYS.has(typ) or not P16_STEP_OPS.has(typ):
 					# R-NOOP: no dispatch branch for this op exists ANYWHERE in this file, so this is not a chain
 					# mismatch and not a card fact - the step ran nothing. Charged as a refusal so no verdict can be
 					# produced: field_2577_prot's two cells printed a RED for exactly this and the RED read as a card
 					# defect (parent ruling 2026-12-15: add the refusal, do not fix the names).
-					_sc_refused_noop = "the step names op '%s' which duel_harness.gd does not implement - no dispatch branch was found for it, so this cell measured nothing" % typ
+					_sc_refused_noop = "the step names op '%s' which the p16_steps chain has no dispatch branch for - the step executed nothing, so this cell measured nothing" % typ
 					print("  !! R-NOOP: %s" % _sc_refused_noop)
 					continue
 				print("  !! UNKNOWN STEP OP '%s' in '%s': the step ran nothing, so whatever it was meant to do did not happen" % [typ, name])
@@ -14671,7 +14684,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# guard and then continue, so the act went on driving whatever state the previous step left and the
 				# cell still produced a verdict - a step that ran nothing must never leave a verdict behind.
 				if not STEP_OP_KEYS.has(sop):
-					_sc_refused_noop = "the step names op '%s' which duel_harness.gd does not implement - no dispatch branch was found for it, so this cell measured nothing" % sop
+					_sc_refused_noop = "the step names op '%s' which the st_native chain has no dispatch branch for - the step executed nothing, so this cell measured nothing" % sop
 					print("  !! R-NOOP: %s" % _sc_refused_noop)
 					_sc_ok = true
 					return
