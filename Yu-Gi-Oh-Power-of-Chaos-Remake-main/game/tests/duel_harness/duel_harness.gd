@@ -1131,6 +1131,14 @@ const DECL_CREDIT_KEYS := {
 ## list, or - only when that op's arm FALLS THROUGH - the shared code's one key set (STEP_SHARED_KEYS). An arm that ends
 ## in continue/return never reaches the shared code, so for that op those keys are exactly as dead as any other key it
 ## does not read. That is the whole reason the boolean exists: without it the shared set would be a blanket permission.
+## A LIMIT OF THIS SHAPE, MEASURED 2026-12-18: ONE global table and ONE global shared list cannot say that a key is
+## LIVE in one chain and DEAD in another for the SAME op. Measured instance: `loc` on a hand_activate step. The seq
+## chain's common code reads it (:15440), and hand_activate is the one seq op that falls through to that code; nothing
+## in the st_native chain reads it - that arm (:13608-13653) reads card, phase, force_activate, force_set and
+## expect_refused, and its shared tail reads nothing outside the three lists. So adding `loc` to STEP_SHARED_KEYS would
+## stop flagging the seven st_native cells where it is dead - it would LEGITIMISE them - while leaving it out keeps them
+## flagged honestly and leaves the seq read unlisted. The structure that can say both is a shared table keyed by act
+## kind; it is deferred until a change opens these tables. Do not "solve" this by adding a key here.
 ## Returns TRUE when the step may run, FALSE when a charged key refuses the cell. Print-only findings still return true.
 ## EVERY KEY ANY OP ROW LISTS (2026-12-18). Built once from STEP_OP_KEYS so a dead step key can be told from an
 ## unattributed one without walking 72 rows per step. Bookkeeping for a print: nothing reads it for a verdict.

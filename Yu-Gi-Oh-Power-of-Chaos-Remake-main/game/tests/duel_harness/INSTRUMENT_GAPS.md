@@ -1216,3 +1216,14 @@ reads that way in the same shape as a genuine card defect. The three readers (`s
 activate) agree on `0x18` once the phase is the same - they were never the problem. This entry exists because the lane
 nearly filed "three readers disagree" as a corpus-wide doubt on one board; it would have been believed, it would have
 been cited, and unwinding it would have cost more than finding it did.
+
+
+**7. One global key table and one global shared list cannot say "live in one chain, dead in another".** MEASURED
+2026-12-18 while charging dead step keys. `loc` on a `hand_activate` step is read by the SEQ chain's common code
+(`duel_harness.gd:15440`, reached by hand_activate because it is the one seq op that falls through) and by nothing in the
+st_native chain: that arm (`:13608-13653`) reads card, phase, force_activate, force_set and expect_refused, and its
+shared tail reads nothing outside STEP_SHARED_KEYS. STEP_OP_KEYS and STEP_SHARED_KEYS are both global, so adding `loc` to
+the shared list to record the seq read would silently LEGITIMISE the seven st_native cells where it is dead, and leaving
+it out keeps them flagged honestly while the seq read stays unlisted. The structure that can say both is a shared table
+keyed by act kind; it is deferred until a change opens these tables, and this entry exists so the next person to reach
+for "just add the key" sees why not.
