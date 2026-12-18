@@ -38,6 +38,9 @@ env:
   PROOF_APK_BUILD: PowerOfChaos-v2.3.6.apk
   PAYLOAD_APK_BUILD: PowerOfChaos-v2.3.5.apk
   PACKAGE: com.powerofchaos.arabic.edition
+  # The GitHub runner has no /dev/kvm, and the Android emulator refuses software CPU emulation
+  # without this. It is slow - a boot can take ten minutes - which is why the timeout below is large.
+  ANDROID_I_WANT_MY_TCG: "yes"
 
 jobs:
   android-mount:
@@ -165,10 +168,12 @@ jobs:
       - name: run on an android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 28
           target: google_apis
           arch: x86_64
           disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -euo pipefail
             adb root || true
@@ -199,5 +204,10 @@ jobs:
             grep -q "PATCHBOOT mounted=1" "$WORK/patched.log" || { echo "PATCHPROOF FAILED: the signed patch did not mount on Android"; exit 1; }
             grep -q "PATCHBOOT scripts_reloaded=1 failed=0" "$WORK/patched.log" || { echo "PATCHPROOF FAILED: the reload pass did not report a clean single reload on Android"; exit 1; }
             adb pull "$DIR/state.json" "$WORK/state.json" || true
-            test -s "$WORK/state.json" && cat "$WORK/state.json"
+            test -s "$WORK/state.json" || { echo "PATCHPROOF FAILED: the app wrote no state.json, so nothing records what it reloaded"; exit 1; }
+            cat "$WORK/state.json"
+            want="$(python3 -c "import json,sys;print(json.load(open('$WORK/patchdir/current.json'))['files_count'])")"
+            got="$(python3 -c "import json;print(json.load(open('$WORK/state.json')).get('files'))")"
+            echo "PATCHPROOF reload count: manifest=$want state=$got"
+            test "$want" = "$got" || { echo "PATCHPROOF FAILED: the app reloaded $got files but the manifest lists $want - a partial reload is not a pass"; exit 1; }
             echo "PATCHPROOF ANDROID PASS: the mount, the reload pass and the autoload rescript all ran on the Android runtime."
