@@ -29,7 +29,9 @@ env:
   PINNED_COMMIT: ae50c90927aded746da097a3b6fb37bcc0727f64
   GODOT_VERSION: 4.7.2-stable
   GAME: Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
-  PROOF_SCRIPT: duel/core/custom_effects_spells.gd
+  PROOF_SCRIPT: autoload/launcher_settings.gd
+  PROOF_MARKER: set_control_scheme
+  PROOF_APK: PowerOfChaos-v2.3.5.apk
 
 jobs:
   mount:
@@ -78,7 +80,7 @@ jobs:
           ## demand in the manifest, so the same line can be read with and without the patch installed.
           ## Base body: _level_up_reliefs present. Patched body (2.2.6 bytecode): absent, one method fewer.
           func _ready() -> void:
-          	var path := "res://duel/core/custom_effects_spells.gd"
+          	var path := "res://autoload/launcher_settings.gd"
           	var s = load(path)
           	if s == null:
           		print("PATCHPROOF probe LOAD_FAILED %s" % path)
@@ -86,8 +88,8 @@ jobs:
           		return
           	var names := []
           	for m in s.get_script_method_list(): names.append(str(m.get("name", "")))
-          	print("PATCHPROOF probe path=%s methods=%d level_up_reliefs=%s version_code=%d" % [
-          		path, names.size(), str(names.has("_level_up_reliefs")), BuildInfo.version_code()])
+          	print("PATCHPROOF probe path=%s methods=%d marker=%s version_code=%d" % [
+          		path, names.size(), str(names.has("set_control_scheme")), BuildInfo.version_code()])
           	get_tree().quit(0)
           GD
           printf '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://tests/patch_mount_proof.gd" id="1"]\n\n[node name="Proof" type="Node"]\nscript = ExtResource("1")\n' \
@@ -160,7 +162,7 @@ jobs:
           except Exception as exc:
               raise SystemExit("PATCHPROOF FAILED: could not read the latest-build release: %r" % (exc,))
           assets = {a["name"]: a for a in rel.get("assets", [])}
-          name = "PowerOfChaos-v2.2.6.apk"
+          name = os.environ["PROOF_APK"]
           if name not in assets:
               raise SystemExit("PATCHPROOF FAILED: %s is not on the release. Assets seen: %s" % (
                   name, ", ".join(sorted(assets)[:12])))
@@ -277,11 +279,15 @@ jobs:
           base_methods="$(sed -E 's/.*methods=([0-9]+).*/\1/' "$WORK/base.txt")"
           patched_methods="$(sed -E 's/.*methods=([0-9]+).*/\1/' "$WORK/patched.txt")"
           echo "PATCHPROOF methods base=$base_methods patched=$patched_methods"
-          if grep -q "level_up_reliefs=false" "$WORK/base.txt"; then
+          if ! grep -q "marker=true" "$WORK/base.txt"; then
             echo "PATCHPROOF FAILED: the base body does not carry the marker, so this tree cannot tell the two bodies apart."
             exit 1
           fi
-          if ! grep -q "level_up_reliefs=false" "$WORK/patched.txt"; then
+          if [ "$patched_methods" -eq 0 ]; then
+            echo "PATCHPROOF FAILED: the patched body loaded with zero methods - it did not compile, so this proves nothing about the mount."
+            exit 1
+          fi
+          if grep -q "marker=true" "$WORK/patched.txt"; then
             echo "PATCHPROOF FAILED: after the mount the name still serves the base body - the patch changed no code."
             exit 1
           fi
