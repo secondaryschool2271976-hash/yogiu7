@@ -220,7 +220,13 @@ func _row(text: String, value: int) -> void:
 	b.custom_minimum_size = Vector2(0, 52)
 	b.add_theme_font_size_override("font_size", 20)
 	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
-	b.pressed.connect(func() -> void: _finish(value))
+	# THE PRESS ON THE PICKER'S OWN ROW (2026-12-19). This is the window a "declare" or "choose a card from
+	# the Deck" effect opens, and it is the one his screenshot shows - a text list with an إلغاء button, not
+	# duel_list_window's card slots. Until now a press here left nothing behind, which is why a crash on this
+	# row had no trail at all. pick_trace_append flushes and closes per line.
+	b.pressed.connect(func() -> void:
+		CustomDuelOps.pick_trace_append("picker press mode=%s value=%d label=%s rows=%d" % [_mode, value, text.substr(0, 40), _list.get_child_count()])
+		_finish(value))
 	_list.add_child(b)
 
 
@@ -260,8 +266,13 @@ func _refresh(query: String) -> void:
 
 func _finish(value: int) -> void:
 	if _done:
+		CustomDuelOps.pick_trace_append("picker finish IGNORED (already done) value=%d" % value)
 		return
 	_done = true
+	# The two lines that separate "the press never reached the effect" from "the effect killed the process":
+	# the one before the call and the one after it. A crash inside on_done leaves the first and not the second.
+	CustomDuelOps.pick_trace_append("picker finish value=%d mode=%s on_done=%s" % [value, _mode, str(_on_done.is_valid())])
 	if _on_done.is_valid():
 		_on_done.call(value)
+	CustomDuelOps.pick_trace_append("picker finish returned value=%d" % value)
 	queue_free()
