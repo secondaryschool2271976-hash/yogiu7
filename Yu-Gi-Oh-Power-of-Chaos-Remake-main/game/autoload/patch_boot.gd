@@ -74,7 +74,34 @@ func _ready() -> void:
 	call_deferred("_begin_update")
 
 
+## UNA LINEA EN DISCO, SIEMPRE (2026-12-18). En un build de Windows no hay consola, y una corrutina
+## que muere en un null deja el jugador sin nada que leer: asi sobrevivio dos rondas el defecto que
+## impedia instalar cualquier parche en una instalacion limpia. Todo lo que el cliente decide en el
+## camino del parche deja una linea aqui, en user:// - legible sin adb y sin consola.
+const LOG_PATH := "user://patch.log"
+const LOG_MAX_BYTES := 64 * 1024
+
+
+func log_line(text: String) -> void:
+	var stamp := Time.get_datetime_string_from_system(false, true)
+	var f := FileAccess.open(LOG_PATH, FileAccess.READ_WRITE)
+	if f == null:
+		f = FileAccess.open(LOG_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	if f.get_length() > LOG_MAX_BYTES:
+		f.close()
+		f = FileAccess.open(LOG_PATH, FileAccess.WRITE)
+		if f == null:
+			return
+	f.seek_end()
+	f.store_string("%s %s\n" % [stamp, text])
+	f.close()
+
+
 func _mount() -> void:
+	# PRIMERO DE TODO: si el arranque se cuelga o se cierra, esto es lo ultimo que quedo escrito.
+	log_line("PATCHBOOT start base=%d patch_dir=%s" % [build_version_code(), patch_dir])
 	grace_seconds = float(_arg("--patch-grace=", str(DEFAULT_GRACE_SECONDS)))
 	update_enabled = not OS.get_cmdline_user_args().has("--no-patch-update")
 	var pck_path := patch_dir.path_join("current.pck")
@@ -147,6 +174,7 @@ func _mount() -> void:
 		call_deferred("_arm_watchdog")
 	_write_state({"mounted": true, "reason": "ok", "patch_version": int(manifest.get("patch_version", 0)),
 		"base_apk_version": code, "patch_sha256": got, "files": int(manifest.get("files_count", 0))})
+	log_line("PATCHBOOT mounted=1 base=%d patch_version=%d files=%d" % [code, int(manifest.get("patch_version", 0)), int(manifest.get("files_count", 0))])
 	print("PATCHBOOT mounted=1 base=%d patch_version=%d files=%d sha256=%s" % [code,
 		int(manifest.get("patch_version", 0)), int(manifest.get("files_count", 0)), got])
 
@@ -417,6 +445,7 @@ func _confirm_boot(by: String) -> void:
 	state["confirmed_by"] = by
 	_write_json(patch_dir.path_join("state.json"), state)
 	print("PATCHBOOT boot_confirmed by=%s at_ms=%d" % [by, Time.get_ticks_msec()])
+	log_line("PATCHBOOT boot_confirmed by=%s at_ms=%d" % [by, Time.get_ticks_msec()])
 
 
 ## Los mismos bytes que firma tools/patch/make_patch.py: una linea por campo, en este orden. No es
@@ -459,6 +488,7 @@ func _refuse(why: String, detail: String) -> void:
 	reason = why
 	_write_state({"mounted": false, "reason": why, "detail": detail})
 	print("PATCHBOOT mounted=0 reason=%s %s" % [why, detail])
+	log_line("PATCHBOOT refuse reason=%s %s" % [why, detail])
 
 
 func _quarantine(why: String) -> void:

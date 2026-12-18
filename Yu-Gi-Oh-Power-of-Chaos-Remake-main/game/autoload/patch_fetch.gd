@@ -136,6 +136,7 @@ func run() -> void:
 	state = "manifest"
 	_cancelled = false
 	installed_version = _read_installed_version()
+	PatchBoot.log_line("PATCHFETCH start url=%s installed=%d" % [manifest_url, installed_version])
 	if not await _load_manifest():
 		return
 	var want := int(manifest.get("patch_version", 0))
@@ -370,6 +371,7 @@ func _finish(ok: bool, reason: String) -> void:
 	if ok:
 		retry_attempts = 0
 	print("PATCHFETCH state=%s reason=%s bytes=%d/%d" % [state, reason, _done, _total])
+	PatchBoot.log_line("PATCHFETCH finish ok=%s reason=%s bytes=%d/%d" % [str(ok), reason, _done, _total])
 	finished.emit(ok, reason)
 	if not ok and is_retryable(reason):
 		_schedule_retry()
