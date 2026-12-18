@@ -1,0 +1,68 @@
+{
+ "file_note": "Snatch Steal (1068): full receiving row. Written 2026-12-18 on the branch.",
+ "scenarios": [
+  {
+   "name": "1068 FULL RECEIVING ROW: the activator's five monster zones are all occupied - the take must not happen, and the Spell must not be turned into an S/T-row monster.",
+   "note": "Claim: with nowhere to put the monster it stays with its owner (p1.field.0 == 37). The state line also shows whether the Spell was consumed. What the game SHOULD offer here (refuse at activation vs resolve with no effect) is a rules question this cell does not settle.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 40,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 1504,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 1255,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1068,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1068,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 37
+   }
+  }
+ ]
+}

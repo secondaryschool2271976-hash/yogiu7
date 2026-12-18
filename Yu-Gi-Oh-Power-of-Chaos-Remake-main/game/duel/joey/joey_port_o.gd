@@ -148,6 +148,12 @@ func f576b30(p: int, z: int, kind: int, flags: int, card: int) -> int:
 		if not is_token(index):
 			f598590(m.u8(JoeyMem.TURN) & 1, 0x1c, desc)
 	f577280(at, p, z, flags)
+	# THE ZONE IS EMPTY HERE, AND THE CORE ENGINE SAYS SO TOO. duel_port_e.gd's f54de00 ends with
+	# CustomDuelOps.clear_zone_state(self, p, z): the zone's per-zone state (trap-monsters, bonuses, flags, equip
+	# links) is not inherited. This engine never called it, so an Equip destroyed here left its link behind and a
+	# monster taken by Snatch Steal stayed on the activator's field for good (measured by the joey lane 2026-12-18 on
+	# the candidate). Same call, same place: after the card is out of the zone.
+	CustomDuelOps.clear_zone_state(self, p, z)
 	return 1
 
 

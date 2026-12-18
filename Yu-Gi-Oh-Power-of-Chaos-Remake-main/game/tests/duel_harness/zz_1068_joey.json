@@ -1,0 +1,44 @@
+{
+ "file_note": "Joey shape for the Snatch Steal claim: 1068 is SET in the activator's S/T zone and then activated through the engine's own S/T menu route (joey_native_cast activate_z), which is the only supported Joey route that drives a base-id Spell's activation with the adapter pumping frames and answering the target dialog. Player orientation: the act's p is the SCENARIO player; joey_native_cast flips it to the engine player internally (ncp = 1 - p), and jplace/jst take scenario players.",
+ "scenarios": [
+  {
+   "name": "JOEY 1068 Snatch Steal, engine route: the Spell is Set in P0's S/T zone 5, then ACTIVATED from there through the adapter (joey_native_cast activate_z). Claim: the opponent's face-up monster 37 ends up in P0's MONSTER zone 0, and P1's zone 0 is empty.",
+   "hand": [
+    [
+     1068
+    ],
+    [
+     37
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 37,
+     "zone": 0,
+     "ready": true
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1068,
+     "zone": 5,
+     "ready": false
+    }
+   ],
+   "act": {
+    "kind": "joey_native_cast",
+    "p": 0,
+    "phase": 2,
+    "activate_z": 5,
+    "frames": 300,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 37,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

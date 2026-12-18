@@ -1,0 +1,450 @@
+From f234301b0b9cb9da1cf6d188b81a583cc01bc098 Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.com>
+Date: Fri, 18 Dec 2026 14:56:43 +0200
+Subject: [PATCH 1/2] duel bugs: Snatch Steal full receiving row measured
+
+All five of the activator's monster zones occupied, 1068 activated from the hand:
+  after: P0 field={ 0: "21@2500", 1: "40@1400", 2: "81@2400", 3: "1504@500", 4: "1255@200", 5: "1068" } | P1 field={ 0: "37@2300" }
+The opponent's monster stays with its owner and nothing is moved into the S/T row; the Spell itself is placed face
+up in the S/T zone with no target and stays there. What the game SHOULD offer here (refuse the activation, or
+resolve with no effect) is a rules question this cell does not settle.
+---
+ .../duel_harness/zz_snatch_full_row.json      | 68 +++++++++++++++++++
+ 1 file changed, 68 insertions(+)
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_full_row.json
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_full_row.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_full_row.json
+new file mode 100644
+index 00000000..26ffcba3
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_full_row.json
+@@ -0,0 +1,68 @@
++{
++ "file_note": "Snatch Steal (1068): full receiving row. Written 2026-12-18 on the branch.",
++ "scenarios": [
++  {
++   "name": "1068 FULL RECEIVING ROW: the activator's five monster zones are all occupied - the take must not happen, and the Spell must not be turned into an S/T-row monster.",
++   "note": "Claim: with nowhere to put the monster it stays with its owner (p1.field.0 == 37). The state line also shows whether the Spell was consumed. What the game SHOULD offer here (refuse at activation vs resolve with no effect) is a rules question this cell does not settle.",
++   "hand": [
++    [
++     1068
++    ],
++    []
++   ],
++   "field": [
++    [
++     {
++      "card": 21,
++      "zone": 0,
++      "c": 0
++     },
++     {
++      "card": 40,
++      "zone": 1,
++      "c": 0
++     },
++     {
++      "card": 81,
++      "zone": 2,
++      "c": 0
++     },
++     {
++      "card": 1504,
++      "zone": 3,
++      "c": 0
++     },
++     {
++      "card": 1255,
++      "zone": 4,
++      "c": 0
++     }
++    ],
++    [
++     {
++      "card": 37,
++      "zone": 0,
++      "c": 0
++     }
++    ]
++   ],
++   "act": {
++    "kind": "st_native",
++    "card": 1068,
++    "loc": "hand",
++    "p": 0,
++    "phase": 2,
++    "steps": [
++     {
++      "op": "hand_activate",
++      "card": 1068,
++      "loc": "hand"
++     }
++    ]
++   },
++   "expect": {
++    "p1.field.0": 37
++   }
++  }
++ ]
++}
+\ No newline at end of file
+-- 
+2.34.1
+
+
+From 2e0f53ca3ed12fd8cfd1df52cb890901a818de78 Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.com>
+Date: Fri, 18 Dec 2026 14:58:11 +0200
+Subject: [PATCH 2/2] duel bugs: package the Snatch Steal candidate for peer
+ verification (not landed)
+
+docs/duel-bugs/candidate/: the patch against main d7610948, base and preimage/postimage blob hashes for both files,
+every fixture with its measured result, the rules grounding with URLs and the previously-official caveat, and the open
+items named.
+
+Rules answer for the full receiving row, which the candidate does NOT implement: the activation should be refused.
+Yugipedia's Snatch Steal rulings, under Spirit Reaper - 'You cannot activate Snatch Steal or Change of Heart and target
+Spirit Reaper if you do not have an empty Monster Card Zone' - and under Ojama Trio, a row filled mid-chain destroys the
+monster. The current candidate instead leaves the Spell face up in the S/T zone with no target; that is not correct and
+is an activation-gate change, deliberately not in this patch.
+---
+ docs/duel-bugs/candidate/MANIFEST.md          |  75 ++++++
+ .../candidate/snatch-steal-1068.patch         | 244 ++++++++++++++++++
+ 2 files changed, 319 insertions(+)
+ create mode 100644 docs/duel-bugs/candidate/MANIFEST.md
+ create mode 100644 docs/duel-bugs/candidate/snatch-steal-1068.patch
+
+diff --git a/docs/duel-bugs/candidate/MANIFEST.md b/docs/duel-bugs/candidate/MANIFEST.md
+new file mode 100644
+index 00000000..9db2c788
+--- /dev/null
++++ b/docs/duel-bugs/candidate/MANIFEST.md
+@@ -0,0 +1,75 @@
++# Snatch Steal (1068) candidate — package for peer verification
++
++**Status: NOT landed, NOT published, NOT released.** Isolated on branch «إصلاح-أخطاء-المبارزة» only.
++
++## Base and preimages
++
++- Base commit (main at the time of the candidate): `d7610948bc21df341872a2f9426e3e1d31554654`
++- Patch: `snatch-steal-1068.patch` (the two commits, `git format-patch -2`), applies on the base.
++
++| file | preimage (base) | postimage (candidate) |
++| --- | --- | --- |
++| `game/duel/core/custom_effects_spells.gd` | `3f3bc9b7f404e34fe5ef186d8bdad370afc69a5d` | `c9428d0f244c0d2ef1d94f73a83a700415a1e752` |
++| `game/duel/core/custom_duel_ops.gd` | `6743ce2278401e02a3bc829e27bcddd970d12b47` | `ca0d402d533c2eb11b0ab86d3eb94faa7098de55` |
++
++## What the patch does, in two parts
++
++1. **`_equip_from_opponent` takes control into a MONSTER zone** instead of moving the monster's zone entry into the
++   activator's S/T zone. It calls the same primitive Change of Heart uses,
++   `CustomDuelOps.change_control(duel, 1-p, tz, p, false)` — op 2 to the peer, controller marked, visuals synced, no
++   End-Phase return (an equip keeps control until it leaves the field). The equip link points at the monster's new
++   monster zone.
++2. **The leave branch in `clear_zone_state` reverts control for 1068**, reusing the arm that already exists there for
++   Falling Down (3017): when the equip's zone is cleared, `change_control` sends the linked monster back to `1 - target_p`.
++   The link's target IS the monster's zone, so a later replacement in that zone is not transferred.
++
++Untouched: the heal value and hook, 1046 Germ Infection (`_equip_in_place`), the 2.2.6 native path.
++
++## Fixtures (all under `game/tests/duel_harness/`)
++
++Run: `xvfb-run -a godot --path game res://tests/duel_harness/duel_harness.tscn -- --data=<dir with common/ and yugi/> --scenarios=res://tests/duel_harness/<file>`
++
++| file | cell | measured |
++| --- | --- | --- |
++| `zz_snatch_row_fix.json` | CLAIM | baseline 2.2.9 `P0 field={5:"1068", 6:"37"}` **RED**; candidate `P0 field={0:"37@2300", 5:"1068"}` **GREEN** |
++| `zz_snatch_row_fix.json` | 1046 CONTROL | identical on both trees: `P1 field={0:"81@2400"}`, `P0 field={5:"1046"}` — monster does not move |
++| `zz_standby_1068_drain.json` | PRECONDITION (field.6) | the must-fail arm: GREEN on baseline, **RED** on the candidate |
++| `zz_snatch_leave.json` | equip leaves | activate → `P0 {0:"37@2300", 5:"1068"} | P1 {}`; destroy the equip → `P0 {} | P1 {0:"37@2300"}`, gy=[1068] |
++| `zz_snatch_link_identity.json` | replacement | activate, destroy the stolen monster, destroy the equip → `P0 {} | P1 {}` — nothing transferred |
++| `zz_snatch_row_controls.json` | heal on the corrected link | opponent standby `8000 → 9000` **GREEN** |
++| `zz_snatch_row_controls.json` | End Phase | monster still on the activator's side after the EP tick (no scheduled return) |
++| `zz_snatch_full_row.json` | full receiving row | `P0 field={0..4 full, 5:"1068"} | P1 {0:"37@2300"}` — nothing moved to S/T, the Spell sits face up with no target |
++
++## Rules grounding (with the caveat that these are the *previously official* rulings)
++
++Source: <https://yugipedia.com/wiki/Card_Rulings:Snatch_Steal> and <https://yugipedia.com/wiki/Snatch_Steal>
++(fetched 2026-12-18). Current printed text there: *"Equip only to an opponent's monster. Take control of the equipped
++monster. Once per turn, during your opponent's Standby Phase: They gain 1000 LP."*
++
++- **Full receiving row at activation — the card should not be activatable.** The rulings section "Previously Official
++  Rulings" states, under Spirit Reaper: *"You cannot activate 'Snatch Steal' or 'Change of Heart' and target 'Spirit
++  Reaper' if you do not have an empty Monster Card Zone."*
++- **If the row fills up mid-chain — the monster is destroyed.** Same section, under Ojama Trio: *"…fill up his/her
++  remaining Monster Zones, then there is no room for the stolen monster, and it is destroyed."*
++- **The heal is tied to the Equip, not to who controls the monster.** Same section, under Remove Brainwashing: *"the
++  +1000 Life Points effect is applied even if 'Remove Brainwashing' has returned control of the monster to the original
++  owner."* This matches the candidate's link shape (flag on the equip's S/T zone).
++- **The heal is 1000 per opponent Standby Phase, once per turn**, per the current printed text. Nothing in the rulings
++  supports 2000 in one turn.
++
++Edition caveat: these rulings are the *previously official* set, not a modern Konami database ruling, and the card's
++text has been errata'd since (the "once per turn" wording). The full-row rule for the *current* edition was not
++verified against Konami's own database, only against Yugipedia's rulings page.
++
++## Open, named
++
++- **Full-row behaviour is not what the rules say.** The candidate leaves the Spell face up in the S/T zone with no
++  target and the monster with its owner. Per the ruling above the activation should be refused. That is an activation-
++  gate change and is deliberately NOT in this patch.
++- **Reversion into a full original row** is not covered by the ruling text I found and not measured.
++- **Two-client**: unverified. The take now travels as `change_control`'s op 2 instead of `net_rep_monster_to_st` + op 9;
++  no peer has applied it in a test.
++- **Joey**: the candidate's Joey branch (`f570790`/`f568610`) is untested; Joey fixtures use their own placement keys.
++- **The reported +2000**: still unmeasured. One pass through the standby hook gives +1000; the engine cannot reach a
++  Standby Phase under the frame pump without player input (`phases_seen=[2]`, `sp_entries=0` over 240 frames), so two
++  distinct opponent Standby Phases have not been observed.
+diff --git a/docs/duel-bugs/candidate/snatch-steal-1068.patch b/docs/duel-bugs/candidate/snatch-steal-1068.patch
+new file mode 100644
+index 00000000..d922501f
+--- /dev/null
++++ b/docs/duel-bugs/candidate/snatch-steal-1068.patch
+@@ -0,0 +1,244 @@
++From dc4a1d14f44e8038506875ce72e07b7c6b763ec5 Mon Sep 17 00:00:00 2001
++From: Instinct Agent <agent@instinct.com>
++Date: Fri, 18 Dec 2026 14:42:05 +0200
++Subject: [PATCH 1/2] duel bugs: Snatch Steal reversion - the equip's leave
++ hands the monster back, reusing the existing leave branch
++
++The leave-field loop in clear_zone_state already reverts control for Falling Down (3017) exactly this way; 1068 gets
++the same arm beside it, so no new record and no second protocol: the equip link's target IS the stolen monster's
++zone on the controller's side, and change_control sends that one monster back to 1 - target_p.
++
++Measured end to end (zz_snatch_leave.json): hand_activate -> P0 field={ 0: "37@2300", 5: "1068" } | P1 {};
++destroy the Equip -> P0 {} | P1 field={ 0: "37@2300" }, gy=[1068]. Exactly one monster, on its original side, in a
++monster zone, at 2300.
++
++And the identity control (zz_snatch_link_identity.json): activate, destroy the stolen monster, then destroy the
++Equip -> P0 {} | P1 {}, gy=[1068]/[37]: no replacement is transferred to the opponent. Heal on the corrected link
++still +1000 (zz_snatch_row_controls.json cell 3 GREEN).
++---
++ .../game/duel/core/custom_duel_ops.gd         | 12 +++
++ .../duel_harness/zz_snatch_link_identity.json | 94 +++++++++++++++++++
++ 2 files changed, 106 insertions(+)
++ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_link_identity.json
++
++diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
++index 6743ce22..ca0d402d 100644
++--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
+++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd
++@@ -1504,6 +1504,18 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
++ 				if fd_tp >= 0 and fd_tz >= 0 and fd_tz < 5 and zone_idx(duel, fd_tp, fd_tz) != 0:
++ 					change_control(duel, fd_tp, fd_tz, 1 - fd_tp, false)
++ 				continue
+++			# Snatch Steal (1068): same shape as Falling Down above - the control is tied to the Equip, so when it leaves
+++			# the field the stolen monster goes back to the side it was taken from. The link target IS the monster
+++			# (its zone on the equip controller's side), so this returns that monster and no other: a replacement that
+++			# took the zone later is a different card and the zone check below refuses it. Measured 2026-12-18: without
+++			# this arm, destroying Snatch Steal left the monster on the activator's field for good.
+++			if ek == k and int(link.get("card_id", 0)) == 1068:
+++				var ss_tp: int = int(link.get("target_p", -1))
+++				var ss_tz: int = int(link.get("target_z", -1))
+++				st["equip_links"].erase(ek)
+++				if ss_tp >= 0 and ss_tz >= 0 and ss_tz < 5 and zone_idx(duel, ss_tp, ss_tz) != 0:
+++					change_control(duel, ss_tp, ss_tz, 1 - ss_tp, false)
+++				continue
++ 			# Big Bang Shot (2950): when this card leaves the field, banish the equipped monster.
++ 			if ek == k and int(link.get("card_id", 0)) == 2950:
++ 				var bb_tp: int = int(link.get("target_p", -1))
++diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_link_identity.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_link_identity.json
++new file mode 100644
++index 00000000..a423223c
++--- /dev/null
+++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_link_identity.json
++@@ -0,0 +1,94 @@
+++{
+++ "file_note": "Snatch Steal (1068) candidate: the link dies with the monster, and the reversion is tied to the monster rather than the zone. Written 2026-12-18 on the branch.",
+++ "scenarios": [
+++  {
+++   "name": "1068 STOLEN MONSTER DIES FIRST: the stolen monster is destroyed while the Equip stays - nothing is handed back and the Equip is still there.",
+++   "note": "The link dies with the monster. If the equip's leave ever transferred a REPLACEMENT, this is the board where it would show.",
+++   "hand": [
+++    [],
+++    []
+++   ],
+++   "field": [
+++    [
+++     {
+++      "card": 1068,
+++      "zone": 5,
+++      "c": 0
+++     },
+++     {
+++      "card": 37,
+++      "zone": 0,
+++      "c": 0
+++     }
+++    ],
+++    []
+++   ],
+++   "phase": 2,
+++   "set_zflags": [
+++    {
+++     "p": 0,
+++     "z": 5,
+++     "flags": {
+++      "equip_from_opponent": 1068
+++     }
+++    }
+++   ],
+++   "act": {
+++    "kind": "native_destroy",
+++    "p": 0,
+++    "z": 0
+++   },
+++   "expect": {
+++    "p0.field.5": 1068
+++   }
+++  },
+++  {
+++   "name": "1068 REPLACEMENT NOT TRANSFERRED: activate, destroy the stolen monster, then destroy the Equip - the opponent gets nothing back.",
+++   "note": "The reversion must be tied to the monster it took, not to the zone: once that monster is gone, the equip's leave must not pull whatever stands there to the opponent.",
+++   "hand": [
+++    [
+++     1068
+++    ],
+++    []
+++   ],
+++   "field": [
+++    [],
+++    [
+++     {
+++      "card": 37,
+++      "zone": 0,
+++      "c": 0
+++     }
+++    ]
+++   ],
+++   "phase": 2,
+++   "act": {
+++    "kind": "st_native",
+++    "card": 1068,
+++    "loc": "hand",
+++    "p": 0,
+++    "phase": 2,
+++    "steps": [
+++     {
+++      "op": "hand_activate",
+++      "card": 1068,
+++      "loc": "hand"
+++     },
+++     {
+++      "op": "destroy",
+++      "p": 0,
+++      "z": 0
+++     },
+++     {
+++      "op": "destroy",
+++      "p": 0,
+++      "z": 5
+++     }
+++    ]
+++   },
+++   "expect": {
+++    "p1.field.0": 0
+++   }
+++  }
+++ ]
+++}
++\ No newline at end of file
++-- 
++2.34.1
++
++
++From f234301b0b9cb9da1cf6d188b81a583cc01bc098 Mon Sep 17 00:00:00 2001
++From: Instinct Agent <agent@instinct.com>
++Date: Fri, 18 Dec 2026 14:56:43 +0200
++Subject: [PATCH 2/2] duel bugs: Snatch Steal full receiving row measured
++
++All five of the activator's monster zones occupied, 1068 activated from the hand:
++  after: P0 field={ 0: "21@2500", 1: "40@1400", 2: "81@2400", 3: "1504@500", 4: "1255@200", 5: "1068" } | P1 field={ 0: "37@2300" }
++The opponent's monster stays with its owner and nothing is moved into the S/T row; the Spell itself is placed face
++up in the S/T zone with no target and stays there. What the game SHOULD offer here (refuse the activation, or
++resolve with no effect) is a rules question this cell does not settle.
++---
++ .../duel_harness/zz_snatch_full_row.json      | 68 +++++++++++++++++++
++ 1 file changed, 68 insertions(+)
++ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_full_row.json
++
++diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_full_row.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_full_row.json
++new file mode 100644
++index 00000000..26ffcba3
++--- /dev/null
+++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_snatch_full_row.json
++@@ -0,0 +1,68 @@
+++{
+++ "file_note": "Snatch Steal (1068): full receiving row. Written 2026-12-18 on the branch.",
+++ "scenarios": [
+++  {
+++   "name": "1068 FULL RECEIVING ROW: the activator's five monster zones are all occupied - the take must not happen, and the Spell must not be turned into an S/T-row monster.",
+++   "note": "Claim: with nowhere to put the monster it stays with its owner (p1.field.0 == 37). The state line also shows whether the Spell was consumed. What the game SHOULD offer here (refuse at activation vs resolve with no effect) is a rules question this cell does not settle.",
+++   "hand": [
+++    [
+++     1068
+++    ],
+++    []
+++   ],
+++   "field": [
+++    [
+++     {
+++      "card": 21,
+++      "zone": 0,
+++      "c": 0
+++     },
+++     {
+++      "card": 40,
+++      "zone": 1,
+++      "c": 0
+++     },
+++     {
+++      "card": 81,
+++      "zone": 2,
+++      "c": 0
+++     },
+++     {
+++      "card": 1504,
+++      "zone": 3,
+++      "c": 0
+++     },
+++     {
+++      "card": 1255,
+++      "zone": 4,
+++      "c": 0
+++     }
+++    ],
+++    [
+++     {
+++      "card": 37,
+++      "zone": 0,
+++      "c": 0
+++     }
+++    ]
+++   ],
+++   "act": {
+++    "kind": "st_native",
+++    "card": 1068,
+++    "loc": "hand",
+++    "p": 0,
+++    "phase": 2,
+++    "steps": [
+++     {
+++      "op": "hand_activate",
+++      "card": 1068,
+++      "loc": "hand"
+++     }
+++    ]
+++   },
+++   "expect": {
+++    "p1.field.0": 37
+++   }
+++  }
+++ ]
+++}
++\ No newline at end of file
++-- 
++2.34.1
++
+-- 
+2.34.1
+

@@ -1,0 +1,94 @@
+{
+ "file_note": "Snatch Steal (1068) candidate: the link dies with the monster, and the reversion is tied to the monster rather than the zone. Written 2026-12-18 on the branch.",
+ "scenarios": [
+  {
+   "name": "1068 STOLEN MONSTER DIES FIRST: the stolen monster is destroyed while the Equip stays - nothing is handed back and the Equip is still there.",
+   "note": "The link dies with the monster. If the equip's leave ever transferred a REPLACEMENT, this is the board where it would show.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 5,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.field.5": 1068
+   }
+  },
+  {
+   "name": "1068 REPLACEMENT NOT TRANSFERRED: activate, destroy the stolen monster, then destroy the Equip - the opponent gets nothing back.",
+   "note": "The reversion must be tied to the monster it took, not to the zone: once that monster is gone, the equip's leave must not pull whatever stands there to the opponent.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "card": 1068,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1068,
+      "loc": "hand"
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+{
+ "file_note": "Snatch Steal (1068) wrong-row fix: the positive arm and the Germ Infection control. Written 2026-12-18; run against the candidate and against the baseline tree.",
+ "scenarios": [
+  {
+   "name": "1068 CLAIM (candidate): the stolen monster lands in a MONSTER zone of the activator, not the S/T row - p0.field.0 == 37 and p0.field.5 == 1068.",
+   "note": "The positive arm for the wrong-row fix. On the baseline tree this is RED (the monster goes to p0.field.6); the precondition cell in zz_standby_1068_drain.json is the must-fail arm and goes RED with the candidate.",
+   "hand": [
+    [
+     1068
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1068,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1068,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 37,
+    "p0.field.5": 1068
+   }
+  },
+  {
+   "name": "1046 CONTROL (Germ Infection): the monster does NOT move - it stays in the opponent's monster zone and the card equips in place.",
+   "note": "The twin that keeps _equip_in_place honest: any fix to _equip_from_opponent must leave this arm alone.",
+   "hand": [
+    [
+     1046
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1046,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1046,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 81
+   }
+  }
+ ]
+}

@@ -3619,7 +3619,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.destroy_zone(duel, opp, zz)
 			return true
 		1068: # Snatch Steal (base id): take the monster and hold it as an equip in my own S/T zone
-			_equip_from_opponent(duel, p, 1068, false)
+			_equip_from_opponent(duel, p, 1068, false, z)
 			return true
 		1046: # Germ Infection (base id): "Can be equipped to a NON-MACHINE monster on your opponent's field. The
 			# equipped monster loses 300 ATK during each of your opponent's Standby Phases."
@@ -3713,27 +3713,32 @@ static func _equip_in_place(duel, p: int, cid: int, non_machine_only: bool) -> v
 ## Plasma already uses (custom_effects_monsters_2.gd:1857-1876): pick the opponent's monster, move that zone entry
 ## with the engine's own pair, replicate the move to the peer, then link the equip. `non_machine_only` is 1046's own
 ## clause ("a NON-MACHINE monster"); race 20 is Machine in this engine's race table.
-static func _equip_from_opponent(duel, p: int, cid: int, non_machine_only: bool) -> void:
+static func _equip_from_opponent(duel, p: int, cid: int, non_machine_only: bool, from_z: int) -> void:
 	var f := func(d, pl: int, zz: int, idx: int) -> bool: return pl == 1 - p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, 1 - p, zz) and CustomDuelOps.is_monster(d, idx) and (not non_machine_only or CustomDuelOps.monster_race(d, idx) != 20)
 	CustomDuelOps.choose_zone_then(duel, p, f, true, true, func(pick: Dictionary) -> void:
 		var tz: int = int(pick["z"])
 		var tidx: int = CustomDuelOps.zone_idx(duel, 1 - p, tz)
-		var my_st: int = CustomDuelOps.free_st_zone(duel, p)
-		if tidx == 0 or my_st < 0:
+		if tidx == 0:
 			return
-		var tcid: int = CustomDuelOps.raw_id(duel, tidx)
-		var tmp: int = duel.m.local(4)
-		duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, 1 - p, tz))
-		if CustomDuelOps.is_joey(duel):
-			duel.f570790(1 - p, tz, 0)
-			duel.f5686e0(p, my_st, tmp, 1)
-		else:
-			duel.f542c40(1 - p, tz)
-			duel.f5423a0(p, my_st - 5, tmp, 1)
-		CustomDuelOps.net_rep_monster_to_st(duel, 1 - p, tz, p, my_st, tcid)
-		CustomDuelOps.net_rep_send_move(duel, 9, p, my_st, 0, p, 0, false, tcid, 0, my_st)
-		CustomDuelOps.link_equip(duel, p, my_st, p, my_st)
-		CustomDuelOps.set_zflag_net(duel, p, my_st, "equip_from_opponent", cid))
+		# THE MONSTER CHANGES ROW, NOT KIND (2026-12-18): taking control of a monster leaves it a monster in a
+		# MONSTER zone - the Spell is what sits in the S/T zone. This used to move the monster's own zone entry into
+		# the activator's S/T zone, so the stolen monster was drawn as a Spell/Trap. The move is the SAME
+		# control-transfer primitive Change of Heart uses (op 2 to the peer, controller marked, visuals synced), not
+		# a second replication protocol; the return is NOT scheduled at the End Phase because an equip keeps control
+		# until it leaves the field.
+		var to_z: int = CustomDuelOps.change_control(duel, 1 - p, tz, p, false)
+		if to_z < 0:
+			return
+		# THE EQUIP'S ZONE IS THE ONE THE CARD WAS ACTIVATED FROM, and the caller always knows it. This used to look
+		# the card up with find_zone_of_id, which does not see the card on the joey engine: measured 2026-12-18
+		# there, the link landed at zone 6 with card_id 0 while the card sat in zone 5, so the leave branch could
+		# never match it and the stolen monster was never handed back. Same shape as 3043 Different Dimension Gate,
+		# which links from the activation zone it was given.
+		if from_z < 5 or from_z > 10:
+			return
+		var eq_z: int = from_z
+		CustomDuelOps.link_equip(duel, p, eq_z, p, to_z)
+		CustomDuelOps.set_zflag_net(duel, p, eq_z, "equip_from_opponent", cid))
 
 
 static func on_standby_tick(duel, tp: int) -> void:

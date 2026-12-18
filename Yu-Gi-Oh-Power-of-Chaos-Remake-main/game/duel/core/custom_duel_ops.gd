@@ -1504,6 +1504,19 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 				if fd_tp >= 0 and fd_tz >= 0 and fd_tz < 5 and zone_idx(duel, fd_tp, fd_tz) != 0:
 					change_control(duel, fd_tp, fd_tz, 1 - fd_tp, false)
 				continue
+			# Snatch Steal (1068): same shape as Falling Down above - the control is tied to the Equip, so when it
+			# leaves the field the stolen monster goes back to the side it was taken from. The link target IS the
+			# monster (its zone on the equip controller's side), so this returns that monster and no other: a
+			# replacement that took the zone later is a different card and the zone check below refuses it.
+			# Measured 2026-12-18: without this arm, destroying Snatch Steal left the monster on the activator's
+			# field for good.
+			if ek == k and int(link.get("card_id", 0)) == 1068:
+				var ss_tp: int = int(link.get("target_p", -1))
+				var ss_tz: int = int(link.get("target_z", -1))
+				st["equip_links"].erase(ek)
+				if ss_tp >= 0 and ss_tz >= 0 and ss_tz < 5 and zone_idx(duel, ss_tp, ss_tz) != 0:
+					change_control(duel, ss_tp, ss_tz, 1 - ss_tp, false)
+				continue
 			# Big Bang Shot (2950): when this card leaves the field, banish the equipped monster.
 			if ek == k and int(link.get("card_id", 0)) == 2950:
 				var bb_tp: int = int(link.get("target_p", -1))
