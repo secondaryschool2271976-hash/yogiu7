@@ -27,7 +27,9 @@ const SIGNING_DOMAIN := "patch-pipeline/v1"
 const DEFAULT_PATCH_DIR := "user://patch"
 const MAX_FAILED_BOOTS := 2
 ## 0 = esperar la senal real (el launcher termina su _ready). Un numero solo lo usan las pruebas.
-const DEFAULT_GRACE_SECONDS := 0.0
+## 8 s como red de seguridad: con 0 un arranque lento o cerrado a mano contaba como fallo, y dos de
+## esos retiraban un parche sano (medido 18 Dec: un parche que se instala y no cambia nada).
+const DEFAULT_GRACE_SECONDS := 8.0
 ## Pantallas que significan "el juego arranco": la biblioteca, o el importador de contenido
 ## cuando todavia no hay datos. Cualquiera de ellas con _ready cumplido es el hecho que buscamos.
 const BOOT_SCREENS := ["launcher.gd", "launcher_android.gd", "content_setup.gd", "android_content_setup.gd"]
@@ -77,12 +79,19 @@ func _mount() -> void:
 	update_enabled = not OS.get_cmdline_user_args().has("--no-patch-update")
 	var pck_path := patch_dir.path_join("current.pck")
 	var man_path := patch_dir.path_join("current.json")
+	# EL REINTENTO VA ANTES DE MIRAR SI HAY PARCHE, y no despues: un parche retirado ya no tiene
+	# current.json, asi que la salida temprana de abajo se lo comia y la segunda oportunidad no
+	# llegaba a existir.
+	_retry_quarantined_once()
 	if not FileAccess.file_exists(man_path):
 		return  # sin parche: camino base intacto
 	var code := build_version_code()
 
 	# 1. El vigilante va ANTES de montar: un parche que ya tumbo el arranque dos veces no se
 	#    vuelve a montar. Si se mirara despues, el arranque que lo retira seria otro arranque roto.
+	#    UN PARCHE RETIRADO TIENE UNA SEGUNDA OPORTUNIDAD: si lo retiro un arranque cerrado a mano o
+	#    un telefono lento, el archivo estaba sano y el jugador no deberia perder la actualizacion por
+	#    eso. Se restaura una vez, se marca que ya se reintento, y si vuelve a caer se queda retirado.
 	var failed := _failed_boots()
 	if failed >= MAX_FAILED_BOOTS:
 		# `reason` no se escribia en esta rama: solo iba a state.json, asi que el resto del nodo
@@ -147,10 +156,21 @@ func _mount() -> void:
 ## colgaba a los 30 s se leia como bueno. Lo que se espera es que la pantalla de arranque termine
 ## su _ready; eso si es un hecho.
 func _arm_watchdog() -> void:
+	# EL PRIMER FOTOGRAMA TAMBIEN ES UNA SENAL: si el motor llega a correr un fotograma con el parche
+	# montado, el parche no tumbo el arranque - que es la unica pregunta que este vigilante hace. Antes
+	# solo valia un nodo cuyo script acabara en launcher.gd / launcher_android.gd / content_setup.gd /
+	# android_content_setup.gd, asi que renombrar un archivo, o un arranque que no llegaba a ese nodo,
+	# retiraba un parche sano. Se queda tambien el nodo y el temporizador: confirman antes.
+	if get_tree() != null:
+		get_tree().process_frame.connect(_confirm_first_frame, CONNECT_ONE_SHOT)
 	if grace_seconds > 0.0:
 		var timer := get_tree().create_timer(grace_seconds, true, false, true)
 		timer.timeout.connect(func() -> void: _confirm_boot("timer(%ss)" % str(grace_seconds)))
 	get_tree().node_added.connect(_on_node_added)
+
+
+func _confirm_first_frame() -> void:
+	_confirm_boot("first_frame")
 
 
 func _on_node_added(node: Node) -> void:
@@ -385,6 +405,33 @@ func _quarantine(why: String) -> void:
 			DirAccess.rename_absolute(from, target.path_join(name))
 	_write_failed_boots(0)
 	_write_json(patch_dir.path_join("quarantine").path_join(stamp + ".json"), {"reason": why, "at": stamp})
+	# Lo ultimo retirado, para que el pie lo pueda decir sin leer el historico entero.
+	_write_json(patch_dir.path_join("quarantine").path_join("last.json"), {"reason": why, "at": stamp})
+	# Y la marca del reintento: el proximo arranque lo vuelve a intentar UNA vez.
+	_write_json(patch_dir.path_join("quarantine").path_join("retry.json"), {"dir": stamp, "reason": why})
+
+
+## Restaura lo ultimo retirado, una sola vez. Si ya hay un reintento escrito, no hace nada: un
+## parche que vuelve a caer se queda fuera.
+func _retry_quarantined_once() -> void:
+	var marker := patch_dir.path_join("quarantine").path_join("retry.json")
+	if not FileAccess.file_exists(marker):
+		return
+	if FileAccess.file_exists(patch_dir.path_join("current.json")):
+		return
+	var info := _read_json(marker)
+	var dir := patch_dir.path_join("quarantine").path_join(str(info.get("dir", "")))
+	var restored := 0
+	for name in ["current.pck", "current.json"]:
+		var src := dir.path_join(name)
+		if FileAccess.file_exists(src):
+			DirAccess.rename_absolute(src, patch_dir.path_join(name))
+			restored += 1
+	DirAccess.remove_absolute(marker)
+	if restored > 0:
+		_write_json(patch_dir.path_join("quarantine").path_join("retried.json"),
+			{"dir": str(info.get("dir", "")), "restored": restored})
+		print("PATCHBOOT quarantine_retry restored=%d dir=%s" % [restored, str(info.get("dir", ""))])
 
 
 ## Codigo de version del APK que corre. Sale del artefacto (build_info.json, que escribe el build
@@ -424,9 +471,24 @@ func mounted_patch_version() -> int:
 
 
 ## Linea corta para el pie: "patch 11" cuando hay parche montado, "no patch" cuando no.
+## Un parche retirado por el vigilante lo dice aqui: mover el archivo en silencio dejaba al jugador
+## con un juego normal y codigo viejo, sin una palabra (medido 18 Dec).
 func patch_level_text() -> String:
 	var v := mounted_patch_version()
-	return ("patch %d" % v) if v > 0 else "no patch"
+	if v > 0:
+		return "patch %d" % v
+	if quarantine_active():
+		return "no patch (removed)"
+	return "no patch"
+
+
+## Hubo un parche y el vigilante lo retiro: el jugador tiene que poder verlo.
+func quarantine_active() -> bool:
+	return not _read_json(patch_dir.path_join("quarantine").path_join("last.json")).is_empty()
+
+
+func quarantine_detail() -> Dictionary:
+	return _read_json(patch_dir.path_join("quarantine").path_join("last.json"))
 
 
 func _write_state(state: Dictionary) -> void:
