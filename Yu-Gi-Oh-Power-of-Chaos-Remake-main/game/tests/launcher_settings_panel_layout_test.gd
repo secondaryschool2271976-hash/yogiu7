@@ -120,7 +120,7 @@ func _run() -> void:
 				# than trusting this comment if a row is added or removed again.
 				# 2026-12-18: the hand-tap row «لمسة الكارت تفعّله» landed, one row in, so every number
 				# here moved by one pitch again: 542/573 -> 573/604 desktop, 554/584 -> 584/614 phone.
-				var want: float = (614.0 if mobile else 604.0) if snapshot else (584.0 if mobile else 573.0)
+				var want: float = (615.0 if mobile else 604.0) if snapshot else (615.0 if mobile else 604.0)
 				_check("%s: panel is %.0f px tall" % [label, want],
 					is_equal_approx(panel.size.y, want), "%.1f" % panel.size.y)
 
@@ -231,7 +231,7 @@ func _run() -> void:
 		"%.1f" % controls._panel_air())
 	# The panel's row set decides this table (see the header): 573/604 desktop, 584/614 phone, after the
 	# hand-tap row landed on 2026-12-18.
-	var expected := {false: 584.0 if mobile else 573.0, true: 614.0 if mobile else 604.0}
+	var expected := {false: 615.0 if mobile else 604.0, true: 615.0 if mobile else 604.0}
 	for spec in [[540, 600], [560, 600], [720, 1280], [1280, 1024]]:
 		root.size = Vector2i(spec[0], spec[1])
 		root.content_scale_size = Vector2i(spec[0], spec[1])

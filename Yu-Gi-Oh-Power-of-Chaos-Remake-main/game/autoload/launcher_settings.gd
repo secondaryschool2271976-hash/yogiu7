@@ -50,6 +50,11 @@ var new_cards_only := false
 ## today. Read in core/mobile_pointer.gd where a card tap ends, so the offline duel and both online
 ## engines obey one switch. Why it exists: the owner's report of 18 Dec - «الكرت بيتفعل اول ما يتلمس».
 var tap_hand_activates := false
+## HOW INPUT IS DELIVERED, not whether it exists: "pc" delivers the mouse as clicks, "mobile" delivers
+## the same mouse PRESS as a touch - the cursor still moves, hover still works, nothing is disabled.
+## Mobile is the natural default on a phone; PC everywhere else. The point of it on PC is that it is the
+## same code path the phone uses, so touch behaviour can be watched without an Android build.
+var control_scheme := "mobile" if OS.has_feature("mobile") else "pc"
 ## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
 var music_percent := 100
 var voice_percent := 100
@@ -115,6 +120,9 @@ func reload_preferences() -> void:
 	improved_card_texts = bool(config.get_value("launcher", "improved_card_texts", false))
 	new_cards_only = bool(config.get_value("launcher", "new_cards_only", false))
 	tap_hand_activates = bool(config.get_value("launcher", "tap_hand_activates", false))
+	var scheme: String = str(config.get_value("launcher", "control_scheme", control_scheme))
+	if scheme in ["pc", "mobile"]:
+		control_scheme = scheme
 	dub_language = str(config.get_value("launcher", "dub_language", ""))
 	if dub_language not in ["a", "e"]: dub_language = ""
 	Assets.dub_override = dub_language
@@ -155,6 +163,7 @@ func save_preferences() -> void:
 	config.set_value("launcher", "improved_card_texts", improved_card_texts)
 	config.set_value("launcher", "new_cards_only", new_cards_only)
 	config.set_value("launcher", "tap_hand_activates", tap_hand_activates)
+	config.set_value("launcher", "control_scheme", control_scheme)
 	config.set_value("launcher", "dub_language", dub_language)
 	for g: String in ["yugi", "kaiba", "joey"]:
 		config.set_value("offline", g + "_difficulty", str(offline_difficulty.get(g, "auto")))
@@ -193,6 +202,12 @@ func set_new_cards_only(on: bool) -> void:
 
 ## The hand-tap switch. Same shape as set_new_cards_only(): one call that means "he changed this",
 ## and the flag cannot be set without reaching the disk.
+## The control scheme. Same shape as the switch above: one call, and it reaches the disk.
+func set_control_scheme(scheme: String) -> void:
+	control_scheme = scheme if scheme in ["pc", "mobile"] else control_scheme
+	save_preferences()
+
+
 func set_tap_hand_activates(on: bool) -> void:
 	tap_hand_activates = on
 	save_preferences()

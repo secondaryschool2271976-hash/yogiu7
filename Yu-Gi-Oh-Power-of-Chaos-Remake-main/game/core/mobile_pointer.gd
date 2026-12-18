@@ -431,6 +431,24 @@ func cancel() -> void:
 	_release()
 
 func _input(event: InputEvent) -> void:
+	# THE CONTROL SCHEME. In mobile mode a mouse PRESS is delivered as a TOUCH: the cursor keeps moving
+	# (motion is never touched here, so hover behaves as it always did), the click is swallowed before the
+	# scene sees it, and the same handler a phone's finger reaches gets the tap. One press in, one tap out -
+	# and the scene must not also see a click, or every press would land twice.
+	# SCOPED TO THE DUEL BOARD, and that scoping is the safety of the whole setting: outside a duel the
+	# pointer is not the thing being tested, and a press it swallowed there could not be turned back into a
+	# click by anything (emulate_mouse_from_touch does not apply to an event we feed to _input ourselves).
+	# A setting that could swallow the press that turns it off is not a setting.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
+			and LauncherSettings.control_scheme == "mobile" and PlatformInput._normal_duel_active() \
+			and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null:
+		get_viewport().set_input_as_handled()
+		var as_touch := InputEventScreenTouch.new()
+		as_touch.index = 0
+		as_touch.pressed = event.pressed
+		as_touch.position = event.position
+		_input(as_touch)
+		return
 	if event is InputEventScreenDrag:
 		get_viewport().set_input_as_handled()
 		if _modal_handles("handle_mobile_drag", event):
