@@ -5346,9 +5346,16 @@ func _run() -> void:
 			_sc_absence += 1
 		elif _sc_unmeasured != "":
 			_cell_bucket(_sc_name, "unmeasured")
-		elif sc.has("known_red") and (failures - fail_before) == int((sc["known_red"] as Dictionary).get("failures", -1)):
-			_cell_bucket(_sc_name, "known_red")
-			_sc_known_red += 1
+		elif sc.has("known_red"):
+			# A MARKED CELL IS NEVER A PASS (2026-12-18): a mark that does not match is either CLOSED (zero events,
+			# charged a failure) or DRIFT (charged a failure), and both are rejections. Measured before this: a green
+			# cell carrying a mark with keys it never fails printed KNOWN RED CLOSED and the census said
+			# judged_passed=1 known_red=0 - a cell charged a failure counted as a pass.
+			if (failures - fail_before) > 0 and str(_kr_seen_keys()) == str(_kr_want_keys(sc["known_red"] as Dictionary)):
+				_cell_bucket(_sc_name, "known_red")
+				_sc_known_red += 1
+			else:
+				_cell_bucket(_sc_name, "rejected")
 		elif _cell_red:
 			_cell_bucket(_sc_name, "rejected")
 		elif _cell_weak_reason != "":
@@ -5376,27 +5383,13 @@ func _run() -> void:
 			# the cell matches only when the set it actually failed is the set the mark records.
 			var _kr: Dictionary = sc["known_red"]
 			var _kr_events: int = failures - fail_before
-			var _kr_seen: Array = []
-			for _k in _sc_fail_keys:
-				_kr_seen.append(str(_k))
-			if _c_pump_at_end > 0:
-				_kr_seen.append("pump_at_end")
-			if _c_wrong_window > 0:
-				_kr_seen.append("wrong_window")
-			if _c_decl_unused > 0:
-				_kr_seen.append("decl_unused")
-			if _c_unconsumed_decl > 0:
-				_kr_seen.append("unconsumed_decl")
-			_kr_seen.sort()
+			var _kr_seen: Array = _kr_seen_keys()
 			# A REFUSED CELL CANNOT CLOSE A MARK (2026-12-18): the refusal branches below decide the verdict for a
 			# cell that measured nothing, but this block ran first and read "no events" as "the cell passes" - so
 			# zz_known_reds_open_gaps 3273 (R-DU) and 3271 (R-UW) printed KNOWN RED CLOSED while the census in the
 			# same run said refused=2. A refused, unmeasured or setup cell neither closes nor confirms a mark.
 			var _kr_refused: bool = _engine_dead or _sc_unmeasured != "" or _sc_refused_noop != "" or _sc_refused_seq != "" or _sc_refused_ek != "" or _sc_refused_ab != "" or _sc_refused_ad != "" or _sc_refused_ua != "" or _sc_refused_uw != "" or _sc_refused_aa != "" or _sc_refused_sent != "" or _sc_refused_guard != "" or _sc_refused_decl != "" or _sc_refused_pw != "" or _sc_refused_op != "" or _sc_refused_key != "" or _sc_refused_kc != "" or _sc_refused_ac != ""
-			var _kr_want: Array = []
-			for _k2 in (_kr.get("keys", []) as Array):
-				_kr_want.append(str(_k2))
-			_kr_want.sort()
+			var _kr_want: Array = _kr_want_keys(_kr)
 			if _kr_refused:
 				_cell_verdict = "KNOWN RED HELD (cell refused, the mark is neither closed nor confirmed)"
 			elif _kr_events == 0:
@@ -17049,6 +17042,32 @@ var _role_control_fail_events := 0
 ## the number of failure events equals the number the mark records; a marked cell that passes, or one whose failure
 ## count drifted, stays red and fails the run. Printed with its card id on every run.
 var _known_red_fail_events := 0
+## THE FAILING IDENTITIES A CELL RAISED, in the form a known_red mark records. One definition, used by the bucket and
+## by the verdict: the bucket compared a COUNT while the verdict compared IDENTITIES, so a mark authored with keys and
+## no count was bucketed as judged_rejected while its own verdict line said KNOWN RED (2026-12-18, measured on
+## dread_st_side with the failures field removed: KNOWN RED on the line, judged_rejected=1, known_red=0).
+func _kr_seen_keys() -> Array:
+	var seen: Array = []
+	for k in _sc_fail_keys:
+		seen.append(str(k))
+	if _c_pump_at_end > 0:
+		seen.append("pump_at_end")
+	if _c_wrong_window > 0:
+		seen.append("wrong_window")
+	if _c_decl_unused > 0:
+		seen.append("decl_unused")
+	if _c_unconsumed_decl > 0:
+		seen.append("unconsumed_decl")
+	seen.sort()
+	return seen
+
+func _kr_want_keys(kr: Dictionary) -> Array:
+	var want: Array = []
+	for k in (kr.get("keys", []) as Array):
+		want.append(str(k))
+	want.sort()
+	return want
+
 var _known_red_cells: Array = []
 var _role_controls: Dictionary = {}
 var _pf_role_control := 0
