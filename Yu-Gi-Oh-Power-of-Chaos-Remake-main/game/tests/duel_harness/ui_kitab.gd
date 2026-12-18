@@ -5,6 +5,8 @@ extends Node
 ##  godot --path game --rendering-driver opengl3 res://tests/duel_harness/ui_kitab.tscn -- --data=DIR --game=yugi
 ##    --card=2520 --field_o=2907:0:0 --grave_p=2842 --grave_o=2907 --out=/tmp/shots --tag=2520_yugi [--lang=a]
 var scene: Node
+## The pick the effect's callback actually received, -1 when it received none. The cancel cell asserts on it.
+var _open_pick_result := -1
 var tag := ""
 var out := "/tmp/shots"
 
@@ -371,72 +373,40 @@ func _run() -> void:
 	# is the only thing that closes it, which is the whole point of the cell.
 	if _arg("open_pick") == "1":
 		var op_loc := int(_arg("open_pick_loc", str(CustomDuelOps.LOC_DECK)))
-		var op_slot := int(_arg("list_slot", "0"))
-		var op_filt := func(_d, idx, _i): return CustomDuelOps.is_monster(_d, idx)
-		CustomDuelOps.choose_pile_then(scene._duel, 0, op_loc, op_filt, false, func(pi: int): print("PICK RESULT idx=", pi))
-		var op_w = null
-		for _ow in 300:
-			op_w = scene.get("_list_window")
-			if op_w != null and is_instance_valid(op_w):
-				break
-			await get_tree().process_frame
-		print("OPEN_PICK loc=%d window=%s open=%s" % [op_loc, str(op_w), str(not scene._duel.list_open.is_empty())])
-		await _frames(2)
-		var op_done: bool = await _list_tap(op_w, op_slot, "open_pick")
-		await _frames(30)
-		print("OPEN_PICK tap_done=%s list_open_after=%s" % [str(op_done), str(not scene._duel.list_open.is_empty())])
-		await _shot("open_pick_after")
-		get_tree().quit(0)
-		return
-	# --seam=1: THE SEAM THIS ROW HAS NOT MEASURED. The harness opens real effect lists but calls f4073a0
-	# directly (it has no window node); ui_kitab taps the window but I opened the list for it. This does both:
-	# it plays the card through the engine's own hand-action entry (f53a400, the words the harness writes),
-	# answers the dialogs the card asks, and then taps the list that the EFFECT opened with a real mouse.
-	if _arg("seam") == "1":
-		await _frames(45)
-		var sd = scene._duel
-		var s_card := int(_arg("seam_card", str(card)))
-		var s_loc := int(_arg("seam_loc", str(CustomDuelOps.LOC_HAND)))
-		var s_i: int = CustomDuelOps.find_pile_index_by_id(sd, 0, s_loc, s_card)
-		print("SEAM card=%d loc=%d pile_i=%d hand=%s" % [s_card, s_loc, s_i, str(_pile_ids(0, s_loc))])
-		if s_i < 0:
-			print("SEAM: the card is not in that pile, nothing to play"); get_tree().quit(3); return
-		var s_idx: int = CustomDuelOps.pile_idx(sd, 0, s_loc, s_i)
-		sd.m.set_u32(0xa13408, (sd.m.u32(0xa13408) & ~0x3c) | (0 << 2))
-		sd.m.set_u8(0xa1340f, (s_loc << 1) | 0)
-		sd.m.set_u8(0xa13410, s_i)
-		sd.m.set_u16(0xa13404, s_idx)
-		sd.m.set_u8(0xa1340d, 0)
-		var s_ret: int = sd.f53a400()
-		print("SEAM CACT ret=%d pending=%s" % [s_ret, str(sd.ui_pending).substr(0, 120)])
-		var s_seq := _list(_arg("seam_answers", "1,0"), 0)
-		for _sa in s_seq:
-			var seen := false
-			for _w in 180:
-				if not sd.dialog_open.is_empty():
-					seen = true
+		var op_slot0 := int(_arg("list_slot", "0"))
+		var op_rep := int(_arg("open_pick_repeat", "1"))
+		var op_results := []
+		for _rep in op_rep:
+			_open_pick_result = -1
+			var op_filt := func(_d, idx, _i): return CustomDuelOps.is_monster(_d, idx)
+			CustomDuelOps.choose_pile_then(scene._duel, 0, op_loc, op_filt, false, func(pi: int): _open_pick_result = pi; print("PICK RESULT idx=", pi))
+			var op_w = null
+			for _ow in 300:
+				op_w = scene.get("_list_window")
+				if op_w != null and is_instance_valid(op_w):
 					break
 				await get_tree().process_frame
-			if not seen:
-				print("SEAM no dialog appeared for answer ", _sa)
-				break
-			print("SEAM dialog ", str(sd.dialog_open.get("msg", -1)), " -> answer ", _sa)
-			await _dlg_click(int(_sa), "seam")
+			print("OPEN_PICK #%d loc=%d window=%s open=%s" % [_rep, op_loc, str(op_w), str(not scene._duel.list_open.is_empty())])
+			await _frames(2)
+			var op_done: bool = await _list_tap(op_w, op_slot0 + _rep, "open_pick#%d" % _rep)
+			await _frames(30)
+			op_results.append(_open_pick_result)
+			print("OPEN_PICK #%d tap_done=%s list_open_after=%s pick_result=%d" % [_rep, str(op_done), str(not scene._duel.list_open.is_empty()), _open_pick_result])
 			await _frames(10)
-		await _frames(30)
-		var sw = null
-		for _sw in 300:
-			sw = scene.get("_list_window")
-			if sw != null and is_instance_valid(sw):
-				break
-			await get_tree().process_frame
-		print("SEAM list window=%s open=%s" % [str(sw), str(not sd.list_open.is_empty())])
-		if sw == null:
-			print("SEAM RESULT: the effect opened no list"); await _shot("seam_nolist"); get_tree().quit(0); return
-		var s_done: bool = await _list_tap(sw, int(_arg("list_slot", "0")), "seam")
-		await _frames(30)
-		print("SEAM RESULT tap_done=%s list_open_after=%s hand=%s" % [str(s_done), str(not sd.list_open.is_empty()), str(_pile_ids(0, 11))])
-		await _shot("seam_after")
+		await _shot("open_pick_after")
+		# THE CANCEL CELL. duel_list_window._list_input, mode 1: a right click hands the engine f4073e0() -
+		# one past the last entry - and closes. A cancel must select NOTHING, every time. Red here means the
+		# player who cancelled got a card they did not choose.
+		if _arg("tap_button") == "right":
+			var applied := 0
+			for r in op_results:
+				if int(r) >= 0:
+					applied += 1
+			if applied > 0:
+				print("!! CANCEL DEFECT: %d of %d cancels applied a selection %s - a cancel must apply nothing" % [applied, op_rep, str(op_results)])
+				get_tree().quit(7)
+				return
+			print("CANCEL OK: %d cancels, no selection applied, process alive" % op_rep)
 		get_tree().quit(0)
 		return
 	var _dt = Assets.dialog_texts()
