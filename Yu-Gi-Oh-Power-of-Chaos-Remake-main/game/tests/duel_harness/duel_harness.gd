@@ -1126,6 +1126,22 @@ const DECL_CREDIT_KEYS := {
 ## in continue/return never reaches the shared code, so for that op those keys are exactly as dead as any other key it
 ## does not read. That is the whole reason the boolean exists: without it the shared set would be a blanket permission.
 ## Returns TRUE when the step may run, FALSE when a charged key refuses the cell. Print-only findings still return true.
+## EVERY KEY ANY OP ROW LISTS (2026-12-18). Built once from STEP_OP_KEYS so a dead step key can be told from an
+## unattributed one without walking 72 rows per step. Bookkeeping for a print: nothing reads it for a verdict.
+var _step_all_keys: Dictionary = {}
+func _step_key_in_any_row(k: String) -> bool:
+	if _step_all_keys.is_empty():
+		for _o in STEP_OP_KEYS:
+			var _row: Variant = STEP_OP_KEYS[_o]
+			# MEASURED 2026-12-18 at 1a2dfed2: all 72 rows are Arrays (13 of them empty), so this guard never fires
+			# today. It stays because a row emitted as a Dictionary would make the cast null and error this loop on
+			# EVERY step - a print must never be able to break the check it is reporting on.
+			if typeof(_row) != TYPE_ARRAY:
+				print("  !! STEP_OP_KEYS row '%s' is not an Array (%d), so its keys cannot be indexed - skipped" % [str(_o), typeof(_row)])
+				continue
+			for _k in (_row as Array):
+				_step_all_keys[str(_k)] = true
+	return _step_all_keys.has(k)
 func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> bool:
 	if not STEP_OP_KEYS.has(op):
 		print("  !! STEP OP NOT IN THE PER-OP KEY TABLE '%s' in '%s': no row exists for this op, so nothing is checked for this step (regenerate the table)" % [op, cell])
@@ -1151,6 +1167,13 @@ func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> bool:
 	if not bad.is_empty():
 		print("  !! STEP KEY NOT READ BY OP '%s' in '%s': %s - this op never reads %s, so nothing consumes the declaration%s (a key another op reads still passes the file-wide check; see README 2026-12-12)" % [op, cell, ",".join(bad), "it" if bad.size() == 1 else "them", "" if falls else "; its arm ends in continue/return, so the shared code below the chain never runs for it either"])
 		for ks2 in bad:
+			# ONE LINE PER KEY, NAMED, PRINT ONLY (2026-12-18). The line above lists the dead keys together, so a reader can
+			# see that something is wrong but cannot count it, and cannot tell the two classes apart: a key ANOTHER op reads
+			# (the file-wide check passes, so it looks legitimate) and a key NO op row lists at all - unattributed, because no
+			# dispatch branch was ever meant to read it. This names each one. It charges nothing and refuses nothing; the
+			# refusal below still belongs to STEP_KEY_CHARGE alone, which this pass does not touch.
+			var _known_elsewhere: bool = _step_key_in_any_row(ks2)
+			print("  .. STEP KEY %s '%s' on op '%s' in '%s': %s" % ["UNATTRIBUTED" if not _known_elsewhere else "NOT READ BY THIS OP", ks2, op, cell, "no op row in the per-op map lists this key, so no dispatch branch was ever meant to read it" if not _known_elsewhere else "another op's row lists it, which is why the file-wide check passes, but this op's arm never reads it"])
 			if STEP_KEY_CHARGE.has(ks2):
 				_sc_refused_key = "step key '%s' on op '%s' in '%s': %s. The step would run and the cell would still produce a verdict, so it is refused instead - drop the key, move it to where the code reads it, or give the op a read" % [ks2, op, cell, STEP_KEY_CHARGE[ks2]]
 				print("== REFUSED [R-KEY] %s :: %s" % [cell, _sc_refused_key])
