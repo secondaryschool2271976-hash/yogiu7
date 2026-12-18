@@ -184,8 +184,31 @@ static func _wj_spell_in_hand(duel, p: int) -> bool:
 	return false
 
 
+## FACEUP_DEAD_ACTIVATE_IDS: Continuous Traps whose face-up activation resolves into nothing.
+## MEASURED 2026-12-18 against the reported defect "a face-up trap offers Activate". Each id here was read in
+## resolve() and its arm either does not exist, is a bare `return true`, or acts only when a ctx event says so.
+## Three cards that leak the same mask are deliberately NOT here, because their arms change state with no ctx event
+## and the offer is how the player uses them: 2979 (re-enforces Rivalry, which can destroy monsters), 3037 (changes
+## every face-up monster's position), 2652 (reads 2501 in play, then acts).
+## 2644 Skill Drain and 2927 Pitch-Black Power Stone were kept off this list on a first reading and then moved ON it:
+## both arms are the ACTIVATION itself, paid or placed once - 2644 pays its 1000 LP cost, 2927 places its 3 spell
+## counters - and neither has a can_opt or an already-face-up guard, so leaving them offered lets a player pay the
+## cost or add the counters again for an effect that is already running. 2766 Soul Demolition and 3077 Battle-Scarred never reach this list either: their gates are
+## condition-dependent and the Activate action is the ONLY route to their resolve, since the tree has no face-up
+## trap effect dispatcher (the only one, _faceup_effect_monsters, is for monsters) and on_continuous_enforce does
+## not carry them.
+## WHY A DENY LIST AND NOT A ZONE RULE: a deny list of cards measured to have nothing behind the offer cannot close
+## a card that was never measured leaking. A future card of the same shape stays broken and known rather than being
+## silently changed. Do not "improve" this into a blanket refusal on _z >= 5 and _z <= 9 - that is the version that
+## deletes working effects.
+const FACEUP_DEAD_ACTIVATE_IDS: Array[int] = [
+	2644, 2707, 2734, 2745, 2750, 2769, 2779, 2781, 2828, 2860, 2867, 2927, 3103, 3105,
+]
+
 static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid in FACEUP_DEAD_ACTIVATE_IDS and _z >= 5 and _z <= 9 and CustomDuelOps.is_face_up(duel, p, _z):
+		return false
 	var opp = 1 - p
 	var ev := str(ctx.get("event", "free"))
 	var pf = CustomDuelOps.pflags(duel, p)
