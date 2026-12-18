@@ -25,6 +25,7 @@ extends Node
 
 const VIEWER := preload("res://scenes/duel/replay_viewer.gd")
 const RegionBatch := preload("res://scenes/duel/duel_region_batch.gd")
+const Geometry := preload("res://scenes/duel/duel_geometry.gd")
 const DT := 1.0 / 60.0
 
 const CARD_ID := 2555
@@ -501,6 +502,7 @@ func _arm_battle() -> void:
 	var gone_at := -1
 	var fx_at := -1
 	var mem_cleared_at := -1
+	var grave_first := -1
 	for f in 60:
 		duel.exec_commands()
 		_pump()
@@ -513,11 +515,18 @@ func _arm_battle() -> void:
 		if d < 0 and fx == 0 and f > 0:
 			blank += 1
 			if first_blank < 0: first_blank = f
+		var grave_pos: Vector2 = Geometry.GRAVE[0]
+		var at_grave := 0
+		for ch in viewer._board.get_children():
+			if ch is Sprite2D and ch.visible and ch.texture != null and ch.position.distance_to(grave_pos) < 50.0 \
+					and _card_of(ch.texture) == CARD_ID:
+				at_grave += 1
+		if at_grave > 0 and grave_first < 0: grave_first = f
 		if f < 34:
-			print("B%02d mem=%d tab=%d drawn=%d fx=%d active=%s overlays[%s]" % [f, m, _tab(0), d, fx,
-				str(pres.active.get("mode", "-")), _overlays()])
-	print("TALLY battle sprite_gone_at=%d fx_first_at=%d memory_cleared_at=%d blank_nothing_drawn=%d first_blank=%d" % [
-		gone_at, fx_at, mem_cleared_at, blank, first_blank])
+			print("B%02d mem=%d tab=%d drawn=%d fx=%d grave=%d active=%s" % [f, m, _tab(0), d, fx, at_grave,
+				str(pres.active.get("mode", "-"))])
+	print("TALLY battle sprite_gone_at=%d fx_first_at=%d memory_cleared_at=%d blank_nothing_drawn=%d first_blank=%d card_first_drawn_in_the_grave_at=%d" % [
+		gone_at, fx_at, mem_cleared_at, blank, first_blank, grave_first])
 	print("VERDICT %s" % ("THE CARD GOES BEFORE ITS DESTRUCTION IS DRAWN" if (gone_at >= 0 and (fx_at < 0 or fx_at > gone_at)) else
 		("NOTHING DRAWN AT THE ZONE WHILE THE CARD IS GONE" if blank > 0 else "the destruction covers every frame the card is gone")))
 

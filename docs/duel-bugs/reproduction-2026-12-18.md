@@ -147,6 +147,37 @@ drawn through effect art this rig does not have - the same wall as the battle ar
 drawn" on both trees is measuring the missing art, not the product. So #4 and #5 stay UNMEASURED in frames, and
 the arm is left in the probe with this note rather than deleted, so the next lane does not write it again.
 
+## The real data pack, and the difference between his build and main (2026-12-18, later)
+
+The effect art exists and is reachable: `YU_GI_OH_DATA.pck` (README link, MediaFire, md5
+`25c970ccefa30bb49e661e3e05916ecd`, 307,552,788 bytes) extracts to 8,336 files with the project's own
+`tools/patch/pck.py`; `yugi/duel/effect/` is 1.8 MB with expl1..7, shine and the layout files. The rig's data root
+is now that extraction.
+
+**His build is not main.** He runs 2.2.6 (`1b5cbaa1`, version_code 97446913). `duel_basic_effects.gd` differs
+between 2.2.6 and main by 40 insertions and `duel_presentation.gd` by 254, and the 2026-12-16 "the card travels to
+the Graveyard inside the shatter" block (`travel` in `_break_card`) exists on main and NOT in 2.2.6. So every
+frame trace taken on main is a trace of a tree he is not running, and the two trees have now both been measured.
+
+Destruction, both routes, both trees, with the art present:
+
+| route | main: frames with the zone empty and nothing drawn | 2.2.6: same |
+| --- | --- | --- |
+| `0x79` effect destroy | 18, first at F16 | 8, first at F32 |
+| `0x7a` battle destroy | 2, first at F50 | 2, first at F50 |
+
+On `0x79` the shatter is drawn from the frame the card sprite leaves (6 effect sprites, then the broken-card
+batch). On main the pieces travel to the Graveyard and leave the zone at F16, which is why main shows 18 such
+frames; on 2.2.6 the shatter stays in place and the zone is only empty after the whole effect. On `0x7a` the card
+sprite is drawn until B18 and the explosion is drawn from B01, continuously, on both trees.
+
+So: **neither route shows the card leaving before its destruction is drawn, on either tree.** What his sentence
+describes (the monster vanishing the moment it is attacked, then appearing in the Graveyard) is not in these
+frames. Two things this rig still cannot see, and they are where the difference would have to live: a real battle
+(the attack animation and the damage step ahead of the command, which this arm does not drive) and the Graveyard
+pile, which draws as a pile rather than as a card face, so "it appears in the Graveyard" was not measurable here
+(`card_first_drawn_in_the_grave_at=-1` on every run).
+
 ## A normal summon and a set monster - the card is drawn on every frame (arms `n`, `t`)
 
 Symptom 1 is "a card comes down and disappears". Measured on the engine's own placement command (`0xc4`), face
