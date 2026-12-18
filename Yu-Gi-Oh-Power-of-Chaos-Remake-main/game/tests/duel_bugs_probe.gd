@@ -170,6 +170,8 @@ func _ready() -> void:
 	var arm := _arg("arm", "d")
 	if arm == "w":
 		_arm_draw()
+	elif arm == "s":
+		_arm_set_spell()
 	elif arm == "m":
 		_arm_move()
 	elif arm == "b":
@@ -259,6 +261,59 @@ func _arm_destroy_two() -> void:
 	print("TALLY two-destroy zone1 blank_nothing_drawn=%d first_blank=%d fx_frames=%d" % [blank, first_blank, fx_frames])
 	print("VERDICT %s" % ("THE SECOND CARD IS GONE BEFORE ITS OWN SHATTER DRAWS" if blank > 0 else
 		"NOT REPRODUCED: the second card's shatter covers its zone"))
+
+
+## ARM S: a Spell SET into a Spell/Trap zone (field zone 5) while monster zone 4 holds a different card, against
+## the same set with zone 4 empty. BasicEffects.zone_stale clamps the zone to 0..4 and reads table.field[p][z], so
+## a placement in zone 5-9 is judged against monster zone 4 - the wrong slot. What that would cost, if anything, is
+## a frame fact: does the placement's own card copy get drawn.
+func _mem_zone(z: int) -> int:
+	var o: Dictionary = DuelCardTable.memory_zone(duel, 0, z)
+	return -1 if o.is_empty() else int(o.get("card", -1))
+
+
+func _tab_zone(z: int) -> int:
+	var t: Dictionary = pres.table.field[0][z]
+	return -1 if t.is_empty() else int(t.get("card", -1))
+
+
+func _arm_set_spell() -> void:
+	var with_monster := _arg("monster4", "1") == "1"
+	if with_monster:
+		var m4 := DuelMem.zone(0, 4)
+		duel.m.set_u16(m4, duel.f401ad0(CARD_ID) & 0xfff)
+		duel.m.set_u8(m4 + 6, 0x02)
+	var pl0 := DuelMem.pl(0)
+	var sidx: int = duel.f401ad0(2521)
+	duel.m.set_u8(pl0 + DuelMem.P_HAND_N, 1)
+	duel.m.set_u16(pl0 + DuelMem.P_HAND, sidx & 0xfff)
+	pres.table.sync_from_memory(duel)
+	viewer._redraw()
+	for i in 2: _pump()
+	print("SETUP monster_zone4=%s hand[0]=2521" % str(with_monster))
+	duel.issue(0xc5, 2521, 0x00, 0)
+	print("ISSUE 0xc5 set spell zone5 queue=%d" % duel.m.u16(DuelMem.QUEUE_COUNT))
+	var backs := 0
+	var face_frames := 0
+	for f in 40:
+		duel.exec_commands()
+		_pump()
+		var at: Vector2 = pres.zone(0, 5)
+		var n_back := 0
+		var n_face := 0
+		for ch in viewer._board.get_children():
+			if ch is Sprite2D and ch.visible and ch.texture != null and ch.position.distance_to(at) < 60.0:
+				var id := _card_of(ch.texture)
+				if id == -2: n_back += 1
+				elif id >= 0: n_face += 1
+		if n_back > 0: backs += 1
+		if n_face > 0: face_frames += 1
+		if f < 30:
+			print("S%02d zone5 mem=%d tab=%d backs=%d faces=%d active=%s" % [f, _mem_zone(5), _tab_zone(5),
+				n_back, n_face, str(pres.active.get("mode", "-"))])
+	print("TALLY set_spell monster_zone4=%s frames_with_a_card_back_at_zone5=%d frames_with_a_face=%d" % [
+		str(with_monster), backs, face_frames])
+	print("VERDICT %s" % ("THE PLACEMENT ANIMATION DRAWS NO CARD COPY" if backs == 0 else "the placement draws its own copy"))
 
 
 ## ARM M: the generic move arm - a card that arrives in the hand from somewhere that is NOT the draw command

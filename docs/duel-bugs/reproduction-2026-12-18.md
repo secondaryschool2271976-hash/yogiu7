@@ -129,6 +129,28 @@ here would be a line nobody measured a need for.
 Not measured, and named so it is not assumed: a return from the Graveyard to the hand (the same presenter and the
 same arm; only the source pile differs, and that difference was not run), and a mill.
 
+## The Spell/Trap placement staleness suspicion - MEASURED, AND DISPROVED (arm `s`)
+
+The suspicion was that `BasicEffects.zone_stale` (`duel_basic_effects.gd:339`) clamps the zone to 0..4 and reads
+`table.field[p][z]`, so a placement in zone 5-9 would be judged against monster zone 4. Measured both ways on the
+same set, one argument apart - a Spell set into field zone 5 with a different monster standing in monster zone 4,
+and the same set with zone 4 empty:
+
+```
+monster in zone 4:  zone5 tab=2521 from frame 2, card back drawn at the zone on 19 frames
+zone 4 empty:       identical, frame for frame over the whole run
+TALLY set_spell frames_with_a_card_back_at_zone5=19 frames_with_a_face=0 (both arms)
+```
+
+The placement draws its own copy in both arms, so there is no wrong-slot judgement here. The reason is the mode:
+`hand_to_spell` is presented as `move`, and the staleness test is only consulted by the `set` and `summon`
+renderers, which are the monster-zone paths (0..4) where the clamp is correct. So the clamp is not a defect in
+this route, and no change is made for it.
+
+What this leaves untested, stated so it is not read as covered: a SET MONSTER (0xc4 with the face-up bit clear)
+does go through the `set` renderer, and that is the arm where the staleness test actually runs - its zone is 0..4,
+which is what the clamp allows, so the range matches there by construction rather than by measurement.
+
 ## Battle destruction, 0x7a - frames measured, and this rig cannot answer the question yet (arm `b`)
 
 `0x7a` issued through the engine's own queue on a monster in zone 0:
