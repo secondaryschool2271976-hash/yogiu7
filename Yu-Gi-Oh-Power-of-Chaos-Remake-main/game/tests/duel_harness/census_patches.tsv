@@ -1,0 +1,10 @@
+# patch	md5	handed	verdict	landing	owner	evidence
+combined-3-commits-b0b1bf93.patch	870f62ebbf387f259054707911d49cae	2026-12-17T09:03	LANDED	bf946c44 30cafee2 40cdc463		"the chain-event fix, the maiden_probe arms and phase 3; re-sent to main on 18 Dec and found already on main by blob, so it was recorded rather than applied"
+touch-two-files-2026-12-18	2542a79cda8c23896cfa44f8a8fecd5c	2026-12-18T16:30	LANDED	4750b1a6		"mobile_pointer.gd and normal_duel.gd as two attachments, one commit as instructed; the guard and the _phase_hover_at sharing"
+stepkey-v2-2026-12-18-cb6dc196.patch	861ceddefbc8c6d727c6a5b5ba879cf7	2026-12-18T16:56	LANDED	e4f60da5		"one helper and one print per unread step key; STEP_KEY_CHARGE untouched"
+charge-2026-12-18-977ec372.patch	16fc6196bd35c6965c14b259a3f5bf0b	2026-12-18T17:14	LANDED	b5a4e9da		"kind, mask_has and mask_not charged, with kind-charge-baseline.txt naming the 24 cells that will now read REFUSED [R-KEY]"
+listpick-2026-12-18-2a02f581.patch	5c810d45f1a03751ddbbb63d8063db1f	2026-12-18T17:22	LANDED	2973556c		"eight dead list_pick lines out of poly_listpick.json and poly_tester.json; picks untouched"
+instr-v2-2026-12-18-a23e9fff.patch		2026-12-18T15:34	DROPPED			"test-only instrument patch; the census/coverage/instrument programme is frozen by the user's instruction of 18 Dec, so it was neither landed nor built on"
+instr-v3-2026-12-18-f68b8fbf.patch		2026-12-18T15:40	DROPPED			"test-only instrument patch; superseded by instr-v5 in the same series, and the programme is frozen"
+instr-v4-2026-12-18-bea68de1.patch		2026-12-18T15:42	DROPPED			"test-only instrument patch; superseded by instr-v5 in the same series, and the programme is frozen"
+instr-v5-2026-12-18-b55642d3.patch		2026-12-18T15:44	DROPPED			"test-only instrument patch; the programme is frozen, so the known-red rejection work it carries is not shipped by any build"
