@@ -3718,22 +3718,24 @@ static func _equip_from_opponent(duel, p: int, cid: int, non_machine_only: bool)
 	CustomDuelOps.choose_zone_then(duel, p, f, true, true, func(pick: Dictionary) -> void:
 		var tz: int = int(pick["z"])
 		var tidx: int = CustomDuelOps.zone_idx(duel, 1 - p, tz)
-		var my_st: int = CustomDuelOps.free_st_zone(duel, p)
-		if tidx == 0 or my_st < 0:
+		if tidx == 0:
 			return
-		var tcid: int = CustomDuelOps.raw_id(duel, tidx)
-		var tmp: int = duel.m.local(4)
-		duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, 1 - p, tz))
-		if CustomDuelOps.is_joey(duel):
-			duel.f570790(1 - p, tz, 0)
-			duel.f5686e0(p, my_st, tmp, 1)
-		else:
-			duel.f542c40(1 - p, tz)
-			duel.f5423a0(p, my_st - 5, tmp, 1)
-		CustomDuelOps.net_rep_monster_to_st(duel, 1 - p, tz, p, my_st, tcid)
-		CustomDuelOps.net_rep_send_move(duel, 9, p, my_st, 0, p, 0, false, tcid, 0, my_st)
-		CustomDuelOps.link_equip(duel, p, my_st, p, my_st)
-		CustomDuelOps.set_zflag_net(duel, p, my_st, "equip_from_opponent", cid))
+		# THE MONSTER CHANGES ROW, NOT KIND (2026-12-18): taking control of a monster leaves it a monster in a
+		# MONSTER zone - the Spell is what sits in the S/T zone. This used to move the monster's own zone entry into
+		# the activator's S/T zone, so the stolen monster was drawn as a Spell/Trap. The move is the SAME
+		# control-transfer primitive Change of Heart uses (op 2 to the peer, controller marked, visuals synced), not
+		# a second replication protocol; the return is NOT scheduled at the End Phase because an equip keeps control
+		# until it leaves the field.
+		var to_z: int = CustomDuelOps.change_control(duel, 1 - p, tz, p, false)
+		if to_z < 0:
+			return
+		var eq_z: int = CustomDuelOps.find_zone_of_id(duel, p, cid, true)
+		if eq_z < 5 or eq_z > 10:
+			eq_z = CustomDuelOps.free_st_zone(duel, p)
+		if eq_z < 0:
+			return
+		CustomDuelOps.link_equip(duel, p, eq_z, p, to_z)
+		CustomDuelOps.set_zflag_net(duel, p, eq_z, "equip_from_opponent", cid))
 
 
 static func on_standby_tick(duel, tp: int) -> void:

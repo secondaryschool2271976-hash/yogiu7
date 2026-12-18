@@ -1,0 +1,75 @@
+{
+ "file_note": "Snatch Steal (1068): natural Standby Phase count through the engine's own frame pump, with a no-equip control. Written 2026-12-18 for the +2000 report; expects ONE pass (9000) and reads the log for what actually happened.",
+ "scenarios": [
+  {
+   "name": "1068 ENGINE STANDBY (natural phases): the opponent's own Standby Phases through the engine's frame pump - how many ticks the GAME runs.",
+   "note": "act kind engine_standby: no forced phase register, no standby_tick. The log prints the LP at every phase change, so the count is read from the phases seen, not assumed.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 6,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "engine_standby",
+    "turn_p": 1,
+    "frames": 240
+   },
+   "expect": {
+    "p1.lp": 9000
+   }
+  },
+  {
+   "name": "1068 ENGINE STANDBY CONTROL (no equip): the same board without Snatch Steal or its flag - the opponent's LP must not move.",
+   "note": "The control for the cell above. Same phases, no equip, so any LP change here would be something other than the clause.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "phase": 2,
+   "act": {
+    "kind": "engine_standby",
+    "turn_p": 1,
+    "frames": 240
+   },
+   "expect": {
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
