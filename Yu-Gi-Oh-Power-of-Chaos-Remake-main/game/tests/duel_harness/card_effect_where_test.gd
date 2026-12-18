@@ -37,6 +37,7 @@ var spell_id := 1010       # Pot of Greed, a Spell of the pack
 var effect_id := 0         # an Effect Monster, the control for a category test
 var nowhere_id := 0        # a real card row that stands nowhere on this board
 var spell2_id := 0         # a second Spell, placed in the grave and nowhere else
+var spell3_id := 0         # a third Spell, placed in the RIVAL hand and nowhere else
 
 func _arg(k: String, d := "") -> String:
 	for a in OS.get_cmdline_user_args():
@@ -86,7 +87,8 @@ func _pick_cards() -> void:
 	if not effects.is_empty(): effect_id = effects[0]
 	if not spells.is_empty(): spell_id = spells[0]
 	for id in spells:
-		if id != spell_id: spell2_id = id; break
+		if id != spell_id and spell2_id == 0: spell2_id = id
+		elif id != spell_id and id != spell2_id and spell3_id == 0: spell3_id = id
 	for id in normals:
 		if id != normal_id and CardDB.by_id(id).get("atk", 0) == 1300: normal2_id = id; break
 	if normal2_id == 0:
@@ -104,8 +106,9 @@ func _pick_cards() -> void:
 		if id > 0 and id not in [normal_id, normal2_id, spell_id, effect_id] and not CardDB.by_id(id).is_empty():
 			nowhere_id = id
 			break
-	print("PICK spell2=%d(%s) nowhere=%d(%s)" % [spell2_id, _name(spell2_id), nowhere_id, _name(nowhere_id)])
+	print("PICK spell2=%d(%s) spell3=%d(%s) nowhere=%d(%s)" % [spell2_id, _name(spell2_id), spell3_id, _name(spell3_id), nowhere_id, _name(nowhere_id)])
 	_check("a second Spell row is in the table", spell2_id > 0)
+	_check("a third Spell row is in the table", spell3_id > 0)
 	_check("a real card stands nowhere on this board", nowhere_id > 0)
 
 func _name(id: int) -> String:
@@ -184,13 +187,13 @@ func _build_presentation() -> void:
 	duel.events.clear()
 
 ## The two producer shapes, copied field for field from the lines named at the top of this file.
-func _yugi_shape(card: int, loc: int, slot: int) -> Dictionary:
+func _yugi_shape(card: int, loc: int, slot: int, who := 0) -> Dictionary:
 	var index: int = duel.cards.index_of(card)
-	return {"kind": "card_effect", "p": 0, "card": card, "loc": loc, "c": slot,
+	return {"kind": "card_effect", "p": who, "card": card, "loc": loc, "c": slot,
 		"cmd_a": index & 0xffff, "index": index & 0xffff}
 
-func _joey_shape(card: int, loc: int, slot: int) -> Dictionary:
-	return {"kind": "card_effect", "p": 0, "loc": loc, "c": slot, "card": card,
+func _joey_shape(card: int, loc: int, slot: int, who := 0) -> Dictionary:
+	return {"kind": "card_effect", "p": who, "loc": loc, "c": slot, "card": card,
 		"native_activation": true, "flags": 0}
 
 ## Enqueue one event through the real consumer and report what it left to draw.
@@ -254,6 +257,34 @@ func _arms() -> void:
 	_check("C7 a Normal Monster in the grave still draws nothing",
 		not _draws("C7 yugi normal in grave", _yugi_shape(normal2_id, 14, 0)))
 	# The control main asked for: a card that IS in a zone draws at that zone, 33 frames.
+	print("-- D. the rival's hand: hidden draws nothing, revealed draws")
+	# A Spell in the rival's hand, written directly for the same reason the local slot was. The reveal flag is the
+	# engine's own byte (0xa11950 + p * PLAYER_SIZE, bit 0 - what f5450e0 reads), not a presentation field.
+	duel.m.set_u16(DuelMem.pl(1) + DuelMem.P_HAND, duel.cards.index_of(spell3_id) & 0xfff)
+	if duel.m.u8(DuelMem.pl(1) + DuelMem.P_HAND_N) < 1: duel.m.set_u8(DuelMem.pl(1) + DuelMem.P_HAND_N, 1)
+	var reveal_at: int = 0xa11950 + DuelMem.PLAYER_SIZE
+	var reveal_flags: int = duel.m.u8(reveal_at)
+	duel.m.set_u8(reveal_at, reveal_flags & ~1)
+	print("DSTATE rival_slot0=%d rival_hand_n=%d hand_face_up(1)=%s flags=0x%x" % [
+		duel.cards.id_of(duel.m.u16(DuelMem.pl(1) + DuelMem.P_HAND) & 0xfff),
+		duel.m.u8(DuelMem.pl(1) + DuelMem.P_HAND_N), str(duel.hand_face_up(1)), reveal_flags])
+	_check("D0 the rival's hand is hidden for this arm", not duel.hand_face_up(1))
+	_check("D1 hidden rival hand, yugi shape: nothing drawn",
+		not _draws("D1 yugi rival hand hidden", _yugi_shape(spell3_id, 11, 0, 1)))
+	_check("D2 hidden rival hand, joey shape: nothing drawn",
+		not _draws("D2 joey rival hand hidden", _joey_shape(spell3_id, 11, 0, 1)))
+	# The mid-board shape: a card in the rival's hand named at a FIELD zone. This is the one that draws in the
+	# middle of the screen on the shipped guard, and it is the shape he would report.
+	_check("D2b hidden rival hand named at zone 2: nothing drawn",
+		not _draws("D2b joey rival hand@z2 hidden", _joey_shape(spell3_id, 0, 2, 1)))
+	duel.m.set_u8(reveal_at, reveal_flags | 1)
+	_check("D3 the reveal makes the rival's hand visible", duel.hand_face_up(1))
+	var d4 := _post("D4 yugi rival hand revealed", _yugi_shape(spell3_id, 11, 0, 1))
+	_check("D4 revealed rival hand, yugi shape: draws", int(d4["kept"]) > 0)
+	var d5 := _post("D5 joey rival hand revealed", _joey_shape(spell3_id, 11, 0, 1))
+	_check("D5 revealed rival hand, joey shape: draws", int(d5["kept"]) > 0)
+	var d6 := _post("D6 joey rival hand@z2 revealed", _joey_shape(spell3_id, 0, 2, 1))
+	_check("D6 revealed rival hand named at zone 2: draws", int(d6["kept"]) > 0)
 	# The control main asked for, measured: a card that IS in a zone draws AT that zone, and the 33 frames he
 	# named are the large (middle-of-screen) timing - a located activation is 17.
 	_check("C6 a located activation is 17 frames, and 33 is the large flash",

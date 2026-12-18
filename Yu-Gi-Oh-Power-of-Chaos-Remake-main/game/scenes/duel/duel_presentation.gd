@@ -509,9 +509,15 @@ static func card_is_present(duel: Duel, card_id: int) -> bool:
 	for p in 2:
 		for z in 11:
 			if (duel.m.u16(DuelMem.zone(p, z)) & 0xfff) == index: return true
-		var hand_count: int = int(duel.m.u8(DuelMem.pl(p) + DuelMem.P_HAND_N))
-		for k in hand_count:
-			if (duel.m.u16(DuelMem.pl(p) + DuelMem.P_HAND + k * 4) & 0xfff) == index: return true
+		# A HAND ONLY COUNTS WHEN THE PLAYER CAN SEE IT. Nothing in the rival's hidden hand is on screen, so nothing
+		# in it can be "activating" for him - and he plays offline against the CPU, whose hand is hidden. The source is
+		# the ENGINE's own hand-visibility function (Duel.hand_face_up -> f5450e0, duel_port_c.gd:273; the Joey
+		# adapter answers it from joey_player_flags[p] & 8, :501), NOT this file's :1869: that one is presentation
+		# state and could be told a hand is open by the same memory that produced the phantom.
+		if duel.hand_face_up(p):
+			var hand_count: int = int(duel.m.u8(DuelMem.pl(p) + DuelMem.P_HAND_N))
+			for k in hand_count:
+				if (duel.m.u16(DuelMem.pl(p) + DuelMem.P_HAND + k * 4) & 0xfff) == index: return true
 		if duel.f544a00(p, card_id) != 0: return true
 	return false
 
