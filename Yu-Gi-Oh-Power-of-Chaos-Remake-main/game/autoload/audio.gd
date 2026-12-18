@@ -84,7 +84,13 @@ func reload_native_tables() -> void:
 	_native.clear()
 	var table := Paths.data_dir.path_join("common/audio_native.json")
 	if not FileAccess.file_exists(table):
-		push_error("audio: %s is missing; the native audio table stays empty" % table)
+		# A warning, not an error: the table only carries per-sound volume and loop, and every
+		# caller falls back to volume 127 and loop true, so a tree with no data pack yet still
+		# plays. As an ERROR it failed LAUNCHERGATE on every tree without the pack, because the
+		# gate refuses any log line containing "ERROR:" - a permanently red step that teaches
+		# readers to skip the line that would catch a real one. Measured 18 Dec: the probe's
+		# launcher, footer and controls all valid, this line the only one charged.
+		push_warning("audio: %s is missing; the native audio table stays empty" % table)
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(table))
 	if parsed is Dictionary:
