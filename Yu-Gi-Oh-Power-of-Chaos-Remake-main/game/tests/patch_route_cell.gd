@@ -28,6 +28,7 @@ func _ready() -> void:
 	_arm_routing(pf)
 	_arm_installed_per_base(pf)
 	_arm_legacy_name(pf)
+	_arm_retry_policy(pf)
 	print("== patch route cell: %d checks, %d failed" % [checks, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -72,6 +73,15 @@ func _arm_installed_per_base(pf) -> void:
 	_check("C2 a patch for this build counts", got_own == 7, str(got_own))
 	node.free()
 	DirAccess.remove_absolute(path)
+
+func _arm_retry_policy(pf) -> void:
+	_check("E1 a dropped connection is retryable", pf.is_retryable("manifest_unreachable") == true)
+	_check("E2 an empty body is retryable", pf.is_retryable("download_empty") == true)
+	_check("E3 a bad signature is NOT retryable", pf.is_retryable("signature_invalid patch_version=6") == false)
+	_check("E4 a malformed manifest is NOT retryable", pf.is_retryable("manifest_not_json specific=x") == false)
+	_check("E5 a wrong base is NOT retryable", pf.is_retryable("base_version_mismatch want=1 have=2") == false)
+	_check("E6 a wrong platform is NOT retryable", pf.is_retryable("platform_mismatch want=pc have=android") == false)
+
 
 func _arm_legacy_name(pf) -> void:
 	var legacy := String(pf.DEFAULT_MANIFEST_URL)

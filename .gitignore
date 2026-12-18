@@ -7,3 +7,5 @@ store.json
 # Caras de carta sueltas: las genera tools/build_card_faces.py (CARD_FACES=1) al construir. No se
 # commitean: 2.005 archivos y 28 MB, y si estan en el arbol el interruptor deja de significar nada.
 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/assets/cards/faces/
+
+__pycache__/

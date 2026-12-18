@@ -31,6 +31,13 @@ const CHUNK := 256 * 1024
 const TIMEOUT := 30.0
 const MAX_RESTARTS := 1
 const SIGNING_DOMAIN := "patch-pipeline/v1"
+
+## Reintentos: SOLO fallos de conectividad, nunca una firma mala, un manifiesto roto ni una base que
+## no es la de este build - esos son respuestas, no cortes, y reintentarlos seria taparlos.
+const RETRY_MAX := 3
+const RETRY_BASE_SECONDS := 30.0
+var retry_attempts := 0
+var _retry_pending := false
 const PatchPublicKey := preload("res://core/patch_public_key.gd")
 
 var manifest_url := DEFAULT_MANIFEST_URL
@@ -274,6 +281,16 @@ func _download() -> bool:
 	var chunks: Array = manifest.get("chunks", [])
 	if chunks.is_empty():
 		return await _download_whole("manifest_has_no_chunks")
+	# El trozo a medias solo vale para el MISMO parche: si el manifiesto cambio de sha256, se tira.
+	var tag := _tmp_path() + ".sha"
+	var want_sha := str(manifest.get("patch_sha256", ""))
+	var tag_have := FileAccess.get_file_as_string(tag).strip_edges() if FileAccess.file_exists(tag) else ""
+	if tag_have != want_sha:
+		if FileAccess.file_exists(_tmp_path()):
+			DirAccess.remove_absolute(_tmp_path())
+		var tf := FileAccess.open(tag, FileAccess.WRITE)
+		tf.store_string(want_sha)
+		tf.close()
 	var have := _file_size(_tmp_path())
 	# Un archivo parcial que no cae en un borde de trozo no se puede verificar: se recorta.
 	if have % CHUNK != 0:
@@ -337,8 +354,59 @@ func _install() -> void:
 func _finish(ok: bool, reason: String) -> void:
 	state = "ready" if ok else "error"
 	detail = reason
+	if ok:
+		retry_attempts = 0
 	print("PATCHFETCH state=%s reason=%s bytes=%d/%d" % [state, reason, _done, _total])
 	finished.emit(ok, reason)
+	if not ok and is_retryable(reason):
+		_schedule_retry()
+
+
+## Que fallos merecen otro intento. Una respuesta del servidor, un manifiesto que no parsea, una
+## firma mala o una base distinta NO: reintentarlos solo retrasa el aviso al jugador.
+static func is_retryable(reason: String) -> bool:
+	var head := reason.split(" ")[0]
+	return head in ["manifest_unreachable", "download_empty"]
+
+
+## Reintento con espera creciente, solo con un launcher delante: nunca en mitad de un duelo.
+func _schedule_retry() -> void:
+	if _retry_pending or retry_attempts >= RETRY_MAX:
+		return
+	if not is_inside_tree():
+		return
+	_retry_pending = true
+	retry_attempts += 1
+	var wait := _retry_base() * float(retry_attempts)
+	print("PATCHFETCH retry_in=%ds attempt=%d/%d" % [int(wait), retry_attempts, RETRY_MAX])
+	var timer := get_tree().create_timer(wait)
+	timer.timeout.connect(func() -> void:
+		_retry_pending = false
+		if state != "error":
+			return
+		if not in_safe_scene():
+			_schedule_retry()
+			return
+		print("PATCHFETCH retry_now attempt=%d/%d" % [retry_attempts, RETRY_MAX])
+		run())
+
+
+## La espera base, con el mismo tipo de gancho que --manifest-url: solo para las pruebas.
+func _retry_base() -> float:
+	return float(_arg("--patch-retry-seconds=", str(RETRY_BASE_SECONDS)))
+
+
+## El reintento solo actua fuera de un duelo. La escena de arranque es boot.tscn, no el launcher,
+## asi que la guarda no puede ser "estoy en el launcher": es "no estoy en un duelo", que es lo unico
+## que hay que proteger - un dialogo de actualizacion encima de una partida.
+func in_safe_scene() -> bool:
+	if not is_inside_tree():
+		return false
+	var scene := get_tree().current_scene
+	if scene == null:
+		# Sin escena actual no hay duelo que interrumpir: es el arranque, no una partida.
+		return true
+	return not String(scene.scene_file_path).contains("duel")
 
 
 func _get_text(url: String, no_cache := false) -> String:
