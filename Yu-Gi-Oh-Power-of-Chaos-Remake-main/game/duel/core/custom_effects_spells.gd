@@ -3619,7 +3619,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.destroy_zone(duel, opp, zz)
 			return true
 		1068: # Snatch Steal (base id): take the monster and hold it as an equip in my own S/T zone
-			_equip_from_opponent(duel, p, 1068, false)
+			_equip_from_opponent(duel, p, 1068, false, z)
 			return true
 		1046: # Germ Infection (base id): "Can be equipped to a NON-MACHINE monster on your opponent's field. The
 			# equipped monster loses 300 ATK during each of your opponent's Standby Phases."
@@ -3713,7 +3713,7 @@ static func _equip_in_place(duel, p: int, cid: int, non_machine_only: bool) -> v
 ## Plasma already uses (custom_effects_monsters_2.gd:1857-1876): pick the opponent's monster, move that zone entry
 ## with the engine's own pair, replicate the move to the peer, then link the equip. `non_machine_only` is 1046's own
 ## clause ("a NON-MACHINE monster"); race 20 is Machine in this engine's race table.
-static func _equip_from_opponent(duel, p: int, cid: int, non_machine_only: bool) -> void:
+static func _equip_from_opponent(duel, p: int, cid: int, non_machine_only: bool, from_z: int) -> void:
 	var f := func(d, pl: int, zz: int, idx: int) -> bool: return pl == 1 - p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, 1 - p, zz) and CustomDuelOps.is_monster(d, idx) and (not non_machine_only or CustomDuelOps.monster_race(d, idx) != 20)
 	CustomDuelOps.choose_zone_then(duel, p, f, true, true, func(pick: Dictionary) -> void:
 		var tz: int = int(pick["z"])
@@ -3729,11 +3729,14 @@ static func _equip_from_opponent(duel, p: int, cid: int, non_machine_only: bool)
 		var to_z: int = CustomDuelOps.change_control(duel, 1 - p, tz, p, false)
 		if to_z < 0:
 			return
-		var eq_z: int = CustomDuelOps.find_zone_of_id(duel, p, cid, true)
-		if eq_z < 5 or eq_z > 10:
-			eq_z = CustomDuelOps.free_st_zone(duel, p)
-		if eq_z < 0:
+		# THE EQUIP'S ZONE IS THE ONE THE CARD WAS ACTIVATED FROM, and the caller always knows it. This used to look the
+		# card up with find_zone_of_id, which does not see the card on the joey engine: measured 2026-12-18 there, the
+		# link landed at zone 6 with card_id 0 while the card sat in zone 5, so the leave branch could never match it
+		# and the stolen monster was never handed back. Same shape as 3043 Different Dimension Gate above, which links
+		# from the activation zone it was given.
+		if from_z < 5 or from_z > 10:
 			return
+		var eq_z: int = from_z
 		CustomDuelOps.link_equip(duel, p, eq_z, p, to_z)
 		CustomDuelOps.set_zflag_net(duel, p, eq_z, "equip_from_opponent", cid))
 
