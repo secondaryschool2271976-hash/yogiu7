@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.metadata
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -82,6 +83,29 @@ DEV_ONLY = (
     "game/assets/fonts/DroidSansFallback-LICENSE.txt",
     "game/assets/fonts/ja-corpus.txt",
 )
+
+
+def release_version_for(ref: str = "") -> str:
+    """Version this launcher build stamps itself with: the tag when the ref is one, else the counter.
+
+    ONE SOURCE (2026-12-18). This used to read config/version out of the prepared project.godot, which
+    is not the thing that numbers releases: it sat at 2.2.8 while game/tools/build_counter.txt said 97,
+    so the launcher stamped itself 2.2.8, the APK built from the same commit said 2.3.1, and the
+    identity check refused to pair them. The counter is decoded through the same helper the Android
+    build uses (tools/build_android.py loads game/tools/version_scheme.py the same way), so there is
+    one place that knows the arithmetic. The counter is read from the repository tree, not from the
+    prepared snapshot, because the publication allowlist keeps game/tools/ private.
+    """
+    import re as _re
+    if _re.fullmatch(r"v\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?", ref):
+        return ref
+    scheme_path = ROOT / "game/tools/version_scheme.py"
+    if not scheme_path.is_file():
+        raise ValueError(f"missing {scheme_path}: the build has no version to stamp")
+    spec = importlib.util.spec_from_file_location("version_scheme", scheme_path)
+    scheme = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scheme)
+    return "v" + scheme.version_name(scheme.read_counter())
 
 
 def audit() -> None:
@@ -192,10 +216,7 @@ def build(godot: Path, output: Path, with_android: bool = False, android: Path |
         receipt = prepare(source) # Never export the private working project's res://.
         project = source / "game"
         # Tagged builds identify themselves exactly, including alpha/beta releases.
-        ref = os.environ.get("GITHUB_REF_NAME", "")
-        import re
-        configured = re.search(r'config/version="([^"]+)"', (project/"project.godot").read_text(encoding="utf-8"))
-        release_version = ref if re.fullmatch(r"v\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?", ref) else "v" + configured.group(1)
+        release_version = release_version_for(os.environ.get("GITHUB_REF_NAME", ""))
         # El build de PC necesita un codigo comparable y su propia plataforma: sin codigo, el
         # parcheador no puede comparar nada y la linea de actualizacion del menu anunciaba una
         # actualizacion que no existia (medido 2026-12-15). El contador del arbol es la fuente, el
