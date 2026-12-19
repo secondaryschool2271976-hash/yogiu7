@@ -146,6 +146,18 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 				if exists:
 					d["flags"] = duel.m.u8(DuelMem.zone(p, z) + 6)
 					d["center"] = Geometry.zone(p, z, str(d.get("game", "")))
+				elif (duel.m.u16(DuelMem.zone(p, z)) & 0xfff) == 0:
+					# THE ZONE IS EMPTY BECAUSE THE CORE ALREADY TOOK THE CARD OFF IT. 0x78 removes the index and
+					# presents field_detach; when nothing in the queue claims the object, duel_presentation.gd:694-703
+					# clears the zone at once. The command still names the zone the card activated from, so the
+					# position is known and the flash belongs there - before this line the activation was dropped
+					# (large_activation below) and the card left the field with nothing drawn. Measured 2026-12-19 on
+					# tests/duel_set_activation_cell.tscn ARM detach_first: before, frames_with_card=0 and no
+					# card_effect on any frame; after, the card's face is drawn at the zone for the length of the
+					# flash. A zone that still holds ANOTHER card is not this case and stays dropped.
+					exists = true
+					d["flags"] = 0
+					d["center"] = Geometry.zone(p, z, str(d.get("game", "")))
 		elif loc == 14:
 			exists = duel.f544a00(p, card) != 0
 			if exists: d["center"] = Geometry.GRAVE[p]

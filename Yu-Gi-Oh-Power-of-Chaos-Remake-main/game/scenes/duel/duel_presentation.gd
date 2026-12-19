@@ -522,6 +522,20 @@ static func card_is_present(duel: Duel, card_id: int) -> bool:
 	return false
 
 
+## A card sitting in ANY hand, visible or hidden. card_is_present refuses a hidden hand on purpose (:512-520);
+## this asks the narrower question the activation exception needs: was the card taken off the field at all, or is
+## it still in somebody's hand? A card in a hand was not what 0x78 removed from a zone.
+static func card_in_a_hand(duel: Duel, card_id: int) -> bool:
+	var index: int = duel.cards.index_of(card_id)
+	if index < 0 or index > 0xfff:
+		return false
+	for p in 2:
+		var hand_count: int = int(duel.m.u8(DuelMem.pl(p) + DuelMem.P_HAND_N))
+		for k in hand_count:
+			if (duel.m.u16(DuelMem.pl(p) + DuelMem.P_HAND + k * 4) & 0xfff) == index: return true
+	return false
+
+
 func enqueue(e: Dictionary, duel: Duel) -> void:
 	var kind: String = e.get("kind", "")
 	var p: int = int(e.get("p", 0)) & 1
@@ -983,7 +997,18 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 			# already retired draws because the grave scan finds it.
 			var card_id: int = int(e.get("card", 0))
 			if not activation_applies(duel, card_id): return
-			if not card_is_present(duel, card_id): return
+			# THE ZONE THE COMMAND NAMES IS THE CARD'S PLACE. 0x78 takes the index off the zone before the flash is
+			# presented, and :694-703 clears the zone with it, so when this runs the card is in no zone, no visible
+			# hand and no grave - card_is_present answers false and the activation is dropped one frame after the
+			# card was on screen. A card_effect that names a FIELD location carries where the engine had the card,
+			# which is the same evidence a zone scan would give. Measured 2026-12-19 on
+			# tests/duel_set_activation_cell.tscn ARM detach_first: before, no card_effect on any frame and the
+			# card's face never drawn; after, the flash draws at the zone it names.
+			var named_loc: int = int(e.get("loc", 11))
+			var named_z: int = named_loc + int(e.get("c", 0)) if named_loc in [0, 5] else named_loc
+			var named_zone_empty: bool = named_loc < 11 and named_z >= 0 and named_z < 11 \
+					and (duel.m.u16(DuelMem.zone(p, named_z)) & 0xfff) == 0
+			if not card_is_present(duel, card_id) and not (named_zone_empty and not card_in_a_hand(duel, card_id)): return
 			d["frames"] = 33
 			var index = duel.cards.index_of(card_id)
 			d["monster"] = duel.cards.type_of(index) < 21
