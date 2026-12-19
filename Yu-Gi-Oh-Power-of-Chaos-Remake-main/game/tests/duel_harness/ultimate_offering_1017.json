@@ -159,6 +159,108 @@
     "p0.field.0": 1444,
     "p0.lp": 8000
    }
+  },
+  {
+   "name": "1017 Ultimate Offering RE-PAY: the extra summon is a RENT, not a one-shot - a THIRD Normal Summon in the SAME turn pays another 500",
+   "note": "THE RE-PAY CLAIM. The card stays face up and the printed clause is per monster, so the permission must be buyable again in the same turn. Same board as the claim, three Normal Summons driven in one Main Phase: 1444 (the turn's own slot, free), 1408 (pays 500), 2555 (pays 500 again). LP must read 7000 and all three monsters must be on the field. This is the arm that separates a RENT from a one-shot grant: a handler that clears the engine's once-per-turn bit once reads 7500 here with 2555 still in hand. The third body is 2555 Elemental HERO Avian, a measured vanilla (lane_heroes12_vanillas.json): the first third-body candidate, 2848, was Gravekeeper's Curse and its 500 damage on summon moved P1's LP, a second effect inside an arm about P0's payments.",
+   "field": [
+    [
+     {
+      "card": 1017,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1444,
+     1408,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1444
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1408
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2555
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 1017,
+    "p0.field.0": 1444,
+    "p0.field.1": 1408,
+    "p0.field.2": 2555,
+    "p0.lp": 7000
+   }
+  },
+  {
+   "name": "CONTROL 1017 face up with 999 LP: two summons pay 500 twice and the THIRD is refused for lack of the 500, not for lack of permission",
+   "note": "THE RE-PAY CONTROL, and it must fail. Same board, same hand, same three steps, p0 at 999 LP: the first summon is free (999), the second pays 500 (499), and the third cannot pay, so the hand menu refuses it. The cell is RED on p0.field.2 (0) and its printed state must show p0.lp=499 - which is what proves the two payments happened and that the refusal is affordability, not the card. If this cell passed, the re-pay claim above would be measuring a permission that is simply always on. The third body is 2555 Elemental HERO Avian, a measured vanilla (lane_heroes12_vanillas.json): the first third-body candidate, 2848, was Gravekeeper's Curse and its 500 damage on summon moved P1's LP, a second effect inside an arm about P0's payments.",
+   "lp": [
+    999,
+    8000
+   ],
+   "field": [
+    [
+     {
+      "card": 1017,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1444,
+     1408,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1444
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 1408
+     },
+     {
+      "op": "normal_summon",
+      "p": 0,
+      "card": 2555
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.2": 2555,
+    "p0.lp": 499
+   },
+   "role": "control"
   }
  ]
 }
