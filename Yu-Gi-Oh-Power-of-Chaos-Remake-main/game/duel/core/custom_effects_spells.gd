@@ -4488,12 +4488,17 @@ static func _miracle_pick_materials(duel, p: int, fid: int, recipe: Array, chose
 		labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, cid), where % (int(src[1]) + 1)])
 	if options.is_empty():
 		return
-	if options.size() > 1:
-		var title := CustomDuelOps.lang_text("اختر مادة الدمج %d من %d", "Elige el material de Fusión %d de %d", "Choose Fusion Material %d of %d") % [chosen.size() + 1, recipe.size()]
-		if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
-			return CustomDuelOps.ask_pick(duel, p, title, labels, options, func(selection: Array) -> void:
-				_miracle_pick_materials(duel, p, fid, recipe, selection), 0, false, groups)):
-			return
+	# ONE LEGAL MATERIAL IS STILL HIS CHOICE (his ruling, 20 Dec 00:02: «انا عايز حتى لو في حاجه واحده بس يسالني برده،
+	# مش عايز ينفذ اي حاجة تلقائي لنفسه»). This used to ask only when `options.size() > 1` and otherwise fuse with
+	# options[0] - the same one-candidate auto-resolve he ruled against for Level Up!, in a different card. The ask now
+	# always happens; the single-option case rides ask_pick's `ask_single` (the flag the Level Up! fix landed), and a
+	# seat that cannot be asked (CPU, headless, replay) still gets the automatic pick because ask_pick returns false
+	# there and the line below is what runs.
+	var title := CustomDuelOps.lang_text("اختر مادة الدمج %d من %d", "Elige el material de Fusión %d de %d", "Choose Fusion Material %d of %d") % [chosen.size() + 1, recipe.size()]
+	if CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+		return CustomDuelOps.ask_pick(duel, p, title, labels, options, func(selection: Array) -> void:
+			_miracle_pick_materials(duel, p, fid, recipe, selection), 0, false, groups, options.size() == 1)):
+		return
 	_miracle_pick_materials(duel, p, fid, recipe, options[0])
 
 

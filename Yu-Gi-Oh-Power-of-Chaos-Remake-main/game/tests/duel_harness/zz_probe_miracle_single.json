@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "MIRACLE FUSION one legal material per step: the one-row window opens for each material and the pick is his",
+   "note": "p0 has 2615 Miracle Fusion in hand, 2559 Elemental HERO Flame Wingman in the Extra Deck (fusion pile) and ONE material on the field (2555 Avian); 2557 Burstinatrix is nowhere, so the first material slot has exactly one legal option. RED-BEFORE: the old code asked only when options.size() > 1 and fused with options[0], so p0.prompt_opened is 0 and the fusion happens with no window. After the change the one-row window is drawn and the row is his pick. The second material (2557 Burstinatrix) is in the hand so the fusion is legal overall, while each pick step has exactly one legal option: 2555 on the field for slot 1, 2557 in hand for slot 2. Miracle Fusion's pool is the Graveyard plus face-up field monsters (_miracle_candidates), so the second material sits in the GY: 2555 on the field for slot 1, 2557 in the GY for slot 2, one legal option at each step. EXPECT: two windows (one per material), each with exactly one row, and Flame Wingman 2559 on the field - the fusion only completes through the player's rows. RED-BEFORE: with the size()>1 guard the same board fuses with no window at all and prompt_opened reads 0.",
+   "hand": [
+    [
+     2615
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2615,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 240
+   },
+   "list_picks": [
+    0,
+    0
+   ],
+   "answers": [
+    1,
+    1
+   ],
+   "expect": {
+    "p0.prompt_opened": 2,
+    "p0.field.1": 2559
+   },
+   "grave": [
+    [
+     2557
+    ],
+    []
+   ]
+  }
+ ]
+}
