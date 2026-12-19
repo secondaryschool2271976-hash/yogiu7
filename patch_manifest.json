@@ -1,18 +1,18 @@
 {
-  "patch_version": 34,
+  "patch_version": 35,
   "platform": "android",
   "base_apk_version": 97625074,
   "target_apk_version": 97625074,
   "engine": "4.7.2",
-  "patch_size_bytes": 5982912,
-  "patch_sha256": "ab5f979183d626b03268a30f792e55b2221a824a8e128854698c031ab69cc30b",
+  "patch_size_bytes": 5984864,
+  "patch_sha256": "61d23c1899fd9345a2ae8bbf46f7c212bee23d7b56eaeb66b57da14fd69df360",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "85264681e4f48c1e4fb89155cf11575e35e2b16d5ed68f6a17fea8d7904aef83"
+      "sha256": "9bbb43523a4eb0955afbadd086d93c14a852297bbe1d2faaa6aa831fa4a75bdd"
     },
     {
       "index": 1,
@@ -138,13 +138,13 @@
       "index": 21,
       "offset": 5505024,
       "size": 262144,
-      "sha256": "b6587cbbc11968326bf781738e0502c4f79b04c39f2baf607133c59914b899af"
+      "sha256": "cbffb90a64f5180bbb34687e377099d485f9c26355676136e9e6cabaf24555bb"
     },
     {
       "index": 22,
       "offset": 5767168,
-      "size": 215744,
-      "sha256": "316f1069cb7be396ffdde2df701d74abe20361105066fa3243aa3d55dd8478b6"
+      "size": 217696,
+      "sha256": "9876b91a805d3d3cc1e7964cd376404ed7995745a970afac5616ea7567cae1ea"
     }
   ],
   "files_count": 10,
@@ -199,14 +199,14 @@
     },
     {
       "path": "scenes/duel/duel_list_window.gdc",
-      "size": 79668,
-      "sha256": "bec788b7bf6221b57bb5368750e2143e2a7c8604fa7c3c6f3f196ee85a1202a4",
+      "size": 79816,
+      "sha256": "fc8f89c3c622dbf62051aa1799e8ae12160df17dcff1e2ceb1d8deeed85bb26e",
       "kind": "changed"
     },
     {
       "path": "scenes/duel/normal_duel.gdc",
-      "size": 208880,
-      "sha256": "543ec0cf748702763e8cc3a959369fbf8de82841009c05cadf4038e0ca095ad7",
+      "size": 210664,
+      "sha256": "6a53ea871195e33e6b07a610c90fd3b56d2f717adb4f0583343cc2d4bf670d1a",
       "kind": "changed"
     }
   ],
@@ -249,11 +249,11 @@
     }
   ],
   "base_commit": "",
-  "target_commit": "201af833aa6346b0941b3b6fc4368269172f07cb",
+  "target_commit": "288edee35b38b2a0789ae6462511d8700473131e",
   "notes": "تقرير اللعبة بقى بيوريك آخر خطوة في القائمة ومسار الباتش، عشان لو حصل كراش نعرف سببه",
   "signature": null,
-  "patch_signature": "bZOzArve/SoMjZkv5jpdJx1UEP0OFQaYXcwEBJEPSMLml0k0828UjpJ472/gjuN72qXB5nV9oZ8Gq8aGwx6AA1w577RvMUpzg3tqdDc/8+G0fXyalTtkmxkRl6pF4LB1pAnWdBdzpxme0w1hth/BVWWEOqKzOfrZQ4uQjhn+2fBSgVYK3t10eBxukoLtAUihGt8SxuCCbjo95jJ9k39ELwz1IKANwW8Vxim1RrjnJ2SPNQ5WIv7PdUyiKCqbmMAnf02Nkk26iybWuP9souZTVp/qL8y5dkPWPD+mGN/ailg9cwwggvRI6ARTrTTQ1aIjNHRMCaFkZXaakmjknRoJuA==",
+  "patch_signature": "M7+77RqD9hT58chKkHLyFYPcDwulIwre1/+Eako2Uhqa+I6Z9ZryoxEFaECxHlakF01eCDHY2yYDm0SQR/ErzkmVSxTanSei3TkZY9MiozDRtR+8oNpnPzSPuG0vv9MJDaNL4PJqVdlbCyf6201S56i5UKoSBkPm4K40LzVvEBIxZKzi0UMzVx7DsgIjsjNXPNLlzEiKQCVC2MI1jL6w0SHp/kwpnjSrP6VJ13NlNJ2iP4y4XDKT2/lLd5fxZBwjF76pAyzGfjcIlR62B8HehpfCGCENmvpNz2o7ZNpppbQgR4HaEecdJMCvePdOonzYNNsd19zfixSkK1jmYWEEyg==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-34.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-35.pck"
 }
