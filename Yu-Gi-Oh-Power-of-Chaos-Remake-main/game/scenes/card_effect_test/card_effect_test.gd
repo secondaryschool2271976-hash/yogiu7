@@ -70,8 +70,17 @@ var _more_btn: Button
 var _mon_pos := 0
 var _st_up := false
 var _field_c: Array = [[], []]
+## Como llega cada monstruo del campo al tablero: "summon" (invocacion real) o "place" (0xf4, sin
+## disparador de invocacion). Se guarda en paralelo a _field / _field_c.
+var _field_how: Array = [[], []]
 var _st_c: Array = [[], []]
 var _pos_btn: Button
+## Interruptor: los monstruos que se anaden al campo se invocan de verdad (por defecto) o se
+## colocan sin invocacion. Colocar es un atajo que ningun duelo real produce: la carta esta en el
+## campo pero su disparador de invocacion nunca se activa, y eso es lo que hacia que la pantalla
+## ensenara una carta muerta que en un duelo funciona.
+var _summon_on := true
+var _summon_btn: Button
 var _opp_btn: Button
 var _opp_game := "yugi"
 var _hot_seat_btn: Button
@@ -228,6 +237,14 @@ func _build() -> void:
 	_tap(_pos_btn, _cycle_pos)
 	col.add_child(_pos_btn)
 	_update_pos_btn()
+
+	_summon_btn = Button.new()
+	_summon_btn.custom_minimum_size = Vector2(0, 50)
+	_summon_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_summon_btn.clip_text = true
+	_tap(_summon_btn, _toggle_summon)
+	col.add_child(_summon_btn)
+	_update_summon_btn()
 
 	var search := LineEdit.new()
 	search.placeholder_text = _txt("Search a card by name", "ابحث بالاسم أو برقم البطاقة", "Busca una carta por nombre")
@@ -429,6 +446,37 @@ func _cycle_pos() -> void:
 		_mon_pos = 0
 		_st_up = not _st_up
 	_update_pos_btn()
+
+
+## Interruptor invocar/colocar. No cambia lo que la carta hace: cambia si llega al campo por una
+## invocacion (y entonces sus disparadores de invocacion se activan, como en un duelo) o se escribe
+## en la zona sin invocacion (util para preparar un tablero, pero ninguna carta reacciona).
+func _toggle_summon() -> void:
+	_summon_on = not _summon_on
+	_update_summon_btn()
+	_update_slots()
+	_status.text = _txt(
+			"Monsters added to the field are summoned for real." if _summon_on else "Monsters added to the field are placed with no summon: no summon trigger will fire.",
+			"الوحوش التي تضيفها للملعب تُستدعى استدعاءً حقيقياً." if _summon_on else "الوحوش التي تضيفها للملعب تُوضع بدون استدعاء: لا يعمل أي تأثير استدعاء.",
+			"Los monstruos que añadas al campo se invocan de verdad." if _summon_on else "Los monstruos que añadas al campo se colocan sin invocación: ningún disparador de invocación se activa.")
+
+
+func _update_summon_btn() -> void:
+	_summon_btn.text = _txt("Monsters on the field: Summon (real)",
+			"وحوش الملعب: استدعاء حقيقي",
+			"Monstruos al campo: invocar (real)") if _summon_on else _txt("Monsters on the field: Place (no summon)",
+			"وحوش الملعب: وضع بدون استدعاء",
+			"Monstruos al campo: colocar (sin invocación)")
+	_color_button(_summon_btn, C_ADD if _summon_on else Color(0.52, 0.34, 0.08), 15)
+
+
+## Etiqueta de la ruta que el motor va a usar para esta carta: el Extra Deck y los monstruos de
+## nivel 5+ no se pueden invocar de normal sin tributos, asi que van por la via especial.
+func _summon_route(id: int) -> String:
+	var card := CardDB.by_id(id)
+	if str(CardDB.card_shape_of(card)) == "fusion" or int(card.get("level", 0)) >= 5:
+		return _txt("Special", "خاصة", "Especial")
+	return _txt("Normal", "عادية", "Normal")
 
 
 func _lp_edit(parent: HBoxContainer, placeholder: String) -> LineEdit:
@@ -651,6 +699,7 @@ func _on_add_pressed(id: int, kind: String) -> void:
 	lst.append(id)
 	if kind == "field":
 		_field_c[_side].append(_mon_pos)
+		_field_how[_side].append("summon" if _summon_on else "place")
 	elif kind == "st":
 		_st_c[_side].append(0 if _st_up else 1)
 	_status.text = _txt("Added %s to %s - %s (#%d)" % [_card_name_by_id(id), _side_name(_side), _kind_title(kind), lst.size()],
@@ -665,6 +714,8 @@ func _remove_card(side: int, kind: String, index: int) -> void:
 		lst.remove_at(index)
 		if kind == "field" and index < _field_c[side].size():
 			_field_c[side].remove_at(index)
+			if index < _field_how[side].size():
+				_field_how[side].remove_at(index)
 		elif kind == "st" and index < _st_c[side].size():
 			_st_c[side].remove_at(index)
 	_update_slots()
@@ -695,7 +746,11 @@ func _update_slots() -> void:
 			v.add_child(flow)
 			for i in range(lst.size()):
 				var chip := Button.new()
-				chip.text = "%d. %s  ✕" % [i + 1, _card_name_by_id(int(lst[i]))]
+				var how_tag := ""
+				if kind == "field" and i < _field_how[s].size():
+					how_tag = "  ·  " + (_summon_route(int(lst[i])) if str(_field_how[s][i]) == "summon"
+							else _txt("placed", "موضوعة", "colocada"))
+				chip.text = "%d. %s%s  ✕" % [i + 1, _card_name_by_id(int(lst[i])), how_tag]
 				chip.custom_minimum_size = Vector2(0, 40)
 				var chip_color := _side_color(s)
 				if kind == "grave":
@@ -993,7 +1048,8 @@ func _on_start() -> void:
 		for fi in range(_field[s2].size()):
 			if mz < MON_MAX:
 				var fc := int(_field_c[s2][fi]) if fi < _field_c[s2].size() else 0
-				entries.append({"card": int(_field[s2][fi]), "zone": mz, "c": fc})
+				var how := str(_field_how[s2][fi]) if fi < _field_how[s2].size() else "place"
+				entries.append({"card": int(_field[s2][fi]), "zone": mz, "c": fc, "how": how})
 				mz += 1
 		for si in range(_st[s2].size()):
 			if sz >= 10:

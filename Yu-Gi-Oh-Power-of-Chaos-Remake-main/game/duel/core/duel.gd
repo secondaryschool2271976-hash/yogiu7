@@ -199,12 +199,16 @@ func apply_scenario(scenario: Dictionary) -> PackedStringArray:
 	var field: Array = scenario.get("field", [])
 	for p in mini(field.size(), 2):
 		for entry: Dictionary in field[p]:
-			_scenario_field.append(PackedInt32Array([(p << 15) | 0xf4, int(entry.get("zone", 0)), int(entry["card"]), int(entry.get("c", 0))]))
+			# how: 0 = colocar con 0xf4 (sin invocacion, el camino de siempre), 1 = invocar de verdad.
+			var how := 1 if str(entry.get("how", "place")) == "summon" else 0
+			_scenario_field.append(PackedInt32Array([(p << 15) | 0xf4, int(entry.get("zone", 0)), int(entry["card"]), int(entry.get("c", 0)), how]))
 	return warnings
 
 
 ## Comandos 0xf4 del escenario pendientes de colocar tras el reparto.
 var _scenario_field: Array[PackedInt32Array] = []
+## Monstruos del escenario que se invocan de verdad (how == "summon"), uno por frame.
+var _scenario_summon: Array[PackedInt32Array] = []
 ## Frames the scenario field has waited on the placement gate. Only read by the one diagnostic in
 ## _place_scenario_field; it changes nothing.
 var _scenario_field_frames := 0
@@ -223,7 +227,7 @@ func _place_scenario_field() -> void:
 	# empty board with no line saying why. This counts the frames the scenario field spends waiting on the gate and
 	# raises ONE printerr at SCENARIO_FIELD_WARN_FRAMES. Nothing is retried, dropped or reordered by it, and this
 	# function is reached only from scenario setup (apply_scenario queues, frame() calls it).
-	var pending: bool = not (_scenario_field.is_empty() and _scenario_grave.is_empty() and _scenario_lp.is_empty())
+	var pending: bool = not (_scenario_field.is_empty() and _scenario_grave.is_empty() and _scenario_lp.is_empty() and _scenario_summon.is_empty())
 	if not pending:
 		_scenario_field_frames = 0
 		return
@@ -263,8 +267,90 @@ func _place_scenario_field() -> void:
 			seeds[executed + queued + 1] = true
 	_scenario_grave.clear()
 	for c in _scenario_field:
-		enqueue(c[0], c[1], c[2], c[3])
+		if int(c[4]) == 0:
+			enqueue(c[0], c[1], c[2], c[3])
+		else:
+			_scenario_summon.append(c)
 	_scenario_field.clear()
+	_scenario_summon_step()
+
+
+## Invoca de verdad los monstruos del escenario que lo pidieron, uno por frame y solo cuando el
+## motor esta quieto (si no, la invocacion anterior sigue resolviendo y dos descriptores se pisan).
+## Esto es lo que separa a la pantalla de prueba de una mentira: una carta colocada con 0xf4 no
+## pasa por ninguna invocacion, asi que su disparador de invocacion no se activa y en el tablero
+## hay un estado que un duelo real no puede producir.
+func _scenario_summon_step() -> void:
+	if _scenario_summon.is_empty():
+		return
+	if is_running() or m.u16(DuelMem.QUEUE_COUNT) != 0 or not dialog_open.is_empty() or not list_open.is_empty():
+		return
+	var c: PackedInt32Array = _scenario_summon[0]
+	_scenario_summon.remove_at(0)
+	var p := int(c[0]) >> 15
+	if _scenario_summon_card(p & 1, int(c[1]), int(c[2]), int(c[3])):
+		return
+	# El motor la rechazo (no se puede invocar asi, o no hay sitio). No se inventa el tablero: se
+	# dice y se coloca como antes, para que la pantalla siga ensenando la carta que el pidio.
+	printerr("!! SCENARIO SUMMON REFUSED: card %d for player %d zone %d could not be summoned; it was PLACED instead (no summon trigger fires for it)" % [int(c[2]), p & 1, int(c[1])])
+	enqueue((p << 15) | 0xf4, int(c[1]), int(c[2]), int(c[3]))
+
+
+## Pone la carta en el campo por la ruta real: invocacion normal por el descriptor del motor
+## (f57c800, el mismo que llama el menu de la mano) o invocacion especial por la primitiva que
+## usan todos los efectos (CustomDuelOps.special_summon_from_pile). La carta tiene que estar en
+## una pila: se busca en la mano, en el mazo (se mueve a la mano) o, para las del Extra Deck, en
+## el mazo de fusion. `pos` es el byte c del escenario: 0 ataque, 1 defensa, +10 boca abajo.
+func _scenario_summon_card(p: int, z: int, id: int, pos: int) -> bool:
+	var def_pos := (pos % 10) == 1
+	var face_up := pos < 10
+	# Nivel 5+ pide tributos, y el escenario no los paga: invocarla de normal seria un monstruo
+	# gratis en el campo, otra mentira. Va por la ruta especial, que es una invocacion de verdad.
+	var special := CustomCardEffects.normal_tribute_requirement_state(self, p, id) > 0 \
+			or _scenario_is_extra_deck(id)
+	if special:
+		var loc := CustomDuelOps.LOC_FUSION
+		var i: int = CustomDuelOps.find_pile_index_by_id(self, p, loc, id)
+		if i < 0:
+			loc = CustomDuelOps.LOC_HAND
+			i = _scenario_hand_slot(p, id)
+			if i < 0:
+				i = _scenario_card_to_hand(p, id)
+		if i < 0:
+			return false
+		return CustomDuelOps.special_summon_from_pile(self, p, loc, i, p, face_up, def_pos, z) >= 0
+	var slot := _scenario_hand_slot(p, id)
+	if slot < 0:
+		slot = _scenario_card_to_hand(p, id)
+	if slot < 0:
+		return false
+	# KNOWN GAP, SAID OUT LOUD: f57c800's fourth argument is the engine's packed position word and neither
+	# 0x10 (defense) nor 0x80/0x90 (face-down) changed the zone bytes in a measured run (four values, all
+	# landed +6=0x2 attack face-up). Until the packing is decoded, a summoned monster arrives in attack
+	# position, so a "defense" or "face-down" choice in the screen is NOT honoured on this route. Saying it
+	# here is the point: the screen must not show a face-up attacker where the player asked for a set card.
+	if pos != 0:
+		printerr("!! SCENARIO SUMMON POSITION NOT HONOURED: card %d asked for c=%d (defense/face-down) and arrives in attack position" % [id, pos])
+	f57c800(p, slot, z, 0, 1)
+	return true
+
+
+func _scenario_hand_slot(p: int, id: int) -> int:
+	return CustomDuelOps.find_pile_index_by_id(self, p, CustomDuelOps.LOC_HAND, id)
+
+
+## Mueve la carta del mazo a la mano y devuelve su hueco (-1 si no esta en el mazo).
+func _scenario_card_to_hand(p: int, id: int) -> int:
+	var i: int = CustomDuelOps.find_pile_index_by_id(self, p, CustomDuelOps.LOC_DECK, id)
+	if i < 0:
+		return -1
+	CustomDuelOps.move_pile_card(self, p, CustomDuelOps.LOC_DECK, i, p, CustomDuelOps.LOC_HAND)
+	return _scenario_hand_slot(p, id)
+
+
+func _scenario_is_extra_deck(id: int) -> bool:
+	var index := cards.index_of(id)
+	return index >= 0 and CustomDuelOps.is_extra_deck_monster(self, index)
 
 
 ## FUN_00436900 (lectura): ids del archivo -> indices en 0xa112c0, rellenando con ceros.

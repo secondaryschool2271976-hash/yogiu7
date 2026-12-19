@@ -67,7 +67,7 @@ static func from_dict(data: Dictionary) -> DuelScenario:
 	s.seed = int(data.get("seed", -1))
 	s.decks = Array(data.get("decks", [null, null]))
 	s.hands = Array(data.get("hands", [[], []]))
-	s.field = Array(data.get("field", [[], []]))
+	s.field = _field_with_how(Array(data.get("field", [[], []])))
 	s.grave = Array(data.get("grave", [[], []]))
 	s.top = Array(data.get("top", [[], []]))
 	s.lp = Array(data.get("lp", []))
@@ -121,7 +121,8 @@ func _read(d: Dictionary) -> void:
 			for entry: Dictionary in raw_field[p]:
 				var id = resolve(entry.get("card", ""))
 				if id >= 0:
-					placed.append({"card": id, "zone": int(entry.get("zone", 0)), "c": int(entry.get("c", 0))})
+					placed.append({"card": id, "zone": int(entry.get("zone", 0)), "c": int(entry.get("c", 0)),
+							"how": str(entry.get("how", "place"))})
 		field[p] = placed
 
 
@@ -178,6 +179,25 @@ static func _card_list() -> Array:
 	return _cards_cache
 
 
+## Entradas de campo normalizadas. `how` dice como llega la carta al campo:
+##   "place"  (por defecto) - el comando 0xf4 de los tutoriales la escribe en la zona. No hay
+##            invocacion: ningun disparador de invocacion se activa y el tablero resultante no es
+##            uno que un duelo real pueda producir. Es el camino de los escenarios ya escritos.
+##   "summon" - se invoca de verdad (ver duel.gd _scenario_summon_card) antes de colocarla.
+static func _field_with_how(raw: Array) -> Array:
+	var out: Array = []
+	for p in 2:
+		var placed: Array = []
+		if p < raw.size() and raw[p] is Array:
+			for entry: Variant in raw[p]:
+				if entry is Dictionary:
+					var e: Dictionary = entry
+					placed.append({"card": int(e.get("card", -1)), "zone": int(e.get("zone", 0)),
+							"c": int(e.get("c", 0)), "how": str(e.get("how", "place"))})
+		out.append(placed)
+	return out
+
+
 ## Mazos de la partida: los del escenario o los indicados; se anaden las cartas de la mano
 ## que falten para que se puedan robar.
 func build_decks(defaults: Array[Dictionary]) -> Array[Dictionary]:
@@ -186,7 +206,13 @@ func build_decks(defaults: Array[Dictionary]) -> Array[Dictionary]:
 		var deck: Dictionary = (decks[p] if decks[p] != null else defaults[p]).duplicate(true)
 		var main: PackedInt32Array = deck["main"]
 		var available := Array(main)
-		for id in Array(hands[p]) + Array(top[p]) + Array(grave[p]):
+		var needed: Array = Array(hands[p]) + Array(top[p]) + Array(grave[p])
+		# Una carta que se invoca tiene que estar en una pila: se anade al mazo como la mano, para
+		# que la invocacion la saque de un sitio real en vez de fabricarla (0xf4 la fabrica).
+		for entry: Dictionary in field[p]:
+			if str(entry.get("how", "place")) == "summon":
+				needed.append(int(entry["card"]))
+		for id in needed:
 			var k := available.find(id)
 			if k >= 0:
 				available.remove_at(k)
