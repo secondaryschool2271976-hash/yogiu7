@@ -1,11 +1,11 @@
 {
-  "patch_version": 46,
+  "patch_version": 47,
   "platform": "android",
   "base_apk_version": 97625074,
   "target_apk_version": 97625074,
   "engine": "4.7.2",
   "patch_size_bytes": 17885684,
-  "patch_sha256": "bcd04b0390b716aba49ea0b61149d148aa439941806680531ac09b86370d3b20",
+  "patch_sha256": "7e8ffabf3c9fa43c1569142a8db38b7bd7135d80e80dae97ce22eac4d8e77424",
   "chunk_size": 262144,
   "chunks": [
     {
@@ -162,25 +162,25 @@
       "index": 25,
       "offset": 6553600,
       "size": 262144,
-      "sha256": "095f1f4089edc302e3340acd09691f72d09e4d69cbb3e74def3d6643e1a4376b"
+      "sha256": "332df20f2ee97b01f5f6cb92a1f2de186cf78d33269f5f056ed51aefb57d15a6"
     },
     {
       "index": 26,
       "offset": 6815744,
       "size": 262144,
-      "sha256": "3d6e11ef52cd5662c3bb37b04c01536adaa08230cd7bcd0e7daa56d076bc0aaa"
+      "sha256": "5853ce44bc3485ce531d41139d2ccf05d044584a7829e0b5967b826de11a013b"
     },
     {
       "index": 27,
       "offset": 7077888,
       "size": 262144,
-      "sha256": "95dd24012e45be0080f2145055936c3b2283791239154f36d55573c540995a50"
+      "sha256": "bdff204b11e7353cf2e1aa78c68f44f5203a3ea0e06a2106514ee4fda43caf79"
     },
     {
       "index": 28,
       "offset": 7340032,
       "size": 262144,
-      "sha256": "084dbe6d94d2911e7d8ce6579bcbdde660eaf487ec8c8801c8211dcb9dc62cc7"
+      "sha256": "a0e9285329a2539fc0587fb845d42ca3e52da9a6d3a7af9280705b051f8a9073"
     },
     {
       "index": 29,
@@ -420,7 +420,7 @@
       "index": 68,
       "offset": 17825792,
       "size": 59892,
-      "sha256": "49d282d270256908f2d67c894281c8f30c538aea491a34df2006b0cc3327b867"
+      "sha256": "741f4f33c24e074a389886213129e0e928d6f1d35c0029e00db6e1bb8c59037a"
     }
   ],
   "files_count": 459,
@@ -505,8 +505,8 @@
     },
     {
       "path": "duel/core/custom_effects_spells.gdc",
-      "size": 582528,
-      "sha256": "fc5114e3f4980dd2e8e874932f5f55f43226aa14f20d1a4e7ea898d6c88cf2f6",
+      "size": 582504,
+      "sha256": "ba00f6eca15aa96209ef081cbdf8cd2918393e9bd6fce1fe01dae9a600d30fc9",
       "kind": "changed"
     },
     {
@@ -3219,11 +3219,11 @@
     }
   ],
   "base_commit": "",
-  "target_commit": "e2dee0a9e20b025f07504de6c2f3780ff40eff69",
+  "target_commit": "3bce13ac84ddd821d3873acd70adcdd951bcfbd0",
   "notes": "تحديث داخلي",
   "signature": null,
-  "patch_signature": "NQAuby3iWXAvKhTVR+2MtZRunay7/Y/PS4VYdwegwHufc54P2INA5nIlFjnbKyfkZMppo5fxLEQjJtL3DLao+m2WvrjwcRp3dQOe4g68YMYAJEEcSSc+3Tq0MoVp5MdeHYgF+ZPIJT9EgzLdJf+889Trdb07+fUgSQsa8tPPc1uA4RMNWgOZrA07RnXDtIyFStz2uJZwix/U/FkDyWhBrY/Ksvo8WUMSb7GefmlcAY+oX3Zkai8my6+/ar7Qvkc+lBMgketCkCgYC+jCzI5Rdd08KkP03jVmdMZ5+UbHsfNMcBsQ6PcxbIUor8Rzc1ZqxXSJ7p3YSMdl7vwjpTXhQA==",
+  "patch_signature": "ithtEeKxhpnAgooo1p23TWzSKDti+u6vdUB7K1e/wfOAN6y4Xr/S9ZIJ5VnBKK3c1P70BXI3ViBAa6HLJoZy9C25kK2H8cR1Za419nnGsROVhqR9Sbsat/cV/GGbYEF90KEVAbjN7UI+0Bc3mmVYhhL3gxq5jXE/sr7lZSxDJWLPpV90xCr7EFlzjPEyY/4rr9NeboMz3Pd8EfGV/NAqHFtmkGcdS9FkOLkR8D06OuB9sYeSJBKeVchRdrXGFzFJu4XUHIRjyg09KJtWJUfHGt0GQjFx4pfRcgmuLSMQhwDh8VxzvWFjgFxBxT38P2x0mNtnc644t22h9eKKCv4pOQ==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-46.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-47.pck"
 }
