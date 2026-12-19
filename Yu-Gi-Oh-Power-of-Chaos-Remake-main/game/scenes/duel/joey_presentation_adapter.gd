@@ -315,6 +315,19 @@ func _apply_pending_scenario() -> void:
 
 
 func set_frame_input(pressed: int, held: int, hover: Dictionary, phase_hover: int) -> void:
+	# THE EXTRA DECK OFFER, TAKEN BEFORE THE ENGINE SEES THE PRESS (2026-12-19). In the Yugi engine the pile's own
+	# tap offers the summon when the card's recipe is feasible and falls through to the view-only browser when it
+	# is not (duel_port_m.gd f5713b0 loc 12 -> f5710d0 -> mask | 0x400, action 11). Joey's native engine computes
+	# one action for the same object (0x1000) and it opens the browser, so the green mark said "summonable" and the
+	# tap could only browse: measured on the same board and the same click, 2554 summons in Yugi and stays in the
+	# Extra Deck in Joey. This runs the SAME resolver the Yugi pile runs, on the engine, and returns false - press
+	# forwarded untouched - wherever there is nothing to summon, so the browser is unchanged there.
+	if pressed & 0x201 and not hover.is_empty() and int(hover.get("loc", -1)) == 12 \
+			and (int(hover.get("p", -1)) == 0 or hot_seat) \
+			and dialog_open.is_empty() and list_open.is_empty():
+		if extra_tap(int(hover.get("p", 0)), int(hover.get("i", 0))):
+			pressed = 0
+			held = 0
 	# La copia permite que las ventanas portadas lean los mismos bits de entrada.
 	frame_pressed = pressed
 	super.set_frame_input(pressed, held, hover, phase_hover)
@@ -1231,6 +1244,70 @@ func f578bd0() -> int:
 
 
 var _declaration_cards: Array = []
+
+
+## Engine-space Extra Deck slots whose own route is feasible right now, in pile order. The Joey twin of
+## DuelPortF._m_extra_act_slots: the same predicate (the custom layer handles the card, and can_special_summon with
+## LOC_FUSION is the only feasibility test), asked of the ENGINE because the engine owns Joey's rules.
+func extra_engine_slots(p: int) -> Array:
+	var ep := _native_player(p)
+	var out: Array = []
+	for fi in CustomDuelOps.pile_count(engine, ep, CustomDuelOps.LOC_FUSION):
+		var idx: int = CustomDuelOps.pile_idx(engine, ep, CustomDuelOps.LOC_FUSION, fi)
+		var cid: int = CustomDuelOps.raw_id(engine, idx)
+		if cid != 0 and CustomCardEffects.handles(cid) \
+				and CustomCardEffects.can_special_summon(engine, ep, cid, CustomDuelOps.LOC_FUSION, fi):
+			out.append(fi)
+	return out
+
+
+## The offer's own gates, the two the Yugi pile asks (duel_port_m.gd f5710d0 loc 12): a Main phase, and the pile's
+## owner is the player acting. The turn test is the same one f5713b0 makes when it refuses a seat.
+func extra_offer_slots(p: int) -> Array:
+	var phase := (engine.m.u8(JoeyMem.TURN) >> 1) & 7
+	if phase != 2 and phase != 4:
+		return []
+	if (engine.m.u8(JoeyMem.TURN) & 1) != _native_player(p):
+		return []
+	return extra_engine_slots(p)
+
+
+## The tap, resolved the way the Yugi pile resolves it (DuelPortF._m_extra_resolve): the hovered card when it is
+## feasible, the only feasible card when exactly one exists, the filtered pick window when two or more are and the
+## hovered one is not one of them. True = the tap was taken and the native press must not be forwarded.
+func extra_tap(p: int, slot: int) -> bool:
+	var slots := extra_offer_slots(p)
+	if slots.is_empty():
+		return false
+	if slots.has(slot):
+		_extra_summon(p, slot)
+		return true
+	if slots.size() == 1:
+		_extra_summon(p, int(slots[0]))
+		return true
+	_extra_ask(p, slots)
+	return true
+
+
+## The summon itself, through the custom layer ON THE ENGINE: the same call the harness measures on Joey
+## (special_summon -> zone 1, 2554 on the field and the tribute in the Graveyard). The adapter's own mirror is a
+## read copy and a write there would be erased by the next synchronize_view.
+func _extra_summon(p: int, slot: int) -> void:
+	var ep := _native_player(p)
+	var idx: int = CustomDuelOps.pile_idx(engine, ep, CustomDuelOps.LOC_FUSION, slot)
+	var cid: int = CustomDuelOps.raw_id(engine, idx)
+	CustomCardEffects.special_summon(engine, ep, cid, CustomDuelOps.LOC_FUSION, slot)
+	synchronize_view()
+	_collect_native_events()
+
+
+## Two or more feasible and the hovered card is not one of them: the player has to choose. The window is the port's
+## own filtered pile list (the same ask_pile_card the Graveyard pick uses), carrying ONLY the feasible rows.
+func _extra_ask(p: int, slots: Array) -> void:
+	var flt := func(_d, _idx, i) -> bool: return int(i) in slots
+	var done := func(slot: int) -> void:
+		_extra_summon(p, int(slot) if int(slot) in slots else int(slots[0]))
+	CustomDuelOps.ask_pile_card(self, p, CustomDuelOps.LOC_FUSION, flt, done)
 
 
 func _open_native_list(p: int, kind: int) -> void:
