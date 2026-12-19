@@ -87,6 +87,38 @@ jobs:
             exit 1
           fi
 
+      # THE BASE THE DISPATCH DECLARES MUST BE THE CODE THE PUBLISHED APK CARRIES (2026-12-19).
+      # Measured: build-android.yml:121-122 stamps the Android version code from the clock
+      # (Max(1000 + run_number, UtcNow - 1700000000)), so 2.3.8's 97625074 is simply
+      # 2026-12-18T20:17:54Z minus 1700000000, and export_presets.cfg's number is dead text that
+      # every build overwrites. Every full APK build therefore moves the base. The check below on
+      # the base PACK only proves the pack matches the number the dispatch declares; it cannot see
+      # that the number is yesterday's, and a patch cut that way leaves every player who installs
+      # the new APK refused with base_version_mismatch, silently, because patch_fetch does not
+      # retry that reason and the status panel has no line for it (release_footer.gd:422-424).
+      #
+      # POLICY, STATED HERE BECAUSE NOTHING ELSE ENFORCES IT: publishing a full APK moves the feed's
+      # base, so the patch line must be rebuilt against the new code as part of publishing that APK,
+      # not whenever someone notices. There is one patch line for every client, so a patch is only
+      # ever cut for the code this step reads out of the APK. Do not publish a per-code manifest
+      # (patch_manifest-<code>.json) that points at a patch built for a different APK: the client
+      # asks for that name first (patch_fetch.gd:193-200) and an old install served a patch for a
+      # base it does not have is the same silent refusal with a friendlier filename.
+      - name: The patch base must be the code the published APK carries
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseapk"
+          curl -sSL -o "$RUNNER_TEMP/baseapk/PowerOfChaos-Android.apk" \
+            "https://github.com/${{ github.repository }}/releases/download/${{ inputs.base_apk_tag }}/${{ inputs.base_apk_asset }}"
+          curl -sSL -o "$RUNNER_TEMP/baseapk/ANDROID_RELEASE.json" \
+            "https://github.com/${{ github.repository }}/releases/download/${{ inputs.base_apk_tag }}/ANDROID_RELEASE.json"
+          python3 tools/patch/check_feed_base.py --selftest
+          python3 tools/patch/check_feed_base.py \
+            --apk "$RUNNER_TEMP/baseapk/PowerOfChaos-Android.apk" \
+            --release-json "$RUNNER_TEMP/baseapk/ANDROID_RELEASE.json" \
+            --manifest-url "https://raw.githubusercontent.com/${{ github.repository }}/update-feed/patch_manifest.json" \
+            --declared "${{ inputs.base_apk_version_code }}"
+
       - name: Install Godot 4.7.2 and its export templates
         run: |
           set -euo pipefail
