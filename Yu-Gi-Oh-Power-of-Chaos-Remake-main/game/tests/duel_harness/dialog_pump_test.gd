@@ -180,5 +180,10 @@ func _run() -> void:
 		var ticks := int(box2._ticks_done) - ticks0
 		print("TYPE89 forced=8 ticks=%d fed=%d" % [ticks, fed])
 		_check("C1 a pumped tick reaches the type 8/9 selection branch", fed > 0, "fed=%d ticks=%d" % [fed, ticks])
+	# A VERDICT THAT CANNOT GO RED IS NOT A VERDICT (2026-12-19). --red-selftest=1 makes one check fail on purpose,
+	# so a reader can see the rig exit 1 and know the number it prints is wired to the code a runner acts on. It is a
+	# self-test of the verdict, not of a card: without it, "5/5 green" is a claim nobody has ever seen contradicted.
+	if _arg("red-selftest", "0") == "1":
+		_check("SELFTEST this check is false on purpose, so the rig must exit 1", false)
 	print("== DIALOG PUMP freeze=%s checks=%d failed=%d" % [str(freeze), _checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
