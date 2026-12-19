@@ -1,0 +1,94 @@
+{
+ "scenarios": [
+  {
+   "name": "OJC-1 CLAIM: Ojama Country face-up with a face-up Ojama Yellow, the Joey battle resolves with the SWAPPED ATK - Yellow (0/1000 -> 1000/0) beats the defender (350/300 -> 300/350) and its controller takes 700",
+   "note": "The Joey twin of the Core swap. Ojama Country is a 2008 card and the Joey engine is a 2005 build, so the swap cannot come out of its field table; it is an overlay. The panel already swapped (CustomDuelOps.eff_atk returns orig_stat) and the run's state line shows 3177@1000 before the battle. Before the fix the battle read f56dd30, which had no Ojama call: the attacker's ATK was 0, the ATTACKER died and its own controller took the defender's 350 (LP 7650, which is exactly what OJC-2 still measures). After the hook both monsters read swapped: attacker 1000, defender 300, damage 700 -> 7300. The arithmetic is the card's: 'switch the original ATK and DEF of ALL monsters on the field'. The three keys read together say which monster died and what the battle was worth, so the cell cannot pass on a battle that never resolved.",
+   "lang": "e",
+   "hand": [
+    [
+     3177,
+     3254
+    ],
+    [
+     546
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3177,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 546,
+     "zone": 0
+    }
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 3254,
+     "answer": 1
+    }
+   ],
+   "act": {
+    "kind": "joey_battle",
+    "p": 0,
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "turn_hi": 2,
+    "ui_target": true
+   },
+   "expect": {
+    "p0.field.any:3177": true,
+    "p1.grave.has:546": true,
+    "p1.lp": 7300
+   }
+  },
+  {
+   "name": "OJC-2 CONTROL: the same board with NO Ojama Country - nothing swaps, Ojama Yellow attacks at its printed 0, dies to the 350-ATK defender and its controller takes 350",
+   "note": "The control that makes OJC-1 the card and not the board: same two monsters, same act, the Field Spell removed. This is also the pre-fix reading of OJC-1, which is why it doubles as the statement that the red arm measures the overlay and not the battle drive.",
+   "lang": "e",
+   "hand": [
+    [
+     3177
+    ],
+    [
+     546
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3177,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 546,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_battle",
+    "p": 0,
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "turn_hi": 2,
+    "ui_target": true
+   },
+   "expect": {
+    "p1.field.any:546": true,
+    "p0.grave.has:3177": true,
+    "p0.lp": 7650
+   }
+  }
+ ]
+}

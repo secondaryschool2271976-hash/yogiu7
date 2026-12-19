@@ -18863,7 +18863,15 @@ func _state(duel) -> String:
 	# THE WINDOW STATE IS PART OF THE BOARD (2026-12-18, the discard-prompt row): dialog_open and list_open are
 	# what the client tests before it lets a tap through (mobile_pointer.gd:_no_engine_window), so a state line
 	# that omits them cannot answer "is the engine asking something and did it register". Printed on every line.
-	var win := "dlg=%s list=%s ui=%d sel=0x%x run=%s" % [str(duel.dialog_open.get("msg", -1)) if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() else "-", str(duel.list_open.keys()) if duel.get("list_open") != null and not duel.list_open.is_empty() else "-", duel.ui_pending.size(), duel.ui_target_selection_mask, str(duel.is_running())]
+	# THE WINDOW FIELDS ARE READ OFF WHATEVER OBJECT WAS PASSED (2026-12-19). The joey battle loop prints
+	# _state(eng), where eng is the raw native engine: it carries dialog_open/list_open but no ui_pending,
+	# ui_target_selection_mask or is_running(), so this line raised a SCRIPT ERROR on EVERY frame of every
+	# joey_battle cell and the run spent its minutes printing stack traces instead of driving the battle.
+	# A missing field prints as -, which is the honest value, rather than killing the cell.
+	var _win_ui: String = str(duel.ui_pending.size()) if duel.get("ui_pending") != null else "-"
+	var _win_sel: String = "0x%x" % int(duel.ui_target_selection_mask) if duel.get("ui_target_selection_mask") != null else "-"
+	var _win_run: String = str(duel.is_running()) if duel.has_method("is_running") else "-"
+	var win := "dlg=%s list=%s ui=%s sel=%s run=%s" % [str(duel.dialog_open.get("msg", -1)) if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() else "-", str(duel.list_open.keys()) if duel.get("list_open") != null and not duel.list_open.is_empty() else "-", _win_ui, _win_sel, _win_run]
 	return " | ".join(s) + " | phase=%d turn=%d | %s" % [CustomDuelOps.phase(duel), CustomDuelOps.turn_number(duel), win]
 
 

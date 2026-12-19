@@ -129,6 +129,30 @@ func f56dd30(p: int, z: int, out: int) -> int:
 			m.set_u32(out + 4, f5be050(m.u32(out + 4)))
 			halves -= 1
 	ExtraCardEffects.apply_post_modifiers_joey(self, p, z, out, zo)
+	# Ojama Country (3254) overlay: the Joey twin of the hook at the end of Core's f546470 (duel_port_c.gd).
+	# The card is a 2008 card and this module emulates a 2005 engine, so its swap cannot come out of the field
+	# table above; while the overlay declares it active, the pair the damage resolves with is the pair
+	# CustomDuelOps.orig_stat returns - the same pair the panel and board() show through eff_atk/eff_def. Before
+	# this block the panel swapped and the battle did not: measured 2026-12-19, Ojama Yellow (0/1000 -> 1000/0)
+	# attacking a 350-ATK monster lost the ATTACKER and cost its controller 350 (lane_ojama_joey_country.json,
+	# cell OJC-1 RED before this hook and GREEN after it, OJC-2 the no-Country control).
+	# The guard reads the six S/T zones directly because country_swap_active costs ~25us a call and this runs on
+	# every ATK/DEF read; the guard only discards, the overlay decides.
+	if z >= 0 and z < 5:
+		var _country_up := false
+		for pl in 2:
+			for zz in range(5, 11):
+				var ca := JoeyMem.zone(pl, zz)
+				if (m.u32(ca) & 0xfff) != 0 and (m.u8(ca + JoeyMem.Z_FLAGS) & 2) != 0 \
+						and (effect_card_id(m.u16(ca) & 0xfff) & 0xffff) == CustomOjama.COUNTRY_ID:
+					_country_up = true
+					break
+			if _country_up:
+				break
+		if _country_up and CustomOjama.country_swap_active(self):
+			var prop: int = CustomDuelOps.prop_of(self, m.u16(out) & 0xfff)
+			m.set_u32(out + 4, (prop & 0x1ff) * 10)
+			m.set_u32(out + 8, ((prop >> 9) & 0x1ff) * 10)
 	return 0
 
 
