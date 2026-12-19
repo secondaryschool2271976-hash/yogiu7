@@ -990,7 +990,7 @@ const STEP_OP_KEYS := {
 
 ## DOES EACH OP'S ARM FALL THROUGH TO THE SHARED CODE BELOW THE CHAIN? Generated from each arm's own
 ## terminator, never defaulted: `continue`/`return` as the arm's own last statement means the shared code
-## never runs for that op, so STEP_SHARED_KEYS are dead keys for it. A nested `if` that returns is NOT a
+## never runs for that op, so its chain's shared list is dead keys for it. A nested `if` that returns is NOT a
 ## terminator - that path only.
 const STEP_OP_FALLS_THROUGH := {
 	"activate": true,
@@ -1069,11 +1069,25 @@ const STEP_OP_FALLS_THROUGH := {
 
 ## THE SHARED CODE'S KEYS, ONCE (parent ruling 2026-12-15). Read in the code after the dispatch chain's
 ## `else:` arm; an op may declare them only when STEP_OP_FALLS_THROUGH says its arm reaches that code.
-const STEP_SHARED_KEYS := ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"]
+## ONE SHARED LIST PER CHAIN (2026-12-19). It was one global list, and a global list cannot say that a key is LIVE in
+## one chain and DEAD in another for the same op: `loc` on a hand_activate step is read by the SEQ chain's common code
+## (:15500 and :15530, with ctx at :15502) and by nothing in st_native, whose hand_activate arm (:13668-13746) reads
+## phase, force_activate, force_set and expect_refused and whose shared tail reads nothing outside the three lists.
+## Nine st_native steps across seven files declare loc where that op row does not list it (measured 2026-12-19), and
+## they stay flagged here - that is the whole point. A global list plus an EXCEPTION list was rejected on purpose: the
+## exception would have to name ops, and hand_activate sits on both sides of the question.
+## The rule is unchanged - an op's own row, plus the prologue, plus THIS CHAIN's list only when the op falls through.
+## st_native and p16_steps carry the list the global one had, because their shared tails were measured clean of
+## anything outside the three lists (2026-12-19). seq adds the two keys its common path reads.
+const STEP_SHARED_KEYS_BY_CHAIN := {
+	"st_native": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"p16_steps": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"seq": ["answer_tail_frames", "auto_answer", "ctx", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "loc", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+}
 
 ## THE LOOP PROLOGUE'S KEYS, ONCE (parent ruling 2026-12-15). Read between the loop line and the chain's
 ## first arm, so they run BEFORE the dispatch: every op in the chain reads them whatever its terminator, and
-## STEP_SHARED_KEYS cannot cover them because it starts after the else arm. Per chain, with the loop line the
+## the shared lists cannot cover them because they start after the else arm. Per chain, with the loop line the
 ## measurement came from; the list below is their union, because the check sees an op and not its chain.
 ##   s_op0 (loop line 14609): card
 ##   sop (loop line 13027): designate, picks
@@ -1128,17 +1142,17 @@ const DECL_CREDIT_KEYS := {
 
 ## THE THREE-PART SHAPE (parent ruling 2026-12-15). A key is readable on a step when one of three things says so:
 ## the op's OWN row (STEP_OP_KEYS, the keys its arm reads from the arm's first line to its terminator), the universal
-## list, or - only when that op's arm FALLS THROUGH - the shared code's one key set (STEP_SHARED_KEYS). An arm that ends
+## list, or - only when that op's arm FALLS THROUGH - that chain's shared key list (STEP_SHARED_KEYS_BY_CHAIN). An arm that ends
 ## in continue/return never reaches the shared code, so for that op those keys are exactly as dead as any other key it
 ## does not read. That is the whole reason the boolean exists: without it the shared set would be a blanket permission.
-## A LIMIT OF THIS SHAPE, MEASURED 2026-12-18: ONE global table and ONE global shared list cannot say that a key is
-## LIVE in one chain and DEAD in another for the SAME op. Measured instance: `loc` on a hand_activate step. The seq
-## chain's common code reads it (:15440), and hand_activate is the one seq op that falls through to that code; nothing
-## in the st_native chain reads it - that arm (:13608-13653) reads card, phase, force_activate, force_set and
-## expect_refused, and its shared tail reads nothing outside the three lists. So adding `loc` to STEP_SHARED_KEYS would
-## stop flagging the seven st_native cells where it is dead - it would LEGITIMISE them - while leaving it out keeps them
-## flagged honestly and leaves the seq read unlisted. The structure that can say both is a shared table keyed by act
-## kind; it is deferred until a change opens these tables. Do not "solve" this by adding a key here.
+## THE LIMIT THAT SHAPED IT, MEASURED 2026-12-18 AND CLOSED 2026-12-19: one global table and one global shared list
+## cannot say that a key is LIVE in one chain and DEAD in another for the SAME op. Measured instance: `loc` on a
+## hand_activate step. The seq chain's common code reads it (:15500, :15530), and hand_activate is the one seq op that
+## falls through to that code; nothing in the st_native chain reads it - that arm (:13668-13746) reads phase,
+## force_activate, force_set and expect_refused, and its shared tail reads nothing outside the three lists. So a global
+## `loc` would stop flagging the nine st_native steps where it is dead - it would LEGITIMISE them - while leaving it out
+## keeps them flagged and leaves the seq read unlisted. STEP_SHARED_KEYS_BY_CHAIN now says both: seq lists loc and ctx,
+## st_native does not. The key is still NOT charged; charging it is a separate patch (parent ruling 2026-12-19).
 ## Returns TRUE when the step may run, FALSE when a charged key refuses the cell. Print-only findings still return true.
 ## EVERY KEY ANY OP ROW LISTS (2026-12-18). Built once from STEP_OP_KEYS so a dead step key can be told from an
 ## unattributed one without walking 72 rows per step. Bookkeeping for a print: nothing reads it for a verdict.
@@ -1156,7 +1170,7 @@ func _step_key_in_any_row(k: String) -> bool:
 			for _k in (_row as Array):
 				_step_all_keys[str(_k)] = true
 	return _step_all_keys.has(k)
-func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> bool:
+func _check_step_op_keys(step: Dictionary, op: String, cell: String, chain: String) -> bool:
 	if not STEP_OP_KEYS.has(op):
 		print("  !! STEP OP NOT IN THE PER-OP KEY TABLE '%s' in '%s': no row exists for this op, so nothing is checked for this step (regenerate the table)" % [op, cell])
 		return true
@@ -1171,7 +1185,14 @@ func _check_step_op_keys(step: Dictionary, op: String, cell: String) -> bool:
 	# terminator, and there is no fall-through question to ask.
 	allowed.append_array(STEP_PROLOGUE_KEYS)
 	if falls:
-		allowed.append_array(STEP_SHARED_KEYS)
+		# THE CHAIN'S OWN LIST. An unknown chain name is a generator defect, not a reason to refuse: it falls back to the
+		# union of every chain so nothing newly refuses on a name this code does not know yet, and says so once per cell.
+		if STEP_SHARED_KEYS_BY_CHAIN.has(chain):
+			allowed.append_array(STEP_SHARED_KEYS_BY_CHAIN[chain])
+		else:
+			print("  !! STEP CHAIN '%s' HAS NO SHARED LIST in '%s': the per-chain table does not name this chain, so every chain's list is allowed and nothing is checked against one - add the chain to STEP_SHARED_KEYS_BY_CHAIN" % [chain, cell])
+			for _ch in STEP_SHARED_KEYS_BY_CHAIN:
+				allowed.append_array(STEP_SHARED_KEYS_BY_CHAIN[_ch])
 	var bad: Array = []
 	for k in step.keys():
 		var ks := str(k)
@@ -12372,7 +12393,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var sp: int = int(step.get("p", p))
 			var sz: int = int(step.get("z", 0))
 			var typ: String = str(step["op"])
-			if not _check_step_op_keys(step, typ, name):
+			if not _check_step_op_keys(step, typ, name, "p16_steps"):
 				_sc_ok = true
 				return
 			if typ == "activate":
@@ -13583,7 +13604,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# THE PER-OP MAP NOW SPEAKS ON THIS CHAIN (2026-12-14). _check_step_op_keys was called only from the
 			# p16_steps loop (:10871), so every st_native step - where panel_cpu, end_turn and next_turn live - was never
 			# checked against it: an op absent from the table read as coverage that did not exist. Print only, like the table.
-			if not _check_step_op_keys(stp, sop, str(name)):
+			if not _check_step_op_keys(stp, sop, str(name), "st_native"):
 				_sc_ok = true
 				return
 			# A PICK ON AN OP THAT NEVER READS PICKS (2026-12-11). Checked at the step PROLOGUE, not after the frame loop,
@@ -15243,7 +15264,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# every SEQ step skipped it: 21 seq cells across 16 files could declare a dead key and still produce a
 			# verdict that reads like a card result. Measured instance: lane_hi_seq_handactivate.json puts
 			# `designate` on seq.hand_activate while the route pumps `sc` and not the step.
-			if not _check_step_op_keys(stp, s_op0, str(sc.get("name", ""))):
+			if not _check_step_op_keys(stp, s_op0, str(sc.get("name", "")), "seq"):
 				_sc_ok = true
 				return
 			if s_op0 == "normal_summon":
