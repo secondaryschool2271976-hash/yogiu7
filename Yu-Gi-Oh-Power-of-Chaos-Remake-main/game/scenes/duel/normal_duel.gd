@@ -561,6 +561,15 @@ const LIST_PUMP_SECONDS := 0.1
 var _list_pump_seen := -1
 var _list_pump_wait := 0.0
 var _list_pump_logged := 0
+## Same shape and same reason for the dialog box (duel_dialog_window.gd): its answer (_request_answer), its
+## close countdown (_t) and, for the selection dialogs 8 and 9, the board selection it hands to the engine all live
+## in its own native tick, reached only from its own clock. A box whose clock stops keeps drawing and keeps flashing
+## a press while the engine is never answered - a prompt that shows and never applies. 100 ms is three native ticks,
+## so a live box can never be pumped.
+const DIALOG_PUMP_SECONDS := 0.1
+var _dialog_pump_seen := -1
+var _dialog_pump_wait := 0.0
+var _dialog_pump_logged := 0
 
 
 func _process(_delta: float) -> void:
@@ -791,6 +800,31 @@ func _process(_delta: float) -> void:
 				_perf_engine_step()
 			_collect_visual_events()
 			_redraw()
+		# IF THE BOX STOPS ADVANCING, THE SCREEN STEPS IT (2026-12-19). Same shape as the list pump below and for
+		# the same reason: the press is latched by the box's own _input, but the answer and the close are both
+		# produced inside its own native tick, so a box whose clock stops can never answer and can never close.
+		if _dialog_box != null and is_instance_valid(_dialog_box):
+			var db_done: int = int(_dialog_box.get("_ticks_done"))
+			if db_done == _dialog_pump_seen:
+				_dialog_pump_wait += get_process_delta_time()
+			else:
+				_dialog_pump_wait = 0.0
+				_dialog_pump_seen = db_done
+			if _dialog_pump_wait >= DIALOG_PUMP_SECONDS:
+				_dialog_pump_wait = 0.0
+				# One line per box, not one per pump: this can run every three scene frames while a box is stalled.
+				var db_id := int(_dialog_box.get_instance_id())
+				if db_id != _dialog_pump_logged:
+					_dialog_pump_logged = db_id
+					CustomDuelOps.pick_trace_append("dialog pump: box has not advanced for %.2fs -> stepping its own tick (id=%d)" % [DIALOG_PUMP_SECONDS, db_id])
+				if _dialog_box.has_method("pump_tick"):
+					_dialog_box.call("pump_tick")
+					# THE PUMPED TICK CAN CLOSE AND FREE THE BOX (found by running the cell, not by reading it):
+					# the box answers and closes inside the tick this just ran, so reading its counter afterwards
+					# raised "Cannot call method 'get' on a null value" at this line and aborted the rest of the
+					# scene's _process for that frame. Guarded, nothing else changed.
+					if is_instance_valid(_dialog_box):
+						_dialog_pump_seen = int(_dialog_box.get("_ticks_done"))
 		_show_dialog()
 		return
 	if not _duel.list_open.is_empty():

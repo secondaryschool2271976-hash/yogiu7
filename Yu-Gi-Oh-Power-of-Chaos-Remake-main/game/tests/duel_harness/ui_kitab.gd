@@ -460,7 +460,19 @@ func _run() -> void:
 			print("PRE-MAIN DIALOG ", scene._duel.dialog_open, " ", _state())
 			nos += 1
 			print("PRE-MAIN ctx: scene._ph_p=", scene._ph_p, " ph_phase=", scene._ph_phase, " turn_no=", CustomDuelOps.turn_number(scene._duel), " a133f2=", "%x" % scene._duel.m.u16(0xa133f2), " options&1=", scene._duel.options & 1, " a16092=%x a16091=%x a1608a=%x a160ac=%x a160aa=%x" % [scene._duel.m.u16(0xa16092), scene._duel.m.u8(0xa16091), scene._duel.m.u16(0xa1608a), scene._duel.m.u16(0xa160ac), scene._duel.m.u16(0xa160aa)], " a133fc=", scene._duel.m.u8(0xa133fc))
+			# --stall_dialog=1: freeze the box's own native tick and THEN press the answer for real. This is the
+			# dialog's version of --stall_press above: the box still draws and takes the press, and the tick that
+			# turns it into an answer never runs. The only thing that can recover it is the scene's dialog pump.
+			if _arg("stall_dialog") == "1" and is_instance_valid(scene._dialog_box) and int(scene._dialog_box._t) == 0:
+				scene._dialog_box._clock = -1000000000.0
+				print("STALL_DIALOG cell: box clock frozen at t=0, pressing the answer for real")
 			await _dlg_click(int(_arg("pre_answer", "0")), "pre_ans%d" % nos)
+			if _arg("stall_dialog") == "1":
+				var sb = scene._dialog_box
+				print("STALL_DIALOG_RESULT dialog_open=%s box_valid=%s ticks=%s t=%s" % [
+					str(not scene._duel.dialog_open.is_empty()), str(is_instance_valid(sb)),
+					str(int(sb._ticks_done) if is_instance_valid(sb) else -1),
+					str(int(sb._t) if is_instance_valid(sb) else -999)])
 			continue
 		if i % 100 == 0: print('wait f', i, _state())
 		if scene._duel != null and scene._duel.dialog_open.is_empty() and (scene._duel.waiting_for_player() if opts['game'] == 'joey' else scene._waiting_for_player()) and scene._presentation_backlog() == 0 and not scene._hit_cards.is_empty() and (opts['game'] == 'joey' or ((scene._duel.m.u16(0xa133f2) >> 1) & 7) == 2):
@@ -829,7 +841,19 @@ func _flow(stage: String) -> void:
 			var ans := int(answers[ai]) if ai < answers.size() else (0 if (int(d.dialog_open.get('msg', 0)) == 8 or int(d.dialog_open.get('type', 1)) == 0) else 1)  # msg 8 = 'X is activated. Chain another card?' -> No
 			ai += 1
 			var dt: Array = Assets.dialog_texts(); var mi := int(d.dialog_open.get("msg", -1)); print("PROMPT dialog ", d.dialog_open, " text=", str(dt[mi]) if mi >= 0 and mi < dt.size() else "?", " -> answer ", ans)
+			# --stall_dialog=1: freeze the box's own native tick and THEN press the answer for real. Same shape as
+			# --stall_press above: the box still draws and takes the press, and the tick that turns it into an answer
+			# never runs. The only thing that can recover it is the scene's dialog pump.
+			if _arg("stall_dialog") == "1" and is_instance_valid(scene._dialog_box) and int(scene._dialog_box._t) == 0:
+				scene._dialog_box._clock = -1000000000.0
+				print("STALL_DIALOG cell: box clock frozen at t=0, pressing the answer for real")
 			await _dlg_click(ans, stage + "_3_dialog%d" % ai)
+			if _arg("stall_dialog") == "1":
+				var sb2 = scene._dialog_box
+				print("STALL_DIALOG_RESULT dialog_open=%s box_valid=%s ticks=%s t=%s" % [
+					str(not scene._duel.dialog_open.is_empty()), str(is_instance_valid(sb2)),
+					str(int(sb2._ticks_done) if is_instance_valid(sb2) else -1),
+					str(int(sb2._t) if is_instance_valid(sb2) else -999)])
 			continue
 		if not d.list_open.is_empty():
 			await _frames(30)

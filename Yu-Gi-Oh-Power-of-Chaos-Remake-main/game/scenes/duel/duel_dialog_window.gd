@@ -63,6 +63,11 @@ var _items: Array[Dictionary] = []
 var _hover := -1
 var _add_layer := Node2D.new()
 var _native_tick := 0
+## Native ticks this window has completed. The duel screen watches it: a window whose counter stops moving
+## while it is still on screen is stepped by the screen (normal_duel's dialog pump).
+var _ticks_done := 0
+## Ticks that reached the type 8/9 board-selection branch, so a cell can say the pump covers it.
+var _sel_fed := 0
 var _text_width := TEXT_WIDTH
 var _feedback := 0
 var _feedback_item := -1
@@ -410,56 +415,77 @@ func _drawing_between_ticks() -> bool:
 	return game == "kaiba" and type in [2, 3]
 
 
+## ONE NATIVE TICK of this window: the body _process runs once per tick, and the same body the duel screen
+## steps when the window's own clock has stopped (normal_duel's dialog pump, 2026-12-19). Everything a press
+## turns into lives in here - the answer (_request_answer), the close countdown (_t) and, for types 8 and 9, the
+## board selection handed to the engine - so a window whose clock stops is recovered by running this, never by a
+## second copy of it. Returns true when the window has answered or freed itself, so the caller stops stepping.
+func _native_step() -> bool:
+	_ticks_done += 1
+	_native_tick += 1
+	_blend.tick()
+	if _icons != null and _t == 0 and _icons.tick():
+		_request_answer(_icons.answer)
+		return true
+	if _feedback > 0:
+		var option: bool = _items[_feedback_item].kind == "option"
+		# En Yugi, 4302e0 resta 0x40 por tick a OK/Sí/No. Para la carta de
+		# posición, 410030 resta 0x10 antes de que 4309a0 cierre.
+		if game == "yugi": _feedback -= 16 if type == 6 else 64
+		else: _feedback -= (64 if option else 32) if game == "joey" else (32 if option else 64)
+		if _feedback <= 0:
+			_request_answer(int(_items[_feedback_item].answer))
+			return true
+	if _t != 0:
+		_t -= 0x20
+		# 0x42ff70: al terminar de aparecer llama a la ranura +0x24 (0x430600 en OK y Si/No,
+		# 0x430dc0 en N botones: primera opcion), que lleva el puntero al boton (0x45fff0).
+		if _t == 0: _opened_tick = _native_tick
+		if _t == 0 and (type <= 5 or (game == "yugi" and type == 6)) and not _items.is_empty():
+			_glide_start()
+		if _t < -255:
+			if scene.has_method("_dialog_gone"):
+				scene._dialog_gone(self)
+			queue_free()
+			return true
+	_glide_step()
+	_keyboard_tick()
+	if game == "joey" and type in [2, 3]:
+		_joey_option_ticks = _joey_option_ticks + 1 if _hover == _joey_option_hover else 1
+		_joey_option_ticks = mini(_joey_option_ticks, 16)
+		_joey_option_hover = _hover
+	if _t == 0 and type in [8, 9]:
+		# Y430bc0/430bf0: estas ventanas leen seleccion del tablero y se cierran
+		# cuando 578be0/56b290 termina; no tienen boton ni cierre por clic vacio.
+		var hover: Dictionary = scene._hit_card(scene._pointer_pos)
+		if not hover.is_empty(): hover["card"] = duel.f5419b0(hover["p"], hover["loc"], hover["i"])
+		duel.set_frame_input(_selection_press_bits, 0, hover, -1)
+		_sel_fed += 1
+		_selection_press_bits = 0
+		var complete: int = duel.f578be0() if type == 8 else duel.f56b290()
+		duel.set_frame_input(0, 0, hover, -1)
+		if complete != 0:
+			_request_answer(0)
+			return true
+	return false
+
+
+## One tick from outside, for the scene's pump: the per-frame latch _process does, then one native tick - the
+## same code path, not a copy of it. The latch is here as well as in _process because a window whose _process has
+## stopped is exactly the window whose selection bits would otherwise never be read.
+func pump_tick() -> void:
+	if _t == 0 and type in [8, 9]:
+		_selection_press_bits |= duel.m.u32(0xa114a8)
+	_native_step()
+
+
 func _process(delta: float) -> void:
 	if _t == 0 and type in [8, 9]:
 		_selection_press_bits |= duel.m.u32(0xa114a8)
 	_clock += NativeClock.ticks(delta)
 	while _clock >= 1.0:
 		_clock -= 1.0
-		_native_tick += 1
-		_blend.tick()
-		if _icons != null and _t == 0 and _icons.tick():
-			_request_answer(_icons.answer)
-			return
-		if _feedback > 0:
-			var option: bool = _items[_feedback_item].kind == "option"
-			# En Yugi, 4302e0 resta 0x40 por tick a OK/Sí/No. Para la carta de
-			# posición, 410030 resta 0x10 antes de que 4309a0 cierre.
-			if game == "yugi": _feedback -= 16 if type == 6 else 64
-			else: _feedback -= (64 if option else 32) if game == "joey" else (32 if option else 64)
-			if _feedback <= 0:
-				_request_answer(int(_items[_feedback_item].answer))
-				return
-		if _t != 0:
-			_t -= 0x20
-			# 0x42ff70: al terminar de aparecer llama a la ranura +0x24 (0x430600 en OK y Si/No,
-			# 0x430dc0 en N botones: primera opcion), que lleva el puntero al boton (0x45fff0).
-			if _t == 0: _opened_tick = _native_tick
-			if _t == 0 and (type <= 5 or (game == "yugi" and type == 6)) and not _items.is_empty():
-				_glide_start()
-			if _t < -255:
-				if scene.has_method("_dialog_gone"):
-					scene._dialog_gone(self)
-				queue_free()
-				return
-		_glide_step()
-		_keyboard_tick()
-		if game == "joey" and type in [2, 3]:
-			_joey_option_ticks = _joey_option_ticks + 1 if _hover == _joey_option_hover else 1
-			_joey_option_ticks = mini(_joey_option_ticks, 16)
-			_joey_option_hover = _hover
-		if _t == 0 and type in [8, 9]:
-			# Y430bc0/430bf0: estas ventanas leen seleccion del tablero y se cierran
-			# cuando 578be0/56b290 termina; no tienen boton ni cierre por clic vacio.
-			var hover: Dictionary = scene._hit_card(scene._pointer_pos)
-			if not hover.is_empty(): hover["card"] = duel.f5419b0(hover["p"], hover["loc"], hover["i"])
-			duel.set_frame_input(_selection_press_bits, 0, hover, -1)
-			_selection_press_bits = 0
-			var complete: int = duel.f578be0() if type == 8 else duel.f56b290()
-			duel.set_frame_input(0, 0, hover, -1)
-			if complete != 0:
-				_request_answer(0)
-				return
+		if _native_step(): return
 	_blend.fraction = _clock
 	var state := _draw_state()
 	if _drawing_between_ticks() or state != _drawn_state:
