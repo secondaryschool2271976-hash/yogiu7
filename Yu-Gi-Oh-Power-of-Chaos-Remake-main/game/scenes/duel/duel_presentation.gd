@@ -57,6 +57,12 @@ var _deck_draw_sprite: Sprite2D
 ## from f97. An entry is removed the frame its event becomes active (the event's own `hide` takes over) and again when
 ## it finishes, so a dropped event cannot leave a slot dark.
 var _standing_hides: Array = []
+## ARRIVALS TO A PILE (2026-12-20, «الكارت بيختفي وبعدين بيروح الجراف»): while a card is flying into a pile the
+## pile must not draw it yet. The destroy writes the Graveyard before it presents the motion (duel_port_a.gd:588
+## then :592), and the pile draws its top from memory, so the pile showed the card from the frame memory changed
+## and the flight then arrived on top of it (measured: pile copy at f2, flight from f8, two copies for 20 frames).
+## Same lifetime as the standing hide: added at enqueue, dropped when the event finishes, cleared on reset.
+var _pending_arrivals: Array = []
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
 var net_fast := false
@@ -363,6 +369,7 @@ func reset(duel: Duel) -> void:
 	pending.clear()
 	overlays.clear()
 	_standing_hides.clear()
+	_pending_arrivals.clear()
 	active.clear()
 	_chain.clear()
 	_sacrifice.clear()
@@ -931,6 +938,7 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 				dst_p = e["b"] & 1
 				dst_loc = (e["b"] >> 8) & 255
 			d["dst"] = [dst_p, dst_loc, -1 if dst_loc == DuelMem.LOC_HAND else 0]
+			if kind == "zone_to_grave": d["standing_arrival"] = {"p": dst_p, "loc": dst_loc}
 			if kind == "card_to_banish":
 				d["from_pos"] = DuelGeometry.location(p, 0, int(e.get("c", 0)))
 				d["src"] = [p, 0, int(e.get("c", 0))]
@@ -1327,6 +1335,7 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 		# El vuelo410030 mantiene sus ocho ticks; el buzon añade uno antes de crearlo.
 		pending.append({"mode": "wait", "frames": 1, "center": Vector2.ZERO})
 	if d.has("standing_hide"): _standing_hides.append(d["standing_hide"])
+	if d.has("standing_arrival"): _pending_arrivals.append(d["standing_arrival"])
 	pending.append(d)
 	if active.is_empty(): _begin()
 
@@ -1375,6 +1384,13 @@ static func lp_ticks(amount: int) -> int:
 
 ## Posiciones de la mesa que un efecto dibuja por su cuenta (temblor, volteo, activacion...).
 ## Los movimientos no ocultan nada: el objeto ya no esta en su origen (ver `table`).
+## How many cards are in flight into this pile right now: the pile's own draw subtracts them (replay_viewer.gd).
+func pile_arrivals(p: int, loc: int) -> int:
+	var n := 0
+	for a: Dictionary in _pending_arrivals:
+		if int(a.get("p", -1)) == p and int(a.get("loc", -1)) == loc: n += 1
+	return n
+
 func hides(pos: Vector2) -> bool:
 	for at in _standing_hides:
 		if pos.distance_to(at) < 1: return true
@@ -1815,6 +1831,7 @@ func advance(delta: float) -> void:
 			if active.get("mode", "") == "banner" and int(active.get("op", 0)) == 0x04:
 				end_banner = String(active.get("asset", ""))
 			if active.has("standing_hide"): _standing_hides.erase(active["standing_hide"])
+			if active.has("standing_arrival"): _pending_arrivals.erase(active["standing_arrival"])
 			active.clear()
 			_clear()
 			_begin()

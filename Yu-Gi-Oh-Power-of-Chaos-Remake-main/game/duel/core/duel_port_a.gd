@@ -589,9 +589,15 @@ func f4052b0() -> int:
 			# 407880 (buzon tipo 9 -> 407cb0/414810): sin vuelo; el comando dura 7 fotogramas y
 			# la carta ya esta en el cementerio mientras sigue la explosion (traza del 10 oct).
 			var entry := m.u16(DuelMem.MOVING_CARD)
+			# TRAVEL (2026-12-20, «الكارت بيختفي وبعدين بيروح الجراف»): the presentation was told `instant`, so the
+			# card jumped from its zone to the Graveyard pile with no motion at all - measured on
+			# tests/duel_destroy_travel_probe.gd, one frame of nothing drawn and then the card at the pile while no
+			# flight existed. The mailbox request stays 4 (the engine's own timing is untouched); only the
+			# presentation flag is dropped, so the zone_to_grave arm builds the flight it already knows how to build
+			# (duel_presentation.gd:887) and the pile withholds the arriving card until it lands.
 			present_card_motion(4, entry & 0xfff, source,
 				animation_location((entry >> 12) & 1, DuelMem.LOC_GRAVE, 1, 2), "zone_to_grave",
-				{"p": p, "zone": z, "instant": true, "card": f401a70(entry & 0xfff)})
+				{"p": p, "zone": z, "card": f401a70(entry & 0xfff)})
 			next_step()
 			return 0
 		3:
