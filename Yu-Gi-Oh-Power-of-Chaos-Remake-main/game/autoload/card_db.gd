@@ -449,10 +449,22 @@ func printed_stat(card: Dictionary, use_def: bool) -> String:
 	return str(int(card.get("defense", 0) if use_def else int(card.get("atk", 0))))
 
 
+## 2026-12-19: the base table's God rows are hidden in EVERY game, not only where the copy limit is 0. His decision
+## (11 Dec, by voice): keep the original printing, hide the fake. OLD_FORBIDDEN already gives 1910/1911/1912 zero
+## copies in Yugi and Kaiba, but Joey lists neither as forbidden nor limited, so the pair still showed there - and
+## Joey is where he owns them, which is how six rows that look like three cards reached his collection. This is a
+## VIEW filter and nothing else: the row still resolves (Millennium Revelation 2610 names 1912 in
+## CustomDuelOps.RA_IDS, and the 2619 cells still search 1910 out of the Deck), a save that references it keeps
+## working, and the pack's own rows 2500/2501/2502 are the ones the player sees and decks.
+const HIDDEN_FROM_VIEW := [1910, 1911, 1912]
+
+
 func is_holdable(card: Dictionary, game: String, native: Dictionary) -> bool:
 	var id := int(card.get("internal_id", 0))
 	if id <= 0:
 		return true
+	if id in HIDDEN_FROM_VIEW:
+		return false
 	return CARD_LIMITS.copy_limit(game, id, native) > 0
 
 
