@@ -170,16 +170,35 @@ func _refresh_grouped() -> void:
 			if _group_of(oi) == str(k):
 				idxs.append(oi)
 		var open: bool = single or bool(_open_groups.get(str(k), false))
-		var head := Button.new()
-		head.text = "%s %s (%d)" % ["-" if open else "+", _group_label(str(k)), idxs.size()]
-		head.clip_text = true
-		head.custom_minimum_size = Vector2(0, 48)
-		head.add_theme_font_size_override("font_size", 20)
-		head.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
-		head.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
-		head.pressed.connect(func() -> void: _toggle_group(str(k)))
-		_list.add_child(head)
-		if not open:
+		# A HEADER IS NOT AN ANSWER, AND IT USED TO LOOK LIKE THE BIGGEST ONE (2026-12-19). With groups, this
+		# list drew a full-width Button reading "- Graveyard (2)" in the same gold as the card rows, above them.
+		# The player pressed the heading, the group folded, nothing was answered, the window stayed up, and
+		# online the other machine waited with it - his report on Miracle Fusion's material pick (Telegram
+		# 187072988): «عم اكبس علفاضي وبتعلق». Three changes, all here:
+		#   - a group that holds ONE card draws that card and no header at all: a fold button that hides a
+		#     single row costs a tap and answers nothing.
+		#   - a single-location list draws no header either (it opens itself, so the heading only misleads).
+		#   - a header that is still drawn is drawn as a header: muted, flat, small, with a fold glyph, and
+		#     never the same style as a card row.
+		if idxs.size() > 1 and not single:
+			var head := Button.new()
+			head.text = "%s %s (%d)" % ["\u25be" if open else "\u25b8", _group_label(str(k)), idxs.size()]
+			head.clip_text = true
+			head.custom_minimum_size = Vector2(0, 34)
+			head.add_theme_font_size_override("font_size", 16)
+			head.add_theme_color_override("font_color", Color(0.72, 0.72, 0.78))
+			head.add_theme_color_override("font_hover_color", Color(0.82, 0.82, 0.88))
+			head.add_theme_color_override("font_pressed_color", Color(0.82, 0.82, 0.88))
+			var flat := StyleBoxFlat.new()
+			flat.bg_color = Color(0.16, 0.17, 0.22, 0.85)
+			flat.border_color = Color(0.30, 0.31, 0.38, 0.9)
+			flat.border_width_bottom = 1
+			for st_name: String in ["normal", "hover", "pressed", "focus"]:
+				head.add_theme_stylebox_override(st_name, flat)
+			head.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+			head.pressed.connect(func() -> void: _toggle_group(str(k)))
+			_list.add_child(head)
+		if not open and idxs.size() > 1:
 			continue
 		for oi in idxs:
 			_row(str(_options[oi]), oi)
@@ -206,6 +225,31 @@ func _group_label(key: String) -> String:
 		"banish": return lang_text("المنفي", "Desterradas", "Banished")
 		"fusion": return lang_text("ديك الدمج", "Fusión", "Extra Deck")
 	return lang_text("بطاقات", "Cartas", "Cards")
+
+
+## THE WINDOW MUST NEVER IGNORE A FINGER SILENTLY (2026-12-19). normal_duel.handle_mobile_touch takes every
+## touch inside this window, and a touch that lands on nothing pressable used to vanish: the player pressed at a
+## live window that did not answer, and online the other machine waited with him. This is the visible "not that"
+## - a short border pulse, no state change.
+var _flash_tween: Tween = null
+
+func flash() -> void:
+	if not is_inside_tree():
+		return
+	# This window is a CanvasLayer, which has no modulate: the pulse goes on its panel Control.
+	var target: Variant = null
+	for c in get_children():
+		if c is Control:
+			target = c
+			break
+	if target == null:
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	(target as Control).modulate = Color(1.0, 1.0, 1.0)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(target, "modulate", Color(1.0, 0.72, 0.72), 0.08)
+	_flash_tween.tween_property(target, "modulate", Color(1.0, 1.0, 1.0), 0.16)
 
 
 func _toggle_group(key: String) -> void:

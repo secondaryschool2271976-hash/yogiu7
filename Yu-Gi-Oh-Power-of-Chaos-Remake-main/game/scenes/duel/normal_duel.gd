@@ -1451,10 +1451,19 @@ func handle_mobile_touch(event: InputEventScreenTouch, scene_pos: Vector2) -> bo
 			(control as LineEdit).grab_focus()
 			return true
 		if event.pressed or not (control is Button):
+			# A RELEASE THAT ANSWERED NOTHING MUST NOT VANISH (2026-12-19). This branch took every touch inside
+			# the window and returned true, so a tap on a heading, on the panel or on a label was swallowed with no
+			# sign: the player pressed at a live window that ignored him, and in a network duel the other machine
+			# waited with him until the connection gave up. The window now shows the refusal itself.
+			if not event.pressed and picker.has_method("flash"):
+				picker.call("flash")
 			return true
 		var button: Button = control
-		if not button.disabled:
-			button.pressed.emit()
+		if button.disabled:
+			if picker.has_method("flash"):
+				picker.call("flash")
+			return true
+		button.pressed.emit()
 		return true
 	# Then the two Node2D windows, whose own _input understands mouse events and keys and nothing else: the
 	# touch is delivered as the press/release pair they already know. One route for every window, no new
