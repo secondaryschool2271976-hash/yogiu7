@@ -311,7 +311,17 @@ func effect_alias_for(internal_id: int) -> int:
 	return int(_effect_aliases.get(internal_id, internal_id))
 
 
+## Un parche que reescribe ESTE script reinicializa el estado de instancia - set_script no vuelve a
+## correr _ready - asi que `cards` puede llegar vacio a cualquier entrada publica. Medido 2026-12-19
+## en 4.7.2 (ver patch_boot.gd:_rescript_autoloads): x=7 -> x=5, arr=[1] -> arr=[].
+## Por eso la recarga vive aqui y no en quien llama: viaja con el script que el parche sustituye.
+func ensure_loaded() -> void:
+	if cards.is_empty():
+		load_db()
+
+
 func by_id(internal_id: int) -> Dictionary:
+	ensure_loaded()
 	return _by_internal_id.get(internal_id, {})
 
 
@@ -1555,6 +1565,7 @@ static func race_filter_options(lang: String) -> Array[Dictionary]:
 
 
 func _build_name_sort_ranks(language: String) -> Dictionary:
+	ensure_loaded()
 	# One native PackedStringArray sort instead of sort_custom with a GDScript lambda
 	# (59 ms for 3200 cards, enough to drop frames). Key = normalized name, a separator
 	# below every printable character, then the zero-padded id: same order as name, then id.

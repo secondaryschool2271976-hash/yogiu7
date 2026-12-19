@@ -164,6 +164,10 @@ func _ready() -> void:
 	var rate_tex: Texture2D = _tex[11] if _tex.size() > 11 else null
 	_page_font = DigitFont.new(page_tex, null, "", null, page_tex.get_width() / 10 if page_tex != null else 10)
 	_rate_font = DigitFont.new(rate_tex, null, "", null, rate_tex.get_width() / 10 if rate_tex != null else 10)
+	# El pool vive en CardDB.cards y un parche que reescribe card_db.gd lo deja vacio: la
+	# recarga esta en CardDB.ensure_loaded(), pero aqui se lee el CAMPO, asi que se pide antes.
+	if CardDB.cards.is_empty():
+		CardDB.ensure_loaded()
 	for card: Dictionary in CardDB.cards:
 		_by_index[int(card.get("index", 0))] = card
 	_load_sort_key()
@@ -235,6 +239,10 @@ func _rebuild() -> void:
 	if narrowed:
 		for prev: Dictionary in prev_cards:
 			allow[int(prev.get("internal_id", 0))] = true
+	# El pool vive en CardDB.cards y un parche que reescribe card_db.gd lo deja vacio: la
+	# recarga esta en CardDB.ensure_loaded(), pero aqui se lee el CAMPO, asi que se pide antes.
+	if CardDB.cards.is_empty():
+		CardDB.ensure_loaded()
 	for card: Dictionary in CardDB.cards:
 		var idx := int(card.get("index", 0))
 		if not CardDB.is_holdable(card, game, SaveData.data.get("native_system", {})):
@@ -271,6 +279,10 @@ func _owns_outside_only() -> bool:
 	var all := _mask(true)
 	if only == all:
 		return false
+	# El pool vive en CardDB.cards y un parche que reescribe card_db.gd lo deja vacio: la
+	# recarga esta en CardDB.ensure_loaded(), pero aqui se lee el CAMPO, asi que se pide antes.
+	if CardDB.cards.is_empty():
+		CardDB.ensure_loaded()
 	for card: Dictionary in CardDB.cards:
 		var i := int(card.get("index", 0))
 		if i >= 1 and _owned(card):
