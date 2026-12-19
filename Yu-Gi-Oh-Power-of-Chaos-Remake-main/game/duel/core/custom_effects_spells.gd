@@ -4647,11 +4647,68 @@ const RITUAL_SPECS := {
 }
 
 
+## THE ENUMERATOR, ONCE (2026-12-19). A Level-sum payment is the same enumeration whether the card is a Ritual Spell
+## paying its Tributes or a card that pays "monster(s) from your hand and/or face-up field to the GY whose total
+## Levels equal N" (3987 Tokusano Shinkyojin). It lives here, parameterized, and _ritual_plans is a caller of it - the
+## Ritual behaviour is meant to be unchanged, and the Ritual cells are the witness that it is.
+## Each entry: {"zs": field zones, "ids": hand ids, "sum": total Levels, "label": the cards, for the picker}.
+## `exclude_hand_slot` is the hand slot of a card that is NOT a material (the Ritual Monster being summoned); -1
+## excludes nothing. mode 0 = FLOOR (a minimal set that reaches `need`), mode 1 = EXACT (sum == need).
+static func level_sum_plans(duel, p: int, need: int, mode: int, exclude_hand_slot := -1) -> Array:
+	var plans: Array = []
+	var cand: Array = []  # [kind 0=field 1=hand, ref, level, raw id, label]
+	for zz in 5:
+		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if fidx != 0 and not bool(CustomDuelOps.zflags(duel, p, zz).get("cannot_tribute", false)):
+			var f_id: int = CustomDuelOps.raw_id(duel, fidx)
+			cand.append([0, zz, CustomDuelOps.monster_level(duel, fidx), f_id, "%s (zone %d)" % [CustomDuelOps.card_name(duel, f_id), zz]])
+	var hand_n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+	for hs2 in hand_n:
+		if hs2 == exclude_hand_slot:
+			continue
+		var h_idx2: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hs2)
+		var h_id2: int = CustomDuelOps.raw_id(duel, h_idx2)
+		# Read the card data through the catalogue index of its id, so an instance number can never misread it
+		var h_cidx2: int = CustomDuelOps.card_idx(duel, h_id2)
+		if h_cidx2 > 0 and CustomDuelOps.is_monster(duel, h_cidx2) and not CustomDuelOps.is_extra_deck_monster(duel, h_cidx2):
+			cand.append([1, hs2, CustomDuelOps.monster_level(duel, h_idx2), h_id2, "%s (hand)" % CustomDuelOps.card_name(duel, h_id2)])
+	var n: int = mini(cand.size(), 12)
+	for mask in range(1, 1 << n):
+		var sum: int = 0
+		for b in n:
+			if mask & (1 << b):
+				sum += int(cand[b][2])
+		if mode == 0:
+			if sum < need:
+				continue
+			var redundant: bool = false
+			for b2 in n:
+				if mask & (1 << b2) and sum - int(cand[b2][2]) >= need:
+					redundant = true
+					break
+			if redundant:
+				continue
+		elif sum != need:
+			continue
+		var zs: Array = []
+		var ids: Array = []
+		var labels: Array = []
+		for b3 in n:
+			if mask & (1 << b3):
+				if int(cand[b3][0]) == 0:
+					zs.append(int(cand[b3][1]))
+				else:
+					ids.append(int(cand[b3][3]))
+				labels.append(str(cand[b3][4]))
+		plans.append({"zs": zs, "ids": ids, "sum": sum, "label": ", ".join(labels)})
+	return plans
+
+
 ## Every legal Tribute set the board can pay for this Spell, one entry per set.
 ## A FLOOR set is legal only when it is minimal: paying more than the printed requirement is not a set the
 ## player chose, it is the old greedy field-first sweep that spent cards nobody asked it to spend.
-## Each entry: {"ri": hand slot of the Ritual Monster, "r_id": its id, "zs": field zones, "ids": hand ids,
-##              "sum": total Levels, "label": what the picker shows}.
+## Each entry adds to the enumerator's own keys: {"ri": hand slot of the Ritual Monster, "r_id": its id,
+##              "label": what the picker shows}.
 static func _ritual_plans(duel, p: int, cid: int) -> Array:
 	var spec: Dictionary = RITUAL_SPECS.get(cid, {})
 	if spec.is_empty():
@@ -4674,51 +4731,12 @@ static func _ritual_plans(duel, p: int, cid: int) -> Array:
 			need = CustomDuelOps.monster_level(duel, hidx)
 		if need <= 0:
 			continue
-		var cand: Array = []  # [kind 0=field 1=hand, ref, level, raw id, label]
-		for zz in 5:
-			var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
-			if fidx != 0 and not bool(CustomDuelOps.zflags(duel, p, zz).get("cannot_tribute", false)):
-				var f_id: int = CustomDuelOps.raw_id(duel, fidx)
-				cand.append([0, zz, CustomDuelOps.monster_level(duel, fidx), f_id, "%s (zone %d)" % [CustomDuelOps.card_name(duel, f_id), zz]])
-		for hs2 in hand_n:
-			if hs2 == hs:
-				continue
-			var h_idx2: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hs2)
-			var h_id2: int = CustomDuelOps.raw_id(duel, h_idx2)
-			# Read the card data through the catalogue index of its id, so an instance number can never misread it
-			var h_cidx2: int = CustomDuelOps.card_idx(duel, h_id2)
-			if h_cidx2 > 0 and CustomDuelOps.is_monster(duel, h_cidx2) and not CustomDuelOps.is_extra_deck_monster(duel, h_cidx2):
-				cand.append([1, hs2, CustomDuelOps.monster_level(duel, h_idx2), h_id2, "%s (hand)" % CustomDuelOps.card_name(duel, h_id2)])
-		var n: int = mini(cand.size(), 12)
-		for mask in range(1, 1 << n):
-			var sum: int = 0
-			for b in n:
-				if mask & (1 << b):
-					sum += int(cand[b][2])
-			if mode == 0:
-				if sum < need:
-					continue
-				var redundant: bool = false
-				for b2 in n:
-					if mask & (1 << b2) and sum - int(cand[b2][2]) >= need:
-						redundant = true
-						break
-				if redundant:
-					continue
-			elif sum != need:
-				continue
-			var zs: Array = []
-			var ids: Array = []
-			var labels: Array = []
-			for b3 in n:
-				if mask & (1 << b3):
-					if int(cand[b3][0]) == 0:
-						zs.append(int(cand[b3][1]))
-					else:
-						ids.append(int(cand[b3][3]))
-					labels.append(str(cand[b3][4]))
-			plans.append({"ri": hs, "r_id": hid, "zs": zs, "ids": ids, "sum": sum,
-				"label": "%s <- %s" % [CustomDuelOps.card_name(duel, hid), ", ".join(labels)]})
+		for pl in level_sum_plans(duel, p, need, mode, hs):
+			var rp: Dictionary = pl
+			rp["ri"] = hs
+			rp["r_id"] = hid
+			rp["label"] = "%s <- %s" % [CustomDuelOps.card_name(duel, hid), str(rp["label"])]
+			plans.append(rp)
 	return plans
 
 

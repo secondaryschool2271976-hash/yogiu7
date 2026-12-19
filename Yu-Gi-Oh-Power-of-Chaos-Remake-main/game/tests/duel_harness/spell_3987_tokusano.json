@@ -1,0 +1,63 @@
+{
+ "scenarios": [
+  {
+   "name": "3987 Tokusano Shinkyojin: send a Level 10 monster from the hand, then draw 2",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET: 3987 has no handler on main ca69884c (the id appears in no effect code at all), so this arm is RED today by construction. The payment is exactly 10 Levels, and 4000 Earthbound Immortal Ccapac Apu is Level 10, so the single card IS the set and no picker opens - hand_exact keeps the deal at those two cards, because the fixture pads a short hand and padding would add Levels nobody declared. The two draws are named cards rather than a count: 3999 and 2555 come off the top of the Deck, so the arm says where they came from.",
+   "hand": [
+    [
+     3987,
+     4000
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3999,
+     2555
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3987,
+    "loc": "hand",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:4000": true,
+    "p0.hand.has:4000": false,
+    "p0.hand.has:3999": true,
+    "p0.hand.has:2555": true
+   }
+  },
+  {
+   "name": "CONTROL 3987: a hand whose Levels cannot reach 10 does not activate the card",
+   "note": "2555 is Level 3 and the Spell itself is not a material, so no set sums to 10 and the card must not be offered. expect_can false with no expect block is the refusal shape. On today's tree this is green for the wrong reason (no handler means nothing is offered); it becomes a measurement when the handler lands.",
+   "hand": [
+    [
+     3987,
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3999,
+     4003
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3987,
+    "loc": "hand",
+    "phase": 2
+   },
+   "expect_can": false
+  }
+ ]
+}
