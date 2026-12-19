@@ -8084,8 +8084,15 @@ static func discard_cost(duel, p: int, then: Callable, trigger := 1, cancelable 
 		# on the opt-in path - a caller that excludes its own card must also refuse to activate without another one.
 		return
 	if not ask_or_queue(duel, p, func() -> bool: return ask_hand_pick(duel, p, title, cost_flt, on_pick, cancelable)):
-		discard_hand_slot(duel, p, 0, trigger)
-		then.call()
+		# THE FALLBACK PAYS WITH A LEGAL CANDIDATE, NOT WITH HAND SLOT 0 (fixed 2026-12-18). It used to discard slot 0
+		# unconditionally, so a caller that passed exclude_cid and whose own card happened to sit at slot 0 paid the
+		# cost WITH ITSELF and then resolved with nothing to resolve - the one-candidate short-circuit above had fixed
+		# only the case where the exclusion left exactly one payer. cost_cand is non-empty here (the empty case
+		# returned above) and holds the slots the caller's filter accepted, so its first entry is the same card the
+		# scoring pick took before this change whenever exclude_cid is 0 - every caller that does not opt in behaves
+		# exactly as it did.
+		var fb_slot: int = int(cost_cand[0]) if not cost_cand.is_empty() else 0
+		on_pick.call(fb_slot)
 
 
 ## Texto en el idioma activo (arabe, espanol, ingles).
