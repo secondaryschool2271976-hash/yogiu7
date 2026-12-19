@@ -881,6 +881,7 @@ func _process(_delta: float) -> void:
 					_list_window.set_process(false)
 					_list_window.queue_free()
 				_list_window = null
+				_modal = null
 				_close_watch = 0.0
 				_duel.list_gone()
 				return
@@ -1292,10 +1293,15 @@ func _show_list() -> void:
 		_list_window.set_process(false)
 		_list_window.queue_free()
 		_list_window = null
+		_modal = null
 	_list_window_src = _duel.list_open
 	_list_window = preload("res://scenes/duel/duel_list_window.gd").new()
 	_list_window.setup(self, _duel, game)
 	add_child(_list_window)
+	# mobile_pointer._modal_handles only opens for Game._screen._modal (:110-121). The list window is a
+	# CanvasLayer inside this node, so it was invisible to that door: in a "mobile" duel the pointer
+	# swallowed the press, re-fed it as a ScreenTouch, and the door answered false -> no window ever saw it.
+	_modal = self
 
 
 func _cursor_action() -> int:
@@ -1410,10 +1416,99 @@ func _show_dialog() -> void:
 ## Pantalla de "declarar nombre / tipo de carta" (card_name_picker.gd). El motor espera con un
 ## dialogo Si/No propio: elegir = Si (el valor va en declare_holder), cerrar = No (eleccion automatica).
 var _declare_picker: CanvasLayer = null
+## The window the pointer must hand its touches to (mobile_pointer._modal_handles reads Game._screen._modal).
+## Set to this screen while the declare picker is open, cleared when the picker answers or closes; without it
+## the pointer swallows every touch inside a duel and the picker never sees a press or a release.
+var _modal: Node = null
 
 
+## THE PICKER IS NOT AN ONLINE MODAL, AND SAYING IT WAS SHUT THE ONLY DOOR THAT COULD REACH IT.
+## This answered true whenever the declare picker was open, and Game.has_active_root_dialog() reads it
+## (game.gd:350). That function is the first gate of mobile_pointer._modal_handles (:116), so while the
+## picker was on screen the pointer's door was closed for the picker's own presses: measured on the rig,
+## `--open_pick=ask --scheme=mobile`, root_dialog=true who=online_modal for the picker's whole life, no
+## press ever reached the screen. The board is already protected from a picker tap by _input's own
+## `dialog_open` check, not by this function.
 func has_online_modal() -> bool:
-	return _declare_picker != null and is_instance_valid(_declare_picker)
+	return false
+
+
+## THE DECLARE PICKER IS A WINDOW THE PLAYER MUST TAP, AND THE POINTER DID NOT KNOW IT (2026-12-19).
+## With `LauncherSettings.control_scheme == "mobile"` inside a duel, mobile_pointer._input swallows every LEFT
+## mouse press (:442-453) and every touch (:519) before the interface sees it; its one door for a window,
+## _modal_handles (:110-121), only opens for a root dialog or for Game._screen._modal, and this picker is
+## neither. So the rows lit and never received their release - his «بيفضل منور» - and neither a row nor Cancel
+## ever answered. Measured on the rig with his setting: default scheme GREEN (row picks, cancel closes),
+## control_scheme "mobile" RED on both, mouse and touch alike.
+## These two methods are the contract deck_code_dialog.gd and deck_import_picker.gd already implement: the
+## pointer hands the event over and the screen delivers it to its own control. mobile_pointer.gd is untouched.
+func handle_mobile_touch(event: InputEventScreenTouch, scene_pos: Vector2) -> bool:
+	# THE PICKER FIRST: it is the window that is up, and it must win over anything the board still has.
+	var picker: Variant = _declare_picker
+	if picker != null and is_instance_valid(picker):
+		var control := _picker_control_at(scene_pos)
+		if control is LineEdit and not event.pressed:
+			(control as LineEdit).grab_focus()
+			return true
+		if event.pressed or not (control is Button):
+			return true
+		var button: Button = control
+		if not button.disabled:
+			button.pressed.emit()
+		return true
+	# Then the two Node2D windows, whose own _input understands mouse events and keys and nothing else: the
+	# touch is delivered as the press/release pair they already know. One route for every window, no new
+	# input code inside any of them (main's decision, 19 Dec).
+	if _list_window != null and is_instance_valid(_list_window):
+		_list_window._input(_synthetic_mouse(scene_pos, event.pressed))
+		return true
+	if _dialog_box != null and is_instance_valid(_dialog_box) and _duel != null and not _duel.dialog_open.is_empty():
+		_dialog_box._input(_synthetic_mouse(scene_pos, event.pressed))
+		return true
+	return false
+
+
+## A finger that drags inside the picker scrolls its list; it is not a board drag and it must not reach the
+## table. The ScrollContainer is handed the drag it would have received had the pointer not swallowed it.
+func handle_mobile_drag(event: InputEventScreenDrag, scene_pos: Vector2) -> bool:
+	var picker: Variant = _declare_picker
+	if picker == null or not is_instance_valid(picker):
+		return false
+	var node := _picker_control_at(scene_pos)
+	while node != null and not (node is ScrollContainer):
+		node = node.get_parent() as Control
+	if node is ScrollContainer:
+		(node as ScrollContainer)._gui_input(event)
+	return true
+
+
+## The mouse event a window's own _input already understands, built from a touch at the same point.
+func _synthetic_mouse(pos: Vector2, pressed: bool) -> InputEventMouseButton:
+	var m := InputEventMouseButton.new()
+	m.position = pos
+	m.global_position = pos
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.pressed = pressed
+	m.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	return m
+
+
+## Deepest visible control of the picker under a point, so a tap lands on the row it is drawn over.
+func _picker_control_at(point: Vector2) -> Control:
+	var found: Control = null
+	var stack: Array = []
+	for c in _declare_picker.get_children():
+		stack.append(c)
+	while not stack.is_empty():
+		var n: Variant = stack.pop_back()
+		if n is Control:
+			var ctl: Control = n
+			if ctl.is_visible_in_tree() and ctl.get_global_rect().has_point(point):
+				found = ctl
+		if n is Node:
+			for c in (n as Node).get_children():
+				stack.append(c)
+	return found
 
 
 func _show_declare_picker() -> void:
@@ -1429,9 +1524,11 @@ func _show_declare_picker() -> void:
 		# Telegram 109959167). An optional pick treats that No as the decline; a mandatory one re-opens the
 		# question (CustomDuelOps.ask_pick's closed_without_pick) instead of choosing for him.
 		holder[0] = value
+		_modal = null
 		_answer_dialog(1 if value >= 0 else 0)
 	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done, Array(_duel.dialog_open.get("declare_options", [])), bool(_duel.dialog_open.get("declare_cancel", false)), Array(_duel.dialog_open.get("declare_groups", [])))
 	_declare_picker = picker
+	_modal = self
 	add_child(picker)
 
 
