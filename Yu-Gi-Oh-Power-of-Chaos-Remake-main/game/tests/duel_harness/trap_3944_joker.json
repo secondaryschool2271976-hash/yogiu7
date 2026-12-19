@@ -1,0 +1,240 @@
+{
+ "scenarios": [
+  {
+   "name": "3944 Arcana Knight Joker: a Trap that targets it is activated, a Trap is discarded, the effect is negated",
+   "note": "THE ACT CHANGED, THE CLAIM DID NOT. The first version activated 2529 for real from p1's zone 5 and declared answers [1]; it came back R-UA with windows=0 - declared_answers=1, declared_picks=0, and nothing in the run could have read the declaration. WHY IT COULD NOT OPEN A WINDOW: this card's gate is the chain_negate event with ctx.target_p/ctx.target_z pointing at its own zone, and the engine builds that ctx from the chain entry's recorded target. 2529 is a CUSTOM Trap that picks its target during RESOLUTION (custom_effects_traps.gd:790 choose_zone_then inside the 2529 arm), so at chain-build time its entry records no target at all - the same thing the Hero's Rule 2 lane measured on this engine and wrote down at custom_effects_traps.gd:56-62 ('at chain_negate time the responding chain entry records no target at all ... the target is chosen later, during resolution'). No target in the entry, no target_p in the ctx, and this card's gate returns false. INSTRUMENT: the act is the 2965 shape from lane_bucket2_i.json - kind activate with an explicit ctx and a declared chain_entry - because that is the only instrument in this harness that puts a chain_negate ctx with a target in front of a card. It calls CustomCardEffects.can_activate with this ctx and then resolve_chain_link with the same one (duel_harness.gd:15624, :15662). NAMED GAP, and it is the reason this cell is not a reach proof: it measures the GATE - given a chain_negate link that targets this card, does 3944 negate it and pay the cost - and NOT that a real duel produces such a link for a custom Trap. Against an ENGINE-NATIVE targeting card the entry does record its target at build time (custom_card_effects.gd:241-244, the native_target path Change of Heart and Ring of Destruction use), so real reach is a separate cell with one of those as the act. HAND_EXACT IS LOAD-BEARING: the harness pads a short hand to six with _filler(), which is 40 Traps (2521/2529 alternating, duel_harness.gd:6040-6045), so without it this card would always find a Trap to discard and every control below would be measuring the padding. p0's one declared card is 2932 Spell Shield Type-8, a real Trap, so the discard has exactly one legal candidate and the expect can name it.",
+   "hand": [
+    [
+     2932
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 3944,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3944,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "targets_single_monster": true,
+     "target_p": 0,
+     "target_z": 0,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5,
+     "id": 2529
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "chainneg.0": true,
+    "p0.grave.has:2932": true
+   }
+  },
+  {
+   "name": "CONTROL 3944: a MONSTER effect targets it and the hand holds only a Trap, so the same-type cost cannot be paid",
+   "note": "The printed cost is 'discard the same type of card (Monster, Spell, or Trap)'. Identical link, identical target, identical hand - one flag moves: is_monster instead of is_trap. The hand's only card is a Trap, so there is nothing of the chain's type to discard and the Quick Effect must not be offered. This is the clause that separates 3944 from 2965, which takes monster effects only and pays nothing. Static by design: no board change can put a monster in a hand that declares one card under hand_exact, so the expect cannot move with setup - which is what allow_static_expect says, not that the arm is unjudgeable.",
+   "hand": [
+    [
+     2932
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 3944,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3944,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_monster": true,
+     "targets_single_monster": true,
+     "target_p": 0,
+     "target_z": 0,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5,
+     "id": 2529
+    }
+   },
+   "expect_can": false,
+   "allow_static_expect": true,
+   "expect": {
+    "chainneg.0": false
+   }
+  },
+  {
+   "name": "CONTROL 3944: a Trap targets it and the hand holds nothing of that type at all",
+   "note": "The other side of the cost: the chain is a Trap and the hand's one card is a monster, so there is no Trap to discard. Same link, same target, same flags as the claim arm; the hand is the only difference. Together with the arm above it brackets the same-type rule from both directions - a gate that asked only 'is there any card in hand' would pass the claim arm and fail both of these.",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 3944,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3944,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "targets_single_monster": true,
+     "target_p": 0,
+     "target_z": 0,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5,
+     "id": 2529
+    }
+   },
+   "expect_can": false,
+   "allow_static_expect": true,
+   "expect": {
+    "chainneg.0": false
+   }
+  },
+  {
+   "name": "CONTROL 3944: the same Trap aimed at ANOTHER monster is not negated",
+   "note": "The printed clause is about an activation that targets THIS face-up card. Same link, same Trap in hand, same flags as the claim arm - the entry's target is p1's own monster in zone 0 instead of the Joker's zone. The negate bit must stay 0. This is the arm that fails if the target test is dropped from the gate, which is the one line that keeps the card from negating anything aimed at any monster on the board.",
+   "hand": [
+    [
+     2932
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 3944,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3944,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "targets_single_monster": true,
+     "target_p": 1,
+     "target_z": 0,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5,
+     "id": 2529
+    }
+   },
+   "expect_can": false,
+   "allow_static_expect": true,
+   "expect": {
+    "chainneg.0": false
+   }
+  }
+ ]
+}

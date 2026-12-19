@@ -34,6 +34,11 @@ const IDS: Array[int] = [
 	# sat in the pool looking implemented. Measured 2026-12-19: can_activate returned false with its DEF reading 2400.
 	# 4007 Ccarayhua and 4008 Wiraqocha Rasca are the two cards this lane added, registered for the same reason.
 	3981, 4007, 4008,
+	# 2026-12-19: 3944 Arcana Knight Joker, registered for its Quick Effect. It is a Fusion RECIPE in
+	# extra_card_effects.gd:131 and nothing else, and handles() here is `cid in IDS or cid in HOOK_ONLY_IDS or
+	# CONTACT_FUSION_RECIPES.has(cid)` - EXTRA_FUSION_RECIPES is not one of those, so without this line the card's
+	# negation arm is unreachable and the card reads as implemented while it is dead on the field.
+	3944,
 	3231, 3234, # Yubel - Terror Incarnate / Ultimate Nightmare: claimed so the "Cannot be Normal Summoned or Set"
 	# row in can_normal_summon actually runs for them. MEASURED 2026-12-08: without the claim handles() was false,
 	# the row never executed and the hand menu offered a Normal Summon and a Set (mask 0x11); with the claim the
@@ -2030,6 +2035,31 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			# board, including one aimed at a different monster (measured: lane_bucket2_i.json cell 2).
 			return ev == "chain_negate" and bool(ctx.get("is_monster", false)) and bool(ctx.get("targets_single_monster", false)) \
 					and int(ctx.get("target_p", -1)) == (p & 1) and int(ctx.get("target_z", -1)) == z
+		3944: # Arcana Knight Joker: "Once per turn, when a Spell/Trap Card, or monster effect, is activated that
+			# targets this face-up card on the field (Quick Effect): You can discard the same type of card (Monster,
+			# Spell, or Trap); negate the effect." 2965 above is the same clause narrower - it takes monster effects only
+			# and pays nothing - so the two flags it reads are read here too, plus the two this card adds: the chain's
+			# card may be a Spell or a Trap as well, and there must be a card of that same TYPE in hand to pay with.
+			# The target has to be THIS zone: without that test the arm would negate anything aimed at any monster.
+			if ev != "chain_negate" or loc != CustomDuelOps.LOC_FIELD_MONSTER:
+				return false
+			if not CustomDuelOps.is_face_up(duel, p, z):
+				return false
+			if int(ctx.get("target_p", -1)) != (p & 1) or int(ctx.get("target_z", -1)) != z:
+				return false
+			var akj_m: bool = bool(ctx.get("is_monster", false))
+			var akj_s: bool = bool(ctx.get("is_spell", false))
+			if not (akj_m or akj_s or bool(ctx.get("is_trap", false))):
+				return false
+			if not CustomDuelOps.can_opt(duel, p, 3944, z):
+				return false
+			var akj_flt := func(d, idx, _s) -> bool:
+				if akj_m:
+					return CustomDuelOps.is_monster(d, idx)
+				if akj_s:
+					return CustomDuelOps.is_spell(d, idx)
+				return CustomDuelOps.is_trap(d, idx)
+			return not CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, akj_flt).is_empty()
 		2966: # Paladin of White Dragon: Tribute -> SS BEWD from hand or Deck
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and _find_any_in_piles(duel, p, [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK], CustomDuelOps.NATIVE_BLUE_EYES) >= 0
 		2995: # Guardian Ceal: send 1 Equip equipped to it -> destroy 1 opp monster
@@ -3157,6 +3187,41 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.draw(duel, p, 1)
 		2965:
 			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_entry", -1)), false)
+		3944:
+			# Arcana Knight Joker. The entry is negated FIRST and the cost is paid second, which is the reverse of the
+			# printed order: the negate is a flag on the chain entry the response is aimed at (ctx["target_entry"],
+			# the field 2965 above already reads), and paying the discard first would let anything the discard itself
+			# triggers resolve against an entry that has not been marked yet. destroy_card is false - this card negates
+			# the effect and destroys nothing, unlike the counter-traps that share negate_chain_entry.
+			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_entry", -1)), false)
+			CustomDuelOps.mark_opt(duel, p, 3944, z)
+			var akj_m2: bool = bool(ctx.get("is_monster", false))
+			var akj_s2: bool = bool(ctx.get("is_spell", false))
+			var akj_flt2 := func(d, idx, _s) -> bool:
+				if akj_m2:
+					return CustomDuelOps.is_monster(d, idx)
+				if akj_s2:
+					return CustomDuelOps.is_spell(d, idx)
+				return CustomDuelOps.is_trap(d, idx)
+			var akj_cand: Array[int] = CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, akj_flt2)
+			var akj_pay := func(akj_slot) -> void:
+				CustomDuelOps.discard_hand_slot(duel, p, int(akj_slot), 1)
+			if akj_cand.size() == 1:
+				# ONE LEGAL PAYER IS NOT A QUESTION, AND ASKING IT IS HOW THE COST GOES UNPAID (2026-12-19). ask_pick
+				# returns FALSE for a single candidate WITHOUT calling the callback (custom_duel_ops.gd:7966-7970), so the ask
+				# cannot open - and ask_or_queue then QUEUES it behind a busy screen (:8256-8266) instead of reporting nobody to
+				# ask. The queue is drained later and a question whose board has moved is dropped, so the effect resolved and the
+				# cost never did: measured on this card's own cell, "ASK QUEUED p0" then "PUMP drain optional_prompts (1 queued)"
+				# with the hand unchanged and the link negated. discard_cost carries the same short-circuit for the same reason
+				# (:8077-8080, "one legal candidate opens no window ... so the candidate is taken here"). The tree-wide half - a
+				# REQUIRED cost that is deferrable at all - is its own row and is NOT fixed by this line.
+				akj_pay.call(int(akj_cand[0]))
+			elif not akj_cand.is_empty():
+				var akj_title: String = CustomDuelOps.lang_text("أركينا نايت جوكر: اختر بطاقة من نفس النوع لتتخلص منها", "Arcana Knight Joker: elige una carta del mismo tipo para descartar", "Arcana Knight Joker: choose a card of the same type to discard")
+				if not CustomDuelOps.ask_or_queue(duel, p, func() -> bool: return CustomDuelOps.ask_hand_pick(duel, p, akj_title, akj_flt2, akj_pay)):
+					# No local player to ask (CPU, network, replay): pay with a legal candidate rather than with hand slot 0, the
+					# fallback discard_cost was fixed to use on 2026-12-18.
+					akj_pay.call(int(akj_cand[0]))
 		2966: # Paladin of White Dragon
 			CustomDuelOps.tribute_zone(duel, p, z)
 			for srcloc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
