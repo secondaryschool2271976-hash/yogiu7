@@ -430,24 +430,49 @@ func cancel() -> void:
 	_generation += 1
 	_release()
 
+## EL ESQUEMA DE CONTROL, EN TODO EL JUEGO (19 Dec). Con «طريقة التحكم» en «اللمس» el raton se
+## entrega como un TOQUE en cualquier pantalla - lanzador, editor de mazos, duelo - porque eso es lo
+## que pidio el dueno: «خليه في كل حاجة، في كل مكان». Una pulsacion se convierte en
+## InputEventScreenTouch, un movimiento CON EL BOTON PULSADO en InputEventScreenDrag (el arrastre de
+## un dedo, que es lo que leen el arrastre de cartas del editor y el scroll de las listas) y un
+## movimiento sin boton se queda en movimiento, asi que el cursor sigue moviendose y el hover sigue
+## funcionando: el lo quiere ver para saber donde va a pulsar («خليه ظاهر عشان اشوف انا هدوس فين»).
+## Con el esquema en «الحاسوب» no se convierte nada y el PC corre el camino de escritorio intacto.
+## Devuelve true cuando el evento ya se entrego como toque y el llamante debe darlo por consumido.
+var _mouse_touch_down := false
+
+func _mouse_as_touch(event: InputEvent) -> bool:
+	# Los eventos que esta misma capa sintetiza vuelven a pasar por aqui (push_input al viewport
+	# raiz recorre tambien este nodo). Ya son raton de mentira: convertirlos otra vez es una
+	# recursion infinita. Solo el hardware se convierte.
+	if bool(event.get_meta("platform_touch", false)) or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return false
+	if LauncherSettings.control_scheme != "mobile":
+		_mouse_touch_down = false
+		return false
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_touch_down = event.pressed
+		var touch := InputEventScreenTouch.new()
+		touch.index = 0
+		touch.pressed = event.pressed
+		touch.position = event.position
+		touch.double_tap = event.double_click
+		_input(touch)
+		return true
+	if event is InputEventMouseMotion and _mouse_touch_down:
+		var drag := InputEventScreenDrag.new()
+		drag.index = 0
+		drag.position = event.position
+		drag.relative = event.relative
+		_input(drag)
+		return true
+	return false
+
+
 func _input(event: InputEvent) -> void:
-	# THE CONTROL SCHEME. In mobile mode a mouse PRESS is delivered as a TOUCH: the cursor keeps moving
-	# (motion is never touched here, so hover behaves as it always did), the click is swallowed before the
-	# scene sees it, and the same handler a phone's finger reaches gets the tap. One press in, one tap out -
-	# and the scene must not also see a click, or every press would land twice.
-	# SCOPED TO THE DUEL BOARD, and that scoping is the safety of the whole setting: outside a duel the
-	# pointer is not the thing being tested, and a press it swallowed there could not be turned back into a
-	# click by anything (emulate_mouse_from_touch does not apply to an event we feed to _input ourselves).
-	# A setting that could swallow the press that turns it off is not a setting.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
-			and LauncherSettings.control_scheme == "mobile" and PlatformInput._normal_duel_active() \
-			and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null:
+	# Un clic en «اللمس» es un toque, en cualquier pantalla (ver _mouse_as_touch).
+	if _mouse_as_touch(event):
 		get_viewport().set_input_as_handled()
-		var as_touch := InputEventScreenTouch.new()
-		as_touch.index = 0
-		as_touch.pressed = event.pressed
-		as_touch.position = event.position
-		_input(as_touch)
 		return
 	if event is InputEventScreenDrag:
 		get_viewport().set_input_as_handled()
