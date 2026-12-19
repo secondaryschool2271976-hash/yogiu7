@@ -1,0 +1,142 @@
+{
+ "scenarios": [
+  {
+   "name": "TRIBUTE PROMPT 1: one Tribute opens message 1, not message 2 (the citation at duel_port_l.gd:1409)",
+   "note": "The claim being re-measured: a one-Tribute monster is asked with message 1 (0x5ad288), so the English box uses the pack's singular sentence and never the '2 Tributes' numeral pass. Measured observables are the dialog msg id and the absence of msg 2.",
+   "hand": [
+    [
+     21
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 21,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     }
+    ],
+    "post_frames": 120
+   },
+   "expect": {
+    "p0.field.any:21": true,
+    "p0.grave.count": 1,
+    "p0.dlgmsg.0": 1,
+    "p0.dlghas.2": 0
+   },
+   "allow_port_answered": "this cell measures WHICH dialog the engine opens for a one-Tribute summon (msg id), not which option is taken; the yes/no is the port's to answer and the assertion is on the msg id the port printed"
+  },
+  {
+   "name": "TRIBUTE PROMPT 2 CONTROL: two Tributes open message 2 - the other half of the same claim",
+   "note": "Control: if message 2 were never reached, the one-Tribute cell above would prove nothing about the branch. This cell fails when the two-Tribute prompt stops opening message 2.",
+   "hand": [
+    [
+     34
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 34,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 1,
+      "at": 60
+     }
+    ],
+    "post_frames": 120
+   },
+   "expect": {
+    "p0.field.any:34": true,
+    "p0.grave.count": 2,
+    "p0.dlgmsg.0": 2,
+    "p0.dlghas.2": 1
+   },
+   "allow_port_answered": "this cell measures WHICH dialog the engine opens for a one-Tribute summon (msg id), not which option is taken; the yes/no is the port's to answer and the assertion is on the msg id the port printed"
+  },
+  {
+   "name": "TRIBUTE PROMPT TWIN (must go RED): the one-Tribute board claiming message 2 opened",
+   "note": "The falsifier for the cell above: same board, same act, the opposite claim about msg 2. It MUST fail; if it passes, the msg-2 assertion in the claim cell is not reading what it says.",
+   "hand": [
+    [
+     21
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 21,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "picks": [
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 0,
+      "at": 20
+     }
+    ],
+    "post_frames": 120
+   },
+   "expect": {
+    "p0.dlghas.2": 1
+   },
+   "expect_fail": true,
+   "role": "control",
+   "allow_port_answered": "this cell measures WHICH dialog the engine opens for a one-Tribute summon (msg id), not which option is taken; the yes/no is the port's to answer and the assertion is on the msg id the port printed"
+  }
+ ]
+}

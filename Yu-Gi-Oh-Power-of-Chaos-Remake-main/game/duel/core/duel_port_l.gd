@@ -1406,8 +1406,8 @@ func _l_tribute_question(msg_addr: int, state: int, p: int) -> void:
 		# numeral and the word are only in agreement for n >= 3. At req == 1 the English box would read "requires
 		# 1 Tributes"; at req == 2 the stock sentence already says two and needs no substitution. A one-Tribute
 		# monster does not reach this function at all: it is asked with message 1 (0x5ad288, the branch at :1455),
-		# and message 1 is the pack's singular sentence. Measured 2026-12-10, zz_1trib_prompt.json: one Tribute
-		# opens msg 1 (p0.dlgmsg.0 = 1, p0.dlghas.2 = 0), two Tributes open msg 2. The Arabic path does handle
+		# and message 1 is the pack's singular sentence. Measured 2026-12-10, re-measured 2026-12-19 in
+		# tribute_prompt_msg.json: one Tribute opens msg 1 (p0.dlgmsg.0 = 1, p0.dlghas.2 = 0), two Tributes open msg 2. The Arabic path does handle
 		# n == 1 and n == 2 ("تضحية واحدة" / "تضحيتين"), so if this gate ever moves it is the English digit pass
 		# that has to grow the same two branches first.
 		if req >= 3:
