@@ -48,6 +48,34 @@ def table(img):
     return rows
 
 
+## WHICH DATA DIR, AND WHY THIS IS NOT A DEFAULT (measured 2026-12-19). The old line was
+## os.environ.get('DATA_DIR', '/tmp/data'), and on a box whose pack sits at /tmp/data/data every
+## unset-variable run printed "<no card row>" for a card that exists - a tool reporting ABSENCE
+## because it looked in the wrong place. That is the defect class this tool exists to answer, so the
+## resolution is explicit: DATA_DIR wins when set, otherwise the image path names its own data dir
+## (the image is always <data>/common/duel/yugi_image.bin), and if neither has the card table the
+## run FAILS LOUDLY instead of printing names it could not look up.
+def find_data_dir(image_path):
+    tried = []
+    env = os.environ.get('DATA_DIR')
+    if env:
+        # AN EXPLICIT DATA_DIR IS HONOURED OR REFUSED, never silently overridden: a run that names a
+        # pack and gets names out of a DIFFERENT pack is worse than one that stops.
+        if not os.path.exists(os.path.join(env, 'common/db/cards.json')):
+            sys.stderr.write("!! DATA_DIR=%s has no common/db/cards.json - refusing to fall back to another pack. An unresolved name is NOT a missing card.\n" % env)
+            sys.exit(2)
+        tried.append(env)
+    img = os.path.abspath(image_path)
+    tried.append(os.path.dirname(os.path.dirname(os.path.dirname(img))))
+    tried.append('/tmp/data')
+    tried.append('/tmp/data/data')
+    for d in tried:
+        if d and os.path.exists(os.path.join(d, 'common/db/cards.json')):
+            return d
+    sys.stderr.write("!! CARD TABLE NOT FOUND: looked for common/db/cards.json under %s. Names cannot be resolved, and an unresolved name is NOT a missing card - set DATA_DIR to the pack's root.\n" % ", ".join(tried))
+    sys.exit(2)
+
+
 def cards_index(data_dir, tree):
     """effect id -> card names. Base rows by internal_id; extra rows by effect_alias."""
     by_id = {}
@@ -84,7 +112,7 @@ def main():
           % (len(nonzero), ROWS, len(with_res), len({r['key'] for r in rows})))
     if not sys.argv[2:]:
         return
-    data_dir = os.environ.get('DATA_DIR', '/tmp/data')
+    data_dir = find_data_dir(sys.argv[1])
     tree = os.environ.get('TREE', '.')
     by_id, aliases = cards_index(data_dir, tree)
     for arg in sys.argv[2:]:
