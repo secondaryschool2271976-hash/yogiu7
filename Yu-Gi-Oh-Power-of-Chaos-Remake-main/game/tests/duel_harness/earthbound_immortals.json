@@ -30,7 +30,7 @@
   },
   {
    "name": "3981 Chacu Challhua destroys itself once the Field Spell is gone",
-   "note": "The clause that could not be measured while the card could not be placed: start with the Field Spell up so the monster survives setup, then destroy the Field Spell in the act and let the continuous pass see the empty Field Zone. UNVERIFIED DRIVE: this assumes the p16_steps destroy step is followed by enough frames for the enforce pass to run and for the deferred destroy to reach the queue. No cell has shown that yet. If 3981 is still on the board at the end, that is the drive, not the card - the same arm without the destroy step is the control above.",
+   "note": "The clause that could not be measured while the card could not be placed: start with the Field Spell up so the monster survives setup, then destroy the Field Spell and drive the pass. BOTH OPS ARE DISPATCHED BY THE CHAIN: `destroy` and `enforce`, the second of which calls CustomCardEffects.on_continuous_enforce directly (duel_harness.gd:12375) - the same call the standby_tick handler makes at duel_harness.gd:9389. WHAT IS STILL NOT ESTABLISHED, and must not be read into a green: that the destroy this pass queues through after_queue actually runs before the cell reads its expects. No cell has shown that yet, and the 3995 run does NOT show it - that board reaches the same outcome with either discard_cost build. If 3981 is still on the board at the end, that is the drive and not the card; the arm above it is the control.",
    "field": [
     [
      {
@@ -56,7 +56,7 @@
       "z": 10
      },
      {
-      "op": "resolve"
+      "op": "enforce"
      }
     ]
    },

@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "4005 Ground Keeper: Normal Summoned, Special Summon the Level 5 or lower Earthbound from the Deck",
-   "note": "The summon trigger: 'If this card is Normal or Special Summoned: You can Special Summon 1 Level 5 or lower Earthbound monster from your Deck or GY, except Earthbound Prisoner Ground Keeper.' The Deck holds 3999 Stone Sweeper - Level 5, Fiend, name carries Earthbound - so it is a legal target and the picker has one row. 3999 is chosen as the target on purpose: it has no summon trigger of its own, so this cell opens exactly ONE dialog and needs exactly one declared answer. 4006 Line Walker would have been a legal target too but would have opened a second optional prompt of its own. NO ANSWER IS DECLARED and none is needed: in this run nobody can be asked, so CustomDuelOps.optional_effect calls ask_or_queue, gets false, and runs the effect body directly (custom_duel_ops.gd:7781) - the effect happens without a window. Ship measured that on 2026-12-19: the expects passed and the declared answer was never read. The PROMPT path is therefore not exercised by this cell; the outcome is.The claim is both monsters on the field: 4005 where it was summoned and 3999 in the next free zone. NEVER RUN YET.",
+   "note": "4005 Ground Keeper's summon trigger, fired through `summon_trigger` with how=normal. The Deck top is 3999 Stone Sweeper - Level 5, Fiend, name carries Earthbound - chosen because it has no summon trigger of its own, so this cell opens exactly one effect. The Special Summon DOES place the card, so the claim is the field: 3999 arrives in zone 0 while 4005 stays in the hand, because the trigger op does not move the card that fired it. The act is a p16_steps chain and every op in it is one the chain actually dispatches (duel_harness.gd's own step-op dispatch: `summon_trigger`, `destroy`, `enforce`). NO ANSWER IS DECLARED and none is needed: in this run nobody can be asked, so CustomDuelOps.optional_effect calls ask_or_queue, gets false, and runs the effect body directly (custom_duel_ops.gd:7781). The PROMPT path is therefore not exercised by this cell; the outcome is.",
    "hand_exact": true,
    "hand": [
     [
@@ -21,23 +21,20 @@
     "kind": "p16_steps",
     "steps": [
      {
-      "op": "normal_summon",
+      "op": "summon_trigger",
       "card": 4005,
-      "loc": "hand"
-     },
-     {
-      "op": "resolve"
+      "how": "normal"
      }
     ]
    },
    "expect": {
-    "p0.field.0": 4005,
-    "p0.field.1": 3999
+    "p0.field.0": 3999,
+    "p0.hand.count": 1
    }
   },
   {
    "name": "CONTROL 4005: no Level 5 or lower Earthbound in the Deck, so nothing arrives",
-   "note": "Same summon with a Spell on top of the Deck. The card still reaches the field - so the arm above is not measuring the summon - and the second zone stays empty.",
+   "note": "CONTROL: the same trigger with a Spell on top of the Deck. Nothing is summoned, so zone 0 stays empty and the hand is unchanged.",
    "hand_exact": true,
    "hand": [
     [
@@ -56,18 +53,15 @@
     "kind": "p16_steps",
     "steps": [
      {
-      "op": "normal_summon",
+      "op": "summon_trigger",
       "card": 4005,
-      "loc": "hand"
-     },
-     {
-      "op": "resolve"
+      "how": "normal"
      }
     ]
    },
    "expect": {
-    "p0.field.0": 4005,
-    "p0.field.1": 0
+    "p0.field.0": 0,
+    "p0.hand.count": 1
    }
   }
  ]

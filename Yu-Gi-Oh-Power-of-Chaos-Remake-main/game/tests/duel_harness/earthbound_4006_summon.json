@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "4006 Line Walker: Normal Summoned, add Earthbound Prison from the Deck",
-   "note": "The summon trigger: 'If this card is Normal or Special Summoned: You can add 1 Earthbound Prison or Harmonic Synchro Fusion from your Deck or GY to your hand.' Harmonic Synchro Fusion is in no table in this tree, so the search can only find 3994. The prompt is the optional-effect dialog and the cell answers it YES (answers[0] = 0); the add picker then has one legal row and opens no window. The claim is the monster on the field and 3994 in the hand. NEVER RUN YET.",
+   "note": "4006 Line Walker's summon trigger, fired through the harness's `summon_trigger` op with how=normal, which calls CustomCardEffects.on_summon_or_flip(eng, p, z, card, \"normal\") directly - the same dispatch the port's own normal summon uses (duel_port_n.gd:47 passes \"normal\"). That op fires the TRIGGER and does NOT place the card, so this cell asserts the effect and not the placement: 3994 Earthbound Prison arrives in the hand from the Deck. Harmonic Synchro Fusion is in no table in this tree, so 3994 is the only target there is. The act is a p16_steps chain and every op in it is one the chain actually dispatches (duel_harness.gd's own step-op dispatch: `summon_trigger`, `destroy`, `enforce`). NO ANSWER IS DECLARED and none is needed: in this run nobody can be asked, so CustomDuelOps.optional_effect calls ask_or_queue, gets false, and runs the effect body directly (custom_duel_ops.gd:7781). The PROMPT path is therefore not exercised by this cell; the outcome is.",
    "hand_exact": true,
    "hand": [
     [
@@ -21,23 +21,20 @@
     "kind": "p16_steps",
     "steps": [
      {
-      "op": "normal_summon",
+      "op": "summon_trigger",
       "card": 4006,
-      "loc": "hand"
-     },
-     {
-      "op": "resolve"
+      "how": "normal"
      }
     ]
    },
    "expect": {
-    "p0.field.0": 4006,
-    "p0.hand.has:3994": true
+    "p0.hand.has:3994": true,
+    "p0.hand.count": 2
    }
   },
   {
    "name": "CONTROL 4006: nothing to add, the prompt still fires and nothing arrives",
-   "note": "Same summon with the Deck holding no Earthbound Prison. The card still reaches the field, so the summon is not what the claim rests on; the hand ends empty because the only card in it left to the field and nothing was added.",
+   "note": "CONTROL: the same trigger with no Earthbound Prison in the Deck. The hand keeps only the card it started with, which is what makes the arm above about the search and not about the trigger firing at all.",
    "hand_exact": true,
    "hand": [
     [
@@ -56,18 +53,15 @@
     "kind": "p16_steps",
     "steps": [
      {
-      "op": "normal_summon",
+      "op": "summon_trigger",
       "card": 4006,
-      "loc": "hand"
-     },
-     {
-      "op": "resolve"
+      "how": "normal"
      }
     ]
    },
    "expect": {
-    "p0.field.0": 4006,
-    "p0.hand.count": 0
+    "p0.hand.has:3994": false,
+    "p0.hand.count": 1
    }
   }
  ]
