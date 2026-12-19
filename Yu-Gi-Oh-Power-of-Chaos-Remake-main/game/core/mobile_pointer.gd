@@ -860,28 +860,43 @@ func _show_at(point: Vector2) -> void:
 		var p_btn_w: float = w - 20.0 if p_cols == 1 else (w - 34.0) * 0.5
 		var p_idx: int = 0
 		var p_rows: int = int(ceil(primary_count / float(p_cols))) if primary_count > 0 else 0
-		var set_y: float = y_cursor + (p_rows * 56.0 + 8.0 if p_rows > 0 else 0.0)
-		var set_idx: int = 0
+		# LA FILA MIDE LO QUE MIDE SU TEXTO, NO UN PITCH FIJO (19 Dec). El 50/56 fijo es lo unico que
+		# esta rama tenia y la rama de abajo no: ahi btn_h y row_step ya salen de
+		# get_combined_minimum_size(). Con el pitch fijo, una fila dibujada y el rect contra el que se
+		# prueba la pulsacion podian separarse en un aparato con otras metricas, y una pulsacion sobre
+		# una fila que se ve caia fuera del menu. Misma fuente de verdad que la otra rama.
+		var p_h: float = 50.0
+		var p_step: float = 56.0
 		for i in _choices.size():
-			var button := _choices[i]
-			button.visible = i < count
+			var b: Button = _choices[i]
+			b.visible = i < count
 			if i >= count:
 				continue
 			var act: int = _actions[i]
-			button.text = _action_name(act)
+			b.text = _action_name(act)
 			if act == 5:
-				_style_set_button(button, 15)
-				button.position = Vector2(10.0, set_y + set_idx * 56.0)
-				button.size = Vector2(w - 20.0, 50.0)
+				_style_set_button(b, 15)
+			else:
+				_style_button(b, 15)
+			p_h = maxf(p_h, ceilf(b.get_combined_minimum_size().y) + 4.0)
+			p_step = maxf(p_step, p_h + 6.0)
+		var set_y: float = y_cursor + (p_rows * p_step + 8.0 if p_rows > 0 else 0.0)
+		var set_idx: int = 0
+		for i in _choices.size():
+			var button: Button = _choices[i]
+			if i >= count:
+				continue
+			if _actions[i] == 5:
+				button.position = Vector2(10.0, set_y + set_idx * p_step)
+				button.size = Vector2(w - 20.0, p_h)
 				set_idx += 1
 			else:
-				_style_button(button, 15)
 				var col: int = p_idx % p_cols
 				var row: int = int(p_idx / float(p_cols))
-				button.position = Vector2(10.0 + col * (p_btn_w + 14.0), y_cursor + row * 56.0)
-				button.size = Vector2(p_btn_w, 50.0)
+				button.position = Vector2(10.0 + col * (p_btn_w + 14.0), y_cursor + row * p_step)
+				button.size = Vector2(p_btn_w, p_h)
 				p_idx += 1
-		y_cursor = set_y + set_idx * 56.0 + 8.0
+		y_cursor = set_y + set_idx * p_step + 8.0
 	else:
 		var deck_card_menu := is_deck_editor and _actions.is_empty()
 		var is_filter_menu: bool = deck_card_menu and str(Game._screen._button_at(_scene_point(point))) == "filter_label"
@@ -979,24 +994,53 @@ func _is_cursor_action_ready(d) -> bool:
 		return d.engine.m.u8(0xa57808) == 1
 	return d.m.u8(0xa1340c) == 1
 
-func _action_consumed(scene: Node, d, expected_action: int) -> bool:
-	if not is_instance_valid(scene) or d == null or _duel_result_active(scene):
-		return true
-	if not d.dialog_open.is_empty() or not d.list_open.is_empty():
-		return true
-	if scene.get("_visual") != null and scene._visual.busy():
-		return true
+## TRES RESPUESTAS, NO DOS (19 Dec). Esta funcion contestaba TRUE para un dialogo abierto, un visual
+## ocupado, un turno que no es del jugador y una mascara a cero: estados en los que el motor NO ha
+## aceptado nada. El bucle lo leia como "aceptada" y se iba creyendo que el commit habia ocurrido,
+## que es justo lo que deja un fallo sin rastro. 1 = el motor acepto (solo estados que no pueden
+## ocurrir si no acepto), -1 = no puede aceptar, 0 = no se puede saber todavia.
+func _action_outcome(scene: Node, d, expected_action: int) -> int:
+	if not is_instance_valid(scene) or d == null:
+		return 0
+	if _duel_result_active(scene):
+		return 1
 	if _target_selection(scene):
-		return true
-	if not (scene._waiting_for_player() or _response_selection(scene)):
-		return true
+		return 1
+	if not d.dialog_open.is_empty() or not d.list_open.is_empty():
+		return 1
 	if expected_action != 9 and d.m.u16(0xa1340a) == 0 and int(d.cursor_action) == 0:
-		return true
-	return false
+		return -1
+	return 0
+
+func _action_consumed(scene: Node, d, expected_action: int) -> bool:
+	return _action_outcome(scene, d, expected_action) == 1
+
+## PRESUPUESTO EN IMAGENES, NO EN MILISEGUNDOS (19 Dec). Los topes de 360/420/260/180/240 ms
+## castigan al aparato lento: a 3 fps 360 ms es UNA imagen, y un commit que necesita dos imagenes
+## para que el motor acepte se rendia en silencio sin que nada estuviera mal. Una imagen es lo que
+## este camino consume de verdad, y el tope sigue siendo un tope: no espera para siempre.
+const _EXEC_ARM_FRAMES := 60
+const _EXEC_READY_FRAMES := 90
+const _EXEC_BUSY_FRAMES := 30
+const _EXEC_ACK_FRAMES := 45
+const _EXEC_RIGHT_FRAMES := 40
+
+## NINGUNA SALIDA ES MUDA (19 Dec). El camino se rendia en seis sitios con un break o un return sin
+## decir cual, y desde fuera eso es indistinguible de "el juego no acepto la accion". Cada salida
+## dice su nombre y el estado con el que salio.
+func _exec_log(exit_name: String, action: int, attempt: int, d) -> void:
+	var cursor := -1
+	var mask := 0
+	if d != null:
+		cursor = int(d.cursor_action)
+		mask = int(d.m.u16(0xa1340a))
+	print("[mobile] execute exit=", exit_name, " action=", action, " attempt=", attempt,
+		" cursor_action=", cursor, " mask=", "%04x" % mask)
 
 func _execute_action(action: int, point: Vector2) -> void:
 	_selected_card = ""
 	if not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null or _duel_result_active(Game._screen) or get_tree() == null:
+		_exec_log("no_scene", action, 0, null)
 		_dispatching = false
 		_executing_card_action = false
 		return
@@ -1011,26 +1055,32 @@ func _execute_action(action: int, point: Vector2) -> void:
 	if action == 9 and (d.m.u16(0xa1340a) & (1 << 8)) == 0 and int(d.cursor_action) != 9:
 		await get_tree().create_timer(1.5 / NativeClock.HZ).timeout
 		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
+			_exec_log("scene_lost_in_arm", action, 0, d)
 			_dispatching = false
 			_executing_card_action = false
 			return
 		_press(MOUSE_BUTTON_LEFT, point)
 		await get_tree().create_timer(2.0 / NativeClock.HZ).timeout
 		_release(point)
-		var arm_deadline: int = Time.get_ticks_msec() + 360
-		while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and Time.get_ticks_msec() < arm_deadline:
+		var arm_frames := 0
+		while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and arm_frames < _EXEC_ARM_FRAMES:
 			if not d.dialog_open.is_empty():
+				_exec_log("dialog_in_arm", action, 0, d)
 				_dispatching = false
 				_executing_card_action = false
 				return
 			if int(d.cursor_action) == 9 or (d.m.u16(0xa1340a) & (1 << 8)) != 0:
 				break
 			_move_mouse(point)
+			arm_frames += 1
 			await get_tree().process_frame
-	var ready_deadline: int = Time.get_ticks_msec() + 420
-	while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and Time.get_ticks_msec() < ready_deadline:
+		if arm_frames >= _EXEC_ARM_FRAMES:
+			_exec_log("arm_timeout", action, 0, d)
+	var ready_frames := 0
+	while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and ready_frames < _EXEC_READY_FRAMES:
 		var scene: Node = Game._screen
 		if not d.dialog_open.is_empty():
+			_exec_log("dialog_in_ready", action, 0, d)
 			_dispatching = false
 			_executing_card_action = false
 			return
@@ -1038,42 +1088,72 @@ func _execute_action(action: int, point: Vector2) -> void:
 		if not vis_busy and _is_cursor_action_ready(d) and int(d.cursor_action) > 0:
 			break
 		_move_mouse(point)
+		ready_frames += 1
 		await get_tree().process_frame
+	if ready_frames >= _EXEC_READY_FRAMES:
+		_exec_log("ready_timeout", action, 0, d)
 	var stalled_retries := 0
 	var left_confirm_tries := 0
+	var attempts_used := 0
 	for _attempt in 18:
-		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null or _duel_result_active(Game._screen): break
+		attempts_used += 1
+		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null or _duel_result_active(Game._screen):
+			_exec_log("scene_lost", action, _attempt, d)
+			break
 		var scene: Node = Game._screen
 		if not d.dialog_open.is_empty() or not d.list_open.is_empty():
+			_exec_log("dialog_or_list", action, _attempt, d)
 			break
-		var busy_deadline: int = Time.get_ticks_msec() + 260
-		while generation == _generation and is_instance_valid(Game._screen) and scene.get("_visual") != null and scene._visual.busy() and Time.get_ticks_msec() < busy_deadline:
+		var busy_frames := 0
+		while generation == _generation and is_instance_valid(Game._screen) and scene.get("_visual") != null and scene._visual.busy() and busy_frames < _EXEC_BUSY_FRAMES:
+			busy_frames += 1
 			await get_tree().process_frame
-		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null: break
+		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
+			_exec_log("scene_lost_in_busy", action, _attempt, d)
+			break
+		if busy_frames >= _EXEC_BUSY_FRAMES:
+			_exec_log("busy_timeout", action, _attempt, d)
 		_move_mouse(point)
 		if int(d.cursor_action) == action:
 			_press(MOUSE_BUTTON_LEFT, point)
 			await get_tree().create_timer(1.2 / NativeClock.HZ).timeout
 			_release(point)
 			left_confirm_tries += 1
-			var ack_deadline: int = Time.get_ticks_msec() + 180
+			# LA MANO ES LA PRUEBA (19 Dec): si la carta salio de la mano, el motor acepto, y eso no
+			# hay que adivinarlo mirando dialogos. Cubre invocar, poner y activar desde la mano, que es
+			# justo lo que el dedo pide; los cambios de posicion no mueven la mano y siguen en "no se".
+			var hand_before := CustomDuelOps.pile_count(d, 0, 11)
+			var ack := 0
+			var ack_frames := 0
 			var accepted := false
-			while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and Time.get_ticks_msec() < ack_deadline:
-				if _action_consumed(Game._screen, d, action):
-					accepted = true
+			while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and ack_frames < _EXEC_ACK_FRAMES:
+				ack = _action_outcome(Game._screen, d, action)
+				if ack == 0 and CustomDuelOps.pile_count(d, 0, 11) < hand_before:
+					ack = 1
+				if ack != 0:
 					break
+				ack_frames += 1
 				await get_tree().process_frame
-			if accepted or left_confirm_tries >= 3 or int(d.cursor_action) <= 0:
+			if ack > 0:
+				accepted = true
+				_exec_log("accepted", action, _attempt, d)
+			elif ack < 0:
+				_exec_log("refused", action, _attempt, d)
+			else:
+				_exec_log("ack_unknown", action, _attempt, d)
+			if accepted or ack < 0 or left_confirm_tries >= 3 or int(d.cursor_action) <= 0:
 				break
 			_move_mouse(point)
 			await get_tree().create_timer(1.0 / NativeClock.HZ).timeout
 			continue
 		if left_confirm_tries > 0:
+			_exec_log("left_already_sent", action, _attempt, d)
 			break
 		var previous: int = int(d.cursor_action)
 		if previous <= 0:
 			stalled_retries += 1
 			if stalled_retries >= 3:
+				_exec_log("stalled_no_cursor", action, _attempt, d)
 				break
 			_move_mouse(point)
 			await get_tree().create_timer(1.0 / NativeClock.HZ).timeout
@@ -1081,12 +1161,14 @@ func _execute_action(action: int, point: Vector2) -> void:
 		_press(MOUSE_BUTTON_RIGHT, point)
 		await get_tree().create_timer(1.0 / NativeClock.HZ).timeout
 		_release(point)
-		var deadline := Time.get_ticks_msec() + 240
-		while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and int(d.cursor_action) == previous and Time.get_ticks_msec() < deadline:
+		var right_frames := 0
+		while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and int(d.cursor_action) == previous and right_frames < _EXEC_RIGHT_FRAMES:
+			right_frames += 1
 			await get_tree().process_frame
 		if int(d.cursor_action) == previous:
 			stalled_retries += 1
 			if stalled_retries >= 3:
+				_exec_log("stalled_after_right", action, _attempt, d)
 				if action == 9 and d.dialog_open.is_empty():
 					_press(MOUSE_BUTTON_LEFT, point)
 					await get_tree().create_timer(2.0 / NativeClock.HZ).timeout
@@ -1096,6 +1178,8 @@ func _execute_action(action: int, point: Vector2) -> void:
 			await get_tree().create_timer(1.0 / NativeClock.HZ).timeout
 		else:
 			stalled_retries = 0
+	if attempts_used >= 18:
+		_exec_log("attempts_exhausted", action, 18, d)
 	_dispatching = false
 	_executing_card_action = false
 
