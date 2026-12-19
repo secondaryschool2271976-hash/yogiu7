@@ -87,6 +87,18 @@ func _mouse(pos: Vector2, pressed = null) -> void:
 		b.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
 		Input.parse_input_event(b)
 
+
+## THE PHONE'S PRESS (2026-12-19). On a device Input.emulate_mouse_from_touch is switched OFF by mobile_pointer and a
+## tap arrives as InputEventScreenTouch, which mobile_pointer turns into the click the windows see. A rig that only
+## feeds InputEventMouseButton drives the path AFTER that translation, so it cannot see a defect inside it - which is
+## where "the row highlights and delivers nothing" would live. --touch=1 sends the touch instead.
+func _touch(pos: Vector2, pressed: bool) -> void:
+	var at := _to_window(pos)
+	var t := InputEventScreenTouch.new()
+	t.position = at
+	t.index = 0
+	t.pressed = pressed
+	Input.parse_input_event(t)
 func _click(pos: Vector2) -> void:
 	_mouse(pos)
 	await _frames(6)
@@ -436,6 +448,26 @@ func _run() -> void:
 		# THE CANCEL CELL. duel_list_window._list_input, mode 1: a right click hands the engine f4073e0() -
 		# one past the last entry - and closes. A cancel must select NOTHING, every time. Red here means the
 		# player who cancelled got a card they did not choose.
+		# THE PICK VERDICT (2026-12-19). Until this, the open_pick arm printed pick_result= and exited 0 whatever it
+		# said: a row that highlighted and delivered NOTHING (his symptom) and a row that delivered the WRONG entry
+		# both read as a clean run. This ties the row pressed to the entry the engine received and refuses to call
+		# the run clean when they differ, or when nothing arrived at all.
+		if _arg("pick_verdict") == "1":
+			var pv_bad := 0
+			for pv_i in op_results.size():
+				var pv_want := int(_arg("list_slot", "0")) + pv_i + int(_arg("pick_expect_shift", "0"))
+				var pv_got := int(op_results[pv_i])
+				if pv_got < 0:
+					pv_bad += 1
+					print("!! PICK DEFECT #%d: the row was pressed and the engine received NO pick (%d)" % [pv_i, pv_got])
+				elif pv_got != pv_want:
+					pv_bad += 1
+					print("!! PICK DEFECT #%d: pressed row %d, the engine received %d" % [pv_i, pv_want, pv_got])
+			if pv_bad > 0:
+				print("PICK VERDICT RED: %d of %d presses did not deliver the row pressed (%s)" % [pv_bad, op_results.size(), str(op_results)])
+				get_tree().quit(7)
+				return
+			print("PICK VERDICT GREEN: %d of %d presses delivered the row pressed (%s)" % [op_results.size(), op_results.size(), str(op_results)])
 		if _arg("tap_button") == "right":
 			var applied := 0
 			for r in op_results:
@@ -446,6 +478,26 @@ func _run() -> void:
 				get_tree().quit(7)
 				return
 			print("CANCEL OK: %d cancels, no selection applied, process alive" % op_rep)
+			# THE CRASH HALF (2026-12-19). A cancel that throws aborts the frame that would have finished the
+			# teardown, and the rig carries on and reads clean: "process alive" was printed by the rig, not by the
+			# screen. So after the cancel, require the SCREEN to still work: open a fresh pick and require a window.
+			# A dead frame loop cannot build one, and that is his crash as a red instead of a log line.
+			if _arg("cancel_liveness") == "1":
+				_open_pick_result = -1
+				var lv_loc := int(_arg("open_pick_loc", str(CustomDuelOps.LOC_DECK)))
+				var lv_filt := func(_d, idx, _i): return CustomDuelOps.is_monster(_d, idx)
+				CustomDuelOps.choose_pile_then(scene._duel, 0, lv_loc, lv_filt, false, func(pi: int): _open_pick_result = pi)
+				var lv_w = null
+				for _lw in 300:
+					lv_w = scene.get("_list_window")
+					if lv_w != null and is_instance_valid(lv_w):
+						break
+					await get_tree().process_frame
+				if lv_w == null or not is_instance_valid(lv_w):
+					print("!! CANCEL DEFECT: after the cancel the screen built no fresh window (loc=%d) - the frame loop did not survive the cancel" % lv_loc)
+					get_tree().quit(7)
+					return
+				print("CANCEL LIVENESS OK: the screen built a fresh window after the cancel")
 		get_tree().quit(0)
 		return
 	var _dt = Assets.dialog_texts()
@@ -660,7 +712,12 @@ func _list_tap(w, slot: int, label: String) -> bool:
 	print("LIST DRAWN ", label, " row=", w.row, " row_max=", w.row_max, " slots=", drawn, " hand_before=", _pile_ids(0, 11))
 	var lp: Vector2 = Vector2(w._slot_pos(slot))
 	print("LIST TAP ", label, " slot=", slot, " at ", lp, " mode=", w.mode, " row=", w.row, " limit=", w.selection_limit, " slot_exists=", w.slot_exists)
-	_mouse(lp)
+	if _arg("touch") == "1":
+		_touch(lp, true)
+		await _frames(2)
+		_touch(lp, false)
+	else:
+		_mouse(lp)
 	await _frames(12)
 	print("LIST TAP ", label, " pointer=", w._mouse(), " hovered=", w.hovered, " t=", w.t, " img=", (w._window_img != null), " over=", w._over_window(w._mouse()), " top_left=", w._top_left(), " size=", w.size, " processing=", w.is_processing())
 	if _arg("tap_button") == "right":
