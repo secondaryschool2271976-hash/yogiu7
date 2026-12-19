@@ -12586,8 +12586,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("STEP window entry=%d card=%d owner=%d responder=%d -> %d (expected %d)" % [wcount - 1, wcard, wowner, wresp, wgot, 1 if wexp else 0])
 				# A declared "expect" is the cell's assertion (trap 15): it compares a value the step just read,
 				# so it counts in _asserted AND _sc_checks, never in guard_failures.
+				# AND IN _asserted_claim (2026-12-19): `expect` on a window step is a BOOL the op consumes itself, so the
+				# end-of-loop _check_expect never evaluates it - _asserted_claim stayed 0 and a FAILING claim came out
+				# SETUP ("declared a claim, evaluated none"), which reads as the board never being built. Measured on
+				# 3954's revert and reproduced on a window probe: claim false -> SETUP with the operand line plainly
+				# failing; control -> GREEN. _asserted_claim is the counter _cov_eval_n is built from at :17871.
 				if step.has("expect"):
 					_asserted += 1
+					_asserted_claim += 1
 					_sc_assert_seen = true
 					_sc_checks += 1
 				if (wgot == 1) != wexp:
