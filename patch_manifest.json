@@ -1,18 +1,18 @@
 {
-  "patch_version": 32,
+  "patch_version": 33,
   "platform": "android",
   "base_apk_version": 97625074,
   "target_apk_version": 97625074,
   "engine": "4.7.2",
-  "patch_size_bytes": 5773884,
-  "patch_sha256": "ff897b40b9c07751edada526acd38d657f7c98b145283e2e72f6ba54a0d693e6",
+  "patch_size_bytes": 5982080,
+  "patch_sha256": "87f237feee77b9ace80a1c07b815f8573d5a7977afd8c77207824cd4ec8ba832",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "25a4e8eaf4d67fe7893c60481f8a6b13c98a2e2bb5c8f18bf47b959e60c14290"
+      "sha256": "73beba87bca6da77e8245eeeb1ee747120ce6325b151cc843a40f730c6694c26"
     },
     {
       "index": 1,
@@ -120,34 +120,34 @@
       "index": 18,
       "offset": 4718592,
       "size": 262144,
-      "sha256": "f9d71b6802557106e5107a228f3ee4413ff906dff57ff5d62037e3a6b0606eee"
+      "sha256": "9ba370630b29a512e8caf56e4b3d5cef440b1651a99f17cbe37b5a8276cf0ec5"
     },
     {
       "index": 19,
       "offset": 4980736,
       "size": 262144,
-      "sha256": "e355d35ff3ab05cc8243c07435d367f579873450e5da98485b538923808bfd85"
+      "sha256": "04856ad2f667449bf29c39ef7499aefb70c4a6b834fc15236b024b51cbf6cdbf"
     },
     {
       "index": 20,
       "offset": 5242880,
       "size": 262144,
-      "sha256": "c2b66814abdea994c297d58c4169cfb28a7f284f06c4ca348f82e28c93fe7371"
+      "sha256": "1d205e9a1090c98ae60e39ef0af80449311fdadeacd41633ea97932e20598459"
     },
     {
       "index": 21,
       "offset": 5505024,
       "size": 262144,
-      "sha256": "3fa5faa25bdd9791c13add3c8bca59ee4c44f8ce650059453083e366babefa8f"
+      "sha256": "b6587cbbc11968326bf781738e0502c4f79b04c39f2baf607133c59914b899af"
     },
     {
       "index": 22,
       "offset": 5767168,
-      "size": 6716,
-      "sha256": "d71b5ca47f679627363ce689b3548975d69aa4225967a2deb4af3856c7ffb9de"
+      "size": 214912,
+      "sha256": "e44d21a1574d6546c475f2ef3d65f8a640ad52c23a395a097c7e5de75ba1ddf4"
     }
   ],
-  "files_count": 9,
+  "files_count": 10,
   "files": [
     {
       "path": "assets/cards/card_art_b64.json",
@@ -181,8 +181,8 @@
     },
     {
       "path": "duel/core/custom_effects_monsters_2.gdc",
-      "size": 732588,
-      "sha256": "85ba2b0f164fe04769d22bc4846b8d9d253098f7666420cf9350389e6cd6bf5e",
+      "size": 732652,
+      "sha256": "b085d75e78652a3ec910290210152d30fb4271c2234a48049b10b38f0d56fad3",
       "kind": "changed"
     },
     {
@@ -201,6 +201,12 @@
       "path": "scenes/duel/duel_list_window.gdc",
       "size": 79668,
       "sha256": "bec788b7bf6221b57bb5368750e2143e2a7c8604fa7c3c6f3f196ee85a1202a4",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/normal_duel.gdc",
+      "size": 208040,
+      "sha256": "559fb44937098db534ec2ec3c5a559c51e52f87581c850b20357b467b8d19b0b",
       "kind": "changed"
     }
   ],
@@ -243,11 +249,11 @@
     }
   ],
   "base_commit": "",
-  "target_commit": "cf151a23bc202ea735d86e8d7c7010fdb95c8213",
+  "target_commit": "554493be683b811ceb06740180ae34c17df0e50c",
   "notes": "تقرير اللعبة بقى بيوريك آخر خطوة في القائمة ومسار الباتش، عشان لو حصل كراش نعرف سببه",
   "signature": null,
-  "patch_signature": "1YQ8pLF7L7mGIZtxRikXFugQfr60VAy4jGGrmnbMO1tt6YvuYRn8YBEhQ4b7SgzLZ3qcchlfISPlFNnJDQmlBm7NNia/L8dUj/EUK6khNgQCQjNA4KyfzP2SDLYMEZBfBsLWAzOgobF6ARrg80Ao2cmhSLEumNWTjxJYAMwVAQ1wFvpUxrsOPT+6soZf5JoQGxmkJemeS+g09gnyFc3M7MPAXFlc25/VWmBoI+BlgUFTTjlbizJW9Y5ZuosXJmdU4ZjVNTB33RdBjFdRp8WaVpZNMr+cOjXkSeS0PvdICzYpZSfyKPCMirtdtiiJdAVDw0nRxhQ3j3UUBDz35hrzZQ==",
+  "patch_signature": "b6Vu+eiV/d7bDU3oT8AtOmYWVJCDCukSMzrLGO39UWAU1pSkHuXDZCr+7bINlZZDjq5G6YtISP7jQ65b/Z3cwUqaIXkW5M9s9jmVjbBaRXLFX3P0qbSaR6d+zXyiLm0ME8Yr76G0odfrcGZK2XG25QewrV/iH9B9WEsUQVHyJpbjWOB1MqavQOf3ulg97tXTBo/7Q/YqXmQgRKgEO/Rbj5HsauU1Isf5UoAsOL1B6l3UGl9KJea82xTyaUGKp4uKblzPE7l8+tYbsMVaDO5XOM+WoRpmJ8Yu8MBB1SeRaVFE/WYBpZSCwbIMEQC8K50zOh7PtsOGpNLX1wjMf/V1BQ==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-32.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-33.pck"
 }
