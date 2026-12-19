@@ -190,3 +190,18 @@ now too. Two correction notes for the record: 4001 Uru is an INSECT (official da
 earlier "4001 in hand is refused" observation was a wrong premise in my own probe, not a defect in 3998's arm; and the
 four ids still outside `IDS` (3211, 3230, 3232, 3934) are arm-only in unconditionally-dispatched hooks, each waiting
 for its own cells.
+
+## 10. Correction: the four ids are not dead, and the audit that said so was wrong
+
+After 3981 was registered I reported that 3211, 3230, 3232 and 3934 had "an arm and no IDS entry". That was my
+error: I compared the arms against `IDS` alone. `handles(cid)` is `cid in IDS or cid in HOOK_ONLY_IDS or
+CONTACT_FUSION_RECIPES.has(cid)`, and the file's own comment says so - "that is why 3230 Yubel and 3184
+Darkbright work with no IDS line". All four are registered: **3211** through CONTACT_FUSION_RECIPES, **3230,
+3232, 3934** through HOOK_ONLY_IDS.
+
+The corrected audit, run over every family file (`custom_effects_*.gd` plus `extra_card_effects.gd`): an id with a
+`cid ==` arm that its own `handles()` does not cover - **zero, everywhere**. `monsters_1`'s five apparent orphans
+(2993, 3216, 3220, 3281, 3906) are all in `monsters_2`'s IDS, and `spells`' 1532 is special-cased inside its own
+`handles()` (`return cid in IDS or cid == 1532`).
+
+So 3981 was a genuine one-off, it is fixed, and no card in these tables is dead by registration today.
