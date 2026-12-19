@@ -356,6 +356,17 @@ func _install() -> void:
 	var pck := patch_dir.path_join("current.pck")
 	var man := patch_dir.path_join("current.json")
 	DirAccess.make_dir_recursive_absolute(patch_dir)
+	# EL ANTERIOR NO SE TIRA. Sin el no hay vuelta atras: el jugador puede desinstalar el ultimo
+	# parche y volver al que tenia, sin descargar nada. Cuesta un archivo mas en disco, y solo uno:
+	# al guardar el nuevo anterior se borra el viejo.
+	var prev_pck := patch_dir.path_join("previous.pck")
+	var prev_man := patch_dir.path_join("previous.json")
+	if FileAccess.file_exists(pck):
+		DirAccess.remove_absolute(prev_pck)
+		DirAccess.remove_absolute(prev_man)
+		DirAccess.rename_absolute(pck, prev_pck)
+	if FileAccess.file_exists(man):
+		DirAccess.rename_absolute(man, prev_man)
 	# Renombrar es atomico en el mismo sistema de archivos: el proximo arranque ve el parche
 	# entero o el anterior, nunca medio archivo.
 	DirAccess.rename_absolute(_tmp_path(), pck)

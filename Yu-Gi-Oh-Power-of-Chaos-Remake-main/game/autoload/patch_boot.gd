@@ -463,31 +463,43 @@ func _confirm_boot(by: String) -> void:
 ## Los mismos bytes que firma tools/patch/make_patch.py: una linea por campo, en este orden. No es
 ## el JSON: el orden de claves y el formato de los numeros no pueden depender del parser.
 func _signing_payload() -> PackedByteArray:
-	var notes := str(manifest.get("notes", ""))
+	return _signing_payload_for(manifest)
+
+
+## El mismo payload para otro manifiesto: la vuelta atras verifica el anterior con esta funcion,
+## no con el que esta montado.
+func _signing_payload_for(man: Dictionary) -> PackedByteArray:
+	var notes := str(man.get("notes", ""))
 	var notes_hash := HashingContext.new()
 	if notes_hash.start(HashingContext.HASH_SHA256) != OK:
 		return PackedByteArray()
 	notes_hash.update(notes.to_utf8_buffer())
 	var text := "%s\n%d\n%d\n%d\n%d\n%s\n%s\n" % [
 		SIGNING_DOMAIN,
-		int(manifest.get("patch_version", 0)),
-		int(manifest.get("base_apk_version", 0)),
-		int(manifest.get("target_apk_version", 0)),
-		int(manifest.get("patch_size_bytes", 0)),
-		str(manifest.get("patch_sha256", "")),
+		int(man.get("patch_version", 0)),
+		int(man.get("base_apk_version", 0)),
+		int(man.get("target_apk_version", 0)),
+		int(man.get("patch_size_bytes", 0)),
+		str(man.get("patch_sha256", "")),
 		notes_hash.finish().hex_encode(),
 	]
 	return text.to_utf8_buffer()
 
 
 func _signature_ok() -> bool:
-	var signature := str(manifest.get("patch_signature", ""))
+	return _signature_ok_for(manifest)
+
+
+## La misma comprobacion para otro manifiesto: la usa la vuelta atras, que tiene que verificar el
+## parche anterior con el mismo rigor que el que monta.
+func _signature_ok_for(man: Dictionary) -> bool:
+	var signature := str(man.get("patch_signature", ""))
 	if signature == "":
 		return false
 	var digest := HashingContext.new()
 	if digest.start(HashingContext.HASH_SHA256) != OK:
 		return false
-	digest.update(_signing_payload())
+	digest.update(_signing_payload_for(man))
 	var key := CryptoKey.new()
 	if key.load_from_string(PatchPublicKey.PEM, true) != OK:
 		push_error("PATCHBOOT public key does not load")
@@ -581,6 +593,44 @@ func mounted_patch_version() -> int:
 ## Linea corta para el pie: "patch 11" cuando hay parche montado, "no patch" cuando no.
 ## Un parche retirado por el vigilante lo dice aqui: mover el archivo en silencio dejaba al jugador
 ## con un juego normal y codigo viejo, sin una palabra (medido 18 Dec).
+## Hay un parche anterior guardado, asi que se puede desinstalar el ultimo.
+func previous_available() -> bool:
+	return FileAccess.file_exists(patch_dir.path_join("previous.pck")) and FileAccess.file_exists(patch_dir.path_join("previous.json"))
+
+
+## Desinstala el ultimo parche: deja el anterior como current.* y el proximo arranque monta ese.
+## El anterior se verifica igual que uno nuevo (base, firma, sha256) antes de tocar nada: si no
+## pasa, se queda lo que hay. Devuelve "" si fue bien, o el motivo del rechazo.
+func revert_last_patch() -> String:
+	var prev_pck := patch_dir.path_join("previous.pck")
+	var prev_man := patch_dir.path_join("previous.json")
+	var cur_pck := patch_dir.path_join("current.pck")
+	var cur_man := patch_dir.path_join("current.json")
+	if not previous_available():
+		return "no_previous"
+	var old := _read_json(prev_man)
+	if old.is_empty():
+		return "previous_unreadable"
+	if int(old.get("base_apk_version", -1)) != build_version_code():
+		return "previous_base_mismatch"
+	if not _signature_ok_for(old):
+		return "previous_signature_invalid"
+	var want := str(old.get("patch_sha256", ""))
+	if want == "" or FileAccess.get_sha256(prev_pck) != want:
+		return "previous_sha256_mismatch"
+	# Ya esta verificado: se cambian los nombres y el proximo arranque monta el anterior. Lo que
+	# esta montado ahora mismo no se puede desmontar en caliente.
+	DirAccess.remove_absolute(cur_pck)
+	DirAccess.remove_absolute(cur_man)
+	if DirAccess.rename_absolute(prev_pck, cur_pck) != OK:
+		return "rename_failed"
+	if DirAccess.rename_absolute(prev_man, cur_man) != OK:
+		return "rename_failed"
+	_write_state({"reverted": true, "to_patch_version": int(old.get("patch_version", 0))})
+	print("PATCHBOOT reverted to patch_version=%d" % int(old.get("patch_version", 0)))
+	return ""
+
+
 func patch_level_text() -> String:
 	var v := mounted_patch_version()
 	if v > 0:
