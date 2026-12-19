@@ -988,6 +988,8 @@ When a run surprises you, check the fixture and the invocation before the card.
    NO `== CELL` LINE AT ALL, so it reads as a fixture that measured nothing rather than an environment that never started;
    copying `.godot` in from an existing clone made the same fixture run GREEN on the next attempt. A lane chased it for two
    runs. If a run produces no CELL line, check for the autoload error before blaming the cell.
+   THIRD CONFIRMATION 2026-12-19: same shape again on a fresh worktree - zero `== CELL` lines, rc=124, the tail repeating
+   `_screen_host` at `platform_input.gd:155` - and copying the 68 MB `.godot` from the main checkout made it boot.
 3. **`--path .` from the repo root.** The harness scene is not there, the run never starts, and it looks exactly like trap 2: banner, then rc=124. Distinguishing line: also no `== FILE START`. Fix: `--path` the directory that holds `project.godot`.
 4. **`--headless` answers prompts.** A cell that declares answers, or that expects a window to stay open, gets its window answered by the engine, so the same cell can read RED under X11 and GREEN under `--headless`. Distinguishing line: `AUTO-ANSWERED PROMPT` in the log, or a non-zero `headless_prompt_cells=` in the trailer. A RED that moves RED to GREEN under `--headless` is not a green.
 5. **A fetch by name lands behind.** Even with the refspec, a tree fetched by name can sit one or more commits behind the tree the patch lands on, and nothing in the log says so. This is the likely cause of greens that did not survive the move to the tree they landed on. Distinguishing line: the sha on your run line is not the sha the ship lane names.
