@@ -16,6 +16,8 @@ extends Control
 ## "جارٍ تنزيل التحديث الموقّع والتحقق منه..." (التحديث موقّع, no الموقّعة).
 
 signal skip_pressed
+## El jugador confirmo que quiere desinstalar el ultimo parche.
+signal revert_requested
 
 const GOLD := Color(0.95, 0.78, 0.32)
 const ICE := Color(0.68, 0.88, 1.0)
@@ -28,6 +30,12 @@ var _bar: ProgressBar
 var _bytes: Label
 var _status: Label
 var _skip: Button
+var _revert: Button
+var _confirm: VBoxContainer
+var _confirm_text: Label
+var _confirm_yes: Button
+var _confirm_no: Button
+var _revert_to := 0
 var _total := 0
 var _done := 0
 var _finished := false
@@ -108,6 +116,48 @@ func _init() -> void:
 	_skip.pressed.connect(func() -> void: skip_pressed.emit())
 	box.add_child(_skip)
 
+	# DESINSTALAR EL ULTIMO PARCHE. La fila no existe cuando no hay nada que deshacer: una fila
+	# siempre presente que nunca hace nada se lee como una pantalla rota.
+	_revert = Button.new()
+	_revert.text = "إلغاء تثبيت الباتش الأخير"
+	_revert.custom_minimum_size = Vector2(0, 46)
+	_revert.add_theme_font_size_override("font_size", 17)
+	_revert.add_theme_color_override("font_color", DIM)
+	var plain := StyleBoxFlat.new()
+	plain.bg_color = Color(0.09, 0.10, 0.16, 1.0)
+	plain.border_color = Color(DIM.r, DIM.g, DIM.b, 0.35)
+	plain.set_border_width_all(1)
+	plain.set_corner_radius_all(10)
+	_revert.add_theme_stylebox_override("normal", plain)
+	_revert.visible = false
+	_revert.pressed.connect(_on_revert_pressed)
+	box.add_child(_revert)
+
+	_confirm = VBoxContainer.new()
+	_confirm.add_theme_constant_override("separation", 10)
+	_confirm.visible = false
+	_confirm_text = _label("", 16, TEXT, true)
+	_confirm_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm.add_child(_confirm_text)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_confirm_yes = Button.new()
+	_confirm_yes.text = "إلغاء التثبيت"
+	_confirm_yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_confirm_yes.pressed.connect(func() -> void:
+		_confirm.visible = false
+		_revert.visible = false
+		_status.text = "بترجع للباتش السابق..."
+		revert_requested.emit())
+	_confirm_no = Button.new()
+	_confirm_no.text = "تراجع"
+	_confirm_no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_confirm_no.pressed.connect(func() -> void: _confirm.visible = false)
+	row.add_child(_confirm_yes)
+	row.add_child(_confirm_no)
+	_confirm.add_child(row)
+	box.add_child(_confirm)
+
 
 func _label(text: String, size: int, color: Color, right_aligned: bool) -> Label:
 	var l := Label.new()
@@ -185,3 +235,30 @@ func _refresh(status: String) -> void:
 		_status.text = status
 
 
+## Vista de estado: no hay nada que descargar, pero hay un parche montado y puede haber uno
+## anterior al que volver. `revert_to` es la version a la que se vuelve, 0 si no hay vuelta atras.
+func present_state(headline: String, line: String, revert_to: int) -> void:
+	_title.text = headline
+	_notes.visible = false
+	_bar.visible = false
+	_bytes.text = ""
+	_status.text = line
+	_skip.text = "تمام"
+	_revert_to = revert_to
+	_revert.visible = revert_to > 0
+	_confirm.visible = false
+	_finished = true
+
+
+func _on_revert_pressed() -> void:
+	if _revert_to <= 0:
+		return
+	_confirm_text.text = "إلغاء تثبيت الباتش الأخير؟ هيرجع للباتش %d." % _revert_to
+	_confirm.visible = true
+
+
+## Lo que devolvio el intento: "" si fue bien, o el motivo en una frase que el jugador entiende.
+func show_revert_result(reason: String, line: String) -> void:
+	_confirm.visible = false
+	_revert.visible = reason == ""
+	_status.text = line

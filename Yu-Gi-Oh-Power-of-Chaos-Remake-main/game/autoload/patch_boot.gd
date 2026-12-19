@@ -308,6 +308,7 @@ func _begin_update() -> void:
 	get_tree().root.add_child(_dialog_layer)
 	_dialog_layer.add_child.call_deferred(_dialog)
 	_dialog.skip_pressed.connect(_on_skip)
+	_dialog.revert_requested.connect(_on_revert_requested)
 	# ANTES DE BAJAR UN BYTE: el aviso sale con el titular y el tamano en cuanto el manifiesto dice
 	# que hay un parche para este build. Antes salia en el primer evento de progreso y solo si el
 	# manifiesto traia nota, asi que una descarga rapida o sin nota no se veia nunca.
@@ -343,6 +344,68 @@ func show_patch_dialog() -> bool:
 ## acababa en «estas en la ultima version» dibujado sobre el aviso del parche terminado).
 func patch_notice_visible() -> bool:
 	return is_instance_valid(_dialog) and _dialog.visible
+
+
+## El aviso de estado: se abre desde el pie cuando no hay nada que descargar pero si algo que
+## deshacer. Devuelve false si no hay ni parche montado ni parche anterior.
+func show_patch_state_dialog() -> bool:
+	if not is_instance_valid(_dialog):
+		return false
+	if PatchFetch.patch_pending():
+		return show_patch_dialog()
+	if not mounted and not previous_available():
+		return false
+	var current := int(manifest.get("patch_version", 0)) if mounted else 0
+	var revert_to := _previous_patch_version()
+	var headline := "التحديث رقم %d شغال" % current if current > 0 else "مفيش تحديث منزّل"
+	var line := "تقدر ترجع للباتش %d." % revert_to if revert_to > 0 else "مفيش باتش سابق ترجع له."
+	_dialog.present_state(headline, line, revert_to)
+	_dialog.visible = true
+	_dialog_shown = true
+	return true
+
+
+## La version del parche anterior, 0 si no hay o no se puede leer.
+func _previous_patch_version() -> int:
+	if not previous_available():
+		return 0
+	var old := _read_json(patch_dir.path_join("previous.json"))
+	return int(old.get("patch_version", 0))
+
+
+func _on_revert_requested() -> void:
+	var why := revert_last_patch()
+	if why == "":
+		_dialog.show_revert_result("", "تمام. الباتش %d هيرجع لما اللعبة تقفل وتفتح." % int(_read_json(patch_dir.path_join("current.json")).get("patch_version", 0)))
+		_restart_after_revert()
+		return
+	# Un rechazo nunca se traga: el jugador ve por que no se pudo y el parche que tiene sigue igual.
+	_dialog.show_revert_result(why, _revert_reason_line(why))
+
+
+func _revert_reason_line(why: String) -> String:
+	match why:
+		"no_previous":
+			return "مفيش باتش سابق محفوظ، فمفيش حاجة تتشال."
+		"previous_signature_invalid", "previous_sha256_mismatch", "previous_unreadable":
+			return "الباتش السابق مش سليم، فسيبته زي ما هو. الباتش الحالي شغال عادي."
+		"previous_base_mismatch":
+			return "الباتش السابق اتعمل لنسخة تانية من اللعبة، فمينفعش يترجع."
+		_:
+			return "مقدرتش أشيل الباتش. الباتش الحالي زي ما هو."
+
+
+## Despues de desinstalar hay que arrancar de nuevo: lo montado no se puede desmontar en caliente.
+func _restart_after_revert() -> void:
+	if OS.has_feature("android"):
+		# Android no deja relanzarse a si mismo; se cierra y el jugador lo abre.
+		get_tree().quit()
+		return
+	var pid := OS.create_process(OS.get_executable_path(), OS.get_cmdline_args())
+	if pid > 0:
+		get_tree().quit()
+	else:
+		_dialog.show_revert_result("", "تمام. اقفل اللعبة وافتحها عشان يترجع الباتش.")
 
 
 func _present_patch(total: int, done: int) -> void:

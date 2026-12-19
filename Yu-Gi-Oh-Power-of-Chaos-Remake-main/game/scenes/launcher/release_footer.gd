@@ -378,6 +378,11 @@ func _on_status_panel_confirmed() -> void:
 	if PatchFetch.patch_pending():
 		PatchBoot.show_patch_dialog()
 		return
+	# Sin nada que descargar pero con un parche anterior guardado, el mismo boton abre la vista de
+	# estado, que es donde vive «إلغاء تثبيت الباتش الأخير».
+	if PatchBoot.previous_available():
+		PatchBoot.show_patch_state_dialog()
+		return
 	if UpdateFeed.state == "available":
 		_show_notice()
 
