@@ -1,0 +1,166 @@
+{
+ "scenarios": [
+  {
+   "name": "4005 MUTANT (must fail): the same board and the same act, asserting 3999 does NOT arrive - must fail, because Ground Keeper Special Summons it from the Deck",
+   "field": [
+    [
+     {
+      "card": 4005,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3999
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 4005,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.any:3999": false
+   },
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the key the claim asserts."
+  },
+  {
+   "name": "4005 Ground Keeper Normal Summon: Special Summons 3999 Stone Sweeper (Level 5 Earthbound) from the Deck",
+   "field": [
+    [
+     {
+      "card": 4005,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3999
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 4005,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.any:3999": true
+   },
+   "note": "Measures clause 1 only. Not measured: the Extra Deck lock rider and the continuous protection clause."
+  },
+  {
+   "name": "4006 MUTANT (must fail): the same board and the same act, asserting 3994 does NOT arrive in hand - must fail, because Line Walker adds it from the Deck",
+   "field": [
+    [
+     {
+      "card": 4006,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3994
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 4006,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3994": false
+   },
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the key the claim asserts."
+  },
+  {
+   "name": "4006 Line Walker Normal Summon: adds 3994 Earthbound Prison from the Deck to the hand",
+   "field": [
+    [
+     {
+      "card": 4006,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3994
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 4006,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 0,
+    "how": "normal",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3994": true
+   },
+   "note": "Measures clause 1. The printed second target 'Harmonic Synchro Fusion' is in no table in this tree, so only 3994 can ever be found. Not measured: the GY banish clause."
+  }
+ ]
+}

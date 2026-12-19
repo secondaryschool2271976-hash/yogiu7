@@ -109,3 +109,31 @@ reported with their internal id and were not touched.
 Immortal listed ahead of its Field Spell is destroyed by its own "no face-up Field Spell" clause during setup, before
 the Field Spell lands - the board then reads empty and the cell is refused with FIELD ENTRY LOST AT SETUP. With the
 Field Spell first the same board loads. This is the setup order, not the card.
+
+## 6. The thirteen "NEVER RUN" rows, measured (same night, second pass)
+
+Instrument unchanged: Godot `4.7.stable.official.5b4e0cb0f`, harness `1bf4b85b47c2e9365774f454b6405057`,
+`--data=<repo root>`, `--game=yugi`, xvfb. Nothing in this section was fixed: this is a measurement pass.
+
+| id | card | verdict | what was measured / what the red is |
+|---|---|---|---|
+| 3981 | Chacu Challhua | **RED** | the once-per-turn burn is NOT OFFERED: `can_activate: false`, so the act is refused and the opponent's LP stays 8000. Its printed DEF reads 2400 on the field (probe: `p0.def.0` held 2400), so the gate that refuses is not the card's data. `lane_eb_neverrun_c.json` |
+| 3993 | Earthbound Fusion | GREEN | Geo Gremlina 3985 Fusion Summoned from the Extra Deck, materials 3981 + 2628 to the GY, 3993 to the GY. `lane_eb_3993.json`, mutant RED as it must be |
+| 3995 | Earthbound Immortal Revival | GREEN | existing fixture `earthbound_17dec_3995_3996.json`: claim GREEN (8 assertions) + two controls GREEN |
+| 3996 | Dark Spirit's Mastery | GREEN | same fixture: claim GREEN (5 assertions) + control GREEN |
+| 3997 | Aslla piscu | GREEN | destroyed by a card effect: the opponent's two face-up monsters destroyed and 1600 dealt. `lane_eb_neverrun_a.json` |
+| 3998 | Unchained Oni of Shara | **RED** | the hand ignition is NOT OFFERED: `can_activate: false` with 4001 (a Fiend) in the hand and 2000 on the field to destroy. Nothing happened. `lane_eb_neverrun_c.json` |
+| 3999 | Stone Sweeper | GREEN | discard: 4006 Line Walker added from the Deck, 3999 in the GY. `lane_eb_neverrun_b.json` |
+| 4000 | Ccapac Apu | NOT MEASURED | the clause is a battle-destruction burn and needs a battle cell; not built in this pass |
+| 4001 | Uru | GREEN | Tribute 1 other monster, took control of the opponent's 37 until the End Phase. `lane_eb_neverrun_b.json` |
+| 4003 | Sharvara | GREEN | hand ignition: the face-down card was destroyed and 4003 Special Summoned. `lane_eb_neverrun_b.json` |
+| 4004 | Kamra | NOT MEASURED | hand ignition with up to 3 targets and three type-based follow-ups; the fixture is a real piece of work and was not built in this pass |
+| 4005 | Ground Keeper | GREEN | Normal Summon: 3999 Special Summoned from the Deck. `lane_eb_neverrun_a.json` |
+| 4006 | Line Walker | GREEN | Normal Summon: 3994 added from the Deck to the hand. `lane_eb_neverrun_a.json` |
+
+Counts: **9 GREEN, 2 RED, 2 not measured.**
+
+Two harness facts this pass paid for, worth keeping:
+- `deck_top` is a list PER PLAYER (`[[3999], []]`); a bare id aborts the loader and the pre-flight rejects the cell.
+- A pick window that never opens (because the only legal candidate is auto-taken) turns a declared `list_picks` into
+  R-DU. Declare only the picks the engine actually asks for.

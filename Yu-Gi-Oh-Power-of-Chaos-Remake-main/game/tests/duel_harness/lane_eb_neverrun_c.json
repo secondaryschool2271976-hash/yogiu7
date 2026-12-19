@@ -1,0 +1,272 @@
+{
+ "scenarios": [
+  {
+   "name": "3981 MUTANT (must fail): the same board and the same activation, asserting the opponent takes no damage - must fail, because the once-per-turn burns half this card's DEF",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3981,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3981,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the key the claim asserts. The Field Spell is listed first (measured 2026-12-19: an Immortal listed before it dies at setup)."
+  },
+  {
+   "name": "3981 Chacu Challhua once per turn: burn the opponent for half its DEF (1200)",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3981,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3981,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p1.lp": 6800
+   },
+   "note": "Measures the ignition only. Not measured: 'cannot attack the turn you activate this', and the Defense-Position Battle Phase skip."
+  },
+  {
+   "name": "3993 MUTANT (must fail): the same hand and the same activation, asserting the Fusion does NOT arrive - must fail, because Earthbound Fusion Fusion Summons Geo Gremlina",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3993,
+     3981,
+     2628
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3985,
+     3986
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3993,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3985": false
+   },
+   "expect_fail": true,
+   "note": "Same hand, same act, the opposite expectation on the key the claim asserts."
+  },
+  {
+   "name": "3993 Earthbound Fusion: Fusion Summons Geo Gremlina from the Extra Deck using Chacu Challhua (Earthbound) and Red-Eyes Darkness Metal Dragon (DARK) from the hand",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3993,
+     3981,
+     2628
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3985,
+     3986
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3993,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3985": true
+   },
+   "note": "Measures the Fusion Summon only. Not measured: the 'only in the Main Phase unless a card is in a Field Zone' gate, and the GY-banish clause."
+  },
+  {
+   "name": "3998 MUTANT (must fail): the same hand and the same activation, asserting the Fiend is NOT Special Summoned - must fail, because Shara discards itself, Summons a Fiend and destroys one of your cards",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3998,
+     4001
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3998,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:4001": false
+   },
+   "expect_fail": true,
+   "note": "Same hand, same act, the opposite expectation on the key the claim asserts."
+  },
+  {
+   "name": "3998 Unchained Oni of Shara from the hand: discard it, Special Summon 1 Fiend (4001 Uru) from the hand, then destroy 1 card you control",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3998,
+     4001
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3998,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:4001": true,
+    "p0.field.any:2000": false
+   },
+   "note": "Measures the hand ignition only. Not measured: the GY trigger (add to hand or Special Summon after a destruction) and its bottom-of-Deck rider."
+  }
+ ]
+}

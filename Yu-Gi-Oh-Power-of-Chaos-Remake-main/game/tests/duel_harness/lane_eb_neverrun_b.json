@@ -1,0 +1,168 @@
+{
+ "scenarios": [
+  {
+   "name": "4001 MUTANT (must fail): the same board and the same activation, asserting Uru does NOT take the opponent's monster - must fail, because it Tributes 1 other monster and takes control until the End Phase",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 4001,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4001,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "frames": 220,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:37": false
+   },
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the key the claim asserts. One list row: the Tribute pick; the target is the only legal one."
+  },
+  {
+   "name": "4001 Uru once per turn: Tribute 1 other monster, then take control of 1 face-up monster the opponent controls until the End Phase",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 4001,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4001,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "frames": 220,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:37": true,
+    "p1.field.any:37": false
+   },
+   "note": "Measures the ignition. Not measured: the End Phase return, and the shared Immortal block."
+  },
+  {
+   "name": "4003 MUTANT (must fail): the same board and the same activation, asserting Sharvara does NOT arrive - must fail, because destroying your face-down card Special Summons it",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p0.field.any:4003": false
+   },
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the key the claim asserts."
+  },
+  {
+   "name": "4003 Sharvara in hand: destroy 1 face-down card you control, Special Summon this card",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p0.field.any:4003": true,
+    "p0.grave.has:2000": true
+   },
+   "note": "Measures the hand ignition only. Not measured: the Fiend-only Special Summon lock, the on-sent-to-GY Set from the Deck, and the once-per-turn table."
+  }
+ ]
+}
