@@ -71,7 +71,7 @@ def main() -> int:
     if os.path.exists(args.pending):
         pending = {int(x) for x in json.load(open(args.pending)).get("ids", [])}
 
-    parked, missing, bad = {}, [], []
+    parked, missing, bad, have = {}, [], [], []
     for c in cards:
         cid = c["internal_id"]
         stem = rf.stem(c["password"])
@@ -83,6 +83,7 @@ def main() -> int:
             if cid not in pending:
                 missing.append((cid, "no face and not pending"))
             continue
+        have.append(cid)
         if not magic_ok(path):
             bad.append((cid, "not WebP or PNG"))
             continue
@@ -97,7 +98,7 @@ def main() -> int:
                 if f[3:-len(".webpbin")] not in parked:
                     orphans.append(f)
 
-    present = len(parked) - len(missing) - len(bad)
+    present = len(have)
     print("EN_FACES parked=%d present=%d pending=%d missing=%d bad=%d orphan=%d"
           % (len(parked), present, len(pending), len(missing), len(bad), len(orphans)))
     for row in missing[:10]:
