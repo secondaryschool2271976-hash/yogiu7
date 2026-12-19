@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "3954 Canopic Protector: offered when the opponent activates, with a Horus monster in the hand",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET: the card has no handler on main ca69884c (the id appears in no effect code at all), so the claim arm is RED today by construction. Clause 1 is 'Once per Chain, when your opponent activates a card or effect: You can Special Summon 1 \"Horus\" monster from your hand or GY'. The window is asked the way the trap-window cells ask it (st_window_2932_1.json is the model): the trap sits in p0's Spell/Trap zone 5, the zone is armed with arm_st because f551dc0 requires the 0x200 bit before it reaches the trap at all, and the `window` op names the OPPONENT's card (1027, in p1's hand, owner 1) and asks whether 3954 is offered. 3933 Horus' Servant is in the hand as the legal target. THIS ARM PINS A DESIGN DECISION AS WELL AS A FACT: an optional effect with no card to Special Summon must not be offered, which is what the control asserts - if the handler offers the window unconditionally, the pair goes red on the control and that is the finding, not a cell defect. ONE THING I COULD NOT CHECK WITHOUT GODOT: whether the field array's zone-5 placement leaves the trap face down. The shape is copied from st_window_2932_1, which uses c:1 there; if the run prints 3954 face up, the setup key is the question and the cell does not get bent to match.",
+   "hand": [
+    [
+     3933
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3954,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand_exact": true,
+   "act": {
+    "p": 0,
+    "card": 3954,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5
+     },
+     {
+      "op": "window",
+      "card": 1027,
+      "zone": 11,
+      "owner": 1,
+      "p": 0,
+      "expect": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "CONTROL 3954: nothing to Special Summon, so the window is not offered",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET: the card has no handler on main ca69884c (the id appears in no effect code at all), so the claim arm is RED today by construction. The same board with no Horus monster anywhere - 2555 is a Warrior and not one - so the effect has nothing to resolve and must not be offered. Same trap, same arming, same opponent activation, one variable.",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3954,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand_exact": true,
+   "act": {
+    "p": 0,
+    "card": 3954,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5
+     },
+     {
+      "op": "window",
+      "card": 1027,
+      "zone": 11,
+      "owner": 1,
+      "p": 0,
+      "expect": false
+     }
+    ]
+   }
+  }
+ ]
+}

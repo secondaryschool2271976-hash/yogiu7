@@ -7,6 +7,10 @@ extends RefCounted
 ## resolution to this file. Without that override an entry for it here would be dead code.
 const IDS: Array[int] = [
 	3690,
+	# 3954 sits at the top of this array rather than beside the numeric rows it belongs with: the 3988 handler
+	# patch inserts at line 19 and again just below FINAL_GEAS, so an entry in either place cannot be applied on
+	# top of it in either order. Two patches whose context blocks meet at the same line do not compose.
+	3954, # Canopic Protector: opponent activates a card or effect -> Special Summon 1 "Horus" monster.
 	969, 1017,
 	2521, 2529, 2553, 2605, 2606, 2621, 2629, 2631, 2644, 2650,
 	2652, 2658, 2707, 2715, 2718, 2720, 2724, 2734, 2737, 2745,
@@ -205,6 +209,18 @@ const FACEUP_DEAD_ACTIVATE_IDS: Array[int] = [
 	2644, 2707, 2734, 2745, 2750, 2769, 2779, 2781, 2828, 2860, 2867, 2927, 3103, 3105,
 ]
 
+## 3954 Canopic Protector: the first "Horus" monster in the hand, then the Graveyard, as Vector2i(loc, pile index),
+## or Vector2i(-1, -1) when there is none. Name-matched rather than an id list, because the pool's Horus cards are not
+## a contiguous block and the card's own text is a name search ("1 'Horus' monster").
+static func _horus_row(duel, p: int) -> Vector2i:
+	for cp_loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+		for cp_i in CustomDuelOps.pile_count(duel, p, int(cp_loc)):
+			var cp_idx: int = CustomDuelOps.pile_idx(duel, p, int(cp_loc), cp_i)
+			if cp_idx != 0 and CustomDuelOps.is_monster(duel, cp_idx) and CustomDuelOps.name_matches(duel, cp_idx, "horus"):
+				return Vector2i(int(cp_loc), cp_i)
+	return Vector2i(-1, -1)
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	if cid in FACEUP_DEAD_ACTIVATE_IDS and _z >= 5 and _z <= 9 and CustomDuelOps.is_face_up(duel, p, _z):
@@ -212,6 +228,24 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 	var opp = 1 - p
 	var ev := str(ctx.get("event", "free"))
 	var pf = CustomDuelOps.pflags(duel, p)
+	if cid == 3954:
+		# Canopic Protector, clause 1: "Once per Chain, when your opponent activates a card or effect: You can
+		# Special Summon 1 'Horus' monster from your hand or GY". The activation event is the OPPONENT's chain link,
+		# which is chain_negate with chain_p the opponent - the same two fields 2823 Gravekeeper's Watcher reads for
+		# the same trigger. The window is NOT offered with nothing to summon: that is the control arm's claim, and an
+		# unconditional offer would make the pair red on the control rather than on the card.
+		# TWO NAMED GAPS, both printed on the card and neither approximated here:
+		#  - "but for the rest of this turn, you cannot Special Summon monsters with the same original name by the
+		#    effect of 'Canopic Protector'": the tree has no per-card-NAME Special Summon lock. ss_lock_refuses
+		#    carries kinds (divine, machine, dark_hero, heroic, fiend), not names, and writing it as a kind would
+		#    refuse summons this card does not refuse.
+		#  - clause 2 ("If this card is sent from the hand or field to the GY: You can Set this card, but banish it
+		#    when it leaves the field") has no marker either: nothing in the tree records "banish this when it leaves".
+		if ev != "chain_negate" or int(ctx.get("chain_p", -1)) != opp:
+			return false
+		if CustomDuelOps.free_monster_zone(duel, p) < 0:
+			return false
+		return _horus_row(duel, p).x >= 0
 	if int(pf.get("cannot_activate_st_until_turn", -1)) >= CustomDuelOps.turn_number(duel):
 		return false
 	if int(pf.get("locked_st_until_ep", -1)) == CustomDuelOps.turn_number(duel):
@@ -1694,6 +1728,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		3107: # Blasting the Ruins
 			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) >= 30:
 				CustomDuelOps.damage(duel, opp, 3000)
+			return true
+		3954: # Canopic Protector, clause 1. The Special Summon is the whole measurable effect; the same-name lock and
+			# clause 2 are the two NAMED GAPS the can_activate arm records, and neither is written here as an
+			# approximation. "Once per Chain" needs no counter in this tree: the card is activated from the field, so it
+			# has left for the GY by the time its own link resolves and a second activation in the same chain cannot
+			# happen. Re-Setting it (clause 2) is once per turn and is a different clause.
+			var cp_row: Vector2i = _horus_row(duel, p)
+			if cp_row.x >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, cp_row.x, cp_row.y, p, true, false)
 			return true
 		3108: # A Hero Emerges
 			var hc = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
