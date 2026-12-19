@@ -23,7 +23,10 @@
      {
       "op": "summon_trigger",
       "card": 4005,
-      "how": "normal"
+      "how": "normal",
+      "answers": [
+       0
+      ]
      }
     ]
    },
@@ -55,7 +58,10 @@
      {
       "op": "summon_trigger",
       "card": 4005,
-      "how": "normal"
+      "how": "normal",
+      "answers": [
+       0
+      ]
      }
     ]
    },

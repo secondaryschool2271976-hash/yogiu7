@@ -23,7 +23,10 @@
      {
       "op": "summon_trigger",
       "card": 4006,
-      "how": "normal"
+      "how": "normal",
+      "answers": [
+       0
+      ]
      }
     ]
    },
@@ -34,7 +37,7 @@
   },
   {
    "name": "CONTROL 4006: nothing to add, the prompt still fires and nothing arrives",
-   "note": "CONTROL: the same trigger with no Earthbound Prison in the Deck. The hand keeps only the card it started with, which is what makes the arm above about the search and not about the trigger firing at all.",
+   "note": "CONTROL: the same trigger with no Earthbound Prison in the Deck. The hand keeps only the card it started with. It asserts hand.count and NOT hand.has:3994, because a cell may not assert a card it declares nowhere - the harness rejected the first cut at pre-flight for exactly that.",
    "hand_exact": true,
    "hand": [
     [
@@ -55,12 +58,14 @@
      {
       "op": "summon_trigger",
       "card": 4006,
-      "how": "normal"
+      "how": "normal",
+      "answers": [
+       0
+      ]
      }
     ]
    },
    "expect": {
-    "p0.hand.has:3994": false,
     "p0.hand.count": 1
    }
   }

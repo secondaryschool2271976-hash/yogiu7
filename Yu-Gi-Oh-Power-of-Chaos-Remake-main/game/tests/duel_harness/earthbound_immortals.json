@@ -67,7 +67,7 @@
   },
   {
    "name": "3981 Chacu Challhua: the opponent may not target it for attacks",
-   "note": "The clause is read in CustomCardEffects.can_attack_target, on the defender and only for the other side. p1 has a monster in zone 0 and p0 zone 0 holds 3981 with the Field Spell placed first. The key asks can_attack_target(p1, zone 0, p0, zone 0) directly.",
+   "note": "The clause is read in CustomCardEffects.can_attack_target, on the defender and only for the other side. p1 has a monster in zone 0 and p0 zone 0 holds 3981 with the Field Spell placed first. The key asks can_attack_target(p1, zone 0, p0, zone 0) directly. STATIC KEY, STATED PLAINLY: this arm asserts a property that is already true when the fixture has built the board, so the act does not move it and the harness will record 'no asserted key moved while the act ran'. That is the same shape continuous_spells_5.json records for 2604 Marshmallon Glasses: the arm is UNMEASURED BY DESIGN and the evidence is the PAIR - the same key answered false with the Immortal and true with 3999 in the zone. No act available in this fixture can move a targeting restriction while the card stays on the board, so a moving version of this arm does not exist.",
    "field": [
     [
      {
@@ -100,7 +100,7 @@
   },
   {
    "name": "CONTROL for the attack-target clause: the same board with a monster that has no such clause",
-   "note": "3999 Stone Sweeper in p0 zone 0 instead of 3981. If this also answers false, the key is not reading the card and the arm above proves nothing.",
+   "note": "3999 Stone Sweeper in p0 zone 0 instead of 3981. If this also answers false, the key is not reading the card and the arm above proves nothing. STATIC KEY, STATED PLAINLY: this arm asserts a property that is already true when the fixture has built the board, so the act does not move it and the harness will record 'no asserted key moved while the act ran'. That is the same shape continuous_spells_5.json records for 2604 Marshmallon Glasses: the arm is UNMEASURED BY DESIGN and the evidence is the PAIR - the same key answered false with the Immortal and true with 3999 in the zone. No act available in this fixture can move a targeting restriction while the card stays on the board, so a moving version of this arm does not exist.",
    "field": [
     [
      {
@@ -133,7 +133,7 @@
   },
   {
    "name": "3981 Chacu Challhua: it can attack directly",
-   "note": "Read through the engine's own predicate (duel.f571600), which ORs the custom layer in. p1 controls a monster, so a card without the clause could not go direct on this board - which is what the control below shows.",
+   "note": "Read through the engine's own predicate (duel.f571600), which ORs the custom layer in. p1 controls a monster, so a card without the clause could not go direct on this board - which is what the control below shows. STATIC KEY, STATED PLAINLY: this arm asserts a property that is already true when the fixture has built the board, so the act does not move it and the harness will record 'no asserted key moved while the act ran'. That is the same shape continuous_spells_5.json records for 2604 Marshmallon Glasses: the arm is UNMEASURED BY DESIGN and the evidence is the PAIR - the same key answered false with the Immortal and true with 3999 in the zone. No act available in this fixture can move a targeting restriction while the card stays on the board, so a moving version of this arm does not exist.",
    "field": [
     [
      {
@@ -166,7 +166,7 @@
   },
   {
    "name": "CONTROL for the direct attack: a monster with no such clause cannot go direct while the opponent has a monster",
-   "note": "Same board, 3999 in p0 zone 0. This is the arm that proves the direct attack above comes from the card and not from the board.",
+   "note": "Same board, 3999 in p0 zone 0. This is the arm that proves the direct attack above comes from the card and not from the board. STATIC KEY, STATED PLAINLY: this arm asserts a property that is already true when the fixture has built the board, so the act does not move it and the harness will record 'no asserted key moved while the act ran'. That is the same shape continuous_spells_5.json records for 2604 Marshmallon Glasses: the arm is UNMEASURED BY DESIGN and the evidence is the PAIR - the same key answered false with the Immortal and true with 3999 in the zone. No act available in this fixture can move a targeting restriction while the card stays on the board, so a moving version of this arm does not exist.",
    "field": [
     [
      {
