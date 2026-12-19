@@ -347,6 +347,19 @@ func _ready() -> void:
 	add_child(_tribute_hint)
 	_previous_emulation = Input.emulate_mouse_from_touch
 	Input.emulate_mouse_from_touch = false
+	_diag_label = Label.new()
+	_diag_label.position = Vector2(8, 8)
+	_diag_label.size = Vector2(780, 60)
+	_diag_label.add_theme_font_size_override("font_size", 13)
+	_diag_label.add_theme_color_override("font_color", Color(1, 1, 0))
+	_diag_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0))
+	_diag_label.add_theme_constant_override("shadow_offset_x", 2)
+	_diag_label.add_theme_constant_override("shadow_offset_y", 2)
+	_diag_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_diag_label.visible = false
+	add_child(_diag_label)
+	_diag_line("START layer=yes version=%s phone_mode=%s platform=%s" % [
+		str(ProjectSettings.get_setting("application/config/version", "")), str(Game.phone_mode()), OS.get_name()])
 	var panel_style := _style_box(Color(0.06, 0.08, 0.14, 0.96), Color(0.90, 0.72, 0.34, 0.98), 12, 2)
 	panel_style.shadow_color = Color(0, 0, 0, 0.65)
 	panel_style.shadow_size = 8
@@ -467,6 +480,55 @@ func _mouse_as_touch(event: InputEvent) -> bool:
 		_input(drag)
 		return true
 	return false
+
+
+## DIAGNOSTICO TEMPORAL - rama diag/touch-tap-state, NO va a main. Escribe en touch_diag.txt (junto al
+## ejecutable y en user://) y en una etiqueta en pantalla el estado del tablero en el momento de un
+## toque y quince fotogramas despues, para que el dueno lo pueda fotografiar sin abrir una consola.
+var _diag_label: Label = null
+
+
+func _diag_line(text: String) -> void:
+	var stamp := Time.get_datetime_string_from_system(false, true)
+	var line := "%s  %s" % [stamp, text]
+	for path: String in ["user://touch_diag.txt", OS.get_executable_path().get_base_dir().path_join("touch_diag.txt")]:
+		var mode := FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE
+		var f := FileAccess.open(path, mode)
+		if f != null:
+			f.seek_end()
+			f.store_line(line)
+			f.close()
+	if _diag_label != null:
+		# En pantalla, corto: el archivo lleva la linea entera. El dueno fotografia esto.
+		var short := text
+		var cut := short.find(" scheme=")
+		if cut > 0:
+			short = short.substr(0, cut)
+		_diag_label.text = short
+		_diag_label.visible = true
+	print("TOUCHDIAG ", line)
+
+
+func _diag_state(tag: String) -> String:
+	var scene: Node = Game._screen
+	if scene == null or scene.get("_duel") == null:
+		return "%s: no duel screen (%s)" % [tag, str(scene)]
+	var d = scene._duel
+	var waiting: bool = scene.has_method("_waiting_for_player") and bool(scene.call("_waiting_for_player"))
+	var running: bool = bool(d.call("is_running"))
+	var phase: int = int(d.m.u8(0xa16180))
+	var right: bool = _has_right_action(_target)
+	return "%s wait=%s run=%s phase=%d right=%s actions=%d card=%s scheme=%s prepared=%s menu=%s" % [
+		tag, str(waiting), str(running), phase, str(right), _actions.size(), _touch_card,
+		LauncherSettings.control_scheme, str(_card_prepared), str(_menu.visible)]
+
+
+func _diag_tap() -> void:
+	_diag_line(_diag_state("TAP"))
+	var generation := _generation
+	await get_tree().create_timer(15.0 / 60.0).timeout
+	if generation == _generation:
+		_diag_line(_diag_state("TAP+15"))
 
 
 func _input(event: InputEvent) -> void:
@@ -664,6 +726,8 @@ func _input(event: InputEvent) -> void:
 		if _scroll_kind != "":
 			_touch_active = true
 			return
+		if PlatformInput._normal_duel_active() and _touch_card.begins_with("duel:"):
+			_diag_tap()
 		if _right_available and PlatformInput._normal_duel_active():
 			_prepare_card(_target)
 			return
