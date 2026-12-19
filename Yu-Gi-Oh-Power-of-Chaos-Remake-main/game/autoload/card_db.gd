@@ -1108,6 +1108,9 @@ func type_text(card: Dictionary) -> String:
 
 
 func _filter(bits: int) -> Array[Dictionary]:
+	# Same reason as related_cards: after a patch rescripts this script the pool can arrive empty, and
+	# this is the door the deck editor opens first (usable_in -> _filter -> cards).
+	ensure_loaded()
 	var out: Array[Dictionary] = []
 	for card in cards:
 		if int(card["pack"]) & bits:
@@ -1202,6 +1205,10 @@ func _card_text_haystack(card: Dictionary) -> String:
 ## that would need the archetype list, and guessing it from the name would fold Dark Magician into Dark.
 ## Names shorter than four characters are refused rather than matched: they would hit half the pool.
 func related_cards(card: Dictionary) -> Array[Dictionary]:
+	# The pool can arrive empty after a patch rescripts this script (set_script does not re-run
+	# _ready): ask for it here the same way by_id() does, so the answer never depends on which
+	# screen asked first.
+	ensure_loaded()
 	var out: Array[Dictionary] = []
 	if card.is_empty():
 		return out
