@@ -57,6 +57,26 @@ magic bytes, so the .webpbin name is a container and nothing more.
 3912 NIBELUNG'S TREASURE IS NOT RENDERED: its ad_ face is already an English scan (LDON-EN151),
 so a player reads it in English today and it needs no face. The job is 424 cards, not 425.
 
+THE TAIL, MEASURED 2026-12-19, SO NOBODY RE-TESTS IT
+400 of the 424 parked cards are drawn. The last 24 will not fit without deleting a rule, and these
+numbers are why - read them before trying again:
+- ALL 24 ARE 558 CHARACTERS OR LONGER. The first 117 rewrites landed at an average of 33% shorter on
+  cards with two or three rules; these carry four or five, and a pass lands 15-25% above the 390
+  character budget with every remaining cut being a clause (an attack trigger, a type branch, a cost,
+  a target zone).
+- 5px GLYPHS AT 5px LEADING, the only purely mechanical way to gain capacity, fits TWO of the 24.
+  It costs line separation on every card to rescue two, so it is not an option; the measurement is
+  here so the idea does not get re-derived as a clever fix.
+- THE THREE THAT ARE DECLARED RATHER THAN SHORTENED: 3512 Timaeus the Knight of Destiny (700
+  characters), 2516 Black Luster Soldier - Envoy of the Evening Twilight (624), 2517 Blaze Cannon
+  (626).
+- WHAT HAPPENS TO THE 24 IS THE OWNER'S CALL, not a rendering decision: either they keep their
+  Arabic face, or the face carries a short effect summary with the rules in the panel below. The
+  panel already carries the full text in every case, which is what makes either answer safe.
+If one of them is retried: the method that worked 117 times is to cut padding and never a rule -
+"Reveal this card" for "You can reveal this card in your hand", "except HERO" for the long lock,
+"their monsters" for "all monsters your opponent controls". When the only cuts left are rules, stop.
+
 PANEL TONE, AND WHY A TRAP'S BOX IS PINK
 The panel is flattened with the mean of its own light pixels, so the fill follows the card's frame:
 a monster gets beige, a Trap gets a light mauve-pink, a Spell a pale green. That is deliberate and
