@@ -167,6 +167,11 @@ const SLICE_MS := 6
 
 
 static func is_ready() -> bool:
+	# Un parche que reescribe card_db.gd reinicializa su estado y deja el pool vacio; con 0 el
+	# indice se declara listo y toda busqueda devuelve nada en silencio. Aqui se lee el CAMPO, no
+	# un accesor, asi que hay que pedir la recarga antes de medir.
+	if CardDB.cards.is_empty():
+		CardDB.ensure_loaded()
 	var n: int = CardDB.cards.size()
 	return _hay_count == n and _hay.size() == n and _ranks_ready
 
@@ -211,6 +216,8 @@ static func _ensure_index() -> void:
 
 
 static func _ensure_ranks() -> void:
+	if CardDB.cards.is_empty():
+		CardDB.ensure_loaded()
 	if not _ranks_ready and CardDB.cards.size() > 0:
 		CardDB.name_sort_rank(CardDB.cards[0])
 	_ranks_ready = true
