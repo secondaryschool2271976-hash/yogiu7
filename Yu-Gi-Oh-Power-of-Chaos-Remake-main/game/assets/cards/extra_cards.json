@@ -48278,6 +48278,50 @@
    "custom_effect": true,
    "ara_source": "arab-duelists.com/cards/19322865",
    "_note": "17 Dec batch. Summon trigger adds 3994 Earthbound Prison only - Harmonic Synchro Fusion is in no table in this tree. GAP: second effect (GY banish, shuffle an opponent's Extra Deck Special Summon) NOT written - no per-zone marker for 'came from the Extra Deck'. NEVER RUN."
+  },
+  {
+   "index": 2122,
+   "internal_id": 4007,
+   "password": "79798060",
+   "names": {
+    "eng": "Earthbound Immortal Ccarayhua",
+    "ara": "الخالد الأرضي ككارابيهوا"
+   },
+   "descriptions": {
+    "eng": "There can only be 1 \"Earthbound Immortal\" monster on the field. If there is no face-up Field Spell Card on the field, destroy this card. Your opponent cannot target this card for attacks. This card can attack your opponent directly. If this card is destroyed by a card effect, except by its own effect: Destroy all cards on the field.",
+    "ara": "يمكن أن يوجد وحش 1 \"الخالد الأرضي\" فقط على الملعب. إذا كان لا يوجد سحر ملعب مكشوف في الملعب، دمر هذه البطاقة. لا يمكن لخصمك استهداف هذه البطاقة للهجوم. يمكن لهذه البطاقة مهاجمة خصمك مباشرة. إذا دُمِرت هذه البطاقة بتأثير بطاقة، باستثناء تأثيره الخاص: دمر جميع البطاقات على الملعب."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 10,
+   "attribute": "dark",
+   "type_id": 20,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_79798060.webp",
+   "prop": 1430663348,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print",
+   "_note": "19 Dec batch (user photo batch 02:49). Shared Immortal block (EB_IMMORTAL_IDS) + destroyed-by-card-effect wipe. Built and measured this run."
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

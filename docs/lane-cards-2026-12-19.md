@@ -1,0 +1,85 @@
+# The 33-image card batch of 2026-12-19: what is in, what is not, and why
+
+Lane: the 33 card photos the user sent on Telegram at 02:49 (4 messages: 10 + 10 + 10 + 3). Base commit
+`6f62611` (`main` at the time this lane was cut). Instrument: Godot `4.7.stable.official.5b4e0cb0f`, duel harness
+`1bf4b85b47c2e9365774f454b6405057` (24,624 lines), `--data=<repo root>`, `--game=yugi`, xvfb. Card pool
+`assets/cards/extra_cards.json` 957 rows, sha256 `e8742dc1ebcb00cb` after this lane's one added row.
+
+## 1. His rule, applied first
+
+«اللي موجود متضيفهوش» - do not add what is already in the pool. Every one of the 33 was matched against
+`extra_cards.json` by its English identity (the Arabic names differ between his print and the fan site), BEFORE
+anything was built. 24 of the 33 were already there, most from the 15 Dec and 17 Dec batches. Those rows are
+reported with their internal id and were not touched.
+
+## 2. The 33, one line each
+
+| # | name on his print | pool | internal id / why not |
+|---|---|---|---|
+| 1 | الخالد الأرضي تشاكو تشاليهوا | present | 3981 |
+| 2 | التوأم المُطلق السراح - راكيا | present | 3982 |
+| 3 | سيد الروح مُطلق السراح ياما | NOT ADDED | Link-2, no Link Summoning and no Link row in this engine (lane-nine-card-batch-2026-12-15.md §1) |
+| 4 | سجن الرجس | present | 3984 |
+| 5 | دمج الأرض الخالد | present | 3993 Earthbound Fusion |
+| 6 | خادم الأرض جيو غريميلينا | present | 3985 |
+| 7 | خادم الأرض جيو كراكن | present | 3986 |
+| 8 | توكوسانو شينكيو جين | present | 3987 |
+| 9 | غرفة مُطلق السراح البغيضة | present | 3988 |
+| 10 | الخالد الأرضي المطلق | present | 3989 |
+| 11 | سجن الأرض الخالد | present | 3994 Earthbound Prison (field spell) |
+| 12 | نقش الأرض الخالد | NOT ADDED | Earthbound Geoglyph: its Tribute clause is written in Synchro terms ("treat 1 Synchro Monster as 2 Tributes", "if a Synchro Monster is Special Summoned"), and this engine has no Synchro |
+| 13 | خادم الأرض جيو غراشا | NOT ADDED | Geo Grasha: Fusion whose printed material is "1 Earthbound Fusion Monster + 1 Earthbound Synchro Monster" - the Synchro half cannot exist here, so the card could never be Fusion Summoned |
+| 14 | واحد مقابل واحد | present | 3952 One for One |
+| 15 | إحياء الخالد الأرضي | present | 3995 |
+| 16 | إتقان الروح المظلمة | present | 3996 |
+| 17 | الخالد الأرضي أسلا بيسكو | present | 3997 |
+| 18 | سجين الأرض حارس الأرض | present | 4005 |
+| 19 | سجين الأرض سائر الخطوط | present | 4006 |
+| 20 | روح شارفارا غير المقيدة | present | 4003 |
+| 21 | المتعصب غير المقيد - كامرا | present | 4004 |
+| 22 | سائر الخطوط الأرضي الأعظم | NOT ADDED | Earthbound Greater Linewalker: every clause needs a Synchro Monster you control and one in the GY |
+| 23 | غير المقيد أوني شارا (fan print 2900/2400) | present | 3998 |
+| 24 | أوني شارا غير المقيد (official print 1500/2000) | present | 3998 (same card, second print of it in the batch) |
+| 25 | سجين الأرض كاسح الحجارة | present | 3999 |
+| 26 | كاباك أبو الخالد الأرضي | present | 4000 |
+| 27 | نوفا الأحمر الخالد من الأرض | NOT ADDED | Red Nova: its second bullet Special Summons "Red Nova Dragon" from the Extra Deck "treated as a Synchro Summon", and no Synchro route exists; also needs the "Red Dragon Archfiend" half of the archetype, which the pool does not carry |
+| 28 | أورو الخالد من الأرض | present | 4001 |
+| 29 | سيف الختم أوريكالكوس | present | 4002 |
+| 30 | الخالد الأرضي كوسيلو | NOT BUILT (see §4) | Cusillu 33537328: the battle-destruction replacement is a change to the battle destroy path, not done in this run |
+| 31 | الاندماج الفائق | NOT BUILT (see §4) | Super Polymerization 48130397: needs the Fusion recipe matcher to accept the OPPONENT's field as material, which the Polymerization path does not read |
+| 32 | الخالد الأرضي ككارابيهوا | BUILT AND MEASURED | 4007, see §3 |
+| 33 | الخالد الأرضي ويراكوتشا راسكا | NOT BUILT (see §4) | Wiraqocha Rasca 41181774: needs a 1-to-3 target selection plus a shuffle plus a random discard plus a permanent ATK gain; not done in this run |
+
+## 3. What was built: 4007 Earthbound Immortal Ccarayhua
+
+- Row `4007`, index `2122`, password `79798060`, DARK Reptile Level 10, 2800/1800, pack 7, `custom_effect: true`.
+  `prop` computed from the packing the pool already uses: `def/10 | atk/10<<9 | class<<18 | race<<20 | level<<25 | attr<<29`
+  (verified against 4001, 3981, 3999 before use).
+- Art: `card_art_b64.json` entry `ad_79798060`, 200x290 WEBP from the Arab-Duelists face
+  (`arab-duelists.com/media/cards/79798060.jpg`), the same source and size as the pack's other faces. Arabic name and
+  text from his photo (the site prints كارهوا where his print reads ككارابيهوا; his print wins).
+- Effect: `4007` added to `EB_IMMORTAL_IDS` (the four shared Immortal clauses), and its own clause in
+  `CustomEffectsMonsters2.on_destroyed`: "If this card is destroyed by a card effect, except by its own effect:
+  Destroy all cards on the field." Mandatory, so no ask. Three exclusions read at the one hook that carries them:
+  `by_battle` (a battle destruction is not a card effect), `was_tributed_for_p` (a Tribute is not a destruction), and
+  the `eb_self_left` stamp the no-Field-Spell self-destruct writes before it fires (its own effect; the stamp is
+  consumed here so it cannot silence a later destruction in the same turn). Both fields, zones 0-9.
+- Measured: `tests/duel_harness/lane_ccarayhua_4007.json`, 3 cells, `EXIT code=0`, `asserted=6`, `expect_fail_ran=1`.
+  MUTANT (asserting the opponent's 2000 survives) is RED as it must be; the claim is GREEN on four keys (opponent's
+  2000 and 37 gone, the Field Spell 3994 gone, 4007 in the GY); the CONTROL (same board and act, 4001 Uru destroyed
+  instead) is GREEN with the opponent's monster standing.
+- Regression: `probe_earthbound_fusions.json` re-run on the same tree after the change, `EXIT code=0`, 3 cells GREEN.
+
+## 4. What this run did not do, and why
+
+- Cusillu, Super Polymerization and Wiraqocha Rasca are buildable in principle and were not built in this run. They
+  are not shipped, so nothing about them is claimed.
+- The 24 present rows are NOT re-measured here. Their own `_note` fields say "NEVER RUN" for the 15/17 Dec additions,
+  so "in the pool" is the only claim this lane makes about them.
+
+## 5. A harness fact worth keeping
+
+**List a Field Spell BEFORE the Immortal in a fixture's `field`.** Measured 2026-12-19 (probe E): an Earthbound
+Immortal listed ahead of its Field Spell is destroyed by its own "no face-up Field Spell" clause during setup, before
+the Field Spell lands - the board then reads empty and the cell is refused with FIELD ENTRY LOST AT SETUP. With the
+Field Spell first the same board loads. This is the setup order, not the card.

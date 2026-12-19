@@ -623,7 +623,8 @@ static func is_spirit(_cid: int) -> bool:
 ## 3981 Earthbound Immortal Chacu Challhua is the fourth member: it is already in the pool from the 2026-12-15 batch
 ## with the same four clauses and had NO handler at all, so its four shared clauses are enforced here and its own two
 ## clauses are the 3981 arms in can_activate / resolve / on_standby_tick.
-const EB_IMMORTAL_IDS: Array[int] = [3981, 3997, 4000, 4001]
+## 2026-12-19 (this batch): 4007 Earthbound Immortal Ccarayhua joins the same four clauses.
+const EB_IMMORTAL_IDS: Array[int] = [3981, 3997, 4000, 4001, 4007]
 ## The pck's card row carries no Tuner bit, so "a Fiend Tuner" is read from this list: the two Tuners the 17 Dec batch
 ## adds are the only ones in the pack. A third Tuner must be added here - the same "keep it in step with the pool" rule
 ## extra_card_effects.gd:251 records for EARTHBOUND_IDS.
@@ -5706,6 +5707,24 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 	if cid == 4004 and not by_battle:
 		# Kamra's second clause is "destroyed by CARD EFFECT", so a battle destruction does not arm it.
 		_kamra_wipe(duel, int(p) & 1)
+	if cid == 4007 and not by_battle and int(_was_tributed_for_p) < 0:
+		# Ccarayhua: "If this card is destroyed by a card effect, except by its own effect: Destroy all cards on the
+		# field." MANDATORY, so no ask. Three exclusions, each read here because this is the only hook that carries
+		# them: a battle destruction is not a card effect (by_battle); a Tribute is not a destruction
+		# (was_tributed_for_p); and "its own effect" is the no-Field-Spell self-destruct, which stamps eb_self_left on
+		# its owner before it fires (on_continuous_enforce below). The stamp is consumed here so it cannot silence a
+		# later destruction in the same turn - the shape 3997's on_left_field arm already uses for the same phrase.
+		# "all cards" is both sides, Monster Zones 0-4 AND Spell/Trap Zones 5-9; destroy_zone is asked per zone so the
+		# engine's own protection rules (indestructibility, Skill Drain) still decide each card.
+		var cc_owner: int = int(p) & 1
+		if int(CustomDuelOps.pflags(duel, cc_owner).get("eb_self_left", -1)) == CustomDuelOps.turn_number(duel):
+			CustomDuelOps.set_pflag_net(duel, cc_owner, "eb_self_left", -1)
+		else:
+			CustomDuelOps.after_queue(duel, func() -> void:
+				for cc_p in 2:
+					for cc_z in 10:
+						if CustomDuelOps.zone_idx(duel, cc_p, cc_z) != 0:
+							CustomDuelOps.destroy_zone(duel, cc_p, cc_z))
 	# Evil HERO Vicious Claws (3618) clause 2: "If a monster(s) you control is destroyed by battle or card effect,
 	# while this card is in your GY: You can Special Summon this card, then if you have a monster that mentions
 	# 'Dark Fusion' in your GY, you can destroy 1 card on the field. You can only use this effect of 'Evil HERO
