@@ -1,0 +1,100 @@
+{
+ "scenarios": [
+  {
+   "name": "2605 Mayakashi Metamorphosis: the discard is the cost, so one Mayakashi in hand is its own target - it lands in the GY, the Trap targets it, and it comes back",
+   "note": "Printed text: 'Discard 1 card, then target 1 of your \"Mayakashi\" monsters that is banished or in your GY; Special Summon it.' The discard is a COST, paid before the target is chosen, so the discarded Mayakashi is a legal target for the same activation. THE HAND HOLDS TWO DISCARDABLE CARDS ON PURPOSE: with only the Mayakashi in hand, discard_cost's single-candidate short-circuit takes it without opening a window, and a declared pick that can never be spent makes the cell REFUSED rather than green (measured 2026-12-19). With two, the window opens, list_picks answers row 0 (4009, the first hand slot), and the declared pick is real. The activation's own windows are left to the engine's default answer on purpose: declaring a second answer here is how a cell ends up with one declaration it cannot spend. RED before the gate fix: can_activate answered false with the only Mayakashi still in hand (R-UA), so nothing was judged. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run. p0.grave.has:2605 is NOT asserted because an activated Trap never moves in this harness (_activate_spell_to_gy returns unless the card came from the hand, is a Spell and is not continuous), so the key is dead for a harness reason and not for the card's. THE FIELD-SIDE FACT REPLACES IT: p0.field.5 says the Trap is still in its own zone and p0.up.5 says it is face-up, so the arm still says what happened to the card rather than saying nothing. p0.up.5 is the one key I could not verify without a run - it is the harness's Set-Trap flip, not the card, and if it comes back false it drops on its own.",
+   "first": 0,
+   "hand_exact": true,
+   "hand": [
+    [
+     4009,
+     1037
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2605,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2605,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 4009,
+    "p0.field.5": 2605,
+    "p0.up.5": true,
+    "p0.grave.has:4009": false
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "CONTROL: the residual the gate names - a Mayakashi in hand makes the Trap legal, a DIFFERENT card is discarded, and nothing is summoned",
+   "note": "Same board, same act, and the pick goes to row 1 (1037, not a Mayakashi). The Trap is legal because a Mayakashi is in hand, it activates, the cost is paid with the other card, and it then resolves with NO target: nothing is summoned and 4009 is still in the hand. THIS IS THE BOUNDED RESIDUAL the 2605 gate's comment records - in the real game this activation would be illegal, and this engine has no cancel-after-cost path for a Trap, so the honest measurement is that it resolves to nothing rather than that it cannot happen. Without this arm the claim above could pass on a gate that simply summoned whatever was discarded. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run. p0.grave.has:2605 is NOT asserted because an activated Trap never moves in this harness (_activate_spell_to_gy returns unless the card came from the hand, is a Spell and is not continuous), so the key is dead for a harness reason and not for the card's. p0.field.5 keeps the same field-side fact here: the Trap stays in its zone in both arms.",
+   "first": 0,
+   "hand_exact": true,
+   "hand": [
+    [
+     4009,
+     1037
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2605,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2605,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.5": 2605,
+    "p0.grave.has:1037": true,
+    "p0.hand.has:4009": true
+   },
+   "list_picks": [
+    1
+   ]
+  }
+ ]
+}

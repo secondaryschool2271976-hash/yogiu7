@@ -48366,6 +48366,86 @@
    "custom_effect": true,
    "ara_source": "user photo of the official Arabic print",
    "_note": "19 Dec batch (user photo batch 02:49). Shared Immortal block (EB_IMMORTAL_IDS) + the Normal Summon arm. Built and measured this run."
+  },
+  {
+   "index": 2124,
+   "internal_id": 4009,
+   "password": "41729254",
+   "names": {
+    "eng": "Hajun, the Winged Mayakashi",
+    "ara": "هاجون، الماياكاشي المجنح"
+   },
+   "descriptions": {
+    "eng": "If this card is Normal or Special Summoned: You can Special Summon 1 \"Mayakashi\" monster from your Deck, except \"Hajun, the Winged Mayakashi\". You can only use this effect of \"Hajun, the Winged Mayakashi\" once per turn. You cannot Special Summon monsters from the Extra Deck, except \"Mayakashi\" monsters.",
+    "ara": "إذا تم إستدعاء هذه البطاقة بشكل عادي أو خاص: يمكنك وحش 1 \"ماياكاشي\" بشكل خاص من مجموعتك، باستثناء \"هاجون، الماياكاشي المجنح\". يمكنك فقط استخدام هذا التأثير لـ \"هاجون، الماياكاشي المجنح\" مرة كل دور. لا يمكنك استدعاء وحوش بشكل خاص من مجموعتك الإضافية، باستثناء وحوش \"ماياكاشي\"."
+   },
+   "atk": 600,
+   "defense": 400,
+   "level": 1,
+   "attribute": "wind",
+   "type_id": 2,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_41729254.webp",
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "prop": 3257169960,
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false
+  },
+  {
+   "index": 2125,
+   "internal_id": 4010,
+   "password": "77714963",
+   "names": {
+    "eng": "Yasha, the Skeletal Mayakashi",
+    "ara": "ياشا، مايكاشي الهيكل العظمي"
+   },
+   "descriptions": {
+    "eng": "You can discard 1 other \"Mayakashi\" monster; Special Summon this card from your hand. You can only use this effect of \"Yasha, the Skeletal Mayakashi\" once per turn. You cannot Special Summon monsters from the Extra Deck, except \"Mayakashi\" monsters.",
+    "ara": "يمكنك رمي وحش 1 \"ماياكاشي\" آخر؛ استدع هذه البطاقة بشكل خاص من يدك. يمكنك فقط استخدام هذا التأثير لـ\"ياشا، مايكاشي الهيكل العظمي\" مرة كل دور. لا يمكنك استدعاء وحوش بشكل خاص من المجموعة الإضافية في الدور الذي فَعَّلت فيه هذا التأثير، باستثاء وحوش \"ماياكاشي\"."
+   },
+   "atk": 2000,
+   "defense": 0,
+   "level": 5,
+   "attribute": "dark",
+   "type_id": 2,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_77714963.webp",
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "prop": 1243975680,
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

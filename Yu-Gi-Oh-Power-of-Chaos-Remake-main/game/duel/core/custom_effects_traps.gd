@@ -364,7 +364,20 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 					return false
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp
 		2605: # Mayakashi Metamorphosis
-			return CustomDuelOps.can_hopt(duel, p, 2605) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel) and _mayakashi_target(duel, p) >= 0
+			# "Discard 1 card, then target 1 of your "Mayakashi" monsters that is banished or in your GY." The discard
+			# is a COST and it is paid before the target is chosen, so ONE Mayakashi in hand is already a legal target:
+			# the discard puts it in the GY, and the resolve arm re-finds the target AFTER the cost (:802-813).
+			# SO THE GATE ACCEPTS A TARGET THE COST WOULD CREATE, not only one that exists already. It has to:
+			# can_activate is a pure read that runs before any card is chosen (duel_port_h.gd:852, duel_port_f.gd:270),
+			# and a gate demanding a Mayakashi already in the GY or the banishment refused the card in the only
+			# position its printed text lets it work from - measured 2026-12-19: hand=[4009] with the Trap face-up in
+			# the Spell & Trap zone answered can_activate=false (R-UA), so the whole card was unplayable.
+			# NAMED RESIDUAL, so nobody tightens this back into a dead card: with a Mayakashi in hand the player may
+			# discard a DIFFERENT card, and the activation then resolves with no target and does nothing. In the real
+			# game that activation is illegal, and this engine has no cancel-after-cost path for a Trap - the cost is
+			# already paid and the card is already in the GY. The alternative, restricting the discard to a Mayakashi
+			# when the GY holds none, would invent a cost the card does not print.
+			return CustomDuelOps.can_hopt(duel, p, 2605) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel) and (_mayakashi_target(duel, p) >= 0 or _mayakashi_in_hand(duel, p))
 		2606: # Metal Reflect Slime
 			# Solo desde la zona de Magia/Trampas (una Trampa nunca se activa desde la mano).
 			return loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.free_monster_zone(duel, p) >= 0
@@ -1982,12 +1995,25 @@ static func _find_in_gy(duel, p: int, ids: Array) -> int:
 	return _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, ids)
 
 
-## "Mayakashi" archetype. The card pool has no Mayakashi monster, so the list is empty and the Trap has no target.
-const MAYAKASHI_IDS: Array = []
+## "Mayakashi" archetype: 4009 Hajun, the Winged Mayakashi and 4010 Yasha, the Skeletal Mayakashi, added
+## 2026-12-19. Before them this list was empty and 2605 Mayakashi Metamorphosis had no target anywhere in the
+## pool, so the Trap could never legally do anything. 2605's discard is a COST, paid before the target is
+## chosen, so one Mayakashi in hand is already its own target: discard it, it lands in the GY, target it,
+## revive it. That is what zz_2605_mayakashi_metamorphosis.json measures.
+## TWO AND NOT ONE, on purpose: Hajun's own effect Special Summons a "Mayakashi" from the Deck, so Hajun is
+## inert unless a second one exists - Yasha is what makes Hajun's effect do something rather than nothing.
+## Trimming this back to one card leaves 2605 legal and Hajun dead again.
+const MAYAKASHI_IDS: Array = [4009, 4010]
 
 
 static func _mayakashi_target(duel, p: int) -> int:
 	return _find_in_gy_or_banish(duel, p, MAYAKASHI_IDS)
+
+
+## A "Mayakashi" monster in the hand. 2605's discard cost can put it in the GY before the target is chosen, which is
+## what makes the activation legal with the only Mayakashi still in hand - see the gate at the 2605 arm above.
+static func _mayakashi_in_hand(duel, p: int) -> bool:
+	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in MAYAKASHI_IDS, false) >= 0
 
 
 static func _find_in_gy_or_banish(duel, p: int, ids: Array) -> int:
