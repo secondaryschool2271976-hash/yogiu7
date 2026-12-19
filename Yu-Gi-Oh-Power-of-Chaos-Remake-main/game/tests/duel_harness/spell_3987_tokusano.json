@@ -12,8 +12,7 @@
    ],
    "deck_top": [
     [
-     3999,
-     2555
+     3999
     ],
     []
    ],
@@ -29,7 +28,7 @@
     "p0.grave.has:4000": true,
     "p0.hand.has:4000": false,
     "p0.hand.has:3999": true,
-    "p0.hand.has:2555": true
+    "p0.deck.has:3999": false
    }
   },
   {
@@ -44,8 +43,7 @@
    ],
    "deck_top": [
     [
-     3999,
-     4003
+     3999
     ],
     []
    ],

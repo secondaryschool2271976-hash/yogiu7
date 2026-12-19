@@ -25,6 +25,7 @@ const IDS: Array[int] = [
 	3943, # Berserker Soul: discard the whole hand, excavate up to 8, 500 per monster. Registered 2026-12-14.
 	3952, # One for One: send a monster from hand to GY, Special Summon a Level 1 from hand or Deck.
 	3953, # Mature Chronicle: Chronicle Counters on Yubel Special Summons, five removable effects.
+	3987, # Tokusano Shinkyojin: send monster(s) whose total Levels equal exactly 10 to the GY, then draw 2.
 	3691,
 	# Base-pack ids (NATIVE_OVERRIDES): the equip-to-the-opponent shape, Snatch Steal and Germ Infection.
 	1068, 1046,
@@ -858,6 +859,13 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		if eb_ph != CustomDuelOps.PHASE_M1 and eb_ph != CustomDuelOps.PHASE_M2 and not _eb_fz_occupied(duel):
 			return false
 		return FusionExtra.can(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], _eb_fusion_dark)
+	if cid == 3987:
+		# Tokusano Shinkyojin: "Send monster(s) from your hand and/or face-up field to the GY whose total Levels equal
+		# 10; draw 2 cards." A Normal Spell, activated from the hand, and offered ONLY when an exact-10 set exists:
+		# with no legal payment the card would be spent for nothing, so the refusal lives here and not in resolve.
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		return not _ts_plans(duel, p).is_empty()
 	if cid == 3995:
 		# Earthbound Immortal Revival: "Discard 1 card, then target 1 'Earthbound Immortal' monster and 1 Field Spell in
 		# your GY; add those targets to your hand." Both targets must exist when the card is activated - with either one
@@ -1629,6 +1637,25 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3993:
 		# Earthbound Fusion's Fusion Summon. dest is where the MATERIALS go, not where the monster lands: the Graveyard.
 		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], CustomDuelOps.LOC_GRAVE, _eb_fusion_dark)
+		return true
+	if cid == 3987:
+		# Tokusano Shinkyojin. One legal set pays itself; several open the picker, because the SET is the player's
+		# choice - taking the first legal combination would spend cards nobody chose.
+		var ts_plans: Array = _ts_plans(duel, p)
+		if ts_plans.is_empty():
+			return true
+		if ts_plans.size() == 1:
+			_pay_tokusano(duel, p, ts_plans[0])
+			return true
+		var ts_labels: Array = []
+		var ts_tokens: Array = []
+		for ts_i in ts_plans.size():
+			ts_labels.append(str(ts_plans[ts_i]["label"]))
+			ts_tokens.append(ts_i)
+		var ts_title: String = CustomDuelOps.lang_text("توكوسانو شينكيوغين: اختر الوحوش التي مجموع مستوياتها 10", "Tokusano Shinkyojin: elige los monstruos cuyos Niveles sumen 10", "Tokusano Shinkyojin: choose the monsters whose Levels total 10")
+		CustomDuelOps.ask_pick(duel, p, ts_title, ts_labels, ts_tokens, func(ts_v: int) -> void:
+			if ts_v >= 0 and ts_v < ts_plans.size():
+				_pay_tokusano(duel, p, ts_plans[int(ts_v)]))
 		return true
 	if cid == 3995:
 		# Earthbound Immortal Revival: the discard is the cost and is paid first; the two targets are picked in the
@@ -4746,6 +4773,43 @@ static func level_sum_plans(duel, p: int, need: int, mode: int, exclude_hand_slo
 				labels.append(str(cand[b3][4]))
 		plans.append({"zs": zs, "ids": ids, "sum": sum, "label": ", ".join(labels)})
 	return plans
+
+
+## 3987 Tokusano Shinkyojin: every legal payment, "monster(s) from your hand and/or face-up field ... total Levels
+## equal 10". level_sum_plans already enumerates sets across the hand and the field with mode 1 (EXACTLY the printed
+## number, not a floor), and this wrapper drops the sets that would send a FACE-DOWN field monster: the enumerator
+## does not test position because its Ritual callers pay by Tribute, where a face-down is a legal Tribute.
+static func _ts_plans(duel, p: int) -> Array:
+	var out: Array = []
+	for plan in level_sum_plans(duel, p, 10, 1):
+		var ok := true
+		for tz in plan["zs"]:
+			if not CustomDuelOps.is_face_up(duel, p, int(tz)):
+				ok = false
+				break
+		if ok:
+			out.append(plan)
+	return out
+
+
+## Pay exactly the set the player picked, then draw 2. "Send ... to the GY" is NOT a destruction: send_zone_to_gy is
+## the tree's send primitive and it announces itself as a send, which is what the sent-to-GY triggers read, so a
+## destroy-trigger card must not fire off this payment. The hand cards move one per queue step, each re-found by id,
+## so a slot number can never go stale - the shape _pay_ritual_plan uses for the same reason.
+static func _pay_tokusano(duel, p: int, plan: Dictionary) -> void:
+	for tz in plan["zs"]:
+		CustomDuelOps.send_zone_to_gy(duel, p, int(tz))
+	var ts_ids: Array = plan["ids"]
+	var ts_step: Array = [null]
+	ts_step[0] = func(k: int) -> void:
+		if k >= ts_ids.size():
+			CustomDuelOps.draw_replicated(duel, p, 2)
+			return
+		var ts_di: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [int(ts_ids[k])])
+		if ts_di >= 0:
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, ts_di, p, CustomDuelOps.LOC_GRAVE)
+		CustomDuelOps.after_queue(duel, func() -> void: (ts_step[0] as Callable).call(k + 1))
+	CustomDuelOps.after_queue(duel, func() -> void: (ts_step[0] as Callable).call(0))
 
 
 ## Every legal Tribute set the board can pay for this Spell, one entry per set.
