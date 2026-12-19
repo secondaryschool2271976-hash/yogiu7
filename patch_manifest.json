@@ -1,18 +1,18 @@
 {
-  "patch_version": 31,
+  "patch_version": 32,
   "platform": "android",
   "base_apk_version": 97625074,
   "target_apk_version": 97625074,
   "engine": "4.7.2",
-  "patch_size_bytes": 5739932,
-  "patch_sha256": "d5c0a518f0cc058a6aed6b40d3b22aa16d7cbda31360265f28d315750f9b8c75",
+  "patch_size_bytes": 5773884,
+  "patch_sha256": "ff897b40b9c07751edada526acd38d657f7c98b145283e2e72f6ba54a0d693e6",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "161db81dacfe0457a8f195b32af16892d2e729f04edcbf45edab625da49bad9e"
+      "sha256": "25a4e8eaf4d67fe7893c60481f8a6b13c98a2e2bb5c8f18bf47b959e60c14290"
     },
     {
       "index": 1,
@@ -42,117 +42,123 @@
       "index": 5,
       "offset": 1310720,
       "size": 262144,
-      "sha256": "a8a2e67808849ca5ea930fce5d1d25c769fe02c7237238598be1c8f77331d3c1"
+      "sha256": "4932524567bb5b9f26a650ef0b6df2f7d4b5b898473de8a08a6cbe2c9dab3ce7"
     },
     {
       "index": 6,
       "offset": 1572864,
       "size": 262144,
-      "sha256": "0fe00f748956dd365c10f8ee8ee23a6f26fa181cda2750ecca2e97e0d9c03dba"
+      "sha256": "3ad89c657c240b276b9cd6d6ddc0a9b9c8af9fdac41453110628581586f6f4ad"
     },
     {
       "index": 7,
       "offset": 1835008,
       "size": 262144,
-      "sha256": "e7b12d73373ede305da8249b50330bb8994d8be003a6b2581756cfbed3e1a7bd"
+      "sha256": "5bad0acb0858a20f7f9c576e02e169d304775cb1c5415704f7af1d40e56960c6"
     },
     {
       "index": 8,
       "offset": 2097152,
       "size": 262144,
-      "sha256": "6684eac6170a5367e0e7199cc82bc3b27ef251c9539f1f15d606cc676c8c85fa"
+      "sha256": "c0f3c651344020111433e104e5f269a2899bda509bdf2baa36db6e4f1e0b29f5"
     },
     {
       "index": 9,
       "offset": 2359296,
       "size": 262144,
-      "sha256": "e8eea26166c1331610579f82aeb2af73edb4d33cfccd13b6ef45a9b8d7782dc6"
+      "sha256": "cbc04d4964575b05197b01bbf4ee628b33e41e880ac9fc4ed0f33f880ce102ca"
     },
     {
       "index": 10,
       "offset": 2621440,
       "size": 262144,
-      "sha256": "b0e8a44371840962d24bc3f4241b6fc87a5294014b18fec938177b28b278d210"
+      "sha256": "c1a1b0bc4cae6d9e3ba3a80c8a6619513d0ea8da4bed1668cac73a0433aa80ef"
     },
     {
       "index": 11,
       "offset": 2883584,
       "size": 262144,
-      "sha256": "647f3b52065b8cf894483b9a38c111cf31b744b4222937ec72d343ab3dc31bc3"
+      "sha256": "0cfb9b9a78268e4cc614286bb80a56ee746af92554f8cfd7e5bbd5c61a1880b9"
     },
     {
       "index": 12,
       "offset": 3145728,
       "size": 262144,
-      "sha256": "0f8520744c88ab4cf78451cb8bc129907dcec3a4cfc68c790849a94d8d283a8b"
+      "sha256": "c397b2ba52d9c90101fa15b019d986f7eac8a6952dbfdeae456825bedfad419d"
     },
     {
       "index": 13,
       "offset": 3407872,
       "size": 262144,
-      "sha256": "79ef14beb1875dca642e518294f8e9f73ed9d0291d7f4405efb19503440fe4d9"
+      "sha256": "0507f94a9b9c76b990e7ea548fb8a71e5277a97482d37b81afcc5fa82df37844"
     },
     {
       "index": 14,
       "offset": 3670016,
       "size": 262144,
-      "sha256": "642914f0ec850d8f1d65c4d894e1815f134167f788f3c3cfc085ad86f026260e"
+      "sha256": "54dd2bed8d6c4b20bf5a427bf9cb3a5564caf6997b880547498982aaaf365755"
     },
     {
       "index": 15,
       "offset": 3932160,
       "size": 262144,
-      "sha256": "cb8c4b0bb090a8f9e7035610b4e79d1d1dfbef34299f1932622d3774c9422e23"
+      "sha256": "5e53535dc5d93555ef75231c188d7ba574e37bf215b41d13f1f55d49e005a123"
     },
     {
       "index": 16,
       "offset": 4194304,
       "size": 262144,
-      "sha256": "94e8a3f37041a0bf4eaa0b0c526ca84e5034ca6227e1347db66872ccb073c62f"
+      "sha256": "bc480370da5cb2ae61ab8438eb590d3cbf6e4ab1a5054c47e8e7a2d4129daabc"
     },
     {
       "index": 17,
       "offset": 4456448,
       "size": 262144,
-      "sha256": "e04c4fd0e52474502b366a2e02c05b908990f8e45b4e8fabf48eecb2fff2acaa"
+      "sha256": "c0cfb13103141e5ac72bb6427de555256ce519edb2703e49819050b7be9405db"
     },
     {
       "index": 18,
       "offset": 4718592,
       "size": 262144,
-      "sha256": "dc18d296bba05ce1145637e618299f33b9be4af3e62808976ca3201e15de484b"
+      "sha256": "f9d71b6802557106e5107a228f3ee4413ff906dff57ff5d62037e3a6b0606eee"
     },
     {
       "index": 19,
       "offset": 4980736,
       "size": 262144,
-      "sha256": "ba751ab2174e8229e44002aae35229e68539609f567986e5949f611e3f775b8e"
+      "sha256": "e355d35ff3ab05cc8243c07435d367f579873450e5da98485b538923808bfd85"
     },
     {
       "index": 20,
       "offset": 5242880,
       "size": 262144,
-      "sha256": "d42507abd4eba1c272158c078fbb155754a7e60a712b32e681e9a2368a501c0e"
+      "sha256": "c2b66814abdea994c297d58c4169cfb28a7f284f06c4ca348f82e28c93fe7371"
     },
     {
       "index": 21,
       "offset": 5505024,
-      "size": 234908,
-      "sha256": "101e7d7af7d8ee2c19d7a39118e1f704581263f70800ddff90d88d1df870d408"
+      "size": 262144,
+      "sha256": "3fa5faa25bdd9791c13add3c8bca59ee4c44f8ce650059453083e366babefa8f"
+    },
+    {
+      "index": 22,
+      "offset": 5767168,
+      "size": 6716,
+      "sha256": "d71b5ca47f679627363ce689b3548975d69aa4225967a2deb4af3856c7ffb9de"
     }
   ],
   "files_count": 9,
   "files": [
     {
       "path": "assets/cards/card_art_b64.json",
-      "size": 1481758,
-      "sha256": "5293c6fad51eb95be855421c0e03f482bb8398a53f429ab836aa76188476303b",
+      "size": 1507837,
+      "sha256": "2b3b7afcde73e9c255bf691d2db7a51c0bb18bab98f7ef9ae0691e704c0f677f",
       "kind": "changed"
     },
     {
       "path": "assets/cards/extra_cards.json",
-      "size": 2485652,
-      "sha256": "e8742dc1ebcb00cb4aa6b65492e9f1fd3ba807f051bf134ea832cb2f0a231f0f",
+      "size": 2488083,
+      "sha256": "d5c47ac1ed3a621f2dfd13b6313daf35efb785c5e6df84e317da1dd3352210bc",
       "kind": "changed"
     },
     {
@@ -175,8 +181,8 @@
     },
     {
       "path": "duel/core/custom_effects_monsters_2.gdc",
-      "size": 727160,
-      "sha256": "8bdfa16d99642d4199ed236f34267d3d7fc764ea3f75d202e0412326cdbb4a25",
+      "size": 732588,
+      "sha256": "85ba2b0f164fe04769d22bc4846b8d9d253098f7666420cf9350389e6cd6bf5e",
       "kind": "changed"
     },
     {
@@ -237,11 +243,11 @@
     }
   ],
   "base_commit": "",
-  "target_commit": "c9a5d21190502e29cb4da666ab6ec9555a70249d",
+  "target_commit": "cf151a23bc202ea735d86e8d7c7010fdb95c8213",
   "notes": "تقرير اللعبة بقى بيوريك آخر خطوة في القائمة ومسار الباتش، عشان لو حصل كراش نعرف سببه",
   "signature": null,
-  "patch_signature": "afPEuaLGQSaX+DJ+9znUg0GM5bCl5Pvn9zjlOXUbYq+JU5xn+q5G6qGCKkcOJMfGPYaJu+X6K90BuZo7o0VKgi/Rxlp6Sqs7ZGYKVBIG0FxCQYneViPf67FEBPyfbIGCYoET63P7OYqNejJZCWV19YTi8rPMPSKOR7NYvJmf3G0Vdu7uzqbXQOTPt13lC8b/OUlQYenWuMqVVa3+TWfD8m3xo/WPYFTQawjeFfdZCelEUduFoJcdeszOYgAlPCIzK1lEm5D5NhJT9x3NqYok8n/TXwBDN5U6WDHF41w675GA1ba21qqlvKz1UXsKGwwL4UMWCFhE0aHQY8yk8adAhQ==",
+  "patch_signature": "1YQ8pLF7L7mGIZtxRikXFugQfr60VAy4jGGrmnbMO1tt6YvuYRn8YBEhQ4b7SgzLZ3qcchlfISPlFNnJDQmlBm7NNia/L8dUj/EUK6khNgQCQjNA4KyfzP2SDLYMEZBfBsLWAzOgobF6ARrg80Ao2cmhSLEumNWTjxJYAMwVAQ1wFvpUxrsOPT+6soZf5JoQGxmkJemeS+g09gnyFc3M7MPAXFlc25/VWmBoI+BlgUFTTjlbizJW9Y5ZuosXJmdU4ZjVNTB33RdBjFdRp8WaVpZNMr+cOjXkSeS0PvdICzYpZSfyKPCMirtdtiiJdAVDw0nRxhQ3j3UUBDz35hrzZQ==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-31.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-32.pck"
 }
