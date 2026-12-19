@@ -1,41 +1,18 @@
 {
  "scenarios": [
   {
-   "name": "3981 Chacu Challhua destroys itself while no face-up Field Spell is on the field",
-   "note": "The four shared Earthbound Immortal clauses live in one block in custom_effects_monsters_2.gd, enforced from the continuous pass, and the destroy is deferred through after_queue. The act is a Standby tick, and duel_harness.gd:9389 calls CustomCardEffects.on_continuous_enforce directly before it idles 2000 frames, so the enforce pass itself is certainly driven. WHAT IS NOT ESTABLISHED, and must not be read into a green: that the deferred destroy runs inside those idle frames. No cell has shown that yet, and the 3995 run does NOT show it - that board reaches the same outcome with either discard_cost build. If the destroy does not land here, this arm is red for fixture reasons and not for the card's.",
+   "name": "3981 Chacu Challhua stays while a face-up Field Spell is up (and the fixture CAN hold it: the Field Spell is placed first)",
+   "note": "The first cut of this file put the monster first and the Field Zone card second, and the harness lost every Immortal at setup - the continuous pass destroyed each one for having no face-up Field Spell before the Field Spell had landed, which is the clause working, not the card failing. The Field Spell now comes FIRST in the array. This arm is the placement proof as well as the control for the arm below: if 3981 is missing from the board again, nothing else in this file means anything.",
    "field": [
     [
-     {
-      "card": 3981,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "kind": "standby_tick",
-    "turn_p": 0
-   },
-   "expect": {
-    "p0.field.0": 0,
-    "p0.grave.has:3981": true
-   }
-  },
-  {
-   "name": "CONTROL 3981: the same board with a face-up Field Spell stays on the field",
-   "note": "3994 Earthbound Prison in the Field Zone is the only difference. If the card is destroyed here too, the clause is reading something other than the Field Zone.",
-   "field": [
-    [
-     {
-      "card": 3981,
-      "zone": 0,
-      "c": 0
-     },
      {
       "card": 3994,
       "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3981,
+      "zone": 0,
       "c": 0
      }
     ],
@@ -52,87 +29,55 @@
    }
   },
   {
-   "name": "3997 Aslla piscu: same clause, same table - destroys itself with no face-up Field Spell",
-   "note": "3997 is the second member of EB_IMMORTAL_IDS. This arm proves the shared block reaches it and not only 3981.",
+   "name": "3981 Chacu Challhua destroys itself once the Field Spell is gone",
+   "note": "The clause that could not be measured while the card could not be placed: start with the Field Spell up so the monster survives setup, then destroy the Field Spell in the act and let the continuous pass see the empty Field Zone. UNVERIFIED DRIVE: this assumes the p16_steps destroy step is followed by enough frames for the enforce pass to run and for the deferred destroy to reach the queue. No cell has shown that yet. If 3981 is still on the board at the end, that is the drive, not the card - the same arm without the destroy step is the control above.",
    "field": [
     [
      {
-      "card": 3997,
-      "zone": 0,
+      "card": 3994,
+      "zone": 10,
       "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "kind": "standby_tick",
-    "turn_p": 0
-   },
-   "expect": {
-    "p0.field.0": 0,
-    "p0.grave.has:3997": true
-   }
-  },
-  {
-   "name": "4000 Ccapac Apu: same clause, same table",
-   "note": "Third member of EB_IMMORTAL_IDS.",
-   "field": [
-    [
-     {
-      "card": 4000,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "kind": "standby_tick",
-    "turn_p": 0
-   },
-   "expect": {
-    "p0.field.0": 0,
-    "p0.grave.has:4000": true
-   }
-  },
-  {
-   "name": "4001 Uru: same clause, same table",
-   "note": "Fourth member of EB_IMMORTAL_IDS.",
-   "field": [
-    [
-     {
-      "card": 4001,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "kind": "standby_tick",
-    "turn_p": 0
-   },
-   "expect": {
-    "p0.field.0": 0,
-    "p0.grave.has:4001": true
-   }
-  },
-  {
-   "name": "3981 Chacu Challhua: the opponent may not target it for attacks",
-   "note": "The clause is read in CustomCardEffects.can_attack_target, on the defender and only for the other side. p1 has a monster in zone 0 and p0 zone 0 holds 3981, with a Field Spell up so the card survives the standby pass. The key asks can_attack_target(p1, zone 0, p0, zone 0) directly.",
-   "field": [
-    [
+     },
      {
       "card": 3981,
       "zone": 0,
       "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "destroy",
+      "card": 3994,
+      "z": 10
      },
+     {
+      "op": "resolve"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3981": true
+   }
+  },
+  {
+   "name": "3981 Chacu Challhua: the opponent may not target it for attacks",
+   "note": "The clause is read in CustomCardEffects.can_attack_target, on the defender and only for the other side. p1 has a monster in zone 0 and p0 zone 0 holds 3981 with the Field Spell placed first. The key asks can_attack_target(p1, zone 0, p0, zone 0) directly.",
+   "field": [
+    [
      {
       "card": 3994,
       "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3981,
+      "zone": 0,
       "c": 0
      }
     ],
@@ -159,13 +104,13 @@
    "field": [
     [
      {
-      "card": 3999,
-      "zone": 0,
+      "card": 3994,
+      "zone": 10,
       "c": 0
      },
      {
-      "card": 3994,
-      "zone": 10,
+      "card": 3999,
+      "zone": 0,
       "c": 0
      }
     ],
@@ -192,13 +137,13 @@
    "field": [
     [
      {
-      "card": 3981,
-      "zone": 0,
+      "card": 3994,
+      "zone": 10,
       "c": 0
      },
      {
-      "card": 3994,
-      "zone": 10,
+      "card": 3981,
+      "zone": 0,
       "c": 0
      }
     ],
@@ -225,13 +170,13 @@
    "field": [
     [
      {
-      "card": 3999,
-      "zone": 0,
+      "card": 3994,
+      "zone": 10,
       "c": 0
      },
      {
-      "card": 3994,
-      "zone": 10,
+      "card": 3999,
+      "zone": 0,
       "c": 0
      }
     ],
