@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "4005 Ground Keeper: Normal Summoned, Special Summon the Level 5 or lower Earthbound from the Deck",
+   "note": "The summon trigger: 'If this card is Normal or Special Summoned: You can Special Summon 1 Level 5 or lower Earthbound monster from your Deck or GY, except Earthbound Prisoner Ground Keeper.' The Deck holds 3999 Stone Sweeper - Level 5, Fiend, name carries Earthbound - so it is a legal target and the picker has one row. 3999 is chosen as the target on purpose: it has no summon trigger of its own, so this cell opens exactly ONE dialog and needs exactly one declared answer. 4006 Line Walker would have been a legal target too but would have opened a second optional prompt of its own. The optional dialog is answered YES with answers[0] = 0. The claim is both monsters on the field: 4005 where it was summoned and 3999 in the next free zone. NEVER RUN YET.",
+   "hand_exact": true,
+   "hand": [
+    [
+     4005
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3999
+    ],
+    []
+   ],
+   "answers": [
+    0
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "normal_summon",
+      "card": 4005,
+      "loc": "hand"
+     },
+     {
+      "op": "resolve"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 4005,
+    "p0.field.1": 3999
+   }
+  },
+  {
+   "name": "CONTROL 4005: no Level 5 or lower Earthbound in the Deck, so nothing arrives",
+   "note": "Same summon with a Spell on top of the Deck. The card still reaches the field - so the arm above is not measuring the summon - and the second zone stays empty.",
+   "hand_exact": true,
+   "hand": [
+    [
+     4005
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2522
+    ],
+    []
+   ],
+   "answers": [
+    0
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "normal_summon",
+      "card": 4005,
+      "loc": "hand"
+     },
+     {
+      "op": "resolve"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 4005,
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

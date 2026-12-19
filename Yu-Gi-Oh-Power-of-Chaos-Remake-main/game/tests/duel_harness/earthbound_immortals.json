@@ -1,0 +1,256 @@
+{
+ "scenarios": [
+  {
+   "name": "3981 Chacu Challhua destroys itself while no face-up Field Spell is on the field",
+   "note": "The four shared Earthbound Immortal clauses live in one block in custom_effects_monsters_2.gd, enforced from the continuous pass, and the destroy is deferred through after_queue. The act is a Standby tick, and duel_harness.gd:9389 calls CustomCardEffects.on_continuous_enforce directly before it idles 2000 frames, so the enforce pass itself is certainly driven. WHAT IS NOT ESTABLISHED, and must not be read into a green: that the deferred destroy runs inside those idle frames. No cell has shown that yet, and the 3995 run does NOT show it - that board reaches the same outcome with either discard_cost build. If the destroy does not land here, this arm is red for fixture reasons and not for the card's.",
+   "field": [
+    [
+     {
+      "card": 3981,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3981": true
+   }
+  },
+  {
+   "name": "CONTROL 3981: the same board with a face-up Field Spell stays on the field",
+   "note": "3994 Earthbound Prison in the Field Zone is the only difference. If the card is destroyed here too, the clause is reading something other than the Field Zone.",
+   "field": [
+    [
+     {
+      "card": 3981,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 3981,
+    "p0.grave.has:3981": false
+   }
+  },
+  {
+   "name": "3997 Aslla piscu: same clause, same table - destroys itself with no face-up Field Spell",
+   "note": "3997 is the second member of EB_IMMORTAL_IDS. This arm proves the shared block reaches it and not only 3981.",
+   "field": [
+    [
+     {
+      "card": 3997,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3997": true
+   }
+  },
+  {
+   "name": "4000 Ccapac Apu: same clause, same table",
+   "note": "Third member of EB_IMMORTAL_IDS.",
+   "field": [
+    [
+     {
+      "card": 4000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:4000": true
+   }
+  },
+  {
+   "name": "4001 Uru: same clause, same table",
+   "note": "Fourth member of EB_IMMORTAL_IDS.",
+   "field": [
+    [
+     {
+      "card": 4001,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:4001": true
+   }
+  },
+  {
+   "name": "3981 Chacu Challhua: the opponent may not target it for attacks",
+   "note": "The clause is read in CustomCardEffects.can_attack_target, on the defender and only for the other side. p1 has a monster in zone 0 and p0 zone 0 holds 3981, with a Field Spell up so the card survives the standby pass. The key asks can_attack_target(p1, zone 0, p0, zone 0) directly.",
+   "field": [
+    [
+     {
+      "card": 3981,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3999,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.cantgt.0.0.0": false
+   }
+  },
+  {
+   "name": "CONTROL for the attack-target clause: the same board with a monster that has no such clause",
+   "note": "3999 Stone Sweeper in p0 zone 0 instead of 3981. If this also answers false, the key is not reading the card and the arm above proves nothing.",
+   "field": [
+    [
+     {
+      "card": 3999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3999,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.cantgt.0.0.0": true
+   }
+  },
+  {
+   "name": "3981 Chacu Challhua: it can attack directly",
+   "note": "Read through the engine's own predicate (duel.f571600), which ORs the custom layer in. p1 controls a monster, so a card without the clause could not go direct on this board - which is what the control below shows.",
+   "field": [
+    [
+     {
+      "card": 3981,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3999,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.direct.0": true
+   }
+  },
+  {
+   "name": "CONTROL for the direct attack: a monster with no such clause cannot go direct while the opponent has a monster",
+   "note": "Same board, 3999 in p0 zone 0. This is the arm that proves the direct attack above comes from the card and not from the board.",
+   "field": [
+    [
+     {
+      "card": 3999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3999,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "standby_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.direct.0": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "3999 Stone Sweeper: discard this card, add the Level 3 Fiend Tuner from the Deck",
+   "note": "The second printed clause: 'You can discard this card; add 1 Level 3 or lower Fiend Tuner from your Deck to your hand.' The discard is the COST and it is this card, so the handler finds it by id and discards it - no cost window, nothing to declare. The Deck holds exactly one Tuner (4006 Line Walker, Level 3 Fiend - the pack carries no Tuner bit, so the handler reads the two-entry EB_TUNER_IDS table), so the add picker has one legal row and opens no window either. The claim is the card in the Graveyard and 4006 in the hand. NEVER RUN YET.",
+   "hand_exact": true,
+   "hand": [
+    [
+     3999,
+     3697
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     4006
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3999,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3999": true,
+    "p0.hand.has:4006": true
+   }
+  },
+  {
+   "name": "CONTROL 3999: no Fiend Tuner in the Deck, so the effect is not offered",
+   "note": "Same hand, Deck top is a Spell instead of 4006. With nothing legal to add the discard would be paid for nothing, so can_activate must refuse - and if this answers true the gate is not reading the Deck at all.",
+   "hand_exact": true,
+   "hand": [
+    [
+     3999,
+     3697
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2522
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3999,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect_can": false
+  }
+ ]
+}

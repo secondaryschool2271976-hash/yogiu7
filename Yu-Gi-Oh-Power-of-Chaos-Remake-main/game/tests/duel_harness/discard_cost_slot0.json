@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "discard_cost slot-0 hazard: the card paying the cost sits at hand slot 0 and two other legal cards are in hand - it must NOT pay with itself",
-   "note": "3995 Earthbound Immortal Revival is the caller: it passes exclude_cid 3995, its own card is the FIRST card in the hand, and 3697 Mask Change and 2522 Brain Control are both legal payers. THE CLAIM IS THE OUTCOME: 3697 reaches the GY, 3995 resolves and reaches the GY, both printed targets arrive, and the hand ends at 3 (2522 plus the two added cards). On the old fallback, which discarded hand slot 0 whatever the filter said, 3995 paid its own cost: 3697 never leaves the hand and the hand ends at 4, so this cell fails on p0.grave.has:3697 and on p0.hand.count. LIMIT, stated so a green here is not read as more than it is: ship's 2026-12-18 run recorded that NO discard window of that kind opens on this board, so the path taken is discard_cost's own fallback - the branch the hazard lived in - and the window path is not exercised by this cell. Neither path can be forced from the fixture today. The window is answered by the port's automatic pick with allow_port_answered, and the reason is on the cell.",
+   "note": "3995 Earthbound Immortal Revival is the caller: it passes exclude_cid 3995, its own card is the FIRST card in the hand, and 3697 Mask Change and 2522 Brain Control are both legal payers. THE CLAIM IS THE OUTCOME: 3697 reaches the GY, 3995 resolves and reaches the GY, both printed targets arrive, and the hand ends at 3. WHAT THIS ARM DOES NOT DO, measured 2026-12-19 by ship's red-first: with the old slot-0 fallback put back, this cell is STILL GREEN. p0 is the human seat, so ask_hand_pick opens and answers, discard_cost's fallback is never reached, and the cell cannot tell the two builds apart. It is kept as the board record for the slot-0 case and for the two expectations it does hold, not as evidence for the fix. The board that discriminates needs the payer on a seat that cannot be asked; that one is ship's, not this file's.",
    "hand_exact": true,
    "hand": [
     [
@@ -34,11 +34,11 @@
     "p0.hand.has:3994": true,
     "p0.hand.count": 3
    },
-   "allow_port_answered": "The discard cost window on this board is answered by the port's own automatic pick, and this cell cannot declare it: a pick declaration makes the harness open the window itself and then report it as never used (R-DU), and leaving it out makes the same window count as answered by the harness (R-AC). Neither shape can express 'the cost must be paid by a card that is NOT the activating one' - that is a rule inside CustomDuelOps.discard_cost, not a choice the fixture can name. The claim is the OUTCOME on this board, which is what the fix changes: with the old slot-0 fallback the activating card pays its own cost."
+   "allow_port_answered": "The discard cost window on this board is answered on the port's own ask path, and this cell cannot declare it: a pick declaration makes the harness open the window itself and then report it as never used (R-DU), and leaving it out makes the same window count as answered by the harness (R-AC). Neither shape can express 'the cost must be paid by a card that is NOT the activating one', which is a rule inside CustomDuelOps.discard_cost rather than a choice the fixture can name. The claim is the OUTCOME on this board."
   },
   {
    "name": "WITNESS for the cell above: the same board with the paying card NOT in slot 0",
-   "note": "WITNESS for the cell above: the same three cards, the same Graveyard, the same activation, and only the hand ORDER changes, so the card that pays is not the one the old fallback took by position. Same board, same outcome, and it reads the same before and after the fix - which is what makes the cell above evidence about SLOT 0 rather than about the board. Same limit as the claim: no discard window opens here either, so this is the fallback's outcome too. The window is answered by the port's automatic pick with allow_port_answered, and the reason is on the cell.",
+   "note": "WITNESS for the cell above: the same three cards, the same Graveyard, the same activation, and only the hand ORDER changes. It reads the same before and after the fix for the same reason the claim does - the window path answers both boards - so it witnesses the BOARD, not the branch.",
    "hand_exact": true,
    "hand": [
     [
@@ -70,7 +70,7 @@
     "p0.hand.has:3994": true,
     "p0.hand.count": 3
    },
-   "allow_port_answered": "The discard cost window on this board is answered by the port's own automatic pick, and this cell cannot declare it: a pick declaration makes the harness open the window itself and then report it as never used (R-DU), and leaving it out makes the same window count as answered by the harness (R-AC). Neither shape can express 'the cost must be paid by a card that is NOT the activating one' - that is a rule inside CustomDuelOps.discard_cost, not a choice the fixture can name. The claim is the OUTCOME on this board, which is what the fix changes: with the old slot-0 fallback the activating card pays its own cost."
+   "allow_port_answered": "The discard cost window on this board is answered on the port's own ask path, and this cell cannot declare it: a pick declaration makes the harness open the window itself and then report it as never used (R-DU), and leaving it out makes the same window count as answered by the harness (R-AC). Neither shape can express 'the cost must be paid by a card that is NOT the activating one', which is a rule inside CustomDuelOps.discard_cost rather than a choice the fixture can name. The claim is the OUTCOME on this board."
   },
   {
    "name": "CONTROL: one legal payer still short-circuits - no window, and the cost is paid",

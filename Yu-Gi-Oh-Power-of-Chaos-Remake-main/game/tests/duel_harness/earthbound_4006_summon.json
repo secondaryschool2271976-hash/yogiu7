@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "4006 Line Walker: Normal Summoned, add Earthbound Prison from the Deck",
+   "note": "The summon trigger: 'If this card is Normal or Special Summoned: You can add 1 Earthbound Prison or Harmonic Synchro Fusion from your Deck or GY to your hand.' Harmonic Synchro Fusion is in no table in this tree, so the search can only find 3994. The prompt is the optional-effect dialog and the cell answers it YES (answers[0] = 0); the add picker then has one legal row and opens no window. The claim is the monster on the field and 3994 in the hand. NEVER RUN YET.",
+   "hand_exact": true,
+   "hand": [
+    [
+     4006
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3994
+    ],
+    []
+   ],
+   "answers": [
+    0
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "normal_summon",
+      "card": 4006,
+      "loc": "hand"
+     },
+     {
+      "op": "resolve"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 4006,
+    "p0.hand.has:3994": true
+   }
+  },
+  {
+   "name": "CONTROL 4006: nothing to add, the prompt still fires and nothing arrives",
+   "note": "Same summon with the Deck holding no Earthbound Prison. The card still reaches the field, so the summon is not what the claim rests on; the hand ends empty because the only card in it left to the field and nothing was added.",
+   "hand_exact": true,
+   "hand": [
+    [
+     4006
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2522
+    ],
+    []
+   ],
+   "answers": [
+    0
+   ],
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "normal_summon",
+      "card": 4006,
+      "loc": "hand"
+     },
+     {
+      "op": "resolve"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 4006,
+    "p0.hand.count": 0
+   }
+  }
+ ]
+}
