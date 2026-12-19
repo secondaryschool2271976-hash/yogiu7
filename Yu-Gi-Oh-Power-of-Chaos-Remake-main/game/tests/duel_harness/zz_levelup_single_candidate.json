@@ -1,6 +1,6 @@
 {
  "format": "duel_harness_scenarios",
- "_note": "Level Up! must ask the player which face-up LV monster to send even when one legal candidate remains. This cell requires a one-row send window, chooses it, and verifies that the chosen Armed Dragon LV7 is sent and its LV10 relief is summoned. The pick is declared by IDENTITY (pick_names) against the window's own declare_options, not by position. The claim is the window itself: expect_prompt_rows requires exactly one row naming Armed Dragon LV7, and the board keys require the sent LV7 in the Graveyard and LV10 on the field. With one row the only possible choice is that row, so no separate pick is declared. p0.prompt_opened == 1 is the key that separates the two trees: without the change no window is drawn at all, so the counter stays 0 and the cell is RED.",
+ "_note": "Level Up! must ask the player which face-up LV monster to send even when one legal candidate remains. The claim is the window itself: p0.prompt_opened must be 1, the declared row must be consumed, the chosen Armed Dragon LV7 must reach the Graveyard and its LV10 relief the field. The pick is declared by position against the window's own options (list_picks [0]); with one row the only possible choice is that row. p0.prompt_opened is the key that separates the two trees: without the change no window is drawn at all, the counter stays 0, the declared row is never consumed, and the cell is REFUSED (R-UA, windows=0) rather than green. This cell does NOT assert the row count or the row's labels: an expect_prompt_rows claim was removed on 2026-12-19 because this window is answered through the declare path, so the harness's list hook never runs and the assertion could never evaluate (the gate reported it as a claim that NEVER RAN). Do not put it back unless the cell is changed so the hook is the path that answers the window.",
  "scenarios": [
   {
    "name": "3130 Level Up! one legal send candidate opens the one-row window and the player chooses Armed Dragon LV7",
@@ -37,22 +37,13 @@
      0
     ]
    },
-   "expect_prompt_rows": [
-    {
-     "text": "Level Up!",
-     "count": 1,
-     "has": [
-      "Armed Dragon LV7"
-     ]
-    }
-   ],
    "expect": {
     "p0.field.0": 2508,
     "p0.grave.has:2512": true,
     "p0.hand.has:3130": false,
     "p0.prompt_opened": 1
    },
-   "note": "Armed Dragon LV7 has only Armed Dragon LV10 available; LV5 is absent, so exactly one face-up LV monster is a legal send target. On the unchanged chooser, it auto-sends 2512 and summons 2508 without opening a prompt, so the declared prompt is refused rather than counted as a red cell. With the fix, the one-row prompt must open and consume this named choice."
+   "note": "Armed Dragon LV7 has only Armed Dragon LV10 available; LV5 is absent, so exactly one face-up LV monster is a legal send target. On the unchanged chooser it auto-sends 2512 and summons 2508 without opening a prompt, so p0.prompt_opened stays 0 and the declared row is never consumed - the cell is REFUSED, not red. With the fix the one-row prompt opens, the declared row is consumed, and the LV10 takes the field."
   }
  ]
 }
