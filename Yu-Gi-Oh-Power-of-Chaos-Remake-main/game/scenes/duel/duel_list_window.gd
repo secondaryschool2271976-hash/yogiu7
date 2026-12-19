@@ -124,6 +124,13 @@ var _keys := 0
 ## ha movido mas que TAP_SLOP. Un arrastre sobre las cartas desplaza la lista (DRAG_STEP px
 ## por fila) en vez de elegir la carta que hubiera debajo.
 const TAP_SLOP := 6
+## A FINGER'S THRESHOLD, NOT A MOUSE'S (2026-12-19). TAP_SLOP stays what it was for STARTING A SCROLL.
+## This is the distance a lift may sit from its own press and still be that press's tap. The pointer
+## hands the window the LIFT point, so a finger that drifts a few pixels between press and lift used to
+## lose the pick entirely: _press_input threw the tap away past 6 px and again if the lift had left the
+## card's rect. Measured on the rig with a deliberate lift offset: 10 px gave an empty pick trail, nothing
+## applied, the list still open - his report exactly. Picked from that rig (10, 20 and 30 px all land).
+const TAP_LIFT_SLOP := 32
 const DRAG_STEP := 32
 var _press_held := false
 var _press_slot := -1
@@ -448,6 +455,12 @@ func _list_input() -> void:
 ## Elige la ranura i (o la desmarca). Se llama al soltar un toque sin arrastre y con la tecla
 ## de decidir: la pulsacion sola ya no elige.
 func _pick(i: int, from_row: int = -1) -> void:
+	# A WINDOW THAT HAS ANSWERED TAKES NO MORE PRESSES (2026-12-19). _pick hands the engine the selection
+	# through f4073a0 and sets closing; a second press would hand the same list a second selection while
+	# the close is still in flight. _input_frame() already refuses to run while closing, so this is the
+	# same rule stated where it belongs - the window cannot be talked into a second answer by any caller.
+	if closing:
+		return
 	var index := (row if from_row < 0 else from_row) + i
 	if PICK_TRACE:
 		_trace_pick(i, from_row, index)
@@ -482,9 +495,20 @@ func _pick(i: int, from_row: int = -1) -> void:
 ## toque (y desplaza la lista si tiene barra); si se suelta quieto, elige la carta.
 func _press_input() -> void:
 	var mouse := _mouse()
+	# THE PRESS IS THE ANCHOR, AND IT IS THE WINDOW'S OWN RECORD (2026-12-19). Everything below measures
+	# from _press_at, which _list_input captured when the finger went down, never from the point the
+	# pointer hands over on release. The slot and the row are the ones captured at the press too, so a
+	# lift that drifted is still the tap it started as.
+	var moved := Vector2(mouse - _press_at).length() if _press_held else 0.0
 	if _drag_scroll:
 		if _released or not _held:
 			_drag_scroll = false
+			# A drag that never moved the list is still the tap it started as.
+			if _released and _press_held and row == _press_row and moved <= TAP_LIFT_SLOP:
+				_take_press()
+			else:
+				_press_held = false
+				_press_slot = -1
 			return
 		if has_scroll:
 			var steps := (_drag_from - mouse.y) / DRAG_STEP
@@ -492,25 +516,34 @@ func _press_input() -> void:
 		return
 	if not _press_held:
 		return
-	if Vector2(mouse - _press_at).length() > TAP_SLOP:
+	if moved > TAP_LIFT_SLOP:
 		_press_held = false
 		_press_slot = -1
 		_drag_from = mouse.y
 		_drag_row0 = row
 		_drag_scroll = has_scroll and not _released
 		return
+	if moved > TAP_SLOP and has_scroll and not _released and not _drag_scroll:
+		# Scrolling still starts exactly where it did; the press stays held so that a gesture which
+		# drifts but never moves the list still counts as a tap on the row it started on.
+		_drag_from = mouse.y
+		_drag_row0 = row
+		_drag_scroll = true
 	if not _released:
 		return
+	_take_press()
+
+
+## La fila de la pulsacion, no la de ahora: con la lista movida bajo el dedo, row ya no es la fila que
+## el jugador toco (medido: fila 6 al tocar, fila 7 al soltar, y la ranura 2 devolvia la entrada 9 en vez
+## de la 8 que estaba dibujada bajo el dedo). Y la ranura que se toca se decidio al pulsar, dentro de su
+## rectangulo: volver a probar el punto de la suelta contra ese rectangulo solo podia perder toques.
+func _take_press() -> void:
 	_press_held = false
 	var slot := _press_slot
 	_press_slot = -1
 	if slot < 0 or slot >= SLOTS or not slot_exists[slot]:
 		return
-	if not Rect2i(_slot_pos(slot) - CARD / 2, CARD).has_point(mouse):
-		return
-	# La fila de la pulsacion, no la de ahora: con la lista movida bajo el dedo, row ya no es la
-	# fila que el jugador toco (medido: fila 6 al tocar, fila 7 al soltar, y la ranura 2 devolvia
-	# la entrada 9 en vez de la 8 que estaba dibujada bajo el dedo).
 	_pick(slot, _press_row)
 
 
@@ -522,6 +555,42 @@ func _preview(index: int) -> void:
 
 
 ## FUN_0042fda0: FUN_00540d80(valor) y la vtable +0x28 (FUN_00540d80(0)); empieza a cerrar.
+## BACK CLOSES THE LIST, WHATEVER MODE IT IS (2026-12-19). Game._handle_go_back used to close a list only
+## when mode == 0; a pick list fell through to "leave the duel", so the back button offered to abandon the
+## match while the engine still had a question open - and confirming replaced the screen with
+## duel.list_open still set, because the window had never called list_close. This runs the same body the
+## right click and key 0xc run, so a cancel still cannot produce a card (3290f3c1): a custom pick is marked
+## no_click, a native list gets the engine's own past-the-end sentinel.
+func cancel_pick() -> void:
+	if closing:
+		return
+	CustomDuelOps.pick_trace_append("back closes the list mode=%d native=%s marks=%d" % [mode, str(native_selection), marks])
+	if mode == 0:
+		_close(0)
+		return
+	if mode == 1:
+		if duel.list_open.has("custom_pick"):
+			(duel.list_open["custom_pick"] as Dictionary)["no_click"] = true
+		else:
+			duel.f4073a0(duel.f4073e0())
+		_close(0)
+		return
+	if native_selection:
+		if allow_early_close and marks > 0:
+			_close(marks)
+		return
+	if mode >= 2 and mode <= 3 and marks != 0:
+		for k in duel.f4073e0():
+			if duel.f407570(k) == marks:
+				duel.f407540(k, 0)
+				marks -= 1
+				break
+	# Nothing above closed the window (a marking list with no marks left, for instance): back still means
+	# "this list is done", so it closes with no selection rather than leaving the player inside it.
+	if not closing:
+		_close(0)
+
+
 func _close(value: int) -> void:
 	CustomDuelOps.pick_trace_append("close path: _close entered value=%d" % value)
 	t = -1

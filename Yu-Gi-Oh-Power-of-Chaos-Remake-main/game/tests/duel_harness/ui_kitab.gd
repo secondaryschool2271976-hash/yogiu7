@@ -388,6 +388,18 @@ func _run() -> void:
 				await get_tree().process_frame
 			print("OPEN_PICK #%d loc=%d window=%s open=%s" % [_rep, op_loc, str(op_w), str(not scene._duel.list_open.is_empty())])
 			await _frames(2)
+			# --back=1: press the phone's back button instead of tapping a row. Game._notification routes
+			# NOTIFICATION_WM_GO_BACK_REQUEST to _handle_go_back(), which is the whole point of the cell:
+			# with a pick list open, back must close the list and apply nothing.
+			if _arg("back") == "1":
+				print("BACK cell: calling Game._handle_go_back() with list_open=", not scene._duel.list_open.is_empty())
+				Game._handle_go_back()
+				await _frames(40)
+				var op_done_back: bool = (not is_instance_valid(op_w)) or scene._duel.list_open.is_empty()
+				op_results.append(_open_pick_result)
+				print("OPEN_PICK #%d back_done=%s list_open_after=%s pick_result=%d leave_dialog=%s" % [_rep, str(op_done_back), str(not scene._duel.list_open.is_empty()), _open_pick_result, str(Game._leave_duel_dialog != null and is_instance_valid(Game._leave_duel_dialog) and Game._leave_duel_dialog.visible)])
+				await _frames(10)
+				continue
 			var op_done: bool = await _list_tap(op_w, op_slot0 + _rep, "open_pick#%d" % _rep)
 			await _frames(30)
 			op_results.append(_open_pick_result)
@@ -630,9 +642,15 @@ func _list_tap(w, slot: int, label: String) -> bool:
 		rb2.pressed = false; rb2.button_mask = 0
 		Input.parse_input_event(rb2)
 	else:
+		# --tap_drift=N lifts the finger N canvas pixels to the right of where it pressed. A phone lift is
+		# never the press point: the pointer follows the finger, and duel_list_window._press_input drops a
+		# tap whose lift is more than TAP_SLOP (6) from the press. N=0 is the control: same code, same tap.
+		var drift := int(_arg("tap_drift") if _arg("tap_drift") != "" else "0")
 		_mouse(lp, true)
 		await _frames(5)
-		_mouse(lp, false)
+		_mouse(lp + Vector2(drift, 0), false)
+		if drift != 0:
+			print("LIST TAP ", label, " drift=", drift, " lift at ", lp + Vector2(drift, 0))
 	var closed := false
 	for i in 200:
 		await get_tree().process_frame

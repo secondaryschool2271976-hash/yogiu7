@@ -569,8 +569,16 @@ func _handle_go_back() -> void:
 				open_title(str(_screen.get("game")), "duel")
 				return
 			var list_win: Variant = _screen.get("_list_window")
-			if list_win != null and is_instance_valid(list_win) and int(list_win.get("mode")) == 0:
-				list_win.call("_close", 0)
+			# ANY MODE, NOT ONLY 0 (2026-12-19). Only a mode-0 window was closed here, so with a pick list
+			# open (mode 1+) the back button fell through to _confirm_leave_duel(): it offered to abandon
+			# the match while the engine still had a question open, and confirming it called open_launcher()
+			# with duel.list_open still set and list_close never called. Back closes the list it is looking
+			# at, and the window's own cancel decides what closing means for its mode.
+			if list_win != null and is_instance_valid(list_win) and not bool(list_win.get("closing")):
+				if list_win.has_method("cancel_pick"):
+					list_win.call("cancel_pick")
+				else:
+					list_win.call("_close", 0)
 				return
 			if not bool(_screen.get("_finished")) and not bool(_screen.get("_lan")) and not joey_demo:
 				_save_pending_changes()
