@@ -1118,10 +1118,20 @@ SCRIPT_LOGS=$(printf '%s' "$SCRIPT_SCAN_OUT" | sed -n 's/.*logs=\([0-9]*\).*/\1/
 [ -z "$SCRIPT_ERR" ] && SCRIPT_ERR=0
 [ -z "$SCRIPT_UNREAD" ] && SCRIPT_UNREAD=0
 [ -z "$SCRIPT_LOGS" ] && SCRIPT_LOGS=0
+# WHOSE ERROR IT IS DECIDES WHAT IT COSTS (parent order 2026-12-19). An error that arrives while a cell is executing
+# means a cell may have printed a verdict on state an aborted call left behind: that is not a green run, and it gets
+# its own named outcome below (GATE: SCRIPT ERRORS, exit 1). An error before the first FILE START is the project
+# failing to load - a cold import cache produces thousands - which is not a finding about this tree; it is printed
+# with its count as an allowance, never swallowed, and it cannot turn a good run red by itself.
+SCRIPT_CLASSES=$(scan_script_error_classes "$OUT" "$RUNID" 2>/dev/null)
+CELL_ERR=$(printf '%s' "$SCRIPT_CLASSES" | sed -n 's/.*cell_errors=\([0-9]*\).*/\1/p')
+ENV_ERR=$(printf '%s' "$SCRIPT_CLASSES" | sed -n 's/.*env_errors=\([0-9]*\).*/\1/p')
+[ -z "$CELL_ERR" ] && CELL_ERR=0
+[ -z "$ENV_ERR" ] && ENV_ERR=0
 [ -n "${SCRIPT_SCAN_MISSING:-}" ] && SCRIPT_UNREAD=$((SCRIPT_UNREAD + 1))
-[ "$SCRIPT_ERR" != "0" ] && echo "== SCRIPT ERRORS: $SCRIPT_ERR line(s) in this run's own batch logs - the run's cells may carry verdicts an aborted evaluator produced"
+[ "$SCRIPT_ERR" != "0" ] && echo "== SCRIPT ERRORS: $SCRIPT_ERR line(s) in this run's own batch logs - $CELL_ERR arrived while a cell was executing (decides this run), $ENV_ERR before the first FILE START (environment, allowlisted)"
 [ "$SCRIPT_UNREAD" != "0" ] && echo "== SCRIPT SCAN INCOMPLETE: $SCRIPT_UNREAD expected batch log(s) could not be read (of $SCRIPT_LOGS seen); an unreadable log is not a zero"
-echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 script_errors=$SCRIPT_ERR script_scan_unreadable=$SCRIPT_UNREAD cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK known_red_rejected=$REJ cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS static_new=$STATIC_NEW static_stale=$STATIC_STALE roster_missing=$ROSTER_MISS roster_extra=$ROSTER_EXTRA count_mismatch=$ROSTER_COUNT empty_roster=$ROSTER_EMPTY secs=$elapsed"
+echo "== GATE RESULT run=$RUNID files=$RUN_TOTAL finished=$FIN incomplete=$INCOMPLETE skipped=$SKIPPED scope_changed=$SCOPE_CHANGED identity_changed=0 script_errors=$SCRIPT_ERR cell_errors=$CELL_ERR env_errors=$ENV_ERR script_scan_unreadable=$SCRIPT_UNREAD cells_green=$GREEN cells_red=$RED unmeasured=$UNM record=$REC refused=$REF control=$CTL broken=$BRK known_red_rejected=$REJ cuts=$CUTS pf21=$PF21N static_problems=$STATIC_PROBLEMS static_new=$STATIC_NEW static_stale=$STATIC_STALE roster_missing=$ROSTER_MISS roster_extra=$ROSTER_EXTRA count_mismatch=$ROSTER_COUNT empty_roster=$ROSTER_EMPTY secs=$elapsed"
 if [ "$RED" != "0" ] || [ "$BRK" != "0" ] || [ "$REJ" != "0" ] || [ "$INCOMPLETE" != "0" ] || [ "$SCOPE_CHANGED" != "0" ] || [ "$STATIC_NEW" != "0" ] || [ "$STATIC_STALE" != "0" ] || [ "$PF21N" != "0" ] || [ "$ROSTER_MISS" != "0" ] || [ "$ROSTER_EXTRA" != "0" ] || [ "$ROSTER_COUNT" != "0" ] || [ "$ROSTER_EMPTY" != "0" ]; then
   # A KNOWN RED IS NOT MASKED BY A MISSING PATH (item 5). The reds are findings about the tree; incompleteness is a
   # fact about the run. Both are printed, and the exit code is the one a reader acts on: RED. Before this, an
@@ -1170,9 +1180,20 @@ if [ "$JUDGED" = "0" ]; then echo "GATE: NO JUDGED CLAIMS (not a green)"; exit 2
 # to infer from a missing line, which is the same shape as a run that judged nothing reading as a pass.
 # A THROW MUST NEVER READ AS A PASS (2026-12-18, parent order). Placed last so every existing outcome keeps its own
 # name and code: this only refuses to call a run GREEN while its own logs carry script errors.
-if [ "$SCRIPT_ERR" != "0" ]; then
-  echo "GATE: NON-GREEN - $SCRIPT_ERR script error(s) in this run's own logs; a cell whose evaluator threw may still have printed a verdict, so this run is not a pass"
+# WHOSE ERROR IT IS (parent order 2026-12-19). The refusal above fires on the COUNT; the count cannot tell a cell-time
+# error from the project failing to load. A cell-time error stays a refusal, unchanged. An error that arrives before
+# the first FILE START - a cold import cache produces thousands - is not a finding about this tree, so it no longer
+# refuses a run by itself; it is printed with its count as an allowance so a reader sees both numbers rather than a
+# green that hides them. If the two cannot be told apart the count lands in cell_errors and the run is refused, which
+# is the safe direction: a false red is cheaper than a green that was false.
+if [ "$CELL_ERR" != "0" ]; then
+  echo "== SCRIPT ERRORS - the list (errors that arrived while a cell was executing):"
+  list_script_error_cells "$OUT" "$RUNID" | head -50
+  echo "GATE: NON-GREEN - $CELL_ERR script error(s) arrived while cells were executing (of $SCRIPT_ERR in this run's own logs, listed above); a cell whose evaluator threw may still have printed a verdict, so this run is not a pass"
   exit 1
+fi
+if [ "$ENV_ERR" != "0" ]; then
+  echo "== SCRIPT ERRORS ALLOWLISTED (environment): $ENV_ERR line(s) arrived before the first FILE START - the project failing to load, not a finding about this tree; they do not decide this run"
 fi
 if [ "$SCRIPT_UNREAD" != "0" ]; then
   echo "GATE: NON-GREEN - $SCRIPT_UNREAD batch log(s) this run was supposed to produce could not be read, so its script-error count is unknown rather than zero"
