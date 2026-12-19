@@ -1284,6 +1284,22 @@ func extra_offer_slots(p: int) -> Array:
 	var slots := extra_engine_slots(p)
 	CustomDuelOps.pick_trace_append("EXTRATAP gate p=%d phase=%d turn_bit=%d extra=%s slots=%s" % [
 		p, phase, turn_bit, str(CustomDuelOps.pile_count(engine, _native_player(p), CustomDuelOps.LOC_FUSION)), str(slots)])
+	# THE EMPTY CASE, READ OUT IN THE SAME REPRODUCTION (2026-12-19). When the Extra Deck holds cards and none of
+	# them is feasible, the next question is always "what does the engine see on the field" - and the route for 2554
+	# asks for a face-up Aqua, Level 10, 0 ATK (_find_god_slime_tribute). These are exactly the four reads that
+	# function makes, on the same object it makes them on (the engine), so one report answers both questions and
+	# nobody has to ask him for a second reproduction.
+	if slots.is_empty():
+		var ep_t := _native_player(p)
+		var rows: Array = []
+		for zt in 5:
+			var zi: int = CustomDuelOps.zone_idx(engine, ep_t, zt)
+			if zi == 0:
+				continue
+			rows.append("z%d id=%d up=%s race=%d lv=%d atk=%d" % [zt, CustomDuelOps.raw_id(engine, zi),
+				str(CustomDuelOps.is_face_up(engine, ep_t, zt)), CustomDuelOps.monster_race(engine, zi),
+				CustomDuelOps.monster_level(engine, zi), CustomDuelOps.eff_atk(engine, ep_t, zt)])
+		CustomDuelOps.pick_trace_append("EXTRATAP field p=%d: %s" % [p, " | ".join(rows) if not rows.is_empty() else "no monsters"])
 	return slots
 
 
