@@ -200,6 +200,23 @@ IDENT="tree=$CANON_TREE tree_rev=$TREE_REV driver=$DRIVER_MD5 tree_files=$TREE_D
 # THE COVERAGE STATEMENT, FROM THE COUNTS THE SCAN ITSELF PRODUCED.
 echo "== IDENTITY COVERS $TREE_COUNT file(s) under $CANON_TREE by content (md5 per file, path-sorted), the driver duel_harness.gd, the frozen selection, the pack ($PACK_FILES file(s), $PACK_BYTES bytes) and the engine binary"
 echo "== IDENTITY DOES NOT COVER $FIX_COUNT fixture(s) under $HD/*.json - selection= digests their contents instead, and an unselected fixture cannot reach this run - and .godot/ (derived import cache)"
+# A TRACKED zz_* FIXTURE MAY ONLY BE DELETED BY A COMMIT THAT NAMES IT (parent order 2026-12-19). zz_* is a shared
+# namespace, not one lane's scratch space: on 2026-12-18 `rm -f <harness dir>/zz_*.json`, meant to clear four probes,
+# took 374 tracked files and 122 names cited by surviving files. A rule in a doc did not stop it; a lane's judgement
+# did, and a guard nobody invokes is the same as no guard. This runs BEFORE anything is selected or launched, over the
+# branch's own commits (the guard's default range, origin/main..HEAD), and a RED here is a RED gate. It checks that a
+# deletion is NAMED, not that it is wise: a commit that names every file it deletes passes, by design.
+ZZ_TREE=$(cd "$TREE" && pwd)
+if [ -x "$ZZ_TREE/${HD#"$TREE/"}/tracked_fixture_delete_guard.sh" ]; then
+  ZZ_OUT=$(cd "$ZZ_TREE" && "$ZZ_TREE/${HD#"$TREE/"}/tracked_fixture_delete_guard.sh" 2>&1); ZZ_RC=$?
+  echo "$ZZ_OUT"
+  if [ "$ZZ_RC" -ne 0 ]; then
+    echo "GATE: RED - zz_delete_guard: a commit in this range deletes a tracked zz_* fixture without naming it, so a shared fixture is gone and nothing says why" >&2
+    exit 1
+  fi
+else
+  echo "== ZZ DELETE GUARD MISSING: $HD/tracked_fixture_delete_guard.sh is not executable in this tree, so no deletion check ran"
+fi
 MANIFEST="$OUT/run_manifest.txt"
 SKIPPED_FILE="$OUT/skipped.txt"
 write_manifest() {
