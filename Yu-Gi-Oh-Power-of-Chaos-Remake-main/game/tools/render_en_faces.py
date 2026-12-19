@@ -421,7 +421,12 @@ def render(img, card, text):
 
     ftype = ImageFont.truetype(F_BOLD, TYPE_SIZE)
     if card.get("category") == "monster":
-        d.text((MON_ROW[0] + 1, MON_ROW[1] + 2), type_line(card), font=ftype, fill=ink)
+        # NO TYPE LINE ON MONSTERS, on purpose. At 5px bold a long type string ("[Creator God/
+        # Effect]") prints as overlapping letters that read as a rendering fault, while ATK/DEF at
+        # 7px beside it is crisp. Drawing it only when it fits made some monsters carry a type line
+        # and some not, which reads as a bug too. The type is carried three other ways - the frame
+        # colour, the attribute icon and the panel below the card - so nothing a player needs to
+        # resolve the card is lost, and the row belongs to ATK/DEF.
         fatk = ImageFont.truetype(F_BOLD, ATK_SIZE)
         s = "ATK/%s DEF/%s" % (card.get("atk", 0), card.get("defense", 0))
         tw = fatk.getlength(s)
