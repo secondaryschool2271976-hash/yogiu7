@@ -217,6 +217,20 @@ if [ -x "$ZZ_TREE/${HD#"$TREE/"}/tracked_fixture_delete_guard.sh" ]; then
 else
   echo "== ZZ DELETE GUARD MISSING: $HD/tracked_fixture_delete_guard.sh is not executable in this tree, so no deletion check ran"
 fi
+# A CITATION TO A FIXTURE THAT DOES NOT EXIST IS NOT EVIDENCE (parent order 2026-12-19). Two shipped source comments
+# cited measurements by file name and neither file had ever been committed. This runs beside the zz_* delete guard, on
+# the same default range, and reads only the lines this branch ADDS: a removal cannot fire it, and prose that names a
+# .json for another reason does not fire it unless the line is a measurement line. RED here is a RED gate.
+if [ -x "$ZZ_TREE/${HD#"$TREE/"}/fixture_citation_guard.sh" ]; then
+  CIT_OUT=$(cd "$ZZ_TREE" && "$ZZ_TREE/${HD#"$TREE/"}/fixture_citation_guard.sh" 2>&1); CIT_RC=$?
+  echo "$CIT_OUT"
+  if [ "$CIT_RC" -ne 0 ]; then
+    echo "GATE: RED - citation_guard: a commit in this range cites a harness fixture no tracked file carries, so a claim reads as measured and cannot be opened" >&2
+    exit 1
+  fi
+else
+  echo "== CITATION GUARD MISSING: $HD/fixture_citation_guard.sh is not executable in this tree, so no citation check ran"
+fi
 MANIFEST="$OUT/run_manifest.txt"
 SKIPPED_FILE="$OUT/skipped.txt"
 write_manifest() {
