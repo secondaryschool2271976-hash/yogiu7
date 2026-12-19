@@ -68,7 +68,16 @@ OUT=${OUT:-/tmp/corpus_gate}
 # token anywhere in the line. A cell named "probe CONTROL (must fail)" used to have its true RED read as
 # CONTROL, so neither the RED count nor the UNPARSED check saw it and the gate could return GREEN on a
 # red cell. It existed as three copies of the same regex before this line; now it exists once.
-CELL_VERDICT_RE=$(printf '%s' "'\\s+(KNOWN RED VALUE MISMATCH|KNOWN RED HELD|KNOWN RED CLOSED|KNOWN RED DRIFT|KNOWN RED|CONTROL NAMES NO CLAIM|CONTROL BROKEN|GREEN|RED|UNMEASURED|RECORD|REFUSED|SETUP|CONTROL)\\s*\\(")
+# TWO SHAPES A CLEAN RUN COULD NOT SURVIVE (2026-12-19, todo-01MA4P05KF90P0S5XTH9SSDZDA). Measured over real
+# run logs: 25 CELL lines carried no verdict this parser understood, in two families - a `t_ms=<digits>` token
+# printed BETWEEN the cell name and the verdict by the timed harness build, and verdict words the alternation
+# never listed (COVERAGE, ABSENCE, WEAK, NOT JUDGEABLE, RECORD EMPTY, INSTRUMENT). Any run containing one ended
+# with "cell line(s) carried no verdict this parser understands" and exit 2, whatever its cells actually said -
+# a clean run read as a failure. The t_ms group is NON-CAPTURING on purpose: verdict_of() returns group(1), so a
+# capturing group there would return the timing instead of the verdict. Longest-first order is load-bearing:
+# RECORD EMPTY before RECORD, NOT JUDGEABLE before nothing else matches it, the four KNOWN RED forms before
+# KNOWN RED, and the two CONTROL forms before CONTROL.
+CELL_VERDICT_RE=$(printf '%s' "'\\s+(?:t_ms=[0-9]+\\s+)?(KNOWN RED VALUE MISMATCH|KNOWN RED HELD|KNOWN RED CLOSED|KNOWN RED DRIFT|KNOWN RED|CONTROL NAMES NO CLAIM|CONTROL BROKEN|RECORD EMPTY|NOT JUDGEABLE|GREEN|RED|UNMEASURED|RECORD|REFUSED|SETUP|COVERAGE|ABSENCE|INSTRUMENT|WEAK|CONTROL)\\s*\\(")
 # ONE FILE-END MATCHER, TWO READERS (parent order 2026-12-16). '== FILE END GROUP' also starts with
 # '== FILE END', and counting it made one group trailer pay for one unfinished file in the batch-cut
 # test while the resume path had already been fixed for the same thing. It existed twice; now once.
@@ -99,8 +108,8 @@ cat > "$OUT/cell_parse.py" <<'PYPARSE_END'
 # The verdict is the token that FOLLOWS THE COMPLETE NAME, immediately after the name's closing quote -
 # never the first verdict-shaped token in the line, which may sit inside the quoted name.
 VERDICT_WORDS = ("KNOWN RED VALUE MISMATCH", "KNOWN RED HELD", "KNOWN RED CLOSED", "KNOWN RED DRIFT", "KNOWN RED",
-                "CONTROL NAMES NO CLAIM", "CONTROL BROKEN", "GREEN", "RED", "UNMEASURED", "RECORD", "REFUSED",
-                "SETUP", "CONTROL")
+                "CONTROL NAMES NO CLAIM", "CONTROL BROKEN", "RECORD EMPTY", "NOT JUDGEABLE", "GREEN", "RED",
+                "UNMEASURED", "RECORD", "REFUSED", "SETUP", "COVERAGE", "ABSENCE", "INSTRUMENT", "WEAK", "CONTROL")
 
 
 def verdict_of(pat, line):
