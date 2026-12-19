@@ -16,11 +16,16 @@ GAME=$(cd "$HERE/../.." && pwd)
 OUT=${OUT:-/tmp/pick_rig}
 mkdir -p "$OUT"
 [ -x "$GODOT" ] || { echo "run_pick_rig: no engine at $GODOT"; exit 2; }
-# --window=pile (default, duel_list_window) or --window=ask (card_name_picker, HIS window). The two are different
-# windows: a green on one is not a green on the other, so the door matrix runs against whichever you name.
+# --window=pile (default, duel_list_window), --window=ask (card_name_picker, HIS window) or --window=ask_cancel (the
+# same window's bottom button). The three are different measurements: a green on one is not a green on another, so the
+# door matrix runs against whichever you name. Anything else falls back to the pile window and says so.
 WINDOW=1
 for a in "$@"; do case "$a" in --window=*) WINDOW="${a#--window=}";; esac; done
-[ "$WINDOW" = "ask" ] && WINDOW="ask" || WINDOW="1"
+case "$WINDOW" in
+  ask|ask_cancel) ;;
+  1|pile|"") WINDOW="1" ;;
+  *) echo "run_pick_rig: unknown --window=$WINDOW, running the pile window instead (ask | ask_cancel | pile)"; WINDOW="1" ;;
+esac
 rc_all=0
 for door in mouse touch; do
   extra=""
@@ -29,7 +34,7 @@ for door in mouse touch; do
   timeout "${CAP:-120}" xvfb-run -a "$GODOT" --path "$GAME" res://tests/duel_harness/ui_kitab.tscn -- \
     --data="$DATA" --no-patch-update --open_pick=${WINDOW} --pick_verdict=1 --mobile-controls=true $extra "$@" > "$log" 2>&1
   rc=$?
-  line=$(grep -E "PICK VERDICT|PICK DEFECT|SCHEME |EMULATE " "$log" | tr '\n' ' | ')
+  line=$(grep -E "PICK VERDICT|PICK DEFECT|ASK CANCEL VERDICT|SCHEME |EMULATE " "$log" | tr '\n' ' | ')
   printf 'DOOR %-5s rc=%-3s %s\n' "$door" "$rc" "$line"
   if grep -q "signal 11" "$log"; then
     echo "DOOR $door: the process crashed (signal 11) - that is the rig, not the game; report it"
