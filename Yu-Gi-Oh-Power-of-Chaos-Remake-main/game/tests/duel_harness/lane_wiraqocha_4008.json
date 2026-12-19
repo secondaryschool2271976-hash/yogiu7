@@ -1,0 +1,139 @@
+{
+ "scenarios": [
+  {
+   "name": "4008 Wiraqocha Rasca MUTANT (must fail): the same board and the same act, asserting this card's ATK is still 100 - must fail, because the Normal Summon shuffles 1 card you control into the Deck, discards 1 from the opponent's hand and gains 1000",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 4008,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 4008,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 1,
+    "how": "normal",
+    "frames": 220,
+    "list_picks": [
+     0,
+     1
+    ]
+   },
+   "expect": {
+    "p0.atk.1": 100
+   },
+   "expect_fail": true,
+   "note": "The twin: same board, same act, the pre-trigger ATK on the same key the claim asserts. The Field Spell is listed FIRST: measured 2026-12-19 that an Earthbound Immortal listed before its Field Spell is destroyed by its own no-Field-Spell clause during setup. The two list_picks are the two windows the clause opens: the 1-to-3 count, then the card you control."
+  },
+  {
+   "name": "4008 Wiraqocha Rasca Normal Summon: 1 card you control is shuffled into the Deck, 1 random card is discarded from the opponent's hand, and this card gains 1000 ATK",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 4008,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 4008,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 1,
+    "how": "normal",
+    "frames": 220,
+    "list_picks": [
+     0,
+     1
+    ]
+   },
+   "expect": {
+    "p0.atk.1": 1100,
+    "p0.field.any:2000": false
+   },
+   "note": "Measures the Normal Summon arm at the count of 1: Blue-Eyes 2000 leaves the field into the owner's Deck, one random card leaves the opponent's hand, and Wiraqocha Rasca reads 1100. It does NOT measure the counts 2 and 3, the printed cap from a short opponent hand, or the shared Immortal block."
+  },
+  {
+   "name": "4008 CONTROL: the same board and the same summon shape with a different Earthbound Immortal (4001 Uru, no summon trigger) leaves the ATK alone - the trigger keys on Wiraqocha Rasca",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 4001,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 4001,
+    "loc": "field",
+    "p": 0,
+    "phase": 2,
+    "z": 1,
+    "how": "normal",
+    "frames": 220
+   },
+   "expect": {
+    "p0.atk.1": 3000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "4008 Wiraqocha Rasca MUTANT (must fail): the same board and the same act, asserting this card's ATK is still 100 - must fail, because the Normal Summon shuffles 1 card you control into the Deck, discards 1 from the opponent's hand and gains 1000",
+   "note": "A control that can fail differently: if the ATK gain came from any Earthbound Immortal's Normal Summon, this arm would read 4000 and be RED."
+  }
+ ]
+}

@@ -45,10 +45,10 @@ reported with their internal id and were not touched.
 | 27 | نوفا الأحمر الخالد من الأرض | NOT ADDED | Red Nova: its second bullet Special Summons "Red Nova Dragon" from the Extra Deck "treated as a Synchro Summon", and no Synchro route exists; also needs the "Red Dragon Archfiend" half of the archetype, which the pool does not carry |
 | 28 | أورو الخالد من الأرض | present | 4001 |
 | 29 | سيف الختم أوريكالكوس | present | 4002 |
-| 30 | الخالد الأرضي كوسيلو | NOT BUILT (see §4) | Cusillu 33537328: the battle-destruction replacement is a change to the battle destroy path, not done in this run |
+| 30 | الخالد الأرضي كوسيلو | NOT ADDED (see §4) | Cusillu 33537328: its replacement is optional ("you can") and the battle destroy path answers replacements synchronously, so it cannot be honoured there without a new askable window |
 | 31 | الاندماج الفائق | NOT BUILT (see §4) | Super Polymerization 48130397: needs the Fusion recipe matcher to accept the OPPONENT's field as material, which the Polymerization path does not read |
 | 32 | الخالد الأرضي ككارابيهوا | BUILT AND MEASURED | 4007, see §3 |
-| 33 | الخالد الأرضي ويراكوتشا راسكا | NOT BUILT (see §4) | Wiraqocha Rasca 41181774: needs a 1-to-3 target selection plus a shuffle plus a random discard plus a permanent ATK gain; not done in this run |
+| 33 | الخالد الأرضي ويراكوتشا راسكا | BUILT AND MEASURED | 4008, see §3b |
 
 ## 3. What was built: 4007 Earthbound Immortal Ccarayhua
 
@@ -70,10 +70,36 @@ reported with their internal id and were not touched.
   instead) is GREEN with the opponent's monster standing.
 - Regression: `probe_earthbound_fusions.json` re-run on the same tree after the change, `EXIT code=0`, 3 cells GREEN.
 
+## 3b. What was built: 4008 Earthbound Immortal Wiraqocha Rasca
+
+- Row `4008`, index `2123`, password `41181774`, DARK Winged Beast Level 10, 100/100, pack 7, same `prop` packing.
+  Art `ad_41181774` in `card_art_b64.json`, 200x290 WEBP from the Arab-Duelists face.
+- Effect: `4008` in `EB_IMMORTAL_IDS` for the four shared clauses, plus its Normal Summon arm in
+  `on_summon_or_flip`. Mandatory, so the question is HOW MANY: the cap is the smallest of 3, the cards you control and
+  the opponent's hand, the count is asked once, `pick_zones_then` takes exactly that many, then each is spun to the
+  Deck with `spin_zone`, the Deck is shuffled, `discard_random` takes the same number from the opponent's hand, and
+  the ATK gain is `add_stat_mod(..., until_ep = false)` for 1000 per card actually DISCARDED - the printed "or as many
+  as possible" read where it bites.
+- Measured: `tests/duel_harness/lane_wiraqocha_4008.json`, 3 cells, `EXIT code=0`, `asserted=4`. MUTANT (ATK still 100)
+  RED as it must be (read 1100); claim GREEN (2000 left the field into the owner's Deck, 4008 reads 1100); CONTROL
+  (4001 Uru summoned the same way) GREEN at 3000. Not measured: the counts 2 and 3, and the short-hand cap.
+- Regression after both cards: `lane_ccarayhua_4007.json` + `probe_earthbound_fusions.json` in one run, 6 cells,
+  `EXIT code=0`, no RED and no REFUSED.
+
 ## 4. What this run did not do, and why
 
-- Cusillu, Super Polymerization and Wiraqocha Rasca are buildable in principle and were not built in this run. They
-  are not shipped, so nothing about them is claimed.
+- **Cusillu (33537328)**: "If this card would be destroyed by battle, you can Tribute 1 other monster instead" is an
+  OPTIONAL replacement, and the battle destroy path answers replacements synchronously. The tree's own record is the
+  comment on `destruction_replacement_picks`: "3137 is NOT here any more: its text says 'you can', and this entry
+  point answers synchronously without asking. It runs from the destroyed hook instead, where the question can be put"
+  - and by the destroyed hook the monster is already gone, so that route cannot save it either. Honouring Cusillu
+  needs an askable pre-destruction window in the battle port (the change whose first attempt asked twice and spent
+  3137 without keeping the Dragon), which is a battle-path change with its own cells, not a card arm.
+- **Super Polymerization (48130397)**: not attempted. The only Extra Deck route is the fusion matcher
+  (`duel_port_e.gd:349`: fusion flag, then recipe tables), and it reads YOUR materials. Teaching it to read the
+  opponent's field changes the matcher and the material pick list for every Fusion in the game - not one edit.
+- The 23 distinct rows that already existed are NOT re-measured here; 13 of them carry "NEVER RUN" in their own
+  `_note`.
 - The 24 present rows are NOT re-measured here. Their own `_note` fields say "NEVER RUN" for the 15/17 Dec additions,
   so "in the pool" is the only claim this lane makes about them.
 

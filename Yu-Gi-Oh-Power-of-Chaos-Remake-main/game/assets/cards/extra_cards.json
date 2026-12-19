@@ -48322,6 +48322,50 @@
    "custom_effect": true,
    "ara_source": "user photo of the official Arabic print",
    "_note": "19 Dec batch (user photo batch 02:49). Shared Immortal block (EB_IMMORTAL_IDS) + destroyed-by-card-effect wipe. Built and measured this run."
+  },
+  {
+   "index": 2123,
+   "internal_id": 4008,
+   "password": "41181774",
+   "names": {
+    "eng": "Earthbound Immortal Wiraqocha Rasca",
+    "ara": "الخالد الأرضي ويراكوتشا راسكا"
+   },
+   "descriptions": {
+    "eng": "There can only be 1 \"Earthbound Immortal\" monster on the field. If there is no face-up Field Spell on the field, destroy this card. Your opponent's monsters cannot target this card for attacks. This card can attack directly. If this card is Normal Summoned: Target 1 to 3 cards you control, but not more than your opponent has in their hand; shuffle them into the Deck, then discard the same number of random cards from your opponent's hand (or as many as possible), and if you do, this card gains 1000 ATK for each card discarded by this effect.",
+    "ara": "يمكن أن يوجد وحش 1 \"الخالد الأرضي\" فقط على الملعب. إذا كان لا يوجد سحر ملعب مكشوف في الملعب، دمر هذه البطاقة. لا يمكن لخصمك استهداف هذه البطاقة للهجوم. يمكن لهذه البطاقة مهاجمة خصمك مباشرة. إذا اُستُدعِيَت هذه البطاقة بشكل عادي: استهدف من 1 إلى 3 بطاقات تتحكم بهم، ولكن ليس أكثر مما يملكه خصمك في يده؛ اخلطهم بالمجموعة، ثم ارمِ نفس العدد من البطاقات العشوائية من يد خصمك (أو أكبر عدد ممكن)، وإذا فعلت، تكسب هذه البطاقة 1000 نقطة هجوم لكل بطاقة مَرمِيَة بهذا التأثير."
+   },
+   "atk": 100,
+   "defense": 100,
+   "level": 10,
+   "attribute": "dark",
+   "type_id": 16,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_41181774.webp",
+   "prop": 1426330634,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "ara_source": "user photo of the official Arabic print",
+   "_note": "19 Dec batch (user photo batch 02:49). Shared Immortal block (EB_IMMORTAL_IDS) + the Normal Summon arm. Built and measured this run."
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

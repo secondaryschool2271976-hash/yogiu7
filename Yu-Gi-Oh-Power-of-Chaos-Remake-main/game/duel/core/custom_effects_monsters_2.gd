@@ -623,8 +623,8 @@ static func is_spirit(_cid: int) -> bool:
 ## 3981 Earthbound Immortal Chacu Challhua is the fourth member: it is already in the pool from the 2026-12-15 batch
 ## with the same four clauses and had NO handler at all, so its four shared clauses are enforced here and its own two
 ## clauses are the 3981 arms in can_activate / resolve / on_standby_tick.
-## 2026-12-19 (this batch): 4007 Earthbound Immortal Ccarayhua joins the same four clauses.
-const EB_IMMORTAL_IDS: Array[int] = [3981, 3997, 4000, 4001, 4007]
+## 2026-12-19 (this batch): 4007 Earthbound Immortal Ccarayhua and 4008 Wiraqocha Rasca join the same four clauses.
+const EB_IMMORTAL_IDS: Array[int] = [3981, 3997, 4000, 4001, 4007, 4008]
 ## The pck's card row carries no Tuner bit, so "a Fiend Tuner" is read from this list: the two Tuners the 17 Dec batch
 ## adds are the only ones in the pack. A third Tuner must be added here - the same "keep it in step with the pool" rule
 ## extra_card_effects.gd:251 records for EARTHBOUND_IDS.
@@ -785,6 +785,53 @@ static func _sharvara_set(duel, p: int) -> void:
 		"Sharvara: Set 1 Unchained Spell/Trap from your Deck?"),
 		func(sv_loc: int, sv_pi: int) -> void:
 			CustomDuelOps.set_st_from_pile(duel, p, sv_loc, sv_pi, p, false))
+
+
+static func _wr_own_count(duel, p: int) -> int:
+	# How many cards this player controls (Monster 0-4 and Spell/Trap 5-9): the target-count cap for 4008.
+	var n: int = 0
+	for wr_z in 10:
+		if CustomDuelOps.zone_idx(duel, p & 1, wr_z) != 0:
+			n += 1
+	return n
+
+
+static func _wr_ask_count(duel, p: int, self_z: int, cap: int) -> void:
+	# Wiraqocha Rasca 4008 asks HOW MANY of the 1..cap it may take, then _wr_pick takes exactly that many with the
+	# same picker a fixed-count card uses. One ask and one pick, so the count and the picks cannot disagree.
+	var wr_labels: Array = []
+	var wr_tokens: Array = []
+	for wr_n in range(1, cap + 1):
+		wr_labels.append(str(wr_n))
+		wr_tokens.append(wr_n)
+	CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("ويراكوتشا راسكا: كم بطاقة تخلطها في المجموعة؟", "Wiraqocha Rasca: ¿cuántas cartas barajas al Deck?", "Wiraqocha Rasca: shuffle how many cards into the Deck?"), wr_labels, wr_tokens, func(tok) -> void:
+		_wr_pick(duel, p, self_z, int(tok)))
+
+
+static func _wr_pick(duel, p: int, self_z: int, n: int) -> void:
+	var wr_pred := func(_d, pl, zz, _idx) -> bool: return pl == (p & 1) and zz < 10
+	CustomDuelOps.pick_zones_then(duel, p, wr_pred, n, false, func(chosen: Array) -> void:
+		_wr_apply(duel, p, self_z, chosen), CustomDuelOps.lang_text("اختر بطاقاتك", "Elige tus cartas", "Wiraqocha Rasca: pick your cards"))
+
+
+static func _wr_apply(duel, p: int, self_z: int, chosen: Array) -> void:
+	# "shuffle them into the Deck, then discard the same number of random cards from your opponent's hand (or as many
+	# as possible), and if you do, this card gains 1000 ATK for each card discarded by this effect." The ATK gain
+	# counts what was actually DISCARDED, not what was targeted: a hand of 1 against 3 targets discards 1 and gains
+	# 1000, which is the printed "or as many as possible" rider read where it bites.
+	var wr_spun: int = 0
+	for wr_pair in chosen:
+		var wr_p2: int = int((wr_pair as Array)[0])
+		var wr_z2: int = int((wr_pair as Array)[1])
+		if CustomDuelOps.zone_idx(duel, wr_p2, wr_z2) != 0 and CustomDuelOps.spin_zone(duel, wr_p2, wr_z2, false):
+			wr_spun += 1
+	if wr_spun <= 0:
+		return
+	CustomDuelOps.shuffle_deck(duel, p & 1)
+	var wr_disc: int = CustomDuelOps.discard_random(duel, 1 - (p & 1), wr_spun)
+	if wr_disc > 0 and CustomDuelOps.zone_idx(duel, p & 1, self_z) != 0 \
+			and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, p & 1, self_z)) == 4008:
+		CustomDuelOps.add_stat_mod(duel, p & 1, self_z, 1000 * wr_disc, 0, false)
 
 
 static func _kamra_wipe(duel, p: int) -> void:
@@ -3387,6 +3434,16 @@ static func _neb_step(duel, p: int, self_z: int, left: int) -> void:
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
 	p &= 1
+	if cid == 4008 and kind == "normal":
+		# Wiraqocha Rasca: "If this card is Normal Summoned: Target 1 to 3 cards you control, but not more than your
+		# opponent has in their hand; shuffle them into the Deck, then discard the same number of random cards from
+		# their hand (or as many as possible), and if you do, this card gains 1000 ATK for each card discarded by
+		# this effect." MANDATORY, so the question is HOW MANY and not whether. The cap is the smallest of 3, the
+		# cards you control and the opponent's hand size - the printed "but not more than your opponent has in their
+		# hand" is a cap on the target count, so a player holding 1 card can only be hit for 1.
+		var wr_cap: int = mini(3, mini(_wr_own_count(duel, p), CustomDuelOps.pile_count(duel, 1 - p, CustomDuelOps.LOC_HAND)))
+		if wr_cap > 0:
+			_wr_ask_count(duel, p, z, wr_cap)
 	if cid == 4005 and (kind == "normal" or kind == "special"):
 		# Ground Keeper: "If this card is Normal or Special Summoned: You can Special Summon 1 Level 5 or lower
 		# 'Earthbound' monster from your Deck or GY, except 'Earthbound Prisoner Ground Keeper', also you cannot
