@@ -6248,7 +6248,7 @@ static func _mfd_fire(duel, target_p: int, target_z: int, src: int, seq: int) ->
 ## ultimo se toma solo) y `on_pick` recibe el Dictionary {p, z, idx}. El orden de candidatos es el del
 ## elegidor automatico, asi que sin jugador local (CPU, red, repeticion) o con un solo candidato se
 ## usa el mejor como antes. Sin candidatos no se llama a `on_pick`.
-static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable, pick_title := "", cancelable := false) -> void:
+static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable, pick_title := "", cancelable := false, ask_single := false) -> void:
 	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	var st_czt: Dictionary = state(duel)
 	var prev_scan: bool = bool(st_czt.get("_czt_scan", false))
@@ -6288,7 +6288,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			return
 		on_pick.call(pick)
 		_reaper_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
-	if cands.size() >= 2 or cancelable:
+	if cands.size() >= 2 or cancelable or ask_single:
 		var labels: Array = []
 		for c in cands:
 			var side_ar: String = "ملعبك" if int(c["p"]) == (owner_p & 1) else "الخصم"
@@ -6309,7 +6309,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 					shown_name = lang_text("سحر/فخ مقلوب %d" % (fd_z - 4), "Magia/Trampa boca abajo %d" % (fd_z - 4), "Face-down Spell/Trap %d" % (fd_z - 4))
 			labels.append(lang_text("%s (%s)%s" % [shown_name, side_ar, atk_txt], "%s (%s)%s" % [shown_name, side_es, atk_txt], "%s (%s)%s" % [shown_name, side_en, atk_txt]))
 		var title: String = pick_title if pick_title != "" else lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
-		if ask_or_queue(duel, owner_p, func() -> bool: return ask_pick(duel, owner_p, title, labels, cands, hooked_pick, 0, cancelable)):
+		if ask_or_queue(duel, owner_p, func() -> bool: return ask_pick(duel, owner_p, title, labels, cands, hooked_pick, 0, cancelable, [], ask_single)):
 			return
 	hooked_pick.call(cands[0])
 
@@ -7952,7 +7952,7 @@ static func _cpu_seat_answers_pick(duel, p: int) -> bool:
 ## reading 0, which would turn the absence of an instrument into a measurement.
 const PICK_CB_VERSION := 1
 
-static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false, groups: Array = []) -> bool:
+static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false, groups: Array = [], ask_single := false) -> bool:
 	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	# A PICK CALLBACK THAT RAN IS A MEASUREMENT, and until now nothing counted it (parent 2026-12-15). A cell that
 	# presses the screen and checks only that the window opened and a press was issued reads PASS while the pick
@@ -7967,13 +7967,16 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 	if labels.size() != tokens.size() or labels.is_empty():
 		return false
 	if labels.size() == 1:
-		# One candidate: a mandatory pick keeps auto-resolving (no question). An optional one (cancel_none) still asks, as a
-		# confirm that names the candidate; No is the same decline the list's Cancel gives (the effect does not happen).
-		if not cancel_none:
+		# BY DEFAULT a mandatory one-option choice is automatic (no question): the effect that asks usually has nothing
+		# to gain from a window that can only confirm. `ask_single` opts in to the mandatory one-row list for the cases
+		# where naming the card IS the choice (his ruling on Level Up!, 2026-12-19: «اه خليه يسال ولو واحد بس»), and
+		# cancel_none stays a separate optional confirmation with a real decline path.
+		if cancel_none:
+			var only_yes := func() -> void:
+				on_pick.call(tokens[0])
+			return ask_optional(duel, p, "%s\n%s" % [title, str(labels[0])], only_yes, Callable(), {})
+		if not ask_single:
 			return false
-		var only_yes := func() -> void:
-			on_pick.call(tokens[0])
-		return ask_optional(duel, p, "%s\n%s" % [title, str(labels[0])], only_yes, Callable(), {})
 	# A seat that is not the human in front of the screen is never shown this list: ask_optional declines to draw a
 	# question for it, so the pick has to be answered here or the effect that asked is dropped with nothing to do.
 	# MEASURED 2026-12-10, CPU-owned Fiend Comedian (2774): activation, chain closed, then no toss, no mill, no banish,
@@ -7998,7 +8001,7 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 	var closed_without_pick := func() -> void:
 		if cancel_none:
 			return # optional pick: closing picks nothing and the effect does not happen
-		ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_pick, _k, cancel_none, groups))
+		ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_pick, _k, cancel_none, groups, ask_single))
 	var yes := func() -> void:
 		var hv: int = int(holder[0])
 		if hv < 0 or hv >= tokens.size():

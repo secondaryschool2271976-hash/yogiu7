@@ -1,0 +1,41 @@
+{
+  "format": "duel_harness_scenarios",
+  "_note": "Level Up! refuses when its table has no relief in hand or Deck. The supported refusal assertion is expect_can:false with no post-board expect block: a refused activation never enters the resolver, so it cannot summon or open the effect's send window. The harness cannot consume expect_no_dialog on a refused activate act.",
+  "scenarios": [
+    {
+      "name": "CONTROL 3130 Level Up! zero legal send candidates refuses without opening a window or summoning",
+      "phase": 2,
+      "hand": [
+        [
+          3130
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2512,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          2642
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3130,
+        "loc": "hand",
+        "kind": "activate",
+        "frames": 200
+      },
+      "expect_can": false,
+      "note": "Armed Dragon LV7 names LV10 and LV5, neither is in the hand or Deck. can_activate:false is the harness-supported refusal assertion. Since the activate path enters resolve only when can_activate is true, no Level Up! send prompt is opened and nothing is summoned."
+    }
+  ]
+}

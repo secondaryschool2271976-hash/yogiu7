@@ -2421,7 +2421,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				return pl == (p & 1) and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and _level_up_relief(d, p, CustomDuelOps.zone_id(d, pl, zz)) != 0,
 				false, false, func(lv_pick: Dictionary) -> void:
 					_level_up_resolve(duel, p, int(lv_pick["z"])),
-				CustomDuelOps.lang_text("رفع المستوى!: اختر وحش LV المكشوف الذي ترسله إلى المقبرة", "¡Subir de Nivel!: elige el monstruo LV boca arriba que envias al Cementerio", "Level Up!: choose the face-up LV monster you send to the Graveyard"))
+				CustomDuelOps.lang_text("رفع المستوى!: اختر وحش LV المكشوف الذي ترسله إلى المقبرة", "¡Subir de Nivel!: elige el monstruo LV boca arriba que envias al Cementerio", "Level Up!: choose the face-up LV monster you send to the Graveyard"), false, true)
 			return true
 		2507: # Ancient Chant
 			CustomDuelOps.mark_hopt(duel, p, 2507)

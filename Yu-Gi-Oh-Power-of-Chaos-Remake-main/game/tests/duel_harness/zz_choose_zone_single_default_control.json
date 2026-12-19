@@ -1,0 +1,30 @@
+{
+  "format": "duel_harness_scenarios",
+  "_note": "Default single-option compatibility control for choose_zone_then: Heroic Chance calls the shared chooser without ask_single, so its one valid target must still resolve automatically without a player window.",
+  "scenarios": [
+    {
+      "name": "CONTROL default choose_zone_then: one Heroic Chance target stays automatic unless ask_single is opted in",
+      "hand": [
+        [3659],
+        []
+      ],
+      "field": [
+        [
+          {"card": 3657, "zone": 0, "c": 1}
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 3659,
+        "loc": "hand"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.atk.0": 3200,
+        "p0.zflag.0.cannot_direct_turn": 1
+      },
+      "note": "3657 Heroic Challenger - Spartan is the sole face-up Heroic target. The call site uses choose_zone_then's default ask_single=false. This must keep its existing automatic target selection and resolve Heroic Chance normally."
+    }
+  ]
+}
