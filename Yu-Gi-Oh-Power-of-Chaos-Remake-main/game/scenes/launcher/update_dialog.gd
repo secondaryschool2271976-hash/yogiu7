@@ -36,6 +36,8 @@ var _confirm_text: Label
 var _confirm_yes: Button
 var _confirm_no: Button
 var _revert_to := 0
+## La vista de estado no cuenta bytes: mientras esta puesto, la linea de bytes no se dibuja.
+var _state_view := false
 var _total := 0
 var _done := 0
 var _finished := false
@@ -143,6 +145,7 @@ func _init() -> void:
 	row.add_theme_constant_override("separation", 10)
 	_confirm_yes = Button.new()
 	_confirm_yes.text = "إلغاء التثبيت"
+	_style_action(_confirm_yes)
 	_confirm_yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_confirm_yes.pressed.connect(func() -> void:
 		_confirm.visible = false
@@ -151,12 +154,31 @@ func _init() -> void:
 		revert_requested.emit())
 	_confirm_no = Button.new()
 	_confirm_no.text = "تراجع"
+	_style_action(_confirm_no)
 	_confirm_no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_confirm_no.pressed.connect(func() -> void: _confirm.visible = false)
 	row.add_child(_confirm_yes)
 	row.add_child(_confirm_no)
 	_confirm.add_child(row)
 	box.add_child(_confirm)
+
+
+## El mismo aspecto que el resto de botones del dialogo: contorno redondeado sobre fondo oscuro.
+## Se usa en la confirmacion para que no parezca el boton de otro dialogo.
+func _style_action(b: Button) -> void:
+	b.custom_minimum_size = Vector2(0, 46)
+	b.add_theme_font_size_override("font_size", 17)
+	b.add_theme_color_override("font_color", TEXT)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.11, 0.13, 0.20, 1.0)
+	box.border_color = Color(ICE.r, ICE.g, ICE.b, 0.45)
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(10)
+	b.add_theme_stylebox_override("normal", box)
+	var hover := box.duplicate()
+	hover.bg_color = Color(0.16, 0.19, 0.28, 1.0)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", hover)
 
 
 func _label(text: String, size: int, color: Color, right_aligned: bool) -> Label:
@@ -176,6 +198,9 @@ func _label(text: String, size: int, color: Color, right_aligned: bool) -> Label
 ## `notes` la línea del manifiesto, `total` los bytes del parche y `done` lo que ya está en disco
 ## cuando el aviso se abre con la descarga a medias.
 func present(headline: String, notes: String, total: int, done := 0) -> void:
+	_state_view = false
+	_bytes.visible = true
+	_bar.visible = true
 	_title.text = headline
 	_notes.text = notes
 	_notes.visible = notes != ""
@@ -231,6 +256,7 @@ func _refresh(status: String) -> void:
 		percent = 100.0 * float(_done) / float(_total)
 	_bar.value = percent
 	_bytes.text = "%d%%   %s" % [int(percent), UpdateFormat.of(_done, _total)]
+	_bytes.visible = not _state_view
 	if status != "":
 		_status.text = status
 
@@ -244,6 +270,11 @@ func present_state(headline: String, line: String, revert_to: int) -> void:
 	_bytes.text = ""
 	_status.text = line
 	_skip.text = "تمام"
+	# Sin bytes que contar, la linea de bytes se queda fuera: dejarla vacia abre un hueco entre el
+	# titular y el estado. El flag sobrevive a cualquier _refresh posterior.
+	_state_view = true
+	_bytes.visible = false
+	_bar.visible = false
 	_revert_to = revert_to
 	_revert.visible = revert_to > 0
 	_confirm.visible = false
