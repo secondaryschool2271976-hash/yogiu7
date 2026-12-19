@@ -6,6 +6,7 @@
 # run together and the command exits non-zero when either door fails.
 #
 # usage: run_pick_rig.sh [--scheme=mobile|pc] [extra rig args...]
+# --no-patch-update is passed for you: without it some boxes hang in the patch-fetch retry loop and never reach the pick.
 # exit: 0 both doors delivered the row pressed; 7 one or both did not (each is named); 2 the rig could not run.
 set -u
 GODOT=${GODOT:-/tmp/godotbin/Godot_v4.7.2-stable_linux.x86_64}
@@ -15,13 +16,18 @@ GAME=$(cd "$HERE/../.." && pwd)
 OUT=${OUT:-/tmp/pick_rig}
 mkdir -p "$OUT"
 [ -x "$GODOT" ] || { echo "run_pick_rig: no engine at $GODOT"; exit 2; }
+# --window=pile (default, duel_list_window) or --window=ask (card_name_picker, HIS window). The two are different
+# windows: a green on one is not a green on the other, so the door matrix runs against whichever you name.
+WINDOW=1
+for a in "$@"; do case "$a" in --window=*) WINDOW="${a#--window=}";; esac; done
+[ "$WINDOW" = "ask" ] && WINDOW="ask" || WINDOW="1"
 rc_all=0
 for door in mouse touch; do
   extra=""
   [ "$door" = "touch" ] && extra="--touch=1"
   log="$OUT/pick_$door.log"
   timeout "${CAP:-120}" xvfb-run -a "$GODOT" --path "$GAME" res://tests/duel_harness/ui_kitab.tscn -- \
-    --data="$DATA" --open_pick=1 --pick_verdict=1 --mobile-controls=true $extra "$@" > "$log" 2>&1
+    --data="$DATA" --no-patch-update --open_pick=${WINDOW} --pick_verdict=1 --mobile-controls=true $extra "$@" > "$log" 2>&1
   rc=$?
   line=$(grep -E "PICK VERDICT|PICK DEFECT|SCHEME |EMULATE " "$log" | tr '\n' ' | ')
   printf 'DOOR %-5s rc=%-3s %s\n' "$door" "$rc" "$line"

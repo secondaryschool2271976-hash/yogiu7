@@ -397,6 +397,69 @@ func _run() -> void:
 	# choose_pile_then (custom_duel_ops.gd:8402) is what a search card calls: it puts the filtered pile in a
 	# mode-1 window and hands the pick to a callback. Nothing here calls f4073a0 or list_close - the tap below
 	# is the only thing that closes it, which is the whole point of the cell.
+	# HIS WINDOW (2026-12-19): --open_pick=ask opens ask_pick -> card_name_picker, the «اختر بطاقة» list with the
+	# «- اليد (4)» group header his screenshot shows. ask_pick does NOT read a pile: its rows are the labels passed in,
+	# so the board's hand is irrelevant and the window is scene._declare_picker, not scene._list_window. The patch
+	# notice is a root modal that makes the picker's _input return on its first line, so it is hidden first - an arm
+	# that skips this measures the notice, not the picker.
+	if _arg("open_pick") == "ask":
+		if is_instance_valid(PatchBoot) and PatchBoot.patch_notice_visible():
+			PatchBoot._dialog.visible = false
+			print("ASK_PICK patch notice hidden (root modal was up)")
+		var ak_pick := [-1]
+		var ak_labels := ["Red-Eyes Black Dragon", "Summoned Skull", "Dark Magician", "Kuriboh"]
+		var ak_tokens := [0, 1, 2, 3]
+		var ak_groups := ["hand", "hand", "hand", "hand"]
+		var ak_cb := func(tok: Variant): ak_pick[0] = int(tok); print("ASK_PICK callback token=", tok)
+		CustomDuelOps.ask_pick(scene._duel, 0, "اختر بطاقة", ak_labels, ak_tokens, ak_cb, 0, true, ak_groups)
+		var pk = null
+		for _pw in 400:
+			pk = scene.get("_declare_picker")
+			if pk != null and is_instance_valid(pk): break
+			await get_tree().process_frame
+		if pk == null or not is_instance_valid(pk):
+			print("!! ASK_PICK: the picker never opened (declare_picker null)")
+			print("ASK PICK VERDICT RED: no window")
+			get_tree().quit(7)
+			return
+		print("ASK_PICK picker=%s rows_before=%d" % [str(pk), (pk.get("_list").get_child_count() if pk.get("_list") != null else -1)])
+		var ak_rows: Array = []
+		for c in pk.get("_list").get_children():
+			if c is Button: ak_rows.append(c)
+		# grouped lists start closed: the first button is the «- اليد (4)» header. Tap it, then the first card row.
+		if not ak_rows.is_empty():
+			var hp: Vector2 = (ak_rows[0] as Button).get_global_rect().get_center()
+			if _arg("touch") == "1":
+				_touch(hp, true); await _frames(2); _touch(hp, false)
+			else:
+				_mouse(hp); await _frames(2); _mouse(hp, true); await _frames(2); _mouse(hp, false)
+			await _frames(30)
+		var ak_rows2: Array = []
+		for c in pk.get("_list").get_children():
+			if c is Button: ak_rows2.append(c)
+		print("ASK_PICK rows_after_header=%d" % ak_rows2.size())
+		if ak_rows2.size() < 2:
+			print("!! ASK_PICK: no card row after the header (rows=%d)" % ak_rows2.size())
+			print("ASK PICK VERDICT RED: no row to press")
+			get_tree().quit(7)
+			return
+		var tp: Vector2 = (ak_rows2[1] as Button).get_global_rect().get_center()
+		print("ASK_PICK pressing row at ", tp)
+		if _arg("touch") == "1":
+			_touch(tp, true); await _frames(2); _touch(tp, false)
+		else:
+			_mouse(tp); await _frames(2); _mouse(tp, true); await _frames(2); _mouse(tp, false)
+		for _aw in 180:
+			await get_tree().process_frame
+			if ak_pick[0] >= 0: break
+		if ak_pick[0] < 0:
+			print("!! PICK DEFECT (ask_pick): the row was pressed and the picker delivered NO pick")
+			print("ASK PICK VERDICT RED: no pick")
+			get_tree().quit(7)
+			return
+		print("ASK PICK VERDICT GREEN: the picker delivered token %d" % ak_pick[0])
+		get_tree().quit(0)
+		return
 	if _arg("open_pick") == "1":
 		var op_loc := int(_arg("open_pick_loc", str(CustomDuelOps.LOC_DECK)))
 		var op_slot0 := int(_arg("list_slot", "0"))
