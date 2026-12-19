@@ -1,18 +1,18 @@
 {
-  "patch_version": 37,
+  "patch_version": 38,
   "platform": "android",
   "base_apk_version": 97625074,
   "target_apk_version": 97625074,
   "engine": "4.7.2",
-  "patch_size_bytes": 6157976,
-  "patch_sha256": "0ff935c1b8e55927b72ad863b2b858ba9001e3bd2c9a917f0517a9b9b122262e",
+  "patch_size_bytes": 7369048,
+  "patch_sha256": "0084eaa18b8a9c5a989c2768a2f0caa6ce91536ea6cf956ede522bac187d7572",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "3dc431d9f303ba9bcb50d7b027b4185b3cb015ae4804664dd678c80ce8530660"
+      "sha256": "7b588d7634c6f73acf5a487fee5fecb6dcf2568490959cea82470e96d43b9e48"
     },
     {
       "index": 1,
@@ -102,58 +102,88 @@
       "index": 15,
       "offset": 3932160,
       "size": 262144,
-      "sha256": "c0d07e35bd8f8d91874259ab84d15cc1acad1638bcff2a93823eaf228469bf6b"
+      "sha256": "12ab6f089e0a34cc00c5bff22055f6f016ac7092e968e705641eebfc7962d8ba"
     },
     {
       "index": 16,
       "offset": 4194304,
       "size": 262144,
-      "sha256": "5eb515581137865e11fcf5ed5170a5402722d8e34664c62021d8bd7f8b513ccc"
+      "sha256": "2ed0d2b1ea8ad5e28cf217b50e7752b235be6c02e2ec89870ab48ef4fa4ecbfb"
     },
     {
       "index": 17,
       "offset": 4456448,
       "size": 262144,
-      "sha256": "66a4880f10071dec00e7e7bd7afd39d4a0c6c1a6a65edd3e2a2ddb12f8c29245"
+      "sha256": "6aca8cc00c11dba78fe222bc931d1dc78ce7624616a4cfda8a1844465b33ae37"
     },
     {
       "index": 18,
       "offset": 4718592,
       "size": 262144,
-      "sha256": "f9be4842ff0c30b87f3329b612bd3c43a8584d47f5ccfd1bb350d0e22396ebc1"
+      "sha256": "6642d2b45d79a8ed199eeb0559e6ed96fdc5b44f69b0a905ff2f6041987d2482"
     },
     {
       "index": 19,
       "offset": 4980736,
       "size": 262144,
-      "sha256": "8b4e6fb2713c19ac464eea63b67b24b56867a16fff58cd1e25eb5f91ce427042"
+      "sha256": "cc4c3624d592cf41a75b225d608259f012e9007dce16f7c005eb84286b0b0790"
     },
     {
       "index": 20,
       "offset": 5242880,
       "size": 262144,
-      "sha256": "60f33e913b6cebffce7f241e66080dda4ac76aa3d5bed6c67a2472fa93582877"
+      "sha256": "0da41adb82d40bd6588a5cec3d4e2f245bc1c0a32ac2a51558b6a928e2d252fd"
     },
     {
       "index": 21,
       "offset": 5505024,
       "size": 262144,
-      "sha256": "aae183470fef0f1fc4af618fba1e423cdf995dc819b46f81d33f3b0c12d4c8de"
+      "sha256": "f3db407982e997c26c7b13e7d86a19307653fa7fea7b2ad7184ce70d64a730d0"
     },
     {
       "index": 22,
       "offset": 5767168,
       "size": 262144,
-      "sha256": "759c6f0b0facddb321f3c94a748ed33ec5cb5c50c8b0bb63b068b90c42b04db5"
+      "sha256": "f8ae6ef79cc3477e95001bcef918ea0ff2f6bcf925bafbae3f1c24ccc14215f5"
     },
     {
       "index": 23,
       "offset": 6029312,
-      "size": 128664,
-      "sha256": "8b53d1cd3dade19139fc0a44a4308350737be1a32669831febf21362a48a2f21"
+      "size": 262144,
+      "sha256": "859dfa73dbd5d453c5ea0f5ed6e1ec1575a6a1ca0e81eb7bdb351604c78e0e93"
+    },
+    {
+      "index": 24,
+      "offset": 6291456,
+      "size": 262144,
+      "sha256": "177aff45a4528819cb0bcba4135ddd955b1e57fdfebc746f56c9d13ef93fd7de"
+    },
+    {
+      "index": 25,
+      "offset": 6553600,
+      "size": 262144,
+      "sha256": "d6c0c3e9c6cb8bc704b828611fc659b0f80d7e5a9f6ef406c2b751dd4a82e2ef"
+    },
+    {
+      "index": 26,
+      "offset": 6815744,
+      "size": 262144,
+      "sha256": "952c57a63ef266b95c12d09d32fd874967df635383382a8f12adb1d74063e046"
+    },
+    {
+      "index": 27,
+      "offset": 7077888,
+      "size": 262144,
+      "sha256": "948b3c267403c05244393c476e7f7de2880026d3cdd77d2bbb47cfedb1a491b1"
+    },
+    {
+      "index": 28,
+      "offset": 7340032,
+      "size": 29016,
+      "sha256": "8da103b0e56a11a4c2658e3d8c8efe949166335782180f30db9dba1b0cb33713"
     }
   ],
-  "files_count": 12,
+  "files_count": 16,
   "files": [
     {
       "path": "assets/cards/card_art_b64.json",
@@ -165,6 +195,12 @@
       "path": "assets/cards/extra_cards.json",
       "size": 2488083,
       "sha256": "d5c47ac1ed3a621f2dfd13b6313daf35efb785c5e6df84e317da1dd3352210bc",
+      "kind": "changed"
+    },
+    {
+      "path": "autoload/card_db.gdc",
+      "size": 132928,
+      "sha256": "55e1d5ff8935c90083f41a32b5b081c3d7e26d3b55c3d3ce1b529976b63b24a2",
       "kind": "changed"
     },
     {
@@ -180,6 +216,12 @@
       "kind": "changed"
     },
     {
+      "path": "duel/core/custom_card_effects.gdc",
+      "size": 227844,
+      "sha256": "f545e15fa3ba98bc42a6cd2dce99e4b17e5a3c9c7ac4a267fe03ece9cdee7890",
+      "kind": "changed"
+    },
+    {
       "path": "duel/core/custom_duel_ops.gdc",
       "size": 756888,
       "sha256": "17cd89b99294dc899824bf7650040074c7a951c2983ae065572433e698eab153",
@@ -187,8 +229,20 @@
     },
     {
       "path": "duel/core/custom_effects_monsters_2.gdc",
-      "size": 732652,
-      "sha256": "b085d75e78652a3ec910290210152d30fb4271c2234a48049b10b38f0d56fad3",
+      "size": 740716,
+      "sha256": "00d377de7d65c7b7a45993a4c3fff26041b0e8e47733cbb00c1c267b5341bb8d",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/custom_effects_spells.gdc",
+      "size": 576732,
+      "sha256": "d0c0a2af32f217a53c1671a0a5c6412bfe5c350fa52f99f1bf69a10df8f0d233",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/custom_effects_traps.gdc",
+      "size": 265184,
+      "sha256": "9a1efd54555952c0db72a02f3d6bd352f97c12a4eccabaea15cb7dddc045775d",
       "kind": "changed"
     },
     {
@@ -267,11 +321,11 @@
     }
   ],
   "base_commit": "",
-  "target_commit": "85f7b3e9cf0e78f9d32a2a8aacb07288db44e7f2",
-  "notes": "قوائم اختيار الكارت بقت تستجيب للمس: تدوس على السطر والاختيار بيتنفّذ، وزر الإلغاء يقفل القائمة ويرجعك للعبة",
+  "target_commit": "ae1ac2bd59080a41f2ab3a7a95ea34c0f6222445",
+  "notes": "٦ كروت كانت مش شغالة بقت شغالة، وكروت الجودز اتظبطت في الكولكشن.",
   "signature": null,
-  "patch_signature": "wocsclrvk/OCKa99t3P0ppKtuKAaghOJ9Df/XeQu0coW/ClbBIHvY4tj3HiDO8+jxRDfOd7VARGt74JhE/vBxK6o0MXb9nKO7mD0XTUpPdA+gLdR5uYO3fFMy22YT2M6oLxMDrs70cJIrohRT9V6+cIDB44r/NkbgZ3kg165ixuyU+GRxt1C/Z1Pr5LPJoCo65RAiVaHsTmh3Hcpf+iytDk1xWN2pbBKr0XFsnkkLNvp5zRM7bbGHgWF0nQ2NV5L7v4uoNC6Vp63shZFPk9vOygM2UpBBkp1Hhjvau3dzu2xwVI+DutHXlV+/0MBOmS6hyolgUk0ONuTuBFQKErQxw==",
+  "patch_signature": "LmPUkOcl0CGvvJttaYxcvTq/REncvt+xW3j6uiv9MgCQ5fodaPyryBWkMANDZxWzULx+KCvxTOr4UQOfwvZayez5iuHQYJ/eYTLzzqWYZqsWZx9h3Jdzb3bibxaTLRyhyFqk2Nz0jTUKraW+DaZTWJkLcLpB3CAYl+QoRcfeZ61YiGmFgFRh4d8iofxkwOY4Ol3CdlwY96z8YHebl749WZxu9H9dXkWY8HmlYQJ9Bwqop9sga5+qwh+HrjafF2YSR4BVv42o9wY0z8vbzSvb9b92AiQh7LJW5Ej2TUCnSpi4pomgW9M8ZC2EZEF35FThZq5Q9epAJYdRdBFUJlyWdQ==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-37.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-38.pck"
 }
