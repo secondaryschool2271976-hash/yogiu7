@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "4009 Hajun, the Winged Mayakashi: a Normal Summon trigger Special Summons the only other Mayakashi out of the Deck",
+   "note": "Printed text: 'If this card is Normal or Special Summoned: You can Special Summon 1 \"Mayakashi\" monster from your Deck, except \"Hajun, the Winged Mayakashi\".' 4010 Yasha sits on top of the deck and Hajun is summoned with how=normal, so the arm's own gate (kind normal) is what the cell exercises. THE YES IS ANSWERED BY ITS OWN `pump` STEP, NOT BY THE TRIGGER STEP. `summon_trigger` (duel_harness.gd:12710) calls on_summon_or_flip and returns - it has no branch that pumps or consumes a window - so an `answers` array written on that step is read by nothing the trigger step does. Measured 2026-12-19 with `answers: [1]` on the trigger step: the engine opened its own 'Activate the effect of Hajun, the Winged Mayakashi' dialog during the `_idle` that follows the step, the per-step check's pump answered it there, and the cell was charged '!! WINDOW ANSWERED AT CELL END ... 1 answer(s) and 0 pick(s) were consumed by the end-of-cell pump, not by the act, so the act measured this cell's aftermath' - the three board keys passed and the cell was RED on the WHEN. `pump` (duel_harness.gd:12650) is the op that settles (run_until_idle then 8 frames) and then answers what is open, so the declaration is consumed by a step inside the act boundary instead of after it; `windows: 1` states how many windows this step expects to answer and charges the cell when it answered fewer, which is also what makes this arm red if the prompt never opens. THE VALUE IS 1 AND NOT 0: duel_base.gd:346-354 runs custom_yes only when value == 1 and custom_no for anything else, so an `answers` of 0 would answer No and the body would never run. SAME SHAPE AS earthbound_4006_summon.json (landed bd961949), whose summon trigger is answered by its own pump step for exactly this reason - measured GREEN there 2026-12-19, and this cell is the same two steps with a different card. THE STEP IS summon_trigger, which fires the trigger and does NOT put Hajun on the field (the harness says so itself), so the field assertion is about the card the effect brought, not about Hajun. RED before the arm existed: on_summon_or_flip had no 4009 branch, so nothing was summoned and p0.field.0 stayed 0; GREEN with it. In the red arm the prompt does not open either, so the pump's `windows: 1` fails as well as the board keys. NO CONTROL ARM ON PURPOSE: on this board the act can only leave the board unchanged when the effect does not happen, so a control asserting 'nothing moved' would be satisfied without measuring anything (the harness says so itself: 'no asserted key moved WHILE THE ACT RAN'). The discriminator is the RED ARM - revert 4009's branch and the claim's own keys fail - and that is the pair recorded in p_mayakashi_arms_v3 / _revert. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     4010
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 4009,
+      "z": 0,
+      "how": "normal"
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ],
+      "windows": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 4010,
+    "p0.field.1": 0,
+    "p0.deck.has:4010": false
+   }
+  }
+ ]
+}

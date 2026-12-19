@@ -25,7 +25,7 @@ const IDS: Array[int] = [
 	2713, 2721, 2723, 2728, 2730, 2731, 2732, 2733, 2735, 2738,
 	2739, 2741, 2742, 2744, 2746, 2754, 2757, 2758, 2761, 2762,
 	2763, 2765, 2767, 2768, 2770, 2771, 2772, 2777, 2778, 2782,
-	2785, 2790, 2794, 2795, 3247, 3207, 3208, 3218, 3219,
+	2785, 2790, 2794, 2795, 3247, 3207, 3208, 3218, 3219, 4010,
 ]
 
 const TOON_MONSTERS_M1 := [2667, 2668, 2669, 2670, 2671, 2672]
@@ -55,7 +55,7 @@ const UNION_MONSTERS_M1 := [2690, 2692]
 ## agree so the next reader does not file them as dead code again. MEASURED 2026-12-16 on aa2b4a5e:
 ## tests/duel_harness/zz_flip_effect_route.json, zz_toonworld_954_destroy.json, hero_defpos_gate_hook.json, and the
 ## pre-existing flip cells named in the report.
-const HOOK_ONLY_IDS: Array[int] = [3188, 3248, 3704, 489, 540, 585, 729, 796, 954, 1048, 1330, 1337, 1521]
+const HOOK_ONLY_IDS: Array[int] = [3188, 3248, 3704, 489, 540, 585, 729, 796, 954, 1048, 1330, 1337, 1521, 4009]
 
 
 static func handles(cid: int) -> bool:
@@ -327,6 +327,13 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.has_faceup_id(duel, p, CustomDuelOps.NATIVE_GRADIUS)
 		2790: # Lava Golem: Tribute 2 opp monsters to SS to opp field
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.count_monsters(duel, opp, false) >= 2 and int(pf.get("normal_summoned_turn", -1)) != CustomDuelOps.turn_number(duel)
+		4010: # Yasha, the Skeletal Mayakashi: "You can discard 1 other "Mayakashi" monster; Special Summon this card
+			# from your hand." The discard is a COST and it has to be ANOTHER Mayakashi, so the gate is a second
+			# Mayakashi in the hand beside this one - the shape 2535 Nachster already uses for its discard-summon.
+			# Slot 1, so a later clause of this card can take slot 0 without the two closing each other.
+			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.can_hopt(duel, p, 4010, 1) \
+				and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) >= 2 \
+				and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, s): return s != _slot and CustomDuelOps.raw_id(d, idx) in CustomEffectsTraps.MAYAKASHI_IDS, false) >= 0
 	return false
 
 
@@ -523,6 +530,29 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				return -1
 			a_done.call(ai)
 			return -1
+		4010: # Yasha: the Mayakashi discard is the cost, then this card arrives from the hand. Same bookkeeping as
+			# 2535 and 2543: the discarded slot shifts the hand, so the index the pile call receives is adjusted
+			# first. The once-per-turn mark goes with the discard, not before it, for the reason 2535 records.
+			var y_pred := func(d, idx, s): return s != slot and CustomDuelOps.raw_id(d, idx) in CustomEffectsTraps.MAYAKASHI_IDS
+			var yi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, y_pred, false)
+			if yi < 0:
+				return -1
+			# THE SYNC PATH RETURNS THE ZONE, unlike 2535/2543 which return -1 on every path. Those two summon in a
+			# callback whose value nobody reads, so a summon that landed and one that never happened look identical
+			# from outside - the harness prints "SPECIAL SUMMON DID NOT HAPPEN ... zone -1" for both (measured
+			# 2026-12-19 on this card: the summon HAD happened and the print still fired, and a cell that read the
+			# print would have called a working arm dead). With one legal discard candidate ask_hand_pick opens no
+			# window and the whole effect runs here, so this arm can answer honestly.
+			var y_done := func(pick: int) -> int:
+				if pick < 0 or not can_special_summon(duel, p, cid, loc, slot):
+					return -1
+				var y_slot: int = slot - 1 if pick < slot else slot
+				CustomDuelOps.discard_hand_slot(duel, p, pick, 1)
+				CustomDuelOps.mark_hopt(duel, p, 4010, 1)
+				return CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, y_slot, p, true, false)
+			if CustomDuelOps.ask_hand_pick(duel, p, CustomDuelOps.lang_text("اختر وحش ماياكاشي الذي ستتخلص منه", "Elige el monstruo Mayakashi que descartar", "Choose the Mayakashi monster to discard"), y_pred, y_done):
+				return -1
+			return int(y_done.call(yi))
 		2554: # Egyptian God Slime
 			var tz = _find_god_slime_tribute(duel, p)
 			if tz < 0:
@@ -1950,6 +1980,30 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.banish_zone(duel, opp, int(tgt["z"]))
 				CustomDuelOps.schedule_delayed_on_turn_of(duel, t + 1, CustomDuelOps.PHASE_SP, opp, 3208, "return_banished_id", {"p": opp, "card_id": tid}))
 		CustomDuelOps.optional_effect(duel, p, 3208, doom_ban)
+	# 4009 Hajun, the Winged Mayakashi: "If this card is Normal or Special Summoned: You can Special Summon 1
+	# "Mayakashi" monster from your Deck, except "Hajun, the Winged Mayakashi". You can only use this effect of
+	# "Hajun, the Winged Mayakashi" once per turn." A Tribute Summon IS a Normal Summon, so "tribute" belongs with
+	# "normal" here, the same way 3207 and 3208 read it. The summon comes from the DECK and 4010 is the only other
+	# Mayakashi in the pool - that pair is why MAYAKASHI_IDS in custom_effects_traps.gd holds two ids, and a later
+	# trim back to one leaves this arm searching a pool with nothing in it.
+	# THE SECOND SENTENCE IS NOT IMPLEMENTED: "You cannot Special Summon monsters from the Extra Deck, except
+	# "Mayakashi" monsters" is a continuous restriction, and the tree has only the blanket extra_deck_locked
+	# (custom_duel_ops.gd:2118). Named here so the next reader does not read this arm as the whole card.
+	if cid == 4009 and (kind == "normal" or kind == "tribute" or kind == "special") \
+			and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.can_hopt(duel, p, 4009):
+		# The offer is made only when there is something to summon, the way 3219 gates its own optional: an empty
+		# pool must not open a "you can" window that can only be declined.
+		var hj_ok: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomEffectsTraps.MAYAKASHI_IDS and CustomDuelOps.raw_id(d, idx) != 4009, false) >= 0
+		if hj_ok:
+			var hj_ss := func() -> void:
+				if not CustomDuelOps.can_hopt(duel, p, 4009) or CustomDuelOps.free_monster_zone(duel, p) < 0:
+					return
+				var hj_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomEffectsTraps.MAYAKASHI_IDS and CustomDuelOps.raw_id(d, idx) != 4009, true)
+				if hj_i < 0:
+					return
+				CustomDuelOps.mark_hopt(duel, p, 4009)
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, hj_i, p)
+			CustomDuelOps.optional_effect(duel, p, 4009, hj_ss)
 	if kind == "special":
 		var hist: Array = zf.get("ss_turn_hist", [])
 		hist.append(t)

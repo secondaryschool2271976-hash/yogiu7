@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "4010 Yasha, the Skeletal Mayakashi: the other Mayakashi in hand is the discard cost and Yasha arrives from the hand",
+   "note": "Printed text: 'You can discard 1 other \"Mayakashi\" monster; Special Summon this card from your hand.' Hand is exact: 4010 and 4009. With one legal discard candidate the cost pick opens no window, so 4009 reaches the GY and 4010 lands in the first free Monster Zone. RED before the arm existed: can_special_summon ended in its own return false and had no 4010 case, so expect_can was false and nothing was summoned. THE ARM RETURNS THE ZONE ON THIS PATH ON PURPOSE (unlike 2535/2543, which return -1 from a callback): the harness prints 'SPECIAL SUMMON DID NOT HAPPEN ... zone -1' for a summon that DID land when the return is -1, and this cell must not be read as dead on that line - measured 2026-12-19, the print is absent with the zone returned. NO CONTROL ARM ON PURPOSE: a control here can only assert a board the act leaves unchanged, which the harness rejects as 'no asserted key moved WHILE THE ACT RAN (3 of 3 already held before it)' - it reads as coverage and is not. The discriminator is the RED ARM: revert the gate and the executor and all four of this claim's keys fail (measured, 2026-12-19), which is the pair recorded in p_mayakashi_arms_v3 / _revert. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "first": 0,
+   "hand_exact": true,
+   "hand": [
+    [
+     4010,
+     4009
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 4010,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 4010,
+    "p0.field.1": 0,
+    "p0.grave.has:4009": true,
+    "p0.hand.has:4010": false
+   }
+  }
+ ]
+}
