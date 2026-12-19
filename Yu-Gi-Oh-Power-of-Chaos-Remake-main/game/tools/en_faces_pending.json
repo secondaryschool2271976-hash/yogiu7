@@ -1,0 +1,29 @@
+{
+"ids": [
+2516,
+2517,
+2579,
+2595,
+2601,
+2612,
+2618,
+2620,
+2625,
+2683,
+2685,
+2718,
+2914,
+2939,
+2959,
+2974,
+3133,
+3225,
+3231,
+3264,
+3280,
+3512,
+3994,
+4006
+],
+"note": "Parked cards whose English face is not written yet: the 24 that will not fit without deleting a rule. All 24 are 558+ characters; 5px glyphs at 5px leading fits only 2 of them, so that is measured and rejected. Whether they keep their Arabic face or get a short effect summary is the owner's call - see THE TAIL in render_en_faces.py. Shrink as batches land; delete when empty."
+}

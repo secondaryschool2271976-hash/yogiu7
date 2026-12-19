@@ -6,6 +6,18 @@ store.json
 
 # Caras de carta sueltas: las genera tools/build_card_faces.py (CARD_FACES=1) al construir. No se
 # commitean: 2.005 archivos y 28 MB, y si estan en el arbol el interruptor deja de significar nada.
-Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/assets/cards/faces/
+# Se ignora el CONTENIDO del directorio y no el directorio, porque git no deja re-incluir un archivo
+# cuyo padre esta excluido - y en_ necesita una excepcion (ver abajo).
+Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/assets/cards/faces/*
+# EXCEPCION, solo para en_: una cara en_ NO esta en arabic_cards.zip y el splitter no puede sacarla
+# de ahi - la escribe tools/render_en_faces_batch.py a partir del escaneo ad_ y de
+# tools/face_short_en.json. Es contenido de autor, no derivado: si no se commitea, la unica otra
+# forma de que exista es Python y Pillow en la ruta de release, y eso falla en silencio (un build
+# sin Pillow manda caras solo en arabe y nada se pone rojo). El interruptor CARD_FACES sigue
+# gobernando lo derivado: ad_ sigue fuera del arbol.
+# Verificado 2026-12-19, no leido: el splitter solo escribe y nunca borra - una pasada completa de
+# build_card_faces.py sobre un arbol con estas caras deja las en_ intactas (293 -> 293) y regenera
+# las 2.880 del zip.
+!Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/assets/cards/faces/en_*.webpbin
 
 __pycache__/
