@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "3998 MUTANT (must fail): the same hand and the same activation, asserting the Fiend is NOT Special Summoned - must fail, because Shara discards itself, Summons a Fiend and destroys one of your cards",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3998,
+     3999
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3998,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 80,
+    "auto_dlg": true
+   },
+   "expect": {
+    "p0.field.any:3999": false
+   },
+   "expect_fail": true,
+   "note": "Same hand, same act, the opposite expectation on the key the claim asserts."
+  },
+  {
+   "name": "3998 Unchained Oni of Shara from the hand: discard it, Special Summon 1 Fiend (3999 Stone Sweeper) from the hand, then destroy 1 card you control",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3998,
+     3999
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3998,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 80,
+    "auto_dlg": true
+   },
+   "expect": {
+    "p0.field.any:3999": true,
+    "p0.field.any:2000": false
+   },
+   "note": "Measures the hand ignition with 3999 as the Fiend. The engine answers the optional prompt itself here (declared auto_dlg), so this cell measures the resolution, not a player's choice. NOT measured: the same board with 4001 in hand, which the gate refuses."
+  }
+ ]
+}

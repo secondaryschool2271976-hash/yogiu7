@@ -163,6 +163,70 @@
     "p0.grave.has:2000": true
    },
    "note": "Measures the hand ignition only. Not measured: the Fiend-only Special Summon lock, the on-sent-to-GY Set from the Deck, and the once-per-turn table."
+  },
+  {
+   "name": "3999 MUTANT (must fail): the same hand and the same discard, asserting no Fiend Tuner arrives - must fail, because Stone Sweeper adds 4006 from the Deck",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     4006
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3999,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p0.hand.has:4006": false
+   },
+   "expect_fail": true,
+   "note": "Same hand, same act, the opposite expectation on the key the claim asserts."
+  },
+  {
+   "name": "3999 Stone Sweeper: discard it, add 4006 Line Walker (Level 3 Fiend Tuner) from the Deck to the hand",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     4006
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 3999,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p0.hand.has:4006": true,
+    "p0.grave.has:3999": true
+   },
+   "note": "Measures the discard clause. Not measured: the free Special Summon from the hand while a card is in a Field Zone, and the Extra Deck lock rider (a NAMED GAP in the row's own arm)."
   }
  ]
 }

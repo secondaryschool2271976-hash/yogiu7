@@ -137,3 +137,35 @@ Two harness facts this pass paid for, worth keeping:
 - `deck_top` is a list PER PLAYER (`[[3999], []]`); a bare id aborts the loader and the pre-flight rejects the cell.
 - A pick window that never opens (because the only legal candidate is auto-taken) turns a declared `list_picks` into
   R-DU. Declare only the picks the engine actually asks for.
+
+## 7. The 3981 red: cause found, fixed, and everything re-measured
+
+**Cause.** 3981 was missing from `CustomEffectsMonsters2.IDS`. `handles(cid)` reads that table and
+`CustomCardEffects.can_activate` only reaches the monsters2 arms when it is true, so the dispatcher never arrived at
+any 3981 arm - the burn, the Defense-Position Battle Phase skip, the shared block's can_activate. The card sat in the
+pool looking implemented and was dead. The arm's own gate was never the problem: its DEF read 2400 on the field.
+
+**Fix.** 3981, 4007 and 4008 added to `IDS` (the two cards this lane added were in the same class: they worked only
+through the unconditionally-dispatched hooks, on_destroyed and on_summon_or_flip).
+
+**Audit of the rest of the table.** 350 entries, 168 ids with a `cid ==` arm; four ids have an arm and no IDS entry:
+**3211, 3230, 3232, 3934**. None of the four has a `can_activate` or `resolve` arm, so all four work today through the
+unconditionally-dispatched hooks - the same shape 4007/4008 had. They are NOT added here: each needs its own cells
+before it is registered, and that is a separate row.
+
+**Re-measured after the change, every one of the thirteen plus both new cards:**
+
+| cell file | cells | verdict |
+|---|---|---|
+| `lane_eb_neverrun_c.json` (3997, 3981, 3998) | 6 | 3997 GREEN, **3981 GREEN** (burn 1200, mutant RED), 3998 REFUSED |
+| `lane_eb_neverrun_b.json` (4001, 4003, 3999) | 6 | all GREEN, mutants RED |
+| `lane_eb_neverrun_a.json` (4005, 4006) | 4 | all GREEN, mutants RED |
+| `lane_eb_3993.json` | 2 | GREEN, mutant RED |
+| `earthbound_17dec_3995_3996.json` | 6 | 5 GREEN, EXIT code=0 |
+| `lane_ccarayhua_4007.json` + `lane_wiraqocha_4008.json` | 6 | all GREEN after the IDS change, mutants RED |
+
+Twelve of the thirteen are now GREEN. The thirteenth, **3998, is REFUSED**: its optional prompt is answered by the
+ENGINE, and the harness refuses to credit a choice a player did not make (R-AA), so no cell can carry the claim in
+this shape. What the probes do show, measured: with 3999 or 4004 as the Fiend in hand the effect is offered and
+resolves (the Fiend is Special Summoned and one card you control is destroyed); with **4001** in hand the same board
+is never offered. That inconsistency is the open row on 3998, and it is not the same defect as 3981's.

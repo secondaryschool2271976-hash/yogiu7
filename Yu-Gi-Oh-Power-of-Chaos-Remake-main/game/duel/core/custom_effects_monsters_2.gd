@@ -21,6 +21,12 @@ const IDS: Array[int] = [
 	# their rows and art and are NOT registered yet - their handlers are the next pass, so they sit as plain bodies
 	# rather than as half-implemented effects.
 	3997, 3998, 3999, 4000, 4001, 4003, 4004, 4005, 4006,
+	# 2026-12-19: 3981 was never in this table, and that is why its once-per-turn burn was dead on the field -
+	# CustomCardEffects.can_activate only reaches the monsters2 arms when handles(cid) is true, so every 3981 arm
+	# (can_activate, resolve, on_standby_tick, the Defense-Position Battle Phase skip) was unreachable while the card
+	# sat in the pool looking implemented. Measured 2026-12-19: can_activate returned false with its DEF reading 2400.
+	# 4007 Ccarayhua and 4008 Wiraqocha Rasca are the two cards this lane added, registered for the same reason.
+	3981, 4007, 4008,
 	3231, 3234, # Yubel - Terror Incarnate / Ultimate Nightmare: claimed so the "Cannot be Normal Summoned or Set"
 	# row in can_normal_summon actually runs for them. MEASURED 2026-12-08: without the claim handles() was false,
 	# the row never executed and the hand menu offered a Normal Summon and a Set (mask 0x11); with the claim the
