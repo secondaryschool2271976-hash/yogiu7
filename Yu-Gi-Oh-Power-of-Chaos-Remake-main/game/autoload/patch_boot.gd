@@ -223,8 +223,16 @@ func _reload_patched_scripts() -> int:
 
 
 ## Un autoload ya instanciado se quedo con el script viejo aunque el nombre ya apunte al nuevo.
-## set_script no vuelve a correr _ready: el estado que el nodo ya tenia se queda y solo cambian los
-## metodos, que es justo lo que un parche de codigo quiere cambiar.
+## MEDIDO 2026-12-19 en 4.7.2: set_script NO vuelve a correr _ready, pero SI reinicializa el estado
+## de instancia a los valores por defecto del script nuevo. Un nodo con `var x := 5` y
+## `var arr: Array = []` cuyo _ready deja x=7 y arr=[1] queda en x=5 y arr=[] tras el cambio.
+## Asi que solo los METODOS viajan: todo dato guardado en variables de instancia se pierde y no se
+## vuelve a cargar solo.
+## POR ESO un autoload que guarde estado tiene que recargarlo despues del cambio, o no guardarlo.
+## CardDB guarda el pool entero en `cards`, lo llena load_db() desde _ready, y hoy lo repone el
+## `if CardDB.cards.is_empty(): CardDB.load_db()` de las pantallas del launcher: eso es un accidente
+## que funciona, no un diseno. Una pantalla que lea CardDB.cards antes de ese primer guard ve 0 -
+## card_list.gd:158,229,263 itera el campo directamente y no tiene guard.
 func _rescript_autoloads(pending: Array) -> void:
 	if not is_inside_tree():
 		return
@@ -234,6 +242,10 @@ func _rescript_autoloads(pending: Array) -> void:
 	for pair in pending:
 		var gd_path := String(pair[0])
 		var fresh: Script = pair[1]
+		# Nunca re-scriptar el nodo que esta haciendo el cambio: si algun dia un parche trae
+		# patch_boot.gdc, este bucle se cambiaria el script a si mismo a mitad de recorrido.
+		if gd_path == String(get_script().resource_path):
+			continue
 		for child in get_tree().root.get_children():
 			var current: Script = child.get_script()
 			if current == null or String(current.resource_path) != gd_path:
