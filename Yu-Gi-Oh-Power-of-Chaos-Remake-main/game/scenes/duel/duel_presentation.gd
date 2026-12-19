@@ -50,6 +50,13 @@ var frame := 0
 ## drawn identically; only the frames between ticks are new.
 var _draw_frac := 0.0
 var _deck_draw_sprite: Sprite2D
+## HIDES QUEUE-BOUND (2026-12-20, «الورقة بتتسحب وفي دور السحب بتتسحب تاني»): the destination hand slot of a draw
+## stays dark from the moment its event is ENQUEUED until the flight lands. `hide` alone only covers the frames the
+## flight is ACTIVE, and a draw queued behind the turn banner waits ~92 frames there - measured on
+## tests/duel_draw_turn_probe.gd, the card at rest in the hand at f5, the flight starting at f97, the slot dark only
+## from f97. An entry is removed the frame its event becomes active (the event's own `hide` takes over) and again when
+## it finishes, so a dropped event cannot leave a slot dark.
+var _standing_hides: Array = []
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
 var net_fast := false
@@ -355,6 +362,7 @@ func reset(duel: Duel) -> void:
 	_finish_music()
 	pending.clear()
 	overlays.clear()
+	_standing_hides.clear()
 	active.clear()
 	_chain.clear()
 	_sacrifice.clear()
@@ -839,6 +847,7 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 			# native_lifetime leaves no overlay behind (duel_presentation.gd:1714), so the slot is drawn again on
 			# the frame the flight lands. Command layer untouched: the memory write is not the defect.
 			d["hide"] = [d["to_pos"]]
+			d["standing_hide"] = d["to_pos"]
 		"move":
 			d["from_pos"] = packed_position(e["from"], duel)
 			d["to_pos"] = packed_position(e["to"], duel)
@@ -1317,6 +1326,7 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 		# 548e80 escribe407830; el siguiente tick407f00 despacha407a60.
 		# El vuelo410030 mantiene sus ocho ticks; el buzon añade uno antes de crearlo.
 		pending.append({"mode": "wait", "frames": 1, "center": Vector2.ZERO})
+	if d.has("standing_hide"): _standing_hides.append(d["standing_hide"])
 	pending.append(d)
 	if active.is_empty(): _begin()
 
@@ -1366,6 +1376,8 @@ static func lp_ticks(amount: int) -> int:
 ## Posiciones de la mesa que un efecto dibuja por su cuenta (temblor, volteo, activacion...).
 ## Los movimientos no ocultan nada: el objeto ya no esta en su origen (ver `table`).
 func hides(pos: Vector2) -> bool:
+	for at in _standing_hides:
+		if pos.distance_to(at) < 1: return true
 	for overlay: Dictionary in overlays:
 		# Un efecto de destruccion oculta la zona de la carta que se fue. Si en esa zona hay OTRA carta puesta
 		# (una invocacion en la misma zona mientras la explosion sigue viva), la zona esta ocupada y tiene que
@@ -1802,6 +1814,7 @@ func advance(delta: float) -> void:
 			# El cartel de fin (0x43d810) sigue dibujandose opaco hasta el cambio de escena.
 			if active.get("mode", "") == "banner" and int(active.get("op", 0)) == 0x04:
 				end_banner = String(active.get("asset", ""))
+			if active.has("standing_hide"): _standing_hides.erase(active["standing_hide"])
 			active.clear()
 			_clear()
 			_begin()
@@ -2461,6 +2474,7 @@ func _begin() -> void:
 		return
 	_gate_held = false
 	active = pending.pop_front()
+	if active.has("standing_hide"): _standing_hides.erase(active["standing_hide"])
 	frame = 0
 	if net_skip_voice_wait and bool(active.get("wait_voice", false)):
 		# Online: do not freeze the duel for the whole voice clip, keep a short beat.
