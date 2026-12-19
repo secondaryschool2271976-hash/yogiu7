@@ -54,7 +54,7 @@ func _ready() -> void:
 	var a: PackedStringArray = footer._status_facts()
 	_check("A1 an older client is told the update needs a newer game", AR_BEHIND in a, str(a))
 	_check("A2 and is not told that nothing is waiting", not (AR_NOTHING in a), str(a))
-	_check("A3 the status line still says he is on the latest version", footer.hint() == AR_LATEST,
+	_check("A3 the status line says the same thing as the panel", footer.hint() == AR_BEHIND,
 		"hint=%s" % footer.hint())
 
 	# B. newer client, feed base older: behind_build false, no branch matches.

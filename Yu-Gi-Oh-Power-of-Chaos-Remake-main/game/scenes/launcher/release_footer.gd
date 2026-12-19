@@ -195,12 +195,25 @@ func _tr(ar: String, es: String, en: String) -> String:
 	return es if Assets.lang == "s" else en
 
 
+## UN CLIENTE MAS VIEJO QUE LA BASE DEL PARCHE NO ESTA AL DIA (2026-12-19). La linea de estado
+## leia el feed del APK, no la base del parche: con android_update.json atrasado, un cliente 2.3.7
+## leia «أنت على أحدث نسخة» arriba y «محتاج نسخة أحدث من اللعبة» un toque abajo, en el mismo panel.
+## Una sola frase para los dos sitios, asi que no pueden contradecirse: no es texto nuevo, es la
+## frase que el panel ya dice.
+func behind_build_text() -> String:
+	return _tr("فيه تحديث جديد، بس محتاج نسخة أحدث من اللعبة.", "Hay una actualización nueva, pero necesita una versión más reciente del juego.", "There is a newer update, but it needs a newer version of the game.")
+
+
 ## The line the player reads. Every state has text: an empty string was the old defect.
 func hint() -> String:
 	# Un parche pendiente ES una actualizacion, y la linea tiene que decirlo aunque el feed del APK
 	# diga que estas al dia: si no, el jugador lee «أنت على أحدث نسخة» y no vuelve a mirar.
 	if PatchFetch.patch_pending():
 		return _tr("يتوفر تحديث جديد · انقر للتحديث", "Hay una actualización nueva · Pulsa para actualizar", "A new update is available · Press to update")
+	# Y una base de parche mas nueva que este build tampoco es "al dia": es el mismo hecho que el
+	# panel cuenta, con la misma frase, para que arriba y abajo no digan cosas distintas.
+	if PatchFetch.behind_build:
+		return behind_build_text()
 	match UpdateFeed.state:
 		"checking": return _tr("جارٍ التحقق من التحديثات…", "Buscando actualizaciones…", "Checking for updates…")
 		"available": return _tr("يتوفر تحديث جديد · انقر للتحديث", "Hay una actualización nueva · Pulsa para actualizar", "A new update is available · Press to update")
@@ -410,8 +423,7 @@ func _status_facts() -> PackedStringArray:
 		facts.append(_tr("فيه تحديث جاهز للتنزيل — %s.", "Hay una actualización lista para descargar — %s.",
 			"An update is ready to download — %s.") % UpdateFormat.size(PatchFetch.total_bytes()))
 	elif PatchFetch.behind_build:
-		facts.append(_tr("فيه تحديث جديد، بس محتاج نسخة أحدث من اللعبة.", "Hay una actualización nueva, pero necesita una versión más reciente del juego.",
-			"There is a newer update, but it needs a newer version of the game."))
+		facts.append(behind_build_text())
 	elif PatchFetch.state == "manifest" or UpdateFeed.state == "checking":
 		facts.append(_tr("بيدوّر على تحديث دلوقتي…", "Buscando actualizaciones ahora…", "Looking for updates now…"))
 	elif PatchFetch.state == "error" and PatchFetch.detail == "manifest_unreachable":
