@@ -227,3 +227,159 @@ card from working, so the revert has to remove whatever the dispatch reads:
   THE WHOLE ARM. Dropping only its IDS line would leave the arm live and the cell GREEN under the revert, which reads
   as a working card to anyone scanning verdicts and is the exact opposite of the proof. That is the 3982 clause B
   shape, and its reverted run must be read that way if it comes back green.
+
+## 12. Four rules the eleven-card batch taught, and one gap it could not close
+
+Written the same night the last of them landed (3944, b9489bbf). Each rule is here because a cell or a patch got it
+wrong first, and each names the line that decides it.
+
+### 12a. A hand-content claim is only as good as its `hand_exact`
+
+`_filler()` is FORTY TRAPS - `2521 + (i % 2)`, alternating Bottomless Trap Hole and Compulsory Evacuation Device,
+"never a monster, so deck-search conditions are not satisfied by accident" (duel_harness.gd:6040-6045). The deal
+hands every player six cards, so a cell that declares `[[2932]]` runs against `2932` plus five Traps unless it
+declares `hand_exact: true`, which trims every undeclared card to the bottom of the deck after the deal (:6348-6377).
+
+What that breaks is narrower and nastier than it looks: not the arms that assert `hand.has:<id>` - those survive,
+because the filler ids are always 2521/2529 and never the card being asserted - but every arm whose GATE depends on
+what is in hand. 3944's two controls are the measured case: "a Trap targets it and the hand holds no Trap" was
+unpayable-in-reverse, because the padded hand supplied five Traps and the gate returned true. Measured 2026-12-19 on
+that card's first honest run.
+
+So: an arm that pays a cost, filters a cost by type, counts the hand, or claims a card is ABSENT from it needs
+`hand_exact: true`. Seven of the eleven cells in this batch declare it. The one that does not (3984) is safe only
+because every hand assertion in it names 4003 or 2555 by id - it is one arm away from measuring five Traps, and its
+own note now says so.
+
+### 12b. The harness never moves an ACTIVATED card to the GY
+
+`_activate_spell_to_gy` returns at its first line when the card was not activated from the HAND, then returns again
+unless its row is `category == "spell"` and its shape is not continuous/field/equip (duel_harness.gd:21741-21764).
+Three conditions, and the consequence is the one to remember: AN ACTIVATED TRAP NEVER REACHES THE GY, from any
+location, and neither does a Continuous Spell.
+
+3944's first claim arm asserted `p1.grave.has:2529` after p1 activated 2529 from zone 5. That key could never be
+true, whatever the handler did - the arm was asserting something the harness will never do. It is the same class of
+mistake as naming a declaration channel the cell does not use, and it cost the arm its only informative red.
+
+An arm that wants a card in the GY after the act needs a `destroy` op or a cost the handler itself pays. Every other
+grave expect in the batch follows one of those two: 3982B and the 3994 destruction arms use `destroy`, 3987 uses the
+card sent as a cost, 3988 asserts the negative.
+
+### 12c. A static expect is unmeasured until a mutant in the same file names it
+
+`allow_static_expect` says "this key already held its value before the act, so a green here proves nothing on its
+own". The harness only credits such an arm when it names an EARLIER cell in the same file that declares
+`expect_fail: true` - pre-flight at duel_harness.gd:2807-2870, run time at :4783-4836, message "allow_static_expect
+with no mutation control that went RED before it in this file". Without the name the arm is UNMEASURED, not green.
+
+A red does NOT flow from one cell to the next: the guard resolves the NAME. So "one mutating control that goes red
+and lets the others follow" is not a thing this harness implements, and one mutant can witness three controls only
+because each of them names it. The mutant itself declares a claim (:1196, "a control must name the claim that must
+fail") and is exempt from naming a twin (:2823-2827).
+
+3944's file is the worked example: one MUTANT arm - the claim arm's board and act with `chainneg.0: false` and
+`expect_fail: true`, no `expect_can` so its failure stays attributable - and three controls naming it.
+
+### 12d. A chain_negate cell on a CUSTOM card measures the gate, not reach, and the target is why
+
+The ctx a chain_negate gate reads carries `target_p`/`target_z` only when the CHAIN ENTRY recorded a target at build
+time. The engine writes it: `f53b960` stores the caller's `extra` into the entry (`m.set_u16(e + 6, extra)` at
+duel_port_b.gd:209, `m.set_u16(e + 8, extra >> 16)` at :211), and `build_core_ctx` reads it back
+(custom_card_effects.gd:245 `if native_target or (other >= 0xa15e80 and duel.m.u16(other + 6) != 0)`, then :247-253
+for `target_p`/`target_z` and :250/:257 for the single-target test).
+
+A CUSTOM card never carries one: it chooses its target during resolution (`choose_zone_then` inside its own arm), so
+at build time the entry has no target and the ctx has none. Measured on this engine and written down at
+custom_effects_traps.gd:56-62 - "at chain_negate time the responding chain entry records no target at all (tp=-1
+tz=-1 ...) - the target is chosen later, during resolution".
+
+Two facts close this for the batch, and both are worth checking before anyone writes such a cell:
+
+- The comment at custom_card_effects.gd:234 names "Change of Heart, Ring of Destruction..." as examples of
+  ENGINE-NATIVE targeting cards. That is true of the original game and NOT of this pack: Ring of Destruction is here
+  as **3106 "Destruction Ring"**, and it is CUSTOM - traps IDS at custom_effects_traps.gd:20, arms at :528 and :1688.
+  A reach cell built on it hits the identical wall 2529 hit.
+- No card in this pack is proved to reach `f53b960` with a target in `extra`. The nearest candidate is 3675
+  Treacherous Trap Hole - a Trap that targets two monsters on the field and has zero references in every custom
+  module - but "not handled by us" is not "the engine implements it", and a card the engine ignores records nothing
+  either.
+
+What would settle it is not a cell but an instrument: a core-path probe that calls `build_core_ctx` on the LIVE entry
+after a real activation and prints `target_p`/`target_z`. The harness cannot do that today - the `window` and
+`resolve_window` ops build the entry by hand, so they cannot answer this question, and the only op that builds a ctx
+from a real entry is the Joey `JCTX` line at duel_harness.gd:11574.
+
+Until then, a chain_negate cell on a custom card is a GATE measurement and must say so in its own note. 3944's claim
+arm does, and the card does not close on a green from it.
+
+### 12e. No step op places a Field Spell, so a Field Spell cell needs the top-level act
+
+Measured 2026-12-19 on 3994's negation cell, which shipped as a p16_steps chain with `{"op":"activate","card":3994,
+"loc":"hand","z":0}`. The run printed `STEP can 3994 = true (reader=engine-mask 0x18, custom_effect=true)` and then left
+the board BYTE-IDENTICAL - `hand=[3994] field={ }` before and after. The step ran and moved nothing.
+
+Why, and this holds for every Field Spell:
+
+- p16 `activate` calls `resolve_chain_link` with `loc` = the step's loc and NEVER places the card, so a Field Spell
+  activated "from the hand" is still in the hand when its effect resolves.
+- st_native `activate` requires z 5..9, an S/T zone, so it cannot address zone 10.
+- st_native `activate_field` is a FIELD MONSTER's ignition (z 0..4), not a Field Spell, whatever the name suggests.
+
+Only the TOP-LEVEL `kind: activate` act with `loc: "hand"` places one, through `_activate_place_staying`
+(duel_harness.gd:21716-21742): `is_field` sends it to zone 10 and it destroys a Field Spell already sitting there. The
+price is that a top-level act cannot carry a second step, so "activate a Field Spell, then destroy it" cannot be
+expressed at all today - which is why 3994's expiry ("while this card is in the Field Zone") is implemented and
+unmeasured. A cell for it needs a step op that places a Field Spell, or a post-act hook that runs a step after the
+top-level act resolves.
+
+
+## 13. The Toon World restriction on the native 0x71 route, measured (same night, third pass)
+
+Row: 726 Manga Ryu-Ran, 727 Toon Mermaid, 728 Toon Summoned Skull and 766 Blue-Eyes Toon Dragon print "This card
+cannot be summoned unless Toon World is on the field". The gate had already landed on the Set path, the ss_prims pile
+path and the action-0 handler; the native 0x71 handler (`duel_port_a.gd` f405d10) asked only
+`ss_intrinsic_refuses_native`, so this pass measured whether a native effect can land one of the four with no Toon
+World on the board.
+
+Instrument: Godot `4.7.2.stable.official.ed1daf0bf`, harness `1bf4b85b47c2e9365774f454b6405057` (24,624 lines),
+`--data=<repo root>`, `--game=yugi`, xvfb 800x600. Fixture `lane_toon_native_ss.json`, four cells.
+
+**The route exists and the engine's own hand Special Summon is it.** 727 in hand, 954 Toon World face-up in S/T zone
+5, `core_hand_action` action 11 (the hand menu's Special Summon): the menu mask is 0xc00 and the handler's recorded
+commands carry `cmd op=0x71 a=0x30b b=0x2d7` - `a>>12` = destination zone 0, `a & 0xf` = 0xb = LOC_HAND. That is a
+NATIVE 0x71 Special Summon FROM THE HAND, not the custom pile route. **GREEN, before the fix and after it.**
+
+**With Toon World absent the defect is real, and it takes a forced drive to see.** The hand menu's mask is 0x0 (the
+custom `can_special_summon` arm at `custom_effects_monsters_1.gd:289` refuses the card's own menu entry), so an
+unforced `core_hand_action` is refused by the harness (R-AD) and measures nothing. `force_action: true` drives the
+native effect past the menu - which is what another card's effect issuing the same summon would do - and on the tree
+BEFORE this pass the Toon left the hand, landed in zone 0, and the same `cmd op=0x71 a=0x30b b=0x2d7` was recorded.
+The cell asserting "the Toon left the hand" therefore PASSED on the unfixed tree (the defect) and is RED after the
+fix.
+
+**The fix is one line, at the route.** `CustomDuelOps.toon_world_refuses_native(duel, cid, owner_p)` answers "is this
+one of the four and has the receiving player no face-up Toon World", and `duel_port_a.gd`'s 0x71 gate now asks it
+beside `ss_intrinsic_refuses_native`, inside the same refusal branch that already calls
+`put_limbo_entry_back` - so a refused summon puts the card back in the pile it came from instead of stranding it in
+no zone. Revert shape: drop the `or CustomDuelOps.toon_world_refuses_native(...)` clause (the helper can stay).
+
+**What the engine already refuses, and why the line is a third answer rather than the first.** The original engine
+hardcodes these four ids itself: `f541ce0(card_id)` is 1 for 0x2d6-0x2d8 and 0x2fe, `f57a490` refuses the hand summon
+when `f541ce0(id) != 0 and f542fb0(p) == 0` (0x3ba Toon World face-up in zones 5-9), and the pile target-list builder
+`f56ba50` strips those four from every list unless Toon World is up (`duel_port_e.gd:747-753`). Measured
+consequences: without Toon World the hand menu offers nothing (mask 0x0), and Monster Reborn (1008) cannot even be
+activated on a Toon in the GY (mask 0x10, Set only, against 0x10|0x8 with Toon World). So the 0x71 gate is the third
+route's answer, not a duplicate of the first two, and no pile-picking effect reaches it with one of the four today.
+
+**Verdicts.** Before the line: control with Toon World RED as designed, claim with Toon World GREEN, control without
+Toon World CONTROL BROKEN (it passed - the Toon left the hand), refusal claim refused R-KEY because its static
+declaration was not consulted (the key moved, so the refusal claim was false in substance). After the line:
+`== EXIT code=0` - control RED, claim GREEN, control RED, refusal claim GREEN with the static witness.
+
+**Not proved, and said so in the cells.** Nothing about 726, 728 or 766 beyond sharing the id list (only 727 was
+driven); nothing about the Joey engine, where 0x71 is `_unported(0x573bd0)` and therefore has no route to gate;
+nothing about a Toon arriving through an effect that summons without a target list, since every `no_filter` list in
+`f56ba50` (Soul Release 1024, Painful Choice 1081, Gravedigger Ghoul 1011, Kycoo 1511) banishes or mills rather than
+summons. The harness's `FORCED outcome: the handler DECLINED` line is wrong for this act - it is printed before the
+engine frames advance; the AFTER line and the 0x71 command are the evidence.
