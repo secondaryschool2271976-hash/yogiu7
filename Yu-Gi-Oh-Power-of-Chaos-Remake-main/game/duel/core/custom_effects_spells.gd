@@ -17,6 +17,7 @@ const IDS: Array[int] = [
 	# Fusion, 3994 Earthbound Prison and 4002 Orichalcos Sword of Sealing are in the pool with rows and art and are NOT
 	# registered here yet - their handlers are the next pass, so they sit as plain cards rather than as half-effects.
 	3993, 3995, 3996,
+	3984, # Abomination's Prison: add 1 Unchained card from the Deck, plus the Set-destroyed clause (2026-12-19)
 	3983, # One Day of Peace: each player draws 1; neither player takes damage until the end of the opponent's next turn.
 	3937, # Nightmare Pain: Main Phase effect, destroy a DARK monster to add a Yubel card.
 	3938, # Opening of the Spirit Gates: activation search for the three Sacred Beasts.
@@ -802,8 +803,32 @@ static func _lvl8_fiend_row(d, idx: int) -> bool:
 		and CustomDuelOps.monster_level(d, idx) == 8
 
 
+## "Unchained" is the NAME every member prints, the same test the traps file uses for 3988. `monsters_only` is
+## the difference between Abomination's Prison's two clauses: the printed activation adds an "Unchained CARD" (any
+## type) and the Set-destroyed clause Special Summons an "Unchained MONSTER".
+static func _unchained_cards(duel, p: int, loc: int, monsters_only: bool) -> Array:
+	var rows: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, loc):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+		if idx == 0 or not CustomDuelOps.name_matches(duel, idx, "unchained"):
+			continue
+		if monsters_only and not CustomDuelOps.is_monster(duel, idx):
+			continue
+		rows.append([loc, i])
+	return rows
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 3984:
+		# Abomination's Prison (3984): "Add 1 'Unchained' card from your Deck to your hand." Mandatory, so the card
+		# is offered only when the Deck holds one. The Set-destroyed clause is a different event, takes a MONSTER from
+		# the Deck, and is asked here rather than in resolve. The printed once-per-turn on each effect is a NAMED GAP:
+		# it is not enforced, because this copy leaves the field after either clause resolves and no other card in this
+		# tree can return a Normal Spell to the field to reuse it.
+		if str(ctx.get("event", "")) == "destroyed_set":
+			return not _unchained_cards(duel, p, CustomDuelOps.LOC_DECK, true).is_empty()
+		return not _unchained_cards(duel, p, CustomDuelOps.LOC_DECK, false).is_empty()
 	if cid == 3993 and loc == CustomDuelOps.LOC_GRAVE:
 		# Earthbound Fusion's SECOND effect, activated from the GY: "During your Main Phase, if a card is in a Field Zone:
 		# You can banish this card from your GY; Special Summon 1 'Earthbound' monster from your hand or GY, also you
@@ -1559,6 +1584,25 @@ static func _ctp_mark_and_clause1(duel, p: int, z: int) -> void:
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 3984:
+		# Abomination's Prison (3984). Two clauses, one resolver: the printed activation ADDS an Unchained card from
+		# the Deck, the Set-destroyed clause SPECIAL SUMMONS an Unchained monster from the Deck. The summon goes
+		# through special_summon_from_pile, the route that consults ss_lock_refuses.
+		var ab_ss: bool = str(ctx.get("event", "")) == "destroyed_set"
+		var ab_rows: Array = _unchained_cards(duel, p, CustomDuelOps.LOC_DECK, ab_ss)
+		if ab_rows.is_empty():
+			return false
+		var ab_take := func(ab_loc: int, ab_i: int) -> void:
+			if ab_ss:
+				CustomDuelOps.special_summon_from_pile(duel, p, ab_loc, ab_i, p, true, false)
+			else:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, ab_loc, ab_i)
+		CustomDuelOps.choose_rows_then(duel, p, ab_rows, CustomDuelOps.lang_text(
+			"سجن البغيض: أضف بطاقة غير مقيّدة من المجموعة؟",
+			"Prisión del Abominable: ¿añadir una carta Desencadenada del Deck?",
+			"Abomination's Prison: add 1 Unchained card from your Deck?"),
+			ab_take)
+		return true
 	if cid == 3993 and loc == CustomDuelOps.LOC_GRAVE:
 		# Earthbound Fusion from the GY: the banish is the cost and it is this card, so it is found by id and banished
 		# first; the rows for the summon are collected AFTER that, because banishing renumbers the pile. The Extra Deck

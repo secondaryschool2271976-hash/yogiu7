@@ -1,0 +1,85 @@
+{
+ "scenarios": [
+  {
+   "name": "3984 Abomination's Prison: add 1 Unchained card from the Deck to the hand",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET: the card has no handler on the tree this was written against (main ca69884c - the id appears in no effect code at all), so the claim arm is RED today by construction. It is written first because a cell that cannot pass is the only thing that says what the handler must do; the arm turns green when the handler lands and not before. A Normal Spell activated from the hand. The Deck top is 4003 Unchained Soul of Sharvara with 2555 under it, so there is exactly one legal card to add and the search opens no picker. The add is mandatory, so no prompt is declared. The claim names the card that must move and the pile it must leave, not a count.",
+   "hand": [
+    [
+     3984
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     4003,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3984,
+    "loc": "hand",
+    "phase": 2
+   },
+   "expect": {
+    "p0.hand.has:4003": true,
+    "p0.deck.has:4003": false
+   }
+  },
+  {
+   "name": "CONTROL 3984: the non-Unchained card under the top stays in the Deck",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET: the card has no handler on the tree this was written against (main ca69884c - the id appears in no effect code at all), so the claim arm is RED today by construction. It is written first because a cell that cannot pass is the only thing that says what the handler must do; the arm turns green when the handler lands and not before. The decoy arm: 2555 is a legal search target for nothing this card prints, so it must stay in the Deck while 4003 leaves it. Both claims move, so the arm is a measurement rather than a restatement of the board it set up.",
+   "hand": [
+    [
+     3984
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     4003,
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3984,
+    "loc": "hand",
+    "phase": 2
+   },
+   "expect": {
+    "p0.hand.has:4003": true,
+    "p0.hand.has:2555": false,
+    "p0.deck.has:2555": true
+   }
+  },
+  {
+   "name": "CONTROL 3984 (nothing Unchained anywhere in the Deck): the card is not offered",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET: the card has no handler on the tree this was written against (main ca69884c - the id appears in no effect code at all), so the claim arm is RED today by construction. It is written first because a cell that cannot pass is the only thing that says what the handler must do; the arm turns green when the handler lands and not before. A card whose effect has no legal target cannot be activated, so this arm carries expect_can false and no expect block - the refusal shape the README records. On today's tree it is green for the wrong reason (no handler means nothing is offered); it becomes meaningful when the handler lands.",
+   "hand": [
+    [
+     3984
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3984,
+    "loc": "hand",
+    "phase": 2
+   },
+   "expect_can": false
+  }
+ ]
+}

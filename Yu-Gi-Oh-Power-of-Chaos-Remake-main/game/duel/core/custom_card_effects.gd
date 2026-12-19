@@ -1153,7 +1153,10 @@ static func on_continuous_enforce(duel) -> void:
 
 ## A face-down Set Spell/Trap was destroyed (Dark Coffin 2792, Statue of the Wicked 2859): their effect triggers.
 static func on_set_card_destroyed(duel, p: int, cid: int, z: int) -> void:
-	if cid == 2792 or cid == 2859 or cid == 3690: # 3690 Hero Medal joins the same Set-destroyed trigger
+	# 3984 Abomination's Prison joins the same trigger (2026-12-19): its second clause is "If this Set card is
+	# destroyed by card effect: You can Special Summon 1 'Unchained' monster from your Deck", and without this id the
+	# arms added in custom_effects_spells.gd are UNREACHABLE.
+	if cid == 2792 or cid == 2859 or cid == 3690 or cid == 3984: # 3690 Hero Medal and 3984 Abomination's Prison join the same Set-destroyed trigger
 		CustomDuelOps.note_activation(duel, p, cid)
 		resolve_chain_link(duel, p, cid, CustomDuelOps.LOC_FIELD_ST, z, {"event": "destroyed_set"})
 
