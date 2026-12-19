@@ -402,7 +402,7 @@ func _run() -> void:
 	# so the board's hand is irrelevant and the window is scene._declare_picker, not scene._list_window. The patch
 	# notice is a root modal that makes the picker's _input return on its first line, so it is hidden first - an arm
 	# that skips this measures the notice, not the picker.
-	if _arg("open_pick") == "ask":
+	if _arg("open_pick") in ["ask", "ask_cancel"]:
 		if is_instance_valid(PatchBoot) and PatchBoot.patch_notice_visible():
 			PatchBoot._dialog.visible = false
 			print("ASK_PICK patch notice hidden (root modal was up)")
@@ -438,6 +438,54 @@ func _run() -> void:
 		for c in pk.get("_list").get_children():
 			if c is Button: ak_rows2.append(c)
 		print("ASK_PICK rows_after_header=%d" % ak_rows2.size())
+		if _arg("open_pick") == "ask_cancel":
+			# HIS SECOND SYMPTOM, the bottom button («إلغاء»). Press it for real and require three facts:
+			# the callback answers with a negative token, the window is gone, and the same screen builds a
+			# fresh one afterwards (his «بتعمل كراش» would end the process right here).
+			var bottoms: Array = []
+			var st: Array = [pk]
+			while not st.is_empty():
+				var n: Node = st.pop_back()
+				for c in n.get_children():
+					st.append(c)
+				if n is Button and n.get_parent() != pk.get("_list"):
+					bottoms.append(n)
+			var btexts := []
+			for b: Button in bottoms:
+				btexts.append(b.text)
+			print("ASK_CANCEL bottom_buttons=", str(btexts))
+			if bottoms.is_empty():
+				print("ASK CANCEL VERDICT RED: the picker has no bottom button")
+				get_tree().quit(7)
+				return
+			var cp: Vector2 = (bottoms[0] as Button).get_global_rect().get_center()
+			print("ASK_CANCEL pressing ", btexts[0], " at ", cp)
+			if _arg("touch") == "1":
+				_touch(cp, true); await _frames(2); _touch(cp, false)
+			else:
+				_mouse(cp); await _frames(2); _mouse(cp, true); await _frames(2); _mouse(cp, false)
+			for _cw in 180:
+				await get_tree().process_frame
+				if ak_pick[0] != -1: break
+			var closed_c: bool = not is_instance_valid(pk) or not bool(pk.call("is_open"))
+			print("ASK_CANCEL callback=", ak_pick[0], " closed=", closed_c, " still_valid=", str(is_instance_valid(pk)))
+			var ak2 := func(tok: Variant): print("ASK_CANCEL fresh callback token=", tok)
+			CustomDuelOps.ask_pick(scene._duel, 0, "اختر بطاقة", ak_labels, ak_tokens, ak2, 0, true, ak_groups)
+			var fresh = null
+			for _fw in 400:
+				fresh = scene.get("_declare_picker")
+				if fresh != null and is_instance_valid(fresh) and fresh != pk: break
+				await get_tree().process_frame
+			var fresh_ok: bool = fresh != null and is_instance_valid(fresh)
+			print("ASK_CANCEL fresh window=", str(fresh_ok))
+			if ak_pick[0] >= 0 or not closed_c or not fresh_ok:
+				print("!! PICK DEFECT (ask cancel): callback=%d closed=%s fresh=%s" % [ak_pick[0], str(closed_c), str(fresh_ok)])
+				print("ASK CANCEL VERDICT RED")
+				get_tree().quit(7)
+				return
+			print("ASK CANCEL VERDICT GREEN: the bottom button answered %d, the window closed, a fresh one built" % ak_pick[0])
+			get_tree().quit(0)
+			return
 		if ak_rows2.size() < 2:
 			print("!! ASK_PICK: no card row after the header (rows=%d)" % ak_rows2.size())
 			print("ASK PICK VERDICT RED: no row to press")
