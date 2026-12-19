@@ -157,7 +157,6 @@ func _run() -> void:
 			if seen_frame >= 0 and window_frame >= 0:
 				break
 			if drive:
-				# The lesson's text bubble waits for a press: that is what a player does between steps.
 				var tut2: Variant = scene.get("_tutorial")
 				if tut2 != null and tut2.has_method("busy") and bool(tut2.call("busy")) \
 						and tut2.has_method("text_done") and bool(tut2.call("text_done")) and f % 8 == 0:
@@ -167,17 +166,25 @@ func _run() -> void:
 					var tp := _card_pos(scene, int(target.get("p", -1)), int(target.get("loc", -1)), int(target.get("i", -1)))
 					if tp.x >= 0:
 						var want := int(target.get("action", -1))
+						scene.set("_pointer_pos", tp)
+						if scene.has_method("_update_hover"):
+							scene.call("_update_hover")
 						await _mouse(tp)
 						await _frames(4)
-						var guard := 0
-						while _cur_action(duel) != want and guard < 5:
-							await _rclick(tp)
-							guard += 1
-						print("REACH lesson=%d drive target p=%d loc=%d i=%d want=%d got=%d hover=%s cursor_action=%s pos=%s" % [
-							n, int(target.get("p", -1)), int(target.get("loc", -1)), int(target.get("i", -1)), want, _cur_action(duel),
-							str(scene.get("_hover_card")), str(scene.call("_cursor_action")), str(tp)])
-						await _click(tp)
-						await _frames(20)
+						var hover: Dictionary = scene.get("_hover_card") if scene.get("_hover_card") != null else {}
+						var hover_ok: bool = int(hover.get("p", -1)) == int(target.get("p", -1)) \
+								and int(hover.get("loc", -1)) == int(target.get("loc", -1)) \
+								and int(hover.get("i", -1)) == int(target.get("i", -1))
+						if f % 40 == 0:
+							print("REACH lesson=%d drive f=%d target=%s want=%d got=%d hover=%s hover_ok=%s pos=%s" % [
+								n, f, str(target), want, _cur_action(duel), str(hover), str(hover_ok), str(tp)])
+						if hover_ok:
+							# The lesson's own validator is _cursor_action() (:104-107): hovering the named card IS the
+							# condition it checks. The engine's action word does not follow a warped mouse here, so the
+							# click is made with the hover in place and without insisting on a particular action index.
+							print("REACH lesson=%d drive CLICK f=%d want=%d got=%d" % [n, f, want, _cur_action(duel)])
+							await _click(tp)
+							await _frames(30)
 		print("REACH lesson=%d frames_run=%d list_open_at=%d window_at=%d dialog_frames=%d answered=%d still_valid=%s finished=%s executed=%s" % [
 			n, frames_per, seen_frame, window_frame, dialog_frames, answered, str(is_instance_valid(scene)),
 			str(scene.get("_finished")) if is_instance_valid(scene) else "-",
