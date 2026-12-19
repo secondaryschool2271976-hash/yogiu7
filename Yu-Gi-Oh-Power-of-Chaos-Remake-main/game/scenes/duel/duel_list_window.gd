@@ -56,6 +56,7 @@ var allow_early_close := false
 ## +0x14: 0x100 al crearse; baja 0x20 por fotograma hasta 0 (abierta). Al cerrar pasa a -1 y
 ## sigue bajando; por debajo de -0xff la ventana se destruye.
 var t := 0x100
+var _close_wait := 0.0
 ## +0x19: cierre pedido; se cierra con +0x10 en cuanto las cartas acaban su parpadeo.
 var closing := false
 var answer := 0
@@ -131,6 +132,14 @@ const TAP_SLOP := 6
 ## card's rect. Measured on the rig with a deliberate lift offset: 10 px gave an empty pick trail, nothing
 ## applied, the list still open - his report exactly. Picked from that rig (10, 20 and 30 px all land).
 const TAP_LIFT_SLOP := 32
+## FLOOR UNDER THE CLOSE (2026-12-19). The close animation counts t from -1 down past -0xff in _update, and
+## only then calls duel.list_gone() - which is what empties list_open and resolves the effect. That count
+## rides on the native tick loop in _process. His phone: list_close returned, and the window stayed on the
+## screen for the rest of the duel - so the count never finished, list_open kept "closing": true, _show_list
+## returned early for the same src, _cursor_action() stayed -1 and every press highlighted and did nothing.
+## A close must never be able to strand the duel: this is a real-time floor (not a tick count) that finishes
+## the teardown if the animation has not.
+const CLOSE_FLOOR_SECONDS := 1.5
 const DRAG_STEP := 32
 var _press_held := false
 var _press_slot := -1
@@ -263,6 +272,14 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if duel == null:
 		return
+	# THE FLOOR IS MEASURED IN REAL TIME, OUTSIDE THE TICK LOOP, so a stalled tick loop cannot hold it.
+	if t < 0:
+		_close_wait += delta
+		if _close_wait > CLOSE_FLOOR_SECONDS:
+			CustomDuelOps.pick_trace_append("close floor fired after %.2fs t=%d closing=%s" % [_close_wait, t, str(closing)])
+			duel.list_gone()
+			queue_free()
+			return
 	_clock += NativeClock.ticks(delta)
 	var ticks := 0
 	while _clock >= 1.0 and ticks < 8:
@@ -593,6 +610,7 @@ func cancel_pick() -> void:
 
 func _close(value: int) -> void:
 	CustomDuelOps.pick_trace_append("close path: _close entered value=%d" % value)
+	_close_wait = 0.0
 	t = -1
 	answer = value
 	duel.list_close(value)

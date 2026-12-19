@@ -320,6 +320,11 @@ func list_close(value: int) -> void:
 ## Fin de la animacion de cierre (0x42ff70: +0x14 < -0xff pone a 0 el byte +4): la ranura
 ## queda libre y FUN_00540db0 deja de bloquear.
 func list_gone() -> void:
+	# THE LINE THAT SAYS THE DUEL WAS RELEASED (2026-12-19). list_close answers the engine and starts the
+	# close; this is the call that empties list_open and resolves the effect. Until now nothing wrote at
+	# this point, so a trail ending at "list_close returned" could not tell a window that finished from one
+	# that never got here - which is exactly the report we could not read.
+	CustomDuelOps.pick_trace_append("list gone answer=%d custom=%s closing=%s" % [int(list_open.get("custom_answer", 0)), str(list_open.has("custom_pick")), str(list_open.get("closing", false))])
 	var pick: Variant = list_open.get("custom_pick", null)
 	var answer := int(list_open.get("custom_answer", 0))
 	list_open = {}

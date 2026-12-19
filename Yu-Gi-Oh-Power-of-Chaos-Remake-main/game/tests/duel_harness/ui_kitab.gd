@@ -400,6 +400,26 @@ func _run() -> void:
 				print("OPEN_PICK #%d back_done=%s list_open_after=%s pick_result=%d leave_dialog=%s" % [_rep, str(op_done_back), str(not scene._duel.list_open.is_empty()), _open_pick_result, str(Game._leave_duel_dialog != null and is_instance_valid(Game._leave_duel_dialog) and Game._leave_duel_dialog.visible)])
 				await _frames(10)
 				continue
+			# --stall_close=1: open the list, then start the close and freeze the native tick loop the close
+			# counts on (w._clock far negative, exactly what a stalled tick looks like). The floor under the
+			# close must finish the teardown anyway: list_gone, list_open empty, window gone.
+			if _arg("stall_close") in ["1", "2"]:
+				await _frames(3)
+				if is_instance_valid(op_w):
+					op_w.t = -1
+					op_w._close_wait = 0.0
+					op_w._clock = -1000000000.0
+					# --stall_close=2 neutralises the floor (its real-time counter starts out of reach) so the
+					# same frozen tick loop runs WITHOUT it: that is the control the floor has to beat.
+					if _arg("stall_close") == "2":
+						op_w._close_wait = -1000000000.0
+					print("STALL cell: t=-1, tick loop frozen, waiting for the floor")
+					for _sw in 150:
+						await get_tree().process_frame
+						if not is_instance_valid(op_w):
+							break
+					print("STALL cell: window_valid=%s list_open=%s" % [str(is_instance_valid(op_w)), str(not scene._duel.list_open.is_empty())])
+				continue
 			var op_done: bool = await _list_tap(op_w, op_slot0 + _rep, "open_pick#%d" % _rep)
 			await _frames(30)
 			op_results.append(_open_pick_result)
