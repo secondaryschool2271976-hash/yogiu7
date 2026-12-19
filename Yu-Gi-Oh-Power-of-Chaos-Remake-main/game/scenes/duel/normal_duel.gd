@@ -547,6 +547,12 @@ var _scenario_start_turn := -1
 var _scenario_start_done := false
 var _scenario_start_diag := 0
 
+## Real-time budget for the scene-side watchdog above. Longer than the window's own floor (1.5 s) so the
+## window still finishes its animation first when it can; this is the backstop for when it cannot.
+const CLOSE_WATCH_SECONDS := 2.0
+var _close_watch := 0.0
+
+
 func _process(_delta: float) -> void:
 	# _visual is built by the base screen after this scene's _ready, so the gate is attached here.
 	if _visual != null and not _visual.phase_gate_fn.is_valid():
@@ -778,6 +784,26 @@ func _process(_delta: float) -> void:
 		_show_dialog()
 		return
 	if not _duel.list_open.is_empty():
+		# THE WATCHDOG (2026-12-19). A list that has been answered but has not finished closing keeps the
+		# engine answered and the duel stopped: list_close has set "closing": true, list_open is still
+		# non-empty, this branch keeps returning, _cursor_action() stays -1 and every press highlights and
+		# does nothing. His phone showed exactly that, with the window still on screen. The window's own
+		# floor (duel_list_window._process) cannot help if the window has stopped processing - it lives in
+		# that window's _process. This one lives in the SCREEN's _process, which keeps running while the
+		# duel is alive, and it is measured in real time from the scene's own delta, not from any clock.
+		if bool(_duel.list_open.get("closing", false)):
+			_close_watch += get_process_delta_time()
+			if _close_watch > CLOSE_WATCH_SECONDS:
+				CustomDuelOps.pick_trace_append("watchdog: list closing for %.2fs, window_valid=%s -> list_gone" % [_close_watch, str(is_instance_valid(_list_window))])
+				if _list_window != null and is_instance_valid(_list_window):
+					_list_window.set_process(false)
+					_list_window.queue_free()
+				_list_window = null
+				_close_watch = 0.0
+				_duel.list_gone()
+				return
+		else:
+			_close_watch = 0.0
 		_show_list()
 		return
 	var hover := _hover_input()

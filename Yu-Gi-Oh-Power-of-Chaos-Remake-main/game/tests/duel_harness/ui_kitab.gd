@@ -406,7 +406,9 @@ func _run() -> void:
 			if _arg("stall_close") in ["1", "2"]:
 				await _frames(3)
 				if is_instance_valid(op_w):
-					op_w.t = -1
+					# Close the window the way the game does - _close sets t and calls duel.list_close, which
+					# is what puts "closing": true on list_open - then freeze the tick loop the countdown rides.
+					op_w._close(0)
 					op_w._close_wait = 0.0
 					op_w._clock = -1000000000.0
 					# --stall_close=2 neutralises the floor (its real-time counter starts out of reach) so the
