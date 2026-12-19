@@ -348,8 +348,13 @@ func _ready() -> void:
 	_previous_emulation = Input.emulate_mouse_from_touch
 	Input.emulate_mouse_from_touch = false
 	_diag_label = Label.new()
-	_diag_label.position = Vector2(8, 8)
-	_diag_label.size = Vector2(780, 60)
+	# Anclada al ancho de la ventana y alta como para tres renglones: en una ventana estrecha el texto
+	# tiene que ENVOLVER, no cortarse, porque los dos campos que se leen estan al final (actions, card).
+	_diag_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_diag_label.offset_left = 8
+	_diag_label.offset_right = -8
+	_diag_label.offset_top = 6
+	_diag_label.offset_bottom = 96
 	_diag_label.add_theme_font_size_override("font_size", 13)
 	_diag_label.add_theme_color_override("font_color", Color(1, 1, 0))
 	_diag_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0))
