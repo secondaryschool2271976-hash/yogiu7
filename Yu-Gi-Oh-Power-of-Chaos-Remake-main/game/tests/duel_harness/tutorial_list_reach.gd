@@ -178,7 +178,8 @@ func _run() -> void:
 						if f % 40 == 0:
 							print("REACH lesson=%d drive f=%d target=%s want=%d got=%d hover=%s hover_ok=%s pos=%s" % [
 								n, f, str(target), want, _cur_action(duel), str(hover), str(hover_ok), str(tp)])
-						if hover_ok:
+						var tut_busy: bool = tut2 != null and tut2.has_method("busy") and bool(tut2.call("busy"))
+						if hover_ok and not tut_busy:
 							# The lesson's own validator is _cursor_action() (:104-107): hovering the named card IS the
 							# condition it checks. The engine's action word does not follow a warped mouse here, so the
 							# click is made with the hover in place and without insisting on a particular action index.
