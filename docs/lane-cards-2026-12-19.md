@@ -205,3 +205,25 @@ The corrected audit, run over every family file (`custom_effects_*.gd` plus `ext
 `handles()` (`return cid in IDS or cid == 1532`).
 
 So 3981 was a genuine one-off, it is fixed, and no card in these tables is dead by registration today.
+
+## 11. Two rules the handlers in this batch taught, both about patches rather than cards
+
+**Check the anchor the previous handler used before cutting the next one.** Two patches that each insert an arm at
+the same point in the same function each apply alone and NEITHER applies on top of the other, in either order - the
+second one's context lines are the first one's added lines. Found by cutting 3987 while 3984 was still unlanded: both
+had been written to insert immediately before the `if cid == 3993 and loc == LOC_GRAVE` arms in
+`custom_effects_spells.gd`'s `can_activate` and `resolve`, and both orders were tested and failed. Moving 3987's
+insertion two arms down, before the `if cid == 3995` arms, made the two compose in either order. Cheap to fix when
+cutting, expensive when landing: the failure arrives in the run queue one patch at a time and looks like the tree's
+fault.
+
+**The revert follows the dispatch.** A red-first proof is only a proof if the reverted state actually stops the
+card from working, so the revert has to remove whatever the dispatch reads:
+
+- A Spell or Trap reached through `handles()` reverts by REMOVING THE IDS LINE. That is what makes
+  `can_activate`/`resolve` unreachable, and it is the 3984 and 3987 shape.
+- A trigger dispatched by card id straight from the ports - `CustomEffectsMonsters2.on_destroyed`, reached from
+  `duel_port_e.gd:144`/`:186` and `duel_port_m.gd:1484`/`:1489` without consulting `handles()` - reverts by REMOVING
+  THE WHOLE ARM. Dropping only its IDS line would leave the arm live and the cell GREEN under the revert, which reads
+  as a working card to anyone scanning verdicts and is the exact opposite of the proof. That is the 3982 clause B
+  shape, and its reverted run must be read that way if it comes back green.
