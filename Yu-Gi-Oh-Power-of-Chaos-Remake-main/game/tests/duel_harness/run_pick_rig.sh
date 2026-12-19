@@ -1,0 +1,39 @@
+#!/bin/bash
+# run_pick_rig.sh - assert BOTH doors of the pick list in one command, and fail if either one loses the pick.
+#
+# WHY: the defect reproduces on the mouse path as well as the touch path (control_scheme="mobile" swallows the press
+# whichever door it comes through). A rig that is green on touch and red on mouse is a half-fixed rig, so the two are
+# run together and the command exits non-zero when either door fails.
+#
+# usage: run_pick_rig.sh [--scheme=mobile|pc] [extra rig args...]
+# exit: 0 both doors delivered the row pressed; 7 one or both did not (each is named); 2 the rig could not run.
+set -u
+GODOT=${GODOT:-/tmp/godotbin/Godot_v4.7.2-stable_linux.x86_64}
+DATA=${DATA:-/tmp/data/data}
+HERE=$(cd "$(dirname "$0")" && pwd)
+GAME=$(cd "$HERE/../.." && pwd)
+OUT=${OUT:-/tmp/pick_rig}
+mkdir -p "$OUT"
+[ -x "$GODOT" ] || { echo "run_pick_rig: no engine at $GODOT"; exit 2; }
+rc_all=0
+for door in mouse touch; do
+  extra=""
+  [ "$door" = "touch" ] && extra="--touch=1"
+  log="$OUT/pick_$door.log"
+  timeout "${CAP:-120}" xvfb-run -a "$GODOT" --path "$GAME" res://tests/duel_harness/ui_kitab.tscn -- \
+    --data="$DATA" --open_pick=1 --pick_verdict=1 --mobile-controls=true $extra "$@" > "$log" 2>&1
+  rc=$?
+  line=$(grep -E "PICK VERDICT|PICK DEFECT|SCHEME |EMULATE " "$log" | tr '\n' ' | ')
+  printf 'DOOR %-5s rc=%-3s %s\n' "$door" "$rc" "$line"
+  if grep -q "signal 11" "$log"; then
+    echo "DOOR $door: the process crashed (signal 11) - that is the rig, not the game; report it"
+    rc=11
+  fi
+  [ "$rc" != "0" ] && rc_all=7
+done
+if [ "$rc_all" = "0" ]; then
+  echo "== PICK RIG: both doors delivered the row pressed"
+else
+  echo "== PICK RIG RED: at least one door did not deliver the row pressed (see DOOR lines above)"
+fi
+exit $rc_all
