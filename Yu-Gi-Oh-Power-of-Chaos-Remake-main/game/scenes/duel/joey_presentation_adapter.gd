@@ -1254,6 +1254,15 @@ func f578bd0() -> int:
 
 var _declaration_cards: Array = []
 
+## THE EXTRA DECK PICK (2026-12-20). The player's rule: even ONE legal option is ASKED, so the pile tap never summons
+## by itself. The window is HIS window - the native card list - opened as the port's own question: while the pick is
+## pending, f4073e0/f4073f0 answer its rows from these slots, and list_close turns the row back into the pile slot and
+## summons. Core keeps the same promise in DuelBase (list_close records the answer, list_gone calls finish_pile_pick);
+## the adapter had overridden both halves with the native selector answer, which is why the same window could not
+## summon on Joey. The slots are engine pile slots, in pile order, exactly the ones extra_offer_slots named.
+var _extra_pick_slots: Array = []
+var _extra_pick_p := 0
+
 
 ## Engine-space Extra Deck slots whose own route is feasible right now, in pile order. The Joey twin of
 ## DuelPortF._m_extra_act_slots: the same predicate (the custom layer handles the card, and can_special_summon with
@@ -1311,14 +1320,21 @@ func extra_tap(p: int, slot: int) -> bool:
 	if slots.is_empty():
 		CustomDuelOps.pick_trace_append("EXTRATAP resolver p=%d slot=%d -> browse: nothing feasible" % [p, slot])
 		return false
-	if slots.has(slot):
-		CustomDuelOps.pick_trace_append("EXTRATAP resolver p=%d slot=%d -> summon the hovered card" % [p, slot])
-		_extra_summon(p, slot)
-		return true
-	if slots.size() == 1:
-		CustomDuelOps.pick_trace_append("EXTRATAP resolver p=%d slot=%d -> summon the only feasible card (%d)" % [p, slot, int(slots[0])])
-		_extra_summon(p, int(slots[0]))
-		return true
+	# THE TAP ASKS, ALWAYS (2026-12-20). It used to summon the hovered card, and the only feasible card when exactly
+	# one existed - "only one option so take it" - which the player forbade in his own words: even a single legal
+	# option must be asked. So the offer now opens the pick window with the feasible slots, however many there are,
+	# and the summon happens only when the player picks a row (list_close below).
+	_extra_pick_slots = slots.duplicate()
+	_extra_pick_p = p & 1
+	_open_native_list(_native_player(_extra_pick_p), 1)
+	# Mode 1 is "choose one entry"; the pile browser the engine opens is mode 0 (view only) and can never answer.
+	list_open["mode"] = 1
+	# The window's own cancel path checks this key: with it present a right-click closes with no click instead of
+	# handing a row the engine would read as a choice, so a cancel can never summon.
+	list_open["custom_pick"] = {"no_click": false}
+	list_open["extra_pick"] = true
+	CustomDuelOps.pick_trace_append("EXTRATAP ask p=%d hovered=%d rows=%s -> window" % [p, slot, str(slots)])
+	return true
 	# TWO OR MORE FEASIBLE AND THE HOVERED CARD IS NOT ONE OF THEM: the player has to choose, and the port's pick
 	# window is not wired for this pile on Joey yet - measured 2026-12-19, the window opens with keep [0,1,2,3] and
 	# mode 1 and neither a pick nor a close summons anything, so offering it would hand the player a dead window.
@@ -1368,16 +1384,25 @@ func _open_native_list(p: int, kind: int) -> void:
 
 
 func f4073e0() -> int:
+	if bool(list_open.get("extra_pick", false)): return _extra_pick_slots.size()
 	if int(list_open.get("native_kind", 0)) in range(42, 47): return _declaration_cards.size()
 	return engine.f40cae0()
 
 
 func f4073f0(i: int) -> int:
+	if bool(list_open.get("extra_pick", false)):
+		# The card in the pick's row i: the pile slot the offer named, read on the engine.
+		if i < 0 or i >= _extra_pick_slots.size(): return 0
+		return CustomDuelOps.pile_idx(engine, _native_player(_extra_pick_p), CustomDuelOps.LOC_FUSION, int(_extra_pick_slots[i]))
 	if int(list_open.get("native_kind", 0)) in range(42, 47): return int(_declaration_cards[i]) if i >= 0 and i < _declaration_cards.size() else 0
 	return engine.f40caf0(i)
 
 
 func f4073a0(i: int) -> int:
+	# The pick's rows are OUR rows: they are not in the engine's selector buffer, so nothing is marked there. The
+	# card index is still answered, which is what the window reads a selection as.
+	if bool(list_open.get("extra_pick", false)):
+		return f4073f0(i)
 	engine.f40cc60(i, 1) #43ad90 marks the single choice as well as the selected row.
 	return engine.f40caa0(i)
 
@@ -1398,6 +1423,17 @@ func f407440(i: int) -> int:
 func list_close(value: int) -> void:
 	if list_open.is_empty() or list_open.get("closing", false): return
 	list_open["closing"] = true
+	if bool(list_open.get("extra_pick", false)):
+		# OUR OWN QUESTION, AND THE ANSWER IS THE SUMMON. The row is a slot in _extra_pick_slots; a cancel (the
+		# window marks custom_pick.no_click) summons nothing, which is the same contract Core's finish_pile_pick
+		# honours. The engine is not told: it never asked, so there is no selector answer to give it.
+		var cancelled: bool = bool((list_open.get("custom_pick", {}) as Dictionary).get("no_click", false))
+		var slot := -1
+		if not cancelled and value >= 0 and value < _extra_pick_slots.size(): slot = int(_extra_pick_slots[value])
+		CustomDuelOps.pick_trace_append("EXTRATAP pick row=%d cancel=%s -> slot=%d" % [value, str(cancelled), slot])
+		if slot >= 0:
+			_extra_summon(_extra_pick_p, slot)
+		return
 	#43a8f0 returns the catalogue index for declaration lists, not its row.
 	if int(list_open.get("native_kind", 0)) in range(42, 47): value = f4073f0(value)
 	# Joey43ac50 only retires card objects. Unlike the common core, it does
@@ -1407,6 +1443,7 @@ func list_close(value: int) -> void:
 
 func list_gone() -> void:
 	list_open = {}
+	_extra_pick_slots = []
 	engine.ui_busy = false
 
 

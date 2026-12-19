@@ -16,7 +16,8 @@ extends Node
 ##
 ## ARMS
 ##   A MARK_ON     Guardian Slime 2588 out, 2554 alone in the Extra Deck -> the state reads summonable.
-##   B TAP         the same board, one click on the pile -> 2554 on the field and 2588 in the Graveyard.
+##   B TAP+PICK    the same board, one click on the pile -> the pick window with the one feasible row, and the
+##                 pick (never the click) -> 2554 on the field and 2588 in the Graveyard.
 ##   C BROWSE      nothing feasible (81 out instead) -> the click still opens the list and nothing is summoned.
 ##   D MARK_OFF    the C board -> the state reads NOT summonable.
 ##
@@ -110,7 +111,22 @@ func _run() -> void:
 	print("B after the tap: field(p1)=%s extra(p1)=%s grave(p1)=%s list=%s dlg=%s" % [str(_field(1)),
 		str(_pile(1, 12)), str(_pile(1, 14)), str(not _duel.list_open.is_empty()),
 		str(not _duel.dialog_open.is_empty())])
-	_check("B the tap on the Extra Deck pile summons 2554", _field(1).has("0:2554") or _field(1).has("1:2554")
+	# THE TAP ASKS (2026-12-20, the player's own rule): even one legal option is a question, so the tap opens the
+	# pick window and summons nothing until a row is chosen.
+	_check("B the tap opens the pick window with the one feasible row and summons nothing yet",
+		not _duel.list_open.is_empty() and int(_duel.f4073e0()) == 1
+			and not (_field(1).has("0:2554") or _field(1).has("1:2554") or _field(1).has("2:2554")
+				or _field(1).has("3:2554") or _field(1).has("4:2554")),
+		"list=%s rows=%d field=%s" % [str(not _duel.list_open.is_empty()),
+			int(_duel.f4073e0()) if not _duel.list_open.is_empty() else -1, str(_field(1))])
+	if not _duel.list_open.is_empty():
+		_duel.list_close(0)
+		for i in 10: _duel.frame()
+		_duel.list_gone()
+		for i in 25: _duel.frame()
+	print("B after the pick: field(p1)=%s extra(p1)=%s grave(p1)=%s" % [str(_field(1)), str(_pile(1, 12)),
+		str(_pile(1, 14))])
+	_check("B the pick on the Extra Deck pile summons 2554", _field(1).has("0:2554") or _field(1).has("1:2554")
 		or _field(1).has("2:2554") or _field(1).has("3:2554") or _field(1).has("4:2554"),
 		"field=%s extra=%s" % [str(_field(1)), str(_pile(1, 12))])
 	_check("B the tribute is in the Graveyard", _pile(1, 14).has(GUARDIAN), "grave=%s" % str(_pile(1, 14)))
