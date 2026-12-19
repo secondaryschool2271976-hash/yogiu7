@@ -172,6 +172,40 @@ func reset_native_tick() -> void:
 	native_tick = 0
 
 
+## EL MODO TELEFONO. Un telefono lo es siempre; un PC lo es cuando «طريقة التحكم» esta en «اللمس»
+## (LauncherSettings.control_scheme == "mobile"). Decide si el equipo entrega la entrada y la interfaz
+## de un telefono: la capa core/mobile_pointer.gd, que es la que abre el menu de acciones al tocar una
+## carta. Hasta el 19 Dec la condicion era la plataforma (o --mobile-controls=true, que es como el
+## arnes simula un telefono), asi que en el PC el ajuste no encendia nada: la capa no existia y el
+## toque seguia siendo un clic. Pedido del dueno (19 Dec): con el modo tactil encendido el PC se
+## comporta como el telefono; apagado queda exactamente como estaba.
+static func phone_mode() -> bool:
+	if OS.has_feature("mobile"):
+		return true
+	if Paths.cmdline_value("mobile-controls") == "true":
+		return true
+	return is_instance_valid(LauncherSettings) and LauncherSettings.control_scheme == "mobile"
+
+
+## Crea o retira la capa del telefono segun phone_mode(). Se llama al arrancar y cada vez que el
+## ajuste cambia, para que encenderlo en el panel de opciones surta efecto sin reiniciar el juego.
+func _sync_mobile_pointer() -> void:
+	var want: bool = phone_mode()
+	if want and not is_instance_valid(_mobile_pointer):
+		_mobile_pointer = preload("res://core/mobile_pointer.gd").new()
+		get_tree().root.add_child.call_deferred(_mobile_pointer)
+	elif not want and is_instance_valid(_mobile_pointer):
+		# Un menu abierto pertenece a la capa que se va: se cierra antes de soltarla.
+		_mobile_pointer.cancel()
+		_mobile_pointer.queue_free()
+		_mobile_pointer = null
+
+
+## Punto de entrada para LauncherSettings.set_control_scheme().
+func sync_mobile_pointer() -> void:
+	_sync_mobile_pointer()
+
+
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	var language := Paths.cmdline_value("lang")
@@ -180,9 +214,7 @@ func _ready() -> void:
 	Assets.set_language(language)
 	_match_hud = MatchHud.new()
 	get_tree().root.add_child.call_deferred(_match_hud)
-	if OS.has_feature("mobile") or Paths.cmdline_value("mobile-controls") == "true":
-		_mobile_pointer = preload("res://core/mobile_pointer.gd").new()
-		get_tree().root.add_child.call_deferred(_mobile_pointer)
+	_sync_mobile_pointer()
 	get_tree().root.add_child.call_deferred(_window_shortcuts)
 	# 0x40c66a: el MT de interfaz se siembra una vez al arrancar con GetTickCount (Debug lo
 	# resiembra despues si hay --ui-seed o --ui-replay con semilla).

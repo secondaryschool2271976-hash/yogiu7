@@ -558,7 +558,9 @@ func synchronize_view() -> void:
 	m.set_u16(0xa133f2, ((joey_turn ^ local_native_player) & ~0xf0) | net_lost_bit | result_bits)
 	m.set_u16(0xa133f0, engine.m.u16(0xa577f8))
 	# Sin el autoload Paths: las pruebas pueden precargar el adaptador antes de crearlo.
-	if OS.has_feature("mobile") or "--mobile-controls=true" in OS.get_cmdline_user_args():
+	var touch_view: bool = OS.has_feature("mobile") or "--mobile-controls=true" in OS.get_cmdline_user_args() \
+		or (is_instance_valid(Game) and Game.phone_mode())
+	if touch_view:
 		# Vista táctil de solo lectura: acciones y estado del selector nativo (mobile_pointer).
 		var native_action := engine.m.u32(0xa57804)
 		m.set_u32(0xa13408, (native_action & 3) | (((native_action >> 3) & 15) << 2))

@@ -206,6 +206,10 @@ func set_new_cards_only(on: bool) -> void:
 func set_control_scheme(scheme: String) -> void:
 	control_scheme = scheme if scheme in ["pc", "mobile"] else control_scheme
 	save_preferences()
+	# El ajuste decide si el equipo entrega la entrada de un telefono (Game.phone_mode): la capa del
+	# telefono se crea o se retira aqui mismo, para que encenderlo no necesite reiniciar el juego.
+	if is_instance_valid(Game):
+		Game.sync_mobile_pointer()
 
 
 func set_tap_hand_activates(on: bool) -> void:
