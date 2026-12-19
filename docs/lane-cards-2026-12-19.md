@@ -169,3 +169,24 @@ ENGINE, and the harness refuses to credit a choice a player did not make (R-AA),
 this shape. What the probes do show, measured: with 3999 or 4004 as the Fiend in hand the effect is offered and
 resolves (the Fiend is Special Summoned and one card you control is destroyed); with **4001** in hand the same board
 is never offered. That inconsistency is the open row on 3998, and it is not the same defect as 3981's.
+
+## 8. The last two: 4000 and 4004 measured
+
+- **4000 Ccapac Apu** (`lane_eb_4000.json`): 4000 attacks Gaia (2300 ATK) in Attack Position. The opponent takes 700
+  battle damage plus 2300 for the destroyed monster's original ATK - LP 5000 - and the mutant asserting the battle
+  damage alone (7300) is RED as it must be. **GREEN.** One measurement note: the field key was dropped on purpose,
+  because the zone read still shows the destroyed monster after the battle even though the LP arithmetic proves it
+  died; the engine moves the card after that read.
+- **4004 Kamra** (`lane_eb_4004.json`): from the hand it destroyed the card I controlled and Special Summoned itself;
+  mutant RED. **GREEN** for the destroy-and-Summon half. Not measured: the three type-based follow-ups (draw / change
+  battle position / destroy another card) - they are optional and the engine answers its own prompt, which R-AA
+  refuses to credit.
+
+## 9. Where the thirteen stand
+
+Twelve GREEN, one REFUSED and not for a card reason: **3998** works (with a genuine Fiend in hand it is offered and
+resolves) but its optional prompt is answered by the engine, so no cell can carry the claim. 4000 and 4004 are GREEN
+now too. Two correction notes for the record: 4001 Uru is an INSECT (official data and the pool row agree), so the
+earlier "4001 in hand is refused" observation was a wrong premise in my own probe, not a defect in 3998's arm; and the
+four ids still outside `IDS` (3211, 3230, 3232, 3934) are arm-only in unconditionally-dispatched hooks, each waiting
+for its own cells.

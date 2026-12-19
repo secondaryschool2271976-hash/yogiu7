@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "name": "4004 MUTANT (must fail): the same hand and the same activation, asserting Kamra does NOT arrive - must fail, because it destroys the card you control and Special Summons itself",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4004
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4004,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p0.field.any:4004": false
+   },
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the key the claim asserts."
+  },
+  {
+   "name": "4004 Kamra from the hand: destroy the card you control, Special Summon itself",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4004
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4004,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p0.field.any:4004": true,
+    "p0.grave.has:2000": true
+   },
+   "note": "Measures the destroy-and-Summon half only. NOT measured: the three type-based follow-ups (draw / change battle position / destroy another card) - they are optional and the harness answers the engine's own prompt, which R-AA refuses to credit."
+  }
+ ]
+}

@@ -1,0 +1,133 @@
+{
+ "scenarios": [
+  {
+   "name": "4000 MUTANT (must fail): the same board and the same attack, asserting the opponent takes ONLY the 700 battle damage - must fail, because Ccapac Apu burns the destroyed monster's original ATK as well",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 4000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 4000,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 20,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7300
+   },
+   "expect_fail": true,
+   "note": "Same board, same act, the battle damage alone on the same key the claim asserts. The Field Spell is listed first (an Immortal listed before it dies at setup)."
+  },
+  {
+   "name": "4000 Ccapac Apu destroys Gaia (2300 ATK) by battle: 700 battle damage plus 2300 burn for the destroyed monster's original ATK",
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 4000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 4000,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 20,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5000
+   },
+   "note": "Measures the battle-destruction burn through the LP arithmetic: 700 battle damage plus 2300 for the destroyed monster's original ATK. The field key was dropped on purpose - measured 2026-12-19, the zone read still shows 37 after the battle even though the LP prove it was destroyed (the engine moves the card after the read). Not measured: the shared Immortal block, and the modified-ATK case (the text says original)."
+  }
+ ]
+}
