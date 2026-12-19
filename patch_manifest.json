@@ -1,18 +1,18 @@
 {
-  "patch_version": 35,
+  "patch_version": 36,
   "platform": "android",
   "base_apk_version": 97625074,
   "target_apk_version": 97625074,
   "engine": "4.7.2",
-  "patch_size_bytes": 5984864,
-  "patch_sha256": "61d23c1899fd9345a2ae8bbf46f7c212bee23d7b56eaeb66b57da14fd69df360",
+  "patch_size_bytes": 6096460,
+  "patch_sha256": "7d12ff921980a17f245e28867e8c5548efdbccc8096f31818a29098bd258ea51",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "9bbb43523a4eb0955afbadd086d93c14a852297bbe1d2faaa6aa831fa4a75bdd"
+      "sha256": "108d313f8344c35834858357dd86c21c7730435330b3f5be42f02965990a10a9"
     },
     {
       "index": 1,
@@ -138,16 +138,22 @@
       "index": 21,
       "offset": 5505024,
       "size": 262144,
-      "sha256": "cbffb90a64f5180bbb34687e377099d485f9c26355676136e9e6cabaf24555bb"
+      "sha256": "5784feb38392dce5acdfbfac0a998d455ed4546d0f5fba147d80df623365f45e"
     },
     {
       "index": 22,
       "offset": 5767168,
-      "size": 217696,
-      "sha256": "9876b91a805d3d3cc1e7964cd376404ed7995745a970afac5616ea7567cae1ea"
+      "size": 262144,
+      "sha256": "e60cd85cacf9d992a1300f0ae579d43769a6291b860d25d23db29c5be30a3d48"
+    },
+    {
+      "index": 23,
+      "offset": 6029312,
+      "size": 67148,
+      "sha256": "24e29fc406d911efe561da854a901c8d98cf30a6e00b912018942c3473d22a74"
     }
   ],
-  "files_count": 10,
+  "files_count": 11,
   "files": [
     {
       "path": "assets/cards/card_art_b64.json",
@@ -198,6 +204,12 @@
       "kind": "changed"
     },
     {
+      "path": "scenes/duel/duel_dialog_window.gdc",
+      "size": 109632,
+      "sha256": "5bbc1057e6146899087d3da9935c1dace107dd9e7317cd284de63eeadc79ce36",
+      "kind": "changed"
+    },
+    {
       "path": "scenes/duel/duel_list_window.gdc",
       "size": 79816,
       "sha256": "fc8f89c3c622dbf62051aa1799e8ae12160df17dcff1e2ceb1d8deeed85bb26e",
@@ -205,8 +217,8 @@
     },
     {
       "path": "scenes/duel/normal_duel.gdc",
-      "size": 210664,
-      "sha256": "6a53ea871195e33e6b07a610c90fd3b56d2f717adb4f0583343cc2d4bf670d1a",
+      "size": 212548,
+      "sha256": "2146055c0003f752744ea9e09c6b2f3935e37f8511960455207b4f39479df5f8",
       "kind": "changed"
     }
   ],
@@ -249,11 +261,11 @@
     }
   ],
   "base_commit": "",
-  "target_commit": "288edee35b38b2a0789ae6462511d8700473131e",
+  "target_commit": "c5755eb58465fc0f66dec150b4d951bc59a46cfd",
   "notes": "تقرير اللعبة بقى بيوريك آخر خطوة في القائمة ومسار الباتش، عشان لو حصل كراش نعرف سببه",
   "signature": null,
-  "patch_signature": "M7+77RqD9hT58chKkHLyFYPcDwulIwre1/+Eako2Uhqa+I6Z9ZryoxEFaECxHlakF01eCDHY2yYDm0SQR/ErzkmVSxTanSei3TkZY9MiozDRtR+8oNpnPzSPuG0vv9MJDaNL4PJqVdlbCyf6201S56i5UKoSBkPm4K40LzVvEBIxZKzi0UMzVx7DsgIjsjNXPNLlzEiKQCVC2MI1jL6w0SHp/kwpnjSrP6VJ13NlNJ2iP4y4XDKT2/lLd5fxZBwjF76pAyzGfjcIlR62B8HehpfCGCENmvpNz2o7ZNpppbQgR4HaEecdJMCvePdOonzYNNsd19zfixSkK1jmYWEEyg==",
+  "patch_signature": "rzlq7QhopGat5WfqObCwizqmE1MiBCANhUBfnCjpl8ao6jCSJhm0D4mTFsLFD3UT3hnfRiPl9s9hHHYC/aKahFTVrTWWKG74CcyvsR+AbxGe/Zmyl4IwOiL/k6K7FKmLjyKLfIW9ZKTzAA9UJwz7VIBMDjvx9u9fuBAH82X9n2BcdZ9EANDr7saPXpy/ht+omp5xb2qrKqUfC+wxcgjyFbI7aoZc+3HtSkYCSxcDv589QkL5OVjO4wUgWDI8/y9piX6ab77CKuxJrTh6A3dg0sAi7JCglWEkxKXaxAWc5If3im8/FIG8S/6BPgoQsGgLeCMA8UQgqLDPYF9JWcgMQQ==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
-  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-35.pck"
+  "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-36.pck"
 }
