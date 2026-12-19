@@ -274,6 +274,9 @@ func _notification(what: int) -> void:
 		cancel()
 
 func _process(delta: float) -> void:
+	if _diag_frames > 0:
+		_diag_frames -= 1
+		_diag("POST f=%d exec=%s disp=%s %s" % [_diag_frames, str(_executing_card_action), str(_dispatching), _diag_engine()])
 	if _dispatching or _preparing or _drag_starting:
 		_busy_lock_elapsed += delta
 		if _busy_lock_elapsed >= 3.0:
@@ -333,7 +336,82 @@ static func _order_actions(actions: Array[int]) -> Array[int]:
 	primary.append_array(secondary)
 	return primary
 
+
+
+## DIAGNOSTICO DE UN TOQUE EN EL TELEFONO (19 Dec). SOLO LECTURA: escribe lo que la capa ya tiene
+## delante en el momento en que lo tiene, no decide nada y no cambia ningun camino. Sirve para una
+## sola cosa: que un toque en su telefono diga en que build esta, si la puerta de los modales esta
+## arriba, que carta y que acciones resolvio, que fila eligio y donde murio la pulsacion.
+var _diag_frames := 0
+var _diag_label: Label
+var _diag_file: FileAccess
+
+
+func _diag_boot() -> void:
+	_diag_file = FileAccess.open("user://touch_diag.txt", FileAccess.WRITE)
+	_diag_label = Label.new()
+	_diag_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_diag_label.position = Vector2(4.0, 2.0)
+	_diag_label.size = Vector2(780.0, 46.0)
+	_diag_label.add_theme_font_size_override("font_size", 11)
+	_diag_label.add_theme_color_override("font_color", Color(1.0, 1.0, 0.0))
+	_diag_label.z_index = 100
+	_diag_label.text = "TOUCHDIAG boot"
+	add_child(_diag_label)
+	_diag("BOOT os=%s screen=%s scheme=%s phone_mode=%s patch_mounted=%s patch_version=%s" % [
+		OS.get_name(), str(DisplayServer.screen_get_size()), str(LauncherSettings.control_scheme),
+		str(Game.phone_mode()),
+		str(PatchBoot.get("mounted")) if is_instance_valid(PatchBoot) else "n/a",
+		str(PatchBoot.get("manifest")) if is_instance_valid(PatchBoot) else "n/a"])
+
+
+func _diag(line: String) -> void:
+	print("TOUCHDIAG ", line)
+	if _diag_file != null:
+		_diag_file.store_line(line)
+		_diag_file.flush()
+	if _diag_label != null:
+		_diag_label.text = line.substr(0, 120)
+	var exe: String = OS.get_executable_path().get_base_dir()
+	if exe != "":
+		var f := FileAccess.open(exe.path_join("touch_diag.txt"), FileAccess.READ_WRITE)
+		if f != null:
+			f.seek_end()
+			f.store_line(line)
+			f.close()
+
+
+func _diag_rd() -> String:
+	var ctrl = Game._screen.get("_controls") if is_instance_valid(Game._screen) else null
+	var foot = Game._screen.get("_release_footer") if is_instance_valid(Game._screen) else null
+	var subs := 0
+	for w: Window in get_tree().root.get_embedded_subwindows():
+		if is_instance_valid(w) and w.visible:
+			subs += 1
+	return "root_dialog=%s exit=%s leave=%s surrender=%s notice=%s invite=%s online=%s panel=%s dlgvis=%s footer=%s subwins=%d" % [
+		str(Game.has_active_root_dialog()),
+		str(is_instance_valid(Game.get("_exit_dialog")) and Game.get("_exit_dialog").visible),
+		str(is_instance_valid(Game.get("_leave_duel_dialog")) and Game.get("_leave_duel_dialog").visible),
+		str(is_instance_valid(Game.get("_surrender_match_dialog")) and Game.get("_surrender_match_dialog").visible),
+		str(PatchBoot.patch_notice_visible()) if is_instance_valid(PatchBoot) else "n/a",
+		str(is_instance_valid(Online) and Online._global_invite_panel != null and is_instance_valid(Online._global_invite_panel) and Online._global_invite_panel.visible),
+		str(bool(Game._screen.call("has_online_modal"))) if is_instance_valid(Game._screen) and Game._screen.has_method("has_online_modal") else "n/a",
+		str(ctrl != null and bool(ctrl.get("panel_open"))),
+		str(ctrl != null and ctrl.has_method("_dialog_visible") and bool(ctrl.call("_dialog_visible"))),
+		str(foot != null), subs]
+
+
+func _diag_engine() -> String:
+	if not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
+		return "engine=no-duel"
+	var d = Game._screen._duel
+	return "mask=%04x cursor=%d word=%08x hand=%d touch_card=[%s] press_bits=%s menu=%s actions=%s" % [
+		d.m.u16(0xa1340a), int(d.cursor_action), d.m.u32(0xa13408),
+		CustomDuelOps.pile_count(d, 0, 11), str(_touch_card),
+		str(Game._screen.get("_press_bits")), str(_menu.visible), str(_actions)]
+
 func _ready() -> void:
+	_diag_boot()
 	layer = 100
 	_tribute_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tribute_hint.add_theme_font_override("font", Assets.ui_font(700))
@@ -633,6 +711,7 @@ func _input(event: InputEvent) -> void:
 			_finger = -1
 		if _dispatching or _preparing or (_finger != -1 and _finger != event.index): return
 		_pile_request += 1
+		_diag("TOUCH pressed=%s raw=%s scene=%s %s" % [str(event.pressed), str(event.position), str(_scene_point(event.position)), _diag_rd()])
 		_finger = event.index
 		_finger_idle_elapsed = 0.0
 		if _menu.visible:
@@ -648,6 +727,7 @@ func _input(event: InputEvent) -> void:
 		var root_dialog: bool = Game.has_active_root_dialog()
 		_touch_card = "" if root_dialog else _card_identity(event.position)
 		if _touch_card in ["", "pile"]: _selected_card = ""
+		_diag("IDENTITY card=[%s] right_available=%s %s" % [str(_touch_card), str(_right_available), _diag_engine()])
 		_deck_touch = not root_dialog and _screen_script_path().ends_with("deck_editor.gd") and is_instance_valid(Game._screen) and Game._screen._modal == null and not Game._screen._hit_at(_scene_point(event.position)).is_empty()
 		_right_available = false if (root_dialog or (_screen_script_path().ends_with("deck_editor.gd") and not _deck_touch)) else _has_right_action(event.position)
 		_target = event.position
@@ -947,9 +1027,23 @@ func _show_at(point: Vector2) -> void:
 	_menu.position = Vector2(x, y)
 	_menu.show()
 	_move_mouse(point)
+	var _diag_rows := []
+	for i in _choices.size():
+		if _choices[i].visible:
+			_diag_rows.append("%d:[%s]%s" % [i, _choices[i].text, str(_choices[i].get_global_rect())])
+	_diag("MENU visible=%s rows=%d %s %s" % [str(_menu.visible), _diag_rows.size(), str(_diag_rows), str(_menu.get_global_rect())])
 
 func _choose(point: Vector2) -> void:
 	_finger = -1
+	var _diag_rects := []
+	var _diag_match := -1
+	for i in _choices.size():
+		if _choices[i].visible:
+			var _r: Rect2 = _choices[i].get_global_rect().grow(5.0)
+			_diag_rects.append("%d%s" % [i, str(_r)])
+			if _r.has_point(point) and _diag_match < 0:
+				_diag_match = i
+	_diag("CHOOSE point=%s scene=%s menu=%s cancel=%s rects=%s match=%d %s" % [str(point), str(_scene_point(point)), str(_menu.get_global_rect()), str(_menu_cancel.get_global_rect()), str(_diag_rects), _diag_match, _diag_engine()])
 	_touch_active = false
 	if _menu_cancel.visible and _menu_cancel.get_global_rect().grow(4.0).has_point(point):
 		_menu.hide()
@@ -968,6 +1062,7 @@ func _choose(point: Vector2) -> void:
 	_menu.hide()
 	if chosen < 0:
 		_selected_card = ""
+		_diag("CHOOSE EARLY RETURN chosen=-1 (the menu closes and nothing is sent)")
 		return
 	if chosen < _actions.size(): _execute_action.call_deferred(_actions[chosen], _target)
 	else: _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT if chosen == 0 else MOUSE_BUTTON_RIGHT, _target)
@@ -1003,6 +1098,8 @@ func _execute_action(action: int, point: Vector2) -> void:
 	var generation := _generation
 	_dispatching = true
 	_executing_card_action = true
+	_diag("EXEC action=%d point=%s scene=%s %s" % [action, str(point), str(_scene_point(point)), _diag_engine()])
+	_diag_frames = 120
 	_move_mouse(point)
 	var d = Game._screen._duel
 	# Activate (4): keep the picked card marked while the engine catches up. Presentation only.
@@ -1074,6 +1171,7 @@ func _execute_action(action: int, point: Vector2) -> void:
 		if previous <= 0:
 			stalled_retries += 1
 			if stalled_retries >= 3:
+				_diag("EXIT stall cursor_action never left its old value")
 				break
 			_move_mouse(point)
 			await get_tree().create_timer(1.0 / NativeClock.HZ).timeout
