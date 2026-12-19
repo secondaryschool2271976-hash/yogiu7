@@ -1,0 +1,134 @@
+{
+ "scenarios": [
+  {
+   "name": "3982 Rakea clause B: destroyed by a card effect, it Special Summons an Unchained monster from the hand",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET: the card has no handler on the tree this was written against (main ca69884c - the id appears in no effect code at all), so the claim arm is RED today by construction. It is written first because a cell that cannot pass is the only thing that says what the handler must do; the arm turns green when the handler lands and not before. The destroy op is the harness's own card-effect destruction, which is what dispatches on_destroyed - the trigger Rakea's second clause listens on. The 'you can' opens a prompt, and the prompt is answered by a SEPARATE pump step with value 1: summon_trigger/destroy have no branch that consumes a declared answer, and duel_base.gd:346-354 reads 1 as custom_yes. 4003 is in the hand because clause B takes the monster from the hand or Deck, and 2555 is the decoy.",
+   "hand": [
+    [
+     4003,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3982,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "card": 3982,
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ],
+      "windows": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:4003": true,
+    "p0.grave.has:3982": true,
+    "p0.hand.has:2555": true
+   },
+   "hand_exact": true
+  },
+  {
+   "name": "CONTROL 3982 clause B: the non-Unchained card in the hand is not the one summoned",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET: the card has no handler on the tree this was written against (main ca69884c - the id appears in no effect code at all), so the claim arm is RED today by construction. It is written first because a cell that cannot pass is the only thing that says what the handler must do; the arm turns green when the handler lands and not before. Same board with the deck left empty of Unchained monsters as well: the only Unchained card is 4003, and 2555 must still be in the hand afterwards. The three claims move when the act runs.",
+   "hand": [
+    [
+     4003,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3982,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "card": 3982,
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ],
+      "windows": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:4003": false,
+    "p0.hand.has:2555": true,
+    "p0.grave.has:3982": true
+   },
+   "hand_exact": true
+  },
+  {
+   "name": "3982 Rakea clause B, OUTCOME ARM: no answer declared, so a reverted handler is a JUDGED RED",
+   "note": "THE ARM THE REVERT PROTOCOL NEEDS, AND THE ONE THING IT DOES NOT PROVE. Arms 0 and 1 above are the window: they declare a pump answer, so they are green with the handler and REFUSED without it (R-DU, 'declared answers were never used'), and a refusal is not a red. This arm declares NOTHING - no answers, no list_picks, no pump step - so the verdict is a judgement on the board rather than a declaration error. HOW IT GETS THE EFFECT TO RUN WITHOUT ANSWERING: the custom yes/no is declined when duel.auto_answer is not -1 (custom_duel_ops.gd:6567-6569), and optional_effect then calls the body directly (:7881-7882). The harness sets duel.auto_answer from this scenario key before the step loop (duel_harness.gd:12362) and resets it to -1 only when a step declares answers/list_picks (:12365-12368) - this arm declares neither, so the body runs and no window is answered. WHAT IT MEASURES: the effect. WHAT IT DOES NOT: the offer. It cannot tell you the prompt appeared, because it suppresses it on purpose, and arms 0 and 1 remain the only arms that can say that. WHY THE RED LANDS ON THE CARD: with the handler reverted nothing runs, so 4003 never leaves the hand - `p0.hand.has:4003 == false` and `p0.field.any:4003 == true` both fail and the red line names 4003 in both. A `p0.hand.has:4003 == true` claim was considered and rejected: it is TRUE exactly when the handler is missing, so it would be green in both states - a key that cannot go red, which is the class this batch exists to remove.",
+   "hand": [
+    [
+     4003,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3982,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "auto_answer": 1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "card": 3982,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3982": true,
+    "p0.field.any:4003": true,
+    "p0.hand.has:4003": false,
+    "p0.hand.has:2555": true
+   }
+  }
+ ]
+}

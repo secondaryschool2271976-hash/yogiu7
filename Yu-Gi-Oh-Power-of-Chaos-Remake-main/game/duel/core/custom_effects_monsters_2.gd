@@ -21,6 +21,13 @@ const IDS: Array[int] = [
 	# their rows and art and are NOT registered yet - their handlers are the next pass, so they sit as plain bodies
 	# rather than as half-implemented effects.
 	3997, 3998, 3999, 4000, 4001, 4003, 4004, 4005, 4006,
+	# 2026-12-19: 3982 Unchained Twins - Rakea, registered for its SECOND clause only (destroyed by card effect or
+	# by battle: Special Summon 1 "Unchained" monster from the hand or Deck). Its FIRST clause (Quick Effect:
+	# target 1 card you control; destroy it, and Fiend-only Special Summons for the rest of the turn) has no
+	# handler and no arm here - the card is half-implemented, and this line says so instead of leaving it to be
+	# discovered. Without this entry handles() is false, so can_activate/resolve never route and an on_destroyed
+	# arm would be dead code that still reads as implemented.
+	3982,
 	# 2026-12-19: 3981 was never in this table, and that is why its once-per-turn burn was dead on the field -
 	# CustomCardEffects.can_activate only reaches the monsters2 arms when handles(cid) is true, so every 3981 arm
 	# (can_activate, resolve, on_standby_tick, the Defense-Position Battle Phase skip) was unreachable while the card
@@ -5762,6 +5769,21 @@ static func _dm_find(duel, p: int, want: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## 3982 Rakea clause B: every "Unchained" monster in the hand or Deck except Rakea itself, as [loc, pile index]
+## rows for choose_rows_then. Name-matched with the same instrument 3988's handler uses ("unchained"), because the
+## pool's Unchained cards are not a contiguous id block (3982/3998/4003/4004 are the four in it).
+static func _rakea_rows(duel, p: int) -> Array:
+	var rows: Array = []
+	for rk_loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
+		for rk_i in CustomDuelOps.pile_count(duel, p, int(rk_loc)):
+			var rk_idx: int = CustomDuelOps.pile_idx(duel, p, int(rk_loc), rk_i)
+			if rk_idx != 0 and CustomDuelOps.is_monster(duel, rk_idx) \
+					and CustomDuelOps.raw_id(duel, rk_idx) != 3982 \
+					and CustomDuelOps.name_matches(duel, rk_idx, "unchained"):
+				rows.append([int(rk_loc), rk_i])
+	return rows
+
+
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int, destruction: Dictionary = {}) -> void:
 	# 2026-12-17 Unchained batch. Both arms live in helpers so their early returns cannot skip the rest of this hook.
 	if cid != 3998:
@@ -5788,6 +5810,35 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 					for cc_z in 10:
 						if CustomDuelOps.zone_idx(duel, cc_p, cc_z) != 0:
 							CustomDuelOps.destroy_zone(duel, cc_p, cc_z))
+
+	# 3982 Unchained Twins - Rakea, second clause: "If this card on the field is destroyed by card effect, except
+	# 'Unchained Twins - Rakea', or by battle: You can Special Summon 1 'Unchained' monster from your hand or Deck,
+	# except 'Unchained Twins - Rakea'. You can only use each effect of 'Unchained Twins - Rakea' once per turn."
+	# BOTH destruction routes are the printed trigger (by card effect OR by battle), so by_battle is not filtered
+	# here - unlike 4004 above, which is card-effect only. A Tribute is not a destruction, so it IS filtered, the
+	# same guard 4007 above carries.
+	# "EXCEPT 'UNCHAINED TWINS - RAKEA'" is the card's own effect, and that clause does not exist yet: Rakea's first
+	# clause (target 1 card you control; destroy it) has no handler, so Rakea cannot destroy itself by its own effect
+	# and the exclusion cannot fire today. NAMED GAP, not an approximation: the patch that lands clause A must stamp a
+	# suppression flag read here, the shape 4007's own-effect stamp (eb_self_left) already uses.
+	# ONCE PER TURN is this clause's own counter, kept apart from clause A's (which has none yet). It is set inside
+	# the resolved body, so a declined prompt does not spend it.
+	# THE ASK WAITS FOR THE GY (destroyed_optional): the zone->GY move this destruction queued would otherwise take
+	# the monster this clause summons, the reason 2870/2903/3141 use the same instrument.
+	if cid == 3982 and int(_was_tributed_for_p) < 0 \
+			and int(CustomDuelOps.pflags(duel, p).get("rakea_ss_turn", -1)) != CustomDuelOps.turn_number(duel) \
+			and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+		if not _rakea_rows(duel, p).is_empty():
+			var rk_body := func() -> void:
+				CustomDuelOps.set_pflag_net(duel, p, "rakea_ss_turn", CustomDuelOps.turn_number(duel))
+				var rk_rows: Array = _rakea_rows(duel, p)
+				var rk_take := func(rk_loc: int, rk_ix: int) -> void:
+					if CustomDuelOps.special_summon_from_pile(duel, p, rk_loc, rk_ix, p, true, false) >= 0 \
+							and rk_loc == CustomDuelOps.LOC_DECK:
+						# A Summon out of the Deck leaves the rest of the order known: shuffle, like every other search.
+						CustomDuelOps.shuffle_deck(duel, p)
+				CustomDuelOps.choose_rows_then(duel, p, rk_rows, CustomDuelOps.effect_prompt(duel, 3982), rk_take)
+			CustomDuelOps.destroyed_optional(duel, p, 3982, by_battle, rk_body)
 	# Evil HERO Vicious Claws (3618) clause 2: "If a monster(s) you control is destroyed by battle or card effect,
 	# while this card is in your GY: You can Special Summon this card, then if you have a monster that mentions
 	# 'Dark Fusion' in your GY, you can destroy 1 card on the field. You can only use this effect of 'Evil HERO
