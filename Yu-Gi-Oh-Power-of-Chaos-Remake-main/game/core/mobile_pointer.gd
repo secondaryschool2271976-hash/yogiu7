@@ -836,6 +836,25 @@ func _begin_drag(start: Vector2) -> void:
 		_touch_active = false
 		_release(_target)
 
+## EL TEXTO MIDE, Y EL PANEL LE HACE CASO (19 Dec). El ancho del panel era una constante (264/388/248/384)
+## y el titulo es un Label de 15 px que dibuja FUERA de su rect cuando la cadena es mas ancha: el nombre de
+## carta mas largo del juego mide 550 px con esta fuente y el panel 248, asi que el texto salia del panel
+## («الكلام طلع من الصندوق بتاع القايمة»). Estas dos funciones miden antes de colocar: el ancho que el
+## titulo necesita, con tope en el viewport, y el titulo mismo.
+func _menu_width_for(base_w: float, title_text: String) -> float:
+	var f: Font = Assets.ui_font(700)
+	var tw: float = f.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var ww: float = maxf(base_w, tw + 24.0)
+	var cap: float = maxf(220.0, get_viewport().get_visible_rect().size.x - 24.0)
+	return minf(ww, cap)
+
+func _menu_title_for(point: Vector2) -> String:
+	var card_id: int = _preview_duel_card(point) if _touch_card.begins_with("duel:") else -1
+	# card_id es -1 cuando no hay carta, asi que >= 0: con `> 0` un Blue-Eyes bajo el dedo no tenia
+	# titulo y el menu caia en el texto generico en vez de nombrar la carta.
+	var card_title: String = CardDB.name_of(card_id) if card_id >= 0 else ""
+	return card_title if card_title != "" and card_title != "?" else _ui_label("choose_action")
+
 func _show_at(point: Vector2) -> void:
 	_target = point
 	if _actions.size() > 1:
@@ -850,6 +869,11 @@ func _show_at(point: Vector2) -> void:
 	var has_set_split: bool = not _actions.is_empty() and _actions.size() >= 2 and (5 in _actions)
 	var w: float = 264.0
 	var y_cursor: float = 36.0
+	var title_text: String = _menu_title_for(point)
+	var title_w: float = Assets.ui_font(700).get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var widest_row_w: float = 0.0
+	for act_m: int in _actions:
+		widest_row_w = maxf(widest_row_w, Assets.ui_font(700).get_string_size(_action_name(act_m), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
 	if has_set_split:
 		var primary_count: int = 0
 		for act: int in _actions:
@@ -857,6 +881,7 @@ func _show_at(point: Vector2) -> void:
 				primary_count += 1
 		var p_cols: int = 1 if primary_count <= 1 else 2
 		w = 264.0 if p_cols == 1 else 388.0
+		w = maxf(_menu_width_for(w, title_text), widest_row_w + 30.0)
 		var p_btn_w: float = w - 20.0 if p_cols == 1 else (w - 34.0) * 0.5
 		var p_idx: int = 0
 		var p_rows: int = int(ceil(primary_count / float(p_cols))) if primary_count > 0 else 0
@@ -907,6 +932,7 @@ func _show_at(point: Vector2) -> void:
 			y_cursor = 32.0
 		else:
 			w = 248.0 if cols == 1 else 384.0
+		w = maxf(_menu_width_for(w, title_text), widest_row_w + 30.0)
 		var btn_w := w - 20.0 if cols == 1 else (w - 32.0) * 0.5
 		var row_step := 50.0 if deck_card_menu else 56.0
 		for i in _choices.size():
@@ -934,11 +960,16 @@ func _show_at(point: Vector2) -> void:
 			button.size = Vector2(btn_w, btn_h)
 		y_cursor += row_step * rows + 4.0
 	_action_label.size = Vector2(w - 16.0, 24.0)
-	var card_id: int = _preview_duel_card(point) if _touch_card.begins_with("duel:") else -1
-	# card_id es -1 cuando no hay carta, asi que >= 0: con `> 0` un Blue-Eyes bajo el dedo no
-	# tenia titulo y el menu caia en el texto generico en vez de nombrar la carta.
-	var card_title: String = CardDB.name_of(card_id) if card_id >= 0 else ""
-	_action_label.text = card_title if card_title != "" and card_title != "?" else _ui_label("choose_action")
+	_action_label.text = title_text
+	# Si el nombre no cabe ni con el panel al ancho del viewport, parte en dos lineas en vez de salirse, y
+	# las filas bajan lo que la segunda linea ocupa.
+	if title_w > w - 16.0:
+		_action_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_action_label.size = Vector2(w - 16.0, 40.0)
+		y_cursor += 18.0
+	else:
+		_action_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_action_label.size = Vector2(w - 16.0, 24.0)
 	_menu_cancel.text = _ui_label("cancel")
 	var cancel_h := maxf(38.0 if is_deck_editor else 42.0, ceilf(_menu_cancel.get_combined_minimum_size().y) + 4.0)
 	_menu_cancel.position = Vector2(10.0, y_cursor)
