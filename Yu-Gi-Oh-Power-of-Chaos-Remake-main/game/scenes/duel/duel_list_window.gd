@@ -57,6 +57,7 @@ var allow_early_close := false
 ## sigue bajando; por debajo de -0xff la ventana se destruye.
 var t := 0x100
 var _close_wait := 0.0
+var _frames_done := 0
 ## +0x19: cierre pedido; se cierra con +0x10 en cuanto las cartas acaban su parpadeo.
 var closing := false
 var answer := 0
@@ -330,6 +331,10 @@ func _refresh_slots() -> void:
 
 
 func _frame() -> void:
+	# A COUNTER THE SCENE CAN WATCH (2026-12-19). If this window ever stops advancing - its tick loop stops
+	# being entered, or its _process stops being called - the duel screen steps this frame itself. The counter
+	# is the only thing that says whether the window moved this scene frame; nothing else changes here.
+	_frames_done += 1
 	_refresh_slots()
 	_pointer = Vector2i(PointerGlide.step(self, Vector2(_pointer)))
 	if scene != null and "_pointer_pos" in scene:

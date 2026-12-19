@@ -422,6 +422,11 @@ func _run() -> void:
 							break
 					print("STALL cell: window_valid=%s list_open=%s" % [str(is_instance_valid(op_w)), str(not scene._duel.list_open.is_empty())])
 				continue
+			# --stall_press=1: freeze the window's tick loop and THEN press a row for real. This is his shape:
+			# the window still draws and takes input, and the countdown that has to finish the close never runs.
+			if _arg("stall_press") == "1" and is_instance_valid(op_w):
+				op_w._clock = -1000000000.0
+				print("STALL_PRESS cell: tick loop frozen, pressing the row for real")
 			var op_done: bool = await _list_tap(op_w, op_slot0 + _rep, "open_pick#%d" % _rep)
 			await _frames(30)
 			op_results.append(_open_pick_result)

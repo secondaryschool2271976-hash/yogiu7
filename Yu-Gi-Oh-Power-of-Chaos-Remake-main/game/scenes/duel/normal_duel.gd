@@ -551,6 +551,16 @@ var _scenario_start_diag := 0
 ## window still finishes its animation first when it can; this is the backstop for when it cannot.
 const CLOSE_WATCH_SECONDS := 2.0
 var _close_watch := 0.0
+## Real time a window may go without advancing before the screen steps it. A healthy window advances at the
+## native 30 Hz, so at 60 fps its counter moves every other frame and this never accumulates past ~33 ms.
+## 100 ms is three native ticks: a live window cannot be pumped, and a frozen one is recovered in a tenth of
+## a second. The window's own loop is never paused on purpose anywhere - not by a root dialog, not by the
+## pause menu, not by a card animation (nothing in the tree sets get_tree().paused), so a window that has
+## not moved for 100 ms is a window that cannot move.
+const LIST_PUMP_SECONDS := 0.1
+var _list_pump_seen := -1
+var _list_pump_wait := 0.0
+var _list_pump_logged := 0
 
 
 func _process(_delta: float) -> void:
@@ -784,6 +794,31 @@ func _process(_delta: float) -> void:
 		_show_dialog()
 		return
 	if not _duel.list_open.is_empty():
+		# IF THE WINDOW STOPS ADVANCING, THE SCREEN STEPS IT (2026-12-19). The window's own animation and its
+		# press handling both live inside its _frame(), reached from its own tick loop; if that loop stops being
+		# entered, nothing in the window can recover itself and the list sits there with the engine answered.
+		# This screen keeps running while the duel is alive, so it watches the window's frame counter and steps
+		# the window's own frame when the counter has not moved for a few scene frames - the same code path the
+		# window would have run, not a copy of it. A window that is advancing normally is never touched: three
+		# scene frames at 60 Hz is 50 ms, less than two native ticks.
+		if _list_window != null and is_instance_valid(_list_window):
+			var lw_done: int = int(_list_window.get("_frames_done"))
+			if lw_done == _list_pump_seen:
+				_list_pump_wait += get_process_delta_time()
+			else:
+				_list_pump_wait = 0.0
+				_list_pump_seen = lw_done
+			if _list_pump_wait >= LIST_PUMP_SECONDS:
+				_list_pump_wait = 0.0
+				# One line per window, not one per pump: this can run every three scene frames for as long as the
+				# window is stalled, and a flood would push the press and close lines out of the 32 KB trail.
+				var lw_id := int(_list_window.get_instance_id())
+				if lw_id != _list_pump_logged:
+					_list_pump_logged = lw_id
+					CustomDuelOps.pick_trace_append("pump: window has not advanced for %.2fs -> stepping its own frame (id=%d)" % [LIST_PUMP_SECONDS, lw_id])
+				if _list_window.has_method("_frame"):
+					_list_window.call("_frame")
+					_list_pump_seen = int(_list_window.get("_frames_done"))
 		# THE WATCHDOG (2026-12-19). A list that has been answered but has not finished closing keeps the
 		# engine answered and the duel stopped: list_close has set "closing": true, list_open is still
 		# non-empty, this branch keeps returning, _cursor_action() stays -1 and every press highlights and
