@@ -794,7 +794,20 @@ func _process(_delta: float) -> void:
 		if bool(_duel.list_open.get("closing", false)):
 			_close_watch += get_process_delta_time()
 			if _close_watch > CLOSE_WATCH_SECONDS:
-				CustomDuelOps.pick_trace_append("watchdog: list closing for %.2fs, window_valid=%s -> list_gone" % [_close_watch, str(is_instance_valid(_list_window))])
+				# THE WINDOW'S OWN STATE, WRITTEN BY THE THING THAT IS STILL RUNNING (2026-12-19). The
+				# diagnostics report is copied from the launcher's settings row (launcher_controls.gd:473),
+				# so by then this duel screen is gone and a live "list window" section there would read
+				# nothing. The only channel that survives is this trail, and the only moment worth recording
+				# is when the watchdog finds the window still there: whether it is in the tree, whether it can
+				# process, and where its close counter stopped. Every read here is guarded and none of them
+				# changes anything.
+				var lw_state := "window=none"
+				if _list_window != null and is_instance_valid(_list_window):
+					var lw_t: Variant = _list_window.get("t")
+					lw_state = "window=process_mode=%d inside_tree=%s can_process=%s t=%s" % [
+						int(_list_window.process_mode), str(_list_window.is_inside_tree()),
+						str(_list_window.can_process()), str(lw_t)]
+				CustomDuelOps.pick_trace_append("watchdog: list closing for %.2fs, %s -> list_gone" % [_close_watch, lw_state])
 				if _list_window != null and is_instance_valid(_list_window):
 					_list_window.set_process(false)
 					_list_window.queue_free()
