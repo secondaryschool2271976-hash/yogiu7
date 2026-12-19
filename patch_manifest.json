@@ -3196,9 +3196,9 @@
   ],
   "base_commit": "",
   "target_commit": "a2d15575ec6d8c889c4e116cbae215fa8528c18c",
-  "notes": "إصلاح: نافذة اختيار مواد الدمج بقت بتوريك الكروت على طول، ولو دوست على حاجة مش اختيار هتلاقي رد بدل ما تفضل مستنية. إصلاح: رفع المستوى بقى بيسألك تختار حتى لو فيه وحش واحد بس مؤهل.",
+  "notes": "إصلاح: اختيار مواد الدمج بقى شغال، ورفع المستوى بقى بيسأل.",
   "signature": null,
-  "patch_signature": "lFo3UT/HsyCTNzycLU8bu05Su4NzRW51HALuEYuZLcWcfUirZw55ua6rrVJ26Jtnsy+FHg5JaiLu801cZC4uqfGpcPMr4HyPWkg0luKjUM+V1/QcoUYsf093np8YB7sWG8mzTt5Nmpnni73KEpPacJWOtJEqRy5LftQEn7GuS4VmeUt/avN0/ytXPY4R7pCmfpsykRlYn/+FwXYixWW4VEjvJ+NsIrie9koV1GgBCreExyjDfWvxWyVXmIIzObV0eBOW3s7XKYI7FcmiLIsZ2Cntqz3RQ8QtMsQml0f27X3mywuEbFyJMscuuOMJxsEwbnKTgmdnRLApY+P11g+fEg==",
+  "patch_signature": "lIk/tvx54CLr1myPxU/XDNSGICqmeWej5J5olcLoy63Xkk76kDnbj2Msc7ZfgRtneYg5SvYnZsIFMiJ3Wnzjc6iZ3CAZgVNmk6AYYGjHFiFKd3vhAw4vmbgkjlSb0oPeBqf8SZ30Orcyzf/ruxumoW3ZqFBqAoF6MAHBF3v+f5h/kcosnctzv1p0I6XXWPsb4oFDUPzo2honzKQV6dNcJ9q2EmLSgBME6jqDSe9G/sDsFHA2Hi/2TDEYSNs1iD8C5G/yLRhGyauWaOMJ0KnSnqTFr4VH+/9t443M6Ga4LSbmOs5ZRnps2qp2vP2vHUWXSYDOKYbpJTxAZdrCjhczvQ==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
   "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-43.pck"
