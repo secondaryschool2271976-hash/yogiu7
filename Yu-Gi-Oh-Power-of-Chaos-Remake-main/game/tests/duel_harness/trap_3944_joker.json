@@ -60,8 +60,66 @@
    }
   },
   {
+   "name": "MUTANT 3944: the claim arm's board with the negate claimed NOT to have happened - this arm MUST fail, and it is the witness the three static controls name",
+   "note": "THIS ARM IS SUPPOSED TO FAIL and it is the only reason the three controls below can be judged. Same board, same act, same ctx as the claim arm above - the single difference is the expect: it claims the chain link was NOT negated, which is false on this board. The harness charges nothing for it (expect_fail, duel_harness.gd:639-642) and records it as a control that RAN. WHY IT EXISTS: a control that declares allow_static_expect is UNMEASURED unless it names an EARLIER cell in the same file that declares expect_fail (PF-STATIC-WITNESS, duel_harness.gd:2807-2870; the run-time guard at :4783-4836 refuses the credit otherwise). A red does NOT flow from one cell to the next - the guard resolves the NAME - so 'one mutating control that lets the others follow' is not something the harness implements: one mutant can witness all three only because each of them names it. This arm proves the key chainneg.0 can read TRUE on this board, which is exactly what makes the FALSE in the three controls a measurement instead of a value that already held. expect_can is deliberately NOT declared here: this arm witnesses ONE key (chainneg.0) and a second failing key would make its failure unattributable.",
+   "hand": [
+    [
+     2932
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 3944,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3944,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "targets_single_monster": true,
+     "target_p": 0,
+     "target_z": 0,
+     "target_entry": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 5,
+     "id": 2529
+    }
+   },
+   "expect": {
+    "chainneg.0": false
+   },
+   "expect_fail": true
+  },
+  {
    "name": "CONTROL 3944: a MONSTER effect targets it and the hand holds only a Trap, so the same-type cost cannot be paid",
-   "note": "The printed cost is 'discard the same type of card (Monster, Spell, or Trap)'. Identical link, identical target, identical hand - one flag moves: is_monster instead of is_trap. The hand's only card is a Trap, so there is nothing of the chain's type to discard and the Quick Effect must not be offered. This is the clause that separates 3944 from 2965, which takes monster effects only and pays nothing. Static by design: no board change can put a monster in a hand that declares one card under hand_exact, so the expect cannot move with setup - which is what allow_static_expect says, not that the arm is unjudgeable.",
+   "note": "The printed cost is 'discard the same type of card (Monster, Spell, or Trap)'. Identical link, identical target, identical hand - one flag moves: is_monster instead of is_trap. The hand's only card is a Trap, so there is nothing of the chain's type to discard and the Quick Effect must not be offered. This is the clause that separates 3944 from 2965, which takes monster effects only and pays nothing. Static by design: no board change can put a monster in a hand that declares one card under hand_exact, so the expect cannot move with setup - which is what allow_static_expect says, not that the arm is unjudgeable. WITNESSED: this arm names the MUTANT above (same board, chainneg.0 claimed false, expect_fail) because a static expectation is only a measurement when a mutation on the same board turns the same key the other way. Without the name the harness marks this arm UNMEASURED rather than green (PF-STATIC-WITNESS).",
    "hand": [
     [
      2932
@@ -116,11 +174,12 @@
    "allow_static_expect": true,
    "expect": {
     "chainneg.0": false
-   }
+   },
+   "static_expect_mutant": "MUTANT 3944: the claim arm's board with the negate claimed NOT to have happened - this arm MUST fail, and it is the witness the three static controls name"
   },
   {
    "name": "CONTROL 3944: a Trap targets it and the hand holds nothing of that type at all",
-   "note": "The other side of the cost: the chain is a Trap and the hand's one card is a monster, so there is no Trap to discard. Same link, same target, same flags as the claim arm; the hand is the only difference. Together with the arm above it brackets the same-type rule from both directions - a gate that asked only 'is there any card in hand' would pass the claim arm and fail both of these.",
+   "note": "The other side of the cost: the chain is a Trap and the hand's one card is a monster, so there is no Trap to discard. Same link, same target, same flags as the claim arm; the hand is the only difference. Together with the arm above it brackets the same-type rule from both directions - a gate that asked only 'is there any card in hand' would pass the claim arm and fail both of these. WITNESSED: this arm names the MUTANT above (same board, chainneg.0 claimed false, expect_fail) because a static expectation is only a measurement when a mutation on the same board turns the same key the other way. Without the name the harness marks this arm UNMEASURED rather than green (PF-STATIC-WITNESS).",
    "hand": [
     [
      2555
@@ -175,11 +234,12 @@
    "allow_static_expect": true,
    "expect": {
     "chainneg.0": false
-   }
+   },
+   "static_expect_mutant": "MUTANT 3944: the claim arm's board with the negate claimed NOT to have happened - this arm MUST fail, and it is the witness the three static controls name"
   },
   {
    "name": "CONTROL 3944: the same Trap aimed at ANOTHER monster is not negated",
-   "note": "The printed clause is about an activation that targets THIS face-up card. Same link, same Trap in hand, same flags as the claim arm - the entry's target is p1's own monster in zone 0 instead of the Joker's zone. The negate bit must stay 0. This is the arm that fails if the target test is dropped from the gate, which is the one line that keeps the card from negating anything aimed at any monster on the board.",
+   "note": "The printed clause is about an activation that targets THIS face-up card. Same link, same Trap in hand, same flags as the claim arm - the entry's target is p1's own monster in zone 0 instead of the Joker's zone. The negate bit must stay 0. This is the arm that fails if the target test is dropped from the gate, which is the one line that keeps the card from negating anything aimed at any monster on the board. WITNESSED: this arm names the MUTANT above (same board, chainneg.0 claimed false, expect_fail) because a static expectation is only a measurement when a mutation on the same board turns the same key the other way. Without the name the harness marks this arm UNMEASURED rather than green (PF-STATIC-WITNESS).",
    "hand": [
     [
      2932
@@ -234,7 +294,8 @@
    "allow_static_expect": true,
    "expect": {
     "chainneg.0": false
-   }
+   },
+   "static_expect_mutant": "MUTANT 3944: the claim arm's board with the negate claimed NOT to have happened - this arm MUST fail, and it is the witness the three static controls name"
   }
  ]
 }
