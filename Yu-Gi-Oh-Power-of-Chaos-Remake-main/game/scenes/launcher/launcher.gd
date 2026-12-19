@@ -67,6 +67,7 @@ const EDITION_ACCENTS := [VIOLET, CYAN, GOLD]
 ## Musica propia del selector (no es del original): arranca de golpe al abrir y despues sale y
 ## vuelve a entrar con fundido en cada vuelta.
 var MUSIC: AudioStream
+const MUSIC_PATH := "res://assets/music/launcher_theme.mp3"
 const MUSIC_DB := 0.0
 const SILENT_DB := -60.0
 const LOOP_FADE := 2.5                    # segundos de fundido al empezar y al acabar la vuelta
@@ -160,10 +161,9 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	# Recurso propio del remake, incluido expresamente en la copia publica.
-	var music_path := "res://assets/music/launcher_theme.mp3"
-	if Audio.MENU_SOUND and not Audio.AUDIO_DISABLED and ResourceLoader.exists(music_path):
-		MUSIC = load(music_path)
+	# Recurso propio del remake, incluido expresamente en la copia publica. The 4 MB track is loaded
+	# in _start_deferred_boot_tasks, not here: it used to sit at the top of this function, so the first
+	# frame waited on the mp3 as well as on the cloud round trip below.
 	_halo = Sprite2D.new()
 	# Halo a doble resolucion, dibujado a la mitad: caida suave sin escalones.
 	_halo.texture = _radial(Color(0.22, 0.82, 1.0), 0.52, Vector2i(720, 480))
@@ -200,15 +200,18 @@ func _ready() -> void:
 	_update_badge()
 	# En el selector ninguna escena usa la partida: momento seguro para traer cambios de la nube.
 	CloudSync.save_replaced.connect(_refresh_resume_button)
-	CloudSync.sync_now(true)
 	Audio.stop_music()
-	_music.stream = MUSIC
 	_music.bus = Audio.LAUNCHER_MUSIC_BUS
 	_controls.changed.connect(_update_music_mute)
 	_update_music_mute()
 	_music.finished.connect(_start_music)
 	add_child(_music)
-	_start_music()
+	# The three slow steps - the music, the launch question and the cloud sync - run after the first
+	# frame, in the phone's order (launcher_android.gd:203-227).
+	if DisplayServer.get_name() != "headless":
+		_start_deferred_boot_tasks.call_deferred()
+	else:
+		_load_and_start_music()
 	_setup_button.text = "ISO / " + _folder_label()
 	_setup_button.position = Vector2(24, 14)
 	_setup_button.visible = not import_mode
@@ -216,7 +219,6 @@ func _ready() -> void:
 	_style_control(_setup_button)
 	add_child(_setup_button)
 	_setup_online_controls()
-	_show_online_launch_prompt()
 	_setup_profile_avatar()
 	_setup_notification_bell()
 	_setup_reward_controls()
@@ -229,6 +231,38 @@ func _ready() -> void:
 	_controls.changed.connect(_language_updated)
 	_language_updated()
 	_layout()
+
+
+## Everything that must not hold up the first frame: the music, the launch question and the cloud
+## sync, in the phone's order and with the phone's waits (launcher_android.gd:209-227).
+func _start_deferred_boot_tasks() -> void:
+	if not is_inside_tree() or _leaving:
+		return
+	# Let the launcher paint its first frame before loading the 4 MB track or a network round trip.
+	await get_tree().process_frame
+	if not is_inside_tree() or _leaving:
+		return
+	_load_and_start_music()
+	await get_tree().create_timer(0.35).timeout
+	if not is_inside_tree() or _leaving:
+		return
+	_show_online_launch_prompt()
+	await get_tree().create_timer(1.2).timeout
+	if not is_inside_tree() or _leaving:
+		return
+	CloudSync.sync_now(true)
+
+
+func _load_and_start_music() -> void:
+	if _leaving or MUSIC != null or Audio.AUDIO_DISABLED or not Audio.MENU_SOUND:
+		return
+	if not ResourceLoader.exists(MUSIC_PATH):
+		return
+	var loaded: Variant = load(MUSIC_PATH)
+	if loaded is AudioStream:
+		MUSIC = loaded
+		_music.stream = MUSIC
+		_start_music()
 
 
 func _show_online_launch_prompt() -> void:
@@ -492,6 +526,9 @@ func _refresh_avatar() -> void:
 
 
 func _open_profile() -> void:
+	# The same first step the phone takes (launcher_android.gd:949-950): a press on the bar closes an
+	# open hub panel and then does what the press meant, in the same press.
+	_close_hub_for_bar()
 	if _leaving or _profile_panel == null or not is_instance_valid(_profile_panel):
 		return
 	_profile_panel.call("open_panel")
@@ -556,6 +593,32 @@ func is_online_lobby_open() -> bool:
 	if _online_hub == null or not is_instance_valid(_online_hub):
 		return false
 	return bool(_online_hub.call("is_open"))
+
+
+## The bottom edge of the top bar, measured from the controls that are actually drawn so a taller
+## button moves the edge with it. The hub dims the screen from here down, which is what keeps the
+## bar, the avatar and the language selector live while a hub panel is open. Same shape as the
+## phone's own _bar_bottom() (launcher_android.gd:826-838); the PC simply never called it, so the
+## hub backdrop kept its default top of 0 (online_hub.gd:36) and dimmed the whole bar.
+func _bar_bottom() -> float:
+	var bottom := 62.0
+	if _online_button != null and _online_button.visible:
+		bottom = maxf(bottom, _online_button.position.y + _online_button.size.y + 4.0)
+	if _language != null and _language.visible:
+		bottom = maxf(bottom, _language.position.y + _language.size.y + 4.0)
+	if _avatar != null and _avatar.visible:
+		bottom = maxf(bottom, _avatar.position.y + _avatar.size.y + 4.0)
+	return bottom
+
+
+## A press on the control bar closes an open hub panel first and then does what the press meant, in
+## the same press (the phone's _close_hub_for_bar(), launcher_android.gd:840-845). Closing and acting
+## are one step on purpose: a bar that only closes, or only acts, leaves the panel floating over
+## whatever the press opened.
+func _close_hub_for_bar() -> void:
+	if _online_hub != null and is_instance_valid(_online_hub) and _online_hub.has_method("close_all"):
+		if bool(_online_hub.call("is_open")):
+			_online_hub.call("close_all")
 
 
 ## "Sign in with another account" from the profile menu lands on the same form the name chip uses.
@@ -674,12 +737,14 @@ func _open_startup_login() -> void:
 	if _leaving or _online_hub == null or not is_instance_valid(_online_hub):
 		return
 	if is_instance_valid(Online) and not Online.is_logged_in() and not Online.startup_prompt_dismissed:
+		_online_hub.call("set_backdrop_top", _bar_bottom())
 		_online_hub.call("open_login", "")
 
 
 func _open_online_account() -> void:
 	if _leaving or _online_hub == null or not is_instance_valid(_online_hub):
 		return
+	_online_hub.call("set_backdrop_top", _bar_bottom())
 	if is_instance_valid(Online) and Online.is_logged_in():
 		_online_hub.call("open_hub", "profile")
 	else:
@@ -689,6 +754,7 @@ func _open_online_account() -> void:
 func _open_online_mode() -> void:
 	if _leaving or _online_hub == null or not is_instance_valid(_online_hub):
 		return
+	_online_hub.call("set_backdrop_top", _bar_bottom())
 	if is_instance_valid(Online) and Online.is_logged_in():
 		_online_hub.call("open_game_picker")
 	else:
@@ -987,7 +1053,13 @@ func _setup_resume_button() -> void:
 
 func _refresh_resume_button() -> void:
 	_resume_summary = DuelResume.summary()
-	if _resume_summary.is_empty() or import_mode:
+	# The save alone decides. import_mode used to hide it as well, and on PC this scene IS the launcher
+	# in both states - content_setup.gd sets import_mode = true for the whole life of the screen
+	# (content_setup.gd:89) - so no PC build ever drew the button and a player with an unfinished
+	# offline duel had no way back in from the launcher. The phone never gated it
+	# (launcher_android.gd:572-576). With no data pack summary() is empty anyway, so the import page
+	# still draws no button.
+	if _resume_summary.is_empty():
 		_resume_button.visible = false
 		return
 	var g: String = str(_resume_summary.get("game", ""))
