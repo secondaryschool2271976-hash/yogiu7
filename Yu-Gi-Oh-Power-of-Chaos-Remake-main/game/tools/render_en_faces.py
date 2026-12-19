@@ -57,6 +57,13 @@ magic bytes, so the .webpbin name is a container and nothing more.
 3912 NIBELUNG'S TREASURE IS NOT RENDERED: its ad_ face is already an English scan (LDON-EN151),
 so a player reads it in English today and it needs no face. The job is 424 cards, not 425.
 
+PANEL TONE, AND WHY A TRAP'S BOX IS PINK
+The panel is flattened with the mean of its own light pixels, so the fill follows the card's frame:
+a monster gets beige, a Trap gets a light mauve-pink, a Spell a pale green. That is deliberate and
+it matches the real card - a real Trap's text box is mauve-pink against a magenta frame, and a
+forced neutral tone would read as a card pasted together from two different cards. Do not "fix" the
+tint to a single value.
+
 PANEL DETECTION
 Fixed rects plus a paper_ok guard (the panel must be >30% light pixels and mean luminance >120,
 else PANEL NOT PAPER). Per-card box detection was tried and rejected: it produced 3-5 line caps by
