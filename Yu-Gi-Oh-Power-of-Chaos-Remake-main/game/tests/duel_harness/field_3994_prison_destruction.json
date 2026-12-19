@@ -1,0 +1,169 @@
+{
+ "scenarios": [
+  {
+   "name": "3994 Earthbound Prison: destroyed by an OPPONENT'S card effect, it halves their LP and negates their face-up cards",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET: the destruction clause has no arm on main 60090d8d, so this is RED by construction. THE CLAUSE IS ONE THING WITH TWO PARTS AND BOTH ARE ASSERTED: 'If this card in your possession is destroyed by an opponent's card effect, and you have an Earthbound monster in your field or GY: Halve your opponent's LP, and if you do, negate the effects of all face-up cards your opponent currently controls, until the end of this turn.' HOW THE DESTRUCTION IS MADE TO BE THE OPPONENT'S: the p16_steps 'source' op writes effect_source_p (duel_harness.gd:12878-12884) and the next step's 'destroy' op calls destroy_zone, which reaches on_destroyed with opp_effect = (effect_source_p == 1 - p) - the same expression the two native call sites use (duel_port_e.gd:144 and :186). src_p 1 is the opponent, so the gate the clause turns on is genuinely satisfied rather than assumed. The Earthbound monster is 4005 Ground Keeper in the GRAVE on purpose: the clause accepts field OR GY, and a GY card cannot interfere with the board the other two claims read. p1's 2965 Chaos Command Magician is the face-up card whose zone the negation must land on, and p1.lp is the LP half - 8000 halved is 4000, a number no other clause in this card can produce. BOTH face-up cards are asserted, not one: 2965 in zone 0 and 2555 in zone 1, because the clause says 'ALL face-up cards your opponent currently controls' and a loop that negates the first card it finds is the most likely way to write this wrong. The Spell/Trap zones are NOT covered here - a face-up S/T would need the position key that the 3954 cell had to reason about - so this arm proves the monster zones and says so.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2965,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     4005
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "card": 3994,
+      "z": 10
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3994": true,
+    "p1.lp": 4000,
+    "p1.zflag.0.negated": true,
+    "p1.zflag.1.negated": true
+   }
+  },
+  {
+   "name": "CONTROL 3994: destroyed by its OWN controller's effect, the clause does not fire",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET. Same board, same destruction, same Earthbound monster in the GY, ONE VARIABLE: src_p is 0, so effect_source_p says the card's own controller's effect is the one resolving and opp_effect is false at the hook. The clause turns on 'by an OPPONENT'S card effect' and this is the arm that says so - if it fires here too, the handler is reading 'destroyed' and not 'destroyed by an opponent', which is a card that halves the opponent's LP for the wrong reason. Both LP and the negated flag are asserted unchanged rather than left out, because an arm that only checks the grave would pass on a handler that does the whole thing unconditionally. BOTH face-up cards are asserted, not one: 2965 in zone 0 and 2555 in zone 1, because the clause says 'ALL face-up cards your opponent currently controls' and a loop that negates the first card it finds is the most likely way to write this wrong. The Spell/Trap zones are NOT covered here - a face-up S/T would need the position key that the 3954 cell had to reason about - so this arm proves the monster zones and says so.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2965,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     4005
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap",
+      "src_p": 0
+     },
+     {
+      "op": "destroy",
+      "card": 3994,
+      "z": 10
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3994": true,
+    "p1.lp": 8000,
+    "p1.zflag.0.negated": false,
+    "p1.zflag.1.negated": false
+   }
+  },
+  {
+   "name": "CONTROL 3994: an opponent's effect destroys it but there is NO Earthbound monster, so the clause does not fire",
+   "note": "THIS CELL IS THE SPECIFICATION, NOT A MEASUREMENT YET, and it exists because the clause has TWO conditions and the first arm only pins one of them. Same board and the same opponent-effect destruction as the claim arm, with the GY emptied: 4005 is not anywhere, so 'and you have an Earthbound monster in your field or GY' is false and neither half of the clause may happen. Without this arm a handler that ignored the Earthbound condition entirely would be green on the claim arm and on the src_p control, and the printed condition would be untested in both directions. BOTH face-up cards are asserted, not one: 2965 in zone 0 and 2555 in zone 1, because the clause says 'ALL face-up cards your opponent currently controls' and a loop that negates the first card it finds is the most likely way to write this wrong. The Spell/Trap zones are NOT covered here - a face-up S/T would need the position key that the 3954 cell had to reason about - so this arm proves the monster zones and says so.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2965,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "card": 3994,
+      "z": 10
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3994": true,
+    "p1.lp": 8000,
+    "p1.zflag.0.negated": false,
+    "p1.zflag.1.negated": false
+   }
+  }
+ ]
+}

@@ -72,6 +72,12 @@ const IDS: Array[int] = [
 	# Yubel batch, 2026-12-12. Both rows were absent from the pool entirely (no row in extra_cards.json, no entry in
 	# translations/arabic-cards.json, no name or passcode anywhere in the tree), so neither could be routed at all.
 	3931, # Fusion Recovery: a "Polymerization" and a used Fusion Material from the GY, both added to the hand.
+	# 2026-12-19: 3994 Earthbound Prison. WHAT THIS REGISTRATION BUYS AND WHAT IT DOES NOT: the extra Normal
+	# Summon clause is implemented below; the activation clause (target 1 opponent's Effect Monster, negate its
+	# effects while this card is in the Field Zone) and the destruction clause (destroyed by an opponent's card
+	# effect: halve the opponent's LP and negate every face-up card they control until the end of the turn) are
+	# NOT, and have no cells either. Both are listed as gaps in the arms below rather than approximated.
+	3994,
 	3932, # Future Fusion Nova: a LIGHT Machine Fusion Summon using materials from the DECK, then the attack restriction.
 ]
 
@@ -1119,6 +1125,16 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	if cid == 3700: # Dark Fusion: a Fiend Fusion in the Extra Deck whose materials are in my hand or on my field
 		return not _df_targets(duel, p).is_empty()
 	if cid == 3797: # Clock Tower Prison has no face-up ignition.
+		return loc == CustomDuelOps.LOC_HAND or (loc == CustomDuelOps.LOC_FIELD_SPELL and z == 10 and not CustomDuelOps.is_face_up(duel, p, z))
+	if cid == 3994: # Earthbound Prison, a Field Spell: playable from the hand, and from the Field Zone only when it is
+		# face down - the same two locations 3797 Clock Tower Prison answers with, because a face-up Field Spell has no
+		# ignition of its own and the printed "When this card is activated: You can target 1 Effect Monster your
+		# opponent controls" is a NAMED GAP: there is no arm for it here, so activating the card does not yet ask for
+		# the target and the negation it would grant does not exist. The second clause (the extra Normal Summon) needs
+		# no arm: it is a continuous permission read from the Field Zone in on_continuous_enforce.
+		# ZONE 10 IS THE FIELD ZONE, written as the literal on purpose: CustomDuelOps.LOC_FIELD_SPELL is 10 and the
+		# same number serves as both the location and the zone, so the name alone does not say which one is meant.
+		# 3797 two lines above writes `z == 10` for exactly this test.
 		return loc == CustomDuelOps.LOC_HAND or (loc == CustomDuelOps.LOC_FIELD_SPELL and z == 10 and not CustomDuelOps.is_face_up(duel, p, z))
 	if cid == 3798: # Dark City at Midnight, clause 2
 		# PRINTED: "You can only use each of the following effects of 'Dark City at Midnight' once per turn. During
@@ -3647,6 +3663,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if tz >= 0:
 					CustomDuelOps.link_equip(duel, p, z, p, tz))
 			return true
+		3994: # Earthbound Prison. The activation itself has nothing to resolve until the targeting clause lands: the
+			# extra Normal Summon is a continuous permission (see on_continuous_enforce), and the "when activated" target
+			# and the destruction clause are the two NAMED GAPS the can_activate arm records. Returning true says the
+			# activation was handled, which it was - placing a Field Spell is the engine's own job.
+			return true
 		3043: # Different Dimension Gate
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(t0: Dictionary) -> void:
 				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(t1: Dictionary) -> void:
@@ -3956,6 +3977,20 @@ static func on_end_phase(duel, tp: int) -> void:
 
 
 static func on_continuous_enforce(duel) -> void:
+	# 3994 Earthbound Prison's mass negation is "until the end of this turn": the flag it writes is dropped here once
+	# the turn number has moved, the same [p, z, turn] prune 3278 uses. The list is kept on the state, not on the card,
+	# because the card is in the GY by the time this runs. A record whose zone now holds a different card is cleared
+	# too: the flag lives on the ZONE, so leaving it behind would negate whatever lands there next.
+	var ebp_recs: Array = CustomDuelOps.state(duel).get("eb_prison_neg", [])
+	if not ebp_recs.is_empty():
+		var ebp_keep: Array = []
+		var ebp_turn: int = CustomDuelOps.turn_number(duel)
+		for ebp_r in ebp_recs:
+			if int(ebp_r[2]) == ebp_turn:
+				ebp_keep.append(ebp_r)
+			else:
+				CustomDuelOps.set_zflag_net(duel, int(ebp_r[0]), int(ebp_r[1]), "negated", false)
+		CustomDuelOps.state(duel)["eb_prison_neg"] = ebp_keep
 	# Falling Down (3017, c32919136): destroyed as soon as its controller controls no Archfiend card (continuous, not only at Standby).
 	for fd_pl in 2:
 		if CustomDuelOps.has_faceup_id(duel, fd_pl, 3017) and not _has_archfiend_card(duel, fd_pl):
@@ -3978,6 +4013,30 @@ static func on_continuous_enforce(duel) -> void:
 		var hcw_tz: int = int(hcw.get("target_z", -1))
 		if hcw_tz >= 0 and hcw_tz < 5 and CustomDuelOps.zone_idx(duel, hcw_tp, hcw_tz) != 0 and CustomDuelOps.eff_atk(duel, hcw_tp, hcw_tz) >= 1300 and CustomDuelOps.zone_idx(duel, hcw_p, hcw_z) != 0:
 			CustomDuelOps.destroy_zone(duel, hcw_p, hcw_z)
+	# 3994 Earthbound Prison, second clause: "During your Main Phase, you can Normal Summon 1 'Earthbound' monster
+	# in addition to your Normal Summon/Set. (You can only gain this effect once per turn.)" The permission IS the
+	# card's presence in the Field Zone, the shape ultimate_offering_ready uses: a card that leaves takes the
+	# permission with it and nothing has to be cleared. The once-per-turn is a stamped pflag, because a turn can hold
+	# two Main Phases and this pass runs about 1,200 times a second - a pass with no state of its own is a grant
+	# generator.
+	# NAMED GAP: the grant is GENERIC. normal_summon_grants cannot say "an Earthbound monster", so this arm grants an
+	# extra Normal Summon of ANY monster. The printed restriction is not enforced here rather than enforced wrongly,
+	# and the cell that measures this clause summons two Earthbound monsters, so it cannot see the difference.
+	for ep_p in 2:
+		# zone 10 is the Field Zone: LOC_FIELD_SPELL is 10, and custom_duel_ops.gd:9044 (has_faceup_field_spell)
+		# reads a Field Spell's own zone with these same three calls. The literal is used so the zone cannot be mistaken
+		# for a location by the next reader.
+		if CustomDuelOps.zone_idx(duel, ep_p, 10) == 0 \
+				or CustomDuelOps.zone_id(duel, ep_p, 10) != 3994 \
+				or not CustomDuelOps.is_face_up(duel, ep_p, 10):
+			continue
+		var ep_ph: int = CustomDuelOps.phase(duel)
+		if CustomDuelOps.turn_player(duel) != ep_p or (ep_ph != CustomDuelOps.PHASE_M1 and ep_ph != CustomDuelOps.PHASE_M2):
+			continue
+		if int(CustomDuelOps.pflags(duel, ep_p).get("eb_prison_grant_turn", -1)) == CustomDuelOps.turn_number(duel):
+			continue
+		CustomDuelOps.set_pflag_net(duel, ep_p, "eb_prison_grant_turn", CustomDuelOps.turn_number(duel))
+		CustomDuelOps.grant_normal_summon(duel, ep_p, 1)
 	if CustomDuelOps.has_faceup_id(duel, 0, 2597) or CustomDuelOps.has_faceup_id(duel, 1, 2597):
 		_apply_level_limit_b(duel)
 
@@ -4120,6 +4179,21 @@ static func _puppet_plan(duel, p: int) -> Dictionary:
 					best = cand
 				break
 	return best
+
+
+## 3994 Earthbound Prison: "and you have an 'Earthbound' monster in your field or GY". Name-matched with the same
+## instrument the Unchained arms use, because the pool's Earthbound cards are not a contiguous id block - the printed
+## text is a name search. is_monster is tested first so the card's own Spell row can never satisfy it.
+static func _earthbound_in_field_or_gy(duel, p: int) -> bool:
+	for ebz in 5:
+		var ebx: int = CustomDuelOps.zone_idx(duel, p & 1, ebz)
+		if ebx != 0 and CustomDuelOps.is_monster(duel, ebx) and CustomDuelOps.name_matches(duel, ebx, "earthbound"):
+			return true
+	for ebi in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_GRAVE):
+		var ebgi: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_GRAVE, ebi)
+		if ebgi != 0 and CustomDuelOps.is_monster(duel, ebgi) and CustomDuelOps.name_matches(duel, ebgi, "earthbound"):
+			return true
+	return false
 
 
 static func _find_race_in_pile(duel, p: int, loc: int, race: int) -> int:
@@ -5539,6 +5613,30 @@ static func on_field_spell_destroyed(duel, p: int, cid: int, by_battle: bool, op
 	# where the card's owner resolves it.
 	if cid == 3798 and not CustomDuelOps.net_remote_owner(duel, p):
 		CustomCardEffects.resolve_chain_link(duel, p, 3798, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
+	# 3994 Earthbound Prison, third clause: "If this card in your possession is destroyed by an opponent's card effect,
+	# and you have an 'Earthbound' monster in your field or GY: Halve your opponent's LP, and if you do, negate the
+	# effects of all face-up cards your opponent currently controls, until the end of this turn."
+	# TWO CONDITIONS, BOTH READ AND NEITHER ASSUMED: opp_effect is the hook's own answer to "by an opponent's card
+	# effect" - false for a battle destruction, false for the controller's own effect, and computed from
+	# effect_source_p at the two native call sites - and the Earthbound monster may be on the field OR in the GY.
+	# "In your possession" is the owner's machine, the gate 3797 and 3798 above both use.
+	# NAMED GAP, and the card does nothing about it beyond saying so here: a destruction relayed through the
+	# NETWORK DESTROY COMMAND (custom_duel_ops.gd:7737) arrives with opp_effect hardcoded false, so this clause
+	# fires in a local duel and silently does not fire online. That is the attribution row, not this card's
+	# fix - carrying the source player in the destroy command is an engine change with its own cell.
+	# THE TWO HALVES ARE ONE CLAUSE ("Halve ... and if you do, negate"), so they happen together or not at all. The
+	# negation is the tree's own 'negated' zone flag, the key every effect path honours, written on EVERY face-up card
+	# the opponent controls - zones 0..9, monsters and Spell/Traps alike - and each write is recorded with the turn so
+	# the enforce pass can drop it: 3278 Contrast HERO Chaos's shape, pruned in on_continuous_enforce below.
+	if cid == 3994 and opp_effect and not CustomDuelOps.net_remote_owner(duel, p):
+		if _earthbound_in_field_or_gy(duel, p & 1):
+			var ebc_opp: int = 1 - (p & 1)
+			CustomDuelOps.set_lp(duel, ebc_opp, int(CustomDuelOps.get_lp(duel, ebc_opp) / 2))
+			var ebc_recs: Array = CustomDuelOps.state(duel).get_or_add("eb_prison_neg", [])
+			for ebc_z in 10:
+				if CustomDuelOps.zone_idx(duel, ebc_opp, ebc_z) != 0 and CustomDuelOps.is_face_up(duel, ebc_opp, ebc_z):
+					CustomDuelOps.set_zflag_net(duel, ebc_opp, ebc_z, "negated", true)
+					ebc_recs.append([ebc_opp, ebc_z, CustomDuelOps.turn_number(duel)])
 
 
 ## Dark City at Midnight (3798), clause 1: "Each time you Special Summon a Level 8 or higher "Destiny HERO"
