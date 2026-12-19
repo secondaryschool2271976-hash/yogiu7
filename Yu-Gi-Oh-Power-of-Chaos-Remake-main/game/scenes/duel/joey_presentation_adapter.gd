@@ -322,6 +322,13 @@ func set_frame_input(pressed: int, held: int, hover: Dictionary, phase_hover: in
 	# tap could only browse: measured on the same board and the same click, 2554 summons in Yugi and stays in the
 	# Extra Deck in Joey. This runs the SAME resolver the Yugi pile runs, on the engine, and returns false - press
 	# forwarded untouched - wherever there is nothing to summon, so the browser is unchanged there.
+	# TRACE ONLY (2026-12-19). A player taps the Extra Deck pile once in a Joey duel and the report says whether the
+	# press arrived with a pile hover, what the gates answered and what the resolver did. print + trace line, on the
+	# channel the report already carries (user://pick_trace.txt, diagnostics_report.gd). Nothing here changes what a
+	# player sees or what the pile does: every line is a read of state that is already being read below.
+	if pressed & 0x201:
+		CustomDuelOps.pick_trace_append("EXTRATAP press hover=%s hot_seat=%s dlg=%s list=%s" % [
+			str(hover), str(hot_seat), str(not dialog_open.is_empty()), str(not list_open.is_empty())])
 	if pressed & 0x201 and not hover.is_empty() and int(hover.get("loc", -1)) == 12 \
 			and (int(hover.get("p", -1)) == 0 or hot_seat) \
 			and dialog_open.is_empty() and list_open.is_empty():
@@ -1268,10 +1275,16 @@ func extra_engine_slots(p: int) -> Array:
 func extra_offer_slots(p: int) -> Array:
 	var phase := (engine.m.u8(JoeyMem.TURN) >> 1) & 7
 	if phase != 2 and phase != 4:
+		CustomDuelOps.pick_trace_append("EXTRATAP gate p=%d phase=%d -> no offer: not a Main phase" % [p, phase])
 		return []
-	if (engine.m.u8(JoeyMem.TURN) & 1) != _native_player(p):
+	var turn_bit := engine.m.u8(JoeyMem.TURN) & 1
+	if turn_bit != _native_player(p):
+		CustomDuelOps.pick_trace_append("EXTRATAP gate p=%d turn_bit=%d native=%d -> no offer: not the pile owner's turn" % [p, turn_bit, _native_player(p)])
 		return []
-	return extra_engine_slots(p)
+	var slots := extra_engine_slots(p)
+	CustomDuelOps.pick_trace_append("EXTRATAP gate p=%d phase=%d turn_bit=%d extra=%s slots=%s" % [
+		p, phase, turn_bit, str(CustomDuelOps.pile_count(engine, _native_player(p), CustomDuelOps.LOC_FUSION)), str(slots)])
+	return slots
 
 
 ## The tap, resolved the way the Yugi pile resolves it (DuelPortF._m_extra_resolve): the hovered card when it is
@@ -1280,11 +1293,14 @@ func extra_offer_slots(p: int) -> Array:
 func extra_tap(p: int, slot: int) -> bool:
 	var slots := extra_offer_slots(p)
 	if slots.is_empty():
+		CustomDuelOps.pick_trace_append("EXTRATAP resolver p=%d slot=%d -> browse: nothing feasible" % [p, slot])
 		return false
 	if slots.has(slot):
+		CustomDuelOps.pick_trace_append("EXTRATAP resolver p=%d slot=%d -> summon the hovered card" % [p, slot])
 		_extra_summon(p, slot)
 		return true
 	if slots.size() == 1:
+		CustomDuelOps.pick_trace_append("EXTRATAP resolver p=%d slot=%d -> summon the only feasible card (%d)" % [p, slot, int(slots[0])])
 		_extra_summon(p, int(slots[0]))
 		return true
 	# TWO OR MORE FEASIBLE AND THE HOVERED CARD IS NOT ONE OF THEM: the player has to choose, and the port's pick
@@ -1301,7 +1317,8 @@ func _extra_summon(p: int, slot: int) -> void:
 	var ep := _native_player(p)
 	var idx: int = CustomDuelOps.pile_idx(engine, ep, CustomDuelOps.LOC_FUSION, slot)
 	var cid: int = CustomDuelOps.raw_id(engine, idx)
-	CustomCardEffects.special_summon(engine, ep, cid, CustomDuelOps.LOC_FUSION, slot)
+	var zone: int = CustomCardEffects.special_summon(engine, ep, cid, CustomDuelOps.LOC_FUSION, slot)
+	CustomDuelOps.pick_trace_append("EXTRATAP summon cid=%d slot=%d engine_p=%d -> zone %d" % [cid, slot, ep, zone])
 	synchronize_view()
 	_collect_native_events()
 
