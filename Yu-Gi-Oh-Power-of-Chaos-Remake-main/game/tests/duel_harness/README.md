@@ -319,6 +319,27 @@ it sits there. So:
 GIVING THE STEP LOOP THE PUMP'S GENERAL ANSWER PATH would remove the flag for these cells. That is a design change to the
 instrument every other measurement stands on, not a clause, and it has not been made.
 
+## THREE PLACES AN ANSWER CAN LIVE, AND THE WRONG ONE IS SILENT (2026-12-19)
+
+The attack-window entry above says SCENARIO level and the `p16_steps` entry says STEP level. Both are right, and a lane
+that learns one and applies it to the other loses the run without a red that names the cause. The three places, each
+with the act kind it belongs to:
+
+- **AN ATTACK WINDOW** (`attack` / `p_attack` / `bp_attack` with `script_attack_windows`) - **SCENARIO level**.
+  `_script_attack_window` (duel_harness.gd:16539) reads `sc.get("answers", [])` and never looks at the step. Measured
+  2026-12-11, the entry above.
+- **A TRIBUTE SUMMON under `core_hand_action`** - answered by **`act.dlg_answer`**; a scenario-level declaration buys
+  nothing. Measured 2026-12-10, "A scenario-level `answers` / `list_picks` on a Tribute Summon is never consumed" below.
+- **A STEP'S OWN DIALOG under `p16_steps`** - **INSIDE THE STEP DICT**. Measured 2026-12-19 on
+  `zz_4009_hajun_deck_summon.json`: a `summon_trigger` step opens the engine's own dialog ("Activate the effect of
+  Hajun, the Winged Mayakashi...") and a scenario-level `"answers": [1]` never reaches it - the trailer reads
+  `WINDOW ANSWERED AT CELL END ... 1 answer(s) and 0 pick(s) were consumed`, the prompt is still open at cell end, and
+  the trigger never resolves. Moving the same `[1]` into the step dict resolves it and the board moves.
+
+A DECLARATION IN THE WRONG ONE IS SILENT UNTIL THE TRAILER: the cell runs, the board does not move, and the only line
+that says why is a consumption count at the end. Read the trailer's `declared=` and `consumed=` BEFORE reading the
+verdict as a card defect - the wrong place never fails loudly, it just never spends the declaration.
+
 ## A KIND THAT PRINTS A PREDICATE WITHOUT COMPARING IT IS NOT A CHECK (2026-12-11)
 
 285 dicts on tip 9d309c20 declare `expect_can: false` across 148 files, bucketed by declared act kind: activate 251, special_summon 31, can_attack_probe 2, st_native 1. By the branch that CHARGES the key the same set is 283 charged and 2 decoration - `can_attack_probe` prints the predicate and never compares it, and its two cells are marked record-only with the key removed by the same patch. `st_native`'s `hand_activate` is a third hole, named separately. The two buckets are different measurements of one set, not two answers: a cell that declares `activate` can charge on ctx or core_link.
