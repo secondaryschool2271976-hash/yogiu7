@@ -504,11 +504,12 @@ func _diag_line(text: String) -> void:
 			f.store_line(line)
 			f.close()
 	if _diag_label != null:
-		# En pantalla, corto: el archivo lleva la linea entera. El dueno fotografia esto.
-		var short := text
-		var cut := short.find(" scheme=")
-		if cut > 0:
-			short = short.substr(0, cut)
+		# En pantalla, corto y con nombres de una letra: el archivo lleva la linea entera. El dueno
+		# fotografia esto, y lo que se lee al final (acts, card) tiene que caber en una ventana estrecha.
+		var short := text.replace(" wait=", " w=").replace(" run=", " r=").replace(" phase=", " ph=") \
+			.replace(" right=", " rt=").replace(" actions=", " acts=").replace(" prepared=", " prep=") \
+			.replace(" menu=", " mn=").replace(" scheme=mobile", "").replace(" scheme=pc", "")
+		_diag_label.size = Vector2(get_viewport().get_visible_rect().size.x - 16.0, 96.0)
 		_diag_label.text = short
 		_diag_label.visible = true
 	print("TOUCHDIAG ", line)
