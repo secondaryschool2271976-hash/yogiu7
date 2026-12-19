@@ -867,9 +867,15 @@ while [ "$done_files" -lt "$N" ]; do
   # appended to run.log AS IT RUNS, so a kill costs at most the file in flight and --resume still knows
   # which files reached FILE END. The per-batch copy is cut back out of run.log afterwards.
   blog_start=$(wc -l < "$OUT/run.log")
+  # --no-patch-update IS NOT AN OPTIMISATION (measured 2026-12-19): patch_boot.gd:106 enables the updater unless the
+  # user args carry it, and the manifest-url above points at port 1, so every batch process started the fetch and
+  # retried it with backoff (5,10,20,40,60,60...) inside a ~600 s window - `PATCHFETCH retry_in=60s attempt=8
+  # window_left=345s` - while the corpus produced no cells at all. Two thirds of this batch's 900 s clock went there,
+  # and the gate read that as a slow corpus rather than as a fetch that cannot succeed. Same switch the ui_kitab rig
+  # already passes (autoload/patch_boot.gd:42).
   timeout 900 stdbuf -o0 xvfb-run -a "$GODOT" --path "$GAME" \
     --manifest-url=http://127.0.0.1:1/manifest.json res://tests/duel_harness/duel_harness.tscn -- \
-    --data="$DATA" --game=yugi --scenarios="$BATCH_LIST" >> "$OUT/run.log" 2>&1
+    --data="$DATA" --game=yugi --no-patch-update --scenarios="$BATCH_LIST" >> "$OUT/run.log" 2>&1
   rc=$?
   sed -n "$((blog_start+1)),\$p" "$OUT/run.log" > "$BLOG"
   # a batch that did not reach FILE END for a file is a CUT, and a cut is red:
