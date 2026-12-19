@@ -7,13 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-from prepare_public import ROOT, OWN_ASSETS, DUEL_EMOTE_ASSETS, LAUNCHER_ART, allowed
-
-## Binarios que el allowlist deja pasar y que NO son texto. Se leen como bytes y se comprueba su
-## contenedor, en vez de decodificarlos: un .webpbin es un WebP dentro de la extension que nombra
-## CARD_FACE_EXTS, y leerlo como utf-8 tumbaba el build entero con UnicodeDecodeError.
-## Medido 2026-12-19: las 424 caras de game/assets/cards/faces lo son.
-BINARY_ASSETS = {".webpbin": (b"RIFF", b"WEBP")}
+from prepare_public import ROOT, OWN_ASSETS, DUEL_EMOTE_ASSETS, LAUNCHER_ART, BINARY_ASSETS, allowed
 
 ANDROID_LAUNCHER_ART = {
     "game/assets/icons/launcher-adaptive-foreground.png",

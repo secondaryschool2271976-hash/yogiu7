@@ -352,6 +352,13 @@ def allowed(relative: Path) -> bool:
     return False
 
 
+## Binarios que el allowlist deja pasar y que NO son texto. Se leen como bytes y se comprueba su
+## contenedor, en vez de decodificarlos como utf-8. Medido 2026-12-19: game/assets/cards/faces/*.webpbin
+## (un WebP dentro de la extension que nombra CARD_FACE_EXTS) tumbaba prepare() y con el la build de
+## Windows entera, con UnicodeDecodeError en el primer byte que no es utf-8.
+BINARY_ASSETS = {".webpbin": (b"RIFF", b"WEBP")}
+
+
 def prepare(output: Path) -> dict:
     output = output.resolve()
     if output == ROOT or output.is_relative_to(ROOT):
@@ -364,7 +371,12 @@ def prepare(output: Path) -> dict:
         if source.is_symlink() or not source.resolve().is_relative_to(ROOT):
             raise ValueError(f"Enlace no permitido: {source.relative_to(ROOT)}")
         if source.relative_to(ROOT).as_posix() not in OWN_ASSETS | DUEL_EMOTE_ASSETS | LAUNCHER_ART | README_SCREENSHOTS:
-            source.read_text(encoding="utf-8-sig") # source text or explicitly approved own assets
+            if source.suffix in BINARY_ASSETS:
+                head = source.read_bytes()[:16]
+                if not all(marker in head for marker in BINARY_ASSETS[source.suffix]):
+                    raise ValueError(f"Recurso binario con contenedor desconocido: {source.relative_to(ROOT)}")
+            else:
+                source.read_text(encoding="utf-8-sig") # source text or explicitly approved own assets
     output.mkdir(parents=True)
     manifest = {}
     for source in selected:
@@ -372,7 +384,7 @@ def prepare(output: Path) -> dict:
         dest = output / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, dest)
-        if relative.as_posix() not in OWN_ASSETS | DUEL_EMOTE_ASSETS | LAUNCHER_ART | README_SCREENSHOTS:
+        if relative.as_posix() not in OWN_ASSETS | DUEL_EMOTE_ASSETS | LAUNCHER_ART | README_SCREENSHOTS and relative.suffix not in BINARY_ASSETS:
             dest.write_bytes(dest.read_bytes().replace(b"\r\n", b"\n"))
         manifest[relative.as_posix()] = hashlib.sha256(dest.read_bytes()).hexdigest()
     ignore = ("# Solo fuentes; los recursos y configuraciones privadas nunca se publican\n"
