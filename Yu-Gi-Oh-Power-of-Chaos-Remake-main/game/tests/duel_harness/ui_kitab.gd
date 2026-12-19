@@ -444,13 +444,6 @@ func _run() -> void:
 			op_results.append(_open_pick_result)
 			print("OPEN_PICK #%d tap_done=%s list_open_after=%s pick_result=%d" % [_rep, str(op_done), str(not scene._duel.list_open.is_empty()), _open_pick_result])
 			await _frames(10)
-			# THE TEARDOWN ARM (2026-12-19). Quit the moment the pick has landed, before any further window is
-			# opened or any screenshot is taken, so a crash that survives is the game's own path and a crash that
-			# disappears was the rig holding a reference the window freed.
-			if _arg("teardown") == "1":
-				print("TEARDOWN ARM: quitting straight after the pick (result=%d)" % _open_pick_result)
-				get_tree().quit(0)
-				return
 		await _shot("open_pick_after")
 		# THE CANCEL CELL. duel_list_window._list_input, mode 1: a right click hands the engine f4073e0() -
 		# one past the last entry - and closes. A cancel must select NOTHING, every time. Red here means the
@@ -719,41 +712,13 @@ func _list_tap(w, slot: int, label: String) -> bool:
 	print("LIST DRAWN ", label, " row=", w.row, " row_max=", w.row_max, " slots=", drawn, " hand_before=", _pile_ids(0, 11))
 	var lp: Vector2 = Vector2(w._slot_pos(slot))
 	print("LIST TAP ", label, " slot=", slot, " at ", lp, " mode=", w.mode, " row=", w.row, " limit=", w.selection_limit, " slot_exists=", w.slot_exists)
-	var held_after := -1
 	if _arg("touch") == "1":
 		_touch(lp, true)
 		await _frames(2)
-		# A RELEASE THAT NEVER ARRIVES IS HIS DEFECT (2026-12-19): the widget keeps the row lit and no pick can
-		# follow. Input.parse_input_event dispatches synchronously, so the window's own state is read in the SAME
-		# frame as the release - before the pick can free it (reading it a few frames later aborted the process).
-		if _arg("swallow_release") == "1":
-			print("LIST TAP ", label, " SWALLOW_RELEASE: the release is deliberately not sent")
-		else:
-			_touch(lp, false)
-		# SAFE SAMPLE (the first version crashed with signal 11): is_instance_valid() still answers true for a node
-		# the release has just queued for deletion, and reading a property on it aborts the process. A weakref plus
-		# the queued-for-deletion flag is the only read that is safe here.
-		var wr = weakref(w)
-		var ww = wr.get_ref()
-		if ww != null and not ww.is_queued_for_deletion():
-			held_after = 1 if bool(ww._press_held) else 0
-			print("LIST TAP ", label, " press_held_after_release=", held_after, " slot=", ww._press_slot)
-		else:
-			print("LIST TAP ", label, " window already freed/queued at the release - state unreadable")
+		_touch(lp, false)
 	else:
 		_mouse(lp)
-		# THE CONTROL AT THE SAME INSTANT: the mouse arm samples the window's own pressed state at the same point
-		# in the sequence, so a "held" reading on the touch path means something only if the mouse path reads clear.
-		var wrm = weakref(w)
-		var wwm = wrm.get_ref()
-		if wwm != null and not wwm.is_queued_for_deletion():
-			held_after = 1 if bool(wwm._press_held) else 0
-			print("LIST TAP ", label, " (mouse) press_held_after_release=", held_after, " slot=", wwm._press_slot)
 	await _frames(12)
-	if _arg("stuck_check") == "1" and held_after == 1:
-		print("!! STUCK HIGHLIGHT: the row is still held after the release - the release never reached the widget, so no pick can follow")
-		get_tree().quit(7)
-		return false
 	print("LIST TAP ", label, " pointer=", w._mouse(), " hovered=", w.hovered, " t=", w.t, " img=", (w._window_img != null), " over=", w._over_window(w._mouse()), " top_left=", w._top_left(), " size=", w.size, " processing=", w.is_processing())
 	if _arg("tap_button") == "right":
 		# THE CANCEL SHAPE. duel_list_window._list_input: a right click (or key 0xc) in a mode-1 window runs
