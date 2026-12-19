@@ -9,6 +9,12 @@ from pathlib import Path
 import shutil
 from prepare_public import ROOT, OWN_ASSETS, DUEL_EMOTE_ASSETS, LAUNCHER_ART, allowed
 
+## Binarios que el allowlist deja pasar y que NO son texto. Se leen como bytes y se comprueba su
+## contenedor, en vez de decodificarlos: un .webpbin es un WebP dentro de la extension que nombra
+## CARD_FACE_EXTS, y leerlo como utf-8 tumbaba el build entero con UnicodeDecodeError.
+## Medido 2026-12-19: las 424 caras de game/assets/cards/faces lo son.
+BINARY_ASSETS = {".webpbin": (b"RIFF", b"WEBP")}
+
 ANDROID_LAUNCHER_ART = {
     "game/assets/icons/launcher-adaptive-foreground.png",
     "game/assets/icons/launcher-adaptive-foreground.svg",
@@ -36,6 +42,10 @@ def prepare_android(source: Path, output: Path) -> dict:
                 if name in OWN_ASSETS or name in DUEL_EMOTE_ASSETS or name in LAUNCHER_ART:
                     if path.read_bytes() != (ROOT / relative).read_bytes():
                         raise ValueError("Recurso distinto al aprobado: " + name)
+            elif path.suffix in BINARY_ASSETS:
+                head = path.read_bytes()[:16]
+                if not all(marker in head for marker in BINARY_ASSETS[path.suffix]):
+                    raise ValueError("Recurso binario con contenedor desconocido: " + name)
             else:
                 path.read_text(encoding="utf-8-sig")
             selected.append((path, relative))
@@ -66,7 +76,7 @@ def prepare_android(source: Path, output: Path) -> dict:
         "*.apk\n*.pck\n*.iso\n*.exe\n*.dat\n*.bin\n*.keystore\n*.jks\n.env*\n", encoding="utf8")
     (output / ".gitattributes").write_bytes(b"* text=auto eol=lf\n")
     for path in output.rglob("*"):
-        if path.is_file() and path.relative_to(output).as_posix() not in OWN_ASSETS | DUEL_EMOTE_ASSETS | LAUNCHER_ART and path.suffix != ".png":
+        if path.is_file() and path.relative_to(output).as_posix() not in OWN_ASSETS | DUEL_EMOTE_ASSETS | LAUNCHER_ART and path.suffix != ".png" and path.suffix not in BINARY_ASSETS:
             path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
     manifest = {path.relative_to(output).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in sorted(output.rglob("*")) if path.is_file()}
