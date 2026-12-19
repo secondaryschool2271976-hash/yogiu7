@@ -7105,3 +7105,28 @@ A cell declared `expect_fail` has its expectation INVERTED, so a control that do
 - **`patch-release-pc.yml`'s base check was dead twice over.** Its comment said the base pack must be the build the patch claims and that it reads the pack's own `build_info.json` "rather than trusting the number that was typed into the form". The code then (a) iterated `read_pack(...)["files"]`, which is a dict keyed by path, indexing each key as if it were an entry, and (b) never compared the version at all - it only asserted that `build_info.json` existed. First run of the workflow, `50348570313`, died on (a) with `TypeError: string indices must be integers, not 'str'` at line 9. Fixed in `cd92d6f6`: dict access plus a real `pc_version_code != want` refusal.
 - **Same class of defect as the dead ritual guard: a gate whose comment describes a check the code does not perform.** It was caught only because the job died on the bug next to it - a check that merely *asserted existence* would have passed silently forever and cut patches against bases nobody has.
 - **Rule that follows:** a gate is measured by the failure it produces. For every step that says "must be", the artifact should be one that fails when the operand is wrong - and the failure has to name the operands.
+## 2026-12-19 (15:00): card search reads the effect text, and a related-cards toggle in both card screens
+
+- **The search indexes the whole card text, not only the name.** `CardDB._card_search_haystack` now appends the card's
+  effect text (the language on screen, English and Arabic) after the four names, the id and the password. Measured on the
+  pack in `/tmp/packdata` (2074 cards): first full search over the pool 152 ms, so the search box does not stall; "blue"
+  returns 19 cards, of which 6 have no "blue" in the name, and "1000" returns 98, one of them Slifer the Sky Dragon, whose
+  English row has no 1000 and whose Arabic overlay does. Control in the cell: every hit has to carry the token in a field
+  the search reads, and none came back without one.
+- **`CardDB.related_cards(card)`**: every other card whose effect text names this card in full. The key is the printed
+  ENGLISH name, the same key `names_a_destiny_hero` and `lists_a_sacred_beast` use, so the answer does not move with the
+  UI language. Names under four characters are refused rather than matched. A card that only names the archetype
+  ("a Red-Eyes card") does NOT answer yes - that needs the archetype list, and guessing it from the name would fold
+  Dark Magician into Dark. Cross-checked in the cell against a raw scan of every description for five cards: identical.
+- **Two entry points, one behaviour.** Collection: a «مرتبطة» pill beside the search pill, acts on the card in the detail
+  panel, shows the count, and a second press (or a typed query, or إعادة) puts the list back. Deck editor: the same
+  toggle as a row in the search panel, filtering the bag. Both read `_detail_card`, both clear the query and the filters
+  so the count is the related set.
+- **`_related_on` is a bool, not `_related_anchor != 0`.** Index 816 in the shipped `cards.json` is Blue-Eyes White
+  Dragon with `internal_id` **0**, so a zero anchor is a real card and the first version of the toggle filtered nothing.
+  Found by the shot rig, not by reading the code.
+- **NOT SHIPPABLE AS A PATCH.** The haystack lives in `autoload/card_db.gd`, and an autoload script is compiled before
+  PatchBoot mounts anything (`docs/patch-code-mount.md`): a patch would carry the two scene files and not this one, and
+  the button would call a method the old autoload does not have. It goes out as a full build; the patch rides on that base.
+- **Instruments:** `tests/card_search_related_test.gd` (20 checks, GREEN), `tests/card_list_related_shot.gd` and
+  `tests/deck_editor_related_shot.gd` (the photos: collection 2059 -> 4 -> 2059; deck editor 38 -> 3 -> 38).

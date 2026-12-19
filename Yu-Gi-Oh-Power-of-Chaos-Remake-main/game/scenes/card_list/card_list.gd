@@ -137,6 +137,15 @@ var _filter_opt_active_style: StyleBoxFlat
 var _popup_reset: Button
 var _syncing_search := false
 var _search_selected_slot := -1
+## Related-cards view: the card the player asked "what depends on this" about, and the set of ids that
+## answer it. Non-zero anchor = the grid is showing only those cards; 0 = ordinary list.
+## 0 is a real internal_id in this pool (index 816, Blue-Eyes White Dragon), so the on/off switch
+## cannot be the anchor: _related_on carries the state and the anchor is only the card it is about.
+var _related_on := false
+var _related_anchor := 0
+var _related_name := ""
+var _related_ids := {}
+var _related_btn: Button
 var _cursor = preload("res://scenes/duel/duel_cursor_visual.gd").new()
 
 
@@ -220,7 +229,7 @@ func _rebuild() -> void:
 	# previous one and the filters are unchanged, a card that was not in the previous result cannot match,
 	# so matches_filters and the sort rank are skipped for it. The counters above still run over the whole
 	# pool because they are query-independent. Measured 13 Dec.
-	var fkey := "%s|%s|%s|%s|%s" % [_filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race"), str(_all)]
+	var fkey := "%s|%s|%s|%s|%s|%s" % [_filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race"), str(_all), str(_related_on)]
 	var narrowed := _search_query != "" and _narrow_query != "" and fkey == _narrow_filter_key and _search_query.begins_with(_narrow_query)
 	var allow := {}
 	if narrowed:
@@ -237,6 +246,8 @@ func _rebuild() -> void:
 			if narrowed and not allow.has(int(card.get("internal_id", 0))):
 				continue
 			if not CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), "all", _filter_value("race")):
+				continue
+			if _related_on and not _related_ids.has(int(card.get("internal_id", 0))):
 				continue
 			var pos := raw.size()
 			raw.append(card)
@@ -605,6 +616,8 @@ func _ar_title_span(title: Rect2) -> Rect2:
 	if _search_btn != null and _search_btn.visible:
 		var pill_left: float = _search_btn.position.x
 		var pill_right: float = pill_left + _search_btn.size.x
+		if _related_btn != null and _related_btn.visible:
+			pill_right = maxf(pill_right, _related_btn.position.x + _related_btn.size.x)
 		# El buscador flota sobre el titulo: el rotulo va en el trozo mas ancho que deja libre, a la
 		# izquierda (yugi, joey) o a la derecha (kaiba, donde el buscador cae sobre el principio).
 		if pill_left - left >= right - pill_right:
@@ -744,6 +757,25 @@ func _build_search_bar() -> void:
 	_search_btn.add_theme_stylebox_override("pressed", trigger_hover)
 	_search_btn.pressed.connect(_toggle_search_popup)
 	add_child(_search_btn)
+
+	# The related-cards pill sits right of the search pill: it acts on the card shown in the detail
+	# panel and turns the grid into "everything that depends on this card" (Master Duel's related
+	# cards). Pressing it again puts the full list back.
+	_related_btn = Button.new()
+	_related_btn.position = Vector2(358, 8)
+	_related_btn.size = Vector2(112, 28)
+	_related_btn.z_index = 110
+	_related_btn.focus_mode = Control.FOCUS_NONE
+	_related_btn.clip_text = true
+	_related_btn.add_theme_font_override("font", Assets.ui_font(700))
+	_related_btn.add_theme_font_size_override("font_size", 13)
+	_related_btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.80, 1.0))
+	_related_btn.add_theme_stylebox_override("normal", trigger_box)
+	_related_btn.add_theme_stylebox_override("hover", trigger_hover)
+	_related_btn.add_theme_stylebox_override("pressed", trigger_hover)
+	_related_btn.pressed.connect(_toggle_related_view)
+	_related_btn.visible = false
+	add_child(_related_btn)
 
 	_search_popup = PanelContainer.new()
 	_search_popup.position = Vector2(226, 40)
@@ -972,6 +1004,63 @@ func _update_search_button_label() -> void:
 	var base := "بحث" if is_arabic else ("Buscar" if Assets.lang == "s" else "Search")
 	var active := not _search_query.is_empty() or not _filter_attr_multi.is_empty() or not _filter_type_multi.is_empty() or not _filter_race_multi.is_empty() or _filter_attr != "all" or _filter_type != "all" or _filter_race != "all"
 	_search_btn.text = ("%s (%d)" % [base, _cards.size()]) if active else base
+	_update_related_button()
+
+
+## The related pill: hidden until there is a card to ask about, and it carries the count while the
+## grid is narrowed to that card's related set.
+func _update_related_button() -> void:
+	if _related_btn == null:
+		return
+	var is_arabic := Assets.lang == "a"
+	var base := "مرتبطة" if is_arabic else ("Relacionadas" if Assets.lang == "s" else "Related")
+	_related_btn.text = ("%s (%d)" % [base, _cards.size()]) if _related_on else base
+	_related_btn.visible = _started and (_related_on or _detail_card > 0)
+
+
+## Pressed with no related view open: narrow the grid to the cards that name the card in the detail
+## panel. Pressed while it is open: put the whole list back.
+func _toggle_related_view() -> void:
+	if _related_on:
+		_clear_related()
+		return
+	var card: Dictionary = _by_index.get(_detail_card, {}) if _detail_card > 0 else {}
+	if card.is_empty():
+		return
+	var anchor := int(card.get("internal_id", 0))
+	var related: Array[Dictionary] = CardDB.related_cards(card)
+	_related_ids.clear()
+	for other: Dictionary in related:
+		_related_ids[int(other.get("internal_id", 0))] = true
+	_related_on = true
+	_related_anchor = anchor
+	_related_name = CardDB.text(card, "names")
+	# A related view is its own answer: the search box and the filters go back to neutral so the count
+	# on the pill is the related set and not a leftover query narrowing it.
+	_search_query = ""
+	_narrow_query = ""
+	if _search_edit != null:
+		_search_edit.text = ""
+	if _popup_edit != null:
+		_popup_edit.text = ""
+	_filter_attr = "all"
+	_filter_type = "all"
+	_filter_race = "all"
+	_filter_attr_multi.clear()
+	_filter_type_multi.clear()
+	_filter_race_multi.clear()
+	_update_filter_button_labels()
+	_apply_search_filters()
+
+
+func _clear_related() -> void:
+	if not _related_on:
+		return
+	_related_on = false
+	_related_anchor = 0
+	_related_name = ""
+	_related_ids.clear()
+	_apply_search_filters()
 
 
 func _filter_option_label(options: Array[Dictionary], target_id: String) -> String:
@@ -1224,6 +1313,10 @@ func _reset_search_and_filters() -> void:
 	_filter_attr_multi.clear()
 	_filter_type_multi.clear()
 	_filter_race_multi.clear()
+	_related_on = false
+	_related_anchor = 0
+	_related_name = ""
+	_related_ids.clear()
 	_close_filter_dropdown()
 	_clear_search(true)
 	_update_filter_button_labels()
@@ -1247,6 +1340,12 @@ func _sync_search_text(new_text: String, from_popup: bool) -> void:
 	elif not from_popup and _popup_edit != null and _popup_edit.text != new_text:
 		_popup_edit.text = new_text
 	_syncing_search = false
+	# A typed query replaces a related view: the two are different answers to different questions.
+	if not new_text.is_empty() and _related_on:
+		_related_on = false
+		_related_anchor = 0
+		_related_name = ""
+		_related_ids.clear()
 	_search_query = CardDB.normalize_search_text(new_text)
 	if _search_clear != null:
 		_search_clear.visible = not new_text.is_empty()
@@ -1478,6 +1577,7 @@ func _update_detail() -> void:
 	_text.position.y = 0
 	_scroll.set_value(0)
 	_update_detail_scroll_range()
+	_update_related_button()
 
 
 func _update_detail_scroll_range() -> void:

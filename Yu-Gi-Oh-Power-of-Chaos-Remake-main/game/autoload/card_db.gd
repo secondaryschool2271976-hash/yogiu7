@@ -66,6 +66,10 @@ var _original_rows := {}
 var _extra_props := {}
 var _effect_aliases := {}
 var _search_cache := {}
+## Effect text only (no names), folded: the haystack the related-cards lookup reads.
+var _text_cache := {}
+## internal_id -> Array[Dictionary] of the cards whose text names it. Cleared with the pool.
+var _related_cache := {}
 var _name_sort_ranks := {}
 
 ## Materiales de fusion (filtros "fusion_mat" y "fusion_mat_generic"). El juego base solo los nombra
@@ -244,6 +248,8 @@ func load_db() -> void:
 	_extra_props.clear()
 	_effect_aliases.clear()
 	_search_cache.clear()
+	_text_cache.clear()
+	_related_cache.clear()
 	_name_sort_ranks.clear()
 	if _try_load_db_cache():
 		return
@@ -1140,6 +1146,11 @@ func _card_search_haystack(card: Dictionary) -> String:
 	var es_name := text(card, "names", "spa")
 	if es_name != "":
 		parts.append(es_name)
+	# The effect text is searchable too, not only the name: "blue" has to reach a Spell whose text
+	# names Blue-Eyes White Dragon, and "1000" the cards whose text adds or takes 1000.
+	var body := _card_text_haystack(card)
+	if body != "":
+		parts.append(body)
 	if iid >= 0:
 		parts.append(str(iid))
 	var pwd := str(card.get("password", card.get("code", "")))
@@ -1149,6 +1160,65 @@ func _card_search_haystack(card: Dictionary) -> String:
 	if iid >= 0:
 		_search_cache[iid] = haystack
 	return haystack
+
+
+## The card's EFFECT TEXT only, folded, in the language on screen plus English and Arabic.
+## Effect text, not names: the related-cards lookup asks which cards name this one in what they do,
+## and a card whose NAME contains another's must not answer yes on its name alone.
+func _card_text_haystack(card: Dictionary) -> String:
+	var iid := int(card.get("internal_id", -1))
+	if iid >= 0 and _text_cache.has(iid):
+		return str(_text_cache[iid])
+	var parts: PackedStringArray = []
+	var shown := text(card, "descriptions")
+	if shown != "":
+		parts.append(shown)
+	var eng := text(card, "descriptions", "eng")
+	if eng != "" and eng != shown:
+		parts.append(eng)
+	var ara := text(card, "descriptions", "ara")
+	if ara != "" and ara != shown and ara != eng:
+		parts.append(ara)
+	var haystack := normalize_search_text(" ".join(parts))
+	if iid >= 0:
+		_text_cache[iid] = haystack
+	return haystack
+
+
+## Cards that depend on this one the way Master Duel's "related cards" does: every other card whose
+## effect text names it in full. The name is matched on the English printed name, the same key the
+## engine's own name tests use (names_a_destiny_hero, lists_a_sacred_beast), so the answer does not move
+## with the UI language. A card that only names the archetype ("a Red-Eyes card") does NOT answer yes:
+## that would need the archetype list, and guessing it from the name would fold Dark Magician into Dark.
+## Names shorter than four characters are refused rather than matched: they would hit half the pool.
+func related_cards(card: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if card.is_empty():
+		return out
+	var iid := int(card.get("internal_id", -1))
+	if iid >= 0 and _related_cache.has(iid):
+		var cached: Array[Dictionary] = []
+		cached.assign(_related_cache[iid])
+		return cached
+	var name_eng := str((card.get("names", {}) as Dictionary).get("eng", ""))
+	var key := normalize_search_text(name_eng)
+	if key.length() >= 4:
+		for other: Dictionary in cards:
+			if int(other.get("internal_id", -1)) == iid:
+				continue
+			if _card_text_haystack(other).contains(key):
+				out.append(other)
+	if iid >= 0:
+		_related_cache[iid] = out
+	return out
+
+
+## True when the two cards name each other's business at all: this card's text names `other` in full.
+func names_card_in_text(card: Dictionary, other: Dictionary) -> bool:
+	var key := normalize_search_text(str((other.get("names", {}) as Dictionary).get("eng", "")))
+	if key.length() < 4:
+		return false
+	return _card_text_haystack(card).contains(key)
 
 
 func matches_search(card: Dictionary, normalized_query: String) -> bool:

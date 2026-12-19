@@ -309,6 +309,12 @@ var _filter_type_multi: Array[String] = []
 var _filter_sub_multi: Array[String] = []
 var _filter_race_multi: Array[String] = []
 var _search_btn: Button
+## Related-cards view: the card the player asked about, and the ids that name it. _related_on is
+## the switch because 0 is a real internal_id in this pool (index 816, Blue-Eyes White Dragon).
+var _related_on := false
+var _related_anchor := 0
+var _related_ids := {}
+var _related_btn: Button
 var _search_box: HBoxContainer
 var _search_edit: LineEdit
 var _search_ok: Button
@@ -511,13 +517,15 @@ func _build_trunk() -> void:
 ## Aplica filtro y orden a la bolsa, conservando la carta seleccionada si sigue visible.
 func _apply_view() -> void:
 	var current := _trunk_card()
-	var filter_key := "%s|%s|%s|%s|%s|%s|%s" % [_filter, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race"), _sort, "fav" if _fav_only else ""]
+	var filter_key := "%s|%s|%s|%s|%s|%s|%s|%s" % [_filter, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race"), _sort, "fav" if _fav_only else "", "rel" if _related_on else ""]
 	var source: Array = _trunk
 	var narrowed := filter_key == _view_filter_key and _view_query != "" and _search_query.begins_with(_view_query)
 	if narrowed:
 		source = _view.duplicate()
 	_view.clear()
 	for card in source:
+		if _related_on and not _related_ids.has(int(card.get("internal_id", 0))):
+			continue
 		if (_filter == "all" or CardDB.group_of(card) == _filter_group(_filter)) and CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race")) \
 				and (not _fav_only or SaveData.is_favorite(SaveData.FAVORITE_CARD, "", int(card["internal_id"]))):
 			_view.append(card)
@@ -1362,6 +1370,22 @@ func _build_search_bar() -> void:
 	_filter_fav_btn.pressed.connect(_toggle_favorites_filter)
 	popup_col.add_child(_filter_fav_btn)
 
+	# Related cards, Master Duel style: narrow the bag to the cards whose text names the card in
+	# the left panel. Same row shape as the favorites toggle; pressing it again puts the bag back.
+	_related_btn = Button.new()
+	_related_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_related_btn.custom_minimum_size = Vector2(146, 32)
+	_related_btn.clip_text = true
+	_related_btn.focus_mode = Control.FOCUS_NONE
+	_related_btn.add_theme_font_override("font", _text_font)
+	_related_btn.add_theme_font_size_override("font_size", 12)
+	_related_btn.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86, 1.0))
+	_related_btn.add_theme_stylebox_override("normal", _filter_opt_normal_style)
+	_related_btn.add_theme_stylebox_override("hover", _filter_opt_hover_style)
+	_related_btn.add_theme_stylebox_override("pressed", _filter_opt_active_style)
+	_related_btn.pressed.connect(_toggle_related_view)
+	popup_col.add_child(_related_btn)
+
 	_popup_reset = Button.new()
 	_popup_reset.text = "إعادة" if is_arabic else ("Reset" if Assets.lang != "s" else "Limpiar")
 	_popup_reset.custom_minimum_size = Vector2(68, 32)
@@ -1444,8 +1468,66 @@ func _update_search_button_label() -> void:
 		return
 	var is_arabic := Assets.lang == "a"
 	var base := "بحث وفلترة" if is_arabic else ("Buscar y filtrar" if Assets.lang == "s" else "Search & Filter")
-	var active := not _search_query.is_empty() or not _filter_attr_multi.is_empty() or not _filter_type_multi.is_empty() or not _filter_sub_multi.is_empty() or not _filter_race_multi.is_empty() or _filter_attr != "all" or _filter_type != "all" or _filter_sub != "all" or _filter_race != "all" or _fav_only
+	var active := not _search_query.is_empty() or not _filter_attr_multi.is_empty() or not _filter_type_multi.is_empty() or not _filter_sub_multi.is_empty() or not _filter_race_multi.is_empty() or _filter_attr != "all" or _filter_type != "all" or _filter_sub != "all" or _filter_race != "all" or _fav_only or _related_on
 	_search_btn.text = ("%s (%d)" % [base, _view.size()]) if active else base
+	_update_related_button()
+
+
+## The related toggle carries the count while the bag is narrowed, and greys out when there is no
+## card in the panel to ask about.
+func _update_related_button() -> void:
+	if _related_btn == null:
+		return
+	var is_arabic := Assets.lang == "a"
+	var base := "مرتبطة" if is_arabic else ("Relacionadas" if Assets.lang == "s" else "Related")
+	_related_btn.text = ("%s (%d)" % [base, _view.size()]) if _related_on else base
+	_related_btn.disabled = _detail_card.is_empty() and not _related_on
+	_related_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48, 1.0) if _related_on else Color(0.98, 0.95, 0.86, 1.0))
+
+
+## Pressed with no related view open: the bag becomes the cards that name the card in the left
+## panel. Pressed while it is open: the whole bag comes back.
+func _toggle_related_view() -> void:
+	if _related_on:
+		_clear_related()
+		return
+	if _detail_card.is_empty():
+		return
+	var related: Array[Dictionary] = CardDB.related_cards(_detail_card)
+	_related_ids.clear()
+	for other: Dictionary in related:
+		_related_ids[int(other.get("internal_id", 0))] = true
+	_related_on = true
+	_related_anchor = int(_detail_card.get("internal_id", 0))
+	# The related view is its own answer: search text and filters go neutral so the count on the
+	# button is the related set and not a leftover query narrowing it.
+	_search_query = ""
+	if _search_edit != null:
+		_search_edit.text = ""
+	if _popup_edit != null:
+		_popup_edit.text = ""
+	_filter_attr = "all"
+	_filter_type = "all"
+	_filter_sub = "all"
+	_filter_race = "all"
+	_filter_attr_multi.clear()
+	_filter_type_multi.clear()
+	_filter_sub_multi.clear()
+	_filter_race_multi.clear()
+	_fav_only = false
+	_update_filter_button_labels()
+	_refresh_filtered_view()
+	_update_search_button_label()
+
+
+func _clear_related() -> void:
+	if not _related_on:
+		return
+	_related_on = false
+	_related_anchor = 0
+	_related_ids.clear()
+	_refresh_filtered_view()
+	_update_search_button_label()
 
 
 func _filter_option_label(options: Array[Dictionary], target_id: String) -> String:
@@ -1753,6 +1835,9 @@ func _reset_search_and_filters() -> void:
 	_filter_sub_multi.clear()
 	_filter_race_multi.clear()
 	_fav_only = false
+	_related_on = false
+	_related_anchor = 0
+	_related_ids.clear()
 	_close_filter_dropdown()
 	_clear_search(true)
 	_update_filter_button_labels()
@@ -1776,6 +1861,10 @@ func _sync_search_text(new_text: String, from_popup: bool) -> void:
 	elif not from_popup and _popup_edit != null and _popup_edit.text != new_text:
 		_popup_edit.text = new_text
 	_syncing_search = false
+	if not new_text.is_empty() and _related_on:
+		_related_on = false
+		_related_anchor = 0
+		_related_ids.clear()
 	_search_query = CardDB.normalize_search_text(new_text)
 	if _search_clear != null:
 		_search_clear.visible = not new_text.is_empty()
