@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "4005 Ground Keeper: Normal Summoned, Special Summon the Level 5 or lower Earthbound from the Deck",
-   "note": "4005 Ground Keeper's summon trigger, fired through `summon_trigger` with how=normal. The Deck top is 3999 Stone Sweeper - Level 5, Fiend, name carries Earthbound - chosen because it has no summon trigger of its own, so this cell opens exactly one effect. The Special Summon DOES place the card, so the claim is the field: 3999 arrives in zone 0 while 4005 stays in the hand, because the trigger op does not move the card that fired it. The act is a p16_steps chain and every op in it is one the chain actually dispatches (duel_harness.gd's own step-op dispatch: `summon_trigger`, `destroy`, `enforce`). NO ANSWER IS DECLARED and none is needed: in this run nobody can be asked, so CustomDuelOps.optional_effect calls ask_or_queue, gets false, and runs the effect body directly (custom_duel_ops.gd:7781). The PROMPT path is therefore not exercised by this cell; the outcome is.",
+   "note": "4005 Ground Keeper's summon trigger, fired through `summon_trigger` with how=normal. The Deck top is 3999 Stone Sweeper - Level 5, Fiend, name carries Earthbound - chosen because it has no summon trigger of its own, so this cell opens exactly one effect. The Special Summon DOES place the card, so the claim is the field: 3999 arrives in zone 0 while 4005 stays in the hand, because the trigger op does not move the card that fired it. THE YES IS ANSWERED BY ITS OWN `pump` STEP, and that is not cosmetic: `summon_trigger` (duel_harness.gd:12457) calls on_summon_or_flip and returns - it has no branch that pumps or consumes, so an `answers` array written on that step is read by nothing. The consuming op is `pump` (:12398), the op that exists to answer a prompt the engine opens mid-chain, and `windows:1` states how many windows this step expects to answer (it prints and charges a shortfall rather than passing in silence). THE VALUE IS 1 AND NOT 0: duel_base.gd:346-354 answer_dialog runs custom_yes only when value == 1 and custom_no for anything else, so an `answers` of 0 answers No and the body never runs. So this arm now measures the PROMPT PATH AND THE BODY: the yes is the cell's, and the summon is what follows it.",
    "hand_exact": true,
    "hand": [
     [
@@ -23,10 +23,14 @@
      {
       "op": "summon_trigger",
       "card": 4005,
-      "how": "normal",
+      "how": "normal"
+     },
+     {
+      "op": "pump",
       "answers": [
-       0
-      ]
+       1
+      ],
+      "windows": 1
      }
     ]
    },
@@ -37,7 +41,7 @@
   },
   {
    "name": "CONTROL 4005: no Level 5 or lower Earthbound in the Deck, so nothing arrives",
-   "note": "CONTROL: the same trigger with a Spell on top of the Deck. Nothing is summoned, so zone 0 stays empty and the hand is unchanged.",
+   "note": "CONTROL: the same trigger with a Spell on top of the Deck (2522), so there is no Level 5 or lower Earthbound anywhere to summon. The prompt still opens - optional_effect asks before the handler ever looks for a target (custom_duel_ops.gd:7773-7776), so the yes is answered and the body returns early with nothing to summon. STATIC KEY, STATED PLAINLY: both keys this arm asserts (field.0 = 0, hand.count = 1) already read that way once the fixture has built the board, so the act does not move them and the harness will record 'no asserted key moved while the act ran'. That is UNMEASURED BY DESIGN - the same shape the immortals pair and continuous_spells_5.json's 2604 Marshmallon Glasses record - and the evidence is the PAIR: field.0 answers 3999 with 3999 on top of the Deck and 0 with a Spell there. No act in this fixture can move it, because the absence of a target is exactly what makes the arm static.",
    "hand_exact": true,
    "hand": [
     [
@@ -58,10 +62,14 @@
      {
       "op": "summon_trigger",
       "card": 4005,
-      "how": "normal",
+      "how": "normal"
+     },
+     {
+      "op": "pump",
       "answers": [
-       0
-      ]
+       1
+      ],
+      "windows": 1
      }
     ]
    },
