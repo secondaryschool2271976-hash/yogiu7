@@ -89,7 +89,13 @@ func _m_gy_act_slots(p: int) -> Array:
 	for gi in range(n):
 		var g_idx: int = CustomDuelOps.pile_idx(self, p & 1, CustomDuelOps.LOC_GRAVE, gi)
 		var g_cid: int = cards.id_of(g_idx) & 0xffff
-		if g_cid in GY_ACT_IDS and CustomCardEffects.can_activate(self, p & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
+		# A CARD THE CUSTOM LAYER HANDLES IS ASKED, NOT ONLY THE SIXTEEN ON A LIST (2026-12-20). GY_ACT_IDS is a
+		# hardcoded fast path, and before this line it was the WHOLE gate: a GY ignition that is not on it could not
+		# be offered however correct its own can_activate arm was. That is the router gap behind 3641 Celestial
+		# clause 2 (four gates, all implemented, never reachable from the Graveyard) and behind the whole 124-card
+		# set's GY clauses. The card still decides - can_activate with LOC_GRAVE is the only legality test; the list
+		# is now only an ordering hint for the ids that were already known to work.
+		if (g_cid in GY_ACT_IDS or CustomCardEffects.handles(g_cid)) and CustomCardEffects.can_activate(self, p & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
 			out.append(gi)
 	return out
 
