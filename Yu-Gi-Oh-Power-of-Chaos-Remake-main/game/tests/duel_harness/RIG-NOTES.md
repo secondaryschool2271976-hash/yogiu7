@@ -1574,6 +1574,12 @@ So a green on this fixture says nothing until the pack is named, and a fix whose
 print cannot be measured on a pack where the summon does not happen. Before quoting any cell from this
 harness, quote its pack count.
 
+- **Wall clock, a joey run: about 82 s.** The 3641 Graveyard fixture under `--game=joey` takes ~82 s
+  end to end, against ~40 s for the same fixture on Core. A `timeout 80` therefore kills it between
+  `== CLEAR_SENT_GY scenario p1 (engine p0) -> cleared 0 id(s)` and `== EXIT code=4`, and the log
+  ends with the two controls and carries no exit line at all. A joey log with no `== EXIT` is a
+  TIMEOUT, not a harness fault - re-run it with `timeout 165` before reading anything into it.
+
 **Where pack=2323 came from:** a lane built that rig by hand - the card bins copied from a repo
 clone's own `common/bin` at its HEAD, the duel bins from `common/duel`, and `common/db/cards.json`
 SYNTHESIZED from `card_intid.bin` and `card_id.bin` (1375 rows of `{id, internal_id}`) because the repo
