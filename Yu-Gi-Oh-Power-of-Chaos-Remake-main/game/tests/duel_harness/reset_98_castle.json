@@ -1,0 +1,125 @@
+{
+ "scenarios": [
+  {
+   "name": "98 CASTLE baseline: one own Standby with Castle 82 face-up - 98 reads 2000",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 98,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 82,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_turn",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2000
+   },
+   "note": "The board the Pumpking row was opened on, built so the ENGINE pays both parts: 1800 printed + 100 while Castle 82 is face-up + 100 for one own Standby Phase. Measured 2026-12-20: 2000. This is the cell that a jst_up board cannot pass - jst_up writes only the face-up bit and pays nothing."
+  },
+  {
+   "name": "98 CASTLE destroy arm: the Castle leaves through destroy_zone - 98 drops to 1800",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 98,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 82,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_turn",
+      "frames": 240
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "After one accrual (2000) the Castle is destroyed through the engine route and 98 reads 1800. The drop is 200, not 100: the flat bonus AND the accrued part both go. Measured 2026-12-20, GREEN."
+  },
+  {
+   "name": "98 CASTLE send_gy arm: the Castle MOVES silently - 98 also drops to 1800, so the reset is the board, not a leave trigger",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 98,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 82,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_turn",
+      "frames": 240
+     },
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "The twin that says what kind of reset this is: the same Castle leaves by the silent move instead of the destroy and 98 still reads 1800. So the ATK is recomputed from the board and there is no on_destroyed hook to find - the destroy arm was never measuring a trigger. Measured 2026-12-20."
+  }
+ ]
+}

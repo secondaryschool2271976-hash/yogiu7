@@ -1602,3 +1602,31 @@ SYNTHESIZED from `card_intid.bin` and `card_id.bin` (1375 rows of `{id, internal
 has no cards.json and the duel will not load without one. It is not a newer shipped pack, and nobody
 should go looking for a 2323-id artifact: the shipped pack is the 2062 one, and a green measured on
 2323 is a green about a table a script wrote.
+
+## 69. A STAT THAT ACCRUES PER TURN NEEDS TWO ACCRUALS BEFORE A LEAVE, AND THE TWO TURN ROUTES THAT CANNOT GIVE THEM (2026-12-20, measured)
+
+A card whose stat grows per turn has to be measured with the growth ALREADY THERE before the source leaves, or "the
+growth was wiped" and "the growth was never kept" read as the same number. With one accrual the arithmetic still
+settles it, as long as the flat part is measured on its own - Pumpking 98 is the worked example, and `reset_98_castle.json`
+is the shape: 98 alone 1800, plus Castle 82 face-up 1900, plus the Castle and one own Standby 2000, and after the Castle
+leaves 1800. A drop of 200 against a flat contribution of 100 is the accrued part going with it.
+
+A SECOND ACCRUAL IS NOT BUILDABLE ON CORE TODAY, and the two routes that look like they would give one do not:
+- `seq` op `end_turn` runs a REAL turn cycle. Two of them cost 3900 LP (8000 -> 6100 -> 4100 in the cell lines) because
+  the opponent's turn runs battles, and the card under test does not survive it. A board built this way reads the
+  post-battle state, not the second Standby.
+- `seq` op `next_turn n=2` bumps the turn counter and flips the player (`SEQ next_turn -> turn=2 turn_player=0
+  pl8&0x10: 0 -> 0`) and runs NO Standby at all, so it produces one flat bonus and no accrual.
+
+ALSO FROM THE SAME WORK, two step rules worth knowing before writing a seq cell:
+- `seq` op `destroy` takes a ZONE (`p`, `z`), not a card id, and refuses by name when that zone is empty at the moment
+  the step runs. `send_gy` is the silent twin of the same op; which one a cell uses is a claim about what the card
+  reacts to, so state it in the note.
+- `seq` op `resolve` with no card raises `seq: card 0 not in loc 11` and stops the cell at setup. The destroy settles
+  inside its own call, so a settle step is not needed for it; when one IS needed, the op needs a card.
+
+AND THE PACK IDENTITY RULE, beside the 82-second joey figure: ANY VERDICT FROM ANY BOX STATES `pack=2062` AND THE
+`common/bin/card_id.bin` MD5, OR IT DOES NOT GET QUOTED. The shipped rig is md5 `00129527721a`; a lane whose card_id.bin
+is not that is not on the shipped rig and its numbers are not comparable. The rig is reproducible from
+`/downloads/YU_GI_OH_DATA.pck` (307,552,788 B, md5 25c970ccefa30bb49e661e3e05916ecd) unpacked with `common/` copied into
+the `--data` root, so a box with no rig does not need to build one - it needs to say it has none.

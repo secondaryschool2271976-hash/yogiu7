@@ -1,0 +1,36 @@
+{
+ "scenarios": [
+  {
+   "name": "98 NO CASTLE: one own Standby with no Castle ever in play - nothing accrues, so this cell is UNMEASURED on purpose",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 98,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_turn",
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "KEPT FOR ITS UNMEASURED READING, NOT FOR A GREEN - do not delete it as broken. With no Castle in play 98 reads 1800 before and after a Standby, so no asserted key moves and the harness reports UNMEASURED. That is the measurement: there is nothing to accrue without the Castle, which is what makes the 2000 -> 1800 drop in reset_98_castle.json a real loss rather than a never-kept. Measured 2026-12-20."
+  }
+ ]
+}
