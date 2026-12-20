@@ -1318,7 +1318,7 @@ func _attack_declare_unread(act: Dictionary, sc: Dictionary) -> void:
 		var _lvl := "act" if act.has(_k) else ("scenario" if sc.has(_k) else "")
 		if _lvl == "":
 			continue
-		printerr("!! HARNESS: act kind attack_declare does not honour %s key '%s' in '%s': it reads p, z, dz and, before the dispatch, net; the key is applied only on the generic path this act returns before, so the declaration never ran and this cell would be credited for a gate nobody set - drop the key, or make the act honour it" % [_lvl, str(_k), _sc_cur])
+		printerr("  !! HARNESS: act kind attack_declare does not honour %s key '%s' in '%s': it reads p, z, dz and, before the dispatch, net; the key is applied only on the generic path this act returns before, so the declaration never ran and this cell would be credited for a gate nobody set - drop the key, or make the act honour it" % [_lvl, str(_k), _sc_cur])
 		_unhonoured_guards += 1
 		_guard_raise("harness-act-kind-attack-declare-does")
 		failures += 1
@@ -1363,10 +1363,10 @@ func _refuse_on_dead_scripts() -> bool:
 		return false
 	# NAME THE FILE ONCE. The engine prints the underlying parse error thousands of times and never says which file
 	# it is in; that is what made tonight's dead tree look like a card that does nothing.
-	print("!! DEAD SCRIPT(S) - %d file(s) in res://duel/core do not load:" % dead.size())
+	print("  !! DEAD SCRIPT(S) - %d file(s) in res://duel/core do not load:" % dead.size())
 	for f in dead:
-		print("!!   %s" % str(f))
-	print("!! REFUSED: no cell below is a measurement of a card. Every effect in a script that does not compile does nothing, and a cell would report that as a card that does not work. Fix the compile error above and re-run.")
+		print("  !!   %s" % str(f))
+	print("  !! REFUSED: no cell below is a measurement of a card. Every effect in a script that does not compile does nothing, and a cell would report that as a card that does not work. Fix the compile error above and re-run.")
 	get_tree().quit(3)
 	return true
 
@@ -3597,7 +3597,7 @@ func _pf_check_abort(fname: String) -> void:
 	_pf_files_seen -= 1
 	_pf_aborted_files += 1
 	_pf_aborts.append("%s :: aborted during %s" % [fname, _pf_phase])
-	printerr("!! PRE-FLIGHT ABORTED %s during %s: a check raised a runtime error, so the rest of this file was never checked - it is NOT counted as validated and this census is REFUSED. A check that did not run cannot be a file that passed" % [fname, _pf_phase])
+	printerr("  !! PRE-FLIGHT ABORTED %s during %s: a check raised a runtime error, so the rest of this file was never checked - it is NOT counted as validated and this census is REFUSED. A check that did not run cannot be a file that passed" % [fname, _pf_phase])
 	_pf_rej(fname, "-", "-", "the walk aborted during %s (a runtime error inside the check), so this file was NOT validated" % _pf_phase, "PF-ABORT")
 	_pf_phase = ""
 
@@ -3694,7 +3694,7 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	if _dump != "":
 		var df := FileAccess.open(_dump, FileAccess.WRITE)
 		if df == null:
-			printerr("!! PF21 UNATTRIBUTABLE DUMP: cannot write '%s' (err %s); the count above still stands" % [_dump, str(FileAccess.get_open_error())])
+			printerr("  !! PF21 UNATTRIBUTABLE DUMP: cannot write '%s' (err %s); the count above still stands" % [_dump, str(FileAccess.get_open_error())])
 		else:
 			df.store_line("# player-keyed claims the wrong-player guard could not attribute: file :: cell :: key :: reader")
 			df.store_line("# duel_harness.gd pre-flight: %d claim(s) across %d file::cell pair(s) / %d cell name(s)" % [_pf21_unattr_keys, _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs)])
@@ -3739,7 +3739,7 @@ func _self_identity() -> void:
 	if src.is_empty():
 		_self_md5 = "unavailable"
 		failures += 1
-		printerr("!! HARNESS IDENTITY UNAVAILABLE: this script's own source could not be read from its own resource_path ('" + _self_path() + "'), so the trailer cannot name the file that produced this verdict")
+		printerr("  !! HARNESS IDENTITY UNAVAILABLE: this script's own source could not be read from its own resource_path ('" + _self_path() + "'), so the trailer cannot name the file that produced this verdict")
 		return
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_MD5)
@@ -3810,10 +3810,10 @@ func _godot_guard_preflight() -> bool:
 	_gg_before = _godot_procs()
 	_godot_guard_dump("before run", _gg_before)
 	if _gg_ps_unreadable:
-		printerr("!! HARNESS REFUSED: the process table could not be read, so this run cannot say whether another Godot was alive. Nothing ran, no number produced.")
+		printerr("  !! HARNESS REFUSED: the process table could not be read, so this run cannot say whether another Godot was alive. Nothing ran, no number produced.")
 		return false
 	if not _gg_before.is_empty():
-		printerr("!! HARNESS REFUSED: %d other Godot process(es) alive before the run (table above). Nothing ran, no number produced. A timing number taken beside a live Godot is a number about the machine, not about the harness: kill them and start again." % _gg_before.size())
+		printerr("  !! HARNESS REFUSED: %d other Godot process(es) alive before the run (table above). Nothing ran, no number produced. A timing number taken beside a live Godot is a number about the machine, not about the harness: kill them and start again." % _gg_before.size())
 		return false
 	return true
 
@@ -3837,7 +3837,7 @@ func _godot_guard_postflight() -> void:
 		return
 	_timing_contended = true
 	_timing_contended_note = "appeared=%d survived=%d ps_unreadable=%s" % [new_rows.size(), survivors.size(), str(_gg_ps_unreadable)]
-	printerr("!! TIMING CONTENDED: %s. A Godot this run did not start was alive during it, so every timing number below (SPEED TOTAL, elapsed, the per-cell SPEED lines) is a number about the machine, not about the harness. The verdict stands; the timings do not." % _timing_contended_note)
+	printerr("  !! TIMING CONTENDED: %s. A Godot this run did not start was alive during it, so every timing number below (SPEED TOTAL, elapsed, the per-cell SPEED lines) is a number about the machine, not about the harness. The verdict stands; the timings do not." % _timing_contended_note)
 	print("== TIMING CONTENDED %s :: this run's timing numbers are not usable" % _timing_contended_note)
 
 
@@ -3851,7 +3851,7 @@ func _run() -> void:
 	_argv_parse()
 	if not _argv_problems.is_empty():
 		for _ap in _argv_problems:
-			printerr("!! HARNESS ARGUMENT REFUSED (nothing ran, no number produced): ", _ap)
+			printerr("  !! HARNESS ARGUMENT REFUSED (nothing ran, no number produced): ", _ap)
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
 		return
@@ -3867,7 +3867,7 @@ func _run() -> void:
 	# An ABSENT --game= is not an error: corpus.sh and most invocations omit it, so it keeps the yugi default with a
 	# loud banner. Only a PRESENT but unusable value refuses: `--game=` (empty) or an id Game.GAMES does not know.
 	if _argv_seen.has("game") and not str(_arg("game", "")) in Game.GAMES:
-		printerr("!! HARNESS: --game='%s' is not a known game id (known: %s); refused before any scenario ran. Omit --game= entirely for the yugi default." % [_arg("game", ""), str(Game.GAMES)])
+		printerr("  !! HARNESS: --game='%s' is not a known game id (known: %s); refused before any scenario ran. Omit --game= entirely for the yugi default." % [_arg("game", ""), str(Game.GAMES)])
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
 		return
@@ -3903,7 +3903,7 @@ func _run() -> void:
 	if _paths.size() <= 1:
 		var _raw1: String = FileAccess.get_file_as_string(path)
 		if _raw1 == "":
-			printerr("!! FIXTURE REFUSED: %s is ABSENT - there is no file at that path, so nothing was read. This is not a malformed fixture; check the name." % path)
+			printerr("  !! FIXTURE REFUSED: %s is ABSENT - there is no file at that path, so nothing was read. This is not a malformed fixture; check the name." % path)
 		parsed = JSON.parse_string(_raw1)
 	else:
 		var _merged: Dictionary = {"scenarios": []}
@@ -3914,7 +3914,7 @@ func _run() -> void:
 			# and the refusal sentence below said "has no scenarios array - expected the top-level key", which sends a
 			# lane to repair a fixture that is simply not there. Say absent, in the refusal line itself.
 			if _raw == "":
-				printerr("!! FIXTURE REFUSED: %s is ABSENT - there is no file at that path, so nothing was read. This is not a malformed fixture; check the name." % _p)
+				printerr("  !! FIXTURE REFUSED: %s is ABSENT - there is no file at that path, so nothing was read. This is not a malformed fixture; check the name." % _p)
 				_refused_in_batch = _p
 				_refused_in_batch = _p
 				_all_ok = false
@@ -3923,12 +3923,12 @@ func _run() -> void:
 			# "found 0" TOLD NOBODY ANYTHING. A parse failure returns null and typeof(null) prints 0, so a file that was
 			# simply not JSON read exactly like a JSON object with no scenarios key. Two different faults, one sentence.
 			if _one == null:
-				printerr("!! FIXTURE REFUSED: %s is NOT VALID JSON - the file was read (%d bytes) and the parser returned nothing, so no file in this batch ran. Malformed, not absent." % [_p, _raw.length()])
+				printerr("  !! FIXTURE REFUSED: %s is NOT VALID JSON - the file was read (%d bytes) and the parser returned nothing, so no file in this batch ran. Malformed, not absent." % [_p, _raw.length()])
 				_refused_in_batch = _p
 				_all_ok = false
 				break
 			if not (_one is Dictionary) or not ((_one as Dictionary).get("scenarios") is Array):
-				printerr("!! FIXTURE REFUSED: %s has no scenarios array - expected the top-level key \"scenarios\", found %s" % [_p, str((_one as Dictionary).keys()) if _one is Dictionary else str(typeof(_one))])
+				printerr("  !! FIXTURE REFUSED: %s has no scenarios array - expected the top-level key \"scenarios\", found %s" % [_p, str((_one as Dictionary).keys()) if _one is Dictionary else str(typeof(_one))])
 				_all_ok = false
 				break
 			var _arr: Array = (_one as Dictionary)["scenarios"]
@@ -3955,7 +3955,7 @@ func _run() -> void:
 	# from a real timeout, so a lane could spend an afternoon chasing a slow run that was a typo. Name the key it
 	# wanted and the keys it found: "missing scenarios" is a puzzle, "expected scenarios, found cases" is a fix.
 	if not ((parsed as Dictionary).get("scenarios") is Array):
-		printerr("!! FIXTURE REFUSED (nothing ran): %s has no scenarios array - expected the top-level key \"scenarios\", found %s" % [path, str((parsed as Dictionary).keys())])
+		printerr("  !! FIXTURE REFUSED (nothing ran): %s has no scenarios array - expected the top-level key \"scenarios\", found %s" % [path, str((parsed as Dictionary).keys())])
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
 		return
@@ -4009,8 +4009,8 @@ func _run() -> void:
 				_hl.append("%s [%s]" % [str(_d.get("name", "?")), _why])
 		if not _hl.is_empty():
 			for _h in _hl:
-				printerr("!! HEADLESS PROMPT CELL (file refused, nothing ran): ", _h)
-			printerr("!! FIXTURE REFUSED (nothing ran): %s declares %d cell(s) that need a player answer and this run has no display (DisplayServer=%s). Run under xvfb, or drop those cells from the batch." % [path, _hl.size(), DisplayServer.get_name()])
+				printerr("  !! HEADLESS PROMPT CELL (file refused, nothing ran): ", _h)
+			printerr("  !! FIXTURE REFUSED (nothing ran): %s declares %d cell(s) that need a player answer and this run has no display (DisplayServer=%s). Run under xvfb, or drop those cells from the batch." % [path, _hl.size(), DisplayServer.get_name()])
 			CustomDuelOps.net_test_hook = Callable()
 			get_tree().quit(2)
 			return
@@ -4040,7 +4040,7 @@ func _run() -> void:
 	var _want_md5: String = _arg("expect-harness-md5", "").strip_edges().to_lower()
 	if not _want_md5.is_empty():
 		if _want_md5 != _self_md5:
-			printerr("!! HARNESS IDENTITY MISMATCH (run refused, nothing ran): --expect-harness-md5=%s but this file is md5=%s lines=%d - a verdict from this file is not a verdict about the harness that was asked for" % [_want_md5, _self_md5, _self_lines])
+			printerr("  !! HARNESS IDENTITY MISMATCH (run refused, nothing ran): --expect-harness-md5=%s but this file is md5=%s lines=%d - a verdict from this file is not a verdict about the harness that was asked for" % [_want_md5, _self_md5, _self_lines])
 			CustomDuelOps.net_test_hook = Callable()
 			get_tree().quit(2)
 			return
@@ -4052,7 +4052,7 @@ func _run() -> void:
 	var _bad_expect: Array = _validate_expect_fields(parsed)
 	if not _bad_expect.is_empty():
 		for _b in _bad_expect:
-			printerr("!! EXPECT FIELD MALFORMED (file refused, nothing ran): ", _b)
+			printerr("  !! EXPECT FIELD MALFORMED (file refused, nothing ran): ", _b)
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
 		return
@@ -4107,25 +4107,25 @@ func _run() -> void:
 	# PF31: no card table, no measurement. This refuses in BOTH modes (census and single-file), because the reason
 	# is the pack and not the walk: a single-file run on a pack with no table has exactly the same hole.
 	if _pf31_nosource:
-		printerr("!! PRE-FLIGHT REFUSED (PF31): this data pack has no complete card-id source, so PF12 id-existence is UNVERIFIED and a fixture naming a card the pack does not carry would pass pre-flight and measure another board. Nothing ran. Fix the pack (common/db/cards.json + assets/cards/extra_cards.json) or pass --data with one that has them.")
+		printerr("  !! PRE-FLIGHT REFUSED (PF31): this data pack has no complete card-id source, so PF12 id-existence is UNVERIFIED and a fixture naming a card the pack does not carry would pass pre-flight and measure another board. Nothing ran. Fix the pack (common/db/cards.json + assets/cards/extra_cards.json) or pass --data with one that has them.")
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
 		return
 	if _pf_dir == "" and _pf_also == "":
 		print("== PRE-FLIGHT SKIPPED: no --preflight and no --scenarios, so no fixture was walked - this is not a census, and files=0 cells=0 above is the absence of a walk, not a clean one.")
 	if _argv_seen.has("preflight") and _pf_dir == "":
-		printerr("!! PRE-FLIGHT REFUSED: --preflight= was given an EMPTY value, so the census walked nothing. Pass a directory (--preflight=res://tests/duel_harness) or drop the flag: a clean verdict over zero files is not a measurement.")
+		printerr("  !! PRE-FLIGHT REFUSED: --preflight= was given an EMPTY value, so the census walked nothing. Pass a directory (--preflight=res://tests/duel_harness) or drop the flag: a clean verdict over zero files is not a measurement.")
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
 		return
 	if _pf_dir != "" and _pf_cells_seen == 0:
-		printerr("!! PRE-FLIGHT REFUSED: the census validated 0 cell(s) in %s (%d file(s) validated, %d skipped). A clean verdict over zero cells proves nothing about the corpus." % [_pf_dir, _pf_files_seen, _pf_skips.size()])
+		printerr("  !! PRE-FLIGHT REFUSED: the census validated 0 cell(s) in %s (%d file(s) validated, %d skipped). A clean verdict over zero cells proves nothing about the corpus." % [_pf_dir, _pf_files_seen, _pf_skips.size()])
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
 		return
 	if _pf_n > 0:
 		for _pfr in _pf_rejects:
-			printerr("!! FIXTURE REJECTED (nothing measured): ", _pfr)
+			printerr("  !! FIXTURE REJECTED (nothing measured): ", _pfr)
 		if _pf_dir != "":
 			print("== PRE-FLIGHT REFUSED: the census found %d reject(s); nothing ran, no number produced" % _pf_n)
 			CustomDuelOps.net_test_hook = Callable()
@@ -4369,7 +4369,7 @@ func _run() -> void:
 				if _ef_got > 0:
 					failures = f5
 					_expect_fail_ran += 1
-					print("  == EXPECT_FAIL (flag_tick): this control failed as declared (%d failure event(s) absorbed) - counted as the control, not as this run's red" % _ef_got)
+					print("== EXPECT_FAIL (flag_tick): this control failed as declared (%d failure event(s) absorbed) - counted as the control, not as this run's red" % _ef_got)
 				else:
 					_broken += 1
 					failures = f5 + 1
@@ -4613,7 +4613,7 @@ func _run() -> void:
 			if _sc_unmeasured != "":
 				_sc_unmeasured_count += 1
 				_unmeasured_cells.append(_sc_name)
-				print("  == UNMEASURED '%s': %s. A cell measured on the wrong pack measures a different card, so it is not a card verdict." % [_sc_name, _sc_unmeasured])
+				print("== UNMEASURED '%s': %s. A cell measured on the wrong pack measures a different card, so it is not a card verdict." % [_sc_name, _sc_unmeasured])
 		if _cur != null and not bool(sc.get("allow_open_prompt", false)):
 			var oc := ""
 			var oc_d = _cur.get("dialog_open")
@@ -4644,7 +4644,7 @@ func _run() -> void:
 					_sc_unmeasured = oc
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
-					print("  == UNMEASURED '%s': the engine asked and nobody answered (%s). Nothing after that point is evidence: this cell is not a pass and not a card finding." % [_sc_name, oc])
+					print("== UNMEASURED '%s': the engine asked and nobody answered (%s). Nothing after that point is evidence: this cell is not a pass and not a card finding." % [_sc_name, oc])
 				else:
 					_guard_raise("unmeasured-s-the-engine-asked-and")
 					# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
@@ -4735,7 +4735,7 @@ func _run() -> void:
 			# (:8992, :11205, :17998 and neighbours) and still can never consult this key, because consultation happens
 			# only through _note_dlg_use, which is called only from _drive_auto. A lane reading the old message would
 			# delete a meaningful declaration to clear the guard; the assertion is good and the plumbing is missing.
-			printerr("!! UNREAD DECLARATION: 'expect_no_dialog' is set but act kind '%s' cannot CONSULT it - the key is consulted only through _note_dlg_use, called only from _drive_auto, and this kind never reaches it. (Kinds that charge a dialog answer but still cannot consult it: core_flute_summon, engine_standby, p16_steps - see INSTRUMENT_GAPS Gap 31.) The declaration proved nothing here; repairing the kind's plumbing is the fix, deleting the declaration is not." % str(sc.get("act", {}).get("kind", "?")))
+			printerr("  !! UNREAD DECLARATION: 'expect_no_dialog' is set but act kind '%s' cannot CONSULT it - the key is consulted only through _note_dlg_use, called only from _drive_auto, and this kind never reaches it. (Kinds that charge a dialog answer but still cannot consult it: core_flute_summon, engine_standby, p16_steps - see INSTRUMENT_GAPS Gap 31.) The declaration proved nothing here; repairing the kind's plumbing is the fix, deleting the declaration is not." % str(sc.get("act", {}).get("kind", "?")))
 			_guard_raise("unread-declaration-expect-no-dialog-is")
 			failures += 1
 		_finish_expect(sc, _sc_name)
@@ -4784,7 +4784,7 @@ func _run() -> void:
 		guards_absorbed += _absorbed_here
 		guards_charged += _charged_here
 		if _absorbed_here > 0:
-			print("  .. %d guard(s) ABSORBED by expect_guards=%d: this cell is green with %d guard(s) it did not prove (counted as guards_absorbed)" % [_absorbed_here, allowed_guards, _absorbed_here])
+			print("== %d guard(s) ABSORBED by expect_guards=%d: this cell is green with %d guard(s) it did not prove (counted as guards_absorbed)" % [_absorbed_here, allowed_guards, _absorbed_here])
 			# A DECLARED GUARD IS NOT A FAILURE (2026-12-15). Every _guard_raise site also charges one failure event, so a
 			# guard the cell DECLARED was still failing the cell: measured on god_window's control, expect_guards 1, one
 			# guard, failure_events+1 with both assertions satisfied. The site charge is given back here for exactly the
@@ -4814,7 +4814,7 @@ func _run() -> void:
 			_sc_unmeasured_instrument = true
 			_sc_unmeasured_count += 1
 			_unmeasured_cells.append(_sc_name)
-			print("  == UNMEASURED '%s': %s. An allowance cannot buy a measurement the instrument never made." % [_sc_name, _sc_unmeasured])
+			print("== UNMEASURED '%s': %s. An allowance cannot buy a measurement the instrument never made." % [_sc_name, _sc_unmeasured])
 		# NO DELTA, second half. Every claim held, and every one of them already held before the act: the cell asserts
 		# the board it set up. That is UNMEASURED unless the fixture declares the value static (allow_static_expect: true,
 		# or a list of the keys that are meant to be unchanged) - the declaration is the whole mechanism, so a cell that
@@ -4913,9 +4913,9 @@ func _run() -> void:
 				_sc_unmeasured_nodelta = true
 				_sc_unmeasured_count += 1
 				_unmeasured_cells.append(_sc_name)
-				print("  == STATIC EXPECT UNWITNESSED '%s': %s." % [_sc_name, _sc_unmeasured])
+				print("== STATIC EXPECT UNWITNESSED '%s': %s." % [_sc_name, _sc_unmeasured])
 			elif _covered:
-				print("  .. NO DELTA, declared static by the fixture: %d of %d asserted key(s) already held their value before the act (%s); witnessed by mutation control '%s' on the key(s) %s%s" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys), _mut_twin, (", ".join(_shared) if not _shared.is_empty() else "NONE"), (" - it DECLARES but did not fail on %s, so those key(s) are not witnessed by it" % ", ".join(_decl_only) if not _decl_only.is_empty() else "")])
+				print("== NO DELTA, declared static by the fixture: %d of %d asserted key(s) already held their value before the act (%s); witnessed by mutation control '%s' on the key(s) %s%s" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys), _mut_twin, (", ".join(_shared) if not _shared.is_empty() else "NONE"), (" - it DECLARES but did not fail on %s, so those key(s) are not witnessed by it" % ", ".join(_decl_only) if not _decl_only.is_empty() else "")])
 			else:
 				var _abs_w: String = str(sc.get("red_witness", "")).strip_edges()
 				# A WITNESS NAME IS RESOLVED, NOT TRUSTED (parent ruling 2026-12-11). `red_witness` was a free string
@@ -4956,7 +4956,7 @@ func _run() -> void:
 					_sc_unmeasured_nodelta = true
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
-					print("  == ABSENCE WITNESS NOT RED '%s': %s." % [_sc_name, _sc_unmeasured])
+					print("== ABSENCE WITNESS NOT RED '%s': %s." % [_sc_name, _sc_unmeasured])
 				elif bool(sc.get("absence", false)) and _abs_res != "":
 					# An absence claim is RIGHT when nothing moves, so "no delta" is its passing shape, not a hole. The
 					# witness is the price of the bucket: the cell names the arm or run that turns it red, AND that cell
@@ -4970,7 +4970,7 @@ func _run() -> void:
 					_sc_unmeasured_nodelta = true
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
-					print("  == ABSENCE WITHOUT A WITNESS '%s': %s." % [_sc_name, _sc_unmeasured])
+					print("== ABSENCE WITHOUT A WITNESS '%s': %s." % [_sc_name, _sc_unmeasured])
 				elif str(sc.get("non_offer_control", "")) != "" and str(sc.get("non_offer_control", "")) != _sc_name and str(_offered_cells.get(str(sc.get("non_offer_control", "")), "")) == path.get_file() and _oc_refused:
 					# NON-OFFER CLAIM (parent ruling 2026-12-15): a claim whose whole content is "the engine does not
 					# offer this action" cannot move the board - refusing IS doing nothing - so demanding an in-board
@@ -4978,7 +4978,7 @@ func _run() -> void:
 					# BETWEEN boards: this cell names `non_offer_control`, which differs by the one fact and is asserted
 					# OFFERED. The exception needs all of it: a named control, that control asserted offered, and this
 					# cell actually declaring a refusal. No control, no exception, and the cell falls back to UNMEASURED.
-					print("  .. NON-OFFER WITNESSED '%s': the claim is that the engine does not offer this action, which cannot move the board; the delta is between boards and the control '%s' is asserted OFFERED in this run, so the refusal is the measurement" % [_sc_name, str(sc.get("non_offer_control", ""))])
+					print("== NON-OFFER WITNESSED '%s': the claim is that the engine does not offer this action, which cannot move the board; the delta is between boards and the control '%s' is asserted OFFERED in this run, so the refusal is the measurement" % [_sc_name, str(sc.get("non_offer_control", ""))])
 				else:
 					# F (2026-12-13, false-reds lane): SAY WHICH UNMEASURED THIS IS. A cell whose act RAN and resolved and
 					# whose effect correctly did nothing reads the same as a cell that never ran, and that ambiguity is
@@ -4994,7 +4994,7 @@ func _run() -> void:
 					_sc_unmeasured_nodelta = true
 					_sc_unmeasured_count += 1
 					_unmeasured_cells.append(_sc_name)
-					print("  == NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
+					print("== NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
 		# AN ABSENCE CLAIM IS A PROPERTY OF THE CELL, NOT OF WHETHER ITS KEYS HELD (2026-12-16). The whole block above
 		# sits behind four facts that together mean "nothing moved" - right for the NO-DELTA guard, which is asking
 		# exactly that, and WRONG as the only door into the absence handling. A cell that declares `absence: true` and
@@ -5008,7 +5008,7 @@ func _run() -> void:
 			_sc_unmeasured_nodelta = true
 			_sc_unmeasured_count += 1
 			_unmeasured_cells.append(_sc_name)
-			print("  == ABSENCE CLAIM WITH MOVED KEYS '%s': %s." % [_sc_name, _sc_unmeasured])
+			print("== ABSENCE CLAIM WITH MOVED KEYS '%s': %s." % [_sc_name, _sc_unmeasured])
 		# A DECLARATION THAT WAS NEVER CONSULTED (parent ruling 2026-12-14). allow_static_expect is a mechanism only
 		# when the NO-DELTA guard above fires: the whole block sits behind `_no_delta_keys.size() == _ex_n and
 		# _step_moved == 0 and failures == fail_before and _sc_unmeasured == ""`. When any one of those is false the
@@ -5035,9 +5035,9 @@ func _run() -> void:
 			elif sc.get("expect") is Dictionary:
 				_ase_keys = (sc["expect"] as Dictionary).keys()
 			_sc_refused_key = "allow_static_expect declared and NEVER CONSULTED: the no-delta guard did not fire, so this declaration covers no measurement - name the keys it was meant to cover and make the act move one of them (keys: %s)" % ", ".join(_ase_keys if not _ase_keys.is_empty() else ["<none named>"])
-			print("  == REFUSED [STATIC-NOT-CONSULTED] allow_static_expect was declared and the run never consulted it (keys: %s)" % ", ".join(_ase_keys if not _ase_keys.is_empty() else ["<none named>"]))
+			print("== REFUSED [STATIC-NOT-CONSULTED] allow_static_expect was declared and the run never consulted it (keys: %s)" % ", ".join(_ase_keys if not _ase_keys.is_empty() else ["<none named>"]))
 			_cell_record_reason = "allow_static_expect declared but NEVER CONSULTED (the no-delta guard did not fire: %d of %d keys already held before the act, %d step-level expect(s) moved, %+d failure event(s)), so the green rests on the assertion alone and on no witness" % [_no_delta_keys.size(), _ex_n, _step_moved, failures - fail_before]
-			print("  == STATIC DECLARATION NOT CONSULTED '%s': allow_static_expect is set, but the no-delta guard did not fire (keys that already held before the act: %d of %d; step-level expects that moved: %d; failure events this cell: %+d) - the declaration bought nothing, so this cell is RECORD, not a pass, and its verdict rests on the assertion alone and on no witness" % [_sc_name, _no_delta_keys.size(), _ex_n, _step_moved, failures - fail_before])
+			print("== STATIC DECLARATION NOT CONSULTED '%s': allow_static_expect is set, but the no-delta guard did not fire (keys that already held before the act: %d of %d; step-level expects that moved: %d; failure events this cell: %+d) - the declaration bought nothing, so this cell is RECORD, not a pass, and its verdict rests on the assertion alone and on no witness" % [_sc_name, _no_delta_keys.size(), _ex_n, _step_moved, failures - fail_before])
 		# ONE QUESTION, N PENDING WINDOWS (parent ruling 2026-12-10). _ask_optional_ui appends a queue entry on every
 		# caller frame while a question is unanswered, so one clause entry can queue 121 identical windows and each
 		# declared answer spends itself on the next copy. Counted by signature and PRINT-ONLY: a second identical
@@ -5188,7 +5188,7 @@ func _run() -> void:
 						var _mid: int = int(_cs2.substr(8).split("/")[0])
 						_say = _dlg_say(_cur, _mid)
 					_spent.append("%s=%s -> %s%s" % [str((_cr2 as Dictionary).get("key", "")), str((_cr2 as Dictionary).get("val", "?")), _cs2, (" '%s'" % _say.substr(0, 70)) if _say != "" else ""])
-				print("  ANSWERS SPENT: %s" % " ; ".join(_spent))
+				print("== ANSWERS SPENT: %s" % " ; ".join(_spent))
 			# A CREDIT THAT NAMES NO WINDOW OF THIS CELL IS UNAMBIGUOUS: a value was applied to something and the cell
 			# cannot say what, so it is not a decision the cell measured. Charged by name, with the signature printed so
 			# the site can be found. (Before the DIALOG3 fix that route produced exactly this shape.)
@@ -5299,9 +5299,9 @@ func _run() -> void:
 			# same window is NOT evidence about R-AC either way, and a lane that sees R-AC:0 on its own cell must check
 			# for an R-AA on the same window before concluding this fix did not land.
 			if _ac_record:
-				print("  == PORT-ANSWERED WINDOWS, EXEMPT in '%s': %d window(s) the cell never declared (msg %s); record_only" % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs)])
+				print("== PORT-ANSWERED WINDOWS, EXEMPT in '%s': %d window(s) the cell never declared (msg %s); record_only" % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs)])
 			elif _ac_reason != "":
-				print("  == PORT-ANSWERED WINDOWS, ALLOWED WITH A REASON in '%s': %d window(s) (msg %s) :: %s" % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs), _ac_reason])
+				print("== PORT-ANSWERED WINDOWS, ALLOWED WITH A REASON in '%s': %d window(s) (msg %s) :: %s" % [_sc_cur, _dlg_seen, ", ".join(_ai_msgs), _ac_reason])
 			elif _sc_refused_ac == "":
 				# THE SENTENCE NAMES WHAT THE RULE CHECKS (2026-12-15). It used to say the PORT answered these windows,
 				# and the port never could: _dlg_seen is incremented only inside this file's own _answer and its
@@ -5326,7 +5326,7 @@ func _run() -> void:
 		if (_ans_declared + _uc_picks) > 0 and (_decl_consumed_dlg + _decl_consumed_list) == 0:
 			_unconsumed_decl_cells.append(_sc_name)
 			_c_unconsumed_decl += 1
-			print("  == UNCONSUMED DECLARATION (COUNTED, NOT CHARGED - this line does not change the cell's verdict): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
+			print("== UNCONSUMED DECLARATION (COUNTED, NOT CHARGED - this line does not change the cell's verdict): act=%s declared_answers=%d declared_picks=%d reason=%s" % [_sc_kind, _ans_declared, _uc_picks, "yes" if str(sc.get("allow_unconsumed", "")).strip_edges() != "" else "no"])
 			# ANSWER DECLARED, NO WINDOW OPENED (parent ruling 2026-12-11). The count above already knows the cell
 			# consumed nothing; what makes this REFUSABLE is `windows == 0` - no window opened, so nothing in the run
 			# could have read the declaration, and the declaration is decoration inside a cell that counts as coverage.
@@ -6255,7 +6255,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _mgimg: String = "common/duel/kaiba_image.bin" if _mgid == "kaiba" else "common/duel/yugi_image.bin"
 	print("== GAME %s image=%s md5=%s" % [_mgid, _mgimg, _file_md5(data.path_join(_mgimg))])
 	if _arg("game", "yugi") not in Game.GAMES:
-		printerr("!! HARNESS: unknown game id '%s' (known: %s); the engine would silently run Yugi, so this cell is refused" % [_arg("game", "yugi"), str(Game.GAMES)])
+		printerr("  !! HARNESS: unknown game id '%s' (known: %s); the engine would silently run Yugi, so this cell is refused" % [_arg("game", "yugi"), str(Game.GAMES)])
 		_guard_raise("harness-unknown-game-id-s-known")
 		failures += 1
 	print("== GAME %s" % _arg("game", "yugi"))
@@ -6289,7 +6289,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if not _engine_dead:
 			_engine_dead = true
 			_engine_dead_line = "Duel.create returned null for --data=%s (no engine image under common/duel)" % data
-			printerr("!! INSTRUMENT: the duel engine never came up, so every cell in this run is INSTRUMENT and not one of them is a card finding. Nothing here measures a card; fix --data and re-run.")
+			printerr("  !! INSTRUMENT: the duel engine never came up, so every cell in this run is INSTRUMENT and not one of them is a card finding. Nothing here measures a card; fix --data and re-run.")
 		failures += 1
 		_sc_ok = true
 		return
@@ -6310,7 +6310,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
 		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_guard_names", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_marks", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
-			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
+			printerr("  !! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			_guard_raise("harness-scenario-s-has-unread-key")
 			failures += 1
 	for eak in sc_act_p.keys():
@@ -6318,7 +6318,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# so the hardcoded copy here called a real assertion a typo, stopped it, and then reported that it would never run -
 		# the exact defect the comment above describes for expect_declare/expect_pump/expect_a/expect_b.
 		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_f850", "expect_cid", "expect_phase"]:
-			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
+			printerr("  !! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
 			_guard_raise("harness-scenario-s-act-has-unread")
 			failures += 1
 	var hands := [_ids(sc.get("hand", [[], []])[0]), _ids(sc.get("hand", [[], []])[1])]
@@ -6362,13 +6362,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			declared_p.append_array(_ids(sc.get("deck_top", [[], []])[p]))
 			declared_p.append_array(_ids(sc.get("banish", [[], []])[p]))
 			if field_p.size() >= 40:
-				printerr("!! SEED_DECK40: player %d declares %d field entr(ies); a 40-card pool cannot carry that many placed cards. Nothing was dropped; fix the cell or keep it on the old path." % [p, field_p.size()])
+				printerr("  !! SEED_DECK40: player %d declares %d field entr(ies); a 40-card pool cannot carry that many placed cards. Nothing was dropped; fix the cell or keep it on the old path." % [p, field_p.size()])
 				_guard_raise("seed-deck40-player-d-declares-d")
 				failures += 1
 			if declared_p.size() > 40:
 				# Refuse, do not truncate: a 41st declared card cannot be in a 40-card deck, and dropping it
 				# silently would leave the cell measuring a board it did not declare.
-				printerr("!! SEED_DECK40: player %d declares %d card(s) and a player's deck is 40, so this cell cannot be seeded on the player path. Nothing was dropped; fix the cell or keep it on the old path." % [p, declared_p.size()])
+				printerr("  !! SEED_DECK40: player %d declares %d card(s) and a player's deck is 40, so this cell cannot be seeded on the player path. Nothing was dropped; fix the cell or keep it on the old path." % [p, declared_p.size()])
 				_guard_raise("seed-deck40-player-d-declares-d@3420")
 				failures += 1
 			main = PackedInt32Array()
@@ -6456,7 +6456,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		sc["jplace"] = tr_m
 		print("  FIELD->JOEY: %d monster(s) placed by zone (adapter p -> engine 1-p)" % tr_m.size())
 		if not tr_s.is_empty():
-			printerr("!! HARNESS: '%s' has %d S/T field entr(ies): Joey S/T placement is not translated from `field` yet, use jst/jst_up for those" % [name, tr_s.size()])
+			printerr("  !! HARNESS: '%s' has %d S/T field entr(ies): Joey S/T placement is not translated from `field` yet, use jst/jst_up for those" % [name, tr_s.size()])
 			_guard_raise("harness-s-has-d-s-t")
 			failures += 1
 	# R-ST (2026-12-14): SET SPELL/TRAP ENTRIES ARE PLACED AFTER THE OPENING SEQUENCE, NOT DURING IT.
@@ -6580,7 +6580,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  SEED_DECK40 FIELD SPLIT: field entry %d on scenario p%d takes its card out of the deal - hand card %d goes to the bottom of the deck" % [fk, fsp, hid])
 						break
 				if not moved:
-					printerr("!! SEED_DECK40 FIELD SPLIT: scenario p%d declares a field entry but has no non-declared card in hand to give back, so the split stays 6+1. Nothing was dropped." % fsp)
+					printerr("  !! SEED_DECK40 FIELD SPLIT: scenario p%d declares a field entry but has no non-declared card in hand to give back, so the split stays 6+1. Nothing was dropped." % fsp)
 					_guard_raise("seed-deck40-field-split-scenario-p")
 					failures += 1
 	# deck_top: the declared card must BE the top of the deck (pile index 0). The normal path only put the ids into
@@ -6671,6 +6671,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# THREE HASHES, every cell: the instrument, the pack, and (in the trailer) the tip. A result quoted without these is
 	# not reproducible, and today two lanes quoted the same card id off two different packs.
 	print("=== HASHES harness=%s pack_card_id=%s" % [_self_md5, _pack_md5])
+	# THE SAME TWO NUMBERS ON A LINE THE RUNNER KEEPS (2026-12-20). The `=== ` form stays because
+	# check_verdicts.py:29,64 parses `startswith("=== ")` out of the RAW output; this companion is what a
+	# corpus log gets, so a result can be quoted with the instrument and pack that produced it.
+	print("== HASHES harness=%s pack_card_id=%s" % [_self_md5, _pack_md5])
 	# The defaults a result is quoted with: first player, seed, and deck composition (filler40 = the 40-card deck any
 	# undeclared deck gets, 2521 Bottomless Trap Hole and 2522 Brain Control alternating, so it is Traps AND Spells and
 	# not "stand-in Traps"; deck_only = the scenario declared its deck).
@@ -6684,7 +6688,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	print("cards: ", names)
 	var _eng_m = duel.engine if duel is JoeyPresentationAdapter else duel
 	print("mode: game=", _arg("game", "yugi"), " rules_game=", str(_eng_m.rules_game) if "rules_game" in _eng_m else ("joey-engine(" + str(duel.get("rules_game")) + ")"), " class=", _eng_m.get_class())
-	print("before: ", _state(duel))
+	print("== before: ", _state(duel))
 	# A placed card can be gone before the act. The setup placement writes the card into its zone without checking
 	# the card's own continuous requirement - a Toon with no Toon World, Malefic Cyber End with no field spell,
 	# Gradius' Option with no Gradius - and the next enforce pass sends it to the Graveyard. The cell then reads an
@@ -10441,7 +10445,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				return
 			else:
 				_sc_refused_ad = "the hand menu's own mask for this card is 0x%x, which does not carry bit 0x%x, so the engine would not run action %d; this act used to write the action words and call f53a400 anyway. Declare force_action: true if the cell means to prove the handler rather than the legality" % [cmask, _had_need, int(act.get("action", 0))]
-				print("  == REFUSED [R-AD] core_hand_action action=%d id=%d mask=0x%x needs 0x%x" % [int(act.get("action", 0)), CustomDuelOps.raw_id(eng, cidx), cmask, _had_need])
+				print("== REFUSED [R-AD] core_hand_action action=%d id=%d mask=0x%x needs 0x%x" % [int(act.get("action", 0)), CustomDuelOps.raw_id(eng, cidx), cmask, _had_need])
 				return
 		if str(act.get("kind", "activate")) == "core_menu":
 			# core_menu used to print the mask and fall through without checking a declared expect, which the run
@@ -13985,7 +13989,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						continue
 					else:
 						_sc_refused_ab = "the engine's own mask for this hand card is 0x%x, which does not carry the %s bit 0x%x, so the engine would not %s it; the op used to do it anyway. Declare %s: true in the step if the cell means to prove the handler rather than the legality" % [smask, ("activate" if sop == "hand_activate" else "set"), _need_bit, ("activate" if sop == "hand_activate" else "set"), _force_key]
-						print("  == REFUSED [R-AB] %s id=%d mask=0x%x needs 0x%x" % [sop, sid2, smask, _need_bit])
+						print("== REFUSED [R-AB] %s id=%d mask=0x%x needs 0x%x" % [sop, sid2, smask, _need_bit])
 						continue
 				# THE OTHER DIRECTION OF expect_refused (2026-12-16, audit finding 2). The refusal branch above only
 				# runs when the required bit is ABSENT; with the bit PRESENT the op proceeds and a step that declared
@@ -16130,14 +16134,14 @@ func _dlg_answer_for(act: Dictionary, kind: String, sc: Dictionary = {}) -> int:
 		var _lvl := "act" if act.has(wrong) else ("scenario" if sc.has(wrong) else "")
 		if _lvl == "":
 			continue
-		printerr("!! HARNESS: %s-level '%s' in '%s', but act kind '%s' reads 'jdlg' for its dialog: a %s declaration can never reach that dialog, so it would get the default and the cell would be green for a choice nobody declared" % [_lvl, wrong, _sc_cur, kind, _lvl])
+		printerr("  !! HARNESS: %s-level '%s' in '%s', but act kind '%s' reads 'jdlg' for its dialog: a %s declaration can never reach that dialog, so it would get the default and the cell would be green for a choice nobody declared" % [_lvl, wrong, _sc_cur, kind, _lvl])
 		_guard_raise("harness-act-kind-s-does-not")
 		failures += 1
 	if _no_dialog and not act.has("jdlg"):
 		print("  DLG none owed: expect_no_dialog is set and no 'jdlg' is declared, so no default is charged")
 		return 1
 	if not act.has("jdlg"):
-		printerr("!! HARNESS: act kind '%s' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1" % kind)
+		printerr("  !! HARNESS: act kind '%s' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1" % kind)
 		_guard_raise("harness-act-kind-s-drives-auto")
 		failures += 1
 		return 1
@@ -16528,7 +16532,7 @@ func _answer(target, v: int, src: String, drive: bool) -> void:
 	# and type 8 already returned above.
 	var _btn_n: int = int(_dlg.get("buttons", 0))
 	if not _dlg.is_empty() and _btn_n > 0 and (v < 0 or v >= _btn_n):
-		printerr("!! HARNESS: declared answer %d in '%s' is outside the %d button(s) the window offers (msg=%d type=%d), so the cell answered with a button nobody can press; nothing was written by a player and the window's own answer would be the engine's" % [v, _sc_cur, _btn_n, int(_dlg.get("msg", -1)), int(_dlg.get("type", -1))])
+		printerr("  !! HARNESS: declared answer %d in '%s' is outside the %d button(s) the window offers (msg=%d type=%d), so the cell answered with a button nobody can press; nothing was written by a player and the window's own answer would be the engine's" % [v, _sc_cur, _btn_n, int(_dlg.get("msg", -1)), int(_dlg.get("type", -1))])
 		_guard_raise("declared-answer-d-is-outside")
 		if _strict:
 			failures += 1
@@ -16803,7 +16807,7 @@ func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 		if _dlg_seen == 0:
 			print("   NO DIALOG, as declared by expect_no_dialog: no answer was owed, so no unused-answer charge")
 			return
-		printerr("!! DECLARED NO DIALOG BUT ONE OPENED: expect_no_dialog is set and the act met %d dialog(s), so the declaration is false" % _dlg_seen)
+		printerr("  !! DECLARED NO DIALOG BUT ONE OPENED: expect_no_dialog is set and the act met %d dialog(s), so the declaration is false" % _dlg_seen)
 		_guard_raise("declared-no-dialog-but-one-opened")
 		failures += 1
 		return
@@ -16811,7 +16815,7 @@ func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 	if _dlg_seen > 0:
 		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
 		return
-	printerr("!! NO AUTO DIALOG: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here)" % dlg_ans)
+	printerr("  !! NO AUTO DIALOG: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here)" % dlg_ans)
 	_guard_raise("no-auto-dialog-the-act-declared")
 	failures += 1
 
@@ -19379,7 +19383,7 @@ func _check_game_image(duel: Duel, game: String) -> void:
 			if not ("loaded_image_path" in duel):
 				print("== image check not available on this adapter (JoeyPresentationAdapter has no loaded_image_path); identity is the engine/rules/native_version above")
 		else:
-			printerr("!! MODE MISMATCH: requested joey but engine=%s rules=%s native_version=%d; this run is NOT joey" % [j_sc.get_file(), j_rules, j_nver])
+			printerr("  !! MODE MISMATCH: requested joey but engine=%s rules=%s native_version=%d; this run is NOT joey" % [j_sc.get_file(), j_rules, j_nver])
 			_guard_raise("mode-mismatch-requested-joey-but-engine")
 			failures += 1
 		return
@@ -19397,7 +19401,7 @@ func _check_game_image(duel: Duel, game: String) -> void:
 	if got.ends_with(want_img.get_file()):
 		print("== GAME_LOADED %s image=%s md5=%s" % [game, got.get_file(), md5])
 	else:
-		printerr("!! MODE MISMATCH: requested %s but the engine loaded %s (md5=%s); this run is NOT %s" % [game, got.get_file(), md5, game])
+		printerr("  !! MODE MISMATCH: requested %s but the engine loaded %s (md5=%s); this run is NOT %s" % [game, got.get_file(), md5, game])
 		_guard_raise("mode-mismatch-requested-s-but-the")
 		failures += 1
 
@@ -20264,7 +20268,7 @@ func _dq_report_leftovers(sc: Dictionary, chans: Array) -> void:
 		if _hatch != "":
 			# THE FACT IS KEPT AND THE REFUSAL IS NOT: printed in words with the reason the cell wrote, so a reader can
 			# still see that the declaration went unused; the difference is that the cell keeps the verdict it earned.
-			print("  == UNUSED DECLARATION, ALLOWED WITH A REASON in '%s': %d of %d declared %s %s :: %s" % [_sc_cur, _left, _total, str(_rec["ch"]), _lvl_txt, _hatch])
+			print("== UNUSED DECLARATION, ALLOWED WITH A REASON in '%s': %d of %d declared %s %s :: %s" % [_sc_cur, _left, _total, str(_rec["ch"]), _lvl_txt, _hatch])
 			continue
 		_pump_gap(sc, "%d of %d declared %s were never used (no window of the kind that reads them opened for them) %s :: %s" % [_left, _total, str(_rec["ch"]), _lvl_txt, _dq_shape_hint(str(_rec["ch"]))], "decl_unused")
 
@@ -20510,7 +20514,7 @@ func _nohandler_claim(sc: Dictionary, sc_name: String) -> int:
 		failures += 1
 		print("  !! NOHANDLER %d BUT A HANDLER CLAIMS IT in '%s': CustomCardEffects.handles(%d) is true, so the claim this cell's name makes is false - either a handler was added and the cell is stale, or the name carries the wrong id" % [cid, sc_name, cid])
 		return 1
-	print("  == NOHANDLER %d: no custom handler claims this card (CustomCardEffects.handles false; the two unaggregated tables CustomOjama/JoeyFlute were checked and do not claim it)" % cid)
+	print("== NOHANDLER %d: no custom handler claims this card (CustomCardEffects.handles false; the two unaggregated tables CustomOjama/JoeyFlute were checked and do not claim it)" % cid)
 	return 0
 
 
@@ -20637,7 +20641,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			# answered, so the log says what was asked and where the sentence came from. The engine's own field is kept
 			# beside it - if the two ever disagree that is a finding, and dropping one of them would hide it.
 			var _cd_msg: int = int(ui.dialog_open.get("msg", 0))
-			print("  CHOICE dialog %d: %s engine_literal='%s' keys=%s msg=%s" % [a, _dlg_say(duel, _cd_msg), str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(_cd_msg)])
+			print("== CHOICE dialog %d: %s engine_literal='%s' keys=%s msg=%s" % [a, _dlg_say(duel, _cd_msg), str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(_cd_msg)])
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
 			_answer(ui, a, "", false)
 		else:
@@ -20816,7 +20820,7 @@ func _judge_stall(duel) -> void:
 	if not still:
 		print("  stall cleared by the answer pass (was a ", kind, " prompt): nothing charged")
 		return
-	printerr("!! EFFECT STALLED: a prompt opened during resolution and the answer pass left it open (resolved=true is the return value, not completion) - declare act.drive + act.dlg_ans or act.answers/list_picks. %s" % _stall_note)
+	printerr("  !! EFFECT STALLED: a prompt opened during resolution and the answer pass left it open (resolved=true is the return value, not completion) - declare act.drive + act.dlg_ans or act.answers/list_picks. %s" % _stall_note)
 	_guard_raise("effect-stalled-a-prompt-opened-during")
 	# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 	_instrument_guards += 1
@@ -21743,11 +21747,11 @@ func _net_negate(data: String, sc: Dictionary) -> void:
 			if typeof(_cp_raw) == TYPE_INT or typeof(_cp_raw) == TYPE_FLOAT:
 				_cp = int(_cp_raw)
 				if _cp < 0 or _cp > 1:
-					printerr("!! CHAIN_P: chain_p=%d is not a player index (0 or 1); nothing was defaulted" % _cp)
+					printerr("  !! CHAIN_P: chain_p=%d is not a player index (0 or 1); nothing was defaulted" % _cp)
 					failures += 1
 					_cp_bad = true
 			else:
-				printerr("!! CHAIN_P: chain_p is %s, must be 0 or 1; nothing was defaulted" % type_string(typeof(_cp_raw)))
+				printerr("  !! CHAIN_P: chain_p is %s, must be 0 or 1; nothing was defaulted" % type_string(typeof(_cp_raw)))
 				failures += 1
 				_cp_bad = true
 		var ctx := {"event": "chain_negate", "target_link": 0, "chain_p": _cp, "other": 1}
@@ -21911,7 +21915,7 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 		_sc_checks += 1
 		var want_prompt: bool = bool(sc.get("expect_prompt"))
 		if bool(cr_prompt_after) == want_prompt:
-			print("  == RESP PASS response_prompt_pending == %s" % str(want_prompt))
+			print("== RESP PASS response_prompt_pending == %s" % str(want_prompt))
 		else:
 			failures += 1
 			print("  !! RESP expected response_prompt_pending == %s, got %s (prompt set and no packet leaving the machine points at the arming path; no prompt at all points upstream of it)" % [str(want_prompt), str(cr_prompt_after)])
@@ -21921,7 +21925,7 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 		_sc_checks += 1
 		var want_sent: int = int(sc.get("expect_sent"))
 		if net.outbox.size() == want_sent:
-			print("  == RESP PASS packets sent == %d" % want_sent)
+			print("== RESP PASS packets sent == %d" % want_sent)
 		else:
 			failures += 1
 			print("  !! RESP expected %d packet(s) sent, got %d" % [want_sent, net.outbox.size()])
@@ -22300,7 +22304,7 @@ func _activate_place_staying(eng, p: int, cid: int) -> int:
 		return -1
 	var tz: int = 10 if is_field else CustomDuelOps.free_st_zone(eng, p)
 	if tz < 0:
-		printerr("!! HARNESS no free S/T zone for activated card %d (p%d): resolving with it still in the hand" % [cid, p])
+		printerr("  !! HARNESS no free S/T zone for activated card %d (p%d): resolving with it still in the hand" % [cid, p])
 		return -1
 	if is_field and CustomDuelOps.zone_idx(eng, p, 10) != 0:
 		CustomDuelOps.destroy_zone(eng, p, 10)
@@ -22994,7 +22998,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	var ft_mutant_turn: int = int(sc.get("ft_mutant_no_draw_turn", -1))
 	if ft_mutant_turn >= 0:
 		dp_a.erase(ft_mutant_turn)
-		print("  == FT MUTANT: A's Draw Phase record for turn %d DELETED before the claims are classified - an injected divergence, not a measurement of the walk" % ft_mutant_turn)
+		print("== FT MUTANT: A's Draw Phase record for turn %d DELETED before the claims are classified - an injected divergence, not a measurement of the walk" % ft_mutant_turn)
 	var only_a: Array = []
 	var only_b: Array = []
 	for t in turns_sorted:
@@ -23040,7 +23044,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	elif sc.has("ft_expect_end") and str(sc["ft_expect_end"]) == "budget":
 		# DECLARING A BUDGET END IS LEGAL AND LOUD. A cell may legitimately expect the frame budget to take it, but a
 		# reader must not have to compare two strings to learn that this cell EXPECTS not to reach its own stop line.
-		print("  == FT CLAIM END: this cell EXPECTS the frame budget to end the run, not its own rule - declared on purpose, and it is not a pass about the walk")
+		print("== FT CLAIM END: this cell EXPECTS the frame budget to end the run, not its own rule - declared on purpose, and it is not a pass about the walk")
 	if sc.has("ft_expect_end"):
 		_cov_credit("ft_expect_end")
 	if not sc.has("ft_expect_end"):
