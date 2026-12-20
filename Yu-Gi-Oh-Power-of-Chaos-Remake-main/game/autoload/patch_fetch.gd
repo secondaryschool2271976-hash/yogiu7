@@ -131,6 +131,16 @@ static func installed_specific_url(url: String, code: int, installed: int) -> St
 	return url.substr(0, url.length() - 5) + "-" + str(code) + "-" + str(installed) + ".json"
 
 
+## Si este manifiesto sirve para la version que el telefono tiene. Un parche delta solo es correcto
+## montado sobre el arbol contra el que se construyo, asi que un manifiesto que declara otra version
+## instalada no se usa: se cae al parche completo. Un manifiesto sin base_patch_version es un parche
+## completo y sirve para cualquiera (v1).
+static func delta_applies_to(man: Dictionary, installed: int) -> bool:
+	if not man.has("base_patch_version"):
+		return true
+	return int(man.get("base_patch_version", -1)) == installed
+
+
 ## Que fuente se usa, dada la respuesta al nombre especifico. "specific" si existe, "legacy" SOLO
 ## con un 404 confirmado, "error" para cualquier otro fallo: un manifiesto malformado o una firma
 ## mala no se tapan leyendo el nombre viejo.
@@ -214,7 +224,7 @@ func _load_manifest() -> bool:
 		match route_for_status(last_status):
 			"specific":
 				var dparsed: Variant = JSON.parse_string(dbody)
-				if dparsed is Dictionary and int(dparsed.get("base_patch_version", -1)) == installed_version:
+				if dparsed is Dictionary and delta_applies_to(dparsed, installed_version):
 					dict = dparsed
 					manifest_source = installed_name
 			"legacy":

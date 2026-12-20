@@ -218,7 +218,7 @@ func _mount_layers() -> bool:
 			names.append(entry)
 		entry = dir.get_next()
 	dir.list_dir_end()
-	names.sort_custom(func(a, b): return _layer_version(a) < _layer_version(b))
+	names = sort_layer_names(names)
 	for name in names:
 		var layer_pck := dir_path.path_join(String(name))
 		var layer_man := _read_json(layer_pck.trim_suffix(".pck") + ".json")
@@ -232,7 +232,7 @@ func _mount_layers() -> bool:
 			_refuse("layer_signature_invalid", "path=%s" % String(name))
 			return false
 		var want := str(layer_man.get("patch_sha256", ""))
-		if want == "" or FileAccess.get_sha256(layer_pck) != want:
+		if not layer_bytes_match(FileAccess.get_sha256(layer_pck), want):
 			_refuse("layer_sha256_mismatch", "path=%s" % String(name))
 			return false
 		if not ProjectSettings.load_resource_pack(layer_pck, true):
@@ -248,6 +248,56 @@ func _mount_layers() -> bool:
 ## El numero de version que el nombre de la capa declara: layer-54.pck -> 54.
 func _layer_version(file_name: String) -> int:
 	return int(String(file_name).trim_prefix("layer-").trim_suffix(".pck"))
+
+
+## La comparacion de bytes de una capa, en un solo sitio para que la celda pueda afirmarla: un
+## manifiesto sin sha256 no vale, y un archivo cuyo hash no es el que el manifiesto nombra tampoco.
+static func layer_bytes_match(got: String, want: String) -> bool:
+	return want != "" and got == want
+
+
+## Las capas se montan de la mas vieja a la mas nueva: la ultima en montar gana sobre las demas, y
+## la que tiene que ganar es la mas nueva. Una funcion y no un lambda suelto para que la celda pueda
+## afirmar el orden sin montar nada.
+static func sort_layer_names(names: Array) -> Array:
+	var copy: Array = names.duplicate()
+	copy.sort_custom(func(a, b):
+		return int(String(a).trim_prefix("layer-").get_slice(".", 0)) < int(String(b).trim_prefix("layer-").get_slice(".", 0)))
+	return copy
+
+
+## LA CAPA DE ARRIBA SE PUEDE QUITAR. Con una pila, la vuelta atras es dejar de montar la capa mas
+## nueva: se borra current.* y la capa anterior pasa a ser la que manda. Devuelve "" si se hizo, o
+## "no_layers" cuando no hay pila y decide el camino de siempre (previous.*).
+func drop_top_layer() -> String:
+	var layers_dir := patch_dir.path_join("layers")
+	var dir := DirAccess.open(layers_dir)
+	if dir == null:
+		return "no_layers"
+	var names: Array = []
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while entry != "":
+		if not dir.current_is_dir() and entry.begins_with("layer-") and entry.ends_with(".pck"):
+			names.append(entry)
+		entry = dir.get_next()
+	dir.list_dir_end()
+	if names.is_empty():
+		return "no_layers"
+	names = sort_layer_names(names)
+	var top := String(names[names.size() - 1])
+	var top_pck := layers_dir.path_join(top)
+	var top_man := top_pck.trim_suffix(".pck") + ".json"
+	if not FileAccess.file_exists(top_man):
+		return "no_layers"
+	DirAccess.remove_absolute(patch_dir.path_join("current.pck"))
+	DirAccess.remove_absolute(patch_dir.path_join("current.json"))
+	if DirAccess.rename_absolute(top_pck, patch_dir.path_join("current.pck")) != OK:
+		return "layer_rename_failed"
+	if DirAccess.rename_absolute(top_man, patch_dir.path_join("current.json")) != OK:
+		return "layer_rename_failed"
+	log_line("PATCHBOOT top_layer_dropped=%s" % top)
+	return ""
 
 
 ## Los archivos que el parche trae, contando las capas: un script que cambio una capa anterior y no
@@ -463,7 +513,11 @@ func _previous_patch_version() -> int:
 
 
 func _on_revert_requested() -> void:
-	var why := revert_last_patch()
+	# Con una pila, quitar la capa de arriba es la vuelta atras: deja de montarse la ultima y manda
+	# la anterior. Sin capas se queda el camino de siempre (previous.*), que es un paso atras.
+	var why := drop_top_layer()
+	if why == "no_layers":
+		why = revert_last_patch()
 	if why == "":
 		_dialog.show_revert_result("", "تمام. الباتش %d هيرجع لما اللعبة تقفل وتفتح." % int(_read_json(patch_dir.path_join("current.json")).get("patch_version", 0)))
 		_restart_after_revert()
