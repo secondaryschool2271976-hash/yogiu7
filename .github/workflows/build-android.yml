@@ -91,7 +91,9 @@ jobs:
         env:
           GODOT: ${{ runner.tool_cache }}/poc-godot-4.7.2/Godot_v4.7.2-stable_win64_console.exe
         run: |
-          "$GODOT" --headless --path game --editor --quit
+          # pwsh, not bash: "$GODOT" --headless is a ParserError here ("Unexpected token 'headless'"),
+          # measured on run 50679063639. Call it through the environment variable.
+          & $env:GODOT --headless --path game --editor --quit
       - name: Run Android toolchain tests
         env:
           PYTHONPATH: tools
