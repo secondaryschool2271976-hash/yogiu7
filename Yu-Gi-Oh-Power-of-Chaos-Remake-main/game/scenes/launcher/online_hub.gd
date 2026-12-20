@@ -24,6 +24,9 @@ const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
 const AccountSwitcher := preload("res://core/account_switcher.gd")
 const RankedTab := preload("res://scenes/launcher/ranked_tab.gd")
 const CARDS_PER_PAGE := 36
+## The report control's art: the owner's own red triangle (20 Dec), a texture rather than a glyph so
+## the control reads the same whichever font the three languages pick.
+const REPORT_ICON := preload("res://assets/icons/report.png")
 
 ## Online offers Yugi and Kaiba only. Joey is not selectable in online mode (owner's order, .102): not in the
 ## edition picker, not in the hub switcher, not a default or a fallback, and an invite that names it is refused
@@ -3713,15 +3716,20 @@ func _make_chat_bubble(msg: Dictionary, clickable_profile: bool, surface := "glo
 		top.add_child(tl)
 
 	# The report control sits at the end of every message that is not mine, so every message he can
-	# read he can report. It is a flag rather than a word: it has to fit beside a timestamp on a phone.
+	# read he can report. It is the owner's red triangle, not a word: it has to fit beside a timestamp
+	# on a phone.
 	if not is_self and from_id != "":
-		var report_btn := Button.new()
-		report_btn.flat = true
+		# The owner's own art, not a glyph. The source is 272x242, so the box is set and the texture is
+		# fitted inside it with its aspect kept (STRETCH_KEEP_ASPECT_CENTERED) instead of stretched to
+		# fill it: ignore_texture_size keeps the 272 px source from setting the row's height, and the
+		# minimum size is the row's 18x16.
+		var report_btn := TextureButton.new()
 		report_btn.focus_mode = Control.FOCUS_NONE
-		report_btn.text = "⚑"
+		report_btn.texture_normal = REPORT_ICON
+		report_btn.ignore_texture_size = true
+		report_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		report_btn.custom_minimum_size = Vector2(18, 16)
 		report_btn.tooltip_text = _report_t("tip")
-		report_btn.add_theme_font_size_override("font_size", 13)
-		report_btn.add_theme_color_override("font_color", Color(DialogTheme.CYAN, 0.95))
 		var msg_id: int = int(msg.get("id", 0))
 		report_btn.pressed.connect(func() -> void: _confirm_report(surface, from_id, from_name, msg_id, body))
 		top.add_child(report_btn)

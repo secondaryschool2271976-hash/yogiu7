@@ -6,6 +6,8 @@ extends CanvasLayer
 
 const Emotes := preload("res://scenes/duel/duel_emotes.gd")
 const PANEL_W := 250
+## The report control's art: the owner's own red triangle (20 Dec).
+const REPORT_ART := "res://assets/icons/report.png"
 const BTN_SIZE := Vector2(44, 44)
 ## Lienzo del duelo. El boton de emotes se pega a SU esquina inferior izquierda, no a la del telefono:
 ## en el modo de pantalla "balanced" (el de movil) la mesa vive en un SubViewport de 800x600 dentro de
@@ -573,16 +575,28 @@ static func _escape(text: String) -> String:
 
 
 func _append(mine: bool, sender: String, text: String) -> void:
-	var color := "#d9b23f" if mine else "#6fb7ff"
 	var who := lang_text("أنا", "Yo", "Me") if mine else sender
-	# Every message the other player sent carries a report control at its end. A duel message is never
-	# stored by the relay, so that report is this client's copy of the words plus the opponent's id
-	# from the room, and the relay files it unverified - which is the truth about it.
-	var tail := ""
+	var index := -1
 	if not mine:
 		_received.append({"sender": sender, "text": text})
-		tail = " [url=rep:%d][color=#c9a227]\u2691[/color][/url]" % (_received.size() - 1)
-	_list.append_text("[color=%s]%s:[/color] %s%s\n" % [color, _escape(who), _escape(text), tail])
+		index = _received.size() - 1
+	_list.append_text(line_bbcode(mine, who, text, index))
+
+
+## The BBCode of one chat line, exactly as the list receives it.
+##
+## Every message the other player sent carries a report control at its end. A duel message is never
+## stored by the relay, so that report is this client's copy of the words plus the opponent's id from
+## the room, and the relay files it unverified - which is the truth about it. The control is the
+## owner's red triangle drawn as an [img] inside the line's [url]: an image is not a character, so the
+## label's text APIs cannot show it, and this function is what tests/reports_cell asserts instead of
+## re-typing the line format. 18x16 keeps the aspect of the 272x242 source.
+func line_bbcode(mine: bool, who: String, text: String, index: int) -> String:
+	var color := "#d9b23f" if mine else "#6fb7ff"
+	var tail := ""
+	if not mine:
+		tail = " [url=rep:%d][img=18x16]%s[/img][/url]" % [index, REPORT_ART]
+	return "[color=%s]%s:[/color] %s%s\n" % [color, _escape(who), _escape(text), tail]
 
 
 ## The report link at the end of a received line. Online only: a LAN duel has no account behind the

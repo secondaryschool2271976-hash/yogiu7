@@ -4,6 +4,8 @@ extends Node
 ## Three things are asserted here, each of which fails if the feature is missing rather than merely
 ## looking right in a diff:
 ##   1. every message the other player sent carries a report control, and a message of mine does not;
+##      the control is the owner's red triangle (assets/icons/report.png), a texture on the hub bubble
+##      and an [img] link on the duel line, so these arms look for the art and not for a glyph;
 ##   2. the panel renders one report with BOTH players (name and id), the message as copied, the
 ##      VERIFIED/UNVERIFIED answer the relay gave, the repeat count, and the whole ban ladder on each
 ##      side;
@@ -61,6 +63,21 @@ func _buttons(node: Node, out: Array[Button] = []) -> Array[Button]:
 	return out
 
 
+## The report control is the owner's own art now, so it is found by the texture it draws rather than by
+## a glyph: a Button with text "\u2691" would no longer be the control, it would be a leftover.
+const REPORT_ART := "res://assets/icons/report.png"
+
+
+func _report_controls(node: Node, out: Array[TextureButton] = []) -> Array[TextureButton]:
+	if node is TextureButton:
+		var tb := node as TextureButton
+		if tb.texture_normal != null and tb.texture_normal.resource_path == REPORT_ART:
+			out.append(tb)
+	for child in node.get_children():
+		_report_controls(child, out)
+	return out
+
+
 func _run() -> void:
 	await _cell_duel_chat_control()
 	await _cell_hub_bubble()
@@ -78,13 +95,17 @@ func _cell_duel_chat_control() -> void:
 	panel.call("_delivered", true, "me", "hello back")
 	var list: RichTextLabel = panel.get("_list")
 	var parsed: String = list.get_parsed_text()
-	var lines: PackedStringArray = parsed.split("\n")
-	_check("a received duel line carries the report control", parsed.contains("\u2691"), parsed.replace("\n", " | "))
-	var mine_line: String = ""
-	for line in lines:
-		if line.contains("hello back"):
-			mine_line = line
-	_check("my own line carries no report control", mine_line != "" and not mine_line.contains("\u2691"), mine_line)
+	# The control is an image inside the line's url tag, and an [img] leaves no trace in the label's text
+	# APIs (get_parsed_text() drops it and the character count does not include it), so the arms ask the
+	# panel for the line it appends - that string is what the list receives.
+	var recv_line: String = str(panel.call("line_bbcode", false, "Rival", "you are trash", 0))
+	var mine_line: String = str(panel.call("line_bbcode", true, "Me", "hello back", 0))
+	_check("a received duel line carries the words", parsed.contains("Rival: you are trash"),
+			parsed.replace("\n", " | "))
+	_check("a received duel line carries the report control",
+			recv_line.contains("[url=rep:0]") and recv_line.contains(REPORT_ART), recv_line.strip_edges())
+	_check("my own line carries no report control",
+			not mine_line.contains("[url=rep:") and not mine_line.contains(REPORT_ART), mine_line.strip_edges())
 	# The control is a LINK on that line, not a glyph: emitting the link's meta runs the report path,
 	# and with no opponent id (a LAN duel) that path says so instead of filing against nobody.
 	list.meta_clicked.emit("rep:0")
@@ -116,11 +137,8 @@ func _cell_hub_bubble() -> void:
 		var bubble: Control = hub.call("_make_chat_bubble", msg, true, surface)
 		add_child(bubble)
 		await get_tree().process_frame
-		var flags := 0
-		for btn in _buttons(bubble):
-			if str(btn.text) == "\u2691":
-				flags += 1
-		_check("a %s chat bubble carries the report control" % surface, flags == 1, "flags: %d" % flags)
+		var flags := _report_controls(bubble)
+		_check("a %s chat bubble carries the report control" % surface, flags.size() == 1, "report controls: %d" % flags.size())
 		bubble.queue_free()
 	hub.queue_free()
 	await get_tree().process_frame
