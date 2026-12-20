@@ -31,9 +31,6 @@ var hidden_hand: bool
 var pending: Array[Dictionary] = []
 var overlays: Array[Dictionary] = []
 var active: Dictionary = {}
-## Lo que va del tick actual al siguiente, 0..1, para el dibujo de las formas que _interpolate no
-## puede suavizar (solo lleva posicion, escala y rotacion, no los vertices de un poligono).
-var render_sub := 0.0
 ## Optional gate: while this returns true the native phase plate is still drawing, so a queued card
 ## animation must not start over it. Set by the screen that owns the panel; unset means no gate.
 var phase_gate_fn: Callable = Callable()
@@ -50,19 +47,6 @@ var frame := 0
 ## drawn identically; only the frames between ticks are new.
 var _draw_frac := 0.0
 var _deck_draw_sprite: Sprite2D
-## HIDES QUEUE-BOUND (2026-12-20, «الورقة بتتسحب وفي دور السحب بتتسحب تاني»): the destination hand slot of a draw
-## stays dark from the moment its event is ENQUEUED until the flight lands. `hide` alone only covers the frames the
-## flight is ACTIVE, and a draw queued behind the turn banner waits ~92 frames there - measured on
-## tests/duel_draw_turn_probe.gd, the card at rest in the hand at f5, the flight starting at f97, the slot dark only
-## from f97. An entry is removed the frame its event becomes active (the event's own `hide` takes over) and again when
-## it finishes, so a dropped event cannot leave a slot dark.
-var _standing_hides: Array = []
-## ARRIVALS TO A PILE (2026-12-20, «الكارت بيختفي وبعدين بيروح الجراف»): while a card is flying into a pile the
-## pile must not draw it yet. The destroy writes the Graveyard before it presents the motion (duel_port_a.gd:588
-## then :592), and the pile draws its top from memory, so the pile showed the card from the frame memory changed
-## and the flight then arrived on top of it (measured: pile copy at f2, flight from f8, two copies for 20 frames).
-## Same lifetime as the standing hide: added at enqueue, dropped when the event finishes, cleared on reset.
-var _pending_arrivals: Array = []
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
 var net_fast := false
@@ -368,8 +352,6 @@ func reset(duel: Duel) -> void:
 	_finish_music()
 	pending.clear()
 	overlays.clear()
-	_standing_hides.clear()
-	_pending_arrivals.clear()
 	active.clear()
 	_chain.clear()
 	_sacrifice.clear()
@@ -488,68 +470,6 @@ func pile_object_position(p: int, loc: int, index: int) -> Vector2:
 	var count := int(table.piles[p][loc]["count"])
 	if game == "joey": return preload("res://scenes/duel/joey_pile.gd").object_position(p, loc, index, count)
 	return preload("res://scenes/duel/classic_pile.gd").object_position(p, loc, index, count)
-
-## Whether the card a presentation command names has anything to activate, read from the card row the engine
-## already loaded - never from a flag on the command, which is serialized into the replay records and sent to
-## the peer, so a flag added here would be lost on playback and on the other client.
-##
-## False only for a MONSTER of the Normal class (prop bits 18-19: 0 normal, 1 effect, 2 fusion, 3 ritual) that
-## no custom effect table handles. A card the table cannot resolve keeps the old presentation: hiding a real
-## activation is worse than drawing one too many.
-static func activation_applies(duel: Duel, card_id: int) -> bool:
-	var index: int = duel.cards.index_of_exact(card_id)
-	if index < 0:
-		return true
-	var ctype: int = duel.cards.type_of(index)
-	if ctype <= 0 or ctype >= 0x15:
-		return true
-	if ((duel.cards.prop(index) >> 18) & 3) != 0:
-		return true
-	# A Normal Monster the custom layer gives an effect to does have something to activate.
-	return CustomCardEffects.handles(card_id)
-
-
-## Whether the card a presentation command names stands anywhere on this board: a zone of either side, a hand, or a
-## grave. The normalizer's own fallback for a card it cannot find is a 200x290 card at (525, 300), the middle of the
-## board - that is the phantom the player reported, so a flash for a card that is nowhere is dropped instead.
-##
-## A native activation may legitimately have left its zone already (duel_basic_effects.gd:135 says so), which is why
-## a zone is not the only place that counts: a resolved Spell is in the grave, an activated Trap is still in its S/T
-## zone, and a monster's effect is on the field. The index is read exactly as the normalizer reads it, sentinel
-## included, so this test and that fallback can never disagree about which card the command names.
-static func card_is_present(duel: Duel, card_id: int) -> bool:
-	var index: int = duel.cards.index_of(card_id)
-	if index < 0 or index > 0xfff:
-		return false
-	for p in 2:
-		for z in 11:
-			if (duel.m.u16(DuelMem.zone(p, z)) & 0xfff) == index: return true
-		# A HAND ONLY COUNTS WHEN THE PLAYER CAN SEE IT. Nothing in the rival's hidden hand is on screen, so nothing
-		# in it can be "activating" for him - and he plays offline against the CPU, whose hand is hidden. The source is
-		# the ENGINE's own hand-visibility function (Duel.hand_face_up -> f5450e0, duel_port_c.gd:273; the Joey
-		# adapter answers it from joey_player_flags[p] & 8, :501), NOT this file's :1869: that one is presentation
-		# state and could be told a hand is open by the same memory that produced the phantom.
-		if duel.hand_face_up(p):
-			var hand_count: int = int(duel.m.u8(DuelMem.pl(p) + DuelMem.P_HAND_N))
-			for k in hand_count:
-				if (duel.m.u16(DuelMem.pl(p) + DuelMem.P_HAND + k * 4) & 0xfff) == index: return true
-		if duel.f544a00(p, card_id) != 0: return true
-	return false
-
-
-## A card sitting in ANY hand, visible or hidden. card_is_present refuses a hidden hand on purpose (:512-520);
-## this asks the narrower question the activation exception needs: was the card taken off the field at all, or is
-## it still in somebody's hand? A card in a hand was not what 0x78 removed from a zone.
-static func card_in_a_hand(duel: Duel, card_id: int) -> bool:
-	var index: int = duel.cards.index_of(card_id)
-	if index < 0 or index > 0xfff:
-		return false
-	for p in 2:
-		var hand_count: int = int(duel.m.u8(DuelMem.pl(p) + DuelMem.P_HAND_N))
-		for k in hand_count:
-			if (duel.m.u16(DuelMem.pl(p) + DuelMem.P_HAND + k * 4) & 0xfff) == index: return true
-	return false
-
 
 func enqueue(e: Dictionary, duel: Duel) -> void:
 	var kind: String = e.get("kind", "")
@@ -845,16 +765,6 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 			# 548e80: la memoria ya tiene la carta en la mano; el objeto sale del mazo al final.
 			d["src"] = [p, DuelMem.LOC_DECK, 0]
 			d["dst"] = [p, DuelMem.LOC_HAND, -1]
-			# THE CARD IS DRAWN IN THE HAND BEFORE THE FLIGHT ARRIVES (2026-12-18, «انت تحس حركه الكارت بيجي
-			# مرتين»): the draw command writes the card into the hand before it presents the motion
-			# (duel_cmds.gd:528), so the table, synced from memory, draws it at rest from the first frame while the
-			# flight's own copy plays and lands on it - two visible copies of the same card for ten frames, measured
-			# on tests/duel_bugs_probe.gd ARM W. The destination slot is hidden for the length of the flight, the
-			# same contract the summon and set arms keep (duel_basic_effects.gd:35). A move that carries no
-			# native_lifetime leaves no overlay behind (duel_presentation.gd:1714), so the slot is drawn again on
-			# the frame the flight lands. Command layer untouched: the memory write is not the defect.
-			d["hide"] = [d["to_pos"]]
-			d["standing_hide"] = d["to_pos"]
 		"move":
 			d["from_pos"] = packed_position(e["from"], duel)
 			d["to_pos"] = packed_position(e["to"], duel)
@@ -938,7 +848,6 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 				dst_p = e["b"] & 1
 				dst_loc = (e["b"] >> 8) & 255
 			d["dst"] = [dst_p, dst_loc, -1 if dst_loc == DuelMem.LOC_HAND else 0]
-			if kind == "zone_to_grave": d["standing_arrival"] = {"p": dst_p, "loc": dst_loc}
 			if kind == "card_to_banish":
 				d["from_pos"] = DuelGeometry.location(p, 0, int(e.get("c", 0)))
 				d["src"] = [p, 0, int(e.get("c", 0))]
@@ -998,36 +907,8 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 				if int(e.loc) == 11: d["hand_slot"] = int(e.slot)
 			d["frames"] = 26 # 439930: explosión hasta contador 0xd0, +8.
 		"card_effect":
-			# THE FLASH ASKS WHAT THE CARD IS AND WHERE IT IS (2026-12-18, «دا بتفعل كروت مش موجوده في الملعب ولا
-			# الدك اصلا»). Two producers reach this branch and neither validated anything: op 0x72 step 2
-			# (duel/core/duel_port_a.gd:740) posts the id the engine's index register holds, and the Joey adapter's
-			# event 450260 (scenes/duel/joey_presentation_adapter.gd:805) posts one with native_activation set, which
-			# the normalizer turns into exists=true - so the large_activation drop at :1223 can never fire on that
-			# path. Measured on 972415ae with tests/duel_harness/card_effect_where_test.gd: a card standing nowhere
-			# drew at zone 2's position and at a hand slot through the native shape, and Earthbound Spirit, a Normal
-			# Monster on the field, drew the burst through both shapes.
-			#
-			# Both tests are already this file's on highlight_card, and neither costs a real activation: a card with
-			# nothing to activate has no burst, and a card in no zone, no hand and no grave is not on this board. The
-			# legitimate cases are arms of the same cell - a located activation draws at its zone, a Spell in the hand
-			# draws at the hand, a card in the grave draws at the grave, and a native activation whose card the engine
-			# already retired draws because the grave scan finds it.
-			var card_id: int = int(e.get("card", 0))
-			if not activation_applies(duel, card_id): return
-			# THE ZONE THE COMMAND NAMES IS THE CARD'S PLACE. 0x78 takes the index off the zone before the flash is
-			# presented, and :694-703 clears the zone with it, so when this runs the card is in no zone, no visible
-			# hand and no grave - card_is_present answers false and the activation is dropped one frame after the
-			# card was on screen. A card_effect that names a FIELD location carries where the engine had the card,
-			# which is the same evidence a zone scan would give. Measured 2026-12-19 on
-			# tests/duel_set_activation_cell.tscn ARM detach_first: before, no card_effect on any frame and the
-			# card's face never drawn; after, the flash draws at the zone it names.
-			var named_loc: int = int(e.get("loc", 11))
-			var named_z: int = named_loc + int(e.get("c", 0)) if named_loc in [0, 5] else named_loc
-			var named_zone_empty: bool = named_loc < 11 and named_z >= 0 and named_z < 11 \
-					and (duel.m.u16(DuelMem.zone(p, named_z)) & 0xfff) == 0
-			if not card_is_present(duel, card_id) and not (named_zone_empty and not card_in_a_hand(duel, card_id)): return
 			d["frames"] = 33
-			var index = duel.cards.index_of(card_id)
+			var index = duel.cards.index_of(e["card"])
 			d["monster"] = duel.cards.type_of(index) < 21
 			d["center"] = Vector2(525, 300)
 		"zone_move":
@@ -1058,12 +939,6 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 			_field_value = int(e.get("a", -1))
 		"highlight_card":
 			# 0x407190: activaciones simultaneas sobre cada copia boca arriba.
-			# A NORMAL MONSTER HAS NOTHING TO ACTIVATE (2026-12-18, «وحوش عاديه بتظهر اكنها بتتفعل»): the
-			# engine raises 0x1e for whatever it wants highlighted and this consumer drew the activation over
-			# every face-up copy with no test of what the card can do, so Earthbound Spirit looked as if its
-			# effect was activating. The role is read from the card row, never from a flag on the command:
-			# the command is serialized into the replay records and sent to the peer.
-			if not activation_applies(duel, int(e.get("card", 0))): return
 			var index = duel.cards.index_of(int(e.get("card", 0)))
 			var subs: Array = []
 			for q in 2:
@@ -1310,14 +1185,6 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 		var count = duel.m.u8(DuelMem.pl(p) + 2)
 		d["center"] = hand(p, int(d["hand_slot"]), count)
 		d["hide"] = [d["center"]]
-	# A card the board cannot locate has nothing to activate (2026-12-18, «دا بتفعل كروت مش موجوده في الملعب ولا
-	# الدك اصلا»). The normalizer's fallback for that case is a 200x290 card plus the kouka waves at (525, 300),
-	# the middle of the board: the player sees a card activate that is in neither the field nor the deck. The
-	# detached arm above is the one case with no zone that still has an object to draw on and it clears
-	# large_activation; a native activation never reaches here with it set. Dropping the event is the same
-	# no-presentation path this file already takes for a skipped reaction.
-	if d["mode"] == "card_effect" and bool(d.get("large_activation", false)):
-		return
 	if int(d.get("frames", 0)) <= 0: return
 	d["game"] = game
 	d = SpecialEffects.normalize(d, duel)
@@ -1334,8 +1201,6 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 		# 548e80 escribe407830; el siguiente tick407f00 despacha407a60.
 		# El vuelo410030 mantiene sus ocho ticks; el buzon añade uno antes de crearlo.
 		pending.append({"mode": "wait", "frames": 1, "center": Vector2.ZERO})
-	if d.has("standing_hide"): _standing_hides.append(d["standing_hide"])
-	if d.has("standing_arrival"): _pending_arrivals.append(d["standing_arrival"])
 	pending.append(d)
 	if active.is_empty(): _begin()
 
@@ -1384,16 +1249,7 @@ static func lp_ticks(amount: int) -> int:
 
 ## Posiciones de la mesa que un efecto dibuja por su cuenta (temblor, volteo, activacion...).
 ## Los movimientos no ocultan nada: el objeto ya no esta en su origen (ver `table`).
-## How many cards are in flight into this pile right now: the pile's own draw subtracts them (replay_viewer.gd).
-func pile_arrivals(p: int, loc: int) -> int:
-	var n := 0
-	for a: Dictionary in _pending_arrivals:
-		if int(a.get("p", -1)) == p and int(a.get("loc", -1)) == loc: n += 1
-	return n
-
 func hides(pos: Vector2) -> bool:
-	for at in _standing_hides:
-		if pos.distance_to(at) < 1: return true
 	for overlay: Dictionary in overlays:
 		# Un efecto de destruccion oculta la zona de la carta que se fue. Si en esa zona hay OTRA carta puesta
 		# (una invocacion en la misma zona mientras la explosion sigue viva), la zona esta ocupada y tiene que
@@ -1830,8 +1686,6 @@ func advance(delta: float) -> void:
 			# El cartel de fin (0x43d810) sigue dibujandose opaco hasta el cambio de escena.
 			if active.get("mode", "") == "banner" and int(active.get("op", 0)) == 0x04:
 				end_banner = String(active.get("asset", ""))
-			if active.has("standing_hide"): _standing_hides.erase(active["standing_hide"])
-			if active.has("standing_arrival"): _pending_arrivals.erase(active["standing_arrival"])
 			active.clear()
 			_clear()
 			_begin()
@@ -1883,7 +1737,6 @@ func advance(delta: float) -> void:
 		field_tick += 1
 		table.tick_piles()
 		if native_field_tick.is_valid(): native_field_tick.call(field_tick)
-	render_sub = clampf(_clock, 0.0, 0.999)
 	if elapsed > 0 or stepped: _render_frame()
 	else: _draw_between_ticks()
 	# Draw travel owns its position clock. Keep the legacy snapshot timing for art,
@@ -1988,13 +1841,7 @@ func _begin_objects() -> void:
 		if active.get("instant", false): active["from_pos"] = active["to_pos"]
 		var obj := table.take(_duel_ref, src[0], src[1], src[2], int(active.get("card", -1)))
 		if obj.is_empty() or int(obj.get("card", -1)) < 0:
-			# Un vuelo de la mano por buzon cuyo objeto no esta en la mano de la mesa (la mesa va una
-			# carta por detras de la memoria) se quedaba con frames=0 y sin objeto: la zona no recibia
-			# nada y la carta solo aparecia cuando algo reconstruia la mesa. Si el evento NOMBRA una
-			# carta, se vuela esa carta con el objeto de reserva de abajo (que ya existe para el hueco
-			# vacio) en vez de abandonar el vuelo. Medido en tests/summon_shot card_2556: take() vacio
-			# (mesa 4 / memoria 5, indice 4), frames 8 -> 0, mesa vacia 30 fotogramas.
-			if int(active.get("card", -1)) in [-1, 0xffff]:
+			if int(active.get("card", -1)) in [-1, 0xffff] or (active.get("from_mailbox", false) and src[1] < 12):
 				# Sin objeto ni carta (salida repetida tras vaciar la zona): nada que mover.
 				active["frames"] = 0
 				return
@@ -2491,7 +2338,6 @@ func _begin() -> void:
 		return
 	_gate_held = false
 	active = pending.pop_front()
-	if active.has("standing_hide"): _standing_hides.erase(active["standing_hide"])
 	frame = 0
 	if net_skip_voice_wait and bool(active.get("wait_voice", false)):
 		# Online: do not freeze the duel for the whole voice clip, keep a short beat.
@@ -2532,10 +2378,7 @@ func _begin() -> void:
 			bobj = {"card": int(active.get("card", 0)), "face": (bflags & 2) != 0, "defense": (bflags & 1) != 0, "owner": bp}
 		table.place(bp, bz, 0, bobj)
 		active["object_placed"] = true
-		# ARRIVAL (2026-12-15): the hide is NOT cleared here. The object is placed so the zone has something to hand
-		# over to, but the "special" effect draws the card itself for the whole animation and the resting card must
-		# not be drawn underneath it. Releasing the hide here is what made a by_id summon show a static card with
-		# the effect playing over it (measured by_id hidden_frames=0 before this change).
+		active["hide"] = []
 	if mode == "special" and kind == "special_summon" and _duel_ref != null and not active.get("object_placed", false):
 		_place_special(active)
 		active["object_placed"] = true
@@ -2710,7 +2553,10 @@ func _card(id: int, pos: Vector2, face: bool, size: Vector2 = SIZE, angle: float
 ## cos_fx sampled between two table entries, for the sub-tick draw above. At a whole angle it
 ## returns exactly cos_fx(angle), so a whole tick draws what the integer formula draws.
 static func _cos_fx_sub(angle: float) -> int:
-	return DuelVisualMath.cos_fx_sub(angle)
+	var i := floori(angle)
+	var f := angle - float(i)
+	if f <= 0.0: return DuelVisualMath.cos_fx(i)
+	return int(round(lerpf(float(DuelVisualMath.cos_fx(i)), float(DuelVisualMath.cos_fx(i + 1)), f)))
 
 
 static func _rotation_between(source: float, target: float, counter: int) -> float:
@@ -2752,19 +2598,6 @@ func _draw_between_ticks() -> void:
 			and (active.get("mode", "") == "portrait_native" \
 				or overlays.any(func(overlay): return overlay["event"].get("mode", "") == "portrait_native")):
 		# El reloj global puede avanzar entre dos ticks del duelo.
-		_render_frame()
-	elif active.get("mode", "") == "battle_result":
-		# The battle result draws the reflection crop, the shake and the damage digits from the tick; rebuilt with the
-		# fraction so they advance on every drawn frame.
-		_render_frame()
-	elif active.get("mode", "") == "summon":
-		# The summon is rebuilt with the tick's fraction (frac) so the card grows and the rainbow reveals on every drawn
-		# frame instead of only when the tick changes.
-		_render_frame()
-	elif active.get("mode", "") == "next_turn":
-		# El rotulo de turno ES un poligono: su forma no viaja en la instantanea que _interpolate
-		# mueve, asi que entre ticks se quedaba igual y saltaba en el siguiente. Se reconstruye con
-		# la fraccion del reloj (render_sub) para que la forma avance en cada fotograma dibujado.
 		_render_frame()
 	else:
 		_interpolate()
@@ -2921,11 +2754,6 @@ static func _move_center(from: Vector2, to: Vector2, sub: float) -> Vector2:
 
 func _render() -> void:
 	_clear()
-	# The fraction of the tick already elapsed, for the effect modules that draw between ticks. Same clock as render_sub;
-	# a whole tick is 0.0, so a whole tick draws exactly the integer picture.
-	var frac: float = 0.0
-	if NativeClock.interpolate:
-		frac = clampf(_clock, 0.0, 0.999)
 	var start_shade_draw := _start_banner_shade or _start_banner_last_draw
 	var shade_progress := _shown_shade(_shade_draw_c if start_shade_draw else _shade_c)
 	# La ilustracion exterior vive en otro viewport; comparte el estado del dibujo.
@@ -2974,7 +2802,7 @@ func _render() -> void:
 		_render_exodia_hand(frame)
 		return
 	if SpecialEffects.render(self, active, frame): return
-	if BasicEffects.render(self, active, frame, frac): return
+	if BasicEffects.render(self, active, frame): return
 	if FieldEffects.render(self, active, frame): return
 	if active["mode"] in ["portrait_native", "phase_native", "next_turn", "summon_portrait", "blueeyes_portrait", "gofu_portrait", "joey_summon", "joey_summon_exit"]:
 		var before := get_child_count()

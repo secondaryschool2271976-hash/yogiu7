@@ -56,8 +56,6 @@ var allow_early_close := false
 ## +0x14: 0x100 al crearse; baja 0x20 por fotograma hasta 0 (abierta). Al cerrar pasa a -1 y
 ## sigue bajando; por debajo de -0xff la ventana se destruye.
 var t := 0x100
-var _close_wait := 0.0
-var _frames_done := 0
 ## +0x19: cierre pedido; se cierra con +0x10 en cuanto las cartas acaban su parpadeo.
 var closing := false
 var answer := 0
@@ -126,21 +124,6 @@ var _keys := 0
 ## ha movido mas que TAP_SLOP. Un arrastre sobre las cartas desplaza la lista (DRAG_STEP px
 ## por fila) en vez de elegir la carta que hubiera debajo.
 const TAP_SLOP := 6
-## A FINGER'S THRESHOLD, NOT A MOUSE'S (2026-12-19). TAP_SLOP stays what it was for STARTING A SCROLL.
-## This is the distance a lift may sit from its own press and still be that press's tap. The pointer
-## hands the window the LIFT point, so a finger that drifts a few pixels between press and lift used to
-## lose the pick entirely: _press_input threw the tap away past 6 px and again if the lift had left the
-## card's rect. Measured on the rig with a deliberate lift offset: 10 px gave an empty pick trail, nothing
-## applied, the list still open - his report exactly. Picked from that rig (10, 20 and 30 px all land).
-const TAP_LIFT_SLOP := 32
-## FLOOR UNDER THE CLOSE (2026-12-19). The close animation counts t from -1 down past -0xff in _update, and
-## only then calls duel.list_gone() - which is what empties list_open and resolves the effect. That count
-## rides on the native tick loop in _process. His phone: list_close returned, and the window stayed on the
-## screen for the rest of the duel - so the count never finished, list_open kept "closing": true, _show_list
-## returned early for the same src, _cursor_action() stayed -1 and every press highlighted and did nothing.
-## A close must never be able to strand the duel: this is a real-time floor (not a tick count) that finishes
-## the teardown if the animation has not.
-const CLOSE_FLOOR_SECONDS := 1.5
 const DRAG_STEP := 32
 var _press_held := false
 var _press_slot := -1
@@ -273,14 +256,6 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if duel == null:
 		return
-	# THE FLOOR IS MEASURED IN REAL TIME, OUTSIDE THE TICK LOOP, so a stalled tick loop cannot hold it.
-	if t < 0:
-		_close_wait += delta
-		if _close_wait > CLOSE_FLOOR_SECONDS:
-			CustomDuelOps.pick_trace_append("close floor fired after %.2fs t=%d closing=%s" % [_close_wait, t, str(closing)])
-			duel.list_gone()
-			queue_free()
-			return
 	_clock += NativeClock.ticks(delta)
 	var ticks := 0
 	while _clock >= 1.0 and ticks < 8:
@@ -317,24 +292,12 @@ func _mouse() -> Vector2i:
 ## devuelve 0 para entradas vivas (excepcion 0x1e, y en Joey la comprobacion de excluidas). Se recalcula por
 ## fotograma desde la fila actual: la ranura que se dibuja y la que se toca son la misma fila.
 func _refresh_slots() -> void:
-	# NO ENGINE READ ONCE THE WINDOW IS CLOSING (2026-12-19). _pick hands the engine the chosen entry through
-	# f4073a0, and the close that tells the engine the window is done has not happened yet. Every frame in
-	# between used to ask the engine for that same list again - count and per-slot words - so the window read
-	# a list it had just answered. That is wrong on its own terms, and his trail dies exactly in that gap:
-	# "press after f4073a0" with no close line after it. The slots are frozen at what they were when the pick
-	# landed, which is also what the player is looking at.
-	if closing:
-		return
 	var n := duel.f4073e0()
 	for i in SLOTS:
 		slot_exists[i] = (row + i) < n and duel.f4073f0(row + i) != 0
 
 
 func _frame() -> void:
-	# A COUNTER THE SCENE CAN WATCH (2026-12-19). If this window ever stops advancing - its tick loop stops
-	# being entered, or its _process stops being called - the duel screen steps this frame itself. The counter
-	# is the only thing that says whether the window moved this scene frame; nothing else changes here.
-	_frames_done += 1
 	_refresh_slots()
 	_pointer = Vector2i(PointerGlide.step(self, Vector2(_pointer)))
 	if scene != null and "_pointer_pos" in scene:
@@ -448,20 +411,7 @@ func _list_input() -> void:
 			# entrada (duel_port_i.gd:1086, estado 0x7c -> return 100) sin aplicar nada. El original no tiene este camino
 			# portado: esto es una emulacion que encaja con la forma del consumidor, no una conducta
 			# recuperada del binario.
-			# A CANCEL MUST NEVER PRODUCE A CARD (2026-12-19). This used to hand the engine f4073e0() - one
-			# past the last entry - and close with 0. For a custom pick the consumer does not read that
-			# sentinel: finish_pile_pick (custom_duel_ops.gd:8467) takes the CLOSE VALUE as the row and reads
-			# keep[clampi(marks, 0, ...)], so a cancel handed the player the FIRST matching card. Measured:
-			# three cancels, three cards given away (ui_kitab --open_pick_repeat=3 --tap_button=right).
-			# The caller already has a representation for "closed with no click" - normal_duel.gd:1857-1862
-			# sets custom_pick["no_click"] and the pick then leaves idx at -1 - so the window uses the same
-			# one instead of inventing a number the reader would interpret differently.
-			if duel.list_open.has("custom_pick"):
-				(duel.list_open["custom_pick"] as Dictionary)["no_click"] = true
-			else:
-				# A native list has no such flag: the engine's own consumer reads the entry word, and a
-				# position past the last entry is its "no entry" (duel_port_i.gd:1086, state 0x7c). Unchanged.
-				duel.f4073a0(duel.f4073e0())
+			duel.f4073a0(duel.f4073e0())
 			_close(0)
 		elif native_selection:
 			if allow_early_close and marks > 0: _close(marks)
@@ -477,26 +427,14 @@ func _list_input() -> void:
 ## Elige la ranura i (o la desmarca). Se llama al soltar un toque sin arrastre y con la tecla
 ## de decidir: la pulsacion sola ya no elige.
 func _pick(i: int, from_row: int = -1) -> void:
-	# A WINDOW THAT HAS ANSWERED TAKES NO MORE PRESSES (2026-12-19). _pick hands the engine the selection
-	# through f4073a0 and sets closing; a second press would hand the same list a second selection while
-	# the close is still in flight. _input_frame() already refuses to run while closing, so this is the
-	# same rule stated where it belongs - the window cannot be talked into a second answer by any caller.
-	if closing:
-		return
 	var index := (row if from_row < 0 else from_row) + i
 	if PICK_TRACE:
 		_trace_pick(i, from_row, index)
-	# THE PRESS, ON THE RECORD (2026-12-18): a player's report is "I tapped a row and it crashed", and until
-	# this line the press left nothing behind. It names the slot, the scroll offset, the index that index
-	# becomes and what the list holds, then the same again after f4073a0 returns - so a crash between the two
-	# is a missing second line, and a wrong pick is a number that can be checked against the row count.
-	CustomDuelOps.pick_trace_append("press slot=%d from_row=%d row=%d index=%d mode=%d limit=%d" % [i, from_row, row, index, mode, selection_limit])
 	if mode == 1:
 		slot_blink[i] = 0x100
 		closing = true
 		answer = index
 		duel.f4073a0(index)
-		CustomDuelOps.pick_trace_append("press after f4073a0 index=%d answer=%d closing=%s" % [index, answer, str(closing)])
 	elif mode >= 2 and mode <= 3 and native_selection and duel.f407570(index) != 0:
 		var previous := duel.f407570(index)
 		duel.f407540(index, 0)
@@ -517,20 +455,9 @@ func _pick(i: int, from_row: int = -1) -> void:
 ## toque (y desplaza la lista si tiene barra); si se suelta quieto, elige la carta.
 func _press_input() -> void:
 	var mouse := _mouse()
-	# THE PRESS IS THE ANCHOR, AND IT IS THE WINDOW'S OWN RECORD (2026-12-19). Everything below measures
-	# from _press_at, which _list_input captured when the finger went down, never from the point the
-	# pointer hands over on release. The slot and the row are the ones captured at the press too, so a
-	# lift that drifted is still the tap it started as.
-	var moved := Vector2(mouse - _press_at).length() if _press_held else 0.0
 	if _drag_scroll:
 		if _released or not _held:
 			_drag_scroll = false
-			# A drag that never moved the list is still the tap it started as.
-			if _released and _press_held and row == _press_row and moved <= TAP_LIFT_SLOP:
-				_take_press()
-			else:
-				_press_held = false
-				_press_slot = -1
 			return
 		if has_scroll:
 			var steps := (_drag_from - mouse.y) / DRAG_STEP
@@ -538,34 +465,25 @@ func _press_input() -> void:
 		return
 	if not _press_held:
 		return
-	if moved > TAP_LIFT_SLOP:
+	if Vector2(mouse - _press_at).length() > TAP_SLOP:
 		_press_held = false
 		_press_slot = -1
 		_drag_from = mouse.y
 		_drag_row0 = row
 		_drag_scroll = has_scroll and not _released
 		return
-	if moved > TAP_SLOP and has_scroll and not _released and not _drag_scroll:
-		# Scrolling still starts exactly where it did; the press stays held so that a gesture which
-		# drifts but never moves the list still counts as a tap on the row it started on.
-		_drag_from = mouse.y
-		_drag_row0 = row
-		_drag_scroll = true
 	if not _released:
 		return
-	_take_press()
-
-
-## La fila de la pulsacion, no la de ahora: con la lista movida bajo el dedo, row ya no es la fila que
-## el jugador toco (medido: fila 6 al tocar, fila 7 al soltar, y la ranura 2 devolvia la entrada 9 en vez
-## de la 8 que estaba dibujada bajo el dedo). Y la ranura que se toca se decidio al pulsar, dentro de su
-## rectangulo: volver a probar el punto de la suelta contra ese rectangulo solo podia perder toques.
-func _take_press() -> void:
 	_press_held = false
 	var slot := _press_slot
 	_press_slot = -1
 	if slot < 0 or slot >= SLOTS or not slot_exists[slot]:
 		return
+	if not Rect2i(_slot_pos(slot) - CARD / 2, CARD).has_point(mouse):
+		return
+	# La fila de la pulsacion, no la de ahora: con la lista movida bajo el dedo, row ya no es la
+	# fila que el jugador toco (medido: fila 6 al tocar, fila 7 al soltar, y la ranura 2 devolvia
+	# la entrada 9 en vez de la 8 que estaba dibujada bajo el dedo).
 	_pick(slot, _press_row)
 
 
@@ -577,49 +495,10 @@ func _preview(index: int) -> void:
 
 
 ## FUN_0042fda0: FUN_00540d80(valor) y la vtable +0x28 (FUN_00540d80(0)); empieza a cerrar.
-## BACK CLOSES THE LIST, WHATEVER MODE IT IS (2026-12-19). Game._handle_go_back used to close a list only
-## when mode == 0; a pick list fell through to "leave the duel", so the back button offered to abandon the
-## match while the engine still had a question open - and confirming replaced the screen with
-## duel.list_open still set, because the window had never called list_close. This runs the same body the
-## right click and key 0xc run, so a cancel still cannot produce a card (3290f3c1): a custom pick is marked
-## no_click, a native list gets the engine's own past-the-end sentinel.
-func cancel_pick() -> void:
-	if closing:
-		return
-	CustomDuelOps.pick_trace_append("back closes the list mode=%d native=%s marks=%d" % [mode, str(native_selection), marks])
-	if mode == 0:
-		_close(0)
-		return
-	if mode == 1:
-		if duel.list_open.has("custom_pick"):
-			(duel.list_open["custom_pick"] as Dictionary)["no_click"] = true
-		else:
-			duel.f4073a0(duel.f4073e0())
-		_close(0)
-		return
-	if native_selection:
-		if allow_early_close and marks > 0:
-			_close(marks)
-		return
-	if mode >= 2 and mode <= 3 and marks != 0:
-		for k in duel.f4073e0():
-			if duel.f407570(k) == marks:
-				duel.f407540(k, 0)
-				marks -= 1
-				break
-	# Nothing above closed the window (a marking list with no marks left, for instance): back still means
-	# "this list is done", so it closes with no selection rather than leaving the player inside it.
-	if not closing:
-		_close(0)
-
-
 func _close(value: int) -> void:
-	CustomDuelOps.pick_trace_append("close path: _close entered value=%d" % value)
-	_close_wait = 0.0
 	t = -1
 	answer = value
 	duel.list_close(value)
-	CustomDuelOps.pick_trace_append("close path: list_close returned value=%d" % value)
 
 
 ## 0x42dc10 (+8) con la base 0x42ff70 y las cartas (0x410030).
@@ -627,7 +506,6 @@ func _update() -> void:
 	if t == 0:
 		_decoration_tick += 1 # Ka42dbf0 +0x40, tambien con cierre solicitado.
 		if closing and _cards_idle():
-			CustomDuelOps.pick_trace_append("close path: cards idle, calling _close answer=%d" % answer)
 			_close(answer)
 	else:
 		t -= 0x20
@@ -768,10 +646,6 @@ func _draw() -> void:
 	if has_scroll:
 		_draw_scroll()
 	if not shown:
-		return
-	# The same rule as _refresh_slots: while closing, the per-slot block below would read f4073f0/f407440/
-	# f401a20 from a list the pick has already answered. The window keeps its frame and stops reading.
-	if closing:
 		return
 	for i in SLOTS:
 		if not slot_exists[i]:

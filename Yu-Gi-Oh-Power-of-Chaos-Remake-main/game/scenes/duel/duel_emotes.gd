@@ -24,15 +24,6 @@ const PICKER_GAP := 6.0
 ## Boton por defecto (duel_chat_panel lo coloca y vuelve a llamar a place_left_edge).
 const DEFAULT_BUTTON := Rect2(4, 552, 44, 44)
 const CELL := 256
-## Escala con la que se dibuja cada fotograma del atlas (256 px -> 192 px dibujados).
-const STICKER_SCALE := 0.75
-## Franja de la columna izquierda donde vive el emoticono en curso: el borde derecho de la vista
-## previa de la carta (DuelGeometry.PREVIEW_RECT acaba en x=205), 6 px de aire sobre el recuadro de
-## instrucciones (replay_viewer.gd _setup_detail lo abre en y=365) y 3 px dentro del borde derecho.
-const COLUMN_RIGHT := 205.0
-const INSTRUCTIONS_TOP := 365.0
-const SLOT_INSET := 3.0
-const SLOT_GAP := 6.0
 const GOLD := Color(0.85, 0.70, 0.28, 0.96)
 const DARK := Color(0.04, 0.06, 0.12, 0.98)
 const KEY := "duel_emotes_muted"
@@ -50,9 +41,6 @@ var _sprite := AnimatedSprite2D.new()
 var _audio := AudioStreamPlayer.new()
 var _mute := false
 var _next_sticker := 0
-## Ultimo lienzo recibido por place_left_edge: la franja del emoticono se calcula desde aqui, no
-## desde el viewport (ver sticker_rect).
-var _canvas := Rect2(Vector2.ZERO, CANVAS)
 var _touch_index := -1
 var _touch_start := Vector2.ZERO
 var _touch_scroll := 0
@@ -97,7 +85,7 @@ func _ready() -> void:
 	_mute = bool(cfg.get_value("launcher", KEY, false))
 	_build_picker()
 	_sprite.name = "EmoteAnimation"
-	_sprite.scale = Vector2.ONE * STICKER_SCALE
+	_sprite.scale = Vector2.ONE * 0.75
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_sprite.hide()
 	_sprite.animation_finished.connect(_release_animation)
@@ -228,29 +216,11 @@ func open() -> bool:
 func place_left_edge(canvas: Rect2, button: Rect2, gap: float = PICKER_GAP) -> void:
 	if _panel == null:
 		return
-	_canvas = canvas
 	# El minimo de contenido manda sobre PICKER_SIZE: el panel crece hacia arriba, nunca tapa el boton.
 	var height := maxf(PICKER_SIZE.y, _panel.get_combined_minimum_size().y)
 	var bottom := button.position.y - gap
 	_panel.position = Vector2(button.position.x, maxf(canvas.position.y + gap, bottom - height))
 	_panel.size = Vector2(PICKER_SIZE.x, height)
-
-
-## Rect del lienzo donde se dibuja el emoticono en curso: columna izquierda, borde derecho dentro
-## del ancho de la vista previa de la carta, borde inferior 6 px por encima del recuadro de
-## instrucciones, y levantado por encima del selector mientras esta abierto. Se deriva del LIENZO
-## que ya recibe place_left_edge: el viewport no sirve, porque en una ventana mas ancha que el
-## tablero centraba el emoticono en mitad del campo (informe del usuario, 15 dic 2026).
-func sticker_rect() -> Rect2:
-	var drawn := CELL * STICKER_SCALE
-	var right := minf(_canvas.position.x + COLUMN_RIGHT - SLOT_INSET, _canvas.end.x - SLOT_INSET)
-	var bottom := _canvas.position.y + INSTRUCTIONS_TOP - SLOT_GAP
-	if _panel != null and _panel.visible:
-		bottom = minf(bottom, _panel.position.y - SLOT_GAP)
-	# Ancho fijo: el fotograma mide 192 y no se encoge. En un lienzo mas estrecho que la columna el
-	# borde derecho se mete dentro del lienzo y el izquierdo se recorta, que es lo unico posible sin
-	# cambiar el tamano de los 31 atlas.
-	return Rect2(right - drawn, bottom - drawn, drawn, drawn)
 
 
 func set_open(value: bool) -> void:
@@ -337,7 +307,7 @@ func _play_sticker(id: int) -> void:
 		frame.filter_clip = true
 		var length := 0.5 if i == n - 1 and source_count % 2 == 1 else 1.0
 		frames.add_frame(&"default", frame, length)
-	_sprite.position = sticker_rect().get_center()
+	_sprite.position = Vector2(get_viewport_rect().size.x / 2.0, get_viewport_rect().size.y * 0.44)
 	_sprite.sprite_frames = frames
 	_sprite.show()
 	_sprite.play()

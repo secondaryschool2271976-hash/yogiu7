@@ -15,11 +15,6 @@ var _chat_touch_finger := -1
 ## True when the press on the rail was run by the panel itself (handle_tap), so the release is ours too.
 var _chat_tap_owned := false
 var _press_last_msec := 0
-# A PRESS THAT WAS DELIVERED AND NOT YET CONSUMED (2026-12-17). Kept apart from _press_bits on purpose: _press_bits is
-# what :734-736 reads to FORCE a step online, so a press left in it would force one step per frame for the whole
-# buffer. The held copy is delivered again on the next real step and forces nothing.
-var _press_held := 0
-var _press_held_msec := 0
 ## Last phase plate under the pointer and the process frame it was seen on. A touch click arrives
 ## a couple of frames after the finger lands, by which time a stale card hover can have hidden the
 ## plate; the press is paired with the plate seen in the last PHASE_PRESS_GRACE_FRAMES frames, only
@@ -94,9 +89,6 @@ var _forfeit_handled := false
 var _grace_active := false
 var _grace_label: Label = null
 var _grace_shown := -1
-## Transport lost on THIS side with the duel undecided (a relay restart, a dead socket): the notice over the frozen board,
-## or null. The other side is deliberately offered no rejoin, so this one must not promise one either.
-var _lost_notice: CanvasLayer = null
 var _online_timer_panel: Control = null
 var _online_timer_border: ColorRect = null
 var _online_timer_who_label: Label = null
@@ -138,22 +130,6 @@ static func resolve_offline_player_deck(active: Dictionary, game := "") -> Dicti
 				"fusion": PackedInt32Array(active.get("fusion", []))}, "kind": "active", "path": "", "error": ""}
 	# The editor deck cannot be used: say so instead of silently duelling with the starter deck.
 	return {"deck": {}, "kind": "error", "path": "", "error": "deck_size_%d" % size}
-
-
-## The rival's name for the deck-source line. A ready-made preset that names a ladder deck has no file
-## name to show ("preset:newladder:yugi:8:1"), so it prints its own label instead of that path.
-func _rival_name() -> String:
-	if RivalDeckChoice.is_preset_path(Game.rival_deck):
-		for g: String in ["yugi", "kaiba", "joey"]:
-			for raw: Variant in RivalDeckChoice.PRESET_DECKS.get(g, []):
-				var e: Dictionary = raw
-				if str(e.get("path", "")) == Game.rival_deck:
-					if Assets.lang == "a":
-						return str(e.get("ar", ""))
-					if Assets.lang == "s":
-						return str(e.get("es", ""))
-					return str(e.get("en", ""))
-	return Game.rival_deck.get_file()
 
 
 ## The refusal shown when the saved deck holds more copies of a card than the native limit allows:
@@ -216,61 +192,7 @@ func _deck_error_dialog(n: int) -> void:
 
 ## Ready text for a deck that cannot start for a reason other than its size (a card over its copy
 ## limit). Same panel, same way back to the title menu.
-## El motor dice el MOTIVO ("empty" o "unresolved:<ids>"); aqui se convierte en la frase que lee
-## el jugador, con el nombre de la carta. Y si hay un parche descargado esperando, la frase es la
-## otra: esa carta existe, esta a un reinicio - que es el caso que el jugador describio (baja el
-## parche, entra a un duelo, mano vacia, derrota; sale y vuelve a entrar y esta bien).
-func _deck_refusal_phrase(marker: String, for_rival := false) -> String:
-	var lang := Assets.lang
-	if for_rival:
-		# El mazo que falla es el del RIVAL: el jugador no puede arreglarlo, asi que la frase no le
-		# manda al editor ni le dice que su dike esta mal.
-		if marker == "empty":
-			if lang == "a":
-				return "ديك الخصم وصل فاضي، فالمبارزة مش هتبدأ. مفيش حاجة تتصلح من عندك."
-			elif lang == "s":
-				return "El mazo del rival llego vacio, asi que el duelo no puede empezar. No hay nada que arreglar de tu lado."
-			return "The rival's deck arrived empty, so the duel cannot start. There is nothing to fix on your side."
-		var rnames := PackedStringArray()
-		for part in marker.trim_prefix("unresolved:").split(",", false):
-			var rcid := int(part)
-			var rnm := str(CardDB.name_of(rcid, lang))
-			rnames.append(rnm if rnm != "" and rnm != "?" else str(rcid))
-		var rjoined := ", ".join(rnames)
-		if lang == "a":
-			return "ديك الخصم فيه بطاقة النسخة اللي عندك ما تعرفهاش: %s. المبارزة مش هتبدأ، ومفيش حاجة تتصلح من عندك." % rjoined
-		elif lang == "s":
-			return "El mazo del rival tiene una carta que esta version no reconoce: %s. El duelo no puede empezar, y no hay nada que arreglar de tu lado." % rjoined
-		return "The rival's deck has a card this version cannot read: %s. The duel cannot start, and there is nothing to fix on your side." % rjoined
-	if marker == "empty":
-		if lang == "a":
-			return "الديک فاضي — مفيش بطاقات تتحمل، فالمباراة مش هتبدأ. راجع الديک في محرر الأديک."
-		elif lang == "s":
-			return "El mazo esta vacio: no hay cartas que cargar, asi que el duelo no puede empezar. Revisa el mazo en el editor."
-		return "The deck is empty: there are no cards to load, so the duel can't start. Check the deck in the deck editor."
-	var names := PackedStringArray()
-	for part in marker.trim_prefix("unresolved:").split(",", false):
-		var cid := int(part)
-		var nm := str(CardDB.name_of(cid, lang))
-		names.append(nm if nm != "" and nm != "?" else str(cid))
-	var joined := ", ".join(names)
-	var pending: bool = PatchFetch != null and PatchFetch.patch_pending()
-	if pending:
-		if lang == "a":
-			return "الديک فيه بطاقة مش في النسخة اللي شغالة دلوقتي: %s. فيه تحديث نزّل خلاص ومستني تشغيل تاني — اقفل اللعبة وافتحها تاني وجرب المباراة." % joined
-		elif lang == "s":
-			return "Tu mazo tiene una carta que esta version en marcha no trae: %s. Ya hay una actualizacion descargada esperando: cierra el juego, vuelve a abrirlo y prueba el duelo." % joined
-		return "Your deck has a card this running version doesn't have: %s. An update has already downloaded and is waiting: close the game, open it again, then try the duel." % joined
-	if lang == "a":
-		return "الديک فيه بطاقة مش موجودة في النسخة دي: %s. المباراة مش هتبدأ لحد ما تشيلها." % joined
-	elif lang == "s":
-		return "Tu mazo tiene una carta que esta version no trae: %s. El duelo no puede empezar hasta que la quites." % joined
-	return "Your deck has a card this version doesn't have: %s. The duel can't start until you remove it." % joined
-
-
-## `to_editor` manda al editor de mazos en vez del titulo: el mensaje que lo llama dice que
-## carta falta, y el unico sitio donde se arregla es el editor.
-func _show_deck_error_text(text: String, to_editor := false) -> void:
+func _show_deck_error_text(text: String) -> void:
 	set_process(false)
 	var ok_text := "حسناً" if Assets.lang == "a" else ("Aceptar" if Assets.lang == "s" else "OK")
 	var layer := CanvasLayer.new()
@@ -313,10 +235,7 @@ func _show_deck_error_text(text: String, to_editor := false) -> void:
 	btn.pressed.connect(func() -> void:
 		if is_instance_valid(Audio):
 			Audio.play_sfx("%s/voice/internal/decide.wav" % game)
-		if to_editor:
-			Game.goto(load("res://scenes/deck_editor/deck_editor.gd").new(game))
-		else:
-			Game.open_title(game))
+		Game.open_title(game))
 
 
 func _ready() -> void:
@@ -427,12 +346,7 @@ func _ready() -> void:
 	var is_scenario := Paths.cmdline_value("scenario") != "" or not Game.card_test_scenario.is_empty()
 	var rival: Variant = null
 	if Game.rival_deck != "" and not is_scenario:
-		if RivalDeckChoice.is_preset_path(Game.rival_deck):
-			# A ready-made preset that names a ladder deck (see RivalDeckChoice.PRESET_PREFIX). Read
-			# before the bare-newladder branch so a preset never falls through to it: this path is what
-			# keeps a preset duel from crediting a ladder stage.
-			rival = RivalDeckChoice.preset_deck(Game.rival_deck)
-		elif NewLadder.is_new_path(Game.rival_deck):
+		if NewLadder.is_new_path(Game.rival_deck):
 			rival = NewLadder.deck_dict(Game.rival_deck)
 		else:
 			rival = RivalDeckChoice.load_my_deck(Game.rival_deck, game) if RivalDeckChoice.is_my_deck(Game.rival_deck) else Assets.read_json(Game.rival_deck)
@@ -445,7 +359,7 @@ func _ready() -> void:
 	var sel := resolve_offline_player_deck(active, game)
 	if sel["kind"] == "active":
 		decks[0] = sel["deck"]
-		_source = (("مجموعتك النشطة · الخصم: " + _rival_name() if rival is Dictionary else "المجموعة الأصلية") if Assets.lang == "a" else (("Tu mazo activo · rival: " + _rival_name() if rival is Dictionary else "mazo original") if Assets.lang == "s" else ("Active deck · rival: " + _rival_name() if rival is Dictionary else "original deck")))
+		_source = (("مجموعتك النشطة · الخصم: " + (Game.rival_deck.get_file() if rival is Dictionary else "المجموعة الأصلية")) if Assets.lang == "a" else (("Tu mazo activo · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "mazo original")) if Assets.lang == "s" else ("Active deck · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "original deck"))))
 	elif is_lan_mode or is_scenario:
 		# LAN duels and card-test scenarios bring their own decks further down: the editor deck never
 		# gates them. Fall back to the original starter deck here, exactly like Abdo.58.
@@ -509,13 +423,6 @@ func _ready() -> void:
 			scenario = null
 		_duel.start_network(decks, first, rand_seed, Lan)
 		_duel.command_popping.connect(_on_command_popping)
-		if _duel.deck_refusal != "":
-			# El motor NO arranco (duel.gd _load_deck: f5418a0 no se llama). Antes esto solo se miraba
-			# en la rama offline, asi que un duelo en red con un mazo que no carga dejaba un tablero
-			# con el motor a cero, sin turno, sin resultado y sin una palabra que dijera por que, y al
-			# rival esperando una partida que este lado no iba a jugar. Se cierra la sesion y se dice.
-			_online_deck_refusal(_duel.deck_refusal, _duel.deck_refusal_player)
-			return
 		# Espectadores: solo el anfitrion emite la vista publica, y solo mientras el rele diga que
 		# hay un observador enganchado (ver Lan._send_public_view). El invitado no emite nada: una
 		# sola fuente, para que dos tableros no puedan contradecirse.
@@ -527,11 +434,6 @@ func _ready() -> void:
 		add_child(_wait_label)
 	else:
 		_duel.start_normal(decks, first, rand_seed)
-		if _duel.deck_refusal != "":
-			# El mazo no se pudo cargar: el duelo NO empezo (duel.gd _load_deck). Se le dice que
-			# carta falta y se vuelve al titulo, en vez de ensenar un tablero vacio con derrota.
-			_show_deck_error_text(_deck_refusal_phrase(_duel.deck_refusal), true)
-			return
 	_replay_decks = decks
 	_replay_options = first
 	_replay_seed = rand_seed
@@ -567,31 +469,6 @@ var _scenario_start_phase := -1
 var _scenario_start_turn := -1
 var _scenario_start_done := false
 var _scenario_start_diag := 0
-
-## Real-time budget for the scene-side watchdog above. Longer than the window's own floor (1.5 s) so the
-## window still finishes its animation first when it can; this is the backstop for when it cannot.
-const CLOSE_WATCH_SECONDS := 2.0
-var _close_watch := 0.0
-## Real time a window may go without advancing before the screen steps it. A healthy window advances at the
-## native 30 Hz, so at 60 fps its counter moves every other frame and this never accumulates past ~33 ms.
-## 100 ms is three native ticks: a live window cannot be pumped, and a frozen one is recovered in a tenth of
-## a second. The window's own loop is never paused on purpose anywhere - not by a root dialog, not by the
-## pause menu, not by a card animation (nothing in the tree sets get_tree().paused), so a window that has
-## not moved for 100 ms is a window that cannot move.
-const LIST_PUMP_SECONDS := 0.1
-var _list_pump_seen := -1
-var _list_pump_wait := 0.0
-var _list_pump_logged := 0
-## Same shape and same reason for the dialog box (duel_dialog_window.gd): its answer (_request_answer), its
-## close countdown (_t) and, for the selection dialogs 8 and 9, the board selection it hands to the engine all live
-## in its own native tick, reached only from its own clock. A box whose clock stops keeps drawing and keeps flashing
-## a press while the engine is never answered - a prompt that shows and never applies. 100 ms is three native ticks,
-## so a live box can never be pumped.
-const DIALOG_PUMP_SECONDS := 0.1
-var _dialog_pump_seen := -1
-var _dialog_pump_wait := 0.0
-var _dialog_pump_logged := 0
-
 
 func _process(_delta: float) -> void:
 	# _visual is built by the base screen after this scene's _ready, so the gate is attached here.
@@ -633,11 +510,6 @@ func _process(_delta: float) -> void:
 		if Lan.is_online() and bool(_duel.get("engine") != null and _duel.engine.get("surrender_requested")):
 			_duel.engine.set("surrender_requested", false)
 			_finish_online_forfeit_win("surrender", true)
-			return
-		if _online_timer_enabled and Lan.peer_forfeited and not _forfeit_handled:
-			# El aviso llega con el socket todavia abierto. Se resuelve AQUI y no cuando el rival cierra,
-			# porque la reclamacion de este lado (empate) necesita un socket por el que salir.
-			_resolve_forfeit_notice()
 			return
 		if Lan.peer_surrendered:
 			_finish_online_forfeit_win("surrender")
@@ -687,30 +559,11 @@ func _process(_delta: float) -> void:
 	if _lan:
 		if _press_bits != 0 and not NetLatencyTrace.active():
 			NetLatencyTrace.begin("action")
-			_trace_exec = _duel.executed
 		if presenting and not _was_presenting:
 			NetLatencyTrace.mark("anim_begin")
 		elif not presenting and _was_presenting:
 			NetLatencyTrace.mark("anim_end")
 		_was_presenting = presenting
-		# La accion termina cuando el motor vuelve a pedir entrada al jugador local. En Joey ese
-		# "me toca" NO es el test de DuelMem: el adaptador espeja 0xa16180 desde 0xa577fd, donde 1
-		# significa esperar al jugador (joey_presentation_adapter.gd:560, :475-478), asi que
-		# _waiting_for_player() es falso justo cuando si le toca. Y el cierre va AQUI: el que habia
-		# al final de _process no se alcanza mientras la presentacion tiene la palabra (medido en un
-		# duelo online de Joey: la accion abierta en la pulsacion no se cerraba nunca y el registro
-		# salia con cabecera y cero lineas).
-		var trace_waits := _waiting_for_player()
-		if _duel is JoeyPresentationAdapter:
-			trace_waits = (_duel as JoeyPresentationAdapter).waiting_for_player()
-		# Solo se cierra cuando el motor ya ha ejecutado algo desde la pulsacion: en el mismo
-		# fotograma de la pulsacion el adaptador de Joey todavia dice "me toca", y cerrar ahi deja
-		# una accion de 0 ms sin marcas.
-		if NetLatencyTrace.active() and trace_waits and not _trace_open and _duel.executed != _trace_exec:
-			_trace_open = true
-			NetLatencyTrace.finish("input_open")
-		elif not trace_waits:
-			_trace_open = false
 	if game in ["yugi", "kaiba"] and start_shade and not _visual._start_banner_shade:
 		_start_banner_ack = true
 	if _wait_label != null:
@@ -761,7 +614,6 @@ func _process(_delta: float) -> void:
 		# reciente se conserva un instante y se entrega al terminar la animacion.
 		if steps > 0 and _press_bits != 0 and Time.get_ticks_msec() - _press_last_msec > PRESS_BUFFER_MS:
 			_press_bits = 0
-			_press_held = 0
 		# En red el motor sigue avanzando mientras se reproduce el evento (ver NetResolveGate):
 		# sin esto cada comando de una accion espera su animacion y la confirmacion del rival.
 		if _lan and not _finished:
@@ -771,7 +623,6 @@ func _process(_delta: float) -> void:
 		if steps > 0:
 			_start_banner_ack = false
 			_press_bits = 0
-			_press_held = 0
 		return
 	if _finished:
 		if _forfeit_handled:
@@ -794,26 +645,16 @@ func _process(_delta: float) -> void:
 	# abierta es el aviso; una decision propia no llega aqui con el flag puesto.
 	if _online_resp_auto_decline:
 		_press_bits = 0
-		_press_held = 0
 		_online_step_auto_end(steps, true)
 		return
 	if _online_auto_ending and (_duel.m.u16(0xa133f2) & 1) == 0:
 		_press_bits = 0
-		_press_held = 0
 		_online_step_auto_end(steps, false)
 		return
 	var before := _duel.executed
 	if not _duel.dialog_open.is_empty():
-		# THE DIALOG BRANCH IS AGE-CHECKED ON THE SAME BUFFER (2026-12-17). A held press is delivered here because a
-		# dialog may be the window the player was pressing into, but an answer is a DECISION, not a dropped press: if
-		# the held copy is older than PRESS_BUFFER_MS this delivers 0 instead, so a dialog that opened a second later
-		# from the opponent's action cannot be answered by a stale press.
-		var dlg_deliver := _press_bits
-		if dlg_deliver == 0 and Time.get_ticks_msec() - _press_held_msec <= PRESS_BUFFER_MS:
-			dlg_deliver = _press_held
-		_duel.set_frame_input(dlg_deliver, 0, _hover_input(), -1)
+		_duel.set_frame_input(_press_bits, 0, _hover_input(), -1)
 		_press_bits = 0
-		_press_held = 0
 		# 53dbf0 ejecuta la cola antes de540db0. Los selectores8/9 emiten
 		# descartes/materiales mientras la ventana sigue ocupando la ranura.
 		if int(_duel.dialog_open.get("type", 0)) in [8, 9]:
@@ -821,93 +662,9 @@ func _process(_delta: float) -> void:
 				_perf_engine_step()
 			_collect_visual_events()
 			_redraw()
-		# IF THE BOX STOPS ADVANCING, THE SCREEN STEPS IT (2026-12-19). Same shape as the list pump below and for
-		# the same reason: the press is latched by the box's own _input, but the answer and the close are both
-		# produced inside its own native tick, so a box whose clock stops can never answer and can never close.
-		if _dialog_box != null and is_instance_valid(_dialog_box):
-			var db_done: int = int(_dialog_box.get("_ticks_done"))
-			if db_done == _dialog_pump_seen:
-				_dialog_pump_wait += get_process_delta_time()
-			else:
-				_dialog_pump_wait = 0.0
-				_dialog_pump_seen = db_done
-			if _dialog_pump_wait >= DIALOG_PUMP_SECONDS:
-				_dialog_pump_wait = 0.0
-				# One line per box, not one per pump: this can run every three scene frames while a box is stalled.
-				var db_id := int(_dialog_box.get_instance_id())
-				if db_id != _dialog_pump_logged:
-					_dialog_pump_logged = db_id
-					CustomDuelOps.pick_trace_append("dialog pump: box has not advanced for %.2fs -> stepping its own tick (id=%d)" % [DIALOG_PUMP_SECONDS, db_id])
-				if _dialog_box.has_method("pump_tick"):
-					_dialog_box.call("pump_tick")
-					# THE PUMPED TICK CAN CLOSE AND FREE THE BOX (found by running the cell, not by reading it):
-					# the box answers and closes inside the tick this just ran, so reading its counter afterwards
-					# raised "Cannot call method 'get' on a null value" at this line and aborted the rest of the
-					# scene's _process for that frame. Guarded, nothing else changed.
-					if is_instance_valid(_dialog_box):
-						_dialog_pump_seen = int(_dialog_box.get("_ticks_done"))
 		_show_dialog()
 		return
 	if not _duel.list_open.is_empty():
-		# IF THE WINDOW STOPS ADVANCING, THE SCREEN STEPS IT (2026-12-19). The window's own animation and its
-		# press handling both live inside its _frame(), reached from its own tick loop; if that loop stops being
-		# entered, nothing in the window can recover itself and the list sits there with the engine answered.
-		# This screen keeps running while the duel is alive, so it watches the window's frame counter and steps
-		# the window's own frame when the counter has not moved for a few scene frames - the same code path the
-		# window would have run, not a copy of it. A window that is advancing normally is never touched: three
-		# scene frames at 60 Hz is 50 ms, less than two native ticks.
-		if _list_window != null and is_instance_valid(_list_window):
-			var lw_done: int = int(_list_window.get("_frames_done"))
-			if lw_done == _list_pump_seen:
-				_list_pump_wait += get_process_delta_time()
-			else:
-				_list_pump_wait = 0.0
-				_list_pump_seen = lw_done
-			if _list_pump_wait >= LIST_PUMP_SECONDS:
-				_list_pump_wait = 0.0
-				# One line per window, not one per pump: this can run every three scene frames for as long as the
-				# window is stalled, and a flood would push the press and close lines out of the 32 KB trail.
-				var lw_id := int(_list_window.get_instance_id())
-				if lw_id != _list_pump_logged:
-					_list_pump_logged = lw_id
-					CustomDuelOps.pick_trace_append("pump: window has not advanced for %.2fs -> stepping its own frame (id=%d)" % [LIST_PUMP_SECONDS, lw_id])
-				if _list_window.has_method("_frame"):
-					_list_window.call("_frame")
-					_list_pump_seen = int(_list_window.get("_frames_done"))
-		# THE WATCHDOG (2026-12-19). A list that has been answered but has not finished closing keeps the
-		# engine answered and the duel stopped: list_close has set "closing": true, list_open is still
-		# non-empty, this branch keeps returning, _cursor_action() stays -1 and every press highlights and
-		# does nothing. His phone showed exactly that, with the window still on screen. The window's own
-		# floor (duel_list_window._process) cannot help if the window has stopped processing - it lives in
-		# that window's _process. This one lives in the SCREEN's _process, which keeps running while the
-		# duel is alive, and it is measured in real time from the scene's own delta, not from any clock.
-		if bool(_duel.list_open.get("closing", false)):
-			_close_watch += get_process_delta_time()
-			if _close_watch > CLOSE_WATCH_SECONDS:
-				# THE WINDOW'S OWN STATE, WRITTEN BY THE THING THAT IS STILL RUNNING (2026-12-19). The
-				# diagnostics report is copied from the launcher's settings row (launcher_controls.gd:473),
-				# so by then this duel screen is gone and a live "list window" section there would read
-				# nothing. The only channel that survives is this trail, and the only moment worth recording
-				# is when the watchdog finds the window still there: whether it is in the tree, whether it can
-				# process, and where its close counter stopped. Every read here is guarded and none of them
-				# changes anything.
-				var lw_state := "window=none"
-				if _list_window != null and is_instance_valid(_list_window):
-					var lw_t: Variant = _list_window.get("t")
-					lw_state = "window=process_mode=%d inside_tree=%s can_process=%s t=%s" % [
-						int(_list_window.process_mode), str(_list_window.is_inside_tree()),
-						str(_list_window.can_process()), str(lw_t)]
-				CustomDuelOps.pick_trace_append("watchdog: list closing for %.2fs, %s -> list_gone" % [_close_watch, lw_state])
-				if _list_window != null and is_instance_valid(_list_window):
-					_list_window.set_process(false)
-					_list_window.queue_free()
-				_list_window = null
-				_modal = null
-				_close_watch = 0.0
-				_duel.list_gone()
-				return
-		else:
-			_close_watch = 0.0
 		_show_list()
 		return
 	var hover := _hover_input()
@@ -935,34 +692,12 @@ func _process(_delta: float) -> void:
 				_ui_reported = true
 			break
 		# 0x5407f0: los clics valen para un solo fotograma del motor.
-		# THE PRESS IS DELIVERED AND KEPT UNTIL A STEP CONSUMES IT (2026-12-17), WITHOUT GIVING THE ONLINE PATH EXTRA
-		# STEPS. It used to be cleared here before the step ran, so online - where :734-736 forces steps = 1 while
-		# _press_bits != 0 - a press handed to a step that popped no command (net wait, presentation, mid-queue) was
-		# spent on a step the engine never read: the reported "online selection dead". What is kept is a HELD COPY,
-		# not the press itself: leaving _press_bits set would force one step per frame for the whole 1000 ms buffer
-		# (:26) instead of one. The held copy is delivered on the next real step, dropped at delivery once it is older
-		# than PRESS_BUFFER_MS (the same buffer :711 honours), and cleared when a step executes something - the offline
-		# branch's own definition at :823-825.
-		var deliver := _press_bits
-		var deliver_msec := _press_last_msec
-		if deliver == 0:
-			deliver = _press_held
-			deliver_msec = _press_held_msec
-		if deliver != 0 and Time.get_ticks_msec() - deliver_msec > PRESS_BUFFER_MS:
-			deliver = 0
-			_press_held = 0
-		_duel.set_frame_input(deliver, 0, hover, phase_hover)
+		_duel.set_frame_input(_press_bits, 0, hover, phase_hover)
 		var confirm_mask := 0x201 if game == "joey" else 0x200
-		var clicked := (deliver & confirm_mask) != 0
-		if _press_bits != 0:
-			_press_held = _press_bits
-			_press_held_msec = _press_last_msec
-			_press_bits = 0
-		var exec_before_step := _duel.executed
+		var clicked := (_press_bits & confirm_mask) != 0
+		_press_bits = 0
 		if not _perf_engine_step():
 			_finished = true
-		if _duel.executed != exec_before_step:
-			_press_held = 0
 		# FUN_004437b0: ayuda emergente con el indice que ha pedido el motor en este fotograma.
 		if _help != null:
 			var help_hover := {}
@@ -1007,6 +742,13 @@ func _process(_delta: float) -> void:
 		return
 	if before != _duel.executed:
 		_redraw()
+	if _lan:
+		# La accion termina cuando el motor vuelve a pedir entrada al jugador local.
+		if NetLatencyTrace.active() and _waiting_for_player() and not _trace_open:
+			_trace_open = true
+			NetLatencyTrace.finish("input_open")
+		elif not _waiting_for_player():
+			_trace_open = false
 	save_resume_state(false)
 
 
@@ -1105,7 +847,6 @@ func _on_command_popping() -> void:
 ## Ultimo estado de presentacion y de la traza de latencia (solo red).
 var _was_presenting := false
 var _trace_open := false
-var _trace_exec := -1
 
 
 ## Cartel de inicio o de resultado en pantalla.
@@ -1213,14 +954,6 @@ func _hover_input() -> Dictionary:
 ## hoja 0 (pha_s_dr) no transparente (vtable +0x6c). Las fichas se solapan 8 px: gana la
 ## primera con pixel opaco.
 func _phase_hover() -> int:
-	return _phase_hover_at(_pointer_pos)
-
-
-## The plate's hit area, asked with a point instead of the pointer's own position. ONE body, so the
-## pointer's gate and the plate's own reading cannot drift apart: two copies of this rectangle is how
-## the plate stopped matching its own drawing once already (:1121-1126). The body is the old _phase_hover
-## verbatim with its single _pointer_pos read replaced by pos_in.
-func _phase_hover_at(pos_in: Vector2) -> int:
 	# Probe hook (tests only, --probe-phase=N): headless cannot hit-test the phase sheet, so the
 	# probe forces the hovered cell. Inert unless the flag is passed.
 	if _probe_phase >= 0 and _duel != null and _duel.dialog_open.is_empty() and _duel.list_open.is_empty():
@@ -1233,7 +966,7 @@ func _phase_hover_at(pos_in: Vector2) -> int:
 		return -1
 	if is_instance_valid(Game._mobile_pointer) and (Game._mobile_pointer._menu.visible or Game._mobile_pointer._preparing or Game._mobile_pointer._executing_card_action):
 		return -1
-	var pos := Vector2i(pos_in.floor())
+	var pos := Vector2i(_pointer_pos.floor())
 	if game == "kaiba":
 		return _phase_hover_kaiba(pos)
 	if game == "joey":
@@ -1314,15 +1047,10 @@ func _show_list() -> void:
 		_list_window.set_process(false)
 		_list_window.queue_free()
 		_list_window = null
-		_modal = null
 	_list_window_src = _duel.list_open
 	_list_window = preload("res://scenes/duel/duel_list_window.gd").new()
 	_list_window.setup(self, _duel, game)
 	add_child(_list_window)
-	# mobile_pointer._modal_handles only opens for Game._screen._modal (:110-121). The list window is a
-	# CanvasLayer inside this node, so it was invisible to that door: in a "mobile" duel the pointer
-	# swallowed the press, re-fed it as a ScreenTouch, and the door answered false -> no window ever saw it.
-	_modal = self
 
 
 func _cursor_action() -> int:
@@ -1437,122 +1165,10 @@ func _show_dialog() -> void:
 ## Pantalla de "declarar nombre / tipo de carta" (card_name_picker.gd). El motor espera con un
 ## dialogo Si/No propio: elegir = Si (el valor va en declare_holder), cerrar = No (eleccion automatica).
 var _declare_picker: CanvasLayer = null
-## The window the pointer must hand its touches to (mobile_pointer._modal_handles reads Game._screen._modal).
-## Set to this screen while the declare picker is open, cleared when the picker answers or closes; without it
-## the pointer swallows every touch inside a duel and the picker never sees a press or a release.
-var _modal: Node = null
 
 
-## THE PICKER IS NOT AN ONLINE MODAL, AND SAYING IT WAS SHUT THE ONLY DOOR THAT COULD REACH IT.
-## This answered true whenever the declare picker was open, and Game.has_active_root_dialog() reads it
-## (game.gd:350). That function is the first gate of mobile_pointer._modal_handles (:116), so while the
-## picker was on screen the pointer's door was closed for the picker's own presses: measured on the rig,
-## `--open_pick=ask --scheme=mobile`, root_dialog=true who=online_modal for the picker's whole life, no
-## press ever reached the screen. The board is already protected from a picker tap by _input's own
-## `dialog_open` check, not by this function.
 func has_online_modal() -> bool:
-	return false
-
-
-## THE DECLARE PICKER IS A WINDOW THE PLAYER MUST TAP, AND THE POINTER DID NOT KNOW IT (2026-12-19).
-## With `LauncherSettings.control_scheme == "mobile"` inside a duel, mobile_pointer._input swallows every LEFT
-## mouse press (:442-453) and every touch (:519) before the interface sees it; its one door for a window,
-## _modal_handles (:110-121), only opens for a root dialog or for Game._screen._modal, and this picker is
-## neither. So the rows lit and never received their release - his «بيفضل منور» - and neither a row nor Cancel
-## ever answered. Measured on the rig with his setting: default scheme GREEN (row picks, cancel closes),
-## control_scheme "mobile" RED on both, mouse and touch alike.
-## These two methods are the contract deck_code_dialog.gd and deck_import_picker.gd already implement: the
-## pointer hands the event over and the screen delivers it to its own control. mobile_pointer.gd is untouched.
-func handle_mobile_touch(event: InputEventScreenTouch, scene_pos: Vector2) -> bool:
-	# THE PICKER FIRST: it is the window that is up, and it must win over anything the board still has.
-	var picker: Variant = _declare_picker
-	if picker != null and is_instance_valid(picker):
-		var control := _picker_control_at(scene_pos)
-		if control is LineEdit and not event.pressed:
-			(control as LineEdit).grab_focus()
-			return true
-		if event.pressed or not (control is Button):
-			# A RELEASE THAT ANSWERED NOTHING MUST NOT VANISH (2026-12-19). This branch took every touch inside
-			# the window and returned true, so a tap on a heading, on the panel or on a label was swallowed with no
-			# sign: the player pressed at a live window that ignored him, and in a network duel the other machine
-			# waited with him until the connection gave up. The window now shows the refusal itself.
-			if not event.pressed and picker.has_method("flash"):
-				picker.call("flash")
-			return true
-		var button: Button = control
-		if button.disabled:
-			if picker.has_method("flash"):
-				picker.call("flash")
-			return true
-		button.pressed.emit()
-		return true
-	# Then the two Node2D windows, whose own _input understands mouse events and keys and nothing else: the
-	# touch is delivered as the press/release pair they already know. One route for every window, no new
-	# input code inside any of them (main's decision, 19 Dec).
-	if _list_window != null and is_instance_valid(_list_window):
-		# LA VENTANA SOLO RETIENE EL TOQUE DONDE ESTA (2026-12-20). Antes de esto la ventana se llevaba
-		# TODO toque del duelo y devolvia true aunque el punto cayera fuera de su marco. Con una lista
-		# abierta que pide una carta de la mano, el toque sobre esa carta moria aqui: la ventana lo
-		# ignoraba (su _input solo actua dentro de su propio marco) y el puntero no lo veia nunca, asi
-		# que la peticion no se podia contestar y la ventana se quedaba arriba. La regla es la del
-		# original y ya estaba escrita en la ventana de dialogo
-		# (duel_dialog_window.captures_board_hover: "el cuadro abierto solo retiene el puntero dentro de
-		# su marco o al arrastrar"). Fuera del marco el toque vuelve a su camino normal y el puntero
-		# despacha el clic que el motor contesta desde la mano.
-		if not Rect2i(_list_window._top_left(), _list_window.size).has_point(Vector2i(scene_pos.floor())):
-			return false
-		_list_window._input(_synthetic_mouse(scene_pos, event.pressed))
-		return true
-	if _dialog_box != null and is_instance_valid(_dialog_box) and _duel != null and not _duel.dialog_open.is_empty():
-		# La misma regla para el cuadro de dialogo, con la funcion que ya la implementa.
-		if not _dialog_box.captures_board_hover(scene_pos):
-			return false
-		_dialog_box._input(_synthetic_mouse(scene_pos, event.pressed))
-		return true
-	return false
-
-
-## A finger that drags inside the picker scrolls its list; it is not a board drag and it must not reach the
-## table. The ScrollContainer is handed the drag it would have received had the pointer not swallowed it.
-func handle_mobile_drag(event: InputEventScreenDrag, scene_pos: Vector2) -> bool:
-	var picker: Variant = _declare_picker
-	if picker == null or not is_instance_valid(picker):
-		return false
-	var node := _picker_control_at(scene_pos)
-	while node != null and not (node is ScrollContainer):
-		node = node.get_parent() as Control
-	if node is ScrollContainer:
-		(node as ScrollContainer)._gui_input(event)
-	return true
-
-
-## The mouse event a window's own _input already understands, built from a touch at the same point.
-func _synthetic_mouse(pos: Vector2, pressed: bool) -> InputEventMouseButton:
-	var m := InputEventMouseButton.new()
-	m.position = pos
-	m.global_position = pos
-	m.button_index = MOUSE_BUTTON_LEFT
-	m.pressed = pressed
-	m.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
-	return m
-
-
-## Deepest visible control of the picker under a point, so a tap lands on the row it is drawn over.
-func _picker_control_at(point: Vector2) -> Control:
-	var found: Control = null
-	var stack: Array = []
-	for c in _declare_picker.get_children():
-		stack.append(c)
-	while not stack.is_empty():
-		var n: Variant = stack.pop_back()
-		if n is Control:
-			var ctl: Control = n
-			if ctl.is_visible_in_tree() and ctl.get_global_rect().has_point(point):
-				found = ctl
-		if n is Node:
-			for c in (n as Node).get_children():
-				stack.append(c)
-	return found
+	return _declare_picker != null and is_instance_valid(_declare_picker)
 
 
 func _show_declare_picker() -> void:
@@ -1568,11 +1184,9 @@ func _show_declare_picker() -> void:
 		# Telegram 109959167). An optional pick treats that No as the decline; a mandatory one re-opens the
 		# question (CustomDuelOps.ask_pick's closed_without_pick) instead of choosing for him.
 		holder[0] = value
-		_modal = null
 		_answer_dialog(1 if value >= 0 else 0)
 	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done, Array(_duel.dialog_open.get("declare_options", [])), bool(_duel.dialog_open.get("declare_cancel", false)), Array(_duel.dialog_open.get("declare_groups", [])))
 	_declare_picker = picker
-	_modal = self
 	add_child(picker)
 
 
@@ -1631,21 +1245,6 @@ func _collect_events() -> void:
 
 ## Use the same full stamp sent to the relay. Matching just the numeric prefix hides
 ## differences between builds from the same release. An old peer's missing stamp stays hidden.
-## The strip carries BOTH versions, because the question it answers is "is his code the same as
-## mine", and one number alone cannot answer it: the reader would have to find his own elsewhere.
-## Full stamps do not fit 340 px (they carry the channel suffix), so the visible text is the
-## version core and the comparison stays on the whole stamp: two builds whose cores match but whose
-## suffix differs are still different builds and still flag.
-func _peer_version_core(stamp: String) -> String:
-	var text := stamp.strip_edges()
-	if text.begins_with("v"):
-		text = text.substr(1)
-	var dash := text.find("-")
-	if dash > 0:
-		text = text.substr(0, dash)
-	return text
-
-
 func _draw_peer_build(value: String) -> void:
 	var peer := value.strip_edges()
 	if _peer_build == null or peer == _peer_displayed_stamp:
@@ -1657,14 +1256,13 @@ func _draw_peer_build(value: String) -> void:
 		return
 	var different := not _peer_local_stamp.is_empty() and peer != _peer_local_stamp
 	# LTR isolate keeps the digits, punctuation and suffix in order inside Arabic copy.
-	var mine := "\u2066%s\u2069" % _peer_version_core(_peer_local_stamp)
-	var theirs := "\u2066%s\u2069" % _peer_version_core(peer)
+	var stamp := "\u2066%s\u2069" % peer
 	if Assets.lang == "a":
-		_peer_build.text = "نسختك %s · الخصم %s" % [mine, theirs]
+		_peer_build.text = ("نسخة مختلفة: %s" if different else "نسخة الخصم: %s") % stamp
 	elif Assets.lang == "s":
-		_peer_build.text = "Tuya %s · Rival %s" % [mine, theirs]
+		_peer_build.text = ("Versión distinta: %s" if different else "Versión del rival: %s") % stamp
 	else:
-		_peer_build.text = "Yours %s · Opponent %s" % [mine, theirs]
+		_peer_build.text = ("Different build: %s" if different else "Opponent build: %s") % stamp
 	_peer_build.add_theme_color_override("font_color", Color(1.0, 0.81, 0.30) if different else Color(0.93, 0.93, 0.90))
 	_peer_pill.color = Color(0.19, 0.105, 0.025, 0.96) if different else Color(0.07, 0.08, 0.10, 0.86)
 
@@ -2039,11 +1637,6 @@ func _step_online_timer(delta: float, presenting: bool) -> void:
 		_finish_online_forfeit_win("timeout", true)
 		return
 	if _online_timer.opponent_stalled:
-		# The one drop with no socket event on this side: the relay never told us the rival's link died
-		# (measured: a frozen peer produces no peer_left at all, and the relay's own heartbeat is
-		# answered by the edge in front of it). The stall clock is then the only thing that notices, so
-		# it is the only place that can write the row. Reason says what it is: 130 s of nothing.
-		Lan.report_drop("opponent_silent")
 		_finish_online_forfeit_win("timeout")
 
 
@@ -2270,48 +1863,21 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 		_redraw()
 
 
-## Un duelo en red cuyo mazo no se pudo cargar no empieza: el motor no arranco (f5418a0 no se
-## llamo). Se cierra la sesion - el rival no puede quedarse esperando una partida que este lado no
-## va a jugar - y se dice QUE mazo fallo y por que, en vez de dejar un tablero mudo con un motor a
-## cero. El aviso vuelve al titulo; el editor solo se ofrece si el mazo que falla es el mio.
-func _online_deck_refusal(marker: String, player: int) -> void:
-	Lan.close()
-	var mine := player != 1
-	_show_deck_error_text(_deck_refusal_phrase(marker, not mine), mine)
-
-
-## Resuelve un aviso de abandono del rival: concesion suya (yo gano), reclamacion que no cuadra con
-## mi estado (empate, ver _forfeit_claim_mismatch) o cliente anterior sin cuenta (derrota de siempre).
-## Se llama al RECIBIR el aviso, con el socket abierto, y tambien desde el camino de desconexion.
-func _resolve_forfeit_notice() -> void:
-	if _forfeit_handled or not _online_timer_enabled or not Lan.peer_forfeited:
-		return
-	# Concesion suya (esta al umbral y yo no): gano yo.
-	if Lan.peer_auto_ends >= 0 and _online_timer.claim_is_concession(Lan.peer_auto_ends):
-		_finish_online_forfeit_win("timeout")
-		return
-	# Los DOS al umbral: ni el ni yo hemos jugado y ninguno puede llevarse el duelo. Sin la condicion
-	# `draw` esta rama se comia el caso NORMAL, donde el que reclama esta bien (su cuenta es 0).
-	if Lan.peer_auto_ends >= 0 and _online_timer.draw:
-		_forfeit_claim_mismatch()
-		return
-	# Reclamacion legitima: el que lleva sin jugar soy yo, y el resultado es la derrota de siempre.
-	_finish_online_forfeit_win("timeout", true)
-
-
 func _handle_online_disconnect() -> void:
 	if _forfeit_handled:
-		return
-	# My own transport died (relay restart, dead socket): say it on the screen and give the way out. This used to fall
-	# through to the silent exit below, so the player who was cut saw the duel stop and then the title with no word at all.
-	if _transport_lost_is_mine():
-		_show_transport_lost()
 		return
 	if _online_timer_enabled and not _grace_active and not Lan.peer_forfeited and Lan.grace_eligible():
 		_begin_grace()
 		return
 	if _online_timer_enabled and Lan.peer_forfeited:
-		_resolve_forfeit_notice()
+		# El rival se dio la victoria por mi tiempo agotado: para mi es derrota, no "rival desconectado".
+		# Su reclamacion trae su cuenta de cierres automaticos: si esta al umbral el que lleva sin
+		# jugar es el, y lo que parece su reclamacion es su concesion. -1 = cliente anterior, sin
+		# cuenta: se mantiene la derrota de siempre.
+		if Lan.peer_auto_ends >= 0 and _online_timer.claim_is_concession(Lan.peer_auto_ends):
+			_finish_online_forfeit_win("timeout")
+			return
+		_finish_online_forfeit_win("timeout", true)
 		return
 	if _online_timer_enabled and Lan.peer_left_reason != "" and not Lan.peer_left_reason.begins_with("local_"):
 		_finish_online_forfeit_win(Lan.peer_left_reason)
@@ -2320,114 +1886,6 @@ func _handle_online_disconnect() -> void:
 	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
 		_online_timer_panel.visible = false
 	set_process(false)
-	Game.lan_lost(game)
-
-
-## True when the link that died is MINE and the duel has no result yet. Relay reasons that mean "my link": local_timeout
-## and local_disconnect (lan.gd:1013, :1023). An empty reason is the LAN transport, where neither side can tell whose link
-## died: the notice then says the same true thing to both instead of saying nothing to both.
-func _transport_lost_is_mine() -> bool:
-	if not _lan or _result != null or _grace_active or _lost_notice != null:
-		return false
-	if not Lan.terminated or _duel == null or _duel.winner() != 0:
-		return false
-	if Lan.peer_surrendered or Lan.peer_forfeited or Lan.peer_timed_out:
-		return false
-	var reason: String = Lan.peer_left_reason
-	return reason.begins_with("local_") or reason == ""
-
-
-## One notice over the frozen board: what happened, that there is no rejoin for either side, and the way out. Same shape as
-## _show_deck_error_text, and the same exit the silent path took (Game.lan_lost: close, stop the music, back to the title, or
-## back to an offline duel that was paused behind this one).
-func _show_transport_lost() -> void:
-	if _lost_notice != null:
-		return
-	set_process(false)
-	if _wait_label != null:
-		_wait_label.waiting = false
-		_wait_label.visible = false
-	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
-		_online_timer_panel.visible = false
-	if is_instance_valid(Game._mobile_pointer):
-		Game._mobile_pointer.cancel()
-	# DRAFT: the Arabic a player reads is the owner's to write. This line is a draft for him to replace, not final wording.
-	var head := ""
-	var sub := ""
-	var out_text := ""
-	if Assets.lang == "a":
-		head = "انقطع اتصال المبارزة — المبارزة مش هتكمل."
-		sub = "مش هينفع ترجع لنفس المبارزة، ولا الخصم كذلك."
-		out_text = "اخرج للقائمة"
-	elif Assets.lang == "s":
-		head = "Se perdió la conexión del duelo: el duelo no puede continuar."
-		sub = "No puedes volver a este duelo, y el rival tampoco."
-		out_text = "Salir al menú"
-	else:
-		head = "The duel connection was lost: this duel cannot continue."
-		sub = "You cannot return to this duel, and neither can your opponent."
-		out_text = "Leave to menu"
-	var layer := CanvasLayer.new()
-	layer.name = "LostNotice"
-	layer.layer = 200
-	add_child(layer)
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.72)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_STOP
-	layer.add_child(shade)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(560, 0)
-	center.add_child(panel)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 22)
-	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_bottom", 22)
-	panel.add_child(margin)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 18)
-	margin.add_child(box)
-	var head_lbl := Label.new()
-	head_lbl.name = "LostHead"
-	head_lbl.text = head
-	head_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head_lbl.custom_minimum_size = Vector2(520, 0)
-	head_lbl.add_theme_font_size_override("font_size", 17)
-	head_lbl.add_theme_color_override("font_color", Color(0.93, 0.95, 1.0))
-	head_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
-	box.add_child(head_lbl)
-	var sub_lbl := Label.new()
-	sub_lbl.name = "LostSub"
-	sub_lbl.text = sub
-	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub_lbl.custom_minimum_size = Vector2(520, 0)
-	sub_lbl.add_theme_font_size_override("font_size", 14)
-	sub_lbl.add_theme_color_override("font_color", Color(0.78, 0.81, 0.88))
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
-	box.add_child(sub_lbl)
-	var btn := Button.new()
-	btn.name = "LostOut"
-	btn.text = out_text
-	btn.custom_minimum_size = Vector2(180, 44)
-	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(btn)
-	btn.pressed.connect(_leave_after_transport_loss)
-	_lost_notice = layer
-
-
-## The way out. The same exit the silent path took, kept in one place so the two cannot drift: Game.lan_lost closes the
-## session, stops the music and returns to the title, or gives back an offline duel that was waiting behind this one.
-func _leave_after_transport_loss() -> void:
-	if _forfeit_handled:
-		return
-	_forfeit_handled = true
-	if is_instance_valid(Audio):
-		Audio.play_sfx("%s/voice/internal/decide.wav" % game)
 	Game.lan_lost(game)
 
 
@@ -2487,30 +1945,14 @@ func _tick_grace() -> void:
 		_grace_label.text = "Opponent disconnected: win in %d s if they do not return" % secs
 
 
-## Lo que se decide cuando la reclamacion del rival NO cuadra con mi estado (el dice que me quede
-## sin tiempo y mi cuenta de cierres automaticos dice que el que lleva sin jugar es el).
-## UN SOLO SITIO: el resultado de este caso se cambia aqui y en ningun otro sitio.
-##   0 = empate (lo que se envia hoy) | 1 = gano yo (pierde el que reclama) | 2 = pierdo yo (lo de antes)
-func _forfeit_claim_mismatch_outcome() -> int:
-	return 0
-
-
-func _forfeit_claim_mismatch() -> void:
-	# La reclamacion no cuadra: el duelo se cierra por decision local, sin mandar nada al rival. Lo
-	# que se mande aqui llegaria a un cliente que no conoce el paquete y lo meteria en la cola del
-	# motor (lan.gd:961-965), asi que este lado decide y el otro se queda con lo de siempre.
-	var outcome := _forfeit_claim_mismatch_outcome()
-	_finish_online_forfeit_win("forfeit_mismatch", outcome == 2, outcome == 0, false)
-
-
-func _finish_online_forfeit_win(reason: String, lost := false, draw := false, announce := true) -> void:
+func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	if _forfeit_handled or _result != null:
 		return
 	# Instrumento, no comportamiento: el motivo queda escrito en el log para que un run no tenga
 	# que deducir el final del texto del cartel. Un "Opponent timed out" puede venir de mi propia
 	# reclamacion (timeout) o del aviso del rival (timeout_peer) y solo esta linea los separa.
-	print("FORFEIT reason=%s lost=%s draw=%s auto_ends=%d" % [reason, str(lost), str(draw), _online_timer.auto_ends if _online_timer != null else -1])
-	if announce and not draw and reason == "timeout":
+	print("FORFEIT reason=%s lost=%s auto_ends=%d" % [reason, str(lost), _online_timer.auto_ends if _online_timer != null else -1])
+	if not lost and reason == "timeout":
 		if not _online_timer.may_claim():
 			# Este lado lleva cerrandose solo hasta el umbral: en vez de reclamar, CONCEDE. Reclamar
 			# aqui es lo que hacia ganar al que no juega (defecto reportado, telegram 78234011).
@@ -2519,22 +1961,9 @@ func _finish_online_forfeit_win(reason: String, lost := false, draw := false, an
 		else:
 			# La reclamacion lleva mi cuenta de cierres automaticos: es la unica evidencia de quien
 			# lleva sin jugar, porque los paquetes de cierre automatico son indistinguibles de actividad.
-			# La reclamacion de ranked sale AQUI, junto a la del abandono y antes de cualquier cierre:
-			# asi el receptor la tiene en la bandeja cuando decide, y su empate contra mi victoria da
-			# NO_POINTS en las dos maquinas. Mandarla al terminar era demasiado tarde.
-			RankedDuel.announce_claim(RankedPoints.WIN)
 			Lan.send_forfeit_claim(_online_timer.auto_ends)
-	if announce and lost and reason == "surrender":
+	if lost and reason == "surrender":
 		Lan.send_surrender()
-	if draw:
-		RankedDuel.announce_claim(RankedPoints.DRAW)
-	var peer_claim := RankedDuel.take_peer_claim()
-	# Si el rival reclama EMPATE y yo reclamo victoria, las dos maquinas tienen que decir lo mismo:
-	# no gana nadie. Sin esto el que reclama pinta "Opponent timed out - you win!" mientras el otro
-	# pinta empate, que es el mismo defecto con el signo cambiado.
-	var agree_draw := not draw and not lost and peer_claim == RankedPoints.DRAW
-	if agree_draw:
-		print("FORFEIT agree_draw: su reclamacion contradice la mia, no gana nadie")
 	_forfeit_handled = true
 	_finished = true
 	_online_auto_ending = false
@@ -2554,9 +1983,7 @@ func _finish_online_forfeit_win(reason: String, lost := false, draw := false, an
 	Lan.close()
 	_cached_resume_snapshot.clear()
 	DuelResume.clear()
-	if draw or agree_draw:
-		_text = "انتهت المبارزة بالتعادل — لا فائز." if Assets.lang == "a" else ("La partida terminó en empate." if Assets.lang == "s" else "The duel ended in a draw.")
-	elif reason == "surrender":
+	if reason == "surrender":
 		if lost:
 			_text = "انسحبت من المبارزة — خسرت." if Assets.lang == "a" else ("Te rendiste — perdiste." if Assets.lang == "s" else "You surrendered — you lose.")
 		else:
@@ -2578,16 +2005,8 @@ func _finish_online_forfeit_win(reason: String, lost := false, draw := false, an
 	banner.add_theme_constant_override("shadow_offset_x", 1)
 	banner.add_theme_constant_override("shadow_offset_y", 1)
 	banner.text = _text
-	var winner := 0 if (draw or agree_draw) else (2 if lost else 1)
-	Game.record_duel_result(winner)
-	if draw:
-		RankedDuel.settle_claim(get_instance_id(), RankedPoints.DRAW, peer_claim)
-	elif agree_draw:
-		RankedDuel.settle_claim(get_instance_id(), RankedPoints.WIN, peer_claim)
-	elif not lost and reason == "timeout":
-		RankedDuel.settle_claim(get_instance_id(), RankedPoints.WIN, peer_claim)
-	else:
-		RankedDuel.settle_forfeit(get_instance_id(), lost)
+	Game.record_duel_result(2 if lost else 1)
+	RankedDuel.settle_forfeit(get_instance_id(), lost)
 	# El aviso de puntos del modo ranked se pinta en una capa por encima de la escena y tapaba el
 	# motivo del final durante sus 5 s. Se coloca el cartel DEBAJO del aviso, y despues de crearlo:
 	# el aviso nace en settle_forfeit, asi que antes de esa llamada todavia no tiene tamaño.
@@ -2614,9 +2033,9 @@ func _finish_online_forfeit_win(reason: String, lost := false, draw := false, an
 		_visual._shade_draw_c = 0x100
 		_visual._render()
 	_result = DuelResult.new()
-	_result.setup(game, winner, _duel.m.u32(0xa114b4) & ~0x100, false)
+	_result.setup(game, 2 if lost else 1, _duel.m.u32(0xa114b4) & ~0x100, false)
 	_result.finished.connect(func() -> void:
-		Game.finish_normal_duel(game, Game.match_outcome if Game.duel_mode in [0, 1, 3] else winner))
+		Game.finish_normal_duel(game, Game.match_outcome if Game.duel_mode in [0, 1, 3] else (2 if lost else 1)))
 	add_child(_result)
 
 ## FIRST-DRAW HITCH. A card whose art has never been decoded costs ~3,688 usec to load (worst 13,495

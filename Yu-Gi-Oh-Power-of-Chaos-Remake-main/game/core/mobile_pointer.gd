@@ -7,8 +7,6 @@ var _target := Vector2.ZERO
 var _finger := -1
 var _previous_emulation := true
 var _pressed_button := MOUSE_BUTTON_NONE
-## A duel drag is in flight: the finger left the tap slop on his own card and a press is held for it.
-var _duel_drag := false
 var _dispatching := false
 var _start := Vector2.ZERO
 var _generation := 0
@@ -110,15 +108,6 @@ static func _action_name(action: int) -> String:
 func _modal_handles(method: String, event: InputEvent) -> bool:
 	if not is_instance_valid(Game._screen):
 		return false
-	# Un dialogo de raiz tapa la pantalla (el aviso del parche, el aviso de reto, una ventana
-	# incrustada): lo de debajo no esta para el jugador, asi que tampoco recibe entrada. Sin esta
-	# puerta el modal de la pantalla seguia corriendo aunque el aviso lo tapara, y una pulsacion
-	# dirigida al aviso pulsaba el dialogo de debajo. Medido en tests/touch_code_dialog_cell.gd:
-	# casilla C1 (pantalla colgada de la raiz, aviso encima) - ROJO con el aviso tomando la
-	# pulsacion y VERDE con esta linea, con la misma pulsacion sobre el mismo boton; casilla C0
-	# hace lo mismo con la pantalla dentro del SubViewport del duelo.
-	if Game.has_active_root_dialog():
-		return false
 	var modal: Variant = Game._screen.get("_modal")
 	if modal == null or not is_instance_valid(modal):
 		return false
@@ -189,92 +178,6 @@ func _has_right_action(point: Vector2) -> bool:
 	if script_path.ends_with("deck_editor.gd"):
 		return false
 	return false
-
-
-## True when the gesture this tap belongs to went down on a CARD THE PLAYER OWNS: his hand, or a card
-## in his own monster / Spell-Trap / field zone. _touch_card is "duel:<p>:<loc>:<i>:<id>" (see
-## _card_identity); id "0" is an empty zone, not a card, and is left alone. The rival's cards, the
-## deck pile and the graveyard keep whatever they do today.
-##
-## WHY IT IS NOT THE HAND ALONE. It was, and he found the rest of it the next morning: a tap on a
-## monster on his own field flipped its battle position with no menu and no choice («اتقلبت لوضع
-## الدفاع من غير ما تخير»). Same branch, same click: the engine's own answer to a left click on a
-## face-up monster in his Main Phase is the position change, which is why the field symptom is a flip
-## where the hand symptom was a summon.
-const OWN_CARD_LOCS := [DuelMem.LOC_HAND, CustomDuelOps.LOC_FIELD_MONSTER, CustomDuelOps.LOC_FIELD_ST, CustomDuelOps.LOC_FIELD_SPELL]
-
-func _own_hand_card() -> bool:
-	var parts := _touch_card.split(":")
-	if parts.size() != 5 or parts[1] != "0" or parts[4] == "0":
-		return false
-	return parts[2].to_int() in OWN_CARD_LOCS
-
-## True only for a card in the player's OWN HAND. _own_hand_card() answers for the hand AND his own
-## field zones; the owner's instruction of 20 Dec is about the hand alone - a still press does not
-## play the card, dragging it does, and the drag is of no use to him - so the drag door stops opening
-## on a hand card while a drag that starts on his field keeps working exactly as it did.
-func _own_hand_zone() -> bool:
-	var parts := _touch_card.split(":")
-	if parts.size() != 5 or parts[1] != "0" or parts[4] == "0":
-		return false
-	return parts[2].to_int() == DuelMem.LOC_HAND
-
-
-## «لمسة الكارت تفعّله», the owner's switch. Off unless he turned it on; the flag is on disk in
-## LauncherSettings so the default survives a restart and is the same on every screen.
-## True when the point is over a card in the player's OWN HAND. Used where there is no _touch_card to
-## read: _card_identity answers "" while a selection window is open, and that is exactly the tap that
-## used to reach the engine as a click.
-## True when the engine has NOT put up a window of its own. A dialog or a list is the engine asking a
-## question, and a tap is the answer to it: swallowing those would take away discarding a card from
-## his hand, which is a cost he pays on purpose. The guard at the release handler therefore only
-## applies when no such window is up, where the click was the engine acting on the card by itself.
-func _no_engine_window() -> bool:
-	if not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
-		return true
-	var d = Game._screen._duel
-	# THE ENGINE'S OWN SELECTION ASK (2026-12-18, the hand-discard stall). dialog_open and list_open are NOT the
-	# whole story: the engine asks for a card from the hand through the selection mask, and while it does, both of
-	# those dictionaries are empty. Measured on 1023 Tribute to The Doomed waiting for its discard:
-	# dlg=- list=- ui=0 sel=0xf000f0. With only the two dictionaries tested this returned TRUE, the tap on the
-	# player's own hand card returned before anything was dispatched, and the prompt could never be answered -
-	# the duel he filmed stalling. The mask is the engine saying what it wants, so it is asked here.
-	# The other arm this must keep: with nothing pending the mask is 0 (measured 0x0 on the same board after the
-	# effect resolved), so browsing the hand still selects and shows and does not play.
-	if int(d.ui_target_selection_mask) != 0:
-		return false
-	return d.dialog_open.is_empty() and d.list_open.is_empty()
-
-
-func _own_hand_under(point: Vector2) -> bool:
-	if not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
-		return false
-	if not Game._screen.has_method("_hit_card"):
-		return false
-	var hit: Dictionary = Game._screen._hit_card(_scene_point(point))
-	if hit.is_empty():
-		return false
-	return int(hit.get("p", -1)) == 0 and int(hit.get("loc", -1)) == DuelMem.LOC_HAND
-
-
-## A tap on the duel board in a state where the engine is not asking anything: no dialog, no list, no
-## result window, and no card under the point. That is the combination that used to dispatch a click
-## into nothing and let a held press land later on a card with an action.
-func _quiet_board_no_card(point: Vector2) -> bool:
-	var scene: Node = Game._screen
-	if not is_instance_valid(scene) or not PlatformInput._normal_duel_active() or scene.get("_duel") == null:
-		return false
-	if Game.has_active_root_dialog() or _duel_result_active(scene) or not _no_engine_window():
-		return false
-	# THE PHASE PLATE has neither a card identity nor a Control - the scene reads it out of _press_bits
-	# plus the cursor position - so a gate that only asked about cards would swallow every phase tap, the
-	# most tapped control in a duel. Asked through the scene's own body so the rectangle cannot drift
-	# from the drawing, and defaulting TRUE (the plate is there) when the scene cannot answer: a missing
-	# method must leave the plate working and only make this gate dark, never swallow the plate.
-	if not scene.has_method("_phase_hover_at") or int(scene._phase_hover_at(_scene_point(point))) >= 0:
-		return false
-	return scene._hit_card(_scene_point(point)).is_empty()
-
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
@@ -406,9 +309,6 @@ func _exit_tree() -> void:
 	_release()
 
 func cancel() -> void:
-	if _duel_drag:
-		_duel_drag = false
-		_release(_target)
 	_menu.hide()
 	_tribute_hint.hide()
 	_cancel_btn.hide()
@@ -437,50 +337,7 @@ func cancel() -> void:
 	_generation += 1
 	_release()
 
-## EL ESQUEMA DE CONTROL, EN TODO EL JUEGO (19 Dec). Con «طريقة التحكم» en «اللمس» el raton se
-## entrega como un TOQUE en cualquier pantalla - lanzador, editor de mazos, duelo - porque eso es lo
-## que pidio el dueno: «خليه في كل حاجة، في كل مكان». Una pulsacion se convierte en
-## InputEventScreenTouch, un movimiento CON EL BOTON PULSADO en InputEventScreenDrag (el arrastre de
-## un dedo, que es lo que leen el arrastre de cartas del editor y el scroll de las listas) y un
-## movimiento sin boton se queda en movimiento, asi que el cursor sigue moviendose y el hover sigue
-## funcionando: el lo quiere ver para saber donde va a pulsar («خليه ظاهر عشان اشوف انا هدوس فين»).
-## Con el esquema en «الحاسوب» no se convierte nada y el PC corre el camino de escritorio intacto.
-## Devuelve true cuando el evento ya se entrego como toque y el llamante debe darlo por consumido.
-var _mouse_touch_down := false
-
-func _mouse_as_touch(event: InputEvent) -> bool:
-	# Los eventos que esta misma capa sintetiza vuelven a pasar por aqui (push_input al viewport
-	# raiz recorre tambien este nodo). Ya son raton de mentira: convertirlos otra vez es una
-	# recursion infinita. Solo el hardware se convierte.
-	if bool(event.get_meta("platform_touch", false)) or event.device == InputEvent.DEVICE_ID_EMULATION:
-		return false
-	if LauncherSettings.control_scheme != "mobile":
-		_mouse_touch_down = false
-		return false
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_mouse_touch_down = event.pressed
-		var touch := InputEventScreenTouch.new()
-		touch.index = 0
-		touch.pressed = event.pressed
-		touch.position = event.position
-		touch.double_tap = event.double_click
-		_input(touch)
-		return true
-	if event is InputEventMouseMotion and _mouse_touch_down:
-		var drag := InputEventScreenDrag.new()
-		drag.index = 0
-		drag.position = event.position
-		drag.relative = event.relative
-		_input(drag)
-		return true
-	return false
-
-
 func _input(event: InputEvent) -> void:
-	# Un clic en «اللمس» es un toque, en cualquier pantalla (ver _mouse_as_touch).
-	if _mouse_as_touch(event):
-		get_viewport().set_input_as_handled()
-		return
 	if event is InputEventScreenDrag:
 		get_viewport().set_input_as_handled()
 		if _modal_handles("handle_mobile_drag", event):
@@ -502,27 +359,6 @@ func _input(event: InputEvent) -> void:
 			if _pressed_button == MOUSE_BUTTON_NONE and not PlatformInput._normal_duel_active() and _deck_touch \
 					and not _within_drag_slop(_target) and not _still_on_pressed_card(_target):
 				_begin_drag(_start)
-				return
-			# A FINGER CAN DRAG IN A DUEL (18 Dec). Until now this branch only hovered: the drag entry
-			# below is gated on `not PlatformInput._normal_duel_active()`, so in a duel no press was
-			# ever dispatched, every finger movement ended as a tap on release, and a tap was the
-			# only thing the pointer could produce - which is why a card played by itself when he
-			# touched it. This is the deck editor's shape, with the port's own drop doing the commit
-			# exactly as the mouse does: press on the card once the finger has left the tap slop,
-			# follow the finger, release at the drop. A finger that never leaves the slop stays a tap,
-			# so a shaky hand holding the phone does not summon by accident.
-			# A DRAG THAT STARTS ON A CARD IN HIS HAND NO LONGER PRESSES IT (20 Dec). The press this
-			# door dispatches is what the port's own drop commits, so a finger that slid past the slop
-			# while tapping summoned the card with no menu and no confirmation - the owner confirmed
-			# exactly that: a still press does not play it, dragging it does, and the drag is of no use
-			# to him. The door stays for every other card he owns (his field zones), and for a drag that
-			# is already running.
-			if _duel_drag or (_touch_card.begins_with("duel:") and _own_hand_card() and not _own_hand_zone()
-					and _no_engine_window() and not _within_slop(_target)):
-				if _pressed_button == MOUSE_BUTTON_NONE:
-					_press(MOUSE_BUTTON_LEFT, _start)
-					_duel_drag = true
-				_move_mouse(_target)
 				return
 			if not PlatformInput._normal_duel_active() or Game.has_active_root_dialog():
 				_move_mouse(_target)
@@ -594,11 +430,6 @@ func _input(event: InputEvent) -> void:
 				if _preparing:
 					_pending_release = true
 					return
-				if _duel_drag:
-					_duel_drag = false
-					_touch_active = false
-					_release(_target)
-					return
 				if _touch_active:
 					_touch_active = false
 					if _pressed_button == MOUSE_BUTTON_NONE:
@@ -607,22 +438,6 @@ func _input(event: InputEvent) -> void:
 						elif _deck_touch:
 							if is_instance_valid(Game._screen) and Game._screen.has_method("handle_mobile_card_tap"):
 								Game._screen.handle_mobile_card_tap(_scene_point(_tap_point()))
-						elif _own_hand_under(_tap_point()) and _no_engine_window():
-							# THE SECOND DOOR, the other half. _card_identity answers "" while
-							# _target_selection() is true, so this branch is where a tap on a hand card
-							# went while a window was open - a raw click at the card, which the engine
-							# answered by playing it. Off, it stops here. The card is read from the hit
-							# test because there is no identity string to read.
-							pass
-						elif _quiet_board_no_card(_tap_point()):
-							# THE THIRD DOOR (ship's reading, 18 Dec). A tap that identified NO card fell
-							# straight through to a click with no condition at all, and since patch 17 the
-							# press is held until a later step reads it - so it landed where a card had an
-							# action and played it. That is his report: the switch off, and the card plays
-							# anyway. The identity is empty exactly where the presentation hides a slot, so
-							# the point can show a card the hit list does not hold. On a quiet board a tap
-							# that names nothing and hits nothing does nothing.
-							pass
 						else: _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _tap_point())
 					else: _release(_tap_point() if _within_slop(_target) else _target)
 			return
@@ -809,18 +624,6 @@ func _begin_touch(point: Vector2) -> void:
 		_touch_active = true
 		if _pending_release:
 			_touch_active = false
-			# A HIT IS A HIT (18 Dec, his method: make ours look like the build that works). The identity
-			# is thrown away while the engine is in a target selection - _card_identity answers "" there -
-			# and the point can still be on one of his cards. Recovering it from the hit test is the whole
-			# fix: the tap then takes the normal card path, so the card under his finger gets the menu
-			# instead of a raw click that plays it.
-			var hit: Dictionary = {}
-			if is_instance_valid(Game._screen) and Game._screen.has_method("_hit_card"):
-				hit = Game._screen._hit_card(_scene_point(_tap_point()))
-			if not hit.is_empty() and int(hit.get("id", -1)) > 0:
-				_touch_card = "duel:%d:%d:%d:%d" % [int(hit.get("p", -1)), int(hit.get("loc", -1)), int(hit.get("i", -1)), int(hit.get("id", -1))]
-				_finish_card_tap(_tap_point())
-				return
 			_dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _target)
 	elif not _right_available:
 		_touch_active = true
@@ -849,25 +652,6 @@ func _begin_drag(start: Vector2) -> void:
 		_touch_active = false
 		_release(_target)
 
-## EL TEXTO MIDE, Y EL PANEL LE HACE CASO (19 Dec). El ancho del panel era una constante (264/388/248/384)
-## y el titulo es un Label de 15 px que dibuja FUERA de su rect cuando la cadena es mas ancha: el nombre de
-## carta mas largo del juego mide 550 px con esta fuente y el panel 248, asi que el texto salia del panel
-## («الكلام طلع من الصندوق بتاع القايمة»). Estas dos funciones miden antes de colocar: el ancho que el
-## titulo necesita, con tope en el viewport, y el titulo mismo.
-func _menu_width_for(base_w: float, title_text: String) -> float:
-	var f: Font = Assets.ui_font(700)
-	var tw: float = f.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	var ww: float = maxf(base_w, tw + 24.0)
-	var cap: float = maxf(220.0, get_viewport().get_visible_rect().size.x - 24.0)
-	return minf(ww, cap)
-
-func _menu_title_for(point: Vector2) -> String:
-	var card_id: int = _preview_duel_card(point) if _touch_card.begins_with("duel:") else -1
-	# card_id es -1 cuando no hay carta, asi que >= 0: con `> 0` un Blue-Eyes bajo el dedo no tenia
-	# titulo y el menu caia en el texto generico en vez de nombrar la carta.
-	var card_title: String = CardDB.name_of(card_id) if card_id >= 0 else ""
-	return card_title if card_title != "" and card_title != "?" else _ui_label("choose_action")
-
 func _show_at(point: Vector2) -> void:
 	_target = point
 	if _actions.size() > 1:
@@ -882,11 +666,6 @@ func _show_at(point: Vector2) -> void:
 	var has_set_split: bool = not _actions.is_empty() and _actions.size() >= 2 and (5 in _actions)
 	var w: float = 264.0
 	var y_cursor: float = 36.0
-	var title_text: String = _menu_title_for(point)
-	var title_w: float = Assets.ui_font(700).get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	var widest_row_w: float = 0.0
-	for act_m: int in _actions:
-		widest_row_w = maxf(widest_row_w, Assets.ui_font(700).get_string_size(_action_name(act_m), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
 	if has_set_split:
 		var primary_count: int = 0
 		for act: int in _actions:
@@ -894,47 +673,31 @@ func _show_at(point: Vector2) -> void:
 				primary_count += 1
 		var p_cols: int = 1 if primary_count <= 1 else 2
 		w = 264.0 if p_cols == 1 else 388.0
-		w = maxf(_menu_width_for(w, title_text), widest_row_w + 30.0)
 		var p_btn_w: float = w - 20.0 if p_cols == 1 else (w - 34.0) * 0.5
 		var p_idx: int = 0
 		var p_rows: int = int(ceil(primary_count / float(p_cols))) if primary_count > 0 else 0
-		# LA FILA MIDE LO QUE MIDE SU TEXTO, NO UN PITCH FIJO (19 Dec). El 50/56 fijo es lo unico que
-		# esta rama tenia y la rama de abajo no: ahi btn_h y row_step ya salen de
-		# get_combined_minimum_size(). Con el pitch fijo, una fila dibujada y el rect contra el que se
-		# prueba la pulsacion podian separarse en un aparato con otras metricas, y una pulsacion sobre
-		# una fila que se ve caia fuera del menu. Misma fuente de verdad que la otra rama.
-		var p_h: float = 50.0
-		var p_step: float = 56.0
+		var set_y: float = y_cursor + (p_rows * 56.0 + 8.0 if p_rows > 0 else 0.0)
+		var set_idx: int = 0
 		for i in _choices.size():
-			var b: Button = _choices[i]
-			b.visible = i < count
+			var button := _choices[i]
+			button.visible = i < count
 			if i >= count:
 				continue
 			var act: int = _actions[i]
-			b.text = _action_name(act)
+			button.text = _action_name(act)
 			if act == 5:
-				_style_set_button(b, 15)
-			else:
-				_style_button(b, 15)
-			p_h = maxf(p_h, ceilf(b.get_combined_minimum_size().y) + 4.0)
-			p_step = maxf(p_step, p_h + 6.0)
-		var set_y: float = y_cursor + (p_rows * p_step + 8.0 if p_rows > 0 else 0.0)
-		var set_idx: int = 0
-		for i in _choices.size():
-			var button: Button = _choices[i]
-			if i >= count:
-				continue
-			if _actions[i] == 5:
-				button.position = Vector2(10.0, set_y + set_idx * p_step)
-				button.size = Vector2(w - 20.0, p_h)
+				_style_set_button(button, 15)
+				button.position = Vector2(10.0, set_y + set_idx * 56.0)
+				button.size = Vector2(w - 20.0, 50.0)
 				set_idx += 1
 			else:
+				_style_button(button, 15)
 				var col: int = p_idx % p_cols
 				var row: int = int(p_idx / float(p_cols))
-				button.position = Vector2(10.0 + col * (p_btn_w + 14.0), y_cursor + row * p_step)
-				button.size = Vector2(p_btn_w, p_h)
+				button.position = Vector2(10.0 + col * (p_btn_w + 14.0), y_cursor + row * 56.0)
+				button.size = Vector2(p_btn_w, 50.0)
 				p_idx += 1
-		y_cursor = set_y + set_idx * p_step + 8.0
+		y_cursor = set_y + set_idx * 56.0 + 8.0
 	else:
 		var deck_card_menu := is_deck_editor and _actions.is_empty()
 		var is_filter_menu: bool = deck_card_menu and str(Game._screen._button_at(_scene_point(point))) == "filter_label"
@@ -945,7 +708,6 @@ func _show_at(point: Vector2) -> void:
 			y_cursor = 32.0
 		else:
 			w = 248.0 if cols == 1 else 384.0
-		w = maxf(_menu_width_for(w, title_text), widest_row_w + 30.0)
 		var btn_w := w - 20.0 if cols == 1 else (w - 32.0) * 0.5
 		var row_step := 50.0 if deck_card_menu else 56.0
 		for i in _choices.size():
@@ -973,16 +735,11 @@ func _show_at(point: Vector2) -> void:
 			button.size = Vector2(btn_w, btn_h)
 		y_cursor += row_step * rows + 4.0
 	_action_label.size = Vector2(w - 16.0, 24.0)
-	_action_label.text = title_text
-	# Si el nombre no cabe ni con el panel al ancho del viewport, parte en dos lineas en vez de salirse, y
-	# las filas bajan lo que la segunda linea ocupa.
-	if title_w > w - 16.0:
-		_action_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_action_label.size = Vector2(w - 16.0, 40.0)
-		y_cursor += 18.0
-	else:
-		_action_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-		_action_label.size = Vector2(w - 16.0, 24.0)
+	var card_id: int = _preview_duel_card(point) if _touch_card.begins_with("duel:") else -1
+	# card_id es -1 cuando no hay carta, asi que >= 0: con `> 0` un Blue-Eyes bajo el dedo no
+	# tenia titulo y el menu caia en el texto generico en vez de nombrar la carta.
+	var card_title: String = CardDB.name_of(card_id) if card_id >= 0 else ""
+	_action_label.text = card_title if card_title != "" and card_title != "?" else _ui_label("choose_action")
 	_menu_cancel.text = _ui_label("cancel")
 	var cancel_h := maxf(38.0 if is_deck_editor else 42.0, ceilf(_menu_cancel.get_combined_minimum_size().y) + 4.0)
 	_menu_cancel.position = Vector2(10.0, y_cursor)
@@ -1038,53 +795,24 @@ func _is_cursor_action_ready(d) -> bool:
 		return d.engine.m.u8(0xa57808) == 1
 	return d.m.u8(0xa1340c) == 1
 
-## TRES RESPUESTAS, NO DOS (19 Dec). Esta funcion contestaba TRUE para un dialogo abierto, un visual
-## ocupado, un turno que no es del jugador y una mascara a cero: estados en los que el motor NO ha
-## aceptado nada. El bucle lo leia como "aceptada" y se iba creyendo que el commit habia ocurrido,
-## que es justo lo que deja un fallo sin rastro. 1 = el motor acepto (solo estados que no pueden
-## ocurrir si no acepto), -1 = no puede aceptar, 0 = no se puede saber todavia.
-func _action_outcome(scene: Node, d, expected_action: int) -> int:
-	if not is_instance_valid(scene) or d == null:
-		return 0
-	if _duel_result_active(scene):
-		return 1
-	if _target_selection(scene):
-		return 1
-	if not d.dialog_open.is_empty() or not d.list_open.is_empty():
-		return 1
-	if expected_action != 9 and d.m.u16(0xa1340a) == 0 and int(d.cursor_action) == 0:
-		return -1
-	return 0
-
 func _action_consumed(scene: Node, d, expected_action: int) -> bool:
-	return _action_outcome(scene, d, expected_action) == 1
-
-## PRESUPUESTO EN IMAGENES, NO EN MILISEGUNDOS (19 Dec). Los topes de 360/420/260/180/240 ms
-## castigan al aparato lento: a 3 fps 360 ms es UNA imagen, y un commit que necesita dos imagenes
-## para que el motor acepte se rendia en silencio sin que nada estuviera mal. Una imagen es lo que
-## este camino consume de verdad, y el tope sigue siendo un tope: no espera para siempre.
-const _EXEC_ARM_FRAMES := 60
-const _EXEC_READY_FRAMES := 90
-const _EXEC_BUSY_FRAMES := 30
-const _EXEC_ACK_FRAMES := 45
-const _EXEC_RIGHT_FRAMES := 40
-
-## NINGUNA SALIDA ES MUDA (19 Dec). El camino se rendia en seis sitios con un break o un return sin
-## decir cual, y desde fuera eso es indistinguible de "el juego no acepto la accion". Cada salida
-## dice su nombre y el estado con el que salio.
-func _exec_log(exit_name: String, action: int, attempt: int, d) -> void:
-	var cursor := -1
-	var mask := 0
-	if d != null:
-		cursor = int(d.cursor_action)
-		mask = int(d.m.u16(0xa1340a))
-	print("[mobile] execute exit=", exit_name, " action=", action, " attempt=", attempt,
-		" cursor_action=", cursor, " mask=", "%04x" % mask)
+	if not is_instance_valid(scene) or d == null or _duel_result_active(scene):
+		return true
+	if not d.dialog_open.is_empty() or not d.list_open.is_empty():
+		return true
+	if scene.get("_visual") != null and scene._visual.busy():
+		return true
+	if _target_selection(scene):
+		return true
+	if not (scene._waiting_for_player() or _response_selection(scene)):
+		return true
+	if expected_action != 9 and d.m.u16(0xa1340a) == 0 and int(d.cursor_action) == 0:
+		return true
+	return false
 
 func _execute_action(action: int, point: Vector2) -> void:
 	_selected_card = ""
 	if not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null or _duel_result_active(Game._screen) or get_tree() == null:
-		_exec_log("no_scene", action, 0, null)
 		_dispatching = false
 		_executing_card_action = false
 		return
@@ -1099,32 +827,26 @@ func _execute_action(action: int, point: Vector2) -> void:
 	if action == 9 and (d.m.u16(0xa1340a) & (1 << 8)) == 0 and int(d.cursor_action) != 9:
 		await get_tree().create_timer(1.5 / NativeClock.HZ).timeout
 		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
-			_exec_log("scene_lost_in_arm", action, 0, d)
 			_dispatching = false
 			_executing_card_action = false
 			return
 		_press(MOUSE_BUTTON_LEFT, point)
 		await get_tree().create_timer(2.0 / NativeClock.HZ).timeout
 		_release(point)
-		var arm_frames := 0
-		while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and arm_frames < _EXEC_ARM_FRAMES:
+		var arm_deadline: int = Time.get_ticks_msec() + 360
+		while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and Time.get_ticks_msec() < arm_deadline:
 			if not d.dialog_open.is_empty():
-				_exec_log("dialog_in_arm", action, 0, d)
 				_dispatching = false
 				_executing_card_action = false
 				return
 			if int(d.cursor_action) == 9 or (d.m.u16(0xa1340a) & (1 << 8)) != 0:
 				break
 			_move_mouse(point)
-			arm_frames += 1
 			await get_tree().process_frame
-		if arm_frames >= _EXEC_ARM_FRAMES:
-			_exec_log("arm_timeout", action, 0, d)
-	var ready_frames := 0
-	while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and ready_frames < _EXEC_READY_FRAMES:
+	var ready_deadline: int = Time.get_ticks_msec() + 420
+	while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and Time.get_ticks_msec() < ready_deadline:
 		var scene: Node = Game._screen
 		if not d.dialog_open.is_empty():
-			_exec_log("dialog_in_ready", action, 0, d)
 			_dispatching = false
 			_executing_card_action = false
 			return
@@ -1132,72 +854,42 @@ func _execute_action(action: int, point: Vector2) -> void:
 		if not vis_busy and _is_cursor_action_ready(d) and int(d.cursor_action) > 0:
 			break
 		_move_mouse(point)
-		ready_frames += 1
 		await get_tree().process_frame
-	if ready_frames >= _EXEC_READY_FRAMES:
-		_exec_log("ready_timeout", action, 0, d)
 	var stalled_retries := 0
 	var left_confirm_tries := 0
-	var attempts_used := 0
 	for _attempt in 18:
-		attempts_used += 1
-		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null or _duel_result_active(Game._screen):
-			_exec_log("scene_lost", action, _attempt, d)
-			break
+		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null or _duel_result_active(Game._screen): break
 		var scene: Node = Game._screen
 		if not d.dialog_open.is_empty() or not d.list_open.is_empty():
-			_exec_log("dialog_or_list", action, _attempt, d)
 			break
-		var busy_frames := 0
-		while generation == _generation and is_instance_valid(Game._screen) and scene.get("_visual") != null and scene._visual.busy() and busy_frames < _EXEC_BUSY_FRAMES:
-			busy_frames += 1
+		var busy_deadline: int = Time.get_ticks_msec() + 260
+		while generation == _generation and is_instance_valid(Game._screen) and scene.get("_visual") != null and scene._visual.busy() and Time.get_ticks_msec() < busy_deadline:
 			await get_tree().process_frame
-		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null:
-			_exec_log("scene_lost_in_busy", action, _attempt, d)
-			break
-		if busy_frames >= _EXEC_BUSY_FRAMES:
-			_exec_log("busy_timeout", action, _attempt, d)
+		if generation != _generation or not is_instance_valid(Game._screen) or Game._screen.get("_duel") == null: break
 		_move_mouse(point)
 		if int(d.cursor_action) == action:
 			_press(MOUSE_BUTTON_LEFT, point)
 			await get_tree().create_timer(1.2 / NativeClock.HZ).timeout
 			_release(point)
 			left_confirm_tries += 1
-			# LA MANO ES LA PRUEBA (19 Dec): si la carta salio de la mano, el motor acepto, y eso no
-			# hay que adivinarlo mirando dialogos. Cubre invocar, poner y activar desde la mano, que es
-			# justo lo que el dedo pide; los cambios de posicion no mueven la mano y siguen en "no se".
-			var hand_before := CustomDuelOps.pile_count(d, 0, 11)
-			var ack := 0
-			var ack_frames := 0
+			var ack_deadline: int = Time.get_ticks_msec() + 180
 			var accepted := false
-			while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and ack_frames < _EXEC_ACK_FRAMES:
-				ack = _action_outcome(Game._screen, d, action)
-				if ack == 0 and CustomDuelOps.pile_count(d, 0, 11) < hand_before:
-					ack = 1
-				if ack != 0:
+			while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and Time.get_ticks_msec() < ack_deadline:
+				if _action_consumed(Game._screen, d, action):
+					accepted = true
 					break
-				ack_frames += 1
 				await get_tree().process_frame
-			if ack > 0:
-				accepted = true
-				_exec_log("accepted", action, _attempt, d)
-			elif ack < 0:
-				_exec_log("refused", action, _attempt, d)
-			else:
-				_exec_log("ack_unknown", action, _attempt, d)
-			if accepted or ack < 0 or left_confirm_tries >= 3 or int(d.cursor_action) <= 0:
+			if accepted or left_confirm_tries >= 3 or int(d.cursor_action) <= 0:
 				break
 			_move_mouse(point)
 			await get_tree().create_timer(1.0 / NativeClock.HZ).timeout
 			continue
 		if left_confirm_tries > 0:
-			_exec_log("left_already_sent", action, _attempt, d)
 			break
 		var previous: int = int(d.cursor_action)
 		if previous <= 0:
 			stalled_retries += 1
 			if stalled_retries >= 3:
-				_exec_log("stalled_no_cursor", action, _attempt, d)
 				break
 			_move_mouse(point)
 			await get_tree().create_timer(1.0 / NativeClock.HZ).timeout
@@ -1205,14 +897,12 @@ func _execute_action(action: int, point: Vector2) -> void:
 		_press(MOUSE_BUTTON_RIGHT, point)
 		await get_tree().create_timer(1.0 / NativeClock.HZ).timeout
 		_release(point)
-		var right_frames := 0
-		while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and int(d.cursor_action) == previous and right_frames < _EXEC_RIGHT_FRAMES:
-			right_frames += 1
+		var deadline := Time.get_ticks_msec() + 240
+		while generation == _generation and is_instance_valid(Game._screen) and Game._screen.get("_duel") != null and int(d.cursor_action) == previous and Time.get_ticks_msec() < deadline:
 			await get_tree().process_frame
 		if int(d.cursor_action) == previous:
 			stalled_retries += 1
 			if stalled_retries >= 3:
-				_exec_log("stalled_after_right", action, _attempt, d)
 				if action == 9 and d.dialog_open.is_empty():
 					_press(MOUSE_BUTTON_LEFT, point)
 					await get_tree().create_timer(2.0 / NativeClock.HZ).timeout
@@ -1222,8 +912,6 @@ func _execute_action(action: int, point: Vector2) -> void:
 			await get_tree().create_timer(1.0 / NativeClock.HZ).timeout
 		else:
 			stalled_retries = 0
-	if attempts_used >= 18:
-		_exec_log("attempts_exhausted", action, 18, d)
 	_dispatching = false
 	_executing_card_action = false
 
@@ -1604,38 +1292,8 @@ func _card_identity(point: Vector2) -> String:
 func _finish_card_tap(point: Vector2) -> void:
 	if _touch_card.begins_with("duel:"):
 		_preview_duel_card(point)
-		# THE DEFAULT IS THE REFERENCE BUILD, and it was observed rather than assumed: on the build the
-		# player calls good, a tap on one of his own cards SELECTS it and opens its detail and stops
-		# there - a second tap leaves it selected and in hand, an empty zone does nothing, and a field
-		# card shows that its position is already set. Across eight runs no single tap committed
-		# anything; a DRAG out of the hand is what commits (a monster summons face up, a spell or trap
-		# is set face down, and the drop need not land on the exact zone). So this returns here.
-		# With the switch ON nothing below changes: the menu, the help click and the engine's own
-		# windows are exactly what they were. _no_engine_window() keeps the engine's questions: a
-		# discard or a selection still takes the tap.
-		if _own_hand_card():
-			# THE REFERENCE ENDS AT _show_at, and so does this now. Its tap path is _begin_touch ->
-			# _finish_card_tap -> _show_at and it has none of our doors: no help click, no window test,
-			# no switch deciding whether a menu exists. A tap on a card in his own hand raises the menu,
-			# full stop - that is what he means by "there are no menus to summon, to activate". The
-			# window test and the mask are not consulted here because they were the reason the menu
-			# went missing in states nobody enumerated.
-			_selected_card = _touch_card
-			_show_at(point)
-			return
 		var scene: Node = Game._screen
 		if _duel_result_active(scene) or (is_instance_valid(scene) and _target_selection(scene)):
-			# THE SECOND DOOR (18 Dec, after he confirmed the switch is OFF and it still played, and
-			# then narrowed it: «مش دايماً، أحياناً»). While _target_selection() answers true the tap
-			# never reaches the guard below - THIS branch is the one that fires, and it sent a raw
-			# click at the card, which the engine answered by playing it. That is also why the report
-			# is intermittent and why a quiet seeded Main Phase never reproduced it. Off, a tap on a
-			# card in his OWN HAND stops here too: whatever the engine thinks is open, one touch does
-			# not play it.
-			if _own_hand_card():
-				_selected_card = _touch_card
-				_show_at(point)
-				return
 			_dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, point)
 			return
 		if _actions.is_empty() and is_instance_valid(scene) and scene._duel != null and _has_right_action(point):
@@ -1654,21 +1312,6 @@ func _finish_card_tap(point: Vector2) -> void:
 			return
 		_selected_card = _touch_card
 		if is_instance_valid(scene) and not _response_selection(scene) and _touch_card.begins_with("duel:0:"):
-			# A tap on a card the player OWNS stops here unless he has switched the engine
-			# click back on. What this branch sends is a real click at the card, and until 17 Dec it was
-			# spent on the step that saw it: a step that popped nothing dropped it, so a tap on a card
-			# whose action the probe had not seen yet did nothing. A press is now held until a step
-			# reads it (dbcd2218, patch 17), so the same click lands on a LATER step - by then the card
-			# has an action the tap never saw, and one touch plays it. His report, 18 Dec:
-			# «الكرت بيتفعل اول ما يتلمس». Off is the default and the old behaviour: preview and menu,
-			# never a click.
-			if _own_hand_card():
-				# The reference has no help click at all, so nothing depends on this one playing a card
-				# without a menu. With the switch off it raises the menu instead - the same end the
-				# reference reaches, on the door that used to press and release the button on the card.
-				_selected_card = _touch_card
-				_show_at(point)
-				return
 			_dispatch_help_click.call_deferred(point)
 		return
 	if _deck_touch:
@@ -1897,43 +1540,6 @@ func _trigger_cancel() -> void:
 	var bounds := get_viewport().get_visible_rect()
 	_dispatch_click.call_deferred(MOUSE_BUTTON_RIGHT, bounds.position + Vector2(4, 4))
 
-## Which Tribute the state machine is asking the player for, as the phone hint names it. "" means this
-## state asks for nothing and the hint stays hidden.
-## STATES 6 AND 0x60 ARE THE THIRD PICK AND THEY WERE MISSING. State 6 decides that a third Tribute is
-## needed (duel_port_l.gd, the `6:` arm) and state 0x60 takes the pick (the `0x60:` arm); the walk for a
-## three-Tribute summon is 3 -> 4 -> 6 -> 0x60 -> 0x61. Neither state was in this list, so at the exact
-## moment the Gods and 2503 ask for a third monster the hint hid and the board sat still with nothing on
-## screen - which is what he reported as the duel stopping. The old label also stuck: the ternary chain
-## said "second Tribute" for every state that was not 2/3 or 10/11, so the label that did survive the
-## transition was the wrong one. Both are fixed by deciding the text from the state that is drawn.
-static func tribute_hint_key(state: int) -> String:
-	match state:
-		2, 3: return "first"
-		4, 5: return "second"
-		6, 0x60: return "third"
-		10, 11: return "one"
-	return ""
-
-static func tribute_hint_text(key: String, lang: String) -> String:
-	if lang == "a":
-		match key:
-			"one": return "اضغط على وحش للتضحية به"
-			"first": return "اختر التضحية الأولى"
-			"second": return "اختر التضحية الثانية"
-			"third": return "اختر التضحية الثالثة"
-	elif lang == "s":
-		match key:
-			"one": return "Toca un monstruo para sacrificarlo"
-			"first": return "Selecciona el primer sacrificio"
-			"second": return "Selecciona el segundo sacrificio"
-			"third": return "Selecciona el tercer sacrificio"
-	match key:
-		"one": return "Tap a monster to Tribute"
-		"first": return "Select first Tribute"
-		"second": return "Select second Tribute"
-		"third": return "Select third Tribute"
-	return ""
-
 func _update_tribute_hint() -> void:
 	_tribute_hint.hide()
 	var scene: Node = Game._screen
@@ -1942,9 +1548,14 @@ func _update_tribute_hint() -> void:
 	var action: int = d.m.u32(0xa13408)
 	if not _material_selection(scene) or ((action >> 2) & 15) not in [0, 4] or not d.dialog_open.is_empty(): return
 	var state: int = d.m.u8(0xa1340d)
-	var pick: String = tribute_hint_key(state)
-	if pick == "": return
-	_tribute_hint.text = tribute_hint_text(pick, Assets.lang if is_instance_valid(Assets) else "e")
+	if state not in [2, 3, 4, 5, 10, 11]: return
+	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
+	if lang == "a":
+		_tribute_hint.text = "اضغط على وحش للتضحية به" if state in [10, 11] else "اختر التضحية الأولى" if state in [2, 3] else "اختر التضحية الثانية"
+	elif lang == "s":
+		_tribute_hint.text = "Toca un monstruo para sacrificarlo" if state in [10, 11] else "Selecciona el primer sacrificio" if state in [2, 3] else "Selecciona el segundo sacrificio"
+	else:
+		_tribute_hint.text = "Tap a monster to Tribute" if state in [10, 11] else "Select first Tribute" if state in [2, 3] else "Select second Tribute"
 	var bounds := get_viewport().get_visible_rect()
 	_tribute_hint.position = bounds.position + Vector2(4, 8)
 	_tribute_hint.size = Vector2(bounds.size.x - 8, 36)
