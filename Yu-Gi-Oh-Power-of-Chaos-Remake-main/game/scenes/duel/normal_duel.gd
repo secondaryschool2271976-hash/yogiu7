@@ -1490,9 +1490,23 @@ func handle_mobile_touch(event: InputEventScreenTouch, scene_pos: Vector2) -> bo
 	# touch is delivered as the press/release pair they already know. One route for every window, no new
 	# input code inside any of them (main's decision, 19 Dec).
 	if _list_window != null and is_instance_valid(_list_window):
+		# LA VENTANA SOLO RETIENE EL TOQUE DONDE ESTA (2026-12-20). Antes de esto la ventana se llevaba
+		# TODO toque del duelo y devolvia true aunque el punto cayera fuera de su marco. Con una lista
+		# abierta que pide una carta de la mano, el toque sobre esa carta moria aqui: la ventana lo
+		# ignoraba (su _input solo actua dentro de su propio marco) y el puntero no lo veia nunca, asi
+		# que la peticion no se podia contestar y la ventana se quedaba arriba. La regla es la del
+		# original y ya estaba escrita en la ventana de dialogo
+		# (duel_dialog_window.captures_board_hover: "el cuadro abierto solo retiene el puntero dentro de
+		# su marco o al arrastrar"). Fuera del marco el toque vuelve a su camino normal y el puntero
+		# despacha el clic que el motor contesta desde la mano.
+		if not Rect2i(_list_window._top_left(), _list_window.size).has_point(Vector2i(scene_pos.floor())):
+			return false
 		_list_window._input(_synthetic_mouse(scene_pos, event.pressed))
 		return true
 	if _dialog_box != null and is_instance_valid(_dialog_box) and _duel != null and not _duel.dialog_open.is_empty():
+		# La misma regla para el cuadro de dialogo, con la funcion que ya la implementa.
+		if not _dialog_box.captures_board_hover(scene_pos):
+			return false
 		_dialog_box._input(_synthetic_mouse(scene_pos, event.pressed))
 		return true
 	return false
