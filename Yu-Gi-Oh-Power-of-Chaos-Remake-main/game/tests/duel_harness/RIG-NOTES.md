@@ -1574,6 +1574,14 @@ So a green on this fixture says nothing until the pack is named, and a fix whose
 print cannot be measured on a pack where the summon does not happen. Before quoting any cell from this
 harness, quote its pack count.
 
+**AND THE COUNT IS NOT THE WHOLE RULE (2026-12-20).** A pack count is a name; the rig is the bytes. Any verdict
+from any box carries `pack=<n>` AND the md5 of the data root's own `common/bin/card_id.bin`, or it is not quoted.
+On the shipped rig that pair is `pack=2062` and `card_id.bin` md5 `00129527721a`. If a lane's card_id.bin is not
+that, it is not this rig and its numbers are not comparable - which is the check that would have caught the
+hand-built 2323 rig on its first report instead of its seventh. The rig itself is reproducible rather than local
+luck: `/downloads/YU_GI_OH_DATA.pck`, 307,552,788 bytes, md5 `25c970ccefa30bb49e661e3e05916ecd`, the same pack
+documented in 8b and 32, unpacked as 8b describes and with `common/` copied into the `--data` root as 192 corrects.
+
 - **Wall clock, a joey run: about 82 s.** The 3641 Graveyard fixture under `--game=joey` takes ~82 s
   end to end, against ~40 s for the same fixture on Core. A `timeout 80` therefore kills it between
   `== CLEAR_SENT_GY scenario p1 (engine p0) -> cleared 0 id(s)` and `== EXIT code=4`, and the log
