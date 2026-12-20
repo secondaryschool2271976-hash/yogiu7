@@ -310,8 +310,12 @@ it sits there. So:
 - NO FRAME BUDGET CAN CHANGE IT. `frames` and `answer_tail_frames` are both budgets on a loop that was never going to
   answer this window; a ladder over either one is testing a lever that is not connected.
 - IT REPORTS ATTRIBUTION, NOT STALENESS. `_check_expect` calls `_pump_choices` (:15558) BEFORE it reads the expects, and
-  the pump idles the engine while it answers, so the board is settled by the time the assertion runs - the flag does not
-  mean the cell asserted a stale board. Measured by the engine primitives lane on the unpatched tree at harness md5
+  the pump runs the engine while it answers, so the assertion runs after the pump has finished with the window - the flag
+  does not mean the cell asserted a stale board. WHAT "THE PUMP FINISHED" DOES NOT MEAN (2026-12-20): reaching the idle
+  cap is the RUN GIVING UP, not the board settling. The cap line now names which stage of the frame loop answered zero,
+  because the state-table entry it reads is 0 only at state 10 - so "the pump stopped" and "the board is settled" are two
+  different states, and only the first one is what this bullet claims.
+  Measured by the engine primitives lane on the unpatched tree at harness md5
   `599b33e0919047b3454b3ed22c20ecb4`: its SANCT_ATTACK arm prints `P1 lp=8000` before the pump, the flag fires, and the
   cell still asserts `p1.lp 7500` and reads GREEN. The consequence is visible and the flag changed nothing about it.
   SO THE DISTINCTION IS FOR ATTRIBUTION, not for confidence: a claim about what the ACT did needs it (the act did not do
@@ -1455,7 +1459,9 @@ board with the claim naming a different card id, and it must go RED.
 
 **An `expect` on a `sweep_probe` step is counted and never evaluated.** The `sweep_probe` branch ends with
 `continue` (:12335), so it skips the step-loop `_check_expect` at :17918: `_count_declared` counts the key,
-COVERAGE reports `declared=1 evaluated=0 NEVER RAN`, and the cell still prints GREEN. Measured 2026-12-07 with a
+COVERAGE reports `declared=1 evaluated=0 NEVER RAN`, and since 2026-12-20 (9c305453) the cell also prints
+`== NEVER RAN [R-NR] ... :: REPORT ONLY` beside the GREEN, and is REFUSED (R-NR) under `--nr=refuse` - before that
+landing the count was printed and no verdict read it. Measured 2026-12-07 with a
 true probe cell and a false one, both green; the same claim moved one step earlier went RED. Put a step claim on
 `set`, `next_turn`, `end_phase`, `send_gy`/`destroy` or `discard` - each of those calls `_check_expect` - never
 on `sweep_probe`.
