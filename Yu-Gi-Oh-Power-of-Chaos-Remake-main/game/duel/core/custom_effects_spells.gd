@@ -1931,21 +1931,25 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3952: # One for One: the cost is one monster from the hand, then a Level 1 monster from the hand or the
 		# Deck. The cost is paid first and the summon filter is built afterwards, so the card that paid cannot be
 		# the card that arrives - it is already in the GY by the time the second pick is taken.
-		var ofo_pick: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND,
-				func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx), true)
-		if ofo_pick < 0:
-			return true
-		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, ofo_pick, p, CustomDuelOps.LOC_GRAVE)
-		var ofo_lv1 := func(d, idx, _s) -> bool:
-			return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) == 1
-		var ofo_hi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ofo_lv1, true)
-		if ofo_hi >= 0:
-			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ofo_hi, p, true, false)
-			return true
-		var ofo_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ofo_lv1, true)
-		if ofo_di >= 0:
-			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, ofo_di, p, true, false)
-			CustomDuelOps.shuffle_deck(duel, p)
+		# THE COST IS THE ACTING PLAYER'S CHOICE (2026-12-20, pilot site): with several monsters in hand the score
+		# took the highest-ATK one and he was never asked. choose_pile_then asks when a human is owed the question
+		# (human_owed resolves the seat at runtime) and falls back to the SAME scored index for the AI seat, so the
+		# opponent's play is unchanged. The rest of the card moved into the callback because it needs the choice.
+		var ofo_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ofo_flt, true, func(ofo_pick: int) -> void:
+			if ofo_pick < 0:
+				return
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, ofo_pick, p, CustomDuelOps.LOC_GRAVE)
+			var ofo_lv1 := func(d, idx, _s) -> bool:
+				return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) == 1
+			var ofo_hi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ofo_lv1, true)
+			if ofo_hi >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ofo_hi, p, true, false)
+				return
+			var ofo_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ofo_lv1, true)
+			if ofo_di >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, ofo_di, p, true, false)
+				CustomDuelOps.shuffle_deck(duel, p))
 		return true
 	if cid == 3943: # Berserker Soul: the cost and the loop, in the official script's order (ProjectIgnis
 		# c15381252.lua). The COST is the entire hand except this card; when it was activated from the hand one copy

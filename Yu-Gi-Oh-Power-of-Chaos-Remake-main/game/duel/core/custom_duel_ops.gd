@@ -6288,7 +6288,9 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			return
 		on_pick.call(pick)
 		_reaper_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
-	if cands.size() >= 2 or cancelable or ask_single:
+	# From ONE candidate up (2026-12-20): a single legal target is still his choice to make. Zero candidates returned
+	# above, so there is nothing to ask about and no window.
+	if not cands.is_empty():
 		var labels: Array = []
 		for c in cands:
 			var side_ar: String = "ملعبك" if int(c["p"]) == (owner_p & 1) else "الخصم"
@@ -8005,6 +8007,8 @@ static func _cpu_seat_answers_pick(duel, p: int) -> bool:
 const PICK_CB_VERSION := 1
 
 static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false, groups: Array = [], ask_single := false) -> bool:
+	# `ask_single` is kept only so the 58 call sites that pass it positionally keep compiling; since 2026-12-20 the
+	# candidate count no longer decides whether he is asked, so it changes nothing.
 	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	# A PICK CALLBACK THAT RAN IS A MEASUREMENT, and until now nothing counted it (parent 2026-12-15). A cell that
 	# presses the screen and checks only that the window opened and a press was issued reads PASS while the pick
@@ -8018,17 +8022,17 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 		_cb_inner.call(_cbtok)
 	if labels.size() != tokens.size() or labels.is_empty():
 		return false
-	if labels.size() == 1:
-		# BY DEFAULT a mandatory one-option choice is automatic (no question): the effect that asks usually has nothing
-		# to gain from a window that can only confirm. `ask_single` opts in to the mandatory one-row list for the cases
-		# where naming the card IS the choice (his ruling on Level Up!, 2026-12-19: «اه خليه يسال ولو واحد بس»), and
+	# ONE LEGAL OPTION IS STILL A QUESTION (2026-12-20, his rule: «اي بطاقة ليها سؤال تسال مش تنفذ من نفسها» and
+	# «حتى لو ما فيش الا اختيار واحد بس يسالني برده»). This used to return false for a single label, so the caller
+	# ran its automatic branch and the window was never drawn - the count decided whether he was asked, and with one
+	# target it decided no. The count no longer decides: a one-row list is the question, and only a seat with nobody
+	# behind it (CPU, net, replay, headless) declines, further down through ask_optional -> _ask_optional_ui.
+	# `ask_single` is accepted and IGNORED for call-site compatibility; it has no effect any more.
+	if labels.size() == 1 and cancel_none:
 		# cancel_none stays a separate optional confirmation with a real decline path.
-		if cancel_none:
-			var only_yes := func() -> void:
-				on_pick.call(tokens[0])
-			return ask_optional(duel, p, "%s\n%s" % [title, str(labels[0])], only_yes, Callable(), {})
-		if not ask_single:
-			return false
+		var only_yes := func() -> void:
+			on_pick.call(tokens[0])
+		return ask_optional(duel, p, "%s\n%s" % [title, str(labels[0])], only_yes, Callable(), {})
 	# A seat that is not the human in front of the screen is never shown this list: ask_optional declines to draw a
 	# question for it, so the pick has to be answered here or the effect that asked is dropped with nothing to do.
 	# MEASURED 2026-12-10, CPU-owned Fiend Comedian (2774): activation, chain closed, then no toss, no mill, no banish,
@@ -8356,9 +8360,8 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		if jidx.is_empty():
 			on_pick.call(-1)
 			return true
-		if jidx.size() == 1 and not cancelable:
-			on_pick.call(jidx[0])
-			return true
+		# A single matching card falls through to the pick below (2026-12-20): one legal option is still a question.
+		# An empty pile is the branch above and stays "nothing to choose".
 		var jlabels: Array = []
 		var jtokens: Array = []
 		for i in jidx:
@@ -8499,7 +8502,9 @@ static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Ca
 	if auto_i < 0:
 		return
 	var idxs: Array[int] = matching_pile_indices(duel, pile_p, loc, filter)
-	if idxs.size() >= 2 or cancelable:
+	# From ONE candidate up (2026-12-20): the pile's single legal card is still his to name. Nothing matched ->
+	# auto_i < 0 returned above, so zero candidates never reach this window.
+	if not idxs.is_empty():
 		var labels: Array = []
 		var tokens: Array = []
 		for i in idxs:
@@ -9258,9 +9263,9 @@ static func choose_named_deck_or_gy(duel, p: int, cid: int, title: String, take:
 static func choose_rows_then(duel, p: int, rows: Array, title: String, take: Callable, cancelable := false) -> void:
 	if rows.is_empty():
 		return
-	if rows.size() == 1:
-		take.call(int(rows[0][0]), int(rows[0][1]))
-		return
+	# ONE ROW IS STILL A QUESTION (2026-12-20). This was a second one-row shortcut inside the same function - the
+	# one below on labels.size() was the first - so a single row was taken with no window twice over. Both are gone;
+	# an empty row list still returns above, which is the zero-option case that must not ask.
 	var labels: Array = []
 	var tokens: Array = []
 	for r in rows.size():
@@ -9277,9 +9282,9 @@ static func choose_rows_then(duel, p: int, rows: Array, title: String, take: Cal
 			continue
 		labels.append("%s · %s" % [display_name(duel, rid), _loc_word(loc)])
 		tokens.append(r)
-	if labels.size() <= 1:
-		if labels.size() == 1:
-			take.call(int(rows[int(tokens[0])][0]), int(rows[int(tokens[0])][1]))
+	# A single row is still a question (2026-12-20); no rows at all is the early return above, so a zero-option
+	# case still resolves without a window.
+	if labels.is_empty():
 		return
 	if ask_or_queue(duel, p, func() -> bool:
 			return ask_pick(duel, p, title, labels, tokens, func(row_i: int) -> void:
