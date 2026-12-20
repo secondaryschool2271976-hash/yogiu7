@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "GY MENU 3641: the Graveyard click offers Celestial clause 2 (hand empty, 3641 + 3622 in the GY)",
+   "note": "The ROUTER cell for the Graveyard activation window. hero97_celestial_clause2.json proves the effect resolves when the harness calls can_activate itself; this cell drives the engine's own Graveyard menu (duel_port_f.gd _m_gy_act_slots), which before the router change gated on `g_cid in GY_ACT_IDS` BEFORE asking can_activate with LOC_GRAVE. 3641 is not on that list. MEASURED, yugi, same board both ways, harness act fixed: unpatched -> '== GY_ACTIVATE card=3641 pile_i=0 candidates=[]' and the cell REFUSED (R-UA: declares 2 answers, the engine asked none - the act never happened); patched -> 'candidates=[0]' and this cell GREEN. The green can go red: it was measured red on the same instrument immediately before.",
+   "clear_hand": 0,
+   "grave": [
+    [
+     3641,
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3641
+   },
+   "expect": {
+    "p0.banish.has:3641": true,
+    "p0.banish.has:3622": true,
+    "p0.hand.count": 2
+   },
+   "answers": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "CONTROL GY MENU 3641: the same Graveyard with NO Destiny HERO partner - the menu must not offer it",
+   "note": "Negative arm for the router change: the card is in the GY, hand empty, and can_activate refuses it because the partner is mandatory. KNOWN SHAPE, stated so nobody reads it as measured-and-passed: a must-not-happen control cannot move a state key, so the harness reports this cell UNMEASURED (no asserted key moved) even when the router behaves. Its real reading is the printed line - '== GY_ACTIVATE card=3641 pile_i=0 candidates=[]' against the claim cell's 'candidates=[0]' - and it is the pair of those two lines, not this cell's verdict, that backs the green. It reads candidates=[] both before and after the router change, which is the point: the card decides, not the list.",
+   "clear_hand": 0,
+   "grave": [
+    [
+     3641
+    ],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3641
+   },
+   "expect": {
+    "p0.grave.has:3641": true,
+    "p0.banish.has:3641": false,
+    "p0.hand.count": 0
+   }
+  }
+ ]
+}
