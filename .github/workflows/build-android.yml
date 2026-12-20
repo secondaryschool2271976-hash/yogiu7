@@ -81,6 +81,17 @@ jobs:
           PYTHONPATH: tools
         run: |
           python -c "from pathlib import Path; from build_windows import install_engine; print(install_engine(Path(r'${{ runner.tool_cache }}/poc-godot-4.7.2'), android=True))"
+      # A CLEAN CHECKOUT HAS NO IMPORT CACHE, AND THE COMPILE ARM READS THAT AS BROKEN CODE (2026-12-20,
+      # measured twice on 46a1d86e in a fresh worktree). .godot/ is gitignored, so the compiler meets
+      # class_name scripts that have never been imported and reports 'Identifier "UpdateFormat" not
+      # declared in the current scope' and 'Could not find type "Layout"' for code that is fine: 11 tests
+      # FAIL without this step, 11 OK after one import pass, same commit, same binary. Same remedy the
+      # patch pipeline already carries (319c1a9d).
+      - name: Import the project once, so the compiler sees the classes
+        env:
+          GODOT: ${{ runner.tool_cache }}/poc-godot-4.7.2/Godot_v4.7.2-stable_win64_console.exe
+        run: |
+          "$GODOT" --headless --path game --editor --quit
       - name: Run Android toolchain tests
         env:
           PYTHONPATH: tools
