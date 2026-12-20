@@ -531,6 +531,19 @@ func f543390(p: int, z: int) -> int:
 		if ((f401a20(m.u16(zone) & 0xfff) >> 0x14) & 0x1f) < 0x15:
 			if f542f30(0, 0x58a) < 1:
 				return 1 if f542f30(1, 0x58a) < 1 else 0
+		elif z < 5 and (m.u8(zone + 6) & 2) != 0:
+			# A MONSTER CREATED BY A TRAP'S OWN EFFECT IS A MONSTER ON THE FIELD AND CAN BE TRIBUTED, even
+			# though its card record is still typed as a Trap. Metal Reflect Slime 2606 (custom_effects_traps.gd:862
+			# -> activate_trap_as_monster(0, 3000, 14, 3, 10, true)) is the case that found this: the type test
+			# above answers 21 < 0x15 = false, so _g_tribute refused to schedule the Tribute and 2554 was
+			# summoned without paying it. MEASURED 2026-12-19/20: queue q_before=0 q_after_tribute=0 on the trap
+			# board against 0 -> 1 on the Guardian Slime board; f543390 0 vs 1 with ctype 21 vs 14; and
+			# f401a20(1221) word=0x1580000 type_bits=21 against f401a20(1203) word=0x74e40000 type_bits=14.
+			# ADDITIVE ONLY: this branch is reached only when the type test already failed, and only for a
+			# face-up card in a monster zone. A face-down Trap sits at z >= 5 and a face-down monster is caught
+			# by the type test above, so both keep today's answer line for line.
+			if f542f30(0, 0x58a) < 1:
+				return 1 if f542f30(1, 0x58a) < 1 else 0
 	return 0
 
 

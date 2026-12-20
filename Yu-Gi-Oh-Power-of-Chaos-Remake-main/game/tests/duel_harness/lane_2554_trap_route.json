@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "GS-TRAP CLAIM: the Metal Reflect Slime 2606 monster (Level 10 Aqua 0/3000, the state its own activation produces) is a legal Tribute for Egyptian God Slime 2554 out of the Extra Deck - the tap lands 2554 and 2606 goes to the Graveyard",
+   "note": "The DEF-3000 route, measured on the half that was never measured. The Trap's own activation is already a cell (ss_mrs.json 'MRS t1 set->activate full stats': 2606 lands as L10 / race 14 / attr 3 / 0 ATK / 3000 DEF / face-up / defence / cannot attack), so this cell starts from that state through pretm - the real activate_trap_as_monster procedure, not a hand-written board - and asks only what the route needed: does _find_god_slime_tribute accept the trap monster and does the Extra Deck tap resolve. It does NOT claim the click sequence Trap->Extra Deck in one act; that composition is still owed.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2606,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2554
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 3000,
+     "type": 14,
+     "attr": 3,
+     "lv": 10,
+     "def_pos": true,
+     "cannot_attack": true
+    }
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "pile_menu",
+      "loc": 12,
+      "frames": 8,
+      "click": true,
+      "settle": 400,
+      "expect_list_mode": -1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2554": true,
+    "p0.grave.has:2606": true
+   }
+  }
+ ]
+}
