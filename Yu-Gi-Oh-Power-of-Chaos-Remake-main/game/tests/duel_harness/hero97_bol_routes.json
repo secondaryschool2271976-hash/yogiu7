@@ -1,0 +1,92 @@
+{
+ "scenarios": [
+  {
+   "name": "3709 rider, route 2 (custom destroy_zone): the armed copy is banished, not sent to the GY",
+   "note": "The revive (destroy, next Standby, pump) arms the rider on the copy that lands, then the copy leaves through CustomDuelOps.destroy_zone -> f54de00 -> issue(0x79) -> f4052b0 -> f543740 -> f544300. This is route 2 of DESTRUCTION_ROUTES_ENGINE.md. Both ends asserted: the copy is in the banish pile AND absent from the Graveyard.",
+   "field": [
+    [{"card": 3709, "zone": 0, "c": 0}],
+    [{"card": 2500, "zone": 0, "c": 0}]
+   ],
+   "deck_top": [[2000], [1504]],
+   "auto_answer": -1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3709,
+    "loc": "field",
+    "steps": [
+     {"op": "destroy", "z": 0},
+     {"op": "turn", "n": 2, "tp": 0},
+     {"op": "phase", "phase": 1},
+     {"op": "pump", "answers": [1, 1]},
+     {"op": "destroy", "z": 0}
+    ]
+   },
+   "expect": {"p0.banish.has:3709": true, "p0.grave.has:3709": false, "p0.field.0": 0}
+  },
+  {
+   "name": "3709 rider, route 4 (custom send_zone_to_gy): the armed copy is banished, not sent to the GY",
+   "note": "Same revive, then the copy leaves through CustomDuelOps.send_zone_to_gy (custom_duel_ops.gd:2124), which calls duel.f544300 directly and never passes f4052b0. This is route 4, the named gap this file exists to close with a measurement rather than a code-read.",
+   "field": [
+    [{"card": 3709, "zone": 0, "c": 0}],
+    [{"card": 2500, "zone": 0, "c": 0}]
+   ],
+   "deck_top": [[2000], [1504]],
+   "auto_answer": -1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3709,
+    "loc": "field",
+    "steps": [
+     {"op": "destroy", "z": 0},
+     {"op": "turn", "n": 2, "tp": 0},
+     {"op": "phase", "phase": 1},
+     {"op": "pump", "answers": [1, 1]},
+     {"op": "send_zone", "p": 0, "z": 0}
+    ]
+   },
+   "expect": {"p0.banish.has:3709": true, "p0.grave.has:3709": false, "p0.field.0": 0}
+  },
+  {
+   "name": "CONTROL route 2: a 3709 that was never revived goes to the Graveyard when destroy_zone removes it",
+   "note": "Same board and the same removing step, minus the destroy+revive that arms the rider. If the banish were a property of destroy_zone rather than of the armed copy, this cell would be red.",
+   "field": [
+    [{"card": 3709, "zone": 0, "c": 0}],
+    [{"card": 2500, "zone": 0, "c": 0}]
+   ],
+   "deck_top": [[2000], [1504]],
+   "auto_answer": -1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3709,
+    "loc": "field",
+    "steps": [
+     {"op": "destroy", "z": 0}
+    ]
+   },
+   "expect": {"p0.grave.has:3709": true, "p0.banish.has:3709": false, "p0.field.0": 0}
+  },
+  {
+   "name": "CONTROL route 4: a 3709 that was never revived goes to the Graveyard when send_zone_to_gy removes it",
+   "note": "Same board and the same send_zone step, minus the revive. A green here says the banish in the claim above is the rider and not the send route.",
+   "field": [
+    [{"card": 3709, "zone": 0, "c": 0}],
+    [{"card": 2500, "zone": 0, "c": 0}]
+   ],
+   "deck_top": [[2000], [1504]],
+   "auto_answer": -1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3709,
+    "loc": "field",
+    "steps": [
+     {"op": "send_zone", "p": 0, "z": 0}
+    ]
+   },
+   "expect": {"p0.grave.has:3709": true, "p0.banish.has:3709": false, "p0.field.0": 0}
+  }
+ ]
+}
