@@ -49,7 +49,14 @@ touch "$LOG" "$ATT" "$EXC"
 
 # completed = files with their own EXIT line in the log, ever. Not "cells that passed".
 grep -o '^[^:]*\.json: == EXIT' "$LOG" | sed 's/: == EXIT$//' | sort -u > "$DON"
-grep -vxF -f "$DON" "$LIST" | grep -vxF -f "$EXC" | head -n "$N" > "$BAT"
+# THE EXCLUDED LIST CARRIES A REASON AFTER THE NAME, so it must be cut down to names before it is used
+# as an exact-match filter. Measured 2026-12-20 by running it: filtering the raw file left
+# "chick.json # KNOWN HANGER: ..." matching nothing, so no exclusion ever applied, an excluded file was
+# re-attempted every chunk, and three consecutive chunks completed zero files while the list grew by a
+# line each time. The reason stays in the file for a reader; only the name is used for the filter.
+EXN="$OUT/${TAG}_excluded_names.txt"
+cut -d' ' -f1 "$EXC" | grep -v '^$' | sort -u > "$EXN"
+grep -vxF -f "$DON" "$LIST" | grep -vxF -f "$EXN" | head -n "$N" > "$BAT"
 if [ ! -s "$BAT" ]; then
   total=$(grep -c . "$LIST"); done_n=$(wc -l < "$DON"); exc_n=$(grep -c . "$EXC" 2>/dev/null || true); exc_n=${exc_n:-0}
   echo "NOTHING LEFT completed=$done_n excluded=$exc_n not_run=$((total - done_n - exc_n)) of $total"
