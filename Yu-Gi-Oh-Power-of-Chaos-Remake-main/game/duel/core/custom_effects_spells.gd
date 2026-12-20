@@ -17,6 +17,7 @@ const IDS: Array[int] = [
 	# Fusion, 3994 Earthbound Prison and 4002 Orichalcos Sword of Sealing are in the pool with rows and art and are NOT
 	# registered here yet - their handlers are the next pass, so they sit as plain cards rather than as half-effects.
 	3993, 3995, 3996,
+	1081, # الإختيار المؤلم / Painful Choice: the engine's own five-mark list over the Deck (see _painful_choice)
 	3984, # Abomination's Prison: add 1 Unchained card from the Deck, plus the Set-destroyed clause (2026-12-19)
 	3983, # One Day of Peace: each player draws 1; neither player takes damage until the end of the opponent's next turn.
 	3937, # Nightmare Pain: Main Phase effect, destroy a DARK monster to add a Yubel card.
@@ -512,6 +513,135 @@ static func _bifrost_resolve(duel, p: int) -> void:
 ## "(min. 1)" is the whole difference between this predicate and 3909's ve_all loop above: that one is satisfied by an
 ## EMPTY field (it only asks that no non-Valkyrie is there), and an empty field is not "all monsters you control are
 ## Valkyrie monsters, min. 1". Counted, not inferred.
+## الإختيار المؤلم / Painful Choice (1081): "Select 5 cards from your Deck and show them to your opponent. Your
+## opponent selects 1 among them. Add the selected card to your hand, and discard the rest to the Graveyard."
+##
+## THE PICK IS THE ENGINE'S OWN WINDOW, NOT FIVE SINGLE PICKS. The port already carries the original's
+## multi-select and 1081 is one of exactly two ids that reach it:
+##   f407580(p, -1, 0x439, 0)  duel_port_e.gd:646 scans the whole Deck into the effect list, and
+##                             duel_port_a.gd:953 gives selector 0x439 list mode 2 - "marcar hasta min(n, 5)"
+##                             (duel_list_window.gd:51), with f407540 writing each mark's order and f407570
+##                             reading it back.
+##   f542a20(p)                duel_port_f.gd:2650 announces and draws the marked entries in selection order,
+##                             ranks 1..min(marks, 5).
+## The opponent's pick and the hand/Graveyard split are the original's continuation inside its own code, which
+## an override cannot reach, so they are written here.
+##
+## NOTHING RESOLVES ON ITS OWN: the five marks are the player's, and the opponent's card is his own question.
+## A seat with nobody to ask (CPU, net, replay, headless) keeps the automatic pick the rest of the port uses.
+static func _painful_choice(duel, p: int) -> void:
+	p &= 1
+	duel.f407580(p, -1, 0x439, 0)
+	if duel.list_open.is_empty():
+		# No window: auto_answer is not -1, or there is no screen to draw one on. Same automatic path as every
+		# other pick in the port, so the card still resolves for a seat that cannot be asked. THIS is the only
+		# branch allowed to fall back - see _painful_choice_read_marks.
+		_painful_choice_resolve(duel, p, [], true)
+		return
+	# THE WINDOW CARRIES NO selection_limit AND ITS TWO READERS DISAGREE: duel_list_window.gd:170 defaults that
+	# missing field to 5, normal_duel.gd:2081 defaults the SAME field to 1, so a native mode-2 list is a
+	# five-mark ceiling to the window and a one-mark ceiling to the scene. Written here, in our own call, so
+	# the two agree on five; the shared default is not touched.
+	duel.list_open["selection_limit"] = 5
+	# The window blocks the engine while it is up and the marks live in the engine's own field until it closes,
+	# so the five are read at list_gone - the queue below is drained there and nowhere earlier.
+	var q: Array = CustomDuelOps.state(duel).get_or_add("optional_prompts", [])
+	q.append({"kind": "ask", "ask": func() -> bool:
+		_painful_choice_read_marks(duel, p)
+		return true})
+
+
+## The five marks in the order the player made them: f407540 wrote the rank, f407570 reads it back, and
+## f4073f0 is the card id of that row.
+static func _painful_choice_read_marks(duel, p: int) -> void:
+	var n: int = int(duel.f4073e0())
+	var ids: Array = []
+	for rank in range(1, mini(n, 5) + 1):
+		for i in n:
+			if int(duel.f407570(i)) == rank:
+				# f4073f0 is the card's INDEX in the list entry, not its id (duel_port_a.gd:896 returns
+				# entry & 0xfff): raw_id is what turns that index into the id the rest of the port moves.
+				var row_idx: int = int(duel.f4073f0(i))
+				if row_idx != 0:
+					var rid: int = CustomDuelOps.raw_id(duel, row_idx)
+					if rid != 0:
+						ids.append(rid)
+				break
+	if ids.size() < 5 and CustomDuelOps._local_human_awaiting_pick(duel, p):
+		# A HUMAN CLOSED THE WINDOW WITHOUT FIVE MARKS: the card must not pick for him. The question is the
+		# player's, so it reopens instead of resolving - the same rule the rest of the port follows for a
+		# mandatory selection. The counter keeps a runaway reopen out of a test rig: after three reopens the
+		# effect ends with nothing drawn rather than choosing for the player.
+		var st: Dictionary = CustomDuelOps.state(duel)
+		var reopens: int = int(st.get("pc_reopen", 0))
+		if reopens < 3:
+			st["pc_reopen"] = reopens + 1
+			print("  PAINFUL CHOICE: %d of 5 marked, the window reopens (reopen %d of 3)" % [ids.size(), reopens + 1])
+			_painful_choice(duel, p)
+			return
+		print("  PAINFUL CHOICE: %d of 5 marked after 3 reopens, nothing is drawn and nothing is chosen for the player" % ids.size())
+		return
+	_painful_choice_resolve(duel, p, ids, ids.size() >= 5)
+
+
+## The five revealed cards, the opponent's pick, one to the activator's hand and four to the Graveyard.
+## `ids` is the player's own selection in his order; empty means nobody was asked and the automatic pick stands.
+static func _painful_choice_resolve(duel, p: int, ids: Array, allow_fallback: bool) -> void:
+	p &= 1
+	var five: Array = []
+	for rid in ids:
+		if not five.has(int(rid)):
+			five.append(int(rid))
+	if five.size() < 5 and not allow_fallback:
+		# No automatic pick stands in for a player who was asked and did not choose: nothing is drawn.
+		return
+	if five.size() < 5:
+		# A seat that could not be asked: the automatic pick fills the five in Deck order, which is the port's
+		# own fallback for a CPU, net, replay or headless run.
+		for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+			if five.size() >= 5:
+				break
+			var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, i)
+			var rid2: int = CustomDuelOps.raw_id(duel, idx) if idx != 0 else 0
+			if rid2 != 0 and not five.has(rid2):
+				five.append(rid2)
+	if five.is_empty():
+		return
+	# The original's own announce-and-draw of the marked entries, in selection order. The five stay in the Deck
+	# until the split below moves them: nothing here hands a card over before the opponent has chosen.
+	# ONLY WHEN THE MARKS ARE REALLY THERE. f542a20 takes count = min(entries, 5) and then looks for ranks
+	# 1..count among them; with no marks no rank is found and it returns _unported(0x542a20) - which is the
+	# "unported_calls { 5515808: 1 }" the first run printed. 5515808 IS f542a20: that call was ours, made on a
+	# board with no marks, not a step of the original's flow the override bypasses.
+	if ids.size() >= 5:
+		duel.f542a20(p)
+	var labels: Array = []
+	var tokens: Array = []
+	for i in five.size():
+		labels.append(CustomDuelOps.display_name(duel, int(five[i])))
+		tokens.append(int(five[i]))
+	var take := func(kept: int) -> void:
+		for i in five.size():
+			var rid3: int = int(five[i])
+			var gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, rid3)
+			var src_loc: int = CustomDuelOps.LOC_DECK
+			if gi < 0:
+				gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, rid3)
+				src_loc = CustomDuelOps.LOC_HAND
+			if gi < 0:
+				continue
+			if rid3 == kept:
+				CustomDuelOps.move_pile_card(duel, p, src_loc, gi, p, CustomDuelOps.LOC_HAND)
+			else:
+				CustomDuelOps.move_pile_card(duel, p, src_loc, gi, p, CustomDuelOps.LOC_GRAVE)
+	# THE OPPONENT CHOOSES, and the question is asked of HIS seat: in a hot-seat game that is the player's own
+	# question, and ask_single keeps it asked even when only one card was revealed. A seat with nobody to ask
+	# answers row 0 through ask_pick's CPU-seat branch, so the effect still resolves.
+	CustomDuelOps.ask_pick(duel, 1 - p,
+		CustomDuelOps.lang_text("يختار خصمك البطاقة التي تحتفظ بها", "Your opponent chooses the card you keep", "Your opponent chooses the card you keep"),
+		labels, tokens, take, 0, false, [], true)
+
+
 static func _mischief_all_valkyrie(duel, p: int) -> bool:
 	var mv_n: int = 0
 	for mv_z in 5:
@@ -827,6 +957,12 @@ static func _unchained_cards(duel, p: int, loc: int, monsters_only: bool) -> Arr
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 1081:
+		# Painful Choice picks FIVE cards from the Deck, and the original's own activation mask says so: measured
+		# against the binary (no override, edf6949), a four-card Deck gives the hand card mask 0x10 and the
+		# engine refuses the activation ("mask=0x10 needs 0x8"), while a five-card Deck gives 0x18 and it is
+		# offered. So the gate is five, measured rather than assumed from the printed text.
+		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) >= 5
 	if cid == 3984:
 		# Abomination's Prison (3984): "Add 1 'Unchained' card from your Deck to your hand." Mandatory, so the card
 		# is offered only when the Deck holds one. The Set-destroyed clause is a different event, takes a MONSTER from
@@ -1608,6 +1744,9 @@ static func _ctp_mark_and_clause1(duel, p: int, z: int) -> void:
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 1081:
+		_painful_choice(duel, p)
+		return true
 	if cid == 3984:
 		# Abomination's Prison (3984). Two clauses, one resolver: the printed activation ADDS an Unchained card from
 		# the Deck, the Set-destroyed clause SPECIAL SUMMONS an Unchained monster from the Deck. The summon goes

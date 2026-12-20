@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "1081 Painful Choice: a seat with nobody to ask keeps the automatic pick and the card still resolves",
+   "lang": "e",
+   "hand": [
+    [
+     1081
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "deck_only": [
+    [
+     2624,
+     2677,
+     2525,
+     2594,
+     2589
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1081,
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1081,
+      "p": 0,
+      "frames": 300,
+      "force_activate": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2594": true,
+    "p0.grave.has:2525": true,
+    "p0.grave.has:2677": true,
+    "p0.grave.has:2589": true,
+    "p0.grave.has:2624": true,
+    "p0.grave.has:1081": true
+   },
+   "note": "FALLBACK ARM: no window (auto_answer at the harness default), so the five come from the port's automatic pick, the opponent's seat answers row 0 through ask_pick's CPU-seat branch, and the split is one to the hand and four to the Graveyard. The Spell itself also reaches the Graveyard here (p0.grave.has:1081), which is the engine's own sweep and NOT something the card does - on the real chain route duel_port_f.gd:1855-1857 removes it after resolve_chain_link, and on this act kind it is swept once the effect returns cleanly. The marked (player) arm is not in this fixture yet: list_marks is read only inside the native_list act until the rig extension lands, so a window the CARD opens still gets the one-row answer."
+  }
+ ]
+}
