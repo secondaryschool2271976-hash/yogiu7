@@ -1,0 +1,12 @@
+{
+ "scenarios": [
+  {
+   "name": "ZERO-ENTRY LIST (record_only): the fusion list opened with an EMPTY Extra Deck - does the window stay up, does it block the duel, does anything close it",
+   "record_only": true,
+   "record_reason": "OBSERVATION, not a claim. f407580(p, 12, 0, 0) is the pile form ask_pile_card uses for the fusion list; with an empty Extra Deck it fills zero entries, which duel_list_window.gd:327-329 draws as a full strip of empty slots. This records whether the window stays up for the hold frames, whether the engine can reach idle behind it, and whether anything closes it - the three questions the general zero-entry row asks. Claims nothing about a card.",
+   "field": [[], []],
+   "fusion": [[], []],
+   "act": {"kind": "native_list", "p": 0, "loc": 12, "hold_frames": 200}
+  }
+ ]
+}

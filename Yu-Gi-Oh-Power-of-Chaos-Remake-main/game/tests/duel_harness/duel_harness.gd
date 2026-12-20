@@ -9098,8 +9098,29 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# opener. This is the arm that proves the pump path, not the rig path.
 		var nl_leave_open: bool = nl_decl.is_empty()
 		duel.auto_answer = -1
-		duel.f407580(nl_p, -1, nl_sel, 0)
+		# LOC FORM: act.loc opens a PILE list (f407580(p, loc, 0, 0)) instead of an effect-selector list. It is the
+		# only way to open a pile window the PORT opens - loc 12 is the fusion list ask_pile_card uses - and with an
+		# empty pile it is the zero-entry window this op exists to measure.
+		var nl_loc: int = int(act.get("loc", -1))
+		if nl_loc >= 0:
+			duel.f407580(nl_p, nl_loc, 0, 0)
+		else:
+			duel.f407580(nl_p, -1, nl_sel, 0)
 		_idle(duel, 400)
+		# HOLD: watch the window for N frames and record whether it stays up, whether anything closes it, and
+		# whether the engine can still go idle behind it. A window that cannot close is what turns a wrong card
+		# into a stuck game.
+		var nl_hold: int = int(act.get("hold_frames", 0))
+		if nl_hold > 0:
+			var nl_still := 0
+			var nl_idle_ok := 0
+			for _hf in nl_hold:
+				duel.frame()
+				if not duel.list_open.is_empty() and not bool(duel.list_open.get("closing", false)):
+					nl_still += 1
+				if bool(duel.call("run_until_idle", 60)):
+					nl_idle_ok += 1
+			print("ZERO_LIST hold=%d frames, window still up in %d, engine reached idle in %d, open_now=%s closing=%s" % [nl_hold, nl_still, nl_idle_ok, str(not duel.list_open.is_empty()), str(bool(duel.list_open.get("closing", false)))])
 		var nl_open: bool = not duel.list_open.is_empty() and not bool(duel.list_open.get("closing", false))
 		if nl_open and nl_leave_open:
 			print("NATIVE_LIST selector=%d opened=true mode=%d rows=%d - left open for the pump's marks answer" % [nl_sel, int(duel.list_open.get("mode", -1)), duel.f4073e0()])
