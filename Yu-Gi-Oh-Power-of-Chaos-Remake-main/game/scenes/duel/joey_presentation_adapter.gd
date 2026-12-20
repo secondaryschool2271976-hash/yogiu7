@@ -260,11 +260,17 @@ var _scenario: Dictionary = {}
 
 func apply_scenario(scenario: Dictionary) -> PackedStringArray:
 	var warnings := PackedStringArray()
+	# ONE LINE FOR THE WHOLE BOARD (2026-12-20): this appended one warning per key, so a rig that sets field, grave
+	# and top produced three look-alike lines and read as three separate problems when it is one screen dropping
+	# the whole board. Same message, one warning, naming every key it dropped.
+	var dropped := PackedStringArray()
 	for key in ["field", "grave", "top"]:
 		for row: Variant in scenario.get(key, []):
 			if row is Array and not (row as Array).is_empty():
-				warnings.append("El motor nativo de Joey solo aplica mano y LP del escenario; se ignora %s." % key)
+				dropped.append(str(key))
 				break
+	if not dropped.is_empty():
+		warnings.append("El motor nativo de Joey solo aplica mano y LP del escenario; se ignora %s." % ", ".join(dropped))
 	_scenario = scenario.duplicate(true)
 	return warnings
 
@@ -315,6 +321,26 @@ func _apply_pending_scenario() -> void:
 
 
 func set_frame_input(pressed: int, held: int, hover: Dictionary, phase_hover: int) -> void:
+	# THE EXTRA DECK OFFER, TAKEN BEFORE THE ENGINE SEES THE PRESS (2026-12-19). In the Yugi engine the pile's own
+	# tap offers the summon when the card's recipe is feasible and falls through to the view-only browser when it
+	# is not (duel_port_m.gd f5713b0 loc 12 -> f5710d0 -> mask | 0x400, action 11). Joey's native engine computes
+	# one action for the same object (0x1000) and it opens the browser, so the green mark said "summonable" and the
+	# tap could only browse: measured on the same board and the same click, 2554 summons in Yugi and stays in the
+	# Extra Deck in Joey. This runs the SAME resolver the Yugi pile runs, on the engine, and returns false - press
+	# forwarded untouched - wherever there is nothing to summon, so the browser is unchanged there.
+	# TRACE ONLY (2026-12-19). A player taps the Extra Deck pile once in a Joey duel and the report says whether the
+	# press arrived with a pile hover, what the gates answered and what the resolver did. print + trace line, on the
+	# channel the report already carries (user://pick_trace.txt, diagnostics_report.gd). Nothing here changes what a
+	# player sees or what the pile does: every line is a read of state that is already being read below.
+	if pressed & 0x201:
+		CustomDuelOps.pick_trace_append("EXTRATAP press hover=%s hot_seat=%s dlg=%s list=%s" % [
+			str(hover), str(hot_seat), str(not dialog_open.is_empty()), str(not list_open.is_empty())])
+	if pressed & 0x201 and not hover.is_empty() and int(hover.get("loc", -1)) == 12 \
+			and (int(hover.get("p", -1)) == 0 or hot_seat) \
+			and dialog_open.is_empty() and list_open.is_empty():
+		if extra_tap(int(hover.get("p", 0)), int(hover.get("i", 0))):
+			pressed = 0
+			held = 0
 	# La copia permite que las ventanas portadas lean los mismos bits de entrada.
 	frame_pressed = pressed
 	super.set_frame_input(pressed, held, hover, phase_hover)
@@ -545,7 +571,9 @@ func synchronize_view() -> void:
 	m.set_u16(0xa133f2, ((joey_turn ^ local_native_player) & ~0xf0) | net_lost_bit | result_bits)
 	m.set_u16(0xa133f0, engine.m.u16(0xa577f8))
 	# Sin el autoload Paths: las pruebas pueden precargar el adaptador antes de crearlo.
-	if OS.has_feature("mobile") or "--mobile-controls=true" in OS.get_cmdline_user_args():
+	var touch_view: bool = OS.has_feature("mobile") or "--mobile-controls=true" in OS.get_cmdline_user_args() \
+		or (is_instance_valid(Game) and Game.phone_mode())
+	if touch_view:
 		# Vista táctil de solo lectura: acciones y estado del selector nativo (mobile_pointer).
 		var native_action := engine.m.u32(0xa57804)
 		m.set_u32(0xa13408, (native_action & 3) | (((native_action >> 3) & 15) << 2))
@@ -1232,6 +1260,106 @@ func f578bd0() -> int:
 
 var _declaration_cards: Array = []
 
+## THE EXTRA DECK PICK (2026-12-20). The player's rule: even ONE legal option is ASKED, so the pile tap never summons
+## by itself. The window is HIS window - the native card list - opened as the port's own question: while the pick is
+## pending, f4073e0/f4073f0 answer its rows from these slots, and list_close turns the row back into the pile slot and
+## summons. Core keeps the same promise in DuelBase (list_close records the answer, list_gone calls finish_pile_pick);
+## the adapter had overridden both halves with the native selector answer, which is why the same window could not
+## summon on Joey. The slots are engine pile slots, in pile order, exactly the ones extra_offer_slots named.
+var _extra_pick_slots: Array = []
+var _extra_pick_p := 0
+
+
+## Engine-space Extra Deck slots whose own route is feasible right now, in pile order. The Joey twin of
+## DuelPortF._m_extra_act_slots: the same predicate (the custom layer handles the card, and can_special_summon with
+## LOC_FUSION is the only feasibility test), asked of the ENGINE because the engine owns Joey's rules.
+func extra_engine_slots(p: int) -> Array:
+	var ep := _native_player(p)
+	var out: Array = []
+	for fi in CustomDuelOps.pile_count(engine, ep, CustomDuelOps.LOC_FUSION):
+		var idx: int = CustomDuelOps.pile_idx(engine, ep, CustomDuelOps.LOC_FUSION, fi)
+		var cid: int = CustomDuelOps.raw_id(engine, idx)
+		if cid != 0 and CustomCardEffects.handles(cid) \
+				and CustomCardEffects.can_special_summon(engine, ep, cid, CustomDuelOps.LOC_FUSION, fi):
+			out.append(fi)
+	return out
+
+
+## The offer's own gates, the two the Yugi pile asks (duel_port_m.gd f5710d0 loc 12): a Main phase, and the pile's
+## owner is the player acting. The turn test is the same one f5713b0 makes when it refuses a seat.
+func extra_offer_slots(p: int) -> Array:
+	var phase := (engine.m.u8(JoeyMem.TURN) >> 1) & 7
+	if phase != 2 and phase != 4:
+		CustomDuelOps.pick_trace_append("EXTRATAP gate p=%d phase=%d -> no offer: not a Main phase" % [p, phase])
+		return []
+	var turn_bit := engine.m.u8(JoeyMem.TURN) & 1
+	if turn_bit != _native_player(p):
+		CustomDuelOps.pick_trace_append("EXTRATAP gate p=%d turn_bit=%d native=%d -> no offer: not the pile owner's turn" % [p, turn_bit, _native_player(p)])
+		return []
+	var slots := extra_engine_slots(p)
+	CustomDuelOps.pick_trace_append("EXTRATAP gate p=%d phase=%d turn_bit=%d extra=%s slots=%s" % [
+		p, phase, turn_bit, str(CustomDuelOps.pile_count(engine, _native_player(p), CustomDuelOps.LOC_FUSION)), str(slots)])
+	# THE EMPTY CASE, READ OUT IN THE SAME REPRODUCTION (2026-12-19). When the Extra Deck holds cards and none of
+	# them is feasible, the next question is always "what does the engine see on the field" - and the route for 2554
+	# asks for a face-up Aqua, Level 10, 0 ATK (_find_god_slime_tribute). These are exactly the four reads that
+	# function makes, on the same object it makes them on (the engine), so one report answers both questions and
+	# nobody has to ask him for a second reproduction.
+	if slots.is_empty():
+		var ep_t := _native_player(p)
+		var rows: Array = []
+		for zt in 5:
+			var zi: int = CustomDuelOps.zone_idx(engine, ep_t, zt)
+			if zi == 0:
+				continue
+			rows.append("z%d id=%d up=%s race=%d lv=%d atk=%d" % [zt, CustomDuelOps.raw_id(engine, zi),
+				str(CustomDuelOps.is_face_up(engine, ep_t, zt)), CustomDuelOps.monster_race(engine, zi),
+				CustomDuelOps.monster_level(engine, zi), CustomDuelOps.eff_atk(engine, ep_t, zt)])
+		CustomDuelOps.pick_trace_append("EXTRATAP field p=%d: %s" % [p, " | ".join(rows) if not rows.is_empty() else "no monsters"])
+	return slots
+
+
+## The tap, resolved the way the Yugi pile resolves it (DuelPortF._m_extra_resolve): the hovered card when it is
+## feasible, the only feasible card when exactly one exists, the filtered pick window when two or more are and the
+## hovered one is not one of them. True = the tap was taken and the native press must not be forwarded.
+func extra_tap(p: int, slot: int) -> bool:
+	var slots := extra_offer_slots(p)
+	if slots.is_empty():
+		CustomDuelOps.pick_trace_append("EXTRATAP resolver p=%d slot=%d -> browse: nothing feasible" % [p, slot])
+		return false
+	# THE TAP ASKS, ALWAYS (2026-12-20). It used to summon the hovered card, and the only feasible card when exactly
+	# one existed - "only one option so take it" - which the player forbade in his own words: even a single legal
+	# option must be asked. So the offer now opens the pick window with the feasible slots, however many there are,
+	# and the summon happens only when the player picks a row (list_close below).
+	_extra_pick_slots = slots.duplicate()
+	_extra_pick_p = p & 1
+	_open_native_list(_native_player(_extra_pick_p), 1)
+	# Mode 1 is "choose one entry"; the pile browser the engine opens is mode 0 (view only) and can never answer.
+	list_open["mode"] = 1
+	# The window's own cancel path checks this key: with it present a right-click closes with no click instead of
+	# handing a row the engine would read as a choice, so a cancel can never summon.
+	list_open["custom_pick"] = {"no_click": false}
+	list_open["extra_pick"] = true
+	CustomDuelOps.pick_trace_append("EXTRATAP ask p=%d hovered=%d rows=%s -> window" % [p, slot, str(slots)])
+	return true
+	# TWO OR MORE FEASIBLE AND THE HOVERED CARD IS NOT ONE OF THEM: the player has to choose, and the port's pick
+	# window is not wired for this pile on Joey yet - measured 2026-12-19, the window opens with keep [0,1,2,3] and
+	# mode 1 and neither a pick nor a close summons anything, so offering it would hand the player a dead window.
+	# The tap falls through to the browser instead, which is exactly what it did before this offer existed.
+	return false
+
+
+## The summon itself, through the custom layer ON THE ENGINE: the same call the harness measures on Joey
+## (special_summon -> zone 1, 2554 on the field and the tribute in the Graveyard). The adapter's own mirror is a
+## read copy and a write there would be erased by the next synchronize_view.
+func _extra_summon(p: int, slot: int) -> void:
+	var ep := _native_player(p)
+	var idx: int = CustomDuelOps.pile_idx(engine, ep, CustomDuelOps.LOC_FUSION, slot)
+	var cid: int = CustomDuelOps.raw_id(engine, idx)
+	var zone: int = CustomCardEffects.special_summon(engine, ep, cid, CustomDuelOps.LOC_FUSION, slot)
+	CustomDuelOps.pick_trace_append("EXTRATAP summon cid=%d slot=%d engine_p=%d -> zone %d" % [cid, slot, ep, zone])
+	synchronize_view()
+	_collect_native_events()
+
 
 func _open_native_list(p: int, kind: int) -> void:
 	_declaration_cards.clear()
@@ -1262,16 +1390,25 @@ func _open_native_list(p: int, kind: int) -> void:
 
 
 func f4073e0() -> int:
+	if bool(list_open.get("extra_pick", false)): return _extra_pick_slots.size()
 	if int(list_open.get("native_kind", 0)) in range(42, 47): return _declaration_cards.size()
 	return engine.f40cae0()
 
 
 func f4073f0(i: int) -> int:
+	if bool(list_open.get("extra_pick", false)):
+		# The card in the pick's row i: the pile slot the offer named, read on the engine.
+		if i < 0 or i >= _extra_pick_slots.size(): return 0
+		return CustomDuelOps.pile_idx(engine, _native_player(_extra_pick_p), CustomDuelOps.LOC_FUSION, int(_extra_pick_slots[i]))
 	if int(list_open.get("native_kind", 0)) in range(42, 47): return int(_declaration_cards[i]) if i >= 0 and i < _declaration_cards.size() else 0
 	return engine.f40caf0(i)
 
 
 func f4073a0(i: int) -> int:
+	# The pick's rows are OUR rows: they are not in the engine's selector buffer, so nothing is marked there. The
+	# card index is still answered, which is what the window reads a selection as.
+	if bool(list_open.get("extra_pick", false)):
+		return f4073f0(i)
 	engine.f40cc60(i, 1) #43ad90 marks the single choice as well as the selected row.
 	return engine.f40caa0(i)
 
@@ -1292,6 +1429,17 @@ func f407440(i: int) -> int:
 func list_close(value: int) -> void:
 	if list_open.is_empty() or list_open.get("closing", false): return
 	list_open["closing"] = true
+	if bool(list_open.get("extra_pick", false)):
+		# OUR OWN QUESTION, AND THE ANSWER IS THE SUMMON. The row is a slot in _extra_pick_slots; a cancel (the
+		# window marks custom_pick.no_click) summons nothing, which is the same contract Core's finish_pile_pick
+		# honours. The engine is not told: it never asked, so there is no selector answer to give it.
+		var cancelled: bool = bool((list_open.get("custom_pick", {}) as Dictionary).get("no_click", false))
+		var slot := -1
+		if not cancelled and value >= 0 and value < _extra_pick_slots.size(): slot = int(_extra_pick_slots[value])
+		CustomDuelOps.pick_trace_append("EXTRATAP pick row=%d cancel=%s -> slot=%d" % [value, str(cancelled), slot])
+		if slot >= 0:
+			_extra_summon(_extra_pick_p, slot)
+		return
 	#43a8f0 returns the catalogue index for declaration lists, not its row.
 	if int(list_open.get("native_kind", 0)) in range(42, 47): value = f4073f0(value)
 	# Joey43ac50 only retires card objects. Unlike the common core, it does
@@ -1301,6 +1449,7 @@ func list_close(value: int) -> void:
 
 func list_gone() -> void:
 	list_open = {}
+	_extra_pick_slots = []
 	engine.ui_busy = false
 
 
