@@ -356,6 +356,40 @@ The Android/Windows export presets, the workflows and `tools/android/build_apk.p
 5. **Check from the client side**, not from the publishing script: read the manifest URL back and
    compare `patch_version`, `patch_sha256` and `patch_size_bytes` with the files you uploaded.
 
+## Promoting a full APK, and the base it moves
+
+A full APK build does not take its version code from `export_presets.cfg`. `build-android.yml`
+computes it from the clock (`Max(1000 + run_number, UtcNow - 1700000000)`), so every full build
+stamps a new code, and publishing it moves the base every patch in the feed is cut against. A patch
+left pointing at the old code is not a stale file: `patch_fetch` refuses it with
+`base_version_mismatch`, does not retry that reason, and the status panel has no line for it, so
+the player is told «مفيش تحديث جديد مستني.» while nothing will ever mount. That is the outage this
+sequence exists to prevent, and it is silent.
+
+The order, and each step is the gate on the next:
+
+1. **The guard is in place.** `patch-release.yml`'s step "The patch base must be the code the
+   published APK carries" runs `tools/patch/check_feed_base.py` on every patch dispatch. It reads
+   `version_code` out of the published APK's own `assets/build_info.json` - the file the client
+   reads, `game/core/build_info.gd` - compares it with `ANDROID_RELEASE.json` beside it, with the
+   feed's `base_apk_version`, and with the `base_apk_version_code` the dispatch declares, and exits
+   1 naming every operand that disagrees. Measured 2026-12-20 on real artifacts, not on a unit
+   test: green on `latest-build`'s APK (bytes 97625074, feed 97625074, declared 97625074, exit 0),
+   and red on the 2.3.9 test APK against the same feed (bytes 97693175: "the feed offers patch 55
+   for base 97625074, but this APK carries 97693175", exit 1). The PC side reads the same field out
+   of the served PC pack's `build_info.json` in `patch-release-pc.yml`.
+2. **Promote the build.** Publishing the APK is the step that moves the base. Nothing else does.
+3. **Re-cut the patch line against the NEW code as part of publishing that APK**, not as a later
+   chore: take the code out of the promoted APK's `build_info.json` and build the patch whose
+   `--base-apk-version` and `--target-apk-version` are that code, published as `patch_version` + 1.
+   A patch does not advance `version_code` (see the KNOWN SIMPLIFICATION at the top of
+   `patch-release.yml`), so the code stays put until the next full APK.
+4. **Do not publish a per-code manifest that points at a patch built for a different APK.** The
+   client asks for `patch_manifest-<code>.json` first (`patch_fetch.gd`), and an install served a
+   patch for a base it does not have is the same silent refusal with a friendlier filename.
+
+Skipping step 3 is the outage. Skipping step 1 means nobody finds out until a player does.
+
 ## What the client does at boot, in order
 
 `PatchBoot` is the first autoload and mounts in `_init` (mounting in `_ready` mounts the patch and
