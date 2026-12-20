@@ -390,6 +390,21 @@ The order, and each step is the gate on the next:
 
 Skipping step 3 is the outage. Skipping step 1 means nobody finds out until a player does.
 
+## A patch cannot delete a file, so every exclusion has a one-release delay
+
+A mounted pack can add and replace files; it cannot remove one, and `make_patch.py` enforces that -
+it refuses a target that is missing files the base ships, with "a release that removes resources
+needs a full APK (or a tombstone mechanism)". Measured 2026-12-20: adding `tools/*` to both export
+presets made the next patch uncuttable, because every 2.3.8 APK carries `tools/extract_cards.gd.remap`
+and `tools/extract_cards.gdc` and the pack no longer did. The exclusion had to be narrowed to the
+two data files the base does not have, and the full one can only take effect once a full APK built
+from the excluding tree replaces the base.
+
+So anything we stop shipping has a one-release delay: it leaves the pack on the next full APK, not
+on the next patch. Plan an exclusion and an APK promotion in the same breath, or expect the patch
+line to refuse - and expect the other direction too, because with no filter at all the pack carries
+the private tree into a patch, which is how `tools/face_short_en.json` reached patch 55.
+
 ## What the client does at boot, in order
 
 `PatchBoot` is the first autoload and mounts in `_init` (mounting in `_ready` mounts the patch and
