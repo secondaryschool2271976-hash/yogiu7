@@ -541,8 +541,11 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			# callback whose value nobody reads, so a summon that landed and one that never happened look identical
 			# from outside - the harness prints "SPECIAL SUMMON DID NOT HAPPEN ... zone -1" for both (measured
 			# 2026-12-19 on this card: the summon HAD happened and the print still fired, and a cell that read the
-			# print would have called a working arm dead). With one legal discard candidate ask_hand_pick opens no
-			# window and the whole effect runs here, so this arm can answer honestly.
+			# print would have called a working arm dead). THIS PARAGRAPH USED TO END "with one legal discard candidate
+			# ask_hand_pick opens no window and the whole effect runs here, so this arm can answer honestly" - THAT IS
+			# NO LONGER TRUE (2026-12-20): the one-candidate rule landed and ask_hand_pick now opens a one-row window
+			# even with a single legal discard. This synchronous path therefore runs only where the caller has already
+			# supplied the pick; a cell that expects it to answer on its own will strand on that window.
 			var y_done := func(pick: int) -> int:
 				if pick < 0 or not can_special_summon(duel, p, cid, loc, slot):
 					return -1

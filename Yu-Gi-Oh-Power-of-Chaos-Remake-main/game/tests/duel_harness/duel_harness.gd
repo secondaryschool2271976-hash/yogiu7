@@ -4630,7 +4630,20 @@ func _run() -> void:
 					print("  OPEN-PROMPT EXEMPT: msg 22 (engine turn/phase dialog) left open at scenario end")
 					_open_exempt.append(_sc_name)
 				else:
-					oc = "a dialog is still open: " + str(oc_d).substr(0, 120)
+					# DO NOT TRUNCATE THE PROMPT THIS LINE EXISTS TO SHOW (2026-12-20). `str(oc_d).substr(0, 120)` cut every
+					# prompt mid-key: a literal prompt dict reaches `"subs": [], "buttons": 2, "default": -1` at about 106
+					# characters, so the cut landed just before `"custom_yes"` and EVERY open prompt in EVERY log ended
+					# there. That is how a discard window came to look like `subs: []` with no options and a row was opened
+					# on it. The options are not in `subs` at all - _open_optional_prompt hard-codes `"subs": []` and the
+					# rows ride in the declare_* keys it merges - so those are named first and the rest follows whole.
+					var oc_decl := []
+					for _ok in ["declare_mode", "declare_holder", "declare_options", "declare_groups", "declare_race",
+							"declare_deck", "declare_win", "declare_cancel", "options", "rows", "choices"]:
+						if oc_d.has(_ok):
+							oc_decl.append("%s=%s" % [_ok, str(oc_d[_ok])])
+					oc = "a dialog is still open: %s | literal=%s | keys=%s" % [
+						" ".join(oc_decl) if not oc_decl.is_empty() else "(no declare_* key on this dialog)",
+						str(oc_d.get("literal", "")), str(oc_d.keys())]
 			var oc_l = _cur.get("list_open")
 			if oc == "" and oc_l != null and not oc_l.is_empty():
 				oc = "a list window is still open"
