@@ -17807,9 +17807,25 @@ func _count_declared(sc: Dictionary) -> void:
 		if typeof(_p16v) == TYPE_ARRAY:
 			var _pi := 0
 			for _pst in (_p16v as Array):
-				if typeof(_pst) == TYPE_DICTIONARY and (_pst as Dictionary).has("can"):
-					_cov_declared += 1
-					_cov_forms.append("act.steps[%d].can" % _pi)
+				# ONE CLAIM PER STEP, ON THE OP THAT READS IT (2026-12-20). Two corrections, both taken from the read
+				# sites rather than from a list of keys:
+				#  - `can_effect` is a step-level claim the runtime ALREADY credits (:12424, `has("can") or
+				#    has("can_effect")` -> ONE `_asserted_claim`) and charges (:12434, "!! STEP can_effect mismatch"),
+				#    and this counter never knew it. A cell whose only claim was can_effect therefore read declared 0
+				#    and the pre-flight refused it PF27 (:2305) before it could run - three control arms of the 1023
+				#    cell died that way while the card arm beside them was GREEN on six claims.
+				#  - GATED ON op == "activate", because that is the only branch that reads either key (:12399). A key
+				#    counted on an op that never reads it is the same defect inside the counter: declared, never
+				#    evaluated - the R-NR shape, one level below where R-NR reports.
+				# ONE claim, NOT one per key: :12424 credits once for EITHER key, so a second increment would make a
+				# step carrying both read declared 2 / evaluated 1 and print COVERAGE NEGATIVE - the same false
+				# reading with the sign flipped.
+				if typeof(_pst) == TYPE_DICTIONARY and str((_pst as Dictionary).get("op", "")) == "activate":
+					var _pst_can: bool = (_pst as Dictionary).has("can")
+					var _pst_eff: bool = (_pst as Dictionary).has("can_effect")
+					if _pst_can or _pst_eff:
+						_cov_declared += 1
+						_cov_forms.append("act.steps[%d].%s" % [_pi, "can+can_effect" if (_pst_can and _pst_eff) else ("can" if _pst_can else "can_effect")])
 				_pi += 1
 	if _akind == "ai_battle" and _ak.has("expect_list"):
 		_cov_declared += 1
