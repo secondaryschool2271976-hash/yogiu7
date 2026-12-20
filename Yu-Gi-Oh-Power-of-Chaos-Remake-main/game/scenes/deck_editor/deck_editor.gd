@@ -3936,6 +3936,14 @@ func _recover_deck_by_code(_deck_name: String, code: String) -> void:
 	if not bool(imported.get("ok", false)):
 		_code_status(_recover_failure_text("تعذر إضافة الديك إلى الديكات المستوردة."), true)
 		return
+	# El dike recuperado es del jugador, y la lista tiene que saberlo. Sin esta marca un nombre que
+	# coincida con uno de los mazos del propio juego se escribe en disco y la lista lo esconde para
+	# siempre: import_ydc_to_all_games solo anota user_imported_decks cuando el nombre llega vacio
+	# (impl/save_impl.gd:1288-1291) y un codigo siempre trae nombre, asi que el archivo quedaba
+	# sujeto a los filtros de imported_deck_file_names (:1632-1640, prefijos Set_/Ready_/Yugi_/
+	# Kaiba_/Joey_) y de user_imported_deck_names (:1414-1429, el espejo "Deck" y ready_made_decks,
+	# que mark_ready_made_decks rellena en cada apertura del panel con los nombres del juego).
+	SaveData.data.get_or_add("user_imported_decks", {})[deck_name] = true
 	SaveData.save()
 	_close_code_dialog()
 	_open_import_picker("تم استرداد الديك بالكود:", code, true)
