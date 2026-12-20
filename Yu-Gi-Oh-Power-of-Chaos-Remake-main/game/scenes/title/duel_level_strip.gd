@@ -52,7 +52,7 @@ func _deck_chosen() -> bool:
 	var p := str(LauncherSettings.get_offline_rival_deck(game)).strip_edges()
 	if p == "" or RivalDeckChoice.is_new_deck_random(p):
 		return false
-	return RivalDeckChoice.is_my_deck(p) or Assets.exists(p)
+	return RivalDeckChoice.is_my_deck(p) or RivalDeckChoice.is_available(p)
 
 
 ## Either one takes the ladder away, so the strip and the board badge say so.

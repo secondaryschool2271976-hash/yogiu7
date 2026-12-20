@@ -79,62 +79,110 @@ static func joey_after_result(level: int, mixed: bool, last: int, run: int, deci
 	return Vector2i(level, run)
 
 
-## Ready-made preset decks per character (using each edition's official PCK decks).
+## Ready-made preset decks per character.
+##
+## Each rival entry names the deck it plays. The starter decks are still the data pack's own files; every
+## RIVAL entry now names a deck of the new progression ("preset:newladder:<game>:<level>:<index>", see
+## PRESET_PREFIX below) instead of the original PCK file it used to play. The owner's report on 2026-12-20
+## was that every one of these was far too easy, and the original files are the weakest lists the game
+## ships. The old path of each entry, in order, is recorded in the commit that made the swap; the label
+## and the tier of every entry are unchanged.
 const PRESET_DECKS := {
 	"yugi": [
 		{"path": "yugi/file/starter_deck.json", "tier": "easy", "rival": false, "ar": "مجموعة البداية (يوغي)", "es": "Mazo Inicial (Yugi)", "en": "Yugi Starter Deck"},
-		{"path": "yugi/file/cpujj.json", "tier": "easy", "rival": true, "ar": "يوغي المبتدئ 1 (سهل)", "es": "Yugi Principiante 1 (Fácil)", "en": "Beginner Yugi 1 (Easy)"},
-		{"path": "yugi/file/cpuj.json", "tier": "easy", "rival": true, "ar": "يوغي المبتدئ 2 (سهل)", "es": "Yugi Principiante 2 (Fácil)", "en": "Beginner Yugi 2 (Easy)"},
-		{"path": "yugi/file/cpu01.json", "tier": "normal", "rival": true, "ar": "يوغي الكلاسيكي 1 (متوسط)", "es": "Yugi Clásico 1 (Normal)", "en": "Classic Yugi 1 (Normal)"},
-		{"path": "yugi/file/cpu02.json", "tier": "normal", "rival": true, "ar": "يوغي الكلاسيكي 2 (متوسط)", "es": "Yugi Clásico 2 (Normal)", "en": "Classic Yugi 2 (Normal)"},
-		{"path": "yugi/file/cpu03.json", "tier": "normal", "rival": true, "ar": "يوغي الكلاسيكي 3 (متوسط)", "es": "Yugi Clásico 3 (Normal)", "en": "Classic Yugi 3 (Normal)"},
-		{"path": "yugi/file/cpu04.json", "tier": "normal", "rival": true, "ar": "يوغي الكلاسيكي 4 (متوسط)", "es": "Yugi Clásico 4 (Normal)", "en": "Classic Yugi 4 (Normal)"},
-		{"path": "yugi/file/cpuk.json", "tier": "hard", "rival": true, "ar": "يوغي المحترف · ساحر الظلام (صعب)", "es": "Yugi Pro · Mago Oscuro (Difícil)", "en": "Pro Yugi · Dark Magician (Hard)"},
-		{"path": "yugi/file/cpukk.json", "tier": "expert", "rival": true, "ar": "يوغي الأسطوري · أقصى قوة (أسطوري)", "es": "Yugi Maestro · Poder Máximo (Experto)", "en": "Master Yugi · Max Power (Expert)"},
-		{"path": "yugi/file/new_hero_rookie.json", "tier": "easy", "rival": true, "ar": "أبطال العناصر · المبتدئ (سهل)", "es": "Héroes Elementales · Principiante (Fácil)", "en": "Elemental HERO Rookie (Easy)"},
-		{"path": "yugi/file/new_hero_city.json", "tier": "normal", "rival": true, "ar": "أبطال العناصر · مدينة الأبطال (متوسط)", "es": "Héroes Elementales · Ciudad (Normal)", "en": "Elemental HERO City (Normal)"},
-		{"path": "yugi/file/new_hero_legend.json", "tier": "hard", "rival": true, "ar": "أبطال العناصر · الأسطورة (صعب)", "es": "Héroes Elementales · Leyenda (Difícil)", "en": "Elemental HERO Legend (Hard)"},
-		{"path": "yugi/file/new_gods_judgment.json", "tier": "hard", "rival": true, "ar": "الآلهة المصرية · الدينونة (صعب)", "es": "Dioses Egipcios · Juicio (Difícil)", "en": "Egyptian Gods Judgment (Hard)"},
+		{"path": "preset:newladder:yugi:1:3", "tier": "easy", "rival": true, "ar": "يوغي المبتدئ 1 (سهل)", "es": "Yugi Principiante 1 (Fácil)", "en": "Beginner Yugi 1 (Easy)"},
+		{"path": "preset:newladder:yugi:3:3", "tier": "easy", "rival": true, "ar": "يوغي المبتدئ 2 (سهل)", "es": "Yugi Principiante 2 (Fácil)", "en": "Beginner Yugi 2 (Easy)"},
+		{"path": "preset:newladder:yugi:5:0", "tier": "normal", "rival": true, "ar": "يوغي الكلاسيكي 1 (متوسط)", "es": "Yugi Clásico 1 (Normal)", "en": "Classic Yugi 1 (Normal)"},
+		{"path": "preset:newladder:yugi:5:2", "tier": "normal", "rival": true, "ar": "يوغي الكلاسيكي 2 (متوسط)", "es": "Yugi Clásico 2 (Normal)", "en": "Classic Yugi 2 (Normal)"},
+		{"path": "preset:newladder:yugi:6:2", "tier": "normal", "rival": true, "ar": "يوغي الكلاسيكي 3 (متوسط)", "es": "Yugi Clásico 3 (Normal)", "en": "Classic Yugi 3 (Normal)"},
+		{"path": "preset:newladder:yugi:4:2", "tier": "normal", "rival": true, "ar": "يوغي الكلاسيكي 4 (متوسط)", "es": "Yugi Clásico 4 (Normal)", "en": "Classic Yugi 4 (Normal)"},
+		{"path": "preset:newladder:yugi:5:3", "tier": "hard", "rival": true, "ar": "يوغي المحترف · ساحر الظلام (صعب)", "es": "Yugi Pro · Mago Oscuro (Difícil)", "en": "Pro Yugi · Dark Magician (Hard)"},
+		{"path": "preset:newladder:yugi:8:1", "tier": "expert", "rival": true, "ar": "يوغي الأسطوري · أقصى قوة (أسطوري)", "es": "Yugi Maestro · Poder Máximo (Experto)", "en": "Master Yugi · Max Power (Expert)"},
+		{"path": "preset:newladder:yugi:4:1", "tier": "easy", "rival": true, "ar": "أبطال العناصر · المبتدئ (سهل)", "es": "Héroes Elementales · Principiante (Fácil)", "en": "Elemental HERO Rookie (Easy)"},
+		{"path": "preset:newladder:yugi:4:3", "tier": "normal", "rival": true, "ar": "أبطال العناصر · مدينة الأبطال (متوسط)", "es": "Héroes Elementales · Ciudad (Normal)", "en": "Elemental HERO City (Normal)"},
+		{"path": "preset:newladder:yugi:6:3", "tier": "hard", "rival": true, "ar": "أبطال العناصر · الأسطورة (صعب)", "es": "Héroes Elementales · Leyenda (Difícil)", "en": "Elemental HERO Legend (Hard)"},
+		{"path": "preset:newladder:yugi:8:2", "tier": "hard", "rival": true, "ar": "الآلهة المصرية · الدينونة (صعب)", "es": "Dioses Egipcios · Juicio (Difícil)", "en": "Egyptian Gods Judgment (Hard)"},
 	],
 	"kaiba": [
 		{"path": "kaiba/file/starter_deck.json", "tier": "easy", "rival": false, "ar": "مجموعة البداية (كايبا)", "es": "Mazo Inicial (Kaiba)", "en": "Kaiba Starter Deck"},
-		{"path": "kaiba/file/kaiba_j.json", "tier": "easy", "rival": true, "ar": "كايبا المبتدئ 1 (سهل)", "es": "Kaiba Principiante 1 (Fácil)", "en": "Beginner Kaiba 1 (Easy)"},
-		{"path": "kaiba/file/kaiba_jj.json", "tier": "easy", "rival": true, "ar": "كايبا المبتدئ 2 (سهل)", "es": "Kaiba Principiante 2 (Fácil)", "en": "Beginner Kaiba 2 (Easy)"},
-		{"path": "kaiba/file/kaiba_gensaku.json", "tier": "normal", "rival": true, "ar": "كايبا الأنمي الأصلي (متوسط)", "es": "Kaiba Anime Original (Normal)", "en": "Anime Kaiba Deck (Normal)"},
-		{"path": "kaiba/file/kaiba_blueeyes.json", "tier": "normal", "rival": true, "ar": "التنين الأبيض أزرق العينين (متوسط)", "es": "Dragón Blanco de Ojos Azules (Normal)", "en": "Blue-Eyes White Dragon (Normal)"},
-		{"path": "kaiba/file/kaiba_dragon.json", "tier": "normal", "rival": true, "ar": "مجموعة التنانين (متوسط)", "es": "Mazo de Dragones (Normal)", "en": "Dragon Power Deck (Normal)"},
-		{"path": "kaiba/file/kaiba_fusion.json", "tier": "normal", "rival": true, "ar": "مجموعة الانصهار (متوسط)", "es": "Mazo de Fusión (Normal)", "en": "Kaiba Fusion Deck (Normal)"},
-		{"path": "kaiba/file/kaiba_equip.json", "tier": "normal", "rival": true, "ar": "مجموعة التجهيز والهجوم (متوسط)", "es": "Mazo de Equipo (Normal)", "en": "Equip Beatdown Deck (Normal)"},
-		{"path": "kaiba/file/kaiba_hand.json", "tier": "hard", "rival": true, "ar": "تدمير البطاقات (صعب)", "es": "Destrucción de Mano (Difícil)", "en": "Hand Destruction (Hard)"},
-		{"path": "kaiba/file/kaiba_k.json", "tier": "hard", "rival": true, "ar": "كايبا المحترف 1 (صعب)", "es": "Kaiba Pro 1 (Difícil)", "en": "Pro Kaiba 1 (Hard)"},
-		{"path": "kaiba/file/kaiba_kk.json", "tier": "hard", "rival": true, "ar": "كايبا المحترف 2 (صعب)", "es": "Kaiba Pro 2 (Difícil)", "en": "Pro Kaiba 2 (Hard)"},
-		{"path": "kaiba/file/kaiba_kkk.json", "tier": "expert", "rival": true, "ar": "كايبا الأسطوري (أسطوري)", "es": "Kaiba Maestro (Experto)", "en": "Master Kaiba (Expert)"},
-		{"path": "kaiba/file/yk_kkk.json", "tier": "expert", "rival": true, "ar": "كايبا النهائي · يوغي+كايبا (أسطوري)", "es": "Kaiba Definitivo · Y+K (Experto)", "en": "Ultimate Kaiba · Y+K (Expert)"},
-		{"path": "kaiba/file/new_armed_rookie.json", "tier": "easy", "rival": true, "ar": "التنين المسلح · المبتدئ (سهل)", "es": "Dragón Armado · Principiante (Fácil)", "en": "Armed Dragon Rookie (Easy)"},
-		{"path": "kaiba/file/new_cyber_core.json", "tier": "normal", "rival": true, "ar": "التنين السيبراني · الأساس (متوسط)", "es": "Ciber Dragón · Base (Normal)", "en": "Cyber Dragon Core (Normal)"},
-		{"path": "kaiba/file/new_chaos_apex.json", "tier": "hard", "rival": true, "ar": "الفوضى · القمة (صعب)", "es": "Caos · Cúspide (Difícil)", "en": "Chaos Apex (Hard)"},
+		{"path": "preset:newladder:kaiba:2:0", "tier": "easy", "rival": true, "ar": "كايبا المبتدئ 1 (سهل)", "es": "Kaiba Principiante 1 (Fácil)", "en": "Beginner Kaiba 1 (Easy)"},
+		{"path": "preset:newladder:kaiba:2:1", "tier": "easy", "rival": true, "ar": "كايبا المبتدئ 2 (سهل)", "es": "Kaiba Principiante 2 (Fácil)", "en": "Beginner Kaiba 2 (Easy)"},
+		{"path": "preset:newladder:kaiba:5:1", "tier": "normal", "rival": true, "ar": "كايبا الأنمي الأصلي (متوسط)", "es": "Kaiba Anime Original (Normal)", "en": "Anime Kaiba Deck (Normal)"},
+		{"path": "preset:newladder:kaiba:8:3", "tier": "normal", "rival": true, "ar": "التنين الأبيض أزرق العينين (متوسط)", "es": "Dragón Blanco de Ojos Azules (Normal)", "en": "Blue-Eyes White Dragon (Normal)"},
+		{"path": "preset:newladder:kaiba:6:2", "tier": "normal", "rival": true, "ar": "مجموعة التنانين (متوسط)", "es": "Mazo de Dragones (Normal)", "en": "Dragon Power Deck (Normal)"},
+		{"path": "preset:newladder:kaiba:6:0", "tier": "normal", "rival": true, "ar": "مجموعة الانصهار (متوسط)", "es": "Mazo de Fusión (Normal)", "en": "Kaiba Fusion Deck (Normal)"},
+		{"path": "preset:newladder:kaiba:6:3", "tier": "normal", "rival": true, "ar": "مجموعة التجهيز والهجوم (متوسط)", "es": "Mazo de Equipo (Normal)", "en": "Equip Beatdown Deck (Normal)"},
+		{"path": "preset:newladder:kaiba:7:3", "tier": "hard", "rival": true, "ar": "تدمير البطاقات (صعب)", "es": "Destrucción de Mano (Difícil)", "en": "Hand Destruction (Hard)"},
+		{"path": "preset:newladder:kaiba:7:0", "tier": "hard", "rival": true, "ar": "كايبا المحترف 1 (صعب)", "es": "Kaiba Pro 1 (Difícil)", "en": "Pro Kaiba 1 (Hard)"},
+		{"path": "preset:newladder:kaiba:7:1", "tier": "hard", "rival": true, "ar": "كايبا المحترف 2 (صعب)", "es": "Kaiba Pro 2 (Difícil)", "en": "Pro Kaiba 2 (Hard)"},
+		{"path": "preset:newladder:kaiba:8:2", "tier": "expert", "rival": true, "ar": "كايبا الأسطوري (أسطوري)", "es": "Kaiba Maestro (Experto)", "en": "Master Kaiba (Expert)"},
+		{"path": "preset:newladder:kaiba:8:1", "tier": "expert", "rival": true, "ar": "كايبا النهائي · يوغي+كايبا (أسطوري)", "es": "Kaiba Definitivo · Y+K (Experto)", "en": "Ultimate Kaiba · Y+K (Expert)"},
+		{"path": "preset:newladder:kaiba:4:3", "tier": "easy", "rival": true, "ar": "التنين المسلح · المبتدئ (سهل)", "es": "Dragón Armado · Principiante (Fácil)", "en": "Armed Dragon Rookie (Easy)"},
+		{"path": "preset:newladder:kaiba:2:3", "tier": "normal", "rival": true, "ar": "التنين السيبراني · الأساس (متوسط)", "es": "Ciber Dragón · Base (Normal)", "en": "Cyber Dragon Core (Normal)"},
+		{"path": "preset:newladder:kaiba:8:0", "tier": "hard", "rival": true, "ar": "الفوضى · القمة (صعب)", "es": "Caos · Cúspide (Difícil)", "en": "Chaos Apex (Hard)"},
 	],
 	"joey": [
 		{"path": "joey/file/starter_deck.json", "tier": "easy", "rival": false, "ar": "مجموعة البداية (جوي)", "es": "Mazo Inicial (Joey)", "en": "Joey Starter Deck"},
-		{"path": "joey/file/cpu_000.json", "tier": "easy", "rival": true, "ar": "جوي المبتدئ · مستوى 1 (سهل)", "es": "Joey Principiante · Nv.1 (Fácil)", "en": "Beginner Joey · Lv.1 (Easy)"},
-		{"path": "joey/file/ful_0ge1.json", "tier": "easy", "rival": true, "ar": "جوي الأساسي (سهل)", "es": "Joey Básico (Fácil)", "en": "Basic Joey Deck (Easy)"},
-		{"path": "joey/file/ful_1red.json", "tier": "normal", "rival": true, "ar": "التنين الأحمر أسود العينين 1 (متوسط)", "es": "Ojos Rojos 1 (Normal)", "en": "Red-Eyes Deck 1 (Normal)"},
-		{"path": "joey/file/ful_2red.json", "tier": "normal", "rival": true, "ar": "التنين الأحمر المتطور (متوسط)", "es": "Ojos Rojos Avanzado (Normal)", "en": "Red-Eyes Advanced (Normal)"},
-		{"path": "joey/file/ful_2too.json", "tier": "normal", "rival": true, "ar": "عالم الكرتون · Toon World (متوسط)", "es": "Mundo Toon (Normal)", "en": "Toon World Deck (Normal)"},
-		{"path": "joey/file/ful_2fus.json", "tier": "normal", "rival": true, "ar": "مجموعة الانصهار (متوسط)", "es": "Mazo de Fusión (Normal)", "en": "Fusion Deck (Normal)"},
-		{"path": "joey/file/ful_2gam.json", "tier": "normal", "rival": true, "ar": "الحظ والنرد (متوسط)", "es": "Suerte y Dados (Normal)", "en": "Gamble & Luck Deck (Normal)"},
-		{"path": "joey/file/ful_3fus.json", "tier": "hard", "rival": true, "ar": "انصهار المحترفين (صعب)", "es": "Fusión Maestra (Difícil)", "en": "Master Fusion (Hard)"},
-		{"path": "joey/file/ful_3yam.json", "tier": "hard", "rival": true, "ar": "الظلام والشياطين (صعب)", "es": "Oscuridad y Demonios (Difícil)", "en": "Dark & Fiend (Hard)"},
-		{"path": "joey/file/ful_3dec.json", "tier": "hard", "rival": true, "ar": "تدمير المجموعة (صعب)", "es": "Destrucción de Mazo (Difícil)", "en": "Deck Destruction (Hard)"},
-		{"path": "joey/file/ful_3hnd.json", "tier": "expert", "rival": true, "ar": "السيطرة على اليد (أسطوري)", "es": "Control de Mano (Experto)", "en": "Hand Control (Expert)"},
-		{"path": "joey/file/ful_3grv.json", "tier": "expert", "rival": true, "ar": "استدعاء المقبرة (أسطوري)", "es": "Resurrección del Cementerio (Experto)", "en": "Graveyard Revival (Expert)"},
-		{"path": "joey/file/ful_3exo.json", "tier": "expert", "rival": true, "ar": "إكسوديا المحظور (أسطوري)", "es": "Exodia el Prohibido (Experto)", "en": "Exodia the Forbidden (Expert)"},
-		{"path": "joey/file/ful_3all.json", "tier": "expert", "rival": true, "ar": "جوي الأسطوري · أقصى قوة (أسطوري)", "es": "Joey Maestro · Todas las Cartas (Experto)", "en": "All-Star Master Joey (Expert)"},
-		{"path": "joey/file/new_red_eyes_rookie.json", "tier": "easy", "rival": true, "ar": "العيون الحمراء · المبتدئ (سهل)", "es": "Ojos Rojos · Principiante (Fácil)", "en": "Red-Eyes Rookie (Easy)"},
-		{"path": "joey/file/new_red_eyes_core.json", "tier": "normal", "rival": true, "ar": "العيون الحمراء · الأساس (متوسط)", "es": "Ojos Rojos · Base (Normal)", "en": "Red-Eyes Core (Normal)"},
-		{"path": "joey/file/new_red_eyes_apex.json", "tier": "hard", "rival": true, "ar": "العيون الحمراء · القمة (صعب)", "es": "Ojos Rojos · Cúspide (Difícil)", "en": "Red-Eyes Apex (Hard)"},
+		{"path": "preset:newladder:joey:1:3", "tier": "easy", "rival": true, "ar": "جوي المبتدئ · مستوى 1 (سهل)", "es": "Joey Principiante · Nv.1 (Fácil)", "en": "Beginner Joey · Lv.1 (Easy)"},
+		{"path": "preset:newladder:joey:2:3", "tier": "easy", "rival": true, "ar": "جوي الأساسي (سهل)", "es": "Joey Básico (Fácil)", "en": "Basic Joey Deck (Easy)"},
+		{"path": "preset:newladder:joey:6:1", "tier": "normal", "rival": true, "ar": "التنين الأحمر أسود العينين 1 (متوسط)", "es": "Ojos Rojos 1 (Normal)", "en": "Red-Eyes Deck 1 (Normal)"},
+		{"path": "preset:newladder:joey:6:2", "tier": "normal", "rival": true, "ar": "التنين الأحمر المتطور (متوسط)", "es": "Ojos Rojos Avanzado (Normal)", "en": "Red-Eyes Advanced (Normal)"},
+		{"path": "preset:newladder:joey:4:3", "tier": "normal", "rival": true, "ar": "عالم الكرتون · Toon World (متوسط)", "es": "Mundo Toon (Normal)", "en": "Toon World Deck (Normal)"},
+		{"path": "preset:newladder:joey:4:2", "tier": "normal", "rival": true, "ar": "مجموعة الانصهار (متوسط)", "es": "Mazo de Fusión (Normal)", "en": "Fusion Deck (Normal)"},
+		{"path": "preset:newladder:joey:5:2", "tier": "normal", "rival": true, "ar": "الحظ والنرد (متوسط)", "es": "Suerte y Dados (Normal)", "en": "Gamble & Luck Deck (Normal)"},
+		{"path": "preset:newladder:joey:7:1", "tier": "hard", "rival": true, "ar": "انصهار المحترفين (صعب)", "es": "Fusión Maestra (Difícil)", "en": "Master Fusion (Hard)"},
+		{"path": "preset:newladder:joey:7:2", "tier": "hard", "rival": true, "ar": "الظلام والشياطين (صعب)", "es": "Oscuridad y Demonios (Difícil)", "en": "Dark & Fiend (Hard)"},
+		{"path": "preset:newladder:joey:8:0", "tier": "hard", "rival": true, "ar": "تدمير المجموعة (صعب)", "es": "Destrucción de Mazo (Difícil)", "en": "Deck Destruction (Hard)"},
+		{"path": "preset:newladder:joey:7:3", "tier": "expert", "rival": true, "ar": "السيطرة على اليد (أسطوري)", "es": "Control de Mano (Experto)", "en": "Hand Control (Expert)"},
+		{"path": "preset:newladder:joey:8:1", "tier": "expert", "rival": true, "ar": "استدعاء المقبرة (أسطوري)", "es": "Resurrección del Cementerio (Experto)", "en": "Graveyard Revival (Expert)"},
+		{"path": "preset:newladder:joey:8:2", "tier": "expert", "rival": true, "ar": "إكسوديا المحظور (أسطوري)", "es": "Exodia el Prohibido (Experto)", "en": "Exodia the Forbidden (Expert)"},
+		{"path": "preset:newladder:joey:8:3", "tier": "expert", "rival": true, "ar": "جوي الأسطوري · أقصى قوة (أسطوري)", "es": "Joey Maestro · Todas las Cartas (Experto)", "en": "All-Star Master Joey (Expert)"},
+		{"path": "preset:newladder:joey:6:0", "tier": "easy", "rival": true, "ar": "العيون الحمراء · المبتدئ (سهل)", "es": "Ojos Rojos · Principiante (Fácil)", "en": "Red-Eyes Rookie (Easy)"},
+		{"path": "preset:newladder:joey:6:3", "tier": "normal", "rival": true, "ar": "العيون الحمراء · الأساس (متوسط)", "es": "Ojos Rojos · Base (Normal)", "en": "Red-Eyes Core (Normal)"},
+		{"path": "preset:newladder:joey:7:0", "tier": "hard", "rival": true, "ar": "العيون الحمراء · القمة (صعب)", "es": "Ojos Rojos · Cúspide (Difícil)", "en": "Red-Eyes Apex (Hard)"},
 	],
 }
+
+
+## A READY-MADE DECK CAN NAME A LADDER DECK INSTEAD OF A FILE IN THE DATA PACK.
+##
+## The ready-made presets used to be the original PCK deck files (`yugi/file/cpu01.json` and the rest).
+## Those lists top out around the original game's ceiling, and the owner's report on 2026-12-20 was that
+## every one of them is "very weak". The strongest lists this game ships are the new progression's, in
+## `assets/decks/new_ladder.json`, built to step up on boss ATK and on removal count (level 1 averages
+## 940 ATK, level 8 is a 4000-ATK god deck with 12 removal cards).
+##
+## So a preset path may be `"preset:"` + a `"newladder:<game>:<level>:<index>"` path. The registry stays
+## the one source of those lists, so a preset cannot drift from the deck it names, and a preset duel
+## credits no ladder stage: the credit in `duel_result.gd` is keyed on a bare `newladder:` path, which a
+## preset path is not. The old data-pack path stays in the entry's note for the record.
+const PRESET_PREFIX := "preset:"
+
+
+static func is_preset_path(path: String) -> bool:
+	return path.begins_with(PRESET_PREFIX)
+
+
+## The deck path inside a preset path: "preset:newladder:yugi:8:1" -> "newladder:yugi:8:1".
+static func preset_inner(path: String) -> String:
+	return path.trim_prefix(PRESET_PREFIX) if is_preset_path(path) else path
+
+
+## {main, side, fusion} for any preset path, or {} when this build cannot load it.
+static func preset_deck(path: String) -> Dictionary:
+	if is_preset_path(path):
+		return NewLadder.deck_dict(preset_inner(path))
+	return Assets.read_json(path) if Assets.exists(path) else {}
+
+
+## True when the preset can be played here: a data-pack file that exists, or a ladder deck the
+## registry knows. Every caller that used to ask `Assets.exists(preset_path)` asks this instead.
+static func is_available(path: String) -> bool:
+	if path == "":
+		return false
+	if is_preset_path(path):
+		return not NewLadder.deck_dict(preset_inner(path)).is_empty()
+	return Assets.exists(path)
 
 
 static func available_presets(game: String, rival_only := false) -> Array[Dictionary]:
@@ -147,7 +195,7 @@ static func available_presets(game: String, rival_only := false) -> Array[Dictio
 		if rival_only and not bool(entry.get("rival", true)):
 			continue
 		var path := str(entry.get("path", ""))
-		if path != "" and Assets.exists(path):
+		if is_available(path):
 			out.append(entry)
 	return out
 

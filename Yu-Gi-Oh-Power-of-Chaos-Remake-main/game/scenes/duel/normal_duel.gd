@@ -140,6 +140,22 @@ static func resolve_offline_player_deck(active: Dictionary, game := "") -> Dicti
 	return {"deck": {}, "kind": "error", "path": "", "error": "deck_size_%d" % size}
 
 
+## The rival's name for the deck-source line. A ready-made preset that names a ladder deck has no file
+## name to show ("preset:newladder:yugi:8:1"), so it prints its own label instead of that path.
+func _rival_name() -> String:
+	if RivalDeckChoice.is_preset_path(Game.rival_deck):
+		for g: String in ["yugi", "kaiba", "joey"]:
+			for raw: Variant in RivalDeckChoice.PRESET_DECKS.get(g, []):
+				var e: Dictionary = raw
+				if str(e.get("path", "")) == Game.rival_deck:
+					if Assets.lang == "a":
+						return str(e.get("ar", ""))
+					if Assets.lang == "s":
+						return str(e.get("es", ""))
+					return str(e.get("en", ""))
+	return Game.rival_deck.get_file()
+
+
 ## The refusal shown when the saved deck holds more copies of a card than the native limit allows:
 ## which card, how many copies, and the limit. "" when the deck is fine. `short` is the deck editor
 ## header line; the long form is the dialog shown when the duel refuses to start.
@@ -411,7 +427,12 @@ func _ready() -> void:
 	var is_scenario := Paths.cmdline_value("scenario") != "" or not Game.card_test_scenario.is_empty()
 	var rival: Variant = null
 	if Game.rival_deck != "" and not is_scenario:
-		if NewLadder.is_new_path(Game.rival_deck):
+		if RivalDeckChoice.is_preset_path(Game.rival_deck):
+			# A ready-made preset that names a ladder deck (see RivalDeckChoice.PRESET_PREFIX). Read
+			# before the bare-newladder branch so a preset never falls through to it: this path is what
+			# keeps a preset duel from crediting a ladder stage.
+			rival = RivalDeckChoice.preset_deck(Game.rival_deck)
+		elif NewLadder.is_new_path(Game.rival_deck):
 			rival = NewLadder.deck_dict(Game.rival_deck)
 		else:
 			rival = RivalDeckChoice.load_my_deck(Game.rival_deck, game) if RivalDeckChoice.is_my_deck(Game.rival_deck) else Assets.read_json(Game.rival_deck)
@@ -424,7 +445,7 @@ func _ready() -> void:
 	var sel := resolve_offline_player_deck(active, game)
 	if sel["kind"] == "active":
 		decks[0] = sel["deck"]
-		_source = (("مجموعتك النشطة · الخصم: " + (Game.rival_deck.get_file() if rival is Dictionary else "المجموعة الأصلية")) if Assets.lang == "a" else (("Tu mazo activo · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "mazo original")) if Assets.lang == "s" else ("Active deck · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "original deck"))))
+		_source = (("مجموعتك النشطة · الخصم: " + _rival_name() if rival is Dictionary else "المجموعة الأصلية") if Assets.lang == "a" else (("Tu mazo activo · rival: " + _rival_name() if rival is Dictionary else "mazo original") if Assets.lang == "s" else ("Active deck · rival: " + _rival_name() if rival is Dictionary else "original deck")))
 	elif is_lan_mode or is_scenario:
 		# LAN duels and card-test scenarios bring their own decks further down: the editor deck never
 		# gates them. Fall back to the original starter deck here, exactly like Abdo.58.

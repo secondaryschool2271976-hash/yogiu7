@@ -1257,7 +1257,7 @@ func choose_rival_deck(game: String) -> String:
 	if not joey_demo and is_instance_valid(LauncherSettings):
 		var chosen := str(LauncherSettings.get_offline_rival_deck(game)).strip_edges()
 		if chosen != "" and not RivalDeckChoice.is_new_deck_random(chosen) \
-				and (RivalDeckChoice.is_my_deck(chosen) or Assets.exists(chosen)):
+				and (RivalDeckChoice.is_my_deck(chosen) or RivalDeckChoice.is_available(chosen)):
 			manual_deck = chosen
 	if manual_deck != "":
 		return manual_deck

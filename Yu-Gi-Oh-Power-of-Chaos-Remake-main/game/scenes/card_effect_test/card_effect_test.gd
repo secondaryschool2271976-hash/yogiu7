@@ -798,7 +798,7 @@ func _deck_sources() -> Array:
 		for raw: Variant in presets.get(g, []):
 			var e: Dictionary = raw
 			var p := str(e.get("path", ""))
-			if p == "" or not Assets.exists(p):
+			if not load("res://scenes/duel/rival_deck_choice.gd").is_available(p):
 				continue
 			out.append({"kind": "json", "path": p, "label": "[%s] %s" % [g, _txt(str(e.get("en", "")), str(e.get("ar", "")), str(e.get("es", "")))]})
 	return out
@@ -883,7 +883,9 @@ func _load_deck(side: int) -> Dictionary:
 		"ydc":
 			raw = Ydc.load(str(src.get("path", "")))
 		"json":
-			raw = Assets.read_json(str(src.get("path", "")))
+			# preset_deck covers both kinds of preset path: a file in the data pack, and a preset that
+			# names a ladder deck (RivalDeckChoice.PRESET_PREFIX).
+			raw = load("res://scenes/duel/rival_deck_choice.gd").preset_deck(str(src.get("path", "")))
 	if not (raw is Dictionary) or (raw as Dictionary).get("main", []).is_empty():
 		return {}
 	var d: Dictionary = raw

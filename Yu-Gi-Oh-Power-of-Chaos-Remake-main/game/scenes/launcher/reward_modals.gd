@@ -2559,7 +2559,7 @@ func _populate_admin_deck_sources() -> void:
 				continue
 			var entry: Dictionary = raw_entry
 			var p := str(entry.get("path", ""))
-			if p == "" or (Paths.has_data() and not Assets.exists(p)):
+			if p == "" or (Paths.has_data() and not _RivalDeckChoice.is_available(p)):
 				continue
 			var p_name = _tr(str(entry.get("ar", "")), str(entry.get("es", "")), str(entry.get("en", "")))
 			var disp := "🃏 [%s] %s" % [ed_tags[g], p_name]
@@ -3350,9 +3350,9 @@ func _populate_ready_decks_entries() -> void:
 				continue
 			var entry: Dictionary = raw_entry
 			var p := str(entry.get("path", ""))
-			if p.is_empty() or (Paths.has_data() and not Assets.exists(p)):
+			if p.is_empty() or (Paths.has_data() and not _RivalDeckChoice.is_available(p)):
 				continue
-			var raw_json: Variant = Assets.read_json(p) if Paths.has_data() else {}
+			var raw_json: Variant = _RivalDeckChoice.preset_deck(p) if Paths.has_data() else {}
 			var deck_dict: Dictionary = {}
 			if raw_json is Dictionary:
 				deck_dict = raw_json as Dictionary
