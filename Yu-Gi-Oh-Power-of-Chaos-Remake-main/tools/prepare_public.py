@@ -54,7 +54,7 @@ OWN_ASSETS = {"game/assets/music/launcher_theme.mp3",
               "game/assets/fonts/NotoNaskhArabic-OFL.txt",
               "game/assets/cards/arabic_cards.zip",
               "game/assets/cards/face_text_stale.json"}
-LAUNCHER_ART = {"game/assets/icons/launcher.svg", "game/assets/icons/launcher.png", "game/assets/icons/launcher.ico", "game/assets/icons/launcher-adaptive-foreground.png"}
+LAUNCHER_ART = {"game/assets/icons/launcher.svg", "game/assets/icons/launcher.png", "game/assets/icons/launcher.ico", "game/assets/icons/launcher-adaptive-foreground.png", "game/assets/icons/report.png"}
 
 # Only the 31 reviewed duel emotes and their static thumbnail atlas. The committed
 # import sidecars preserve WebP q0.90 across both clean publication builds.
