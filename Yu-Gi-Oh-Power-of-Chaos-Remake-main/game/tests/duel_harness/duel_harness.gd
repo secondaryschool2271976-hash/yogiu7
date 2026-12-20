@@ -7830,15 +7830,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			failures += 1
 		else:
 			var gslots: Array = geng._m_gy_act_slots(gp)
-			print("  GY_ACTIVATE card=%d pile_i=%d candidates=%s" % [gcard, gi_found, str(gslots)])
+			# '== ' PREFIX, NOT TWO SPACES (2026-12-20). run_scenarios.sh:15 filters stdout to '^(== |  !!)',
+			# so this line - the only printed evidence that the menu offered the card or did not - was emitted
+			# and thrown away. Measured: absent from every gy_activate log in /downloads, present after this.
+			print("== GY_ACTIVATE card=%d pile_i=%d candidates=%s" % [gcard, gi_found, str(gslots)])
 			geng.m.set_u32(0xa13408, (geng.m.u32(0xa13408) & 0xffffffc3) | (3 << 2))
 			geng.m.set_u8(0xa1340f, ((14 & 0x7f) << 1) | gp)
 			geng.m.set_u8(0xa13410, 0)
 			geng.m.set_u16(0xa13404, CustomDuelOps.pile_idx(geng, gp, CustomDuelOps.LOC_GRAVE, gi_found) & 0xffff)
 			var gret: int = geng.f53a400()
-			print("  GY_ACTIVATE f53a400 ret=%d" % gret)
+			print("== GY_ACTIVATE f53a400 ret=%d" % gret)
+			# A GY IGNITION ASKS MORE THAN ONCE: the engine's own "activate this effect?" confirm, then the
+			# card's optional question (3641: "Banish this card and 1 Destiny HERO monster from your GY?"). A
+			# pump only after the loop answers the first and leaves the second open, which the harness then
+			# refuses as R-UW - a refusal about the instrument, not the card. Pump whenever a window is open.
 			for _gf in range(int(act.get("frames", 240))):
 				geng.f53a400()
+				if not geng.dialog_open.is_empty() or not geng.list_open.is_empty():
+					_pump_choices(duel, sc)
 			# The resolution can open a pick (3504 Critias picks a Normal Trap from the Deck; 3405 Exxod asks which of
 			# its two bullets), and a declared answer consumed after the act returns is not a measurement of the act -
 			# the harness says so itself ("WINDOW ANSWERED AT CELL END"). Pump inside the act boundary, the same way
