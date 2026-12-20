@@ -1,0 +1,94 @@
+{
+ "scenarios": [
+  {
+   "name": "MARKS RIG arm 1: five rows marked in declared order reach the engine's own mark byte as orders 1..5",
+   "act": {
+    "kind": "native_list",
+    "p": 0,
+    "selector": 1081,
+    "list_marks": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "expect_marks": {
+    "rows": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "orders": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "refused": false
+   }
+  },
+  {
+   "name": "MARKS RIG arm 2: a sixth mark is refused by the window's own ceiling and the refusal is recorded",
+   "act": {
+    "kind": "native_list",
+    "p": 0,
+    "selector": 1081,
+    "list_marks": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "expect_marks": {
+    "rows": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "refused": true
+   }
+  },
+  {
+   "name": "MARKS RIG arm 4 (the pump path, whoever opened the window): the act opens the mode-2 list and leaves it, and the pump's marks answer marks the five",
+   "act": {
+    "kind": "native_list",
+    "p": 0,
+    "selector": 1081
+   },
+   "list_marks": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "expect_marks": {
+    "rows": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "orders": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "refused": false
+   }
+  }
+ ]
+}
