@@ -1,0 +1,29 @@
+{
+ "scenarios": [
+  {
+   "name": "3709 rider, route 1 (native effect destruction): the armed copy is banished, not sent to the GY",
+   "note": "Route 1 is f54e250 -> f54de00 -> issue(0x79) -> f4052b0 -> f543740 -> f544300, driven here by the native_destroy act kind, which is the only door to f54e250 in this instrument. That act kind has no step list, so it cannot follow the destroy+turn+phase+pump that arms the rider through 3709's own revive; the arm is therefore seeded with bol_seed, which calls the card's own writer CustomDuelOps.arm_banish_on_leave and nothing else. WHY NOT A ZONE FLAG, written here because it is the falsified shape: the engine issues 0x79 and the caller clears the zone state before the queue drains, so the handler runs on a zone whose flags are already gone - measured 2026-12-16 on this card, the handler saw {\"spell_immune\": false} for a zone that carried the flag two frames earlier. The arm is a per-(player, card id) counter for that reason, and a counter is what bol_seed writes. This cell proves the write diverts on route 1; it does not prove that 3709's own clause arms it, which hero97_bol_routes.json cells 1-2 and hero97_bol_battle2.json cell 1 prove on routes 2, 4 and 3.",
+   "field": [
+    [{"card": 3709, "zone": 0, "c": 0}],
+    [{"card": 2500, "zone": 0, "c": 0}]
+   ],
+   "deck_top": [[2000], [1504]],
+   "auto_answer": -1,
+   "bol_seed": [[0, 3709]],
+   "act": {"kind": "native_destroy", "p": 0, "z": 0},
+   "expect": {"p0.banish.has:3709": true, "p0.grave.has:3709": false, "p0.field.0": 0}
+  },
+  {
+   "name": "CONTROL route 1: the same native destruction with no arm leaves the copy in the Graveyard",
+   "note": "Same board, same act, same zone, minus bol_seed. If the banish above were a property of the native destruction route rather than of the armed copy, this cell would be red. Together the two cells say the diversion at the write is what moves the card, on route 1.",
+   "field": [
+    [{"card": 3709, "zone": 0, "c": 0}],
+    [{"card": 2500, "zone": 0, "c": 0}]
+   ],
+   "deck_top": [[2000], [1504]],
+   "auto_answer": -1,
+   "act": {"kind": "native_destroy", "p": 0, "z": 0},
+   "expect": {"p0.grave.has:3709": true, "p0.banish.has:3709": false, "p0.field.0": 0}
+  }
+ ]
+}
