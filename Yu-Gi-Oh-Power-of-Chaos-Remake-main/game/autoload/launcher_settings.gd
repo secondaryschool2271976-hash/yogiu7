@@ -76,11 +76,26 @@ static func _default_aspect() -> String:
 		return "balanced"
 	return "stretch"
 
+## A PATCHED BOOT SWAPS THIS SCRIPT, SO THE SETTINGS ARE READ IN _init (2026-12-20).
+## patch_boot._rescript_autoloads() set_script()s every autoload the patch carries, and set_script
+## re-runs the NEW script's _init on the existing node while resetting instance state to that
+## script's defaults - measured on 4.7.2 with a probe: a value written as 7 read 5 (the new
+## script's default) after the swap, and the new script's _init printed again. Before this, the
+## rescript left every setting at its default and the first setter of the session wrote those
+## defaults over the player's file. Reading here means the rescript reloads the real values itself,
+## and the fix travels in the file the patch swaps - patch_boot cannot be fixed from a patch, because
+## it is the one autoload that runs from the APK.
+func _init() -> void:
+	reload_preferences()
+
+
 func _ready() -> void:
 	reload_preferences()
 	apply_timing()
 
 func reload_preferences() -> void:
+	if not is_instance_valid(Paths):
+		return
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
 	var fallback := _default_aspect()
@@ -118,7 +133,10 @@ func reload_preferences() -> void:
 		control_scheme = scheme
 	dub_language = str(config.get_value("launcher", "dub_language", ""))
 	if dub_language not in ["a", "e"]: dub_language = ""
-	Assets.dub_override = dub_language
+	# _init runs before the tree exists and, on a rescript, on an instance that is already live:
+	# both are legal, and Assets is an autoload this one is ordered after, but never assume it.
+	if is_instance_valid(Assets):
+		Assets.dub_override = dub_language
 	fullscreen_mode = int(config.get_value("launcher", "fullscreen_mode", Window.MODE_WINDOWED)) as Window.Mode
 	if fullscreen_mode not in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
 		fullscreen_mode = Window.MODE_WINDOWED
