@@ -79,3 +79,26 @@ APK's `assets.sparsepck` carries no data tree at all (0 hits for `dlg_indx`, `dl
 `common/bin/`), so the two binaries per language are only recoverable from the original import
 that produced the card bins. Until they land on this branch, read the dialog struct instead of
 its text (`dialog_open["msg"]`, `dialog_open["tribs"]`); literal prompts render fine.
+
+## The shipped data rig: extract the shipped pack, do not build one
+
+A harness run means something only against the data pack a phone actually has. Measured 2026-12-20: a
+lane built its own rig by copying card bins out of a repo clone and SYNTHESIZING `common/db/cards.json`
+from `card_intid.bin` and `card_id.bin` (1375 rows of `{id, internal_id}`, no names, no stats). It read
+`pack=2323` where the shipped pack reads `pack=2062`, and the same cell reached different paths on the
+two: a synchronous summon on 2323, an empty `Choose the monster to discard` window on 2062. Nothing
+measured on a hand-built table is a statement about the game.
+
+THE SHIPPED RIG IS AN EXTRACTION OF `YU_GI_OH_DATA.pck`:
+
+    python3 tools/patch/pck.py extract YU_GI_OH_DATA.pck /tmp/shipped-data
+    # pass /tmp/shipped-data as --data; the harness reads <dir>/data/... inside it
+
+Verified 2026-12-20 against the shipped pack - 8336 files on both sides, 0 missing, 0 extra, and exactly
+one file whose bytes differ: `data/inventory.json`, which the game rewrites on first run
+(`{"games":{"yugi":{},"kaiba":{},"joey":{}}}`, 42 bytes). Every other file is byte-identical by sha256.
+
+HOW TO KNOW YOU ARE ON IT: the harness prints
+`== PRE-FLIGHT PACK NAMES 2062 id(s) on this data pack (CardDB, the table the duel reads)`. Any other
+number is not the shipped rig and the verdict is about a different table. Quote `pack=N` beside every
+cell result rather than leaving it in a log nobody diffs.
