@@ -1,0 +1,36 @@
+{
+ "scenarios": [
+  {
+   "name": "MARKS RIG arm 3 (RED CONTROL, must fail): the same five marks declared with a wrong order list - the assertion has to catch it",
+   "act": {
+    "kind": "native_list",
+    "p": 0,
+    "selector": 1081,
+    "list_marks": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "expect_marks": {
+    "rows": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "orders": [
+     1,
+     2,
+     3,
+     4,
+     6
+    ],
+    "refused": false
+   }
+  }
+ ]
+}

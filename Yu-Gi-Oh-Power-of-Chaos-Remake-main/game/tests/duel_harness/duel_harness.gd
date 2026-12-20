@@ -56,6 +56,7 @@ const ACT_KINDS := [
 	"set_phase",
 	"end_phase_tick",
 	"pile_view",
+	"native_list",
 	"sanct_place",
 	"sanct_attack",
 	"kh_chain",
@@ -618,7 +619,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
+const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "selector", "list_marks", "expect_marks", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -6184,7 +6185,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_guard_names", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_guard_names", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_marks", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			_guard_raise("harness-scenario-s-has-unread-key")
 			failures += 1
@@ -8999,6 +9000,109 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomDuelOps.move_pile_card(eng, ppz, ploc, auto, ppz, CustomDuelOps.LOC_DECK)
 		_idle(duel, 2000)
 		print("PROBE_PILE after=", _state(eng))
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if act_kind == "native_list":
+		# RIG (pick-list lane, 2026-12-20). Opens the ENGINE's own list window for a native effect selector -
+		# f407580(p, -1, selector, 0), the call that turns 0x439 into list mode 2 - and answers it with N ROWS
+		# MARKED, in the declared order, through the engine's own mark byte (f407540 writes it, f407570 reads
+		# it), which is the shape f542a20 draws ranks 1..min(marks, 5) from. The window only opens when
+		# auto_answer == -1, so this op sets it for the length of the act.
+		# INERT UNTIL ASKED FOR: nothing else reads list_marks, and on a window that is not a multi-select
+		# (mode < 2, or selection_limit 1) the op applies nothing and records the refusal instead.
+		# act: {"p":0, "selector":1081, "list_marks":[0,1,2,3,4], "expect_marks":{"rows":[...],"orders":[...],"refused":false}}
+		var nl_p: int = int(act.get("p", 0)) & 1
+		var nl_sel: int = int(act.get("selector", 0))
+		var nl_decl: Array = act.get("list_marks", [])
+		# NO MARKS DECLARED ON THE ACT: open the window and hand it to the pump, which answers marks for any
+		# opener. This is the arm that proves the pump path, not the rig path.
+		var nl_leave_open: bool = nl_decl.is_empty()
+		duel.auto_answer = -1
+		duel.f407580(nl_p, -1, nl_sel, 0)
+		_idle(duel, 400)
+		var nl_open: bool = not duel.list_open.is_empty() and not bool(duel.list_open.get("closing", false))
+		if nl_open and nl_leave_open:
+			print("NATIVE_LIST selector=%d opened=true mode=%d rows=%d - left open for the pump's marks answer" % [nl_sel, int(duel.list_open.get("mode", -1)), duel.f4073e0()])
+			_check_expect(eng, sc)
+			_sc_ok = true
+			return
+		var nl_n: int = duel.f4073e0()
+		var nl_mode: int = int(duel.list_open.get("mode", -1)) if nl_open else -1
+		var nl_limit: int = int(duel.list_open.get("selection_limit", 5)) if nl_open else 1
+		var nl_ceiling: int = mini(nl_n, nl_limit)
+		print("NATIVE_LIST selector=%d opened=%s mode=%d rows=%d limit=%d ceiling=%d declared=%s" % [nl_sel, str(nl_open), nl_mode, nl_n, nl_limit, nl_ceiling, str(nl_decl)])
+		var nl_used: int = 0
+		var nl_refused: String = ""
+		var nl_rows: Array = []
+		var nl_orders: Array = []
+		if not nl_open:
+			nl_refused = "the engine opened no list window"
+		elif nl_mode < 2:
+			nl_refused = "the window opened in mode %d, which takes one row and not marks" % nl_mode
+		else:
+			for nl_v in nl_decl:
+				var nl_row: int = int(nl_v)
+				if nl_row < 0 or nl_row >= nl_n:
+					nl_refused = "row %d is outside a list of %d rows" % [nl_row, nl_n]
+					break
+				if duel.f407570(nl_row) != 0:
+					nl_refused = "row %d is already marked (order %d)" % [nl_row, duel.f407570(nl_row)]
+					break
+				if nl_used + 1 > nl_ceiling:
+					nl_refused = "mark %d exceeds the window's ceiling of %d (rows %d, selection_limit %d)" % [nl_used + 1, nl_ceiling, nl_n, nl_limit]
+					break
+				nl_used += 1
+				duel.f407540(nl_row, nl_used)
+				nl_rows.append(nl_row)
+				nl_orders.append(duel.f407570(nl_row))
+				print("NATIVE_LIST mark %d -> row %d index=%d card=%d" % [nl_used, nl_row, duel.f4073f0(nl_row), CustomDuelOps.raw_id(duel, duel.f4073f0(nl_row))])
+			if nl_refused != "":
+				print("NATIVE_LIST REFUSED %s (marks applied: %d, rows %s)" % [nl_refused, nl_used, str(nl_rows)])
+		# The marks are read BEFORE the close: list_close answers the engine and the close that follows zeroes
+		# the field, so a read after both reports 0 on every window.
+		if nl_open:
+			duel.list_close(nl_used)
+			duel.list_gone()
+		_idle(duel, 400)
+		print("NATIVE_LIST RESULT applied=%d rows=%s orders=%s refused=%s" % [nl_used, str(nl_rows), str(nl_orders), nl_refused if nl_refused != "" else "-"])
+		var nl_want_v: Variant = sc.get("expect_marks", null)
+		if typeof(nl_want_v) == TYPE_DICTIONARY:
+			# The claim is a SCENARIO key, not an act key: act.expect* is refused by the unread-key guard, and a
+			# claim nothing counts reads as an unasserted cell. Counted here as an evaluated assertion.
+			_asserted += 1
+			_sc_checks += 1
+			_cov_note_asserted("expect_marks")
+			var nl_want: Dictionary = nl_want_v
+			if nl_want.has("rows"):
+				var nl_wr: Array = nl_want["rows"]
+				var nl_rows_ok: bool = nl_wr.size() == nl_rows.size()
+				if nl_rows_ok:
+					for nl_i in nl_wr.size():
+						if int(nl_wr[nl_i]) != int(nl_rows[nl_i]):
+							nl_rows_ok = false
+							break
+				if not nl_rows_ok:
+					_sc_fail_keys.append("native_list.rows")
+					_sc_fail_vals["native_list.rows"] = str(nl_rows)
+					print("  !! expected native_list.rows == %s, got %s" % [str(nl_wr), str(nl_rows)])
+			if nl_want.has("orders"):
+				var nl_wo: Array = nl_want["orders"]
+				var nl_ord_ok: bool = nl_wo.size() == nl_orders.size()
+				if nl_ord_ok:
+					for nl_i2 in nl_wo.size():
+						if int(nl_wo[nl_i2]) != int(nl_orders[nl_i2]):
+							nl_ord_ok = false
+							break
+				if not nl_ord_ok:
+					_sc_fail_keys.append("native_list.orders")
+					_sc_fail_vals["native_list.orders"] = str(nl_orders)
+					print("  !! expected native_list.orders == %s, got %s" % [str(nl_wo), str(nl_orders)])
+			if nl_want.has("refused"):
+				if bool(nl_want["refused"]) != (nl_refused != ""):
+					_sc_fail_keys.append("native_list.refused")
+					_sc_fail_vals["native_list.refused"] = nl_refused
+					print("  !! expected native_list.refused == %s, got %s" % [str(bool(nl_want["refused"])), (nl_refused if nl_refused != "" else "no refusal")])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -17446,7 +17550,7 @@ func _count_declared(sc: Dictionary) -> void:
 	# expect_declare_groups is a claim on the window the same way expect_prompt_options is (2026-12-12): the list it
 	# asserts is the one that reached the picker, and a cell that names locations but never opens a list must not read
 	# as covered.
-	for k in ["expect", "expect_can", "expect_prompt_options", "expect_prompt_rows", "expect_cancel_offered", "expect_declare_groups", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_list_pick_closed", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_b_atk", "ft_expect_discards"]:
+	for k in ["expect", "expect_can", "expect_prompt_options", "expect_prompt_rows", "expect_cancel_offered", "expect_declare_groups", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_marks", "expect_list_pick_closed", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_b_atk", "ft_expect_discards"]:
 		if sc.has(k):
 			if typeof(sc[k]) == TYPE_DICTIONARY:
 				for kk in (sc[k] as Dictionary).keys():
@@ -19940,6 +20044,89 @@ func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void
 		failures += 1
 
 
+## The `expect_marks` claim, checked against what the marks answer actually did. Kept as one function so the pump and
+## the rig op cannot disagree about what the claim means: rows marked, the engine's own order bytes, and whether the
+## ceiling refused anything.
+func _check_marks_expect(sc: Dictionary, res: Dictionary) -> void:
+	var want_v: Variant = sc.get("expect_marks", null)
+	if typeof(want_v) != TYPE_DICTIONARY:
+		return
+	_asserted += 1
+	_sc_checks += 1
+	_cov_note_asserted("expect_marks")
+	var want: Dictionary = want_v
+	var got_rows: Array = res.get("rows", [])
+	var got_orders: Array = res.get("orders", [])
+	var got_ref: String = str(res.get("refused", ""))
+	if want.has("rows"):
+		var wr: Array = want["rows"]
+		var ok: bool = wr.size() == got_rows.size()
+		if ok:
+			for i in wr.size():
+				if int(wr[i]) != int(got_rows[i]):
+					ok = false
+					break
+		if not ok:
+			_sc_fail_keys.append("native_list.rows")
+			_sc_fail_vals["native_list.rows"] = str(got_rows)
+			print("  !! expected native_list.rows == %s, got %s" % [str(wr), str(got_rows)])
+	if want.has("orders"):
+		var wo: Array = want["orders"]
+		var ok2: bool = wo.size() == got_orders.size()
+		if ok2:
+			for i2 in wo.size():
+				if int(wo[i2]) != int(got_orders[i2]):
+					ok2 = false
+					break
+		if not ok2:
+			_sc_fail_keys.append("native_list.orders")
+			_sc_fail_vals["native_list.orders"] = str(got_orders)
+			print("  !! expected native_list.orders == %s, got %s" % [str(wo), str(got_orders)])
+	if want.has("refused"):
+		if bool(want["refused"]) != (got_ref != ""):
+			_sc_fail_keys.append("native_list.refused")
+			_sc_fail_vals["native_list.refused"] = got_ref
+			print("  !! expected native_list.refused == %s, got %s" % [str(bool(want["refused"])), (got_ref if got_ref != "" else "no refusal")])
+
+
+## MARKS ANSWER, ANY OPENER (pick-list lane, 2026-12-20). Marks N rows of whatever list window is open, in the
+## declared order, through the engine's own mark byte (f407540 writes it, f407570 reads it). The window may have been
+## opened by the rig or by a CARD's own f407580 call - the marks do not care who opened it, which is the whole point:
+## a card that opens its own five-mark list can be measured without the rig opening it. Refuses a row that is out of
+## range, already marked, or past the window's own ceiling (mini(rows, selection_limit), the window's default of 5,
+## NOT read from list_open - f407580 does not put one there).
+func _apply_list_marks(ui, rows: Array) -> Dictionary:
+	var out := {"applied": 0, "rows": [], "orders": [], "refused": ""}
+	var n: int = int(ui.f4073e0())
+	var mode: int = int(ui.list_open.get("mode", -1))
+	var limit: int = int(ui.list_open.get("selection_limit", 5))
+	var ceiling: int = mini(n, limit)
+	if mode < 2:
+		out["refused"] = "the window opened in mode %d, which takes one row and not marks" % mode
+		return out
+	for v in rows:
+		var row: int = int(v)
+		if row < 0 or row >= n:
+			out["refused"] = "row %d is outside a list of %d rows" % [row, n]
+			break
+		if int(ui.f407570(row)) != 0:
+			out["refused"] = "row %d is already marked (order %d)" % [row, int(ui.f407570(row))]
+			break
+		if int(out["applied"]) + 1 > ceiling:
+			out["refused"] = "mark %d exceeds the window's ceiling of %d (rows %d, selection_limit %d)" % [int(out["applied"]) + 1, ceiling, n, limit]
+			break
+		out["applied"] = int(out["applied"]) + 1
+		ui.f407540(row, int(out["applied"]))
+		(out["rows"] as Array).append(row)
+		(out["orders"] as Array).append(int(ui.f407570(row)))
+		# index and card are DIFFERENT NUMBERS: f4073f0 returns the list entry masked to 0xfff, which is the card INDEX
+		# (duel_port_a.gd:896), not an id. Printing it as "card=" cost a lane an hour on 20 Dec, so both are named here.
+		print("LIST_MARKS mark %d -> row %d index=%d card=%d" % [int(out["applied"]), row, int(ui.f4073f0(row)), CustomDuelOps.raw_id(ui, int(ui.f4073f0(row)))])
+	if str(out["refused"]) != "":
+		print("LIST_MARKS REFUSED %s (marks applied: %d, rows %s)" % [str(out["refused"]), int(out["applied"]), str(out["rows"])])
+	return out
+
+
 func _pump_choices(duel, sc: Dictionary) -> void:
 	# A CELL WITH A PLAN IS ANSWERED BY THE DRAIN, NEVER BY THIS PUMP (2026-12-13). This pump reads the legacy arrays
 	# by index and answers a window it cannot name with a default; the drain takes each window from the plan in order
@@ -20013,6 +20200,20 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 		return
 	var ui = _ui_owner(duel)
 	if ui.get("dialog_open") == null:
+		return
+	# MARKS (2026-12-20): a mode-2 window that is already open is answered with the declared marks HERE, before any
+	# of the single-row channels get a chance at it, and whoever opened it. The rig opens one; a card's own
+	# f407580 call opens one; both land on this line.
+	var _lm_sc_act: Dictionary = sc.get("act", {})
+	var _lm_rows: Array = sc.get("list_marks", _lm_sc_act.get("list_marks", []))
+	if not _lm_rows.is_empty() and not ui.list_open.is_empty() and not bool(ui.list_open.get("closing", false)):
+		var _lm: Dictionary = _apply_list_marks(ui, _lm_rows)
+		_credit_declared("list_marks", _window_sig(ui, "list"))
+		print("PUMP LIST_MARKS applied=%d rows=%s orders=%s refused=%s" % [int(_lm["applied"]), str(_lm["rows"]), str(_lm["orders"]), str(_lm["refused"]) if str(_lm["refused"]) != "" else "-"])
+		_check_marks_expect(sc, _lm)
+		if not ui.list_open.is_empty() and not bool(ui.list_open.get("closing", false)):
+			ui.list_close(int(_lm["applied"]))
+			ui.list_gone()
 		return
 	# Las respuestas pueden venir en el escenario o dentro de act (las dos formas se usan ya).
 	var sc_act_c: Dictionary = sc.get("act", {})
