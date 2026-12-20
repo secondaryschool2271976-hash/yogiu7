@@ -1,13 +1,24 @@
 extends Node
-## Cell: A DRAG THAT COMES BACK TO THE CARD IT STARTED ON - is it distinguishable from a tap?
+## THE ARM FOR THE DRAG REMOVAL IN 56. It goes red if the door at mobile_pointer.gd:520 is reopened for
+## a card in his own hand.
 ##
-## The question the drag row closes on: if the code cannot tell an out-and-back drag from a tap, then
-## removing the drag's play also removes whatever that gesture did for him. Measured: press on a hand
-## card, move out past the slop, come back onto the same card, release there - then compare with a
-## plain tap on the same card.
+## WHAT IT MEASURES: a drag that ends ON the card it started on, against a plain tap on the same card.
+## Press on a hand card, move out past the tap slop, come back onto the same card, release there.
+##
+## WHAT A RED MEANS: with the door closed for hand cards the out-and-back dispatches no press and no
+## click, and it opens the action menu - the same outcome a plain tap gives. Red means one of those
+## stopped being true, i.e. the gesture started dispatching again (_pressed_button non-zero while the
+## finger is out), or it stopped reaching the menu. Measured 20 Dec on both trees: BEFORE the change
+## _pressed_button=1 and _duel_drag=true while out, the release was a drop back in the hand zone, and
+## the gesture produced nothing at all - no menu, no play; AFTER, nothing dispatched and the menu
+## opened. So the only gesture the removal takes away is the one that ended somewhere else: the play.
+##
+##   xvfb-run -a -s "-screen 0 2500x1200x24" godot --path game res://tests/hand_drag_return_cell.tscn \
+##     --quit-after 3000 -- --mobile-controls=true --data=<pack>
 
 var _scene: Node
 var _host: Node
+var _fails := 0
 
 
 func _frames(n: int) -> void:
@@ -129,4 +140,14 @@ func _run() -> void:
 	var menu_tap: bool = mp.get("_menu") != null and mp.get("_menu").visible
 	print("PLAIN TAP: press_bits=0x%x menu=%s hand_before=%d hand_after=%d" % [int(_scene._press_bits), str(menu_tap), before2, DuelCardTable.memory_hand(_scene._duel, 0).size()])
 	print("== RETURN RESULT: out_and_back_menu=%s tap_menu=%s same_outcome=%s" % [str(menu_out_back), str(menu_tap), str(menu_out_back == menu_tap)])
-	get_tree().quit(0)
+	if out_pressed != 0 or out_drag:
+		_fails += 1
+		print("FAIL the out-and-back dispatched a press again (pressed=%d duel_drag=%s): the door is open for a hand card" % [out_pressed, str(out_drag)])
+	if not menu_out_back:
+		_fails += 1
+		print("FAIL the out-and-back no longer reaches the menu")
+	if menu_tap != menu_out_back:
+		_fails += 1
+		print("FAIL the out-and-back and the tap no longer agree")
+	print("== ARM RESULT: %s (%d failed)" % ["PASS" if _fails == 0 else "FAIL", _fails])
+	get_tree().quit(1 if _fails > 0 else 0)
