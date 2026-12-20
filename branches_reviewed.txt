@@ -52,3 +52,33 @@ cut-2bfcfe3d                      HELD           real net work never landed: for
 # LANDED heads (harness/plan-queue-2026-12-13, hold/spellimm-v2, patch-tools, timerclaim) and the one
 # SUPERSEDED head (ship_update_ui). Everything else stays until it is landed, dropped by its owner, or
 # released by the user.
+
+# RECORDED 2026-12-20 22:26, to unblock the full Android build the user asked for («تعمل بيلد جديد عشان انزل
+# اللعبة»). The build refuses while a head exists that this file does not account for; seven did. None was
+# deleted tonight: several may be the evidence the 2.1.6 duel revert is being cut from, and deleting a branch
+# at 22:26 to unblock a build is the wrong order. Verdicts below are HELD with what each is waiting for, plus
+# the cheap content test (git cherry origin/main <branch>: "-" = an equivalent patch is already on main,
+# "+" = it is not) so the next reader can see which ones look dead without taking a message's word for it.
+chain-link-clear                   HELD           git cherry: 3 of 3 commits "-", so its content is on main by patch-id;
+                                                 nothing to land. Kept until its owner says delete - a deletion is
+                                                 daylight work, not build-unblocking work.
+cut/patch-19                       HELD           git cherry: 1 of 1 "-", content on main; same as above.
+patchsize-client                   HELD           ahead=0: its head is already an ancestor of main, nothing outstanding.
+                                                 Kept only so the name is not lost; drop in daylight.
+diag/touch-tap-android             HELD           one-off diagnostic (19 Dec): one tap on the phone reports which build,
+                                                 1 commit, "+" not on main. Probe code, not product. It is evidence for the
+                                                 touch investigation the 2.1.6 revert may retire - kept until that is settled.
+diag/touch-tap-state               HELD           the same probe, 3 commits, "+" not on main; same reasoning.
+preserve/joey-extra-deck-162633d8  HELD           a preservation copy of the Joey extra-deck work at 162633d8, 1 commit,
+                                                 "+" not on main. It exists so a working tree is not lost; not for landing.
+إصلاح-أخطاء-المبارزة                HELD           REAL unlanded work: 23 commits (18 Dec) of duel-bug fixes - Snatch Steal's
+                                                 equip link, the chain-link orphan clear and more - and git cherry reports
+                                                 "+" for all 23, so none of it is on main. Nothing here is dead. It waits on
+                                                 the 2.1.6 duel revert: if the revert lands, this is the pile the duel fixes
+                                                 have to be re-cut from, and deleting it would delete the only copy.
+
+# WHAT THE SEVEN ARE WAITING FOR, in one line so a later reader is not left guessing: the user's answer on the
+# 2.1.6 duel revert and the build that follows it. Once he has the build, each one is either landed (the 23
+# commits of إصلاح-أخطاء-المبارزة above all) or dropped by its owner, and the record is updated in the same
+# commit that deletes it. The four whose content is already on main (chain-link-clear, cut/patch-19,
+# patchsize-client) and the three probe/preservation heads are the ones that can go in daylight.
