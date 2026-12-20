@@ -30,6 +30,10 @@ const IDS: Array[int] = [
 	3691,
 	# Base-pack ids (NATIVE_OVERRIDES): the equip-to-the-opponent shape, Snatch Steal and Germ Infection.
 	1068, 1046,
+	# 1023 Tribute to the Doomed: 'Discard 1 card, then target 1 monster on the field; destroy that target.' A
+	# Normal Spell with a discard COST and a target fixed when the card is activated, so its gate needs both a
+	# card to pay with and a monster to point at.
+	1023,
 	2507, 2517, 2520, 2522, 2530, 2547, 2548, 2549, 2571, 2576,
 	2577, 2579, 2597, 2598, 2599, 2604, 2607, 2608, 2610, 2615,
 	2619, 2622, 2645, 2646, 2647, 2649, 2653, 2654, 2655, 2656,
@@ -1711,6 +1715,15 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	if cid == 3932: # Future Fusion Nova: "You can only activate 1 ... per turn" (an OPD), and the Deck must hold every
 		# material of a LIGHT Machine Fusion that lists "Cyber Dragon".
 		return CustomDuelOps.can_opd(duel, p, 3932) and FusionExtra.can(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_DECK], _ffn_target)
+	if cid == 1023: # Tribute to the Doomed: "Discard 1 card, then target 1 monster on the field; destroy that target."
+		# BOTH CONDITIONS, because the target is fixed at ACTIVATION: a card in hand to pay with, and at least one
+		# monster on either side to point at. The spell does not pay its own cost - it is in the hand when this gate
+		# runs - which is why the count is "> 1" and not "> 0" (same rule, same reason as 3900 Monster
+		# Reincarnation below: UDE FAQ, D. D. Designator). A monster but no other card cannot pay; cards but an
+		# empty field has nothing legal to target, and a targeting card needs its target to exist when it is
+		# activated - it is not a resolution that fizzles.
+		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 1 \
+				and not CustomDuelOps.collect_matching_zones(duel, func(_d, _pl, zz, _idx): return zz < 5).is_empty()
 	return false
 
 
@@ -2340,6 +2353,22 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							continue
 						if CustomDuelOps.zone_idx(duel, wn_p, wn_z) != 0:
 							CustomDuelOps.destroy_zone(duel, wn_p, wn_z)))
+		return true
+	if cid == 1023: # Tribute to the Doomed: discard 1 card (the player picks which), then target 1 monster on the
+		# field and destroy it. COST FIRST, TARGET INSIDE ITS CALLBACK: the discard is a cost, not an effect, so a
+		# card that cannot pay never reaches the destroy, and it is paid before the target is chosen. exclude_cid
+		# 1023 keeps the spell from paying its own cost, since it is still in the hand when the window opens. The
+		# target window is the shared both-sides zone pick, monsters only: choose_zone_then with target_opp true
+		# scans the opponent's side first and then its own, so 'on the field' means both sides.
+		# NAMED, NOT CLAIMED: with exactly ONE legal monster the zone pick takes it without asking (choose_zone_then
+		# asks only from two candidates up), the same single-candidate silence as the discard cost. ask_single is
+		# already a parameter on that path, so that rule belongs to the layer patch and not to this card.
+		CustomDuelOps.discard_cost(duel, p, func() -> void:
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx) -> bool: return zz < 5, true, true, func(td_pick: Dictionary) -> void:
+				var td_p: int = int(td_pick.get("p", -1))
+				var td_z: int = int(td_pick.get("z", -1))
+				if td_p >= 0 and td_z >= 0:
+					CustomDuelOps.destroy_zone(duel, td_p, td_z)), 1, false, 1023)
 		return true
 	if cid == 3900: # Monster Reincarnation: discard 1 card (the player picks which), then add 1 monster from the GY (the player picks which)
 		# exclude_cid 3900: the spell itself is still in the hand when this cost is paid, and a card cannot pay its own

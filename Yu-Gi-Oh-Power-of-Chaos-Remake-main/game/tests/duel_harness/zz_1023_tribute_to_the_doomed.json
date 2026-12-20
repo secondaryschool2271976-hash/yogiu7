@@ -1,0 +1,180 @@
+{
+ "scenarios": [
+  {
+   "name": "1023 Tribute to the Doomed: the discard is paid first, then the target window offers both sides and the press destroys the named monster",
+   "note": "Tribute to the Doomed 1023, Normal Spell. Official and our pool agree: 'Discard 1 card, then target 1 monster on the field; destroy that target.' THE CARD HAD NO PORT CODE AT ALL before this patch - handles() returns only overrides() under 2500 and 1023 was in no list - so the binary answered for it, and the binary's own discard list is the strip with rows and nothing in them that he photographed at 00:45. THE STEP ASSERTS can_effect, NOT can: for a card in the hand the harness reads `can` from the ENGINE's own hand mask (duel_harness.gd:12412-12420), which this patch does not touch, so claiming it would be claiming the binary's table. The card's own gate is can_effect, and the engine mask is printed on the STEP can line for whoever reads the run. WHAT THIS ARM MEASURES, IN THE ORDER THE CARD RESOLVES: the discard cost is paid FIRST and the player picks which card (two candidates because the spell itself is excluded - a card cannot pay its own discard cost), then the target window offers the monsters on BOTH sides (one on each side here) and the press destroys the one the cell names. The target is the OPPONENT'S copy, so p1.grave.has:2000 with p0.field.0 still holding 2000 is the pair that separates 'destroyed the right one' from 'destroyed something'. THE ROUTE IS THE COUNTED ONE, for the reason the 1029 cell records: ask_optional hands the same extra dict to net_test_hook and to _ask_optional_ui (custom_duel_ops.gd:6531, :6534), and _open_optional_prompt merges it into the dialog (:8139-8140), so declare_options is the same array on both routes while only the list route can be counted (duel_harness.gd:7099-7125). pick_ids_route list puts both windows there, and the two pick_ids are consumed in window order: 2522 for the discard, 2000 for the target. THE GATE IS BOTH CONDITIONS, which is the ruling of 2026-12-20 02:09: hand holds another card (pile_count > 1, because the spell itself is in the hand when the gate runs - the 3900 rule) AND at least one monster on either side, because a targeting card needs its target to exist at activation. The two arms below are that gate's two refusals. NAMED, NOT CLAIMED: with exactly ONE legal monster the target pick is automatic (choose_zone_then asks only from two candidates up), the same single-candidate silence as the discard cost; that belongs to the layer patch, not to this card. And a non-human seat's choose_zone drops its own side (custom_duel_ops.gd:6013-6014), which is the existing seat policy for every 'on the field' effect. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "hand": [
+    [
+     1023,
+     2521,
+     2522
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "pick_ids": [
+    2522,
+    2000
+   ],
+   "pick_ids_route": "list",
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 1023,
+      "loc": "hand",
+      "can_effect": true,
+      "ctx": {}
+     },
+     {
+      "op": "pump"
+     }
+    ]
+   },
+   "expect_prompt_rows": [
+    {
+     "text": "Choose the card to discard",
+     "count": 2
+    },
+    {
+     "text": "Choose the target",
+     "count": 2
+    }
+   ],
+   "expect": {
+    "p0.hand.count": 2,
+    "p0.grave.has:2522": true,
+    "p1.grave.has:2000": true,
+    "p0.field.0": 2000
+   }
+  },
+  {
+   "name": "CONTROL 1023: a card in hand but NO monster on either side -> not offered, because the target has to exist at activation",
+   "note": "The field half of the gate, alone. Hand still holds a card to pay with, so the cost condition is satisfied and the only thing that can refuse this is the target condition: with both monster zones empty there is nothing legal to point at, and a card that targets at activation is not activatable for a resolution that would fizzle. resolve:false, because the engine's own hand mask still offers ACTIVATE for a native Spell (f570450 builds 0x18 for it) - the refusal under test is the CARD's gate, and resolving a card the gate refuses would measure the harness instead.",
+   "hand": [
+    [
+     1023,
+     2521
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 1023,
+      "loc": "hand",
+      "can_effect": false,
+      "resolve": false,
+      "ctx": {}
+     }
+    ]
+   }
+  },
+  {
+   "name": "CONTROL 1023: a monster on the field but NO other card in hand -> not offered, because it cannot pay the cost",
+   "note": "The cost half of the gate, alone. The hand holds the spell and nothing else, so pile_count is 1 and the '> 1' rule refuses: the spell may not pay its own discard cost (UDE FAQ, D. D. Designator - the same rule 3900 Monster Reincarnation is gated on). A monster IS on the field here, so the target condition is satisfied and the only thing that can refuse this is the cost. resolve:false for the same reason as the arm above.",
+   "hand": [
+    [
+     1023
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 1023,
+      "loc": "hand",
+      "can_effect": false,
+      "resolve": false,
+      "ctx": {}
+     }
+    ]
+   }
+  },
+  {
+   "name": "CONTROL 1023: Goblin of Greed face up on the field -> not offered, because the activation discards as a cost",
+   "note": "THE LOCK, MEASURED WITH THE CARD. Goblin of Greed (2986): 'Neither player can activate a card that discards as a cost' - and 1023's discard is a cost, so the activation is refused while it is face up. 1023 is in CustomDuelOps.DISCARD_COST_IDS, the list CustomCardEffects.can_activate consults for that clause (custom_card_effects.gd:493), and this arm is the line's own measurement rather than an assumption that being on a list does something. Everything else is the card arm's board: another card in hand, a monster to target, so both of the card's own conditions hold and the refusal can only come from the lock. 1029 is NOT in that list yet and owes the same line and its own arm - recorded as its own item, not folded into a green patch.",
+   "hand": [
+    [
+     1023,
+     2521
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2986,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "activate",
+      "card": 1023,
+      "loc": "hand",
+      "can_effect": false,
+      "resolve": false,
+      "ctx": {}
+     }
+    ]
+   }
+  }
+ ]
+}
