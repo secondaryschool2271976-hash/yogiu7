@@ -209,6 +209,16 @@ func _own_hand_card() -> bool:
 		return false
 	return parts[2].to_int() in OWN_CARD_LOCS
 
+## True only for a card in the player's OWN HAND. _own_hand_card() answers for the hand AND his own
+## field zones; the owner's instruction of 20 Dec is about the hand alone - a still press does not
+## play the card, dragging it does, and the drag is of no use to him - so the drag door stops opening
+## on a hand card while a drag that starts on his field keeps working exactly as it did.
+func _own_hand_zone() -> bool:
+	var parts := _touch_card.split(":")
+	if parts.size() != 5 or parts[1] != "0" or parts[4] == "0":
+		return false
+	return parts[2].to_int() == DuelMem.LOC_HAND
+
 
 ## «لمسة الكارت تفعّله», the owner's switch. Off unless he turned it on; the flag is on disk in
 ## LauncherSettings so the default survives a restart and is the same on every screen.
@@ -501,8 +511,14 @@ func _input(event: InputEvent) -> void:
 			# exactly as the mouse does: press on the card once the finger has left the tap slop,
 			# follow the finger, release at the drop. A finger that never leaves the slop stays a tap,
 			# so a shaky hand holding the phone does not summon by accident.
-			if _duel_drag or (_touch_card.begins_with("duel:") and _own_hand_card() and _no_engine_window()
-					and not _within_slop(_target)):
+			# A DRAG THAT STARTS ON A CARD IN HIS HAND NO LONGER PRESSES IT (20 Dec). The press this
+			# door dispatches is what the port's own drop commits, so a finger that slid past the slop
+			# while tapping summoned the card with no menu and no confirmation - the owner confirmed
+			# exactly that: a still press does not play it, dragging it does, and the drag is of no use
+			# to him. The door stays for every other card he owns (his field zones), and for a drag that
+			# is already running.
+			if _duel_drag or (_touch_card.begins_with("duel:") and _own_hand_card() and not _own_hand_zone()
+					and _no_engine_window() and not _within_slop(_target)):
 				if _pressed_button == MOUSE_BUTTON_NONE:
 					_press(MOUSE_BUTTON_LEFT, _start)
 					_duel_drag = true
