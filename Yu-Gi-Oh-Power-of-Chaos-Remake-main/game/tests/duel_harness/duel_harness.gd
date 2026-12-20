@@ -205,6 +205,12 @@ var _sc_trap_no_move: String = ""
 ## Every card id this cell ACTIVATES (act.card, the scenario's own card, or a step that activates it), filled at the
 ## cell boundary. R-TG reads it so the refusal covers only the trap's own move and never a trap the cell destroys.
 var _sc_activated_ids: Array = []
+## How many Normal Summons the current cell has already performed through the seq op. The engine's own once-per-turn
+## allowance is NOT reachable from the raw hand-action request on Joey (measured 2026-12-20: two summons in one turn
+## with no card granting either, field={0: "1444@850", 1: "1408@1600"}), so the op keeps its own budget and a cell
+## that wants a second one has to say so with allow_extra. A step that says refuse:true is expected to be turned away
+## and charges nothing.
+var _sc_seq_ns: int = 0
 ## R-DU (parent ruling 2026-12-10): a cell that DECLARES an answer and whose scenario consumes none of it is refused.
 ## It used to be charged only when --strict-decl was passed, while the line it printed said "NOT A PASS under --strict"
 ## - so the tree printed a charge that named a flag which did not charge it, and 3187's seeded-in-GY control read
@@ -979,7 +985,7 @@ const STEP_OP_KEYS := {
 	"hand_activate": ["card", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "phase"],
 	"mask": ["card", "mask_has", "mask_not"],
 	"next_turn": ["dlg", "dlg_ans", "n", "phase"],
-	"normal_summon": ["phase"],
+	"normal_summon": ["allow_extra", "phase", "refuse"],
 	"ss_by_id": ["atk", "def", "def_v", "dlg_ans", "up"],
 	"ss_from_st": ["def_pos", "expect_atk_pos", "face_up", "p", "st"],
 	"ondestroyed": ["battle", "by_battle", "card", "opp_effect", "tributed_for", "was_tributed_for_p"],
@@ -4177,6 +4183,7 @@ func _run() -> void:
 		_sc_refused_ek = ""
 		_sc_refused_tg = ""
 		_sc_trap_no_move = ""
+		_sc_seq_ns = 0
 		_sc_wrong_dialect = false
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
 		_sc_cur = _sc_name
@@ -15517,6 +15524,106 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_sc_ok = true
 				return
 			if s_op0 == "normal_summon":
+				# JOEY NORMAL SUMMON (2026-12-20). The Core route below calls f570450 (the hand menu) and f53a400
+				# (the card-action entry), and neither exists on NativeSessionEngine - the same missing function
+				# that aborted every 1023 cell on this engine. Joey's own click entry is f59df40, the hand-action
+				# handler, driven by the engine's request fields exactly as the card_action act kind drives it. The
+				# op exists so a card whose permission is "one more Normal Summon this turn" can be measured on the
+				# engine it actually drops in: Ultimate Offering 1017 is Joey's, and a green on a board he can never
+				# meet is not an answer. Deliberately no menu gate: f5a02a0's monster bits were never measured, and
+				# gating on a guessed bit would refuse legal summons. The engine's own handler refuses an illegal one
+				# and its return is printed.
+				if CustomDuelOps.is_joey(eng):
+					# ENGINE PLAYER, NOT ADAPTER PLAYER. Joey's engine holds the scenario's player 0 as its player 1
+					# for hands, zones and LP, so every pile read and every request byte below has to go through _rp.
+					# Measured: without it the first joey run of this op printed "card 1444 is not in hand" against a
+					# hand that held it - the same inversion that made a hand print read [166, 1158, ...] once.
+					var jsp: int = _rp(eng, sp, "hand")
+					if _sc_seq_ns >= 1 and not bool(stp.get("allow_extra", false)):
+						if bool(stp.get("refuse", false)):
+							print("  SEQ normal_summon (joey) TURNED AWAY AS DECLARED: the turn's Normal Summon is already spent and this step says refuse:true")
+						else:
+							print("  !! seq normal_summon (joey): the turn's Normal Summon is already spent. A card that grants another one has to say allow_extra on the step, so the op can never hand out a summon no card paid for.")
+							_guard_raise("seq-normal-summon-joey-turn-summon-already")
+							failures += 1
+						continue
+					_sc_seq_ns += 1
+					var jhpi: int = CustomDuelOps.find_pile_index_by_id(eng, jsp, 11, scid)
+					if jhpi < 0:
+						print("  !! seq normal_summon (joey): card %d is not in hand (adapter p%d = engine p%d)" % [scid, sp, jsp])
+						_guard_raise("seq-normal-summon-joey-card-not-in-hand")
+						failures += 1
+						continue
+					var jhci: int = CustomDuelOps.pile_idx(eng, jsp, 11, jhpi)
+					# THE PHASE BYTE IS WRITTEN ONLY WHEN IT IS NOT ALREADY THAT PHASE, and that is not an
+					# optimisation. Measured 2026-12-20: rewriting the phase before EVERY step let one cell Normal
+					# Summon TWICE in the same turn with no card granting it (field={0: "1444@850", 1: "1408@1600"}),
+					# because the phase transition is what clears the engine's once-per-turn summon allowance. An op
+					# that grants unlimited summons is worse than no op: it would make every future joey cell green
+					# about a board the engine would never allow.
+					var _jn_phase: int = int(stp.get("phase", 2))
+					if ((eng.m.u8(JoeyMem.TURN) >> 1) & 0x7) != _jn_phase:
+						eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (_jn_phase << 1))
+					if (eng.m.u8(JoeyMem.TURN) & 1) != (jsp & 1):
+						eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | (jsp & 1))
+					eng.m.set_u16(0xa57802, jhci)
+					eng.m.set_u8(0xa5780c, jhpi)
+					eng.m.set_u8(0xa5780b, (11 << 1) | (jsp & 1))
+					eng.m.set_u16(0xa57804, (eng.m.u16(0xa57804) & 0xff87) | (10 << 3))
+					eng.m.set_u8(0xa57809, 0)
+					eng.recorded.clear()
+					var jmask: int = eng.f5a02a0(jhci, jsp, jhpi) if eng.has_method("f5a02a0") else -1
+					print("  SEQ normal_summon (joey) adapter_p%d engine_p%d slot=%d idx=%d id=%d menu=0x%x" % [sp, jsp, jhpi, jhci, scid, jmask])
+					var jret: int = 0
+					for _jn in 8:
+						jret = eng.f59df40(1, 1, 0)
+						print("   iter %d ret=%d state=%d" % [_jn, jret, eng.m.u8(0xa57809)])
+						if jret != 0:
+							break
+					_idle(duel, 3000)
+					# PUMP THE CELL'S OWN DECLARED ANSWERS INSIDE THE STEP. A Normal Summon on this engine opens its
+					# confirmation dialog (msg 256, "You succeeded in special summoning a monster"). Left to the
+					# end-of-cell pump, the declared answer is consumed AFTER the act and charged as "WINDOW ANSWERED
+					# AT CELL END" - measured 2026-12-20, that was the whole of this cell's failure_events+1 with no
+					# expect failing. Pumping here answers the engine's own message while the step is still running,
+					# which is when a player answers it. The op never answers anything the cell did not declare: the
+					# answers come from sc, so an undeclared window still refuses the cell as R-AC.
+					var _jn_quiet: int = 0
+					for _jn_gp in 24:
+						# FRAMES FIRST, THEN ASK. The engine's confirmation for the summon opens a frame or two AFTER
+						# the handler returns, so a loop that breaks on the first empty check exits before the window
+						# exists and the answer is left for the end-of-cell pump, which charges it as WINDOW ANSWERED
+						# AT CELL END. Measured 2026-12-20: exactly one answer was consumed at cell end and a second
+						# declared answer went unused, which is the signature of a pump that looked too early.
+						# PUMP EVEN WITH NOTHING OPEN: _pump_live's first job is to drain state["optional_prompts"],
+						# the queue a question sits in while the engine was busy. The summon's confirmation lives
+						# there, so a loop that only pumps when a window is already open never meets it and the
+						# answer falls to the end-of-cell pump - which is exactly the charge this is chasing.
+						# _pump_choices IS THE ROUTE THAT ANSWERS THIS SHAPE. Measured 2026-12-20 with a per-iteration
+						# print: the engine's summon confirmation (msg 256, a type-1 MESSAGE dialog) sits open for
+						# every iteration of a _pump_live loop and the answer cursor stays at 0 the whole time, so
+						# the answer is only ever spent by the funnel's final _pump_choices - which then charges
+						# "WINDOW ANSWERED AT CELL END". _pump_live declines a plain message dialog; _pump_choices
+						# answers it. Same function the funnel uses, called inside the act boundary instead.
+						_pump_choices(duel, sc)
+						_idle(duel, 400)
+						duel.frame()
+						if duel.dialog_open.is_empty() and duel.list_open.is_empty() and duel.ui_pending.is_empty():
+							_jn_quiet += 1
+							if _jn_quiet >= 4:
+								break
+						else:
+							_jn_quiet = 0
+					# A REFUSED SUMMON IS NAMED, AND THE ENGINE'S OWN REFUSAL DIALOG IS ANSWERED. Measured 2026-12-20:
+					# a second Normal Summon on the same turn leaves the card in the hand and opens a dialog (msg 256),
+					# and the cell then read UNMEASURED - "the engine asked and nobody answered" - which is neither the
+					# control passing nor the engine being measured. The engine refusing is a RESULT here: a cell whose
+					# claim is "the second summon is not offered" needs the board after the refusal, not a stuck window.
+					var _jn_still: bool = CustomDuelOps.find_pile_index_by_id(eng, jsp, 11, scid) >= 0
+					if _jn_still:
+						print("  SEQ normal_summon (joey) REFUSED: %d is still in the hand after the hand action (ret=%d)" % [scid, jret])
+					print("  SEQ normal_summon (joey) done | %s" % _state(eng))
+					continue
 				# The engine's own Normal Summon: the core_hand_action action 0 body (same writes as the single-act
 				# kind at 5474), inside the seq step loop so ONE duel can Normal Summon a card, bounce it, and Normal
 				# Summon it again in the same turn. That sequence is the legitimate-repeat control for the
