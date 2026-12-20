@@ -5175,7 +5175,7 @@ func _run() -> void:
 				_hook_note = " hook=%s%s" % [_hook_here, (" :: DECLARED BUT windows=0 - the hook pins the prompt, so no dialog window was opened for the harness and this declaration could not have answered anything" if _win_n == 0 and _declared_any_key_n > 0 else "")]
 			if _hook_answered > 0:
 				_hook_cells[_sc_cur] = _hook_answered
-			print("  ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d hook_answered=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _hook_answered, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), _suffix, _hook_note])
+			print("== ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d hook_answered=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _hook_answered, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), _suffix, _hook_note])
 			# THE ANSWERS TRAILER NAMES THE WINDOW EACH ANSWER WAS SPENT ON, in the order they were spent, with the
 			# dialog's message id and the pack's sentence for it. A cell whose declarations landed on engine dialogs
 			# says so here instead of looking like a card that ignored a NO.
@@ -7595,6 +7595,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var cs_n: int = cs_arr.size()
 			cs_st["sent_gy_this_turn"][cs_e] = []
 			print("== CLEAR_SENT_GY scenario p%d (engine p%d) -> cleared %d id(s) from sent_gy_this_turn" % [cs_p, cs_e, cs_n])
+	# THE BOARD A FIXTURE BUILT, IN SCENARIO PLAYER SPACE (2026-12-20). The two ports do not agree on what setup
+	# produces: joey registers a fixture's grave placement as a send this turn (joey_port_o.gd:73) and Core does not,
+	# so the same fixture can be a different board and the cell then reads as a card failure. Printed for every cell
+	# so a sweep can READ whether the boards differ instead of inferring it. Scenario player space, not engine space,
+	# because printing engine slots would show the joey inversion as a difference that is not one.
+	var _sg_st: Dictionary = CustomDuelOps.state(eng)
+	if _sg_st.has("sent_gy_this_turn"):
+		var _sg_out := []
+		for _sg_p in [0, 1]:
+			var _sg_e: int = _sg_p if eng == duel else 1 - _sg_p
+			_sg_out.append("p%d=%s" % [_sg_p, str(_sg_st["sent_gy_this_turn"][_sg_e])])
+		print("== SENT_GY %s" % " ".join(_sg_out))
 	var p: int = int(act.get("p", 0))
 	_sc_p = p & 1
 	if _arg("rng-witness", "0") != "0":
