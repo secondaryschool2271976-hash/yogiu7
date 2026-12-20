@@ -27,9 +27,19 @@ extends Node
 ##   H2 NEOS        Magma Neos 3211, Grand Neos 3224 and Flare Neos 3226 on their real material board (Neos + Flare
 ##                  Scarab + Grand Mole out), with an infeasible decoy at the bottom: three rows, row 2 summons 3226.
 ##
-## WHAT A ROW IS. f4073f0(i) answers a CARD INDEX (CustomDuelOps.pile_idx), not a card id - the same currency the
-## window and the engine's own selector speak. Every row assertion below resolves that index through raw_id and
-## compares it to a hard-coded card id, so a row that names the wrong card cannot pass.
+## WHAT A ROW IS, AND WHERE THE ROW/SLOT RISK ACTUALLY LIVES. The rows are PILE SLOTS only on the ANSWER side:
+## list_close(value) maps the row through _extra_pick_slots to a pile slot and summons that slot
+## (joey_presentation_adapter.gd:1423-1443). The DISPLAY side, f4073f0(i), answers a CARD INDEX
+## (CustomDuelOps.pile_idx), not a slot and not a card id - the same currency the window and the engine's own
+## selector buffer speak. So the row/slot mismatch risk lives in exactly two places, and the mutants named in the
+## commit cover them one at a time: the summon half and the display half fail separately. A comment elsewhere that
+## says "the rows are slots" is describing the answer side only; do not read it as the whole contract. Every row
+## assertion below resolves the card index through raw_id and compares it to a hard-coded card id, so a row that
+## names the wrong card cannot pass.
+##
+## WHY THIS IS A CONTRACT TEST AND NOT A SYNTHETIC CALL. The real window's press path is duel_list_window.gd:479-495
+## (_pick sets answer = row + i, a ROW index) and :616-621 (_close -> duel.list_close(value)); the cell calls
+## list_close with exactly the number the UI sends, so what is measured here is the number a player's tap produces.
 ##
 ## RUN
 ##   <godot> --headless --path game res://tests/extra_deck_pick_multi_cell.tscn -- --data=<repo root>

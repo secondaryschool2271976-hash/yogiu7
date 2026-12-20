@@ -1,0 +1,137 @@
+{
+ "scenarios": [
+  {
+   "name": "M2554-4A CORE HOVER ON A FEASIBLE CARD: the tap with the cursor on 2687 (pile slot 1) - does it summon with NO window?",
+   "fusion": [
+    [
+     2554,
+     2687,
+     2688,
+     2689,
+     2691,
+     3211
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2686,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "pile_menu",
+      "loc": 12,
+      "i": 1,
+      "frames": 8,
+      "click": true,
+      "settle": 400,
+      "expect_list_mode": -1
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.any:2687": true
+   },
+   "note": "MEASURES THE CORE HOVER SHORTCUT, it does not judge it. Four cards in the pile are feasible on this board (2687, 2688, 2689, 2691); the cursor is on 2687, pile slot 1. duel_port_f.gd _m_extra_resolve returns the HOVERED slot when it is feasible BEFORE any window is considered, so the expected reading is: the tap summons 2687 and NO window opens (expect_list_mode -1). auto_answer -1 so that if a window does open nothing answers it for the player and the mode is visible in the print. If this arm ever reads list_mode 1 and 2687 off the field, the resolver stopped taking the hovered slot and the Core behaviour changed - that is the signal, not a defect in this arm.",
+   "allow_open_prompt": true
+  },
+  {
+   "name": "M2554-4B CORE HOVER ON AN INFEASIBLE CARD: the same board with the cursor on 2554 (slot 0) - does it ASK?",
+   "fusion": [
+    [
+     2554,
+     2687,
+     2688,
+     2689,
+     2691,
+     3211
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2686,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 2
+     },
+     {
+      "op": "pile_menu",
+      "loc": 12,
+      "i": 0,
+      "frames": 8,
+      "click": true,
+      "pick": 0,
+      "settle": 400,
+      "expect_list_mode": 1,
+      "expect_list_rows": 4
+     }
+    ],
+    "auto_answer": -1
+   },
+   "expect": {
+    "p0.field.any:2687": true,
+    "p0.field.any:2688": false
+   },
+   "note": "THE OTHER HALF OF THE SAME QUESTION: the identical board, the cursor on the infeasible bottom card 2554. The resolver answers EXTRA_PILE_ASK and the pick window opens with the FOUR feasible rows (mode 1, 4 rows) with nothing summoned by the click - the PILE_MENU click line prints field=[2686 2690 2692] before anything is picked. The pick then takes row 0, which is 2687 in pile slot 1, so the arm moves the board and cannot pass on a static key; 2688 absent keeps the row/slot claim honest. THE ARM BITES ON THE ASK ITSELF: if the resolver stopped asking here, the click would fall through to the browser (mode 0) and the pick step raises pile-menu-pick-no-window and fails. auto_answer -1 on the act so nothing answers a window for the player. Together with 4A this is the pair the player's rule is decided on: Core asks when the hovered card cannot be summoned and executes when it can.",
+   "allow_open_prompt": true
+  }
+ ]
+}
