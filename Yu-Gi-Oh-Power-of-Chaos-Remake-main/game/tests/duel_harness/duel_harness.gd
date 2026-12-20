@@ -16390,6 +16390,30 @@ func _idle(obj, cap: int) -> bool:
 		var _ret: Variant = obj.call("run_until_idle", cap)
 		if typeof(_ret) == TYPE_BOOL and not bool(_ret):
 			_idle_cap_exhausted += 1
+			# WHICH CALL IS IT (parent order 2026-12-20). The verdict line counts exhaustions but never says which cap
+			# produced them, so a lane reading 305 could not tell a one-frame probe from a 4000-frame drive. The first
+			# three per cell name their cap, which identifies the call site; the count itself is unchanged.
+			# OPT-IN, --idle-probe=1 (parent order 2026-12-20): three lines per cell is noise on a 194-file run, and the
+			# line answers a question only a lane that suspects a non-idle board is asking. Off by default, so a corpus
+			# run reads exactly as it did before this change.
+			if _idle_cap_exhausted <= 3 and str(_arg("idle-probe", "")) != "":
+				# WHAT IS STILL PENDING (parent order 2026-12-20): run_until_idle returns false either because the cap ran
+				# out with work on every frame, or because a frame said "no work" while unported_calls was NOT empty - the
+				# two are indistinguishable from the count alone, and the second one is cap-independent, which is what a
+				# 16,000-frame run proved. Printing the set separates them instead of inferring it from an absence of the
+				# harness's own unported line, which this act path does not reach.
+				var _uc: Variant = obj.get("unported_calls")
+				# AND WHAT THE FRAME LOOP IS SEEING: frame() in GAME_NORMAL returns `f53dbf0() == 0` as "there is work",
+				# so the reader's own value is what says whether a command is still pending. unported={ } on this cell,
+				# so the cap-independent branch is excluded and the question is only what f53dbf0 answers.
+				var _pend: Variant = obj.call("f53dbf0")
+				# NAME THE PENDING ENTRY (parent order 2026-12-20): duel_port_f.gd:1011 reads
+				# m.u32(m.u32(0xa0faf8) + m.u8(0xa16180) * 4) as the pending target, returns 1 when it is 0 and 0 when it
+				# is not - so a non-zero target is the whole reason frame() keeps saying "work" and the cap always runs out.
+				var _tbl: int = int(obj.m.u32(0xa0faf8))
+				var _idx: int = int(obj.m.u8(0xa16180))
+				var _tgt: int = int(obj.m.u32(_tbl + _idx * 4)) if _tbl != 0 else 0
+				print("  .. IDLE CAP HIT cap=%d idle_call=%d unported=%s f53dbf0=%s pend_table=0x%x idx=%d target=0x%x" % [cap, _idle_calls, str(_uc), str(_pend), _tbl, _idx, _tgt])
 		return true
 	var left: int = cap
 	while left > 0:
@@ -20101,6 +20125,11 @@ func _apply_list_marks(ui, rows: Array) -> Dictionary:
 	var mode: int = int(ui.list_open.get("mode", -1))
 	var limit: int = int(ui.list_open.get("selection_limit", 5))
 	var ceiling: int = mini(n, limit)
+	# THE WINDOW'S OWN FOUR VALUES, READ WHILE THE WINDOW IS LIVE (parent order 2026-12-20). The state line prints the
+	# list's KEY NAMES only, so a reader could not tell whether selection_limit was 1, 5, or absent. Printed here,
+	# inside the opener, because this is the only place the dict is still populated: p and loc are -1 when the key is
+	# absent, so an absent selection_limit is visible as the default rather than silently indistinguishable from 5.
+	print("  LIST_OPEN p=%s loc=%s mode=%s selection_limit=%s rows=%d ceiling=%d keys=%s" % [str(ui.list_open.get("p", "-")), str(ui.list_open.get("loc", "-")), str(ui.list_open.get("mode", "-")), str(ui.list_open.get("selection_limit", "-")), n, ceiling, str(ui.list_open.keys())])
 	if mode < 2:
 		out["refused"] = "the window opened in mode %d, which takes one row and not marks" % mode
 		return out
