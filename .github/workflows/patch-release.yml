@@ -157,6 +157,17 @@ jobs:
       # One exception stays a hard block: if the note names a card the data tests say is unbacked,
       # the run fails. A patch claiming something it does not carry is the failure this gate exists
       # for, and it is not a style question.
+      # A FRESH CHECKOUT HAS NO IMPORT CACHE (2026-12-20, measured). .godot/ is gitignored, and without
+      # it the compiler reports phantom errors - "Identifier NativeClock not declared in the current
+      # scope", "Failed to compile depended scripts" - for class_name scripts that have simply not been
+      # imported yet. The parse gate below then fails on code that is fine, on every clean runner. One
+      # import pass first: 44 s measured on a cold tree, 35 MB of .godot after it.
+      - name: Import the project once, so the compiler sees the classes
+        run: |
+          set -euo pipefail
+          cd Yu-Gi-Oh-Power-of-Chaos-Remake-main
+          "$GODOT" --headless --path game --editor --quit
+
       - name: The code this patch ships must parse, and the check must be able to fail
         run: |
           set -euo pipefail
