@@ -1573,3 +1573,10 @@ same tree, same command apart from the data root:
 So a green on this fixture says nothing until the pack is named, and a fix whose whole effect is a
 print cannot be measured on a pack where the summon does not happen. Before quoting any cell from this
 harness, quote its pack count.
+
+**Where pack=2323 came from:** a lane built that rig by hand - the card bins copied from a repo
+clone's own `common/bin` at its HEAD, the duel bins from `common/duel`, and `common/db/cards.json`
+SYNTHESIZED from `card_intid.bin` and `card_id.bin` (1375 rows of `{id, internal_id}`) because the repo
+has no cards.json and the duel will not load without one. It is not a newer shipped pack, and nobody
+should go looking for a 2323-id artifact: the shipped pack is the 2062 one, and a green measured on
+2323 is a green about a table a script wrote.
