@@ -1625,8 +1625,5 @@ ALSO FROM THE SAME WORK, two step rules worth knowing before writing a seq cell:
 - `seq` op `resolve` with no card raises `seq: card 0 not in loc 11` and stops the cell at setup. The destroy settles
   inside its own call, so a settle step is not needed for it; when one IS needed, the op needs a card.
 
-AND THE PACK IDENTITY RULE, beside the 82-second joey figure: ANY VERDICT FROM ANY BOX STATES `pack=2062` AND THE
-`common/bin/card_id.bin` MD5, OR IT DOES NOT GET QUOTED. The shipped rig is md5 `00129527721a`; a lane whose card_id.bin
-is not that is not on the shipped rig and its numbers are not comparable. The rig is reproducible from
-`/downloads/YU_GI_OH_DATA.pck` (307,552,788 B, md5 25c970ccefa30bb49e661e3e05916ecd) unpacked with `common/` copied into
-the `--data` root, so a box with no rig does not need to build one - it needs to say it has none.
+Every number in this entry is subject to the pack identity rule above: `pack=2062` and `card_id.bin` md5
+`00129527721a`, or the verdict is not quoted.
