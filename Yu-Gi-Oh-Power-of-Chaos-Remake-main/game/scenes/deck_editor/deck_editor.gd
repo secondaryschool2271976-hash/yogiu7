@@ -3817,11 +3817,11 @@ func _finish_deck_save(deck_name: String, code: String, warning := "") -> void:
 	_autosave_deck()
 	_close_code_dialog()
 	if warning != "":
-		_open_import_picker("تم حفظ الديك بدون كود — " + warning, "", true)
+		_open_import_picker("تم حفظ الديك بدون كود — " + warning, "")
 	elif code == "":
-		_open_import_picker("تم حفظ الديك:", deck_name, true)
+		_open_import_picker("تم حفظ الديك:", deck_name)
 	else:
-		_open_import_picker("تم حفظ الديك، كوده:", code, true)
+		_open_import_picker("تم حفظ الديك، كوده:", code)
 
 
 ## Codigos ya publicados por nombre de dike: {nombre: codigo}.
@@ -3876,7 +3876,7 @@ func _add_code_to_deck(_unused: String, code: String) -> void:
 	_set_deck_code(deck_name, code)
 	SaveData.save()
 	_close_code_dialog()
-	_open_import_picker("تم إضافة الكود للديك:", code, true)
+	_open_import_picker("تم إضافة الكود للديك:", code)
 
 
 ## Entrada por codigo: se valida cada id contra el paquete instalado ANTES de escribir el .ydc.
