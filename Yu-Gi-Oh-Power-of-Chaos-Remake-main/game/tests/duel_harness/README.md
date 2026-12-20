@@ -1458,7 +1458,7 @@ Sets those into the Field Zone, so their `expect_fd` names z=10). One CONTROL ce
 board with the claim naming a different card id, and it must go RED.
 
 **An `expect` on a `sweep_probe` step is counted and never evaluated.** The `sweep_probe` branch ends with
-`continue` (:12335), so it skips the step-loop `_check_expect` at :17918: `_count_declared` counts the key,
+`continue` (:14149), so it skips the step-loop `_check_expect` at :15356: `_count_declared` counts the key,
 COVERAGE reports `declared=1 evaluated=0 NEVER RAN`, and since 2026-12-20 (9c305453) the cell also prints
 `== NEVER RAN [R-NR] ... :: REPORT ONLY` beside the GREEN, and is REFUSED (R-NR) under `--nr=refuse` - before that
 landing the count was printed and no verdict read it. Measured 2026-12-07 with a
