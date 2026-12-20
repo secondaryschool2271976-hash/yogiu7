@@ -6538,6 +6538,64 @@ static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := 
 	return false
 
 
+## replay_viewer.gd:1074 writes 5 for a demo and 6 for a scripted tutorial and duel_base names neither; they are
+## named here so the predicate can read them without a second copy of the literals.
+const GAME_DEMO := 5
+const GAME_TUTORIAL := 6
+
+
+## True when nobody is playing this duel back: a replay, a demo or a scripted tutorial walks a recorded command
+## stream, so a question raised there has no human behind it. `auto_answer` leads because it is the flag the
+## playback screens set (replay_viewer.gd:1073) and the one the interactive lesson deliberately clears
+## (tutorial_lesson.gd:29); the engine's own replay bits and the two demo modes are the belt. GAME_REPLAY is NOT
+## part of that belt: the only way a live duel reaches it is a resume that restored it out of a snapshot, and that
+## duel still has a human in front of it.
+static func playback(duel) -> bool:
+	if int(duel.auto_answer) != -1:
+		return true
+	if duel is Duel and duel.duel_mode() == DuelBase.MODE_REPLAY:
+		return true
+	var m: int = int(duel.game_mode)
+	return m == GAME_DEMO or m == GAME_TUTORIAL
+
+
+## True when a human at THIS machine is owed the question: a screen exists, this machine is the one that resolves
+## it, the seat is theirs, and the duel is not a playback. THE one place that decides it - the ask gate, the
+## deferral queue and the pile picker all read this, so the three hand-written copies that used to drift apart are
+## gone. The duel's mode is deliberately NOT part of it (2026-12-20, his rule: any card with a question asks, even
+## when only one option exists): a mode that is not GAME_NORMAL says "this is a replay or a net match", not
+## "nobody is here", and a resumed duel can carry either one while a human sits in front of it.
+static func human_owed(duel, p: int) -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	var role: String = net_role(duel, p)
+	if role == "none" or role == "remote":
+		return false
+	# The seat and the playback are two independent conditions and BOTH have to hold: returning the seat test
+	# directly here let a playback duel (auto_answer != -1) open a window, which the cell measured on 2026-12-20
+	# before this line was fixed.
+	if role == "" and not ((p & 1) == 0 or bool(duel.get("hot_seat"))):
+		return false
+	return not playback(duel)
+
+
+## Why a question was declined, one name per condition, for the OPT_PROBE line: a cell can then attribute a silent
+## resolve instead of guessing at it.
+static func _decline_reason(duel, p: int) -> String:
+	if DisplayServer.get_name() == "headless":
+		return "headless"
+	var role: String = net_role(duel, p)
+	if role == "none" or role == "remote":
+		return "net_" + role
+	if role == "" and (p & 1) == 1 and not bool(duel.get("hot_seat")):
+		return "asker_not_local"
+	if int(duel.auto_answer) != -1:
+		return "auto_answer_%d" % int(duel.auto_answer)
+	if playback(duel):
+		return "playback_mode_%d" % int(duel.game_mode)
+	return "unknown"
+
+
 ## PROBE (2026-12-10, inert unless the environment sets OPT_PROBE=1): every call and every declination is printed, so a
 ## cell whose optional clause never opened can be ATTRIBUTED to one of the four conditions instead of guessed at. This is
 ## an instrument for the corpus audit, not a behaviour change: with the variable unset it prints nothing and does nothing.
@@ -6564,15 +6622,9 @@ static func _ask_optional_ui(duel, p: int, text: String, on_yes: Callable, on_no
 		if _probe:
 			print("  OPT_DECLINE reason=not_duel")
 		return false
-	var local_side_ok := (p & 1) == 0 or ((p & 1) == 1 and bool(duel.hot_seat))
-	if not net and (not local_side_ok or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1):
+	if not net and not human_owed(duel, p):
 		if _probe:
-			var _why: String = "asker_not_local" if not local_side_ok else (("game_mode_%d" % int(duel.game_mode)) if int(duel.game_mode) != DuelBase.GAME_NORMAL else ("auto_answer_%d" % int(duel.auto_answer)))
-			print("  OPT_DECLINE reason=%s" % _why)
-		return false
-	if DisplayServer.get_name() == "headless":
-		if _probe:
-			print("  OPT_DECLINE reason=headless")
+			print("  OPT_DECLINE reason=%s" % _decline_reason(duel, p))
 		return false
 	var st = state(duel)
 	var queue: Array = st.get_or_add("optional_prompts", [])
@@ -8044,7 +8096,7 @@ static func pile_group_key(loc: int) -> String:
 
 
 ## Igual que ask_pick sobre las cartas de la mano que cumplen el filtro.
-static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick: Callable, cancelable := false) -> bool:
+static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick: Callable, cancelable := false, ask_single := false) -> bool:
 	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	var idxs: Array[int] = matching_pile_indices(duel, p, LOC_HAND, filter)
 	var labels: Array = []
@@ -8052,7 +8104,7 @@ static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick
 	for i in idxs:
 		labels.append(display_name(duel, raw_id(duel, pile_idx(duel, p, LOC_HAND, i))))
 		tokens.append(i)
-	return ask_pick(duel, p, title, labels, tokens, on_pick, 0, cancelable, _same_group(labels.size(), pile_group_key(LOC_HAND)))
+	return ask_pick(duel, p, title, labels, tokens, on_pick, 0, cancelable, _same_group(labels.size(), pile_group_key(LOC_HAND)), ask_single)
 
 
 ## Coste "descarta 1 carta": el jugador local elige cual de su mano (Si = esta, No = la siguiente) y
@@ -8075,25 +8127,23 @@ static func discard_cost(duel, p: int, then: Callable, trigger := 1, cancelable 
 	# every caller that does not pass it behaves exactly as before; a caller that passes it is asserting the rule.
 	var cost_flt := func(_d, idx, _s) -> bool:
 		return exclude_cid == 0 or raw_id(duel, idx) != exclude_cid
-	# One legal candidate opens no window (ask_pick returns false for it), so the candidate is taken here instead of
-	# falling through to the slot-0 fallback below - that fallback is what took the card being activated when the
-	# exclusion left exactly one other card. With exclude_cid 0 this is the same card the fallback would have taken.
+	# ONE LEGAL CANDIDATE IS STILL A QUESTION (2026-12-20, his rule: «حتى لو ما فيش الا اختيار واحد بس يسالني
+	# برده»). This used to take the single candidate here with no window, which is exactly the "discard a card from
+	# your hand" cost he reported: with one other card in hand the card was thrown away and nothing was asked. The
+	# pick below now asks with ask_single, so a one-row list is the question; the fallback underneath runs only when
+	# nobody is owed it (CPU, net, replay, headless), which is what it was always for.
 	var cost_cand: Array[int] = matching_pile_indices(duel, p, LOC_HAND, cost_flt)
-	if cost_cand.size() == 1:
-		on_pick.call(int(cost_cand[0]))
-		return
 	if cost_cand.is_empty() and exclude_cid != 0:
 		# Nothing is left that may pay the cost: the cost is not paid and the effect does not happen. Only reachable
 		# on the opt-in path - a caller that excludes its own card must also refuse to activate without another one.
 		return
-	if not ask_or_queue(duel, p, func() -> bool: return ask_hand_pick(duel, p, title, cost_flt, on_pick, cancelable)):
+	if not ask_or_queue(duel, p, func() -> bool: return ask_hand_pick(duel, p, title, cost_flt, on_pick, cancelable, true)):
 		# THE FALLBACK PAYS WITH A LEGAL CANDIDATE, NOT WITH HAND SLOT 0 (fixed 2026-12-18). It used to discard slot 0
 		# unconditionally, so a caller that passed exclude_cid and whose own card happened to sit at slot 0 paid the
-		# cost WITH ITSELF and then resolved with nothing to resolve - the one-candidate short-circuit above had fixed
-		# only the case where the exclusion left exactly one payer. cost_cand is non-empty here (the empty case
+		# cost WITH ITSELF and then resolved with nothing to resolve. cost_cand is non-empty here (the empty case
 		# returned above) and holds the slots the caller's filter accepted, so its first entry is the same card the
 		# scoring pick took before this change whenever exclude_cid is 0 - every caller that does not opt in behaves
-		# exactly as it did.
+		# exactly as it did. This branch is reached only when nobody is owed the question.
 		var fb_slot: int = int(cost_cand[0]) if not cost_cand.is_empty() else 0
 		on_pick.call(fb_slot)
 
@@ -8198,17 +8248,7 @@ static func _own_prompt_closing(duel) -> bool:
 static func _local_human_awaiting_pick(duel, p: int) -> bool:
 	if not (duel is Duel):
 		return false
-	if net_role(duel, p) != "":
-		return false
-	if (p & 1) == 1 and not bool(duel.hot_seat):
-		return false
-	if int(duel.game_mode) != DuelBase.GAME_NORMAL:
-		return false
-	if int(duel.auto_answer) != -1:
-		return false
-	if DisplayServer.get_name() == "headless":
-		return false
-	return true
+	return human_owed(duel, p)
 
 
 ## Asks `ask` (a Callable that returns true when the question was actually put to the player) and, when it could
@@ -8328,10 +8368,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 	if not (duel is Duel):
 		return false
 	if role == "":
-		var local_side_ok := (p & 1) == 0 or ((p & 1) == 1 and bool(duel.hot_seat))
-		if not local_side_ok or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1:
-			return false
-		if DisplayServer.get_name() == "headless":
+		if not human_owed(duel, p):
 			return false
 		if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
 			# Se pregunto dentro del cierre de otra pregunta nuestra: la lista no cabe ahora, se abre al cerrar.
