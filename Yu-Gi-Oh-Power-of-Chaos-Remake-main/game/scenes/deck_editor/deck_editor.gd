@@ -3938,7 +3938,7 @@ func _recover_deck_by_code(_deck_name: String, code: String) -> void:
 		return
 	SaveData.save()
 	_close_code_dialog()
-	_open_import_picker("تم استرداد الديك بالكود:", code, true)
+	_open_import_picker("تم استرداد الديك بالكود:", code)
 
 
 ## Borrar dikes importados: se van el archivo y sus datos, y el aviso dice cuantos se fueron.
