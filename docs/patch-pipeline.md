@@ -467,3 +467,24 @@ before the patch is ever mounted.
 - The APK that is currently shipped (1.10.1) was built **before** the call site landed, so it carries
   `patch_boot` without the update check. Validating on a phone needs a build from the commit that
   adds it, plus a patch built against that build's `version_code`.
+
+## What the client asks for, and what the feed publishes (state, 2026-12-20)
+
+This is the state of the routing, written down because the next person to debug a
+missing patch will read the code, see two manifest names, and assume both are live.
+
+- The Android client asks `patch_manifest-<android_version_code>.json` first, and falls
+  back to `patch_manifest.json` only on a confirmed 404 (`game/autoload/patch_fetch.gd`,
+  `base_specific_url` and `route_for_status`).
+- Nothing publishes the per-base name. `patch-release.yml`'s publish step writes
+  `patch_manifest.json` only, and the `update-feed` branch carries exactly two manifests:
+  `patch_manifest.json` (Android) and `patch_manifest_pc.json` (PC). There is no
+  `patch_manifest-<code>.json` for any code; `patch_manifest-97625074.json` answers 404.
+- So every Android client 404s on the specific name and reads the plain one, and the
+  per-base routing has never been exercised in production. Measured 2026-12-20: the plain
+  file serves patch_version 55, base_apk_version 97625074, 464 files, read both with and
+  without a cache-buster.
+- The plain Android manifest is therefore the LIVE one, not legacy. It becomes a fallback
+  the day per-base manifests start being published, and a stale copy of it will still look
+  live to anyone who reads it without a cache-buster. Whoever adds per-base publishing
+  should decide in the same change what the plain name means from then on.
