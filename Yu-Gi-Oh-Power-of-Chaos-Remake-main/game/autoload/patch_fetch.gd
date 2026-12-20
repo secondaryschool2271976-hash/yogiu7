@@ -120,17 +120,6 @@ static func base_specific_url(url: String, code: int) -> String:
 	return url.substr(0, url.length() - 5) + "-" + str(code) + ".json"
 
 
-## El nombre del manifiesto PARA LA VERSION QUE ESTE TELEFONO TIENE INSTALADA:
-## patch_manifest-<code>-<installed>.json. Un parche delta solo es correcto montado sobre la version
-## contra la que se construyo, asi que el servidor publica uno por version instalada y el cliente
-## pregunta por el suyo. Un 404 aqui no es un fallo: se cae al nombre del build, que trae el parche
-## completo, y una version que el servidor no precalculo no se queda sin actualizacion.
-static func installed_specific_url(url: String, code: int, installed: int) -> String:
-	if code <= 0 or installed <= 0 or not url.ends_with(".json"):
-		return ""
-	return url.substr(0, url.length() - 5) + "-" + str(code) + "-" + str(installed) + ".json"
-
-
 ## Que fuente se usa, dada la respuesta al nombre especifico. "specific" si existe, "legacy" SOLO
 ## con un 404 confirmado, "error" para cualquier otro fallo: un manifiesto malformado o una firma
 ## mala no se tapan leyendo el nombre viejo.
@@ -204,24 +193,6 @@ func _load_manifest() -> bool:
 	var code := _build_version_code()
 	var specific := base_specific_url(manifest_url, code) if _platform() == "android" else ""
 	var dict: Dictionary = {}
-	# EL NOMBRE DE LO QUE ESTE TELEFONO TIENE, ANTES QUE EL DEL BUILD. Solo se acepta si el manifiesto
-	# declara esta misma version instalada: un delta para otra version se ignora y se cae al parche
-	# completo, que sirve siempre. Cualquier otro fallo de red en este nombre para el turno, igual
-	# que en el nombre del build: un 500 no es "no hay delta".
-	var installed_name := installed_specific_url(manifest_url, code, installed_version) if _platform() == "android" else ""
-	if installed_name != "":
-		var dbody := await _get_text(_busted(installed_name), true)
-		match route_for_status(last_status):
-			"specific":
-				var dparsed: Variant = JSON.parse_string(dbody)
-				if dparsed is Dictionary and int(dparsed.get("base_patch_version", -1)) == installed_version:
-					dict = dparsed
-					manifest_source = installed_name
-			"legacy":
-				pass
-			_:
-				_finish(false, "manifest_unreachable installed_specific=%s" % installed_name)
-				return false
 	if specific != "":
 		var body := await _get_text(_busted(specific), true)
 		match route_for_status(last_status):
@@ -390,17 +361,6 @@ func _install() -> void:
 	# al guardar el nuevo anterior se borra el viejo.
 	var prev_pck := patch_dir.path_join("previous.pck")
 	var prev_man := patch_dir.path_join("previous.json")
-	# LA CAPA QUE ESTE TELEFONO YA TENIA SE QUEDA. Un parche delta trae solo lo que cambia desde la
-	# version instalada, asi que el arbol correcto es la pila entera: APK + capas + parche nuevo.
-	# previous.pck sigue siendo la vuelta atras de un paso; layers/ es lo que patch_boot monta debajo
-	# y lo que se verifica capa por capa en cada arranque.
-	if FileAccess.file_exists(pck) and FileAccess.file_exists(man):
-		var old_version := _read_installed_version()
-		if old_version > 0:
-			var layers_dir := patch_dir.path_join("layers")
-			DirAccess.make_dir_recursive_absolute(layers_dir)
-			DirAccess.copy_absolute(pck, layers_dir.path_join("layer-%d.pck" % old_version))
-			DirAccess.copy_absolute(man, layers_dir.path_join("layer-%d.json" % old_version))
 	if FileAccess.file_exists(pck):
 		DirAccess.remove_absolute(prev_pck)
 		DirAccess.remove_absolute(prev_man)
