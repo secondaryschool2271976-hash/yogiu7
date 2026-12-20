@@ -16489,13 +16489,19 @@ func _idle(obj, cap: int) -> bool:
 				# so the reader's own value is what says whether a command is still pending. unported={ } on this cell,
 				# so the cap-independent branch is excluded and the question is only what f53dbf0 answers.
 				var _pend: Variant = obj.call("f53dbf0")
-				# NAME THE PENDING ENTRY (parent order 2026-12-20): duel_port_f.gd:1011 reads
-				# m.u32(m.u32(0xa0faf8) + m.u8(0xa16180) * 4) as the pending target, returns 1 when it is 0 and 0 when it
-				# is not - so a non-zero target is the whole reason frame() keeps saying "work" and the cap always runs out.
+				# NAME THE STATE, NOT A PENDING ENTRY (decode lane, 2026-12-20). duel_port_f.gd:1011 reads
+				# m.u32(m.u32(0xa0faf8) + m.u8(0xa16180) * 4) and returns 1 only when that entry is 0. The entry is not a
+				# pending command: 0x5aa704 is a table of turn-state handler pointers (5 = 0x576e40, the human main phase,
+				# 10 = 0), so the entry names the state and is 0 only at state 10. The three values below say WHICH STAGE
+				# of the frame loop answered 0, because f53dbf0() == 0 alone cannot tell the state handler (stage 7) from
+				# f540db0 / f53e370 / f57c440 / f53d550 / f56a430 (stages 2-6).
 				var _tbl: int = int(obj.m.u32(0xa0faf8))
 				var _idx: int = int(obj.m.u8(0xa16180))
 				var _tgt: int = int(obj.m.u32(_tbl + _idx * 4)) if _tbl != 0 else 0
-				print("  .. IDLE CAP HIT cap=%d idle_call=%d unported=%s f53dbf0=%s pend_table=0x%x idx=%d target=0x%x" % [cap, _idle_calls, str(_uc), str(_pend), _tbl, _idx, _tgt])
+				var _step: int = int(obj.m.u8(0xa133fc))
+				var _queue: int = int(obj.m.u16(DuelMem.QUEUE_COUNT))
+				var _stage: int = int(obj.get("frame_stage"))
+				print("  .. IDLE CAP HIT cap=%d idle_call=%d unported=%s f53dbf0=%s state_table=0x%x idx=%d handler=0x%x step=%d queue=%d frame_stage=%d" % [cap, _idle_calls, str(_uc), str(_pend), _tbl, _idx, _tgt, _step, _queue, _stage])
 		return true
 	var left: int = cap
 	while left > 0:
