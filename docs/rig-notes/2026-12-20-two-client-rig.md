@@ -100,3 +100,21 @@ WAIT-SUMMON hand=6 field=[] lp_own=8000 lp_peer=8000 wp=true ph=1
 So the turn handover works once a plate press is actually delivered, and the host reaches its own
 main phase 1. The host then ended its turn on its own driver logic (NO-SUMMON-CARD, because it was
 asked to summon a Trap) - a driver choice, not a product result.
+
+## 7. Driving a Set from the host in a LAN duel
+
+`--scenario=setact` does nothing under `--rig=scene`. Two reasons, both measured 2026-12-20:
+1. the scenario loader refuses a fixture in a LAN duel - `Escenario ignorado en el duelo LAN`;
+2. `_script_input`, which is the only caller of `_setact` (net_client.gd:712), runs from `_run()`'s
+   frame loop, and `--rig=scene` takes the `_run_scene` branch at net_client.gd:104 instead.
+
+The harness now calls `_setact(frames)` from `_run_scene` when `--scenario=setact` and the client is
+the driver (`--driver=host`; `_is_driver()` is `role == _arg("driver", "guest")`, so a host driver
+must be named). The hook is in place and had not yet been seen to log: the runs after it were cut
+short by pairing or by the frame budget, not by the hook.
+
+Budget for that run, from the same evening's numbers: the host draws at roughly 8 fps with
+`--disable-render-loop`, so its own main phase (about f=750 in run ay) is 90 s of wall time, while
+the headless guest runs its frame count at several hundred fps - a guest given 14000 frames is gone
+in 28 s. The guest needs a frame count that keeps it alive for the host's whole run (tens of
+thousands), or the guest must be told to idle instead of exiting.

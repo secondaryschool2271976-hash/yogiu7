@@ -1582,6 +1582,14 @@ hand-built 2323 rig on its first report instead of its seventh. The rig itself i
 luck: `/downloads/YU_GI_OH_DATA.pck`, 307,552,788 bytes, md5 `25c970ccefa30bb49e661e3e05916ecd`, the same pack
 documented in 8b and 32, unpacked as 8b describes and with `common/` copied into the `--data` root as 192 corrects.
 
+- **Never let two runs of the driver script overlap.** Its exit path kills the relay and Xvfb for everything, so a
+  second run started too soon dies with `X connection to :99 broken` on the host or `peer_left=timeout, lp0=0` on the
+  guest - and both read exactly like a product failure. Measured 2026-12-20: two runs (az, ba) died that way before
+  the lane spotted it.
+- **And the pacing is not the duel.** A host started with `--disable-render-loop` runs at about 2 fps, so a fixed
+  guest frame budget outlives it by roughly five times. A run where the guest is at f=600 and the host at f=119 is a
+  rig pacing problem, not a stuck duel, and it looks like one.
+
 - **Wall clock, a joey run: about 82 s.** The 3641 Graveyard fixture under `--game=joey` takes ~82 s
   end to end, against ~40 s for the same fixture on Core. A `timeout 80` therefore kills it between
   `== CLEAR_SENT_GY scenario p1 (engine p0) -> cleared 0 id(s)` and `== EXIT code=4`, and the log
