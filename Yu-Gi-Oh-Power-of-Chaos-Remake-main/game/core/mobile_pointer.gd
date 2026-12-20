@@ -266,9 +266,6 @@ func _quiet_board_no_card(point: Vector2) -> bool:
 	return scene._hit_card(_scene_point(point)).is_empty()
 
 
-func _tap_hand_activates() -> bool:
-	return is_instance_valid(LauncherSettings) and bool(LauncherSettings.tap_hand_activates)
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		cancel()
@@ -594,7 +591,7 @@ func _input(event: InputEvent) -> void:
 						elif _deck_touch:
 							if is_instance_valid(Game._screen) and Game._screen.has_method("handle_mobile_card_tap"):
 								Game._screen.handle_mobile_card_tap(_scene_point(_tap_point()))
-						elif _own_hand_under(_tap_point()) and not _tap_hand_activates() and _no_engine_window():
+						elif _own_hand_under(_tap_point()) and _no_engine_window():
 							# THE SECOND DOOR, the other half. _card_identity answers "" while
 							# _target_selection() is true, so this branch is where a tap on a hand card
 							# went while a window was open - a raw click at the card, which the engine
@@ -1600,7 +1597,7 @@ func _finish_card_tap(point: Vector2) -> void:
 		# With the switch ON nothing below changes: the menu, the help click and the engine's own
 		# windows are exactly what they were. _no_engine_window() keeps the engine's questions: a
 		# discard or a selection still takes the tap.
-		if _own_hand_card() and not _tap_hand_activates():
+		if _own_hand_card():
 			# THE REFERENCE ENDS AT _show_at, and so does this now. Its tap path is _begin_touch ->
 			# _finish_card_tap -> _show_at and it has none of our doors: no help click, no window test,
 			# no switch deciding whether a menu exists. A tap on a card in his own hand raises the menu,
@@ -1619,7 +1616,7 @@ func _finish_card_tap(point: Vector2) -> void:
 			# is intermittent and why a quiet seeded Main Phase never reproduced it. Off, a tap on a
 			# card in his OWN HAND stops here too: whatever the engine thinks is open, one touch does
 			# not play it.
-			if _own_hand_card() and not _tap_hand_activates():
+			if _own_hand_card():
 				_selected_card = _touch_card
 				_show_at(point)
 				return
@@ -1649,7 +1646,7 @@ func _finish_card_tap(point: Vector2) -> void:
 			# has an action the tap never saw, and one touch plays it. His report, 18 Dec:
 			# «الكرت بيتفعل اول ما يتلمس». Off is the default and the old behaviour: preview and menu,
 			# never a click.
-			if _own_hand_card() and not _tap_hand_activates():
+			if _own_hand_card():
 				# The reference has no help click at all, so nothing depends on this one playing a card
 				# without a menu. With the switch off it raises the menu instead - the same end the
 				# reference reaches, on the door that used to press and release the button on the card.

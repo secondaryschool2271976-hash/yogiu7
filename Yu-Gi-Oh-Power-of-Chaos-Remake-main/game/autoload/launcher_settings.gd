@@ -44,12 +44,6 @@ var improved_card_texts := false
 ## and can repeat cards he already has. Read where the offer is drawn (scenes/duel/duel_result.gd ->
 ## core/card_reward.gd), so the offline duel, the match and the online duel obey one switch.
 var new_cards_only := false
-## «لمسة الكارت تفعّله»: off - the default, and what the game did before 17 Dec - a tap on a card in
-## the player's OWN HAND only previews it and opens the action menu; the engine is never handed a
-## click for that card, so one touch cannot play it. On, the tap may reach the engine the way it does
-## today. Read in core/mobile_pointer.gd where a card tap ends, so the offline duel and both online
-## engines obey one switch. Why it exists: the owner's report of 18 Dec - «الكرت بيتفعل اول ما يتلمس».
-var tap_hand_activates := false
 ## HOW INPUT IS DELIVERED, not whether it exists: "pc" delivers the mouse as clicks, "mobile" delivers
 ## the same mouse PRESS as a touch - the cursor still moves, hover still works, nothing is disabled.
 ## Mobile is the natural default on a phone; PC everywhere else. The point of it on PC is that it is the
@@ -119,7 +113,6 @@ func reload_preferences() -> void:
 		sfx_percent = Audio.sfx_percent
 	improved_card_texts = bool(config.get_value("launcher", "improved_card_texts", false))
 	new_cards_only = bool(config.get_value("launcher", "new_cards_only", false))
-	tap_hand_activates = bool(config.get_value("launcher", "tap_hand_activates", false))
 	var scheme: String = str(config.get_value("launcher", "control_scheme", control_scheme))
 	if scheme in ["pc", "mobile"]:
 		control_scheme = scheme
@@ -162,7 +155,6 @@ func save_preferences() -> void:
 	config.set_value("launcher", "sfx_percent", sfx_percent)
 	config.set_value("launcher", "improved_card_texts", improved_card_texts)
 	config.set_value("launcher", "new_cards_only", new_cards_only)
-	config.set_value("launcher", "tap_hand_activates", tap_hand_activates)
 	config.set_value("launcher", "control_scheme", control_scheme)
 	config.set_value("launcher", "dub_language", dub_language)
 	for g: String in ["yugi", "kaiba", "joey"]:
@@ -210,11 +202,6 @@ func set_control_scheme(scheme: String) -> void:
 	# telefono se crea o se retira aqui mismo, para que encenderlo no necesite reiniciar el juego.
 	if is_instance_valid(Game):
 		Game.sync_mobile_pointer()
-
-
-func set_tap_hand_activates(on: bool) -> void:
-	tap_hand_activates = on
-	save_preferences()
 
 
 func set_dub_language(code: String) -> void:
