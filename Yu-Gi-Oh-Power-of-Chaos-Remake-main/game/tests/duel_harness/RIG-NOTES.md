@@ -1523,3 +1523,31 @@ moved to the act, then a one-tick hold and the right board.
 
 It is the same class as every other silent no-op this week: a declaration the rig never reads is a cell that measures
 nothing and looks like it measures something. Until a step-level reader exists, put `declare_picks` on the act.
+
+## 67. NOTHING ON THE CORE ENGINE REACHES THE END PHASE, AND ALL 68 `end_phase` CELLS ARE CORE (2026-12-20)
+
+Measured on 19875f6d, both engines, same probe (`zz_ep_probe.json`):
+
+    yugi   EP ENTER from=2 want=5 reached=false frames=600 phase_now=2
+    yugi   with turn_seed 1:  EP TURN SEED turn=1 / EP ENTER ... reached=false frames=600 phase_now=2
+    joey   EP ENTER from=2 want=5 reached=true  frames=25  phase_now=5
+
+`end_phase_tick` clicks the engine's own phase panel (3 -> 4 -> 5) bounded by `enter_frames`, and on the Core engine
+600 clicks leave the phase exactly where `set_phase` put it, with and without the turn counter seeded. On Joey the same
+act reaches it in 25 frames. So the corpus has a real route to the End Phase on ONE engine only.
+
+The st_native `end_phase` step op is hooks-only and says so in its own note (duel_harness.gd:14059): it calls the four
+`on_end_phase` hooks and never `CustomCardEffects.on_phase_tick`, so a `schedule_delayed` card cannot fire through it.
+68 cells across 24 files use that op, and ALL 68 are Core `st_native` cells - zero are Joey. On Core, therefore, every
+one of them measures a hook invocation under a phase name, because no Core cell can be in a later phase than it started.
+
+## 68. TWO PHASE FACTS THAT WILL COST SOMEBODY A RUN (2026-12-20)
+
+1. `set_phase` WITH THE PHASE ALREADY AT THAT VALUE READS UNMEASURED. The harness refuses a claim that was true before
+   the act ran ("no asserted key moved WHILE THE ACT RAN"), which is correct behaviour and not a defect. A probe must
+   MOVE the phase, not re-assert it: `set_phase 2` on a board that starts in M1 writes the byte and changes nothing, so
+   the cell has no delta and gets no verdict.
+2. AFTER THE JOEY TICK, `p0.phase` READS 7 BY THE TIME THE EXPECT IS EVALUATED, even though the act printed
+   `phase_now=5`. The act keeps running past EP into the next turn. So the tick's own `EP ENTER ... phase_now=5` line is
+   the evidence that the transition happened, and a post-act `expect {"p0.phase": 5}` is asserting a moment that has
+   already passed. Measured: `!! expected p0.phase == 5.0, got 7` on a run whose EP ENTER line said `reached=true`.
