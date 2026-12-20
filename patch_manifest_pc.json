@@ -1,51 +1,285 @@
 {
   "patch_version": 4,
   "platform": "pc",
-  "base_apk_version": 103,
-  "target_apk_version": 103,
+  "base_apk_version": 105,
+  "target_apk_version": 105,
   "engine": "4.7.2",
-  "patch_size_bytes": 440976,
-  "patch_sha256": "0e7eca2ffc41e81a1ba0e22956d3776fb354dc3ca1db0b10c2757020ad558665",
+  "patch_size_bytes": 4215364,
+  "patch_sha256": "19d2900b0016da253de46e8ef275b16a66e33a93bf2702cc072db401a409566d",
   "chunk_size": 262144,
   "chunks": [
     {
       "index": 0,
       "offset": 0,
       "size": 262144,
-      "sha256": "b446707012b5d81554ea2668d0868b67ebaaf6b2a9de1ea029fd280d7ea3a792"
+      "sha256": "3eb234a86aa86225419be251beec9f45d4d9fbf6337fd4f1d9a2b5cce1b147e1"
     },
     {
       "index": 1,
       "offset": 262144,
-      "size": 178832,
-      "sha256": "e36dbd754049f041ddd66e3c38c3229c60c3c5ed64dfb0ba122d847ffacad156"
+      "size": 262144,
+      "sha256": "70f5f3e29690fe92e79e26cfd8f602ddcbd174bcca853118e44e272b1f3ce9f3"
+    },
+    {
+      "index": 2,
+      "offset": 524288,
+      "size": 262144,
+      "sha256": "35c42a5750a04ba8703100bc2c98b124dc36c51510cb91a2de161cc6e7dcaf6c"
+    },
+    {
+      "index": 3,
+      "offset": 786432,
+      "size": 262144,
+      "sha256": "a4b1f832de18c331bb8018362bb9e277d3d8da6728def6b4c6c3768e53a211d5"
+    },
+    {
+      "index": 4,
+      "offset": 1048576,
+      "size": 262144,
+      "sha256": "6703235311bfd0c70218b3d32ec059afb528e0c50829b555104cbfebe96e8584"
+    },
+    {
+      "index": 5,
+      "offset": 1310720,
+      "size": 262144,
+      "sha256": "65ea441c7095aea14766a203252dbd4a50bc2d7934193e1b9dcc488bd17cf7da"
+    },
+    {
+      "index": 6,
+      "offset": 1572864,
+      "size": 262144,
+      "sha256": "d254537438305a65cd49e795f79937f6d668545a3de07efc047c70e8d4549b52"
+    },
+    {
+      "index": 7,
+      "offset": 1835008,
+      "size": 262144,
+      "sha256": "d7d3e46f96d4b6b2b9388b9e99be61bd640d1c164697bfbf5eb5a00d0ff6e19d"
+    },
+    {
+      "index": 8,
+      "offset": 2097152,
+      "size": 262144,
+      "sha256": "6d8c7c5b9e7bc91066cb387cbe06f7b72bf232582223c5a68b953deb47ebf76c"
+    },
+    {
+      "index": 9,
+      "offset": 2359296,
+      "size": 262144,
+      "sha256": "19db7a1b4432f412929ee53a06085fae940690321746970b4ff50bc35b4f0abe"
+    },
+    {
+      "index": 10,
+      "offset": 2621440,
+      "size": 262144,
+      "sha256": "d39caee33a161c82ff0b3f751c0df8d45e22abfc06179dfd042f619e3f9cfd91"
+    },
+    {
+      "index": 11,
+      "offset": 2883584,
+      "size": 262144,
+      "sha256": "8ed5c1f5e88649e15ffab07b22f05351fa3465eb3303cf624c29b28e4a4d753c"
+    },
+    {
+      "index": 12,
+      "offset": 3145728,
+      "size": 262144,
+      "sha256": "a1f984d82fdd871dd89ae2a6372584485e8ae340486a399f16f13a6eee9f1ad2"
+    },
+    {
+      "index": 13,
+      "offset": 3407872,
+      "size": 262144,
+      "sha256": "39179965dea4d2398584dd06682555dda57a7072f4510a145778810573fd7403"
+    },
+    {
+      "index": 14,
+      "offset": 3670016,
+      "size": 262144,
+      "sha256": "52ecef73aad78a097676821975ca7a94152e0c5caf30cb72329bd33621bb0f98"
+    },
+    {
+      "index": 15,
+      "offset": 3932160,
+      "size": 262144,
+      "sha256": "8d4761269515e82026b37135d8b4c2373d202ea1c9a3365aa27db09db844cd2c"
+    },
+    {
+      "index": 16,
+      "offset": 4194304,
+      "size": 21060,
+      "sha256": "6a782caff734b5beae720955f509eb74181c241a6ef834dfcc3e40320159b4e3"
     }
   ],
-  "files_count": 4,
+  "files_count": 28,
   "files": [
     {
-      "path": "core/build_info.gdc",
-      "size": 11376,
-      "sha256": "ee1cab30f380b78317a792f43c9b14a78f10d4e4f92ca24767e0e23aa18a4d50",
+      "path": "assets/field_art/fie_custom_3915.jpg.import",
+      "size": 204,
+      "sha256": "d1720a232568a98fd542a816345cbbbd7a0622eedea149ab13d7ebdbc66f11f6",
       "kind": "changed"
     },
     {
-      "path": "core/diagnostics_report.gdc",
-      "size": 6768,
-      "sha256": "05dd41b9d7a67ffb6a43cb935ef2ab29269b8bd3dccb53257e7dcd1f9da35b7c",
+      "path": "assets/fonts/DroidSansFallback-ja-subset.ttf.import",
+      "size": 183,
+      "sha256": "8a9c60abb85a401298e6938d76980a9482877b1c7d126374b903693c441e0079",
+      "kind": "changed"
+    },
+    {
+      "path": "autoload/launcher_settings.gdc",
+      "size": 53200,
+      "sha256": "b0afad5b6a9b20ed0868296b8873fae9b7fa93090e4a2cd6152ba07cacc2d8d4",
+      "kind": "changed"
+    },
+    {
+      "path": "autoload/patch_boot.gdc",
+      "size": 51324,
+      "sha256": "e71112e0937c27c7c4dc3ec6557bf41e9d1dafdaf4910d93e13d9506bde277b7",
+      "kind": "changed"
+    },
+    {
+      "path": "autoload/patch_fetch.gdc",
+      "size": 41080,
+      "sha256": "c975b1fc2b4f0b28ec9776665036b0638c40805c4324a582bdef3e0d0cc847ab",
       "kind": "changed"
     },
     {
       "path": "core/mobile_pointer.gdc",
-      "size": 159332,
-      "sha256": "7a763d588ded580dd1ad4ee2ab0191432700ae33c601ee50c4fed9198147999e",
+      "size": 169356,
+      "sha256": "8c2fa3ace4f14a3b8e1fd5b52113b8d9df5acfd9561f3ad280048a1678636f3e",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/custom_card_effects.gdc",
+      "size": 227908,
+      "sha256": "a42f09f2b5fab2ec17bbb02f464d4487a984df17bcf8db3ccfc669fa8638ef65",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/custom_duel_ops.gdc",
+      "size": 756640,
+      "sha256": "0fb6681a4d5108d1dc6321923569a742f8b87d21d0b323acf16d6e96e69e5882",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/core/custom_effects_spells.gdc",
+      "size": 592904,
+      "sha256": "a36a27a503c62ae168c7343e37bd5862e95b8f74cceb97ca8d601f7f7b04725d",
       "kind": "changed"
     },
     {
       "path": "duel/core/custom_effects_traps.gdc",
-      "size": 263024,
-      "sha256": "d091f3d59a6e8c3358d637fd47c31bdd960bbc23824dbc6c1cbe466b255d5137",
+      "size": 267032,
+      "sha256": "27b9a6dfeabe97cbc860eead5d86d2c18fbf4773f823e00ffa9c623f7cb8e6b2",
       "kind": "changed"
+    },
+    {
+      "path": "duel/core/duel_port_a.gdc",
+      "size": 67344,
+      "sha256": "82cabb021454929eae13657735d08800589b05dd488fc58db2831653bb620a55",
+      "kind": "changed"
+    },
+    {
+      "path": "duel/joey/joey_port_e.gdc",
+      "size": 62736,
+      "sha256": "f8a8dbf45a357cac9a6e34c96be494fc55400a0d8f3bfdc000b61e71a25f649b",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/card_name_picker.gdc",
+      "size": 28488,
+      "sha256": "841871927c3ad31e64c64e0106456e69075f91d8e0ff9e4b822607455e539114",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/duel_basic_effects.gdc",
+      "size": 97876,
+      "sha256": "0b592bd0bf4af937db6c658d9514a6975c3c05476198e6613985aa64694e5c4b",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/duel_chat_panel.gdc",
+      "size": 60752,
+      "sha256": "03048e8fba7f0efc4bf685def8d9434447ba27284ae3083bc1d0f44c8e21b476",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/duel_presentation.gdc",
+      "size": 292244,
+      "sha256": "c2d592cfb16165b6fcc7f3054b0c6e1d8b717ce3e839ab413a2e5905da2dc8c4",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/joey_presentation_adapter.gdc",
+      "size": 153248,
+      "sha256": "66ad037246a4c54ac9bbd1c4d71722badd7589b97bf195992181c2ccc379aec0",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/normal_duel.gdc",
+      "size": 218256,
+      "sha256": "16ed191859ac0cd60b5c5cae2709635fcd17554f891dba2a4ec9d75230c059f2",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/duel/replay_viewer.gdc",
+      "size": 162048,
+      "sha256": "82dad9ea283f279f2d5b53cc55eebffa1484d49a46f4b556356820ddef32a146",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/launcher.gdc",
+      "size": 160856,
+      "sha256": "52b7979757e5a66962a98ae077d9764b2012726eab3c137f740b06b647644b71",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/launcher_controls.gdc",
+      "size": 153420,
+      "sha256": "12938602bcd24591248cbf986c1439e1b66844bd8f2a09cd83b717e22cec64e1",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/online_hub.gdc",
+      "size": 432760,
+      "sha256": "99e716eface041208b138c1da6dbb09f4eace8d7a54ae257d575c3664ab3881e",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/release_footer.gdc",
+      "size": 56324,
+      "sha256": "1fe70b17352a54df37ccf6eaefb4d147ce2700a8cc8c661775425e31040d61bd",
+      "kind": "changed"
+    },
+    {
+      "path": "scenes/launcher/update_dialog.gdc",
+      "size": 23464,
+      "sha256": "a1cae4e5ba9ae3dcb04845badc9bd0e0698e6f5e7f1de173a42d40a75992d41c",
+      "kind": "changed"
+    },
+    {
+      "path": ".godot/imported/report.png-2c9fb4cfaa9e0678fcdc29ccb55ba951.ctex",
+      "size": 25804,
+      "sha256": "b46f373896ca8029e2b896b36063e618f5eaa78523e3825c9b83a2ed0c3d6f5c",
+      "kind": "added"
+    },
+    {
+      "path": "assets/icons/report.png.import",
+      "size": 194,
+      "sha256": "7796a3b0ace2c1e91eece218cc2aaaeb4664de2810c07a11a675fbc60bc44ef6",
+      "kind": "added"
+    },
+    {
+      "path": "tools/face_short_en.json",
+      "size": 53673,
+      "sha256": "1939540d3cf113ec2122cf7946559f61d5df736bc74c670094530046ecb30d9f",
+      "kind": "added"
+    },
+    {
+      "path": "tools/face_short_en_drafts.json",
+      "size": 3415,
+      "sha256": "4f8047e4de6483464942ec4071fb7efb335841ca0707e1d80e6c8ffa48849e40",
+      "kind": "added"
     }
   ],
   "not_patchable": [
@@ -76,21 +310,13 @@
     {
       "path": ".godot/uid_cache.bin",
       "reason": "export cache: regenerated by every export, not content"
-    },
-    {
-      "path": "assets/field_art/fie_custom_3915.jpg.import",
-      "reason": "import descriptor uid churn, and no imported artifact changed"
-    },
-    {
-      "path": "assets/fonts/DroidSansFallback-ja-subset.ttf.import",
-      "reason": "import descriptor uid churn, and no imported artifact changed"
     }
   ],
   "base_commit": "",
   "target_commit": "",
   "notes": "إصلاح الفخاخ المستمرة اللي كانت بتعرض تفعيل من غير فايدة، وتقرير اللعبة بقى بيوضح إذا الباتش ركب",
   "signature": null,
-  "patch_signature": "bBdAucSaHkkSLaETNQg3dLiKoNaZh1wb19rz5XsDhq2OVkWyPircQwIYLsVz652mzrDt4o2Nb99X4RgfpTpiVT8t3IJoJ+FbakCim8mnn0z+kVya6ohLuzZvEHpzE4a2wzQpR0j6HLy5VwjIYU+acRspRyO3HChezIouL6K1V/HuzrFVgx/t76HOd2sRtkGk2QUBpc1a49i58i8U51EJr20pUOSQrNNwCPt6lfV9q9DvE75RPAIWUIKiVzwojJWOkAhYuOC4B86JkI+tLV33nZKhS7idqmkpJyX8aTCjH5NCtGO5LvkuNvabFQtPY5vhufZeFgi0uxx5OTaGR9YF3g==",
+  "patch_signature": "YYHfdN4Ro/G3ZH0wq7sg8778tntCLlI5AQI0FhgcO2kXpLF50iNutidSjiPCHBF6iPQh6gTyXZTGOnDgfySDnov2cYAuX+R5Vs+t/Y4YrKwz3ZN49OpgD8XVDm2q1MqVc/8DzOlZ5NzlmFDh45ofnN9OH4sibRRN7TJ4TJfihl36A2LduAJdYg9kT1/moJslLPo1zEDoYdFiy8i5AjUx9yGNGiGEbj0w8Qbh7hotDcVGCCvaaCEUI8Pp70wxu+AAoIkgQuELlH+3DnXimE7ssYye45gZTR9VpvzGS2eGLujKYrid6HXz0+nZ6v14VaFsOY0lMBtGgpHqt3kBp68W7w==",
   "signature_algorithm": "RSA-2048 PKCS#1 v1.5, SHA-256, over patch-pipeline/v1 lines",
   "signing_public_key_sha256": "87a90b28368c811bba73e7817b45cf0cb774d5ad1dad38af3510ca2a306283f1",
   "patch_url": "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/patch-4-pc.pck"
