@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
+import shutil
+import subprocess
 import unittest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -325,6 +328,38 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 				r"\bCardDB\.",
 				f"Forbidden direct CardDB autoload reference in {path.name}",
 			)
+
+		# 5. IT MUST COMPILE. Everything above is text rules, and text rules passed a file with a
+		# deliberately broken function appended to patch_boot.gd (measured 2026-12-20): brackets
+		# balanced, indentation fine, no duplicate func - and the file did not parse. So the verdict
+		# now comes from the compiler's own error output, which names the file and the line.
+		#
+		# NOT ResourceLoader.load(p) == null: that was the first attempt and it printed PARSE_OK for
+		# the same broken file while Godot printed "SCRIPT ERROR: Parse Error" twice, because load()
+		# returns a non-null object after a failed compile. NOT GDScript.reload() either: it returns
+		# ERR_PARSE_ERROR for every registered class_name ("Class X hides a global script class"), so
+		# it false-REDs on good files. The engine's output is the only one of the three that is both
+		# attributed and correct.
+		self._assert_gdscript_compiles()
+
+	def _assert_gdscript_compiles(self) -> None:
+		godot = os.environ.get("GODOT") or shutil.which("godot") or shutil.which("godot4")
+		if not godot:
+			self.fail("no Godot binary found: set GODOT=/path/to/godot. This arm is not skippable - a "
+					  "syntax test that skips when it cannot run is the defect it replaced.")
+		game_dir = REPO_ROOT / "game"
+		files = sorted(p for p in game_dir.rglob("*.gd") if "tests" not in p.relative_to(game_dir).parts)
+		self.assertTrue(files, "no .gd files found to parse")
+		targets = ["res://" + str(p.relative_to(game_dir)).replace(os.sep, "/") for p in files]
+		proc = subprocess.run(
+			[godot, "--headless", "--path", str(game_dir), "--script", "res://tests/_parse/parse_check.gd", "--"] + targets,
+			capture_output=True, text=True, timeout=900,
+		)
+		out = (proc.stdout or "") + (proc.stderr or "")
+		self.assertIn("PARSE_SUMMARY", out, "the parse checker did not run: " + out[-2000:])
+		bad = [line for line in out.splitlines() if "Parse Error" in line or "Compile Error" in line]
+		where = [line.strip() for line in out.splitlines() if line.strip().startswith("at: GDScript")]
+		self.assertFalse(bad, "GDScript does not compile:\n" + "\n".join((bad + where)[:40]))
 
 	def test_cross_module_symbol_resolution(self) -> None:
 		class_symbols: dict[str, set[str]] = {}

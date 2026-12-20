@@ -137,6 +137,27 @@ jobs:
           chmod +x "$GODOT"
           "$GODOT" --version
 
+      # THE STATIC SUITE STANDS BETWEEN MAIN AND HIS PHONE (2026-12-20). Measured: this workflow
+      # checked the base, built, signed and published and never ran tools/tests, while the Windows
+      # workflow refuses to build from a tree that fails the same suite - so patches 52, 53 and 54
+      # reached a phone from a tree the Windows build would not have touched. It runs after Godot is
+      # installed, because the syntax arm compiles the game and needs the binary, and before the
+      # export, so a red costs a failed run and nothing else.
+      - name: The static suite must be green before a patch is cut
+        working-directory: Yu-Gi-Oh-Power-of-Chaos-Remake-main
+        env:
+          PYTHONPATH: tools
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tools/tests -p 'test_*import.py' -v
+          python -m unittest discover -s tools/tests -p test_android_builder.py -v
+          python -m unittest discover -s tools/tests -p test_android_toolchain.py -v
+          python -m unittest discover -s tools/tests -p test_updater.py -v
+          python -m unittest discover -s tools/tests -p test_card_translations.py -v
+          python -m unittest discover -s tools/tests -p test_reviewed_card_pack.py -v
+          python -m unittest discover -s tools/tests -p test_dlg_ara_guard.py -v
+          python -m unittest discover -s tools/tests -p test_ygojson_and_extra_effects.py -v
+
       # THE DURABLE BASE (2026-12-16). A patch is cut against the base's CODE, and the APK that
       # code came in stops existing the moment a newer APK takes its place on the tag - which is
       # exactly what blocked patch 11: 2.1.6 was superseded on latest-build and no asset for it
