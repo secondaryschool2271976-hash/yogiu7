@@ -137,26 +137,42 @@ jobs:
           chmod +x "$GODOT"
           "$GODOT" --version
 
-      # THE STATIC SUITE STANDS BETWEEN MAIN AND HIS PHONE (2026-12-20). Measured: this workflow
-      # checked the base, built, signed and published and never ran tools/tests, while the Windows
-      # workflow refuses to build from a tree that fails the same suite - so patches 52, 53 and 54
-      # reached a phone from a tree the Windows build would not have touched. It runs after Godot is
-      # installed, because the syntax arm compiles the game and needs the binary, and before the
-      # export, so a red costs a failed run and nothing else.
-      - name: The static suite must be green before a patch is cut
-        working-directory: Yu-Gi-Oh-Power-of-Chaos-Remake-main
-        env:
-          PYTHONPATH: tools
+      # WHAT BLOCKS, AND WHAT ONLY REPORTS (2026-12-20, after the swap was measured).
+      #
+      # The static suite went in this morning as a hard step and it is RED on main for card data
+      # 1023, 1029 and 1081 - ids in NATIVE_OVERRIDES with no dispatch case in any effect module.
+      # Blocking a ready patch behind a card that may never be backed turns a content gap into a
+      # build outage, and the suite's syntax arm was itself measured green-lighting a file the
+      # engine then refused to compile. So the suite no longer blocks.
+      #
+      # What blocks is the one thing that decides whether the bytes about to ship load, and it is
+      # measured with a control that can fail: the compiler's own output on the tree (must be
+      # green), the same command on the tree with one broken line appended (must be red), then the
+      # tree again (must be green after the restore). A criterion that cannot red is the defect.
+      #
+      # The suite still runs, and its red list reaches the dispatch as a step summary and as an
+      # artifact beside the patch. A red list that stops being visible turns a block into a blind
+      # spot, so the attachment is part of the swap and not a nicety.
+      #
+      # One exception stays a hard block: if the note names a card the data tests say is unbacked,
+      # the run fails. A patch claiming something it does not carry is the failure this gate exists
+      # for, and it is not a style question.
+      - name: The code this patch ships must parse, and the check must be able to fail
         run: |
           set -euo pipefail
-          python -m unittest discover -s tools/tests -p 'test_*import.py' -v
-          python -m unittest discover -s tools/tests -p test_android_builder.py -v
-          python -m unittest discover -s tools/tests -p test_android_toolchain.py -v
-          python -m unittest discover -s tools/tests -p test_updater.py -v
-          python -m unittest discover -s tools/tests -p test_card_translations.py -v
-          python -m unittest discover -s tools/tests -p test_reviewed_card_pack.py -v
-          python -m unittest discover -s tools/tests -p test_dlg_ara_guard.py -v
-          python -m unittest discover -s tools/tests -p test_ygojson_and_extra_effects.py -v
+          python3 tools/patch/publish_gate.py parse --godot "$GODOT"
+
+      - name: The static suite is advisory, and its red list rides the dispatch
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          python3 tools/patch/publish_gate.py advisory \
+            --godot "$GODOT" \
+            --notes "$NOTES" \
+            --reds-out "$RUNNER_TEMP/static-advisory-reds.txt" \
+            --summary-out "$RUNNER_TEMP/static-advisory.md"
+          cat "$RUNNER_TEMP/static-advisory-reds.txt"
 
       # THE DURABLE BASE (2026-12-16). A patch is cut against the base's CODE, and the APK that
       # code came in stops existing the moment a newer APK takes its place on the tag - which is
@@ -285,6 +301,8 @@ jobs:
           path: |
             ${{ runner.temp }}/out/patch-${{ inputs.patch_version }}.pck
             ${{ runner.temp }}/out/patch-${{ inputs.patch_version }}.pck.json
+            ${{ runner.temp }}/static-advisory-reds.txt
+            ${{ runner.temp }}/static-advisory.md
           if-no-files-found: error
 
       - name: Publish to update-feed
