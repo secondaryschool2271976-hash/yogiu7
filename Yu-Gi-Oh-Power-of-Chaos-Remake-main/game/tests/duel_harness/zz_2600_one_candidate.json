@@ -1,0 +1,190 @@
+{
+ "scenarios": [
+  {
+   "name": "2600 ONE legal Fusion target: the pile pick must open a ONE-ROW window and the press summons it - his rule «حتى لو ما فيش الا اختيار واحد بس يسالني برده»",
+   "note": "The single-candidate branch in ask_pile_card (custom_duel_ops.gd:8438 before the fix) took the only legal card with no window. With the branch gone the pick falls through to the same engine list window the two-candidate arm uses, with one row. RED-BEFORE: restore that branch and this arm cannot be answered - the declared list_picks [0] is never consumed and the summon happens on its own.",
+   "field": [
+    [
+     {
+      "card": 2600,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "lp": [
+    2000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 2600,
+    "loc": "field",
+    "kind": "activate",
+    "frames": 300
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.lp": 1000,
+    "p0.field.1": 2559
+   }
+  },
+  {
+   "name": "2600 TWO legal Fusion targets: unchanged - the window still opens with both rows and row 0 is summoned",
+   "note": "The behaviour that already worked; it must not move.",
+   "field": [
+    [
+     {
+      "card": 2600,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559,
+     2568
+    ],
+    []
+   ],
+   "lp": [
+    2000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 2600,
+    "loc": "field",
+    "kind": "activate",
+    "frames": 300
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.lp": 1000,
+    "p0.field.1": 2559
+   }
+  },
+  {
+   "name": "MUTANT 2600 zero-target claim: the same board with a LEGAL Fusion (2559) in the extra deck, still asserting no LP was paid - must fail, because the legal pick pays the 1000",
+   "note": "The mutation for the zero-candidate arm: put a legal card in the pile and the 'no LP paid' claim must break. Same board, same act, one card different.",
+   "field": [
+    [
+     {
+      "card": 2600,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "lp": [
+    2000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 2600,
+    "loc": "field",
+    "kind": "activate",
+    "frames": 300
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_fail": true,
+   "expect": {
+    "p0.lp": 2000
+   }
+  },
+  {
+   "name": "2600 ZERO legal Fusion targets: still cancels silently - no window, no LP paid",
+   "note": "The empty case is untouched by the fix. allow_static_expect because the claim is that nothing moved; the sibling arms above are the witness that this act does move the board when it is legal.",
+   "field": [
+    [
+     {
+      "card": 2600,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2560
+    ],
+    []
+   ],
+   "lp": [
+    2000,
+    8000
+   ],
+   "act": {
+    "p": 0,
+    "card": 2600,
+    "loc": "field",
+    "kind": "activate",
+    "frames": 300
+   },
+   "allow_static_expect": true,
+   "expect": {
+    "p0.lp": 2000
+   },
+   "static_expect_mutant": "MUTANT 2600 zero-target claim: the same board with a LEGAL Fusion (2559) in the extra deck, still asserting no LP was paid - must fail, because the legal pick pays the 1000"
+  },
+  {
+   "name": "2600 ONE legal target, AUTOMATIC SEAT (p1, no hot seat): no window, no stall, the summon still happens - the condition that must not break",
+   "note": "An automatic seat never reaches the cardinality block at all: ask_pile_card returns false at the human_owed check and choose_pile_then takes its own automatic pick. No declaration of any kind is made in this arm, so if a window opened the resolution would stall and the summon would not land.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2600,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [],
+    [
+     2559
+    ]
+   ],
+   "lp": [
+    8000,
+    2000
+   ],
+   "act": {
+    "p": 1,
+    "card": 2600,
+    "loc": "field",
+    "kind": "activate",
+    "frames": 400
+   },
+   "expect": {
+    "p1.lp": 1000,
+    "p1.field.1": 2559
+   }
+  }
+ ]
+}

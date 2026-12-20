@@ -8448,9 +8448,13 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		if cand.is_empty():
 			on_pick.call(-1)
 			return true
-		if cand.size() == 1:
-			on_pick.call(int(cand[0]))
-			return true
+		# ONE LEGAL CANDIDATE IS STILL A QUESTION (2026-12-20, his rule: «حتى لو ما فيش الا اختيار واحد بس يسالني برده»).
+		# The single-candidate branch that used to stand here took the card with no window at all, so every pile pick
+		# with exactly one legal card (Magical Scientist 2600 with one Level<=6 Fusion, and every other FUSION..BANISH
+		# caller of this family) resolved behind the player's back. The count no longer decides: one candidate falls
+		# through to the same list window the two-candidate case builds, with one row. The empty case above still
+		# cancels silently, and a seat with nobody behind it never reaches this block (it returns at the human_owed
+		# check above), so CPU, net, replay and headless keep the automatic pick.
 	duel.f407580(p & 1, loc, 0, 0)
 	var m = duel.m
 	var n: int = m.u16(0xa11924)
