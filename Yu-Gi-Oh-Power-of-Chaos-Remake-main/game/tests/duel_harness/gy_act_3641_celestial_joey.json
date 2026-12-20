@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "GY MENU 3641: the Graveyard click offers Celestial clause 2 (hand empty, 3641 + 3622 in the GY)",
+   "note": "JOEY PORT of the same clause, and a SEPARATE FILE on purpose: on joey the clause opens the banish confirm and then a 'Choose a card' window for the partner, so it consumes ONE answer and ONE list pick, where Core consumes two answers and no pick. A fixture that declared both shapes would be refused R-DU on either port, so the two ports get one fixture each and each says which port it drives. clear_sent_gy empties the engine's sent-to-GY-this-turn record, because joey's board builder registers a fixture's grave placement as a send this turn (joey_port_o.gd:73) and Core does not - the board is SYNTHETIC in that respect, so the green is evidence that the card is reachable and resolves once the board its text describes exists, not evidence that a real joey Graveyard one turn later works.",
+   "clear_hand": 0,
+   "grave": [
+    [
+     3641,
+     3622
+    ],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3641
+   },
+   "expect": {
+    "p0.banish.has:3641": true,
+    "p0.banish.has:3622": true,
+    "p0.hand.count": 2
+   },
+   "answers": [
+    1
+   ],
+   "clear_sent_gy": [
+    0
+   ],
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "CONTROL GY MENU 3641: the same Graveyard with NO Destiny HERO partner - the menu must not offer it",
+   "note": "Negative arm for the router change: the card is in the GY, hand empty, and can_activate refuses it because the partner is mandatory. KNOWN SHAPE, stated so nobody reads it as measured-and-passed: a must-not-happen control cannot move a state key, so the harness reports this cell UNMEASURED (no asserted key moved) even when the router behaves. Its real reading is the printed line - '== GY_ACTIVATE card=3641 pile_i=0 candidates=[]' against the claim cell's 'candidates=[0]' - and it is the pair of those two lines, not this cell's verdict, that backs the green. It reads candidates=[] both before and after the router change, which is the point: the card decides, not the list.",
+   "clear_hand": 0,
+   "grave": [
+    [
+     3641
+    ],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3641
+   },
+   "expect": {
+    "p0.grave.has:3641": true,
+    "p0.banish.has:3641": false,
+    "p0.hand.count": 0
+   }
+  },
+  {
+   "name": "CONTROL GY MENU 3641: clear_sent_gy names the OTHER player - the menu must still not offer it",
+   "note": "The control that proves clear_sent_gy clears only what it names: identical to the claim cell except the key names player 1, so player 0's record is untouched and can_activate still refuses for the sent-this-turn gate. If this cell ever goes GREEN, the key is clearing more than the fixture declared.",
+   "clear_hand": 0,
+   "grave": [
+    [
+     3641
+    ],
+    []
+   ],
+   "act": {
+    "kind": "gy_activate",
+    "p": 0,
+    "card": 3641
+   },
+   "expect": {
+    "p0.grave.has:3641": true,
+    "p0.banish.has:3641": false,
+    "p0.hand.count": 0
+   },
+   "clear_sent_gy": [
+    1
+   ]
+  }
+ ]
+}
