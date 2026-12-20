@@ -193,6 +193,18 @@ var _sc_refused_sent: String = ""
 ## per arm is legitimate, and reachability is not a count. That case gets a printed line that says it is an
 ## approximation in its own text.
 var _sc_refused_guard: String = ""
+## R-TG (2026-12-20): a cell asserts a TRAP is in the GY after the cell itself activated it, and the harness
+## has no route that moves an activated trap anywhere. _activate_spell_to_gy is the only hand->GY placement a
+## resolved card gets, and it places SPELLS only: a trap returns silently, so `p0.grave.has:<trap id>` is
+## unsatisfiable whatever the card's handler does. Two instances measured before this rule existed - 2605
+## Mayakashi Metamorphosis and 3944's p1.grave.has:2529 - and both read as a card that lost its own card.
+## A false red of that shape sends a lane to fix a card that is working, so the cell is REFUSED by name instead.
+var _sc_refused_tg: String = ""
+## What _activate_spell_to_gy refused to move in THIS cell (empty when it moved nothing and refused nothing).
+var _sc_trap_no_move: String = ""
+## Every card id this cell ACTIVATES (act.card, the scenario's own card, or a step that activates it), filled at the
+## cell boundary. R-TG reads it so the refusal covers only the trap's own move and never a trap the cell destroys.
+var _sc_activated_ids: Array = []
 ## R-DU (parent ruling 2026-12-10): a cell that DECLARES an answer and whose scenario consumes none of it is refused.
 ## It used to be charged only when --strict-decl was passed, while the line it printed said "NOT A PASS under --strict"
 ## - so the tree printed a charge that named a flag which did not charge it, and 3187's seeded-in-GY control read
@@ -4163,9 +4175,28 @@ func _run() -> void:
 		# 3209 claim, and the trailer read R-EK:2 with cell 2 REFUSED for a kind it does not use. Every other per-cell
 		# refusal string is reset here for the same reason.
 		_sc_refused_ek = ""
+		_sc_refused_tg = ""
+		_sc_trap_no_move = ""
 		_sc_wrong_dialect = false
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
 		_sc_cur = _sc_name
+		_sc_activated_ids = []
+		var _tga_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+		var _tga_card: int = _id(_tga_act.get("card", -1))
+		if _tga_card > 0:
+			_sc_activated_ids.append(_tga_card)
+		var _tga_top: int = _id(sc.get("card", -1))
+		if _tga_top > 0 and not _sc_activated_ids.has(_tga_top):
+			_sc_activated_ids.append(_tga_top)
+		for _tga_st in (_tga_act.get("steps", []) if typeof(_tga_act.get("steps")) == TYPE_ARRAY else []):
+			if typeof(_tga_st) != TYPE_DICTIONARY:
+				continue
+			var _tga_c: int = _id((_tga_st as Dictionary).get("card", -1))
+			if _tga_c <= 0 or _sc_activated_ids.has(_tga_c):
+				continue
+			var _tga_op: String = str((_tga_st as Dictionary).get("op", ""))
+			if _tga_op == "" or _tga_op.find("activat") >= 0 or _tga_op.find("cast") >= 0:
+				_sc_activated_ids.append(_tga_c)
 		# THE OFFERED-CELL REGISTRY, filled before the cell runs so a LATER cell can cite it.
 		var _oc_steps: Array = ((sc.get("act", {}) as Dictionary).get("steps", []) if typeof(sc.get("act", {})) == TYPE_DICTIONARY else [])
 		var _oc_offered := false
@@ -5384,6 +5415,8 @@ func _run() -> void:
 			# Registered with the other refusals: _refused_cells holds one reason per cell, and this is the most
 			# specific fact about the run - the step the cell was written around never executed at all.
 			_refused_cells[_sc_name] = "R-SEQ :: %s" % _sc_refused_seq
+		if _sc_refused_tg != "":
+			_refused_cells[_sc_name] = "R-TG :: %s" % _sc_refused_tg
 		if _sc_refused_guard != "":
 			_refused_cells[_sc_name] = "R-GA :: %s" % _sc_refused_guard
 		if _sc_refused_decl != "":
@@ -5659,6 +5692,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-AA: %s - neither a pass nor a card finding)" % _sc_refused_aa
 		elif _sc_refused_sent != "":
 			_cell_verdict = "REFUSED (R-SENT: %s - neither a pass nor a card finding)" % _sc_refused_sent
+		elif _sc_refused_tg != "":
+			_cell_verdict = "REFUSED (R-TG: %s - neither a pass nor a card finding)" % _sc_refused_tg
 		elif _sc_refused_guard != "":
 			_cell_verdict = "REFUSED (R-GA: %s - neither a pass nor a card finding)" % _sc_refused_guard
 		elif _sc_refused_decl != "":
@@ -6087,12 +6122,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-AD": 0, "R-SEQ": 0}
+	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-AD": 0, "R-SEQ": 0, "R-TG": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d,R-TG:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"], _rbr["R-TG"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
@@ -21026,6 +21061,19 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 		var want: Variant = ex[key]
 		var ok_here: bool = (got != null and _bound_ok(got, str(bnd["op"]), int(bnd["n"]))) if not bnd.is_empty() else (got != null and _same(got, want))
 		if not ok_here:
+			# R-TG: THE ONE DEAD OPERAND THIS HARNESS CANNOT PRODUCE. The cell activated this trap and asserts it
+			# in the GY, and the reading is false. No route moves an activated trap there (an activated trap is
+			# not a Spell, so _activate_spell_to_gy returns without placing it), so the operand could never be
+			# true and a RED here blames the card for the instrument. Refused by name instead. It fires only on a
+			# FALSE reading, so a trap the cell really destroys into the GY reads true and keeps its measurement.
+			if loud and not _in_control and want is bool and bool(want):
+				var _tg_m: RegExMatch = RegEx.create_from_string("^(?:p[01]\\.)?(?:grave|gy)\\.has:(\\d+)$").search(str(key))
+				if _tg_m != null:
+					var _tg_cid2: int = int(_tg_m.get_string(1))
+					if _sc_activated_ids.has(_tg_cid2) and str(_card_row(_tg_cid2).get("category", "")) == "trap":
+						_sc_refused_tg = "the cell activated trap %d and asserts it in the GY (%s read false); no route in this harness moves an activated trap there" % [_tg_cid2, str(key)]
+						print("  TRAP->GY DEAD OPERAND %d: %s is false because the harness never moves an activated trap, so this cell is REFUSED rather than red" % [_tg_cid2, str(key)])
+						continue
 			bad += 1
 			_sc_fail_keys.append(str(key))
 			_sc_fail_vals[str(key)] = got
@@ -22133,7 +22181,14 @@ func _activate_spell_to_gy(eng, p: int, cid: int, loc: int) -> void:
 		# THE ALLOWANCE FLOOR: a guard about the INSTRUMENT is never absorbable by expect_guards.
 		_instrument_guards += 1
 		return
-	if str(c.get("category", "")) != "spell":
+	var _tgy_cat := str(c.get("category", ""))
+	if _tgy_cat == "trap":
+		# R-TG: an activated trap never moves here, and the silence is what made two cells blame their card.
+		if _sc_trap_no_move == "":
+			_sc_trap_no_move = "%d" % cid
+			print("  TRAP->GY NOT MODELLED %d: an activated trap never moves in this harness, so a grave.has:%d expect in this cell cannot be satisfied" % [cid, cid])
+		return
+	if _tgy_cat != "spell":
 		return
 	var shape := str(c.get("card_shape", ""))
 	var sub := str(c.get("subcategory", ""))

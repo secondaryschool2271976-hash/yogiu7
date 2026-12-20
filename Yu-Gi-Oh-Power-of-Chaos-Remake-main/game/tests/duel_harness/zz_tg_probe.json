@@ -1,0 +1,101 @@
+{
+ "scenarios": [
+  {
+   "name": "R-TG probe A: the 2605 cell WITH p0.grave.has:2605 asserted (the dead expect this rule exists for)",
+   "note": "Probe for R-TG. The parent cell deliberately omits p0.grave.has:2605 because an activated Trap never moves; this copy puts the key back so the rule has something to refuse. RED on a tree without the rule, REFUSED [R-TG] with it.",
+   "first": 0,
+   "hand_exact": true,
+   "hand": [
+    [
+     4009,
+     1037
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2605,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2605,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 4009,
+    "p0.field.5": 2605,
+    "p0.up.5": true,
+    "p0.grave.has:4009": false,
+    "p0.grave.has:2605": true
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "R-TG probe B: the SAME cell with no GY expect - the rule must not touch it",
+   "note": "Control for R-TG: same board, same act, no grave key. If this refuses, the rule is over-firing.",
+   "first": 0,
+   "hand_exact": true,
+   "hand": [
+    [
+     4009,
+     1037
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2605,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2605,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 4009,
+    "p0.field.5": 2605,
+    "p0.up.5": true,
+    "p0.grave.has:4009": false
+   },
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}
