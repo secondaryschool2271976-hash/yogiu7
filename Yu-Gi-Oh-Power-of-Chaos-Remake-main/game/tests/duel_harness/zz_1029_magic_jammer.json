@@ -1,0 +1,154 @@
+{
+ "scenarios": [
+  {
+   "name": "1029 Magic Jammer: a Spell is chained, the counter trap is offered, the discard window carries the hand's rows and the press takes the SECOND card, pays and negates",
+   "note": "Magic Jammer 1029, Counter Trap. Official and our pool agree word for word: 'When a Spell Card is activated: Discard 1 card; negate the activation, and if you do, destroy it.' THE CARD HAD NO PORT CODE AT ALL before this patch - CustomCardEffects.handles() returns only overrides() for an id under 2500 and 1029 was in no list - so the binary answered for it, which is the empty hand strip he photographed at 00:45. WHAT THIS ARM MEASURES, AND WHERE THE COUNT COMES FROM (parent correction 2026-12-20 01:58 and 02:01). The window is opened by choose_pile_then -> ask_pick -> ask_optional, which hands ONE extra dict to both of its routes: net_test_hook.call('opt', text, extra) and _ask_optional_ui(..., extra, ...) (custom_duel_ops.gd:6475, :6531, :6534), and _open_optional_prompt merges that same extra into duel.dialog_open (:8139-8140). So 'declare_options' is the SAME array on the dialog route and on the list route; what differs is that the harness can only COUNT it on the list route (duel_harness.gd:7099-7125, inside the declare_mode == 'list' branch) - its dialog log entry records msg/type/text/subcards and no option count (:16710). This arm therefore declares pick_ids_route list, which puts the window on the counted route, and expect_prompt_rows reads the payload the dialog would have carried. THAT IS A ROUTE CHOICE, NOT A FORCED PASS: nothing here asserts a row list the port does not build. THE PICK IS A CARD, NOT A ROW: pick_ids names 2522 (Brain Control), the SECOND card in the hand, so a window that offered one row, or a resolver that took row 0 by default, cannot satisfy this cell. THE LABEL IS THE WINDOW'S OWN, copied from the run's own line: `PROMPT opt Choose a card mode=list`. An earlier cut declared 'Choose the card' and the count was skipped without a word, which is why the literal is quoted here rather than paraphrased. AND THE COUNT IS CORROBORATED, NOT CREATED, by this assertion: the same run printed `PICK_ID row 1 for card 2522 of 2 option(s)`, so the number the count asserts is the number the resolver already reported when it took the second card. THE THREE CLAIMS: (1) the window carries BOTH hand cards - count 2 and the label 'Brain Control' present; (2) the press applies - p0.hand.count 1, the discarded card is the one named, and the negate lands (chainneg.0 is the 0x04 bit on the entry the chainlink step built); (3) the destroy reaches the negated Spell - p1.grave.has:1003, the weakest of the three because it depends on negate_chain_entry's destroy half reaching a card in a Spell/Trap zone the way the same call reaches 3283's monster. He accepted the run's evidence that this passes; if it is the only red, the offer and the cost are still proven. WHAT THIS CELL DOES NOT MEASURE, NAMED SO IT IS NOT MISTAKEN FOR A GAP IN THE CARD: the trap's departure to the Graveyard. The synthetic activate route calls CustomCardEffects.resolve_chain_link directly (duel_harness.gd:12441-12446 for p16 steps, :15687 for the bare activate act) and never runs the engine's post-resolution removal, which on the real route is f53bb70 -> _f_resolve_remove (duel_port_f.gd:1853-1856, :1708, :1739) - so EVERY custom trap still sits in its zone at the end of a synthetic cell, 2932 and 2944 included. The cells that do assert a trap in the GY reach it through the engine: lane_t1_t969 (auto_turn) and zz_p0_driver_traps (st_native). Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "hand": [
+    [
+     2521,
+     2522
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 1029,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "chainlink",
+      "count": 1,
+      "card": 1003,
+      "zone": 5,
+      "p": 1
+     },
+     {
+      "op": "activate",
+      "card": 1029,
+      "loc": "st",
+      "z": 5,
+      "can": true,
+      "ctx": {
+       "event": "chain_negate",
+       "is_spell": true,
+       "chain_cid": 1003,
+       "target_link": 0
+      }
+     },
+     {
+      "op": "pump"
+     }
+    ]
+   },
+   "expect_prompt_rows": [
+    {
+     "text": "Choose a card",
+     "count": 2,
+     "has": [
+      "Brain Control"
+     ]
+    }
+   ],
+   "expect": {
+    "chainneg.0": true,
+    "p0.hand.count": 1,
+    "p0.grave.has:2522": true,
+    "p1.grave.has:1003": true
+   },
+   "pick_ids": [
+    2522
+   ],
+   "pick_ids_route": "list"
+  },
+  {
+   "name": "1029 Magic Jammer, ONE card in hand: the discard does NOT ask - the one-candidate silent resolve, kept as the red-before arm for the layer patch",
+   "note": "THIS ARM IS THE EVIDENCE FOR THE LAYER PATCH, NOT A BROKEN CELL (parent, 2026-12-20 02:01). With ONE card in hand the cost was paid inside the activate step and the pump found no window at all, so the cell refuses R-DU. That is the single-candidate silent resolve he ruled against at 00:02 - 'even if there is only one option, ask me anyway' - and it is measured here on a real card rather than on a picker. THE SOURCE OF IT, so nobody hunts for it in the card: choose_pile_then asks only when idxs.size() >= 2 or the site is cancelable (custom_duel_ops.gd:8465-8478); with one candidate it calls on_pick with the automatic index and no question is ever built. ask_pick's own ask_single path (:7964-7978) is never reached from here, which is exactly the hole p_single_option_asked_main.patch closes. IT IS KEPT EXACTLY AS IT WAS WRITTEN: same three steps, same count-1 claim, same expects. Its claim uses the same literal, 'Choose a card', copied from the run's PROMPT line. When the layer patch lands, the pump finds its window, expect_prompt_rows reads one row, and this arm goes green with nothing in the cell changed - that is what makes it a red-before rather than a cell to repair. The Graveyard claim is NOT in this arm either, for the reason spelled out in the arm above: the departure is the engine's step and the synthetic route never runs it, so asserting it here would be a second false red on top of the one this arm is for.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "field": [
+    [
+     {
+      "card": 1029,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "chainlink",
+      "count": 1,
+      "card": 1003,
+      "zone": 5,
+      "p": 1
+     },
+     {
+      "op": "activate",
+      "card": 1029,
+      "loc": "st",
+      "z": 5,
+      "can": true,
+      "ctx": {
+       "event": "chain_negate",
+       "is_spell": true,
+       "chain_cid": 1003,
+       "target_link": 0
+      }
+     },
+     {
+      "op": "pump",
+      "list_picks": [
+       0
+      ],
+      "windows": 1
+     }
+    ]
+   },
+   "expect_prompt_rows": [
+    {
+     "text": "Choose a card",
+     "count": 1
+    }
+   ],
+   "expect": {
+    "chainneg.0": true,
+    "p0.hand.count": 0,
+    "p0.grave.has:2521": true,
+    "p1.grave.has:1003": true
+   }
+  }
+ ]
+}

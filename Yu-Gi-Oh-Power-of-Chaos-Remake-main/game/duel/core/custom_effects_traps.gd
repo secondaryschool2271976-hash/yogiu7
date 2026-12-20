@@ -11,7 +11,7 @@ const IDS: Array[int] = [
 	# patch inserts at line 19 and again just below FINAL_GEAS, so an entry in either place cannot be applied on
 	# top of it in either order. Two patches whose context blocks meet at the same line do not compose.
 	3954, # Canopic Protector: opponent activates a card or effect -> Special Summon 1 "Horus" monster.
-	969, 1017,
+	969, 1017, 1029,
 	2521, 2529, 2553, 2605, 2606, 2621, 2629, 2631, 2644, 2650,
 	2652, 2658, 2707, 2715, 2718, 2720, 2724, 2734, 2737, 2745,
 	2747, 2750, 2751, 2759, 2766, 2769, 2773, 2774, 2779, 2780,
@@ -508,6 +508,13 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			return (_fu_equip_union_zone(duel, p) >= 0 and CustomDuelOps.free_st_zone(duel, p) >= 0) or (_fu_equipped_union_slot(duel, p) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0)
 		2920: # Secret Barrel
 			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) + CustomDuelOps.total_field_cards(duel, opp) > 0
+		1029: # Magic Jammer
+			# "When a Spell Card is activated: Discard 1 card; negate the activation, and if you do, destroy it." The cost
+			# is a CARD, not a Spell (2932 Spell Shield Type-8 is the variant that costs a Spell), and it is paid at
+			# activation, so the gate asks only that the hand holds something to pay with. A Counter Trap: its Spell Speed 3
+			# comes from the native table because 1029 is a native id, so no CHAIN_RESPONSE_IDS entry is needed here.
+			return ev == "chain_negate" and bool(ctx.get("is_spell", false)) \
+					and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0
 		2932: # Spell Shield Type-8
 			return ev == "chain_negate" and bool(ctx.get("is_spell", false)) and (bool(ctx.get("targets_1_monster", false)) or _count_pile_spells(duel, p, CustomDuelOps.LOC_HAND) > 0)
 		2944: # Anti-Spell
@@ -1473,6 +1480,21 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2927: # Pitch-Black Power Stone
 			CustomDuelOps.add_counter(duel, p, z, "spell", 3)
+			return true
+		1029: # Magic Jammer
+			# THE COST IS PAID FIRST AND THE NEGATION RUNS INSIDE ITS CALLBACK: a card that could not pay must not negate.
+			# The pick is the asking path (choose_pile_then over the hand lands in ask_hand_pick), so a one-card hand is
+			# still the player's window - the owner's rule of 2026-12-20 - and the CPU/net/headless seats keep the
+			# automatic pick, which is the seat policy and not a choice made for a human.
+			var mj_link: int = int(ctx.get("target_link", 0))
+			# THE FILTER EXCLUDES NOTHING ON PURPOSE: "discard 1 card" is any card, so the only thing to test is that
+			# the slot holds one, and matching_pile_indices already skips an empty slot (idx == 0) before it calls this.
+			# Its arguments are (duel, idx, i) where idx is the CARD INDEX and i is the PILE POSITION - a filter written
+			# against the position would drop the first card in the hand, which is the one-card case the owner photographed.
+			var mj_flt := func(_d, _idx, _i) -> bool: return true
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, mj_flt, false, func(hi: int) -> void:
+				if CustomDuelOps.discard_hand_slot(duel, p, hi, 1) > 0:
+					CustomDuelOps.negate_chain_entry(duel, mj_link, true))
 			return true
 		2932: # Spell Shield Type-8
 			if bool(ctx.get("targets_1_monster", false)):

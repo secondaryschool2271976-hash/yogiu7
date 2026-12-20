@@ -42,7 +42,7 @@ static func all_registered_ids() -> Array[int]:
 ## Destiny HERO - Plasma already use. Ids only on the array line: the test that reads this list scans the
 ## whole initialiser for numbers, so prose inside it registers phantom overrides.
 const NATIVE_OVERRIDES: Array[int] = [1532, 489, 540, 729, 1048, 1330, 1337, 1521,
-	1068, 1046, 730, 1017]
+	1068, 1046, 730, 1017, 1029]
 
 
 
