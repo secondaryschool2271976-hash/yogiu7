@@ -5540,6 +5540,15 @@ func _run() -> void:
 					var _nr_i2: int = _nr_fs.rfind("expect_can")
 					var _nr_cut: int = maxi(_nr_i1 + 7 if _nr_i1 >= 0 else -1, _nr_i2 + 10 if _nr_i2 >= 0 else -1)
 					var _nr_kn: String = _nr_fs.substr(_nr_cut) if _nr_cut > 0 else _nr_fs
+					# A KEY NAME IS NEVER EMPTY (2026-12-20). `expect_can` and `act.expect_can` are declared as the BARE
+					# form - no dot after the key - so the prefix cut lands at the end of the string and the name came
+					# out "": TA-B printed "never=1 keys=" with nothing after it, a line that reads as if no key were
+					# involved when one was and the instrument could not name it. Measured over the corpus: 1,076 form
+					# instances across 5 forms derive empty, 1,039 of them the bare "expect_can", 28 "act.expect_can",
+					# and 9 step-level ones. When the cut leaves nothing, the form IS the name - and the form is what
+					# the cell actually declared, so nothing is invented here.
+					if _nr_kn.strip_edges() == "":
+						_nr_kn = _nr_fs
 					_nr_declared[_nr_kn] = int(_nr_declared.get(_nr_kn, 0)) + 1
 				var _nr_seen: Dictionary = _cov_seen_by_cell.get(_sc_name, {})
 				var _nr_seen_total: int = 0
@@ -5549,7 +5558,15 @@ func _run() -> void:
 				for _nr_k in _nr_declared.keys():
 					for _nr_r in maxi(int(_nr_declared[_nr_k]) - int(_nr_seen.get(_nr_k, 0)), 0):
 						_nr_never.append(str(_nr_k))
+				var _nr_never_n: int = _cov_decl_n - _cov_eval_n
 				var _nr_never_s: String = ", ".join(_nr_never) if not _nr_never.is_empty() else "NO KEY ATTRIBUTED - declared forms: %s" % (", ".join(_nr_forms) if not _nr_forms.is_empty() else "none recorded")
+				# NAMED IS NOT THE SAME AS COUNTED, AND THE LINE MUST NOT LET THEM PASS FOR EACH OTHER (2026-12-20).
+				# The list is built from declared FORMS minus the keys the evaluator recorded; the count comes from the
+				# evaluator's own counter. They disagree whenever a claim is noted without being counted or counted
+				# without being noted, and TA-C2 measured exactly that: never=1 with two names on the line. Printing
+				# the two names alone would read as "two claims never ran", so when the sizes differ the line says so.
+				if not _nr_never.is_empty() and _nr_never.size() != _nr_never_n:
+					_nr_never_s += " [%d named, %d counted - the list and the counter disagree, so neither is the whole answer]" % [_nr_never.size(), _nr_never_n]
 				var _nr_eval_s: String = (str(_cov_eval_n) if typeof(_cov_pair_v) == TYPE_ARRAY else "? (the evaluated side was never written for this cell)")
 				if _nr_allow != "":
 					print("  .. NEVER RAN, ALLOWED in '%s': %d of %d claim(s) never evaluated (%s) :: %s" % [_sc_name, _cov_decl_n - _cov_eval_n, _cov_decl_n, _nr_never_s, _nr_allow])
