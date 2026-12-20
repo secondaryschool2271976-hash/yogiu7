@@ -260,17 +260,11 @@ var _scenario: Dictionary = {}
 
 func apply_scenario(scenario: Dictionary) -> PackedStringArray:
 	var warnings := PackedStringArray()
-	# ONE LINE FOR THE WHOLE BOARD (2026-12-20): this appended one warning per key, so a rig that sets field, grave
-	# and top produced three look-alike lines and read as three separate problems when it is one screen dropping
-	# the whole board. Same message, one warning, naming every key it dropped.
-	var dropped := PackedStringArray()
 	for key in ["field", "grave", "top"]:
 		for row: Variant in scenario.get(key, []):
 			if row is Array and not (row as Array).is_empty():
-				dropped.append(str(key))
+				warnings.append("El motor nativo de Joey solo aplica mano y LP del escenario; se ignora %s." % key)
 				break
-	if not dropped.is_empty():
-		warnings.append("El motor nativo de Joey solo aplica mano y LP del escenario; se ignora %s." % ", ".join(dropped))
 	_scenario = scenario.duplicate(true)
 	return warnings
 
