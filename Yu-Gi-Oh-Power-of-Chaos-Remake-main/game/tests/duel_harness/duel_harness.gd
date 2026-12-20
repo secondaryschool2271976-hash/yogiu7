@@ -199,6 +199,21 @@ var _sc_refused_guard: String = ""
 ## GREEN with "UNCONSUMED DECLARATION (COUNT ONLY, nothing charged)" and the run exited 0 under --strict. A cell whose
 ## declared choice no window exercised measured nothing about the player's choice, so it is a third outcome, refused.
 var _sc_refused_decl: String = ""
+## R-NR (parent ruling 2026-12-20): A DECLARED CLAIM THAT NEVER EVALUATED, reported for a cell that would otherwise be
+## GREEN. The harness already counts it - the trailer prints "== COVERAGE ... NEVER RAN n of m" - but no verdict reads
+## that count, so a claim whose selector matched nothing is silently downgraded from asserted to not-asserted and the
+## cell stays green. Measured 20 Dec 02:06: expect_prompt_rows asked for "Choose the card", the window said "Choose a
+## card", the claim never ran, the cell read GREEN with 5 of its 6 claims - and that cell existed to catch an empty row
+## strip, which it never looked at.
+##
+## ONLY A CELL THAT WOULD OTHERWISE BE GREEN. The first census found 157 cells, dominated by ordinary board keys, and
+## most of them were already RED or REFUSED - those told the truth already and charging them again would be charging
+## them twice. The gate is the verdict the cell would otherwise get, not the counter alone.
+##
+## REPORT ONLY UNTIL THE POPULATION IS KNOWN: the line prints on every qualifying cell and the REFUSAL is behind
+## --nr=refuse (default: report), which is R-DU's own order - it refused five correct GREEN cells before its credit-key
+## map existed. A cell may opt out with `allow_unevaluated: "<reason>"`, printed lowercase with the reason.
+var _sc_refused_cov: String = ""
 ## R-UA (parent ruling 2026-12-11): a cpu:true attack op reached a response window and the step declared neither
 ## dlg_ans nor win_kinds, so the only value it could deliver was its own default (win_kinds defaults to [16], and the
 ## 0 that answers every other kind is the op's opinion). A value the cell did not declare is not a decision it made, so
@@ -4393,6 +4408,7 @@ func _run() -> void:
 		_sc_refused_sent = ""
 		_sc_refused_guard = ""
 		_sc_refused_decl = ""
+		_sc_refused_cov = ""   # R-NR is per cell, like every other refusal flag
 		_sc_refused_ua = ""
 		_sc_refused_ac = ""   # R-AC is per cell: a refusal left set from the previous cell would refuse every cell after it
 		_sc_refused_ab = ""   # R-AB likewise: per cell
@@ -5504,9 +5520,56 @@ func _run() -> void:
 			_cell_bucket(_sc_name, "false_expect")
 			_sc_false_expect += 1
 		else:
-			_cell_bucket(_sc_name, "passed")
-			if _wp_here:
-				_sc_wp_warned_passed += 1
+			# R-NR: A DECLARED CLAIM THAT NEVER EVALUATED (parent ruling 2026-12-20). THIS IS WHERE IT BELONGS, and v1 got
+			# it wrong: the first cut sat inside the `if sc.has("known_red")` branch, so a cell without a mark never
+			# executed it - the demonstration cell printed GREEN with a named never-ran key and `grep -c R-NR` returned 0.
+			# A STRUCTURAL GATE BEATS A LIST OF CONDITIONS: this `else` IS "the cell would otherwise be green" - the bucket
+			# chain above has already ruled out engine-dead, every refusal, setup, coverage, record, wrong dialect, absence,
+			# unmeasured, known_red, red, weak and false_expect. The gate cannot drift from that chain, because it IS that
+			# chain's own decision, and a rule added above it is honoured without touching this block.
+			# REPORT ONLY UNTIL THE POPULATION IS KNOWN: the line prints on every qualifying cell, the REFUSAL is behind
+			# --nr=refuse (default: report), which is R-DU's own order. A cell may opt out with allow_unevaluated + a reason.
+			var _nr_allow: String = str(sc.get("allow_unevaluated", "")).strip_edges()
+			var _nr_ctl_early: bool = bool(_cov_control_by_cell.get(_sc_name, false))
+			if not _nr_ctl_early and _cov_decl_n > _cov_eval_n:
+				var _nr_forms: Array = _cov_forms_by_cell.get(_sc_name, [])
+				var _nr_declared: Dictionary = {}
+				for _nr_f in _nr_forms:
+					var _nr_fs: String = str(_nr_f)
+					var _nr_i1: int = _nr_fs.rfind("expect.")
+					var _nr_i2: int = _nr_fs.rfind("expect_can")
+					var _nr_cut: int = maxi(_nr_i1 + 7 if _nr_i1 >= 0 else -1, _nr_i2 + 10 if _nr_i2 >= 0 else -1)
+					var _nr_kn: String = _nr_fs.substr(_nr_cut) if _nr_cut > 0 else _nr_fs
+					_nr_declared[_nr_kn] = int(_nr_declared.get(_nr_kn, 0)) + 1
+				var _nr_seen: Dictionary = _cov_seen_by_cell.get(_sc_name, {})
+				var _nr_seen_total: int = 0
+				for _nr_k in _nr_seen.keys():
+					_nr_seen_total += int(_nr_seen[_nr_k])
+				var _nr_never: Array = []
+				for _nr_k in _nr_declared.keys():
+					for _nr_r in maxi(int(_nr_declared[_nr_k]) - int(_nr_seen.get(_nr_k, 0)), 0):
+						_nr_never.append(str(_nr_k))
+				var _nr_never_s: String = ", ".join(_nr_never) if not _nr_never.is_empty() else "NO KEY ATTRIBUTED - declared forms: %s" % (", ".join(_nr_forms) if not _nr_forms.is_empty() else "none recorded")
+				var _nr_eval_s: String = (str(_cov_eval_n) if typeof(_cov_pair_v) == TYPE_ARRAY else "? (the evaluated side was never written for this cell)")
+				if _nr_allow != "":
+					print("  .. NEVER RAN, ALLOWED in '%s': %d of %d claim(s) never evaluated (%s) :: %s" % [_sc_name, _cov_decl_n - _cov_eval_n, _cov_decl_n, _nr_never_s, _nr_allow])
+				else:
+					print("== NEVER RAN [R-NR] '%s' declared=%d evaluated=%s seen_keys=%d never=%d keys=%s :: %s" % [_sc_name, _cov_decl_n, _nr_eval_s, _nr_seen_total, _cov_decl_n - _cov_eval_n, _nr_never_s, ("REFUSED" if _arg("nr", "report") == "refuse" else "REPORT ONLY")])
+					if _arg("nr", "report") == "refuse":
+						_sc_refused_cov = "declared %d claim(s) and evaluated %s: %s never evaluated, so the cell did not test what it says it tests" % [_cov_decl_n, _nr_eval_s, _nr_never_s]
+			if _sc_refused_cov != "":
+				# A REFUSED CELL IS BUCKETED HERE, not left as passed: the giveback below is the same one every other
+				# refusal gets at :5449, and it is a no-op for a green cell (zero events). Without it the census would
+				# read passed=1 refused=1 for one cell - the double count the ONE-CELL-ONE-BUCKET ruling closed.
+				_refused_cells[_sc_name] = "R-NR :: %s" % _sc_refused_cov
+				_refused_dropped = (failures - fail_before) + (guard_failures - guard_before)
+				failures = fail_before
+				guard_failures = guard_before
+				_cell_bucket(_sc_name, "refused")
+			else:
+				_cell_bucket(_sc_name, "passed")
+				if _wp_here:
+					_sc_wp_warned_passed += 1
 		# BANKED FROM THE BUCKET THAT WON, after every rule has had its say: a cell that ended REFUSED contributes
 		# nothing here (its events are already given back), and a cell that ended SETUP/COVERAGE/INSTRUMENT has its
 		# events taken out of "judged claims failed" and its red taken out of failed_scenarios.
@@ -5531,7 +5594,7 @@ func _run() -> void:
 			# cell that measured nothing, but this block ran first and read "no events" as "the cell passes" - so
 			# zz_known_reds_open_gaps 3273 (R-DU) and 3271 (R-UW) printed KNOWN RED CLOSED while the census in the
 			# same run said refused=2. A refused, unmeasured or setup cell neither closes nor confirms a mark.
-			var _kr_refused: bool = _engine_dead or _sc_unmeasured != "" or _sc_refused_noop != "" or _sc_refused_seq != "" or _sc_refused_ek != "" or _sc_refused_ab != "" or _sc_refused_ad != "" or _sc_refused_ua != "" or _sc_refused_uw != "" or _sc_refused_aa != "" or _sc_refused_sent != "" or _sc_refused_guard != "" or _sc_refused_decl != "" or _sc_refused_pw != "" or _sc_refused_op != "" or _sc_refused_key != "" or _sc_refused_kc != "" or _sc_refused_ac != ""
+			var _kr_refused: bool = _engine_dead or _sc_unmeasured != "" or _sc_refused_noop != "" or _sc_refused_seq != "" or _sc_refused_ek != "" or _sc_refused_ab != "" or _sc_refused_ad != "" or _sc_refused_ua != "" or _sc_refused_uw != "" or _sc_refused_aa != "" or _sc_refused_sent != "" or _sc_refused_guard != "" or _sc_refused_decl != "" or _sc_refused_cov != "" or _sc_refused_pw != "" or _sc_refused_op != "" or _sc_refused_key != "" or _sc_refused_kc != "" or _sc_refused_ac != ""
 			var _kr_want: Array = _kr_want_keys(_kr)
 			if _kr_refused:
 				print("  .. KNOWN RED HELD '%s': the cell was refused, so the mark is neither closed nor confirmed" % _sc_name)
@@ -5583,6 +5646,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-GA: %s - neither a pass nor a card finding)" % _sc_refused_guard
 		elif _sc_refused_decl != "":
 			_cell_verdict = "REFUSED (R-DU: %s - a declared choice no window consumed, so the cell measured nothing about it)" % _sc_refused_decl
+		elif _sc_refused_cov != "":
+			_cell_verdict = "REFUSED (R-NR: %s)" % _sc_refused_cov
 		elif _sc_refused_pw != "":
 			_cell_verdict = "REFUSED (R-PW: %s - the act's windows are not the ones this cell declared, so nothing it asserts was measured)" % _sc_refused_pw
 		elif _sc_refused_op != "":
