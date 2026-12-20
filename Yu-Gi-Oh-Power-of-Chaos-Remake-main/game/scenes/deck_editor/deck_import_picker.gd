@@ -47,9 +47,6 @@ var _tab_photo: Button = null
 var _list_ready: VBoxContainer = null
 var _list_photo: VBoxContainer = null
 var _notice: Label = null
-## El rotulo dice la lista que se esta viendo. Antes era un texto fijo ("الديكات المستوردة") y el
-## panel abria en la pestana de conjuntos listos: el jugador leia "importados" y veia otros mazos.
-var _title: Label = null
 var _delete_btn: Button = null
 ## Que pestana se ve: el borrado solo existe en la de dikes importados.
 var _showing_ready := true
@@ -133,13 +130,13 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 10)
 	panel.add_child(root)
 
-	_title = Label.new()
-	_title.text = _tab_title(false)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_override("font", Assets.ui_font(700))
-	_title.add_theme_font_size_override("font_size", 24)
-	_title.add_theme_color_override("font_color", DialogTheme.GOLD)
-	root.add_child(_title)
+	var title := Label.new()
+	title.text = _tr("الديكات المستوردة", "Mazos importados", "Imported decks")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", Assets.ui_font(700))
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", DialogTheme.GOLD)
+	root.add_child(title)
 
 	# Guardar el dike actual y recuperar por codigo: van arriba, antes de las listas.
 	var codes := HBoxContainer.new()
@@ -278,18 +275,8 @@ func _empty_label(text: String) -> Label:
 	return empty
 
 
-## El rotulo del panel es el de la pestana que se ve, con las mismas palabras que su boton: el
-## jugador que lee "المجموعات الجاهزة" arriba y ve conjuntos listos no tiene que adivinar nada.
-static func _tab_title(ready: bool) -> String:
-	if ready:
-		return _tr("المجموعات الجاهزة", "Mazos listos", "Ready decks")
-	return _tr("المجموعات المستوردة", "Mazos importados", "Imported decks")
-
-
 func _show_tab(ready: bool) -> void:
 	_showing_ready = ready
-	if _title != null:
-		_title.text = _tab_title(ready)
 	_list_ready.visible = ready
 	_list_photo.visible = not ready
 	if _scroll != null:
