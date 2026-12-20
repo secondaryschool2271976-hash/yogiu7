@@ -70,9 +70,21 @@ jobs:
           cache-dependency-path: Yu-Gi-Oh-Power-of-Chaos-Remake-main/tools/pyproject.toml
       - name: Install converter tools
         run: python -m pip install ./tools
+      # A SYNTAX ARM WITHOUT AN ENGINE IS A RED THAT SAYS NOTHING (2026-12-20). dbfdc5ec made the
+      # static suite's compile arm unskippable: it looks for GODOT, then godot/godot4 on PATH, and
+      # fails rather than skipping. The engine used to be installed later, inside build_android.py, so
+      # on every clean runner that suite failed with "no Godot binary found" before it ever reached the
+      # code - measured on run 50676912617. This installs the same verified 4.7.2 archive into the
+      # cache the build already reads, before the suite that needs it.
+      - name: Install the engine the syntax arm needs
+        env:
+          PYTHONPATH: tools
+        run: |
+          python -c "from pathlib import Path; from build_windows import install_engine; print(install_engine(Path(r'${{ runner.tool_cache }}/poc-godot-4.7.2'), android=True))"
       - name: Run Android toolchain tests
         env:
           PYTHONPATH: tools
+          GODOT: ${{ runner.tool_cache }}/poc-godot-4.7.2/Godot_v4.7.2-stable_win64_console.exe
         run: |
           python -m unittest discover -s tools/tests -p test_android_builder.py -v
           python -m unittest discover -s tools/tests -p test_android_toolchain.py -v
