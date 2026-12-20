@@ -383,10 +383,17 @@ static func _label_of(duel, cid: int, where: String) -> String:
 
 
 ## Offers the candidates in a list prompt (first one without a local chooser) and calls `cb(candidate)`.
+## Every Ojama pick asks the player, INCLUDING a one-option one. His rule, 2026-12-20 00:02 (Telegram
+## 188245231): «مش عايز ينفذ اي حاجة تلقائي لنفسه، حتى لو ما فيش الا اختيار واحد بس يسالني برده» - nothing
+## resolves by itself, and a single legal option is still the player's to choose. This used to call
+## ask_pick only when cands.size() >= 2 and otherwise take cands[0] silently, which is exactly the
+## auto-pick he named. ask_pick(ask_single=true) draws the one-row list for a human seat and still
+## answers it automatically for a CPU seat, which is the engine's own policy for a seat nobody is
+## sitting at; closing the window without a pick re-asks instead of defaulting to row 0.
 static func _pick(duel, p: int, title: String, cands: Array, labels: Array, cb: Callable) -> void:
 	if cands.is_empty():
 		return
-	if cands.size() >= 2 and CustomDuelOps.ask_pick(duel, p, title, labels, cands, cb):
+	if CustomDuelOps.ask_pick(duel, p, title, labels, cands, cb, 0, false, [], true):
 		return
 	cb.call(cands[0])
 

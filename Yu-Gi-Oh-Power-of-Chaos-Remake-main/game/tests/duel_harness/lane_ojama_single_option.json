@@ -1,0 +1,45 @@
+{
+ "scenarios": [
+  {
+   "name": "OJC-3 SINGLE OPTION IS STILL A QUESTION: Ojama Country activated with exactly ONE Ojama card in hand and ONE Ojama monster in the Graveyard - both picks open a window and the player answers them",
+   "note": "His rule of 2026-12-20 00:02 (Telegram 188245231): nothing resolves by itself, and a single legal option is still the player's choice. Before the fix CustomOjama._pick called ask_pick only when there were two or more candidates and otherwise took cands[0] silently, so this board resolved with no window at all. After the fix the activation asks twice, once per pick, each list holding one row. The expects are the resolution's own outcome: the Ojama card leaves the hand for the Graveyard and the Ojama monster leaves the Graveyard for the field.",
+   "lang": "e",
+   "hand": [
+    [
+     3254,
+     3177
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3178
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3254,
+    "loc": "hand",
+    "answers": [
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3177": true,
+    "p0.field.any:3178": true,
+    "p0.hand.has:3254": false
+   }
+  }
+ ]
+}
