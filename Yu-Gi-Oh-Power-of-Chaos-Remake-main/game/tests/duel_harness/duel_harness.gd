@@ -7822,16 +7822,45 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var geng = duel.engine if duel is JoeyPresentationAdapter else duel
 		var gp: int = int(act.get("p", 0)) & 1
 		var gcard: int = _id(act.get("card", 0))
-		var gn: int = CustomDuelOps.pile_count(geng, gp, CustomDuelOps.LOC_GRAVE)
+		# THE ENGINE'S PLAYER, NOT THE SCENARIO'S (2026-12-20). Joey is inverted (_rp: engine p = 1 - scenario p), so
+		# the Core-side gp looked in the wrong Graveyard and reported "card 3641 is not in p0 Graveyard (0 card(s)
+		# there)" against a board whose gy= held it. Core returns p unchanged, so one path serves both ports.
+		var g_ep: int = _rp(geng, gp, "gy_activate")
+		var gn: int = CustomDuelOps.pile_count(geng, g_ep, CustomDuelOps.LOC_GRAVE)
 		var gi_found: int = -1
 		for gi in range(gn):
-			if (geng.cards.id_of(CustomDuelOps.pile_idx(geng, gp, CustomDuelOps.LOC_GRAVE, gi)) & 0xffff) == gcard:
+			if (geng.cards.id_of(CustomDuelOps.pile_idx(geng, g_ep, CustomDuelOps.LOC_GRAVE, gi)) & 0xffff) == gcard:
 				gi_found = gi
 				break
 		if gi_found < 0:
 			print("  !! gy_activate: card %d is not in p%d Graveyard (%d card(s) there)" % [gcard, gp, gn])
 			_guard_raise("gy-activate-card-d-is-not")
 			failures += 1
+		elif geng is JoeyEngine:
+			# JOEY HAS NO _m_gy_act_slots (2026-12-20). Its Graveyard window is the port's own pair in
+			# joey_port_w.gd: f59ff90(a, p, 14) answers WHICH entry the menu would offer (0 = none), and
+			# f59ff50(a, p, 14) is the activation itself. Both gate on a hardcoded 14-id list AND
+			# can_activate(..., LOC_GRAVE, ...), so a card off the list is unreachable there for the same
+			# reason 3641 was unreachable in Core. Driving the Core function on this engine would be a
+			# call to a method JoeyEngine does not have, which is why the act says which port it drives.
+			print("== GY_ACTIVATE joey probe handles=%s can_activate=%s sent_gy=%s hand=%d hopt=%s" % [
+				str(CustomCardEffects.handles(gcard)),
+				str(CustomCardEffects.can_activate(geng, g_ep, gcard, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi_found})),
+				str(CustomDuelOps.state(geng).get("sent_gy_this_turn", [[], []])[g_ep].has(gcard)),
+				CustomDuelOps.pile_count(geng, g_ep, CustomDuelOps.LOC_HAND),
+				str(CustomDuelOps.can_hopt(geng, g_ep, gcard))])
+			var j_entry: int = geng.f59ff90(0, g_ep, 14)
+			print("== GY_ACTIVATE joey_port_w card=%d pile_i=%d entry=0x%x candidates=%s" % [gcard, gi_found, j_entry, "[]" if j_entry == 0 else "[%d]" % (j_entry & 0xffff)])
+			var jret: int = geng.f59ff50(0, g_ep, 14)
+			print("== GY_ACTIVATE joey_port_w f59ff50 ret=%d" % jret)
+			# THE WINDOW LIVES ON `duel`, NOT ON THE JOEY ENGINE (2026-12-20). geng here is a NativeSessionEngine,
+			# which has no dialog_open; the Core branch reads geng because there geng IS the duel. Reading the wrong
+			# object aborted the handler before its return, which the harness then reported as an aborted cell.
+			for _jf in range(int(act.get("frames", 240))):
+				if not duel.dialog_open.is_empty() or not duel.list_open.is_empty():
+					_pump_choices(duel, sc)
+				else:
+					break
 		else:
 			var gslots: Array = geng._m_gy_act_slots(gp)
 			# '== ' PREFIX, NOT TWO SPACES (2026-12-20). run_scenarios.sh:15 filters stdout to '^(== |  !!)',
