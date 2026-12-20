@@ -2025,6 +2025,11 @@ func _step_online_timer(delta: float, presenting: bool) -> void:
 		_finish_online_forfeit_win("timeout", true)
 		return
 	if _online_timer.opponent_stalled:
+		# The one drop with no socket event on this side: the relay never told us the rival's link died
+		# (measured: a frozen peer produces no peer_left at all, and the relay's own heartbeat is
+		# answered by the edge in front of it). The stall clock is then the only thing that notices, so
+		# it is the only place that can write the row. Reason says what it is: 130 s of nothing.
+		Lan.report_drop("opponent_silent")
 		_finish_online_forfeit_win("timeout")
 
 

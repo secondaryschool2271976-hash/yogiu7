@@ -1077,6 +1077,28 @@ func record_online_match(result: int, game_id: String, pool: String) -> void:
 	f.close()
 
 
+## One row per socket end that produced no result (Lan.report_drop). Fire and forget: a dropped
+## player has no screen left to report on, so a failed post is dropped silently, and a relay that
+## predates the route answers 404, which is ignored. Nothing in the duel waits on this.
+func report_online_drop(fields: Dictionary) -> void:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	var base: String = server_url.strip_edges().trim_suffix("/")
+	if base == "":
+		return
+	var http := HTTPRequest.new()
+	http.timeout = 10.0
+	http.use_threads = false
+	add_child(http)
+	http.request_completed.connect(func(_result: int, _code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+		if is_instance_valid(http):
+			http.queue_free())
+	var err: int = http.request(base + "/api/online/drop", PackedStringArray(["Content-Type: application/json"]),
+			HTTPClient.METHOD_POST, JSON.stringify(fields))
+	if err != OK and is_instance_valid(http):
+		http.queue_free()
+
+
 func fetch_friends() -> Dictionary:
 	var res: Dictionary = await _request(HTTPClient.METHOD_GET, "/api/friends", null, true)
 	if bool(res.get("ok", false)):

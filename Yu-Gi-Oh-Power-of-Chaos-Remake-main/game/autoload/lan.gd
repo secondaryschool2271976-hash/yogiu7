@@ -36,6 +36,17 @@ const MAGIC := "POCLAN2"
 ## 6: .80 refuses to play against .79 and earlier (user decision): every build before .80 sent 5, so any peer on 5 is rejected with version_mismatch on both sides.
 const PROTOCOL_VERSION := 6
 const HELLO_MAGIC := "POCLAN3"
+## READ THIS BEFORE ADDING A MESSAGE TYPE. An unknown packet type does not get ignored: the engine
+## port treats it as a lost session (duel/core/duel_port_f.gd:2347, "Tipo desconocido: se avisa al
+## rival y la sesion se da por perdida"), and the relay forwards binary frames verbatim, so ONE frame
+## of a type an older build has never seen ends that duel instantly. Two consequences:
+##   - A new control frame (a "still here" beat, a resume token, anything) cannot simply be sent: it
+##     must be gated on the peer's PROTOCOL_VERSION, which arrives in the HELLO greeting (parts[3],
+##     read at _on_hello) and is stored in peer_build for exactly this kind of decision.
+##   - The comment above says a mismatch is REJECTED; the code does not (see _on_hello, VERSION-WARN):
+##     a mismatched peer is warned and played. So a new build can pair with an old one, and any frame
+##     the old one does not know is what actually kills the session. That is the trap: the obvious
+##     fix (a heartbeat packet) makes a drop more likely on a mixed-version night, not less.
 ## Saludo propio del port: nombre y juego de cada lado. En DirectPlay lo daba el mensaje de
 ## creacion de jugador (0xffff0007, nombre en +0x50/+0x60 del objeto de sesion). Va fuera del
 ## rango del juego.
@@ -198,6 +209,13 @@ var _incoming: Array[PackedByteArray] = []
 ## Paquetes del juego entregados a la aplicacion (el reloj del duelo en red lo usa como
 ## senal de que el rival sigue jugando).
 var received_packets := 0
+## Paquetes que este lado puso en el cable (relay o ENet). Se manda con la fila de caida: un lado que
+## envio 300 paquetes y recibio 3 no se cayo en el mismo sitio que uno que no movio ninguno.
+var packets_sent := 0
+## Cuando el relay emparejo la sala (0 = nunca). La fila de caida informa cuanto duro la sesion.
+var _ws_paired_msec := 0
+## Una sola fila por sesion: _finish_close puede entrar dos veces por el mismo corte.
+var _drop_reported := false
 var _query: PacketPeerUDP
 var _discovery: PacketPeerUDP
 var _announce_clock := 0.0
@@ -494,7 +512,10 @@ func _put_raw_packet(packet: PackedByteArray) -> bool:
 	if transport == Transport.RELAY:
 		if _ws == null or not _ws_paired or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
 			return false
-		return _ws.send(packet, WebSocketPeer.WRITE_MODE_BINARY) == OK
+		if _ws.send(packet, WebSocketPeer.WRITE_MODE_BINARY) == OK:
+			packets_sent += 1
+			return true
+		return false
 	if _peer == null or _remote_peer == 0:
 		return false
 	_peer.set_transfer_mode(MultiplayerPeer.TRANSFER_MODE_RELIABLE)
@@ -525,6 +546,14 @@ func _trace(what: String) -> void:
 
 func _finish_close(lost: bool) -> void:
 	_trace("finish_close lost=%s" % str(lost))
+	# The one path that used to write nothing. A duel whose link dies never reaches the result screen
+	# (Game.lan_lost -> open_title), so the local match log has no row for it and nothing anywhere
+	# counted a drop. The row is sent BEFORE the socket is torn down, from state that is still here:
+	# who I was, which room, how long the room lived, what I sent and received, and why the relay or
+	# my own link said it ended. A finished duel does not come through here with lost=true, so this
+	# cannot turn into a counter for the duels that did not drop.
+	if lost:
+		report_drop("")
 	_close_discovery()
 	if _peer != null:
 		_peer.close()
@@ -780,6 +809,9 @@ func _reset(player_name: String, game_id: String) -> void:
 	_ws_retry_not_before = 0
 	_chat_last_send_msec = 0
 	_ws_last_rx_msec = 0
+	_ws_paired_msec = 0
+	_drop_reported = false
+	packets_sent = 0
 	_lost_pending = false
 	_close_requested = false
 	_close_notice_sent = false
@@ -1076,6 +1108,7 @@ func _on_relay_control(text: String) -> void:
 			if r_pool in ["competitive", "sandbox"]:
 				online_pool = r_pool
 			_ws_paired = true
+			_ws_paired_msec = Time.get_ticks_msec()
 			_remote_peer = 1
 			# Who the opponent is, kept where the match log reads it. The room's ready message carries
 			# the name and, from the relay that sends it, the id; without the id record_online_match
@@ -1179,6 +1212,41 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 ## 0xffff0016 en 443aa0: DAT_005f3230 = 0x80158160 y la sesion deja de valer.
+## One row per socket end that produced no result. Called from _finish_close(lost) and, for the case
+## that has no socket event at all, from the duel's stall clock (reason "opponent_silent"). Fire and
+## forget: the post must never change what the duel does, and a relay that lacks the route answers 404.
+func report_drop(reason_override: String) -> void:
+	if _drop_reported or transport != Transport.RELAY or not _ws_paired:
+		return
+	_drop_reported = true
+	var why: String = reason_override.strip_edges()
+	if why == "":
+		why = peer_left_reason
+	if why == "":
+		why = "local_lost"
+	var lasted: int = -1
+	if _ws_paired_msec > 0:
+		lasted = maxi(0, Time.get_ticks_msec() - _ws_paired_msec)
+	var focused := true
+	if is_instance_valid(Online):
+		focused = Online.app_focused
+	var fields: Dictionary = {
+		"role": "host" if is_host else "guest",
+		"room": room_code,
+		"build": BuildInfo.text().strip_edges().replace("\n", " "),
+		"reason": why,
+		"ms": lasted,
+		"sent": packets_sent,
+		"received": received_packets,
+		"focused": focused,
+		"game": game,
+		"pool": online_pool
+	}
+	_log("fila de caida: %s" % JSON.stringify(fields))
+	if is_instance_valid(Online):
+		Online.report_online_drop(fields)
+
+
 ## True while the 30 s disconnect window runs: the session is already terminated but the duel still counts the rival as
 ## coming back, so waits on his answers must not auto-answer.
 func in_grace() -> bool:

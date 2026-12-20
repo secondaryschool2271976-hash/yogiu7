@@ -51,6 +51,19 @@ scenario file in each, and compare. Example on the Core target-flip fix: `core_l
 `duel_port_f.gd` (the receiver's Dragon's Bead and Dramatic Rescue report `can_activate=false` because `ctx.target_p` is the
 sender's side) and passes with the flip.
 
+## Adding a network message (read before you do)
+
+An unknown packet type does not get ignored: the engine port ends the session on it
+(`duel/core/duel_port_f.gd:2347`), and the relay forwards binary frames verbatim to the other player.
+`PROTOCOL_VERSION` is only a WARNING on a mismatch (`autoload/lan.gd`, `_on_hello`, VERSION-WARN), so
+an old build can pair with a new one and the first frame it does not recognise kills that duel.
+
+So any new message (a "still here" beat, a resume token, a heartbeat) has to be gated on the peer's
+version from the HELLO greeting (`parts[3]`, kept in `peer_build`) before it is sent. Measured
+2026-12-20: a dropped socket is announced to the survivor after 10 s (clean close) or 20 s (abrupt),
+and a frozen peer produces no announcement at all inside 112 s, so the "obvious" heartbeat fix is
+tempting, and shipping it ungated would break mixed-version duels instead of fixing drops.
+
 ## Limits (proven)
 
 - RAM: a 2 GB machine gets OOM-killed (exit 137) when several Godot jobs run at once. Run one job at a time.

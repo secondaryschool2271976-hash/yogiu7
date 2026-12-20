@@ -155,6 +155,20 @@ const WATCH_UNAVAILABLE = {
   message: "This match is not open to spectators"
 };
 const MAX_JSON_BODY_BYTES = 128 * 1024;
+// Drop reports. A duel whose socket dies never reaches the result screen, so the client posts one row
+// when the link ends with no result, and the relay counts it. Counters only: a reason is one short
+// token (the client's own peer_left_reason, a local_* code, or opponent_silent), never free text, so
+// this surface cannot be used to store anything. Without it the only record of a drop is the player's
+// memory, which is why "the connection cuts" could not be counted for a month.
+const DROP_REASON_MAX = 40;
+const DROP_RATE_WINDOW_MS = 60 * 1000;
+const DROP_RATE_MAX = 60;
+const dropCounts = new Map();
+const dropRoleCounts = new Map();
+const dropHits = new Map();
+let dropTotal = 0;
+let relayCloseTotal = 0;
+const relayCloseCounts = new Map();
 const WAITING_ROOM_TTL_MS = 15 * 60 * 1000;
 const HEARTBEAT_MS = 15 * 1000;
 const CLEANUP_INTERVAL_MS = 60 * 1000;
@@ -1133,6 +1147,36 @@ function writeJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+/** A reason is one short token: the client's peer_left_reason, a local_* code, or opponent_silent. */
+function dropReason(raw) {
+  const cleaned = String(raw == null ? "" : raw)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_:-]/g, "")
+    .slice(0, DROP_REASON_MAX);
+  return cleaned || "unknown";
+}
+
+/** Per-address limiter: a drop report is free to send, so one address cannot flood the counters. */
+function dropRateOk(req) {
+  const fwd = req && req.headers ? req.headers["x-forwarded-for"] : "";
+  const addr = String(fwd ? String(fwd).split(",")[0] : (req && req.socket && req.socket.remoteAddress) || "unknown").trim() || "unknown";
+  const now = Date.now();
+  const hits = (dropHits.get(addr) || []).filter((t) => now - t < DROP_RATE_WINDOW_MS);
+  if (hits.length >= DROP_RATE_MAX) {
+    dropHits.set(addr, hits);
+    return false;
+  }
+  hits.push(now);
+  dropHits.set(addr, hits);
+  if (dropHits.size > 5000) {
+    for (const [key, value] of dropHits) {
+      if (!value.length || now - value[value.length - 1] > DROP_RATE_WINDOW_MS) dropHits.delete(key);
+    }
+  }
+  return true;
+}
+
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     let bytes = 0;
@@ -1374,6 +1418,11 @@ function leaveRoom(ws, reason) {
   }
   const code = ws._roomCode;
   if (!code) return;
+  // A seat ended. Counted here because this is the one place the relay knows a room died and why;
+  // the second call for the same socket finds no room code and is not counted again.
+  relayCloseTotal += 1;
+  const closeReason = reason || "disconnected";
+  relayCloseCounts.set(closeReason, (relayCloseCounts.get(closeReason) || 0) + 1);
   ws._roomCode = null;
   const role = ws._role;
   ws._role = null;
@@ -1546,6 +1595,34 @@ async function handleHttp(req, res) {
   const pathname = parsedUrl.pathname;
 
   try {
+    // One row per socket end that produced no result. Fire and forget from the client: a dropped
+    // player has no screen to report on, and a relay that predates this route answers 404, which the
+    // client ignores, so a build carrying the counter is safe against a relay that lacks it.
+    if (req.method === "POST" && pathname === "/api/online/drop") {
+      if (!dropRateOk(req)) {
+        writeJson(res, 429, { ok: false, error: "rate_limited" });
+        return;
+      }
+      let body = null;
+      try {
+        body = await readJsonBody(req);
+      } catch {
+        writeJson(res, 400, { ok: false, error: "bad_request" });
+        return;
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        writeJson(res, 400, { ok: false, error: "bad_request" });
+        return;
+      }
+      const reason = dropReason(body.reason);
+      const role = body.role === "host" ? "host" : body.role === "guest" ? "guest" : "unknown";
+      dropTotal += 1;
+      dropCounts.set(reason, (dropCounts.get(reason) || 0) + 1);
+      dropRoleCounts.set(role, (dropRoleCounts.get(role) || 0) + 1);
+      writeJson(res, 200, { ok: true });
+      return;
+    }
+
     if (req.method === "GET" && (pathname === "/" || pathname === "/health")) {
       let duelPlayers = 0;
       for (const room of rooms.values()) duelPlayers += (room.host ? 1 : 0) + (room.guest ? 1 : 0);
@@ -1564,7 +1641,16 @@ async function handleHttp(req, res) {
         onlinePlayers: onlineSockets.size,
         rooms: rooms.size,
         players: duelPlayers,
-        uptimeSec: Math.floor(process.uptime())
+        uptimeSec: Math.floor(process.uptime()),
+        drops: {
+          total: dropTotal,
+          byReason: Object.fromEntries([...dropCounts.entries()].sort((a, b) => b[1] - a[1])),
+          byRole: Object.fromEntries(dropRoleCounts)
+        },
+        relayCloses: {
+          total: relayCloseTotal,
+          byReason: Object.fromEntries([...relayCloseCounts.entries()].sort((a, b) => b[1] - a[1]))
+        }
       });
       return;
     }
