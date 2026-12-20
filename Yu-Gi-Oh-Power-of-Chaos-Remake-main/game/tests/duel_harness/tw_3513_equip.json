@@ -29,7 +29,7 @@
     "rz": 5
    },
    "allow_open_prompt": true,
-   "note": "Engine activation regression: before the activation fix the card left the field and the Dragon stayed at 3000. This cell checks that it now stays and applies +400. The independent persistence and removal checks are in tw_3513_equip_leave.json.",
+   "note": "Engine activation regression: before the activation fix the card left the field and the Dragon stayed at 3000. This cell checks that it now stays and applies +400. The independent persistence and removal checks are in tw_3513_equip_leave.json. [R-TG 2026-12-20] THE TRAP MOVE IS NOW MODELLED AND THIS CELL IS RED ON PURPOSE: it asserts the trap still in its zone face-up after resolution, which was true only because the harness never moved an activated trap. A normal or counter trap is sent to the GY after resolution now, so this key reads false and the red is the fixture asserting the old artefact, not a card regression. The declaration is left as it was; correcting it belongs in its own change.",
    "expect": {
     "p0.atk.0": 3400,
     "p0.field.5": 3513

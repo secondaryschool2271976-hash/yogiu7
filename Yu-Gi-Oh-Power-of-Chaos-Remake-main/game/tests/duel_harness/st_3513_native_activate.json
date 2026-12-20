@@ -28,7 +28,7 @@
     "resolve": 60,
     "rz": 5
    },
-   "note": "Sets 3513 from the hand with the engine's own set (f53a400), then appends the activation with the engine's validated activation append (f53b960) and pumps 60 frames, so the zone is read AFTER the resolution instead of after the append. Measured 2026-12-08 X11: the append is accepted (appended=true at the set turn and the turn after), and after resolution the S/T zone reads id=0 with the Dragon at 3400 - the card leaves the zone and the equip applies. This is what the two leg7 3513 cells cannot show: they activate through the harness's direct-activate path, which leaves the card in the zone afterwards (5: \"3513(fd)\"). UPDATED 2026-12-12: this arm used to assert p0.field.5 == 0, i.e. it baked in the defect (the Trap leaving the field on activation). The card is an equip and stays; the arm now asserts that.",
+   "note": "Sets 3513 from the hand with the engine's own set (f53a400), then appends the activation with the engine's validated activation append (f53b960) and pumps 60 frames, so the zone is read AFTER the resolution instead of after the append. Measured 2026-12-08 X11: the append is accepted (appended=true at the set turn and the turn after), and after resolution the S/T zone reads id=0 with the Dragon at 3400 - the card leaves the zone and the equip applies. This is what the two leg7 3513 cells cannot show: they activate through the harness's direct-activate path, which leaves the card in the zone afterwards (5: \"3513(fd)\"). UPDATED 2026-12-12: this arm used to assert p0.field.5 == 0, i.e. it baked in the defect (the Trap leaving the field on activation). The card is an equip and stays; the arm now asserts that. [R-TG 2026-12-20] THE TRAP MOVE IS NOW MODELLED AND THIS CELL IS RED ON PURPOSE: it asserts the trap still in its zone face-up after resolution, which was true only because the harness never moved an activated trap. A normal or counter trap is sent to the GY after resolution now, so this key reads false and the red is the fixture asserting the old artefact, not a card regression. The declaration is left as it was; correcting it belongs in its own change.",
    "expect": {
     "p0.field.5": 3513,
     "p0.atk.0": 3400
@@ -62,7 +62,7 @@
     "resolve": 0,
     "rz": 5
    },
-   "note": "Control for the cell above: identical board and setup, but resolve=0 so no activation is appended and nothing is pumped. If the zone read and the ATK read in the cell above were defaults rather than measurements, this control would read the same; it must read the untouched board instead.",
+   "note": "Control for the cell above: identical board and setup, but resolve=0 so no activation is appended and nothing is pumped. If the zone read and the ATK read in the cell above were defaults rather than measurements, this control would read the same; it must read the untouched board instead. [R-TG 2026-12-20] THE TRAP MOVE IS NOW MODELLED AND THIS CELL IS RED ON PURPOSE: it asserts the trap still in its zone face-up after resolution, which was true only because the harness never moved an activated trap. A normal or counter trap is sent to the GY after resolution now, so this key reads false and the red is the fixture asserting the old artefact, not a card regression. The declaration is left as it was; correcting it belongs in its own change.",
    "expect": {
     "p0.field.5": 3513,
     "p0.atk.0": 3000
