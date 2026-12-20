@@ -1327,10 +1327,20 @@ func _redraw(light := false) -> void:
 			# El contador de la baraja propia sube al centro de la pila: la fila de la mano tapa el borde inferior.
 			_count(DuelGeometry.DECK[p] + Vector2(0, -36) if p == 0 else DuelGeometry.DECK[p], int(deck["count"]))
 		var grave: Dictionary = table.piles[p][DuelMem.LOC_GRAVE]
-		if int(grave["count"]) > 0:
-			var grave_top = _pile_position(p, DuelMem.LOC_GRAVE, int(grave["count"]))
-			_pile_top_card(p, DuelMem.LOC_GRAVE, grave, grave_top)
-			_register_card(grave_top, CARD_SIZE, p, 14, int(grave["count"]) - 1, int(grave["top"]), true)
+		# A card still flying into the pile is not in it yet: the presentation reports how many are on the way and
+		# the pile draws the rest, with the card BELOW them as its top - the top is the arriving card itself, and
+		# drawing it here is the double this change removes. Measured with a second card already in the Graveyard:
+		# a top-only version blanked that card for the whole flight (control A, other_visible 1 -> 0 at f2).
+		var arriving: int = int(_visual.pile_arrivals(p, DuelMem.LOC_GRAVE)) if _visual != null and _visual.has_method("pile_arrivals") else 0
+		var grave_shown := maxi(0, int(grave["count"]) - arriving)
+		if grave_shown > 0:
+			var shown: Dictionary = grave
+			if arriving > 0:
+				shown = grave.duplicate()
+				shown["top"] = DuelCardTable._pile_top_below(_duel, p, DuelMem.LOC_GRAVE, grave_shown)
+			var grave_top = _pile_position(p, DuelMem.LOC_GRAVE, grave_shown)
+			_pile_top_card(p, DuelMem.LOC_GRAVE, shown, grave_top)
+			_register_card(grave_top, CARD_SIZE, p, 14, grave_shown - 1, int(shown["top"]), true)
 			_count(JoeyPile.base_position(p, 14) if game == "joey" else DuelGeometry.GRAVE[p], int(grave["count"]))
 		if game in ["kaiba", "yugi"] and int(table.piles[p][DuelMem.LOC_BANISH]["count"]) > 0:
 			_excluded_pile(p, int(table.piles[p][DuelMem.LOC_BANISH]["count"]))

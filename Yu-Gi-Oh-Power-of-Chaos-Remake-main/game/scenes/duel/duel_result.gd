@@ -141,7 +141,7 @@ func _reward_total() -> int:
 ## 0x434cc0: n cartas al azar entre las que se ganan en este juego (CARD_Pack.bin, orden de
 ## indice); 1-3 tiradas segun el % de coleccion (>= 80 %, >= 90 %) hasta que salga una nueva.
 func _choose_cards(n: int) -> Array:
-	var pool := CardDB.obtainable_in(game)
+	var pool := CardReward.released_only(CardDB.obtainable_in(game), CardDB.is_released)
 	pool.sort_custom(func(a, b): return int(a["index"]) < int(b["index"]))
 	return CardReward.choose(pool, n, SaveData.card_count, UiRandom.draw_mod,
 			LauncherSettings.new_cards_only)   # 0x434d5d draws
