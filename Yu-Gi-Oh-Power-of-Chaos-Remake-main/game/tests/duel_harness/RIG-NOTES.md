@@ -1551,3 +1551,25 @@ one of them measures a hook invocation under a phase name, because no Core cell 
    `phase_now=5`. The act keeps running past EP into the next turn. So the tick's own `EP ENTER ... phase_now=5` line is
    the evidence that the transition happened, and a post-act `expect {"p0.phase": 5}` is asserting a moment that has
    already passed. Measured: `!! expected p0.phase == 5.0, got 7` on a run whose EP ENTER line said `reached=true`.
+
+## THE SAME CELL IS TWO DIFFERENT CELLS ON TWO DATA PACKS (2026-12-20)
+
+`== PRE-FLIGHT PACK NAMES N id(s) on this data pack (CardDB, the table the duel reads)` is the line
+that decides what a cell actually measured, and it lives in a log nobody diffs. Quote `pack=N` beside
+every verdict, not only in the run log, so a divergence shows up in the report instead of three
+reports later.
+
+Measured on `zz_2535_2543_sync_return.json`, same fixture bytes (md5 8850809d100a76d701fd8e744f8c1866),
+same tree, same command apart from the data root:
+
+- **pack=2323**: the discard filter comes down to one legal candidate, the summon runs SYNCHRONOUSLY,
+  `special_summon` returns the zone, both cells GREEN asserted+4, zero `DID NOT HAPPEN` prints. This is
+  the path the cells are named for.
+- **pack=2062**: the filter does NOT come down to one candidate, the window `Choose the monster to
+  discard` opens and stays open, the summon never happens at all, both cells RED with
+  `!! expected p0.field.0 == 2535.0, got 0` and the same `DID NOT HAPPEN` print. Here the cell exercises
+  the DEFERRED path with the prompt open - not the thing it is named for.
+
+So a green on this fixture says nothing until the pack is named, and a fix whose whole effect is a
+print cannot be measured on a pack where the summon does not happen. Before quoting any cell from this
+harness, quote its pack count.
