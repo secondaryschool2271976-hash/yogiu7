@@ -35,6 +35,10 @@ const DEFAULT_GRACE_SECONDS := 8.0
 const BOOT_SCREENS := ["launcher.gd", "launcher_android.gd", "content_setup.gd", "android_content_setup.gd"]
 
 var mounted := false
+## Versiones de las capas montadas debajo del parche nuevo, en orden de montaje. Un parche delta
+## solo trae lo que cambia desde la version contra la que se construyo, asi que el arbol correcto
+## es el APK mas las capas anteriores mas el parche nuevo.
+var layers_mounted: Array = []
 var reason := ""
 var manifest: Dictionary = {}
 var patch_dir := DEFAULT_PATCH_DIR
@@ -160,7 +164,14 @@ func _mount() -> void:
 		_refuse("sha256_mismatch", "expected=%s got=%s" % [expected, got])
 		return
 
-	# 5. Montar. replace_files=true: el parche gana sobre el contenido del APK.
+	# 5. LA PILA, DEBAJO DEL PARCHE NUEVO. Cada capa se verifica contra su propio manifiesto y se
+	# monta en orden de version; el parche nuevo se monta despues, asi que gana sobre ellas y ellas
+	# ganan sobre el APK. Si una capa no verifica no se monta NADA: media pila es un juego que
+	# arranca con la mitad nueva, que es peor que no actualizar.
+	if not _mount_layers():
+		return
+
+	# 6. Montar. replace_files=true: el parche gana sobre el contenido del APK.
 	if not ProjectSettings.load_resource_pack(pck_path, true):
 		_refuse("load_resource_pack_false", "path=%s" % pck_path)
 		return
@@ -187,6 +198,84 @@ func _mount() -> void:
 
 
 ## Releva los scripts que trae el parche: recarga el .gdc y le entrega el nombre .gd.
+## Monta las capas guardadas en user://patch/layers, de la version mas vieja a la mas nueva. Un
+## archivo que no se puede verificar no se salta: se rechaza el montaje entero, porque saltarse una
+## capa deja un arbol mezclado que arranca y hace cosas raras.
+func _mount_layers() -> bool:
+	layers_mounted.clear()
+	var dir_path := patch_dir.path_join("layers")
+	if not DirAccess.dir_exists_absolute(dir_path):
+		return true
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		_refuse("layers_unreadable", "path=%s" % dir_path)
+		return false
+	var names: Array = []
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while entry != "":
+		if not dir.current_is_dir() and entry.begins_with("layer-") and entry.ends_with(".pck"):
+			names.append(entry)
+		entry = dir.get_next()
+	dir.list_dir_end()
+	names.sort_custom(func(a, b): return _layer_version(a) < _layer_version(b))
+	for name in names:
+		var layer_pck := dir_path.path_join(String(name))
+		var layer_man := _read_json(layer_pck.trim_suffix(".pck") + ".json")
+		if layer_man.is_empty():
+			_refuse("layer_manifest_unreadable", "path=%s" % String(name))
+			return false
+		if int(layer_man.get("base_apk_version", -1)) != build_version_code():
+			_refuse("layer_base_mismatch", "path=%s want=%s have=%d" % [String(name), str(layer_man.get("base_apk_version")), build_version_code()])
+			return false
+		if not _signature_ok_for(layer_man):
+			_refuse("layer_signature_invalid", "path=%s" % String(name))
+			return false
+		var want := str(layer_man.get("patch_sha256", ""))
+		if want == "" or FileAccess.get_sha256(layer_pck) != want:
+			_refuse("layer_sha256_mismatch", "path=%s" % String(name))
+			return false
+		if not ProjectSettings.load_resource_pack(layer_pck, true):
+			_refuse("layer_load_false", "path=%s" % String(name))
+			return false
+		layers_mounted.append(int(layer_man.get("patch_version", 0)))
+		log_line("PATCHBOOT layer_mounted=%d path=%s" % [int(layer_man.get("patch_version", 0)), String(name)])
+	if not layers_mounted.is_empty():
+		print("PATCHBOOT layers_mounted=%d %s" % [layers_mounted.size(), str(layers_mounted)])
+	return true
+
+
+## El numero de version que el nombre de la capa declara: layer-54.pck -> 54.
+func _layer_version(file_name: String) -> int:
+	return int(String(file_name).trim_prefix("layer-").trim_suffix(".pck"))
+
+
+## Los archivos que el parche trae, contando las capas: un script que cambio una capa anterior y no
+## el parche nuevo sigue siendo el que corre, y su clase ya cargada tambien hay que relevarla.
+func _patched_files() -> Array:
+	var out: Array = []
+	var dir_path := patch_dir.path_join("layers")
+	if DirAccess.dir_exists_absolute(dir_path):
+		var dir := DirAccess.open(dir_path)
+		if dir != null:
+			var names: Array = []
+			dir.list_dir_begin()
+			var entry := dir.get_next()
+			while entry != "":
+				if not dir.current_is_dir() and entry.begins_with("layer-") and entry.ends_with(".json"):
+					names.append(entry)
+				entry = dir.get_next()
+			dir.list_dir_end()
+			names.sort_custom(func(a, b): return _layer_version(String(a)) < _layer_version(String(b)))
+			for name in names:
+				var layer_man := _read_json(dir_path.path_join(String(name)))
+				for f in layer_man.get("files", []):
+					out.append(f)
+	for f in manifest.get("files", []):
+		out.append(f)
+	return out
+
+
 ## Un fallo no tumba el arranque: se cuenta y se sigue, porque el juego con el cuerpo viejo sigue
 ## siendo jugable y el vigilante ya vigila el montaje.
 func _reload_patched_scripts() -> int:
@@ -194,7 +283,7 @@ func _reload_patched_scripts() -> int:
 	var failed := 0
 	var t0 := Time.get_ticks_msec()
 	var pending: Array = []
-	for f in manifest.get("files", []):
+	for f in _patched_files():
 		var entry := ""
 		if f is Dictionary:
 			entry = String(f.get("path", ""))
@@ -546,6 +635,16 @@ func _signing_payload_for(man: Dictionary) -> PackedByteArray:
 		str(man.get("patch_sha256", "")),
 		notes_hash.finish().hex_encode(),
 	]
+	# v2: un parche delta solo es correcto sobre la version contra la que se construyo, asi que la
+	# version instalada y la lista de capas van DENTRO de la firma. Sin ellas, cambiar el destino de
+	# un delta no cambia ni un byte firmado. Un manifiesto v1 no lleva base_patch_version y se
+	# verifica exactamente como antes: los dos formatos conviven, cada uno con su payload.
+	if man.has("base_patch_version"):
+		text += "%d\n%d\n" % [int(man.get("base_patch_version", 0)), (man.get("layers", []) as Array).size()]
+		for layer in (man.get("layers", []) as Array):
+			if not (layer is Dictionary):
+				continue
+			text += "%d\n%s\n" % [int(layer.get("patch_version", 0)), str(layer.get("patch_sha256", ""))]
 	return text.to_utf8_buffer()
 
 
