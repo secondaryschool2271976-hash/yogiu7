@@ -15947,7 +15947,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_stall_kind = "dialog" if (dlg1_open and (not dlg0_open or dlg1_lit != dlg0_lit)) else ("list" if (not duel.list_open.is_empty() and not lst0) else "ui")
 			_stall_lit = dlg1_lit
 			_stall_note = "resolved=%s dlg=%s list=%s ui=%s" % [str(handled), str(duel.dialog_open).substr(0, 120), str(duel.list_open).substr(0, 80), str(duel.ui_pending).substr(0, 80)]
-		_activate_spell_to_gy(eng, p, cid, res_loc)
+		_activate_spell_to_gy(eng, p, cid, res_loc, res_z)
 		print("resolved: ", handled)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
@@ -22169,9 +22169,7 @@ func _activate_place_staying(eng, p: int, cid: int) -> int:
 	print("  HARNESS placed activated card %d from the hand into S/T zone %d before resolution (the engine does this)" % [cid, nz])
 	return nz
 
-func _activate_spell_to_gy(eng, p: int, cid: int, loc: int) -> void:
-	if loc != CustomDuelOps.LOC_HAND:
-		return
+func _activate_spell_to_gy(eng, p: int, cid: int, loc: int, z: int = -1) -> void:
 	# The card's own row decides, not the CardDB stub: the stub only exists when a scenario sets
 	# "carddb": true, so keying on it made the placement a silent no-op in every other cell.
 	var c: Dictionary = _card_row(cid)
@@ -22183,10 +22181,36 @@ func _activate_spell_to_gy(eng, p: int, cid: int, loc: int) -> void:
 		return
 	var _tgy_cat := str(c.get("category", ""))
 	if _tgy_cat == "trap":
-		# R-TG: an activated trap never moves here, and the silence is what made two cells blame their card.
-		if _sc_trap_no_move == "":
-			_sc_trap_no_move = "%d" % cid
-			print("  TRAP->GY NOT MODELLED %d: an activated trap never moves in this harness, so a grave.has:%d expect in this cell cannot be satisfied" % [cid, cid])
+		# TRAP -> GY, MODELLED (2026-12-20). A NORMAL or COUNTER trap that resolves goes to its owner's GY, exactly
+		# like a Normal Spell, and the harness had no route for it at all - which is why 55 cells asserted a GY that
+		# could never hold the card (R-TG refuses them by name). A CONTINUOUS trap STAYS on the field: it is not a
+		# missing move, it is what the card does, so it is written down here rather than folded into the same branch.
+		var _tgy_shape := str(c.get("card_shape", ""))
+		var _tgy_sub := str(c.get("subcategory", ""))
+		if _tgy_shape.find("continuous") >= 0 or _tgy_sub == "continuous" or _tgy_shape.find("field") >= 0 or _tgy_shape.find("equip") >= 0:
+			print("  TRAP->GY %d STAYS on the field: a continuous trap is not sent to the GY after resolution, so a grave.has:%d expect is dead for the card's own reason" % [cid, cid])
+			return
+		# The source is where the card was activated from: the hand for a hand trap, an S/T ZONE for a set one. A set
+		# trap is face-down in the zone, so the pile readers cannot see it (measured: find_pile_index_by_id on
+		# LOC_FIELD_ST returned -1 on a trap that was set and activated) - zone_id reads the zone the way expect_fd
+		# does, and send_zone_to_gy is the engine's own move, so an immune board refuses it there instead of here.
+		if loc == CustomDuelOps.LOC_HAND:
+			var _tgy_hidx: int = CustomDuelOps.find_pile_index_by_id(eng, p, CustomDuelOps.LOC_HAND, cid)
+			if _tgy_hidx < 0:
+				print("  TRAP->GY %d already left the hand at resolution, nothing to place" % cid)
+				return
+			CustomDuelOps.move_pile_card(eng, p, CustomDuelOps.LOC_HAND, _tgy_hidx, p, CustomDuelOps.LOC_GRAVE)
+			print("  TRAP->GY %d after resolution (from the hand)" % cid)
+			return
+		if z < 0 or CustomDuelOps.zone_id(eng, p, z) != cid:
+			print("  TRAP->GY %d is not in S/T zone %d at resolution, nothing to place" % [cid, z])
+			return
+		if CustomDuelOps.send_zone_to_gy(eng, p, z):
+			print("  TRAP->GY %d after resolution (from S/T zone %d)" % [cid, z])
+		else:
+			print("  TRAP->GY %d NOT sent: the zone refused the move" % cid)
+		return
+	if loc != CustomDuelOps.LOC_HAND:
 		return
 	if _tgy_cat != "spell":
 		return
