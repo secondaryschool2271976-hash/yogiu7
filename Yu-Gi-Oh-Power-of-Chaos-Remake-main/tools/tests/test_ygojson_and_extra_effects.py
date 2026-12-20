@@ -224,11 +224,17 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		# incorrectly reports valid native registrations as missing custom data.
 		native_ids_by_module = {
 			"custom_effects_monsters_1.gd": {373, 1350, 1518},
-			"custom_effects_traps.gd": {969, 1017},
+			# 1029 Magic Jammer is the same shape as 969 and 1017: a native counter trap whose
+			# effect the port replaces, registered here and present in the pack's own cards.json,
+			# with no row in extra_cards.json because it is not a custom card (2026-12-20).
+			"custom_effects_traps.gd": {969, 1017, 1029},
 			# The equip-to-the-opponent arms, registered on 16 Dec 2026 for three base-pack cards whose
 			# native path offered the activation and then linked nothing. They are rows of the native
 			# database, not of extra_cards.json, so they are declared here rather than added to the pack.
-			"custom_effects_spells.gd": {1046, 1068},
+			# 1023 Tribute to the Doomed and 1081 Painful Choice are native cards in the pack's own
+			# database, routed through this module like the two equip shapes above. They were missing
+			# from this map, so the gate reported working cards as unbacked (2026-12-20).
+			"custom_effects_spells.gd": {1046, 1068, 1023, 1081},
 			"custom_effects_monsters_2.gd": {730},
 		}
 		native_ids = set().union(*native_ids_by_module.values())
@@ -699,7 +705,14 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		self.assertTrue(overrides, "NATIVE_OVERRIDES is empty, so no native card is overridden")
 		cases: set[int] = set()
 		for path in MODULE_FILES:
-			cases |= {int(tok) for tok in re.findall(r"^\t\t(\d{3,4}):", path.read_text(encoding="utf-8"), re.M)}
+			text = path.read_text(encoding="utf-8")
+			cases |= {int(tok) for tok in re.findall(r"^\t\t(\d{3,4}):", text, re.M)}
+			# A `match` label is not the only dispatch the engine uses. A card handled by an
+			# if/elif gate on cid is dispatched just as really - 1023 and 1081 are, and they work -
+			# and a scan that only sees match labels calls a working card unimplemented. Widened
+			# 2026-12-20: it is the same defect as a checker that cannot see a channel the engine
+			# reads. A card with NEITHER shape is still reported, which is what this list is for.
+			cases |= {int(tok) for tok in re.findall(r"^[ \t]*(?:el)?if cid == (\d{3,4}):", text, re.M)}
 		self.assertEqual(
 			[i for i in overrides if i not in cases],
 			[],
