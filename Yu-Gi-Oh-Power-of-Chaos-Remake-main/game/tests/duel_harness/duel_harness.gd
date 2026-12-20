@@ -8010,10 +8010,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			failures += 1
 			print("  !! EP ENTRIES expected %d End Phase entr(ies), the act delivered %d" % [ep_declared, ep_produced])
 		if act.has("expect_phase"):
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
+			_cov_credit("act.expect_phase")
 			var ep_want_raw: Variant = act["expect_phase"]
 			var ep_want: int = int(ep_want_raw)
 			if typeof(ep_want_raw) == TYPE_STRING:
@@ -10527,10 +10524,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var sp_got: int = (eng.m.u8(sp_reg) >> 1) & 7
 		_validated = sp_got
 		print("  SETPHASE engine=%s reg=0x%x before=%d asked=%d read_back=%d" % ["joey" if sp_joey else "core", sp_reg, sp_before, sp_want, sp_got])
-		_asserted += 1
-		_sc_assert_seen = true
-		_asserted_claim += 1
-		_sc_checks += 1
+		_cov_credit("act.set_phase.read_back")
 		if sp_got != sp_want:
 			failures += 1
 			print("  !! SETPHASE the register reads %d after asking for %d" % [sp_got, sp_want])
@@ -10661,10 +10655,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				failures += 1
 				print("  !! ZMENU mask 0x%x carries bit 0x%x, expected it absent" % [zmask, int(zb3)])
 		if act.has("expect_f850"):
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
+			_cov_credit("act.expect_f850")
 			if (zf850 != 0) != bool(act["expect_f850"]):
 				failures += 1
 				print("  !! ZMENU f570850=%d, expected %s" % [zf850, str(bool(act["expect_f850"]))])
@@ -11317,18 +11308,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_validated = 0  # a String has no place in this int register; the state is printed and asserted below
 		print("  SUMMON_SOURCE p=%d z=%d state=%s cid=%d zone_id=%d" % [ss_p, ss_z, ss_state, ss_cid, CustomDuelOps.zone_id(eng, ss_p, ss_z)])
 		if act.has("expect_state"):
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
+			_cov_credit("act.expect_state")
 			if ss_state != str(act["expect_state"]):
 				failures += 1
 				print("  !! SUMMON_SOURCE state=%s, expected %s" % [ss_state, str(act["expect_state"])])
 		if act.has("expect_cid"):
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
+			_cov_credit("act.expect_cid")
 			if ss_cid != int(act["expect_cid"]):
 				failures += 1
 				print("  !! SUMMON_SOURCE cid=%d, expected %d" % [ss_cid, int(act["expect_cid"])])
@@ -12246,10 +12231,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if not eng.unported_calls.is_empty(): print("  AIB unported(eng): ", eng.unported_calls)
 		if act.has("expect_list"):
 			# The player's choice window must have been offered, with every candidate in it.
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
+			_cov_credit("act.expect_list")
 			var want: Array = act["expect_list"]
 			var missing: Array = []
 			for w in want:
@@ -17634,6 +17616,20 @@ func _cell_bucket(name: String, bucket: String) -> void:
 func _cov_note_asserted(key: String) -> void:
 	_cov_seen_keys[key] = int(_cov_seen_keys.get(key, 0)) + 1
 
+## Credit ONE evaluated claim under the name the DECLARED side uses, so counted and named are the same currency.
+## This replaces the four-line block (_asserted += 1 / _sc_assert_seen = true / _asserted_claim += 1 /
+## _sc_checks += 1) that appears at every credit site. The arithmetic is identical - no counter moves - and the
+## name is recorded where the claim was actually evaluated, instead of being reconstructed from the forms later.
+## `n` exists for the sites that credit several claims at once (a step carrying can+can_effect, a list of
+## expects); the name is recorded n times, which is how the seen map counts multiplicity.
+func _cov_credit(form: String, n: int = 1) -> void:
+	_asserted += n
+	_sc_assert_seen = true
+	_asserted_claim += n
+	_sc_checks += 1
+	for _cgi in n:
+		_cov_note_asserted(form)
+
 
 ## Count every form a cell can declare a claim in, and keep the dotted names so the print can say what never ran.
 func _count_declared(sc: Dictionary) -> void:
@@ -19580,10 +19576,7 @@ func _hold_screen(ui, sc: Dictionary, was_dialog: bool) -> bool:
 		# scene callback), so the hold the cell declares did not happen - and a hold that did not happen is not a pass.
 		_pump_gap(sc, "block_screen held a %s for %d frame(s) and the window CLOSED on its own without this pump answering it: something else answered the prompt, so the hold the cell declares did not happen" % [shape, n])
 		return false
-	_sc_checks += 1
-	_asserted += 1
-	_sc_assert_seen = true
-	_asserted_claim += 1
+	_cov_credit("block_screen")
 	print("  BLOCK_SCREEN held %d frame(s), %s still open, answering it now" % [n, shape])
 	return true
 
@@ -22493,10 +22486,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 			failures += 1
 			print("  !! NPOS B does not hold card 2902 in any monster zone (p0 %s, p1 %s) - the move never arrived, so no position on B can be read" % [str(_npos_bzones(db, 0)), str(_npos_bzones(db, 1))])
 		if sc.has("ft_expect_b_atk"):
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
+			_cov_credit("ft_expect_b_atk")
 			if np_b != bool(int(sc["ft_expect_b_atk"])):
 				failures += 1
 				print("  !! NPOS B is_atk_pos=%s but the fixture expected %s for a def_pos=%s send (A reads %s)" % [str(np_b), str(bool(int(sc["ft_expect_b_atk"]))), str(np_dp), str(np_a)])
@@ -22767,10 +22757,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	# parked run never reached. Each is a charge, so a one-sided handover and a park are both RED.
 	var ft_want_turns: int = int(sc.get("ft_expect_turns", 2))
 	if sc.has("ft_expect_match"):
-		_asserted += 1
-		_sc_assert_seen = true
-		_asserted_claim += 1
-		_sc_checks += 1
+		_cov_credit("ft_expect_match")
 	if not sc.has("ft_expect_match"):
 		pass
 	elif only_a.is_empty() and only_b.is_empty():
@@ -22779,10 +22766,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		failures += 1
 		print("  !! FT CLAIM DIVERGENCE: Draw Phase sampled on A only for turns %s, on B only for turns %s - a one-sided handover is a freeze on the machine that did not move" % [str(only_a), str(only_b)])
 	if sc.has("ft_expect_turns"):
-		_asserted += 1
-		_sc_assert_seen = true
-		_asserted_claim += 1
-		_sc_checks += 1
+		_cov_credit("ft_expect_turns")
 	if not sc.has("ft_expect_turns"):
 		pass
 	elif last_t_a >= ft_want_turns and last_t_b >= ft_want_turns:
@@ -22801,10 +22785,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 		# reader must not have to compare two strings to learn that this cell EXPECTS not to reach its own stop line.
 		print("  == FT CLAIM END: this cell EXPECTS the frame budget to end the run, not its own rule - declared on purpose, and it is not a pass about the walk")
 	if sc.has("ft_expect_end"):
-		_asserted += 1
-		_sc_assert_seen = true
-		_asserted_claim += 1
-		_sc_checks += 1
+		_cov_credit("ft_expect_end")
 	if not sc.has("ft_expect_end"):
 		pass
 	elif ft_ended_by == str(sc["ft_expect_end"]):
@@ -22821,10 +22802,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 	# a declaration copied from the engine's own picks cannot be told from a harness that ignores it. This compares the
 	# cards the run actually spent against the ones the cell named.
 	if sc.has("ft_expect_discards"):
-		_asserted += 1
-		_sc_assert_seen = true
-		_asserted_claim += 1
-		_sc_checks += 1
+		_cov_credit("ft_expect_discards")
 		var _want_d: Array = []
 		for _w in (sc.get("ft_expect_discards", []) as Array):
 			_want_d.append(int(_w))
@@ -22834,10 +22812,7 @@ func _flag_tick_net(data: String, sc: Dictionary) -> void:
 			failures += 1
 			print("  !! FT CLAIM DISCARDS: the run discarded %s, the cell named %s - the declared card is not what the windows spent" % [str(_ft_discards), str(_want_d)])
 	if sc.has("ft_expect_last_draw"):
-		_asserted += 1
-		_sc_assert_seen = true
-		_asserted_claim += 1
-		_sc_checks += 1
+		_cov_credit("ft_expect_last_draw")
 	if not sc.has("ft_expect_last_draw"):
 		pass
 	elif ft_last_observed >= 1 and dp_a.has(ft_last_observed) and dp_b.has(ft_last_observed):
