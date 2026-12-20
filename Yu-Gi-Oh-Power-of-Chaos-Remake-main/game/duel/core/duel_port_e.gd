@@ -60,6 +60,16 @@ func f54dcf0(p: int, z: int) -> int:
 ## (note_battle_destroyed, custom_duel_ops.gd:2804-2806). Cards gating on the hook's by_battle never fired for
 ## an "as if by battle" destruction, and cards gating on "not by_battle" fired when they should not.
 func f54de00(p: int, z: int, a3: int, a4: int, by_battle := false) -> int:
+	# DESTROY_ATTEMPTS, THE NATIVE HALF (2026-12-20). This is the SECOND destroy route and it never reaches
+	# CustomDuelOps.destroy_zone - the comment further down says so in its own words ("this is the NATIVE effect
+	# route and it never reaches destroy_zone"). A counter only in destroy_zone read 0 on a cell whose card had
+	# plainly been destroyed, which is how the second path was found. Counted here as well, so the number means
+	# "destroys aimed at this player's card" on every route rather than on one of them.
+	if not bool(CustomDuelOps.state(self).get("dz_native_call", false)):
+		var _att_st: Dictionary = CustomDuelOps.state(self)
+		if not _att_st.has("destroy_attempts"):
+			_att_st["destroy_attempts"] = {0: 0, 1: 0}
+		_att_st["destroy_attempts"][p & 1] = int(_att_st["destroy_attempts"][p & 1]) + 1
 	# Asked while the card is still in its zone: the 3137 gate reads the monster's race off the zone, and by the time
 	# the asks run below the zone is empty. This read is the FIRST of the two moments; the question itself is put
 	# once, at the bottom of this function (CustomDuelOps.after_destroy_asks), which is the SECOND.

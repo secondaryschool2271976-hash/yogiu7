@@ -174,6 +174,9 @@ var blocked_by_engine := 0
 var _blocked_keys := {}
 var _all_blocked_cell: bool = false   # this cell's every expect key was BLOCKED-BY-ENGINE: no claim was tested, so no GREEN
 var _sc_unmeasured: String = ""
+## DESTROY ATTEMPTS this cell produced, in SCENARIO player space, captured where the engine is in scope and
+## printed with the verdict in _run (which has no engine). Set by _check_expect, which every act branch calls.
+var _cell_da: Array = [0, 0]
 # HARD REFUSAL (parent ruling 2026-12-10): a window the ENGINE answered because the cell declared an answer and
 # did not consume it is not a measurement. Non-empty = this cell is REFUSED under rule R-AA, whatever colour it earned.
 var _sc_refused_aa: String = ""       # non-empty: the cell ended with the engine's question unanswered, so it is UNMEASURED
@@ -5794,6 +5797,9 @@ func _run() -> void:
 			print("  .. IDLE CAP EXHAUSTED %d time(s) in '%s' (%d idle call(s), %d cap frame(s) granted): the engine still had work when the cap ran out, so this cell is the one to re-read before trusting a CONTENDED run" % [_idle_cap_exhausted, _sc_name, _idle_calls, _idle_frames])
 		_decl_unused_total += _c_decl_unused
 		_pump_at_end_total += _c_pump_at_end
+		# THE DESTROY ATTEMPTS THIS CELL PRODUCED, in scenario player space, printed with the verdict so a reader can
+		# see whether a "protected" claim had anything aimed at it at all.
+		print("== DESTROY_ATTEMPTS p0=%d p1=%d" % [int(_cell_da[0]), int(_cell_da[1])])
 		print(("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, (",pumped_in_act=%d" % _c_pump_in_act) if _c_pump_in_act > 0 else "", _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""]) + (" t_ms=%d" % Time.get_ticks_msec()))
 		if _late_prompt_n > 0:
 			# NAMES THE CELL AND SAYS WHAT IT READ (parent order 2026-12-16). This used to print OUTSIDE the cell
@@ -18592,6 +18598,10 @@ func _query(duel, q: String) -> Variant:
 				return null
 			return _custom_prompt_opens
 		"lp": return CustomDuelOps.get_lp(duel, p)
+		# pN.destroy_attempts: destroys AIMED at player N's cards, landed or refused (counted in
+		# CustomDuelOps.destroy_zone). The reader a "the card does not move" cell needs: without it such a cell has
+		# no delta and can only pass as allow_static_expect, which cannot red-first on any pack.
+		"destroy_attempts": return int(CustomDuelOps.state(duel).get("destroy_attempts", {0: 0, 1: 0}).get(p, 0))
 		# pN.chainlast: the card id of the last chain link posted for player N, or -1. This is the reader the
 		# chain-link post (CustomDuelOps.chain_notify_new_link) is measured with: a cell that activates a card and
 		# asserts pN.chainlast is red on any tree where the post is removed, because the state it reads never appears.
@@ -21069,6 +21079,11 @@ func _stop_arm(duel, sa: Dictionary) -> void:
 
 
 func _check_expect(duel, sc: Dictionary) -> void:
+	# Capture the destroy-attempt counter here: every act branch calls this, and it is the one place per cell
+	# where the engine is in scope and the act has already run. Scenario player space, so _run can print it.
+	var _da_st: Dictionary = CustomDuelOps.state(duel).get("destroy_attempts", {0: 0, 1: 0})
+	var _da_j: bool = CustomDuelOps.is_joey(duel)
+	_cell_da = [int(_da_st.get(1 if _da_j else 0, 0)), int(_da_st.get(0 if _da_j else 1, 0))]
 	# PROBE SLOT (2026-12-11): a card-side instrument that must not perturb the window writes a string into
 	# CustomDuelOps.state under "probe_slot" during resolution; it is printed HERE, after the act, because a print
 	# inside the resolution can lose the window it is watching (INSTRUMENT_GAPS 25, measured on 3618 C2b).

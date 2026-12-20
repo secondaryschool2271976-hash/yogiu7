@@ -4244,6 +4244,14 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
+	# DESTROY_ATTEMPTS (2026-12-20): a destroy AIMED at a card of player p, counted whether it lands or is refused
+	# below. A cell whose whole claim is "the card does not move" has no board delta to assert, so a refusal is
+	# invisible to the harness's delta rule and such a cell can only pass as a static expectation - it cannot
+	# red-first on any pack. Counted after the empty-zone return so an attempt at nothing is not an attempt.
+	var _att_st: Dictionary = state(duel)
+	if not _att_st.has("destroy_attempts"):
+		_att_st["destroy_attempts"] = {0: 0, 1: 0}
+	_att_st["destroy_attempts"][p] = int(_att_st["destroy_attempts"][p]) + 1
 	# 3941 Nightmare Throne clause 2 needs the leaving card's face-up state, and this zone is cleared before the exit
 	# hooks run, so it is read here and handed to the hook.
 	var nt_was_up: int = 1 if is_face_up(duel, p, z) else 0
@@ -4400,7 +4408,12 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		# flag travels for the length of this call so f54de00 does not run them twice - the same shape
 		# "destroy_by_battle" already uses a few lines above.
 		state(duel)["after_destroy_asks_deferred"] = true
+		# ONE DESTROY IS ONE ATTEMPT (2026-12-20): f54de00 counts the native route, and this call is the custom
+		# route reaching it - counting there too made one destroy read 2 (measured: the witness cell read p1=2 for
+		# a single destroy). The flag says "this native call is mine", and f54de00 skips its own count while set.
+		state(duel)["dz_native_call"] = true
 		duel.f54de00(p, z, 1, 1, by_battle)
+		state(duel).erase("dz_native_call")
 		state(duel).erase("after_destroy_asks_deferred")
 	state(duel)["destroying_monster_zone"] = []
 	clear_zone_state(duel, p, z)

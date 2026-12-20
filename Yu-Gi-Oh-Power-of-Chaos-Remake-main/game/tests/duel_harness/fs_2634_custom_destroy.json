@@ -23,21 +23,21 @@
     "p": 0,
     "card": 2647,
     "loc": "hand",
-    "kind": "st_native",
-    "steps": [
-     {
-      "op": "hand_activate",
-      "card": 2647,
-      "frames": 240
-     }
-    ]
+    "kind": "activate"
    },
    "expect": {
-    "p1.field.any:2634": true
+    "p1.field.any:2634": true,
+    "p1.destroy_attempts": 1
    },
    "expect_fail": true,
    "mutant": true,
-   "note": "Must-fail twin for the claim below: same act, same destroy route, the protected card absent. It fails on p1.field.any:2634, which is the key the claim asserts, so the claim's green is a measurement and not a board it set up."
+   "note": "Must-fail twin for the claim below: same act, same destroy route, the protected card absent. It fails on p1.field.any:2634, which is the key the claim asserts, so the claim's green is a measurement and not a board it set up. 2026-12-20: the act is now `kind: activate`, because the previous `st_native` + hand_activate step opened no window and so never reached the destroy - the cell was green about a destroy that never happened. It also asserts p1.destroy_attempts=1, which the delta rule cannot see otherwise: the claim is that the card does NOT move, so a refusal leaves no board delta. The counter is incremented by CustomDuelOps.destroy_zone (custom route) and by duel_port_e.gd f54de00 (native route), with a guard so one destroy counts once.",
+   "answers": [
+    1
+   ],
+   "declare_picks": [
+    0
+   ]
   },
   {
    "name": "2634 Shield of the Millennium Dynasty: a custom Spell (2647 Smashing Ground) does not destroy it while it is face-up on the CUSTOM path",
@@ -62,21 +62,20 @@
     "p": 0,
     "card": 2647,
     "loc": "hand",
-    "kind": "st_native",
-    "steps": [
-     {
-      "op": "hand_activate",
-      "card": 2647,
-      "frames": 240
-     }
-    ]
+    "kind": "activate"
    },
    "expect": {
-    "p1.field.any:2634": true
+    "p1.field.any:2634": true,
+    "p1.destroy_attempts": 1
    },
-   "allow_static_expect": true,
    "static_expect_mutant": "WITNESS 2634: the same custom Spell on a board with NO Shield of the Millennium Dynasty, asserting the claim's own key - it must go RED here",
-   "note": "The destroy arrives through CustomDuelOps.destroy_zone with effect_source spell, the path that reads ONLY the zflag. 2634 stands face-up from the fixture, so the question this answers is whether the flag was written before the resolution; it was, and the card survived."
+   "note": "The destroy arrives through CustomDuelOps.destroy_zone with effect_source spell, the path that reads ONLY the zflag. 2634 stands face-up from the fixture, so the question this answers is whether the flag was written before the resolution; it was, and the card survived. 2026-12-20: the act is now `kind: activate`, because the previous `st_native` + hand_activate step opened no window and so never reached the destroy - the cell was green about a destroy that never happened. It also asserts p1.destroy_attempts=1, which the delta rule cannot see otherwise: the claim is that the card does NOT move, so a refusal leaves no board delta. The counter is incremented by CustomDuelOps.destroy_zone (custom route) and by duel_port_e.gd f54de00 (native route), with a guard so one destroy counts once.",
+   "answers": [
+    1
+   ],
+   "declare_picks": [
+    0
+   ]
   }
  ]
 }
