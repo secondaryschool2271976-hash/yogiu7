@@ -5219,7 +5219,7 @@ static func tribute_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 
 
 
-static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false, forced_z := -1, ignore_locks := false) -> int:
+static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false, forced_z := -1, ignore_locks := false, from_loc := -1, from_p := -1, from_z := -1) -> int:
 	p &= 1
 	# The summon locks (cannot_summon_until_turn, Ra's Disciple 3406, ss_lock_until_ep by kind) belong here, in the
 	# primitive, because no caller of this function consults can_special_summon first. The parameter defaults to
@@ -5262,6 +5262,23 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	# clearing the hide here drew the resting card underneath the effect from frame 0: the card was simply there and
 	# the animation played over it (measured: by_id first_visible_frame=0, hidden_frames=0). The zone stays withheld
 	# while the effect draws, and the handover is the effect's own counter>=320 frame.
+	# TRAVEL WHEN THE CALLER KNOWS WHERE THE CARD CAME FROM (2026-12-20, «الاستدعاء الخاص مش بيجي من حتة»): with
+	# no source the card only appears, measured on tests/duel_special_summon_probe.gd --route=by_id - zero frames of
+	# "move" against 19 on the from-pile route, which is the same summon with a source. The presentation already
+	# knows how to fly a "move" into a zone (the from-pile route presents exactly this before its "special"), so the
+	# travel is one event, not a new animation. from_loc -1 keeps every caller that does not know a source exactly
+	# as it is today.
+	if from_loc >= 0:
+		var fp: int = from_p if from_p >= 0 else p
+		# THE ZONE RIDES IN THE INDEX BITS, exactly the way the from-pile route packs its source
+		# ((src_p & 1) | ((loc & 0xf) << 1) | ((i & 0xff) << 5)). Without it a source ON THE FIELD cannot name
+		# which zone it came from, and a caller that packs a zone number (0-4) as the loc names a location that
+		# does not exist: zone 0 happened to work, zones 1-4 did not.
+		var fz: int = from_z if from_z >= 0 else 0
+		_present(duel, "move", {"p": fp, "card": cid,
+			"from": (fp & 1) | ((from_loc & 0xf) << 1) | ((fz & 0xff) << 5),
+			"to": (p & 1) | ((z & 0xf) << 1) | ((1 if def_pos else 0) << 14) | ((1 if face_up else 0) << 15),
+			"reason": 1})
 	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags, "special_by_id": true})
 	# MEASURED 2026-12-13: the by-id path presented "special" and NEVER dispatched the summon hook, while
 	# special_summon_from_pile (4558) presents move + special and then calls on_summon_or_flip (+123). A cell that

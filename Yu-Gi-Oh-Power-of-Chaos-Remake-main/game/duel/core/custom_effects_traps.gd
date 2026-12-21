@@ -1522,7 +1522,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var tid = CustomDuelOps.raw_id(duel, tgt["idx"])
 				var atk = CustomDuelOps.eff_atk(duel, opp, tgt["z"])
 				var defv = CustomDuelOps.eff_def(duel, opp, tgt["z"])
-				var mz = CustomDuelOps.special_summon_by_id(duel, p, tid, atk, defv, true, false)
+				# THE TOKEN IS A COPY OF THAT MONSTER, SO IT FLIES IN FROM ITS ZONE (2026-12-21). Without a source the
+				# by-id route presents only "special" and the copy appears on the field with no travel. The source is
+				# a FIELD MONSTER at the zone the pick named - not the zone number packed as a location.
+				var mz = CustomDuelOps.special_summon_by_id(duel, p, tid, atk, defv, true, false, -1, false, CustomDuelOps.LOC_FIELD_MONSTER, opp, int(tgt["z"]))
 				if mz >= 0:
 					CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2952, "destroy_zone", {"p": p, "z": mz}))
 			return true
