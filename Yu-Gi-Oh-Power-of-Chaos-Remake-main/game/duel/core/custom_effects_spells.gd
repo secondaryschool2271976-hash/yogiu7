@@ -4851,7 +4851,11 @@ static func on_monster_destroyed(duel, p: int, cid: int) -> void:
 		return
 	CustomDuelOps.discard_hand_slot(duel, p, ro_hi, 0)
 	var ro_atk: int = CustomDuelOps.base_atk(duel, CustomDuelOps.card_idx(duel, 2561)) + 1000
-	CustomDuelOps.special_summon_by_id(duel, p, 2561, ro_atk, -1, true, false, -1, true)
+	# THE CARD COMES OUT OF THE DECK, SO THE SUMMON CAN FLY IT IN (2026-12-21). Reverse of Neos summons 2561 from
+	# the Deck; without a source the by-id route presents only "special" and the card appears in the zone (the defect
+	# he reported at 00:11 on 20 Dec: «الاستدعاء الخاص مش بيجي من حتة»). The source is the deck the card is actually
+	# in, so the presentation's move arm flies it from the pile into the zone before the effect plays.
+	CustomDuelOps.special_summon_by_id(duel, p, 2561, ro_atk, -1, true, false, -1, true, CustomDuelOps.LOC_DECK, p)
 
 
 static func _equip_target_pred(p: int, cid: int) -> Callable:
