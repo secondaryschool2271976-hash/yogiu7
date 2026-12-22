@@ -239,6 +239,8 @@ func _input(event: InputEvent) -> void:
 					_held = true
 					if Rect2i(_top_left(), size).has_point(_pointer):
 						_left = true
+					if t != 0:
+						_press_while_opening()
 				MOUSE_BUTTON_RIGHT: _right = true
 				MOUSE_BUTTON_WHEEL_UP: _wheel += 1
 				MOUSE_BUTTON_WHEEL_DOWN: _wheel -= 1
@@ -315,7 +317,11 @@ func _frame() -> void:
 	_left = false
 	_right = false
 	_wheel = 0
-	_released = false
+	# Una pulsacion apuntada durante la apertura espera a t == 0 para resolverse: su suelta no se
+	# puede borrar por el camino, o el toque se pierde igual (medido: sin esto la pulsacion se
+	# queda colgada con press_held=true y no se elige nada).
+	if not _press_held:
+		_released = false
 	_update()
 	_keys = 0
 
@@ -454,6 +460,25 @@ func _pick(i: int, from_row: int = -1) -> void:
 		if mini(duel.f4073e0(), selection_limit) <= marks:
 			closing = true
 			answer = marks if native_selection else 1
+
+
+## La ventana tarda unos fotogramas en abrirse (t baja en pasos de 0x20) y _frame() no lee la
+## entrada hasta t == 0, asi que una pulsacion en esos fotogramas se tomaba y moria: el boton
+## quedaba consumido, no habia toque y no se elegia nada, en todas las listas. Se apunta aqui y
+## _press_input la resuelve al soltar, con la ventana ya abierta.
+func _press_while_opening() -> void:
+	if not Rect2i(_top_left(), size).has_point(_pointer):
+		return
+	_refresh_slots()
+	var mouse := _mouse()
+	for i in SLOTS:
+		if not slot_exists[i] or not Rect2i(_slot_pos(i) - CARD / 2, CARD).has_point(mouse):
+			continue
+		_press_held = true
+		_press_slot = i
+		_press_at = mouse
+		_press_row = row
+		return
 
 
 ## Resuelve la pulsacion pendiente: si el puntero se mueve mas que TAP_SLOP deja de ser un
