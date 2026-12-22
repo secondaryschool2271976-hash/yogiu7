@@ -54,7 +54,19 @@ var _answers := 0
 var _hand_i := 0
 var _drive_clock := 0
 var _passes := 0
+var _panel_now := -1
+var _panel_from := 0
+var _panel_exec0 := 0
+var _dwells: Array = []
 var _wait_ticks := 0
+var _max_turn := 0
+var _orphan_frames := 0
+var _orphan_first := {}
+var _orphan_cur := 0
+var _field_orphan := {}
+var _field_last := {}
+var _field_exec0 := {}
+var _field_cur := {}
 
 
 func _arg(k: String, d := "") -> String:
@@ -110,13 +122,17 @@ func _run() -> void:
 		await get_tree().process_frame
 		_frames_run = f + 1
 		_watch(duel, f + 1)
+		_max_turn = maxi(_max_turn, int(duel.m.u16(0xa133f0)))
 		_drive_clock += 1
 		if _drive_clock % 8 == 0:
 			_drive(duel)
 		if _frames_run % 200 == 0:
-			print("HEART f=%d exec=%d press=%d menu=%d row=%d act=%d panel=%d hand0=%d" % [
+			var pk_h = _scene.get("_declare_picker")
+			print("HEART f=%d exec=%d press=%d menu=%d row=%d act=%d panel=%d hand0=%d turn=%d dlg=%d list=%d picker=%s waiting=%s ph=%d" % [
 				_frames_run, duel.executed, _presses, _menus, _rows, _flashes, _panel_held.size(),
-				int(duel.m.u8(DuelMem.pl(0) + DuelMem.P_HAND_N))])
+				int(duel.m.u8(DuelMem.pl(0) + DuelMem.P_HAND_N)), int(duel.m.u16(0xa133f0)),
+				duel.dialog_open.size(), duel.list_open.size(), str(pk_h != null and is_instance_valid(pk_h)),
+				str(_scene._waiting_for_player()), int(duel.m.u8(0xa16180))])
 	_report(duel)
 	get_tree().quit(0)
 
@@ -195,8 +211,18 @@ func _drive(duel: Duel) -> void:
 		_wait_ticks = 0
 		return
 	_wait_ticks += 1
-	if _wait_ticks % 6 == 0:
-		_scene._press_bits = int(_scene._press_bits) | 0x200
+	# _press_bits alone does NOT end a phase in the real scene: normal_duel only turns that latch into a phase
+	# press while the pointer has been seen on the phase plate (_ph_seen). Measured 2026-12-22: with the latch
+	# alone the duel sat on the player's turn at exec=25, turn=1, ph=5, nothing open, for 900 frames and 42
+	# passes. The engine pump below is the one that works (the ui_driver's own): pause the scene, feed the phase
+	# press, step the engine, resume.
+	if _wait_ticks % 3 == 0:
+		_scene.set_process(false)
+		for i in 40:
+			duel.set_frame_input(0x200 if (i & 1) == 1 else 0, 0, {}, 5)
+			if not duel.frame():
+				break
+		_scene.set_process(true)
 		_passes += 1
 	var cards := _hand_cards()
 	if cards.is_empty():
@@ -252,7 +278,54 @@ func _watch(duel: Duel, f: int) -> void:
 				if not _phantom_first.has(key): _phantom_first[key] = {"first": f, "id": drawn}
 			else:
 				_phantom_cur[key] = 0
+	# FIELD ORPHAN: a card DRAWN on the field whose id is in no zone of either player. This is the reader that
+	# matches his words - a normal monster on the field that is not in the duel at all, still there after the duel
+	# moved on. Tested against ZONES, not decks: an effect can put a card in play that no deck holds, and a card
+	# in flight is legitimately in no zone for a frame or two, so only a RUN of frames is evidence.
+	var in_zone := {}
+	for zp in 2:
+		for zz in 11:
+			var oz := DuelCardTable.memory_zone(duel, zp, zz)
+			var ozc: int = int(oz.get("card", 0)) if not oz.is_empty() else 0
+			if ozc > 0: in_zone[ozc] = true
+	for card: Dictionary in _scene._hit_cards:
+		var cloc: int = int(card.get("loc", -1))
+		if cloc != 0 and cloc != 5:
+			continue
+		var cid: int = int(card.get("id", 0))
+		if cid <= 0 or in_zone.has(cid):
+			continue
+		var fkey := "%d:%d:%d:%d" % [int(card.get("p", 0)), cloc, int(card.get("i", 0)), cid]
+		var cur: int = int(_field_cur.get(fkey, 0)) + 1 if int(_field_last.get(fkey, -99)) == f - 1 else 1
+		_field_cur[fkey] = cur
+		_field_last[fkey] = f
+		if cur == 1:
+			_field_exec0[fkey] = int(duel.executed)
+		var best: Dictionary = _field_orphan.get(fkey, {})
+		if cur > int(best.get("run", 0)):
+			_field_orphan[fkey] = {"first": f - cur + 1, "run": cur, "id": cid,
+					"exec0": int(_field_exec0.get(fkey, 0)), "exec": int(duel.executed),
+					"p": int(card.get("p", 0)), "loc": cloc, "i": int(card.get("i", 0))}
 	var panel := int(_scene._preview_card_id)
+	if panel != _panel_now:
+		if _panel_now > 0:
+			_dwells.append({"id": _panel_now, "from": _panel_from, "to": f, "frames": f - _panel_from,
+					"exec": int(duel.executed) - _panel_exec0, "moved": int(duel.executed) != _panel_exec0})
+		_panel_now = panel
+		_panel_from = f
+		_panel_exec0 = int(duel.executed)
+	# THE NUMBER THAT MATCHES HIS REPORT: the panel holding a card while nothing is under the pointer. A panel
+	# showing the card the pointer is on is the panel working; a panel showing a card with no pointer on any card
+	# is the "stuck until I restart" shape. hover_card is normal_duel's own record of what the pointer names.
+	var hover: Dictionary = _scene._hover_card if _scene.get("_hover_card") != null else {}
+	if panel > 0 and hover.is_empty():
+		_orphan_frames += 1
+		_orphan_cur += 1
+		if not _orphan_first.has(panel):
+			_orphan_first[panel] = {"first": f, "frames": 0, "exec": int(duel.executed)}
+		_orphan_first[panel]["frames"] = int(_orphan_first[panel]["frames"]) + 1
+	else:
+		_orphan_cur = 0
 	if panel != _last_panel:
 		_last_panel = panel
 		if panel > 0:
@@ -271,6 +344,51 @@ func _report(duel: Duel) -> void:
 	print("== frames=%d executed=%d activations=%d FOREIGN=%d RIVAL=%d PHANTOM=%d PANEL=%d" % [
 		_frames_run, duel.executed, _flashes, _foreign.size(), _rival.size(), _phantom_first.size(), _panel_held.size()])
 	print("== drive hand_presses=%d menus=%d rows=%d answers=%d passes=%d" % [_presses, _menus, _rows, _answers, _passes])
+	if _panel_now > 0:
+		_dwells.append({"id": _panel_now, "from": _panel_from, "to": _frames_run, "frames": _frames_run - _panel_from,
+				"exec": int(duel.executed) - _panel_exec0, "moved": int(duel.executed) != _panel_exec0})
+	var sorted_dwells: Array = _dwells.duplicate()
+	sorted_dwells.sort_custom(func(a, b): return int(a["frames"]) > int(b["frames"]))
+	var max_d: int = int(sorted_dwells[0]["frames"]) if not sorted_dwells.is_empty() else 0
+	var max_id: int = int(sorted_dwells[0]["id"]) if not sorted_dwells.is_empty() else -1
+	var max_moved: bool = bool(sorted_dwells[0]["moved"]) if not sorted_dwells.is_empty() else false
+	var end_id: int = _panel_now
+	var end_frames: int = (_frames_run - _panel_from) if _panel_now > 0 else 0
+	var end_exec: int = (int(duel.executed) - _panel_exec0) if _panel_now > 0 else 0
+	var fo_keys: Array = _field_orphan.keys()
+	fo_keys.sort_custom(func(a, b): return int(_field_orphan[a]["run"]) > int(_field_orphan[b]["run"]))
+	var fo_max: int = int(_field_orphan[fo_keys[0]]["run"]) if not fo_keys.is_empty() else 0
+	var c_mon_off := 0
+	var c_mon_deck := 0
+	var c_trap := 0
+	for k in fo_keys:
+		var fo: Dictionary = _field_orphan[k]
+		var open_end: bool = (int(fo["first"]) + int(fo["run"]) - 1) >= _frames_run - 1
+		var in0: bool = _deck_ids[0].has(int(fo["id"]))
+		var in1: bool = _deck_ids[1].has(int(fo["id"]))
+		var cls := "resolving_trap"
+		if int(fo["loc"]) == 0:
+			cls = "MONSTER_OFFDECK_OPEN" if (not in0 and not in1 and open_end) else ("MONSTER_OFFDECK" if (not in0 and not in1) else "MONSTER_IN_DECK")
+		if cls == "MONSTER_OFFDECK_OPEN": c_mon_off += 1
+		elif cls == "MONSTER_IN_DECK": c_mon_deck += 1
+		elif cls == "resolving_trap": c_trap += 1
+		print("   field_orphan %s id=%d name=%s loc=%d deck0=%s deck1=%s run_frames=%d open_at_end=%s first=%d exec0=%d exec=%d class=%s" % [
+			str(k), int(fo["id"]), _name(int(fo["id"])), int(fo["loc"]), str(in0), str(in1),
+			int(fo["run"]), str(open_end), int(fo["first"]), int(fo["exec0"]), int(fo["exec"]), cls])
+	print("== FIELD_ORPHAN drawn_in_no_zone=%d longest_run=%d turns=%d monster_offdeck_open=%d monster_in_deck=%d resolving_trap=%d" % [
+		fo_keys.size(), fo_max, _max_turn, c_mon_off, c_mon_deck, c_trap])
+	print("== ORPHAN panel_held_with_no_hover_frames=%d of %d cards=%d" % [_orphan_frames, _frames_run, _orphan_first.size()])
+	for k in _orphan_first.keys():
+		print("   orphan id=%d name=%s first_frame=%d frames=%d exec_at_first=%d" % [int(k), _name(int(k)), int(_orphan_first[k]["first"]), int(_orphan_first[k]["frames"]), int(_orphan_first[k]["exec"])])
+	print("== END open_at_end=%s id=%d name=%s held_frames=%d exec_after_last_change=%d turns=%d duel_finished=%s" % [
+		str(_panel_now > 0), end_id, _name(end_id) if end_id > 0 else "?", end_frames, end_exec, _max_turn,
+		str(bool(_scene.get("_finished")))])
+	print("== dwell n=%d max_frames=%d id=%d name=%s moved_under_it=%s" % [
+		_dwells.size(), max_d, max_id, _name(max_id) if max_id > 0 else "?", str(max_moved)])
+	for i in mini(8, sorted_dwells.size()):
+		var dw: Dictionary = sorted_dwells[i]
+		print("   dwell id=%d name=%s from=%d to=%d frames=%d exec_during=%d moved=%s" % [
+			int(dw["id"]), _name(int(dw["id"])), int(dw["from"]), int(dw["to"]), int(dw["frames"]), int(dw["exec"]), str(dw["moved"])])
 	print("-- FOREIGN")
 	if _foreign.is_empty(): print("   none")
 	for k in _foreign.keys():
