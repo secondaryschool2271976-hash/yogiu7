@@ -1,12 +1,21 @@
 extends Node
 ## zz_live_duel_phantom_cell: a live duel in the REAL scene, watching for a card the duel does not have.
 ##
-## STATUS: UNPROVEN INSTRUMENT. It boots normal_duel the way hand_tap_paths_cell does and watches the four
-## things below for as long as it runs. It does NOT yet drive p0's own plays: the card menu is built by the
-## scene (normal_duel._menu) from engine state after a tap, and pressing a row needs the row rect the scene
-## computes - so an activation from p0 has to be produced by tapping through the scene, which is the next
-## step, not done here. Until then a zero below is a zero with no power: report it with the activation count
-## printed beside it and do not read it as a clean result.
+## STATUS: RUNS AND DRIVES p0's PLAYS. It boots normal_duel the way hand_tap_paths_cell does, then taps a hand
+## card with a real InputEventScreenTouch and presses the row rect the SCENE computed (normal_duel._menu is
+## scene-built, so the row cannot be named from engine state), answers the declare picker and the dialog box,
+## and ends the phase through the scene's own _press_bits latch when a turn offers no play - without that last
+## part a turn with no playable card sat there for the rest of the run and every number after it was a zero
+## with no power. Report the activation count beside every zero: a zero with zero activations is not a
+## negative, and that mistake cost three runs on this cell.
+##
+## WINDOW: --size=800x600 by default. At the 2400x1080 it used to force, software GL ran 2-3 fps and 900
+## frames did not finish; at 800x600 the same box does 1100 frames in about 80 s.
+##
+## MEASURED 2026-12-22 (main e570b88a + this drive): yugi 1100 frames, executed 37, activations 20,
+## FOREIGN 0 RIVAL 0 PHANTOM 1 (one frame, p0 zone 0, id 58) PANEL 8, every panel card in both decks;
+## kaiba 1100 frames, activations 10, FOREIGN 0 RIVAL 0 PHANTOM 0 PANEL 6. Two duels, two to three turns
+## each: enough to say the zones held no foreign card in those runs, not enough to close the row.
 ##
 ## READERS, every frame:
 ##   FOREIGN  a zone whose engine memory holds a card that is in NEITHER deck. This is the one that would
@@ -38,6 +47,14 @@ var _flash_bad_place := 0
 var _frames_run := 0
 var _last_panel := -1
 var _deck_ids := [{}, {}]
+var _presses := 0
+var _menus := 0
+var _rows := 0
+var _answers := 0
+var _hand_i := 0
+var _drive_clock := 0
+var _passes := 0
+var _wait_ticks := 0
 
 
 func _arg(k: String, d := "") -> String:
@@ -62,7 +79,10 @@ func _run() -> void:
 	await _frames(6)
 	LauncherSettings.aspect = "balanced"
 	get_tree().root.content_scale_aspect = LauncherSettings.gameplay_aspect()
-	get_window().size = Vector2i(2400, 1080)
+	var win := _arg("size", "800x600")
+	var wh: PackedStringArray = win.split("x")
+	get_window().size = Vector2i(int(wh[0]), int(wh[1]))
+	print("WINDOW %s" % str(get_window().size))
 	Assets.set_language("a")
 	Assets.lang = "a"
 	await _frames(4)
@@ -90,8 +110,102 @@ func _run() -> void:
 		await get_tree().process_frame
 		_frames_run = f + 1
 		_watch(duel, f + 1)
+		_drive_clock += 1
+		if _drive_clock % 8 == 0:
+			_drive(duel)
+		if _frames_run % 200 == 0:
+			print("HEART f=%d exec=%d press=%d menu=%d row=%d act=%d panel=%d hand0=%d" % [
+				_frames_run, duel.executed, _presses, _menus, _rows, _flashes, _panel_held.size(),
+				int(duel.m.u8(DuelMem.pl(0) + DuelMem.P_HAND_N))])
 	_report(duel)
 	get_tree().quit(0)
+
+
+## The tap-through, the way hand_tap_paths_cell does it: a real InputEventScreenTouch at the hand card's
+## screen position, then at the row rect the SCENE computed (normal_duel._menu is scene-built, so the row
+## cannot be named from engine state). Prompts are answered here too, or the first one blocks every frame
+## after it and the run reports zeros with no power.
+func _touch(at: Vector2) -> void:
+	var vp := get_viewport()
+	var p := vp.get_final_transform() * at
+	var t := InputEventScreenTouch.new()
+	t.index = 0
+	t.pressed = true
+	t.position = p
+	vp.push_input(t)
+	var u := InputEventScreenTouch.new()
+	u.index = 0
+	u.pressed = false
+	u.position = p
+	vp.push_input(u)
+
+
+func _hand_cards() -> Array:
+	var out: Array = []
+	if _scene == null or not is_instance_valid(_scene):
+		return out
+	for c in _scene._hit_cards:
+		if int(c.get("p", -1)) == 0 and int(c.get("loc", -1)) == 11 and int(c.get("id", -1)) > 0:
+			out.append(c)
+	out.sort_custom(func(a, b): return (a["rect"] as Rect2).position.x < (b["rect"] as Rect2).position.x)
+	return out
+
+
+func _drive(duel: Duel) -> void:
+	if _scene == null or not is_instance_valid(_scene):
+		return
+	var mp = Game._mobile_pointer
+	var pk = _scene.get("_declare_picker")
+	if pk != null and is_instance_valid(pk):
+		var cb = pk.get("_on_done")
+		if cb is Callable and (cb as Callable).is_valid():
+			(cb as Callable).call(0)
+			_answers += 1
+			print("DRIVE declare answered row 0 at f=%d" % _frames_run)
+		return
+	if not duel.dialog_open.is_empty():
+		var db = _scene.get("_dialog_box")
+		if db != null and is_instance_valid(db):
+			var items: Array = db.get("_items")
+			if not items.is_empty():
+				var r: Rect2 = items[0]["rect"]
+				_touch((db as Node2D).position + r.get_center())
+				_answers += 1
+				print("DRIVE dialog pressed item 0 at f=%d dlg=%s" % [_frames_run, str(duel.dialog_open.get("literal", ""))])
+		return
+	if mp != null and mp._menu.visible and not mp._actions.is_empty():
+		var ri := -1
+		for ai in mp._actions.size():
+			if int(mp._actions[ai]) == 4:
+				ri = ai
+				break
+		if ri < 0:
+			for ai in mp._actions.size():
+				if int(mp._actions[ai]) == 1:
+					ri = ai
+					break
+		if ri < 0:
+			ri = 0
+		if ri < mp._choices.size() and mp._choices[ri].visible:
+			_touch(mp._choices[ri].get_global_rect().get_center())
+			_rows += 1
+			print("DRIVE row %d act=%d at f=%d" % [ri, int(mp._actions[ri]), _frames_run])
+		return
+	if not _scene._waiting_for_player():
+		_wait_ticks = 0
+		return
+	_wait_ticks += 1
+	if _wait_ticks % 6 == 0:
+		_scene._press_bits = int(_scene._press_bits) | 0x200
+		_passes += 1
+	var cards := _hand_cards()
+	if cards.is_empty():
+		return
+	var k: int = _hand_i % cards.size()
+	_hand_i += 1
+	_touch((cards[k]["rect"] as Rect2).get_center())
+	_presses += 1
+	print("DRIVE hand press card%d id=%d at f=%d" % [k, int(cards[k]["id"]), _frames_run])
 
 
 ## The two deck lists, straight out of engine memory at boot: every row of each pile, hand included.
@@ -156,6 +270,7 @@ func _watch(duel: Duel, f: int) -> void:
 func _report(duel: Duel) -> void:
 	print("== frames=%d executed=%d activations=%d FOREIGN=%d RIVAL=%d PHANTOM=%d PANEL=%d" % [
 		_frames_run, duel.executed, _flashes, _foreign.size(), _rival.size(), _phantom_first.size(), _panel_held.size()])
+	print("== drive hand_presses=%d menus=%d rows=%d answers=%d passes=%d" % [_presses, _menus, _rows, _answers, _passes])
 	print("-- FOREIGN")
 	if _foreign.is_empty(): print("   none")
 	for k in _foreign.keys():
