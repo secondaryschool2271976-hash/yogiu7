@@ -153,7 +153,12 @@ func setup(scene_node: Node, the_duel: Duel, game_id: String) -> void:
 	selection_limit = int(info.get("selection_limit", 5))
 	allow_early_close = bool(info.get("allow_early_close", false))
 	# 0x42e820: duel/list/<nombre><p + 1>.txt (sin nombre para otras ubicaciones).
-	var name: String = {0xc: "fusionlist", 0xd: "selectlist", 0xe: "gravelist", 0xf: "excludelist", -1: "selectlist"}.get(loc, "")
+	# 11 ES LA MANO (2026-12-22): el motor abre la lista para que el jugador elija una carta de su
+	# mano y esta tabla no tenia entrada, asi que el nombre salia vacio, no habia fichero de
+	# disposicion y la ventana se dibujaba como un marco con las ranuras vacias. Usa la disposicion
+	# generica, la misma que la lista -1 del propio motor, porque la de la mano no existe como
+	# recurso: es la unica decision visual de este cambio y se comprueba contra el original.
+	var name: String = {0xb: "selectlist", 0xc: "fusionlist", 0xd: "selectlist", 0xe: "gravelist", 0xf: "excludelist", -1: "selectlist"}.get(loc, "")
 	var n := duel.f4073e0()
 	has_scroll = n > SC_PAGE
 	if has_scroll:

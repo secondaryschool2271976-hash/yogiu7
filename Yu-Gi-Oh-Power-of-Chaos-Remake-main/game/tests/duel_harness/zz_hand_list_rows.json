@@ -1,0 +1,12 @@
+{
+ "scenarios": [
+  {
+   "name": "HAND LIST ROWS (record_only): a list opened for the hand with three cards in it - does the window draw rows, and does the engine take a pick",
+   "record_only": true,
+   "record_reason": "OBSERVATION, not a claim. f407580(p, 11, 0, 0) is the list the engine opens when the player must choose a card from his own hand (Miracle Fusion is where he photographed it). Before 2026-12-22 the port had no branch for loc 11, so the count and the entries were never copied and the window drew a frame with empty slots. This records the count the engine reports, the first entry it yields, whether the window is still up after the hold, and whether the engine reaches idle behind it. It claims nothing about a card and nothing about what the window looks like - the layout is content and this box may not carry the same pack.",
+   "field": [[], []],
+   "hand": [[2521, 2522, 2521], []],
+   "act": {"kind": "native_list", "p": 0, "loc": 11, "hold_frames": 60}
+  }
+ ]
+}

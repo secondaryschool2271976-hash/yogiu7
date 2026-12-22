@@ -942,6 +942,17 @@ func f407580(p: int, loc: int, a3: int, a4: int) -> int:
 				m.set_u16(0xa11924, m.u8(0xa1194a + q))
 				src = 0xa124b8 + q
 				kind = 0x10
+			0xb:
+				# LA MANO (2026-12-22). El original tambien abre la lista para la mano - el caso en que
+				# el jugador elige una carta de su propia mano - y esta rama no estaba portada: con
+				# loc 11 no se copiaba ni el contador ni las entradas, asi que la ventana se abria con
+				# la lista vacia y no habia nada que dibujar ni que elegir. El contador y la tabla son
+				# los mismos que usan robar y descartar (duel_prims.gd:415 m.u8(0xa11946 + q) y :134
+				# 0xa11fb8 + q + i * 4), y kind 1 es el bit de la mano en la mascara de ubicaciones:
+				# 2 mazo, 4 cementerio, 8 fusion, 0x10 excluidas, que son los vecinos de esta tabla.
+				m.set_u16(0xa11924, m.u8(0xa11946 + q))
+				src = 0xa11fb8 + q
+				kind = 1
 		# PENDIENTE: con otro loc el original copia desde la direccion loc con el contador que
 		# hubiera en 0xa11924; no se usa.
 		if src >= 0:
