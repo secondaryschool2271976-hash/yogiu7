@@ -1269,6 +1269,21 @@ func _scroll_drag(point: Vector2) -> bool:
 		_release()
 	return true
 
+## LA MANO ES LA RESPUESTA CON UNA LISTA ABIERTA (2026-12-20). El motor abre la lista de seleccion
+## pidiendo una carta de la mano (list_open.loc = 11) y dibuja la ventana encima. Hasta hoy la identidad
+## de carta exigia las dos ventanas cerradas, asi que con la ventana arriba el toque sobre la mano no era
+## ni una carta, y la peticion no se podia contestar: el duelo se quedaba ahi. Se abre SOLO para la fila
+## de la mano del jugador y SOLO cuando la lista abierta pide la mano; cualquier otra ventana, cualquier
+## otro loc, sigue como estaba.
+func _hand_list_open(scene: Node) -> bool:
+	if not is_instance_valid(scene) or scene.get("_duel") == null:
+		return false
+	var d = scene._duel
+	if d.list_open.is_empty():
+		return false
+	return int(d.list_open.get("loc", -1)) == 11
+
+
 func _card_identity(point: Vector2) -> String:
 	if Game.has_active_root_dialog():
 		return ""
@@ -1280,9 +1295,17 @@ func _card_identity(point: Vector2) -> String:
 	if path.ends_with("deck_editor.gd") and scene._modal == null:
 		var hit: Dictionary = scene._hit_at(at)
 		if not hit.is_empty(): return "deck:%s" % hit["key"]
-	if PlatformInput._normal_duel_active() and not _duel_result_active(scene) and scene._duel != null and scene._duel.dialog_open.is_empty() and scene._duel.list_open.is_empty() and not _target_selection(scene):
+	var hand_list := _hand_list_open(scene)
+	if PlatformInput._normal_duel_active() and not _duel_result_active(scene) and scene._duel != null \
+			and (hand_list or (scene._duel.dialog_open.is_empty() and scene._duel.list_open.is_empty() and not _target_selection(scene))):
 		var hit: Dictionary = scene._hit_card(at)
 		if not hit.is_empty():
+			if hand_list:
+				# Con la lista pidiendo la mano, solo la mano del jugador es una respuesta: una carta del
+				# tablero, una ficha o la propia ventana siguen sin identificarse.
+				if int(hit.get("p", -1)) == 0 and int(hit["loc"]) == 11:
+					return "duel:0:11:%s:%s" % [hit["i"], hit["id"]]
+				return ""
 			if int(hit["loc"]) == 13 and int(hit.get("p", -1)) == 0:
 				return "duel:0:13:0:0"
 			if int(hit["loc"]) >= 12: return "pile"
@@ -1291,8 +1314,13 @@ func _card_identity(point: Vector2) -> String:
 
 func _finish_card_tap(point: Vector2) -> void:
 	if _touch_card.begins_with("duel:"):
-		_preview_duel_card(point)
 		var scene: Node = Game._screen
+		if _hand_list_open(scene):
+			# La lista pide una carta de la mano y el jugador ha tocado una: el toque ES la respuesta. Ni
+			# vista previa ni menu de acciones, que es lo que convertia la respuesta en otro callejon.
+			_dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, point)
+			return
+		_preview_duel_card(point)
 		if _duel_result_active(scene) or (is_instance_valid(scene) and _target_selection(scene)):
 			_dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, point)
 			return
