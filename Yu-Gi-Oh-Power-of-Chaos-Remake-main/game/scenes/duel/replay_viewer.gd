@@ -565,6 +565,14 @@ func _set_joey_detail_fonts() -> void:
 	_detail_stats.add_theme_font_size_override("font_size", 12)
 
 
+## True cuando la carta no esta en ninguna zona, mano ni pila de ninguno de los dos asientos, mirando la
+## memoria del motor y la mesa. Una fila asi es un indice rancio resuelto contra la tabla del paquete.
+func _card_stands_nowhere(id: int) -> bool:
+	if _duel == null or id < 0 or id == 0xffff: return true
+	if _visual != null: return _visual._activation_side(0, id) == 0
+	return _duel.cards.index_of(id) == 0xffff
+
+
 ## Eventos del motor que fijan la carta del panel de detalle (duelo normal y demo).
 func _detail_event(data: Dictionary) -> void:
 	if data.get("kind", "") == "dna_type":
@@ -572,6 +580,10 @@ func _detail_event(data: Dictionary) -> void:
 		return
 	if data.get("kind", "") == "detail":
 		# Joey 41b050: los comandos que ponen o activan una carta la muestran en el panel.
+		# Una fila que el duelo no tiene en ninguna parte no entra al panel (2026-12-22): el panel ensena la
+		# ultima carta y NO se limpia solo, asi que una carta fantasma se queda ahi el resto de la partida -
+		# que es lo que se ve en su video de las 20:32, con el panel ensenando una carta que no es suya.
+		if _card_stands_nowhere(int(data["card"])): return
 		_set_preview(int(data["card"]))
 		_detail_this_tick = game == "joey"
 	# Yugi/Kaiba: 4029d0 (0x6e, 0x75, 0x76) y 405c10 (0x6f) ponen su carta en el panel con el metodo
@@ -579,7 +591,7 @@ func _detail_event(data: Dictionary) -> void:
 	# Los manejadores portados (0x1e, 0x71, 0x72, 0xa5, 0xdf) emiten "detail" ellos mismos.
 	if game in ["yugi", "kaiba"] and data.get("kind", "") == "cmd" and int(data.get("op", 0)) & 0x7fff in [0x6e, 0x6f, 0x75, 0x76]:
 		var args: Array = data.get("args", [])
-		if not args.is_empty() and int(args[0]) > 0:
+		if not args.is_empty() and int(args[0]) > 0 and not _card_stands_nowhere(int(args[0])):
 			_set_preview(int(args[0]))
 
 ## Tipo efectivo del monstruo boca arriba bajo el puntero (DNA Surgery lo cambia); 0 si no aplica.

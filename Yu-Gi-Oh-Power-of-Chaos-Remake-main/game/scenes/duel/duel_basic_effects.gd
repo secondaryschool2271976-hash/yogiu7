@@ -132,6 +132,7 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 		var loc: int = d.get("loc", 11)
 		var slot: int = d.get("c", 0)
 		var exists := false
+		var zone_empty := false
 		if d.get("native_activation", false):
 			# 450260 recibe el objeto visual; la zona lógica puede estar ya retirada.
 			exists = true
@@ -156,6 +157,7 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 					# card_effect on any frame; after, the card's face is drawn at the zone for the length of the
 					# flash. A zone that still holds ANOTHER card is not this case and stays dropped.
 					exists = true
+					zone_empty = true
 					d["flags"] = 0
 					d["center"] = Geometry.zone(p, z, str(d.get("game", "")))
 		elif loc == 14:
@@ -171,6 +173,10 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 					d["effect_size"] = Geometry.HAND_SIZE
 					break
 		d["large_activation"] = not exists
+		# Si la carta esta de verdad en el sitio que el comando nombra. La rama de la zona vacia de arriba
+		# dibuja en la zona, pero la carta YA no esta ahi: para el guardian del destello
+		# (duel_presentation.gd, card_effect) eso no es una carta localizada.
+		d["at_location"] = exists and not zone_empty
 		if not exists: d["center"] = Vector2(525, 300)
 		d["effect_size"] = d.get("effect_size", Geometry.FIELD_SIZE) if exists else Geometry.HAND_SIZE
 		d["card_size"] = d["effect_size"]

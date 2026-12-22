@@ -1185,6 +1185,32 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 		var count = duel.m.u8(DuelMem.pl(p) + 2)
 		d["center"] = hand(p, int(d["hand_slot"]), count)
 		d["hide"] = [d["center"]]
+	# EL DESTELLO DE UNA CARTA QUE NO ESTA DONDE EL COMANDO DICE (2026-12-22, su informe de las 20:32:
+	# "بيعرض في الملعب كروت بتتفعل وهي وحوش عاديه مش موجوده في الدك اصلا"). Un card_effect trae el id que
+	# nombra el comando, no el objeto que hay en la zona, y hasta hoy se dibujaba igual: en el centro si la
+	# zona tenia otra carta, encima de la zona si estaba vacia. Medido en
+	# tests/duel_harness/card_effect_where_test en main: 11 de 32 comprobaciones en rojo (armas A, C7, D).
+	#   - la carta del rival nombrada en una zona propia se dibujaba encima del campo (D2b, centro 525,248);
+	#   - una fila que no esta en ninguna parte del duelo -lo que deja un indice rancio resuelto contra la
+	#     tabla del paquete- salia como panel grande en el centro (A1/A3) o encima de una zona vacia (A2).
+	# La regla: si la carta NO esta en el sitio que el comando nombra, el destello solo se dibuja cuando es
+	# una carta de ESE asiento y se puede ver. Y una mano que el que mira no ve no destella nunca.
+	if d["mode"] == "card_effect":
+		var act_card := int(d.get("card", -1))
+		if int(d.get("loc", -1)) == 11 and not hand_face_up(p):
+			return
+		# native_activation (joey) fuerza exists=true en el normalizador, asi que su posicion no esta
+		# comprobada y pasa por la misma regla.
+		if not bool(d.get("at_location", true)) or bool(d.get("native_activation", false)):
+			# La excepcion del 2026-12-19: 0x78 saca el indice y el objeto se queda sin destino. La zona
+			# quedo vacia y la carta no esta en ninguna parte, pero el comando nombra la zona de la que
+			# activo y el detach lo dejo apuntado: ese destello si se dibuja (es el que arreglo esa fecha).
+			var act_z: int = int(d.get("loc", -1))
+			if act_z in [0, 5]: act_z += int(d.get("c", 0))
+			var detached_here: bool = act_z >= 0 and act_z < 11 \
+				and int(_field_detached.get("%d:%d" % [p, act_z], -1)) == act_card
+			if not detached_here and (_activation_side(p, act_card) != 1 or _only_in_hidden_hand(act_card)):
+				return
 	if int(d.get("frames", 0)) <= 0: return
 	d["game"] = game
 	d = SpecialEffects.normalize(d, duel)
@@ -2006,6 +2032,88 @@ func _finish_objects() -> void:
 		dirty = true
 	if dirty:
 		table.revision += 1
+
+
+## De quien es la carta que un card_effect nombra: 1 = del asiento p, 2 = del otro asiento, 0 = de nadie.
+## Se mira la memoria del motor Y la mesa, porque un objeto en vuelo o separado por 0x78 ya no esta en la
+## memoria y sigue siendo de su dueno (duel_card_table.detached). El centinela 0xffff (index_of de un id que
+## la tabla no tiene) cae en 0, que es el mismo caso que una fila que no esta en ninguna parte.
+func _activation_side(p: int, card: int) -> int:
+	if _duel_ref == null or card < 0 or card == 0xffff: return 0
+	var index: int = _duel_ref.cards.index_of(card)
+	if index == 0xffff: return 0
+	for q in 2:
+		if _seat_holds(q, index, card): return 1 if q == (p & 1) else 2
+	return 0
+
+
+## La carta solo vive en una mano que el que mira no ve: ni en una zona ni en una pila de ninguno de los dos.
+## Con ids repetidos (tres copias de la misma carta) la copia visible manda: si hay una copia a la vista, el
+## destello es de esa y se dibuja.
+func _only_in_hidden_hand(card: int) -> bool:
+	if _duel_ref == null or card < 0 or card == 0xffff: return false
+	var index: int = _duel_ref.cards.index_of(card)
+	if index == 0xffff: return false
+	var hidden := false
+	for q in 2:
+		if hand_face_up(q): continue
+		var base: int = DuelMem.pl(q)
+		var n: int = int(_duel_ref.m.u8(base + DuelMem.P_HAND_N))
+		for i in n:
+			if (_duel_ref.m.u16(base + DuelMem.P_HAND + i * 4) & 0xfff) == index:
+				hidden = true
+				break
+		if hidden: break
+	if not hidden: return false
+	for q in 2:
+		if _seat_holds_visible(q, index, card): return false
+	return true
+
+
+## Zonas y pilas (lo que esta a la vista de los dos), en memoria y en la mesa.
+func _seat_holds_visible(q: int, index: int, card: int) -> bool:
+	var m = _duel_ref.m
+	var base: int = DuelMem.pl(q)
+	for z in 11:
+		if (m.u16(DuelMem.zone(q, z)) & 0xfff) == index: return true
+		var obj: Dictionary = table.field[q][z]
+		if not obj.is_empty() and int(obj.get("card", -1)) == card: return true
+	for pair: Array in [[DuelMem.P_DECK_N, DuelMem.P_DECK], [DuelMem.P_GRAVE_N, DuelMem.P_GRAVE],
+			[DuelMem.P_FUSION_N, DuelMem.P_FUSION], [DuelMem.P_BANISH_N, DuelMem.P_BANISH]]:
+		var n: int = int(m.u8(base + int(pair[0])))
+		for i in n:
+			if (m.u16(base + int(pair[1]) + i * 4) & 0xfff) == index: return true
+	for loc: int in DuelCardTable.PILES:
+		var pile: Dictionary = table.piles[q].get(loc, {})
+		if int(pile.get("count", 0)) > 0 and int(pile.get("top", -1)) == card: return true
+	for obj: Dictionary in table.inflight[q].values():
+		if int(obj.get("card", -1)) == card: return true
+	return false
+
+
+func _seat_holds(q: int, index: int, card: int) -> bool:
+	var m = _duel_ref.m
+	var base: int = DuelMem.pl(q)
+	for z in 11:
+		if (m.u16(DuelMem.zone(q, z)) & 0xfff) == index: return true
+		var obj: Dictionary = table.field[q][z]
+		if not obj.is_empty() and int(obj.get("card", -1)) == card: return true
+	var hand_n: int = int(m.u8(base + DuelMem.P_HAND_N))
+	for i in hand_n:
+		if (m.u16(base + DuelMem.P_HAND + i * 4) & 0xfff) == index: return true
+	for obj: Dictionary in table.hand[q]:
+		if int(obj.get("card", -1)) == card: return true
+	for pair: Array in [[DuelMem.P_DECK_N, DuelMem.P_DECK], [DuelMem.P_GRAVE_N, DuelMem.P_GRAVE],
+			[DuelMem.P_FUSION_N, DuelMem.P_FUSION], [DuelMem.P_BANISH_N, DuelMem.P_BANISH]]:
+		var n: int = int(m.u8(base + int(pair[0])))
+		for i in n:
+			if (m.u16(base + int(pair[1]) + i * 4) & 0xfff) == index: return true
+	for loc: int in DuelCardTable.PILES:
+		var pile: Dictionary = table.piles[q].get(loc, {})
+		if int(pile.get("count", 0)) > 0 and int(pile.get("top", -1)) == card: return true
+	for obj: Dictionary in table.inflight[q].values():
+		if int(obj.get("card", -1)) == card: return true
+	return false
 
 
 ## Self-heal of the drawn field: once the presentation has been idle and the table still disagrees with the engine memory

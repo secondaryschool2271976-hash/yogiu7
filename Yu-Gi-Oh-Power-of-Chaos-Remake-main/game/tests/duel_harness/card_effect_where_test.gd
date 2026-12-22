@@ -181,7 +181,9 @@ func _build_presentation() -> void:
 	viewer = VIEWER.new(game, "replay")
 	viewer._duel = duel
 	vp.add_child(viewer)
-	if viewer._visual == null: viewer._setup_presentation()
+	# conceal_hand: the way normal_duel builds it (normal_duel.gd:449). Without it every hand is 'visible' and the
+	# D arm measures nothing about a hidden hand.
+	viewer._setup_presentation(true)
 	pres = viewer._visual
 	pres.reset(duel)
 	duel.events.clear()
@@ -285,6 +287,25 @@ func _arms() -> void:
 	_check("D5 revealed rival hand, joey shape: draws", int(d5["kept"]) > 0)
 	var d6 := _post("D6 joey rival hand@z2 revealed", _joey_shape(spell3_id, 0, 2, 1))
 	_check("D6 revealed rival hand named at zone 2: draws", int(d6["kept"]) > 0)
+	print("-- E. the 2026-12-19 detach case: the zone is empty, the card is nowhere, the detach names it")
+	# 0x78 takes the index off the zone and the object is left with no destination: the command still names the
+	# zone the card activated from. That flash was a measured fix on 2026-12-19 and must keep drawing.
+	pres.table.field[0][4] = {}
+	pres.table.detached["0:4"] = spell_id
+	var e1 := _post("E1 detached record at z4", _yugi_shape(spell_id, 0, 4))
+	_check("E1 a detached activation still draws at its zone",
+		int(e1["kept"]) > 0 and (e1["center"] as Vector2).distance_to(DuelGeometry.zone(0, 4, game)) <= 1)
+	pres.table.detached.erase("0:4")
+	# Control against an over-broad guard: this Spell is face up in p0 zone 5, so even with the zone it names
+	# empty the card IS on this player's board and the flash is legitimate.
+	_check("E2 a card that is face up in another zone still draws",
+		_draws("E2 no detach, card in z5", _yugi_shape(spell_id, 0, 4)))
+	print("-- F. the detail panel (the last-shown card, it never clears by itself)")
+	viewer._preview_card_id = -1
+	viewer._detail_event({"kind": "detail", "card": nowhere_id})
+	_check("F1 a row that stands nowhere does not enter the panel", viewer._preview_card_id == -1)
+	viewer._detail_event({"kind": "detail", "card": effect_id})
+	_check("F2 a card of the duel does enter the panel", viewer._preview_card_id == effect_id)
 	# The control main asked for, measured: a card that IS in a zone draws AT that zone, and the 33 frames he
 	# named are the large (middle-of-screen) timing - a located activation is 17.
 	_check("C6 a located activation is 17 frames, and 33 is the large flash",
