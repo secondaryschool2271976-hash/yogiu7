@@ -5130,14 +5130,40 @@ the card's spec asks for 4 Levels and each level-4 monster is its own legal set 
 trees. One level-4 monster in the hand gives exactly one plan, and the cell discriminates. Read the card's own
 debug line (`RITUAL RESOLVE cid=N plans=M`) before trusting a one-option board.
 
-## There is no drive that pumps inside a `special_summon` act (2026-12-23)
+## A `special_summon` act's windows ARE answerable: the `plan` key (corrected 2026-12-23)
 
-A card whose defect sits inside a `special_summon` handler cannot be measured by this harness today. The act calls
-the handler and returns; the windows the handler opened are answered by the end-of-cell pump, so every `expect` on
-the board reads the act's aftermath and the summon reads -1. Measured on `3210` Glow Neos (contact fusion):
-`settle: true` and `settle: 300` change nothing, answers in the act are never used, `p16_steps`' `ss` op reaches
-`CustomCardEffects.special_summon` but not the contact-fusion handler (materials stay on the field), and `ss_prims`
-/ `seq ss_by_id` call the primitive and bypass the handler entirely. The narrower window-count claim is not
-available either: the windows are drawn after the cell's assertions, so `p0.prompt_opened` reads 0 even with
-`allow_open_prompt`. What is needed is a drive that advances the engine inside a `special_summon` act, the way
-`p16_steps`' `pump` op does for the step loop, or a `special_summon` act that pumps like `activate` does.
+**This section replaces an earlier one that said there was no drive that pumps inside a `special_summon` act. That
+was wrong, and the cost of believing it was a day of workarounds.** The drive exists and has since `hero19_3249`:
+declare `"plan": [{"ch": "list_picks", "v": 0}, ...]` on the cell (or in the act) and the drain answers the windows
+in the order they open, inside the act, before the board is read. Measured on `3210` Glow Neos, the contact fusion
+whose two material windows open inside the special summon: with `_cf_start` asking at one legal material per slot,
+`plan` `[list_picks 0, list_picks 0]` and `drain_rounds: 40`, the cell reads GREEN with
+`DRAIN plan: answered=2, consumed 2 of 2 declaration(s), 112 frame(s)`, the Fusion on the field and the materials
+back in the Deck. Before the change the same board opens no window and the plan is refused as unused.
+
+What that earlier section got right, and what still stands: `settle` does not answer anything, `answers` in the act
+are not read by the drain (the plan is), `p16_steps`' `ss` op reaches `CustomCardEffects.special_summon` but not the
+contact-fusion handler, and `ss_prims` / `seq ss_by_id` bypass the card's own handler. What it got wrong is the
+conclusion: the answer was a key nobody had read, not a missing capability.
+
+**A short `drain_rounds` is a trap in the other direction.** The drain prints how many frames it spent; `8 frame(s)`
+with `declarations left, and the windows they name never opened` means it gave up before the window appeared, not
+that the card never asks. Give it 40 rounds on a card that asks inside a step.
+
+**What is still genuinely missing (2026-12-23):** the `st_native` step loop has no pump op, so a window that opens
+INSIDE a `hand_activate` step (the ritual resolver now opens its Tribute window there) is not answered by either the
+drain, which has already run, or the plan, which sees no window yet. A `pump` op was added to that loop on this date
+and it does answer one window inside the step (`STEP pump ... answered=1`), but the ritual probe still reports a
+second window left open, so that op is UNPROVEN and not landed.
+
+**A plan cell needs `allow_unconsumed` on this tree, and that omission is why the earlier section looked true**
+(measured 2026-12-23, harness `746bb254`, pack `00129527721aa4f71e1d8e5e519029f9`). `plan` IS a declaration channel
+(`_declared_key_names` names it, `:16999`), but `DECL_CREDIT_KEYS` has no `plan` row, so the drain's credit is filed
+under the window's own channel (`list_picks`, `answers`) and never pays for the declared `plan`: the cell prints
+`== ANSWERS ... consumed=0 ... credited_any_key=1 ... landed=["list_picks->list:loc=14/mode=1#1"]` with the
+`DECLARED AND NEVER READ` marker and is refused R-DU, with `DRAIN plan: answered=1, consumed 1 of 1 declaration(s),
+104 frame(s)` printed directly above it. Measured on `hero19_3249.json` cell 1: `SPECIAL SUMMON DEFERRED to the
+window it opened ... the plan's drain answers it before the board is read`, the pick landed, and the cell still read
+REFUSED (R-DU). So a plan-only cell reads REFUSED and never GREEN on this tree: it needs `allow_unconsumed` with a
+written reason (as `zz_cf_start_asks.json` carries), or a `plan` row in `DECL_CREDIT_KEYS`. A refusal is not a red,
+and a working drive that reads as a refusal is exactly how this section came to be written the wrong way round.
