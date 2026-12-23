@@ -137,6 +137,11 @@ func _run() -> void:
 				int(duel.m.u8(DuelMem.pl(0) + DuelMem.P_HAND_N)), int(duel.m.u16(0xa133f0)),
 				duel.dialog_open.size(), duel.list_open.size(), str(pk_h != null and is_instance_valid(pk_h)),
 				str(_scene._waiting_for_player()), int(duel.m.u8(0xa16180))])
+			var ci: int = int(duel.m.u8(0xa13438))
+			print("CPU f=%d idx=%d target=0x%x exec=%d anim=%s objbusy=%s st=%d ph=%d turn=%d" % [
+				_frames_run, ci, int(duel.m.u32(0x5aa6e8 + ci * 4)), int(duel.executed),
+				str(duel.animation_request_pending()), str(duel.card_objects_busy_query.is_valid()),
+				int(duel.m.u8(0xa16180)), (int(duel.m.u16(0xa133f2)) >> 1) & 7, int(duel.m.u16(0xa133f0))])
 	_report(duel)
 	get_tree().quit(0)
 
@@ -225,13 +230,30 @@ func _drive(duel: Duel) -> void:
 	# passes. The engine pump below is the one that works (the ui_driver's own): pause the scene, feed the phase
 	# press, step the engine, resume.
 	if _wait_ticks % 3 == 0 and _frames_run >= _no_pump_until and (waiting or idle):
+		if _passes == 0:
+			var base: int = int(duel.m.u32(0xa0faf8))
+			var tbl := ""
+			for hi in 12:
+				tbl += "%d=0x%x " % [hi, int(duel.m.u32(base + hi * 4))]
+			print("STATE TABLE ", tbl)
+		# The harness's own turn_run recipe, not the alternating press this cell used: a plate click is held
+		# for one frame and re-pressed every 4 frames, because f461350 reads the click only on the frame where
+		# 0xa114a8 carries 0x200 and the phase handler may not be reading input yet on a substate's first frame.
 		_scene.set_process(false)
 		for i in 40:
-			duel.set_frame_input(0x200 if (i & 1) == 1 else 0, 0, {}, 5)
+			duel.set_frame_input(0x2 if (i % 4) == 0 else 0, 0, {}, 5)
 			if not duel.frame():
 				break
 		_scene.set_process(true)
 		_passes += 1
+		print("PUMP n=%d f=%d st=%d net=%s ph=%d turn=%d tflag=%d exec=%d wait=%s busy=%s" % [
+			_passes, _frames_run, int(duel.m.u8(0xa16180)), str((int(duel.m.u16(0xa16180)) & 0x100) != 0),
+			(int(duel.m.u16(0xa133f2)) >> 1) & 7, int(duel.m.u16(0xa133f0)), int(duel.m.u16(0xa133f2)) & 1,
+			int(duel.executed), str(_scene._waiting_for_player()), str(_scene._visual.busy())])
+		print("PUMPX sub=%d curs=%d in=0x%x endbit=%d tflag2=0x%x dlg=%s lst=%s" % [
+			int(duel.m.u8(0xa133fc)), int(duel.f571530()), int(duel.m.u32(0xa114a8)),
+			int(duel.m.u32(0xa114a8)) & 0x2, int(duel.m.u16(0xa133f2)),
+			str(duel.dialog_open.size()), str(duel.list_open.size())])
 	if not waiting:
 		return
 	var cards := _hand_cards()
