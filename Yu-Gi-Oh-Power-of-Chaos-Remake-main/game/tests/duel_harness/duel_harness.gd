@@ -14140,6 +14140,85 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u16(0xa13404, aidx)
 				eng.m.set_u8(0xa1340d, 0)
 				print("  ST_NATIVE activate zone=%d id=%d face_up_before=%s" % [az, CustomDuelOps.zone_id(eng, spp, az), str(CustomDuelOps.is_face_up(eng, spp, az))])
+			elif sop == "ritual_pick":
+				# THE PLAYER'S EXIT FROM A TYPE-9 RITUAL WINDOW, AS AN OP (2026-12-23). Type 9 (msg 207, "Please offer
+				# the necessary monsters to match the required number of stars") has NO buttons: its exit is a CLICK on a
+				# board card. Each click runs f56b290 (duel/core/duel_port_l.gd:51), which consumes that material and
+				# calls _l_ritual_level (duel_port_l.gd:70) to subtract its stars from 0xa15fe1; f56b290 returns 1 when
+				# 0xa15fe1 reaches 0 (duel_port_l.gd:64) and THAT is what closes the window. The answer word the harness
+				# writes instead - 0xa16178 through f540d80 (duel_port_b.gd:282) - is read by the list and tutorial
+				# paths and NOT by type 9, so an answer can close the box while the stars never move, and f56b5f0's
+				# state 0x80 (duel_port_l.gd:83-89, f540d60(9, stars)) re-raises it on the very next frame. That is the
+				# 200-window loop a plain dlg_ans produces, and a green reached that way means "the summon happened
+				# WITHOUT paying the cost" - the false green zz_bls_cost_probe.gd's ARM B exists to expose.
+				# The call sequence is the player's own, from scenes/duel/duel_dialog_window.gd:444-455 and
+				# scenes/duel/normal_duel.gd:1659-1669: set_frame_input(press, 0, hover, -1), f56b290(),
+				# set_frame_input(0, 0, hover, -1), and _request_answer(0) when it reports complete.
+				# EVIDENCE IS THE STARS AND THE BOARD, never the window closing: the op charges the cell if the stars did
+				# not fall or the card did not leave the pile it was clicked from.
+				var rp_p: int = int(stp.get("p", p))
+				var rp_hand: bool = str(stp.get("loc", "hand")) == "hand"
+				var rp_loc: int = 11 if rp_hand else 0
+				var rp_cid: int = int(stp["card"])
+				var rp_i: int = -1
+				if rp_hand:
+					rp_i = CustomDuelOps.find_pile_index_by_id(eng, rp_p, 11, rp_cid)
+				else:
+					for rp_z in 5:
+						if CustomDuelOps.zone_id(eng, rp_p, rp_z) == rp_cid:
+							rp_i = rp_z
+							break
+				if rp_i < 0:
+					print("  !! RITUAL PICK: card %d is not in %s for p%d, so there is nothing to click" % [rp_cid, ("the hand" if rp_hand else "a monster zone"), rp_p])
+					_guard_raise("ritual-pick-card-absent")
+					failures += 1
+				else:
+					var rp_stars0: int = int(duel.m.u8(0xa15fe1))
+					var rp_hand0: int = CustomDuelOps.pile_count(eng, rp_p, 11)
+					var rp_zone0: int = CustomDuelOps.zone_id(eng, rp_p, rp_i) if not rp_hand else 0
+					var rp_hover: Dictionary = {"p": rp_p, "loc": rp_loc, "i": rp_i}
+					rp_hover["card"] = duel.f5419b0(rp_p, rp_loc, rp_i)
+					# THE PRESS MASK AND THE REPEAT ARE THE SCENE'S (zz_bls_cost_probe.gd:95-101): the window calls
+					# set_frame_input(0x200, ...) + f56b290() EVERY FRAME while it is open, up to the point it reports
+					# complete. A single call with press bit 1 consumed the pick and moved nothing to the Graveyard -
+					# measured 2026-12-23, hand 5 -> 4 with the GY empty - because the per-frame repeat is what drives
+					# f56b290 through its own steps.
+					var rp_done: int = 0
+					var rp_presses: int = 0
+					for _rk in 40:
+						duel.set_frame_input(0x200, 0, rp_hover, -1)
+						rp_done = duel.f56b290()
+						rp_presses += 1
+						duel.set_frame_input(0, 0, rp_hover, -1)
+						if rp_done != 0:
+							break
+					_idle(duel, 1000)
+					var rp_stars1: int = int(duel.m.u8(0xa15fe1))
+					var rp_hand1: int = CustomDuelOps.pile_count(eng, rp_p, 11)
+					var rp_left: bool = (rp_hand1 < rp_hand0) if rp_hand else (CustomDuelOps.zone_id(eng, rp_p, rp_i) != rp_zone0)
+					print("  STEP ritual_pick card=%d loc=%s i=%d presses=%d complete=%d stars %d -> %d, %s %d -> %d" % [rp_cid, ("hand" if rp_hand else "field"), rp_i, rp_presses, rp_done, rp_stars0, rp_stars1, ("hand" if rp_hand else "zone %d" % rp_i), rp_hand0 if rp_hand else rp_zone0, rp_hand1 if rp_hand else CustomDuelOps.zone_id(eng, rp_p, rp_i)])
+					if rp_stars1 >= rp_stars0 or not rp_left:
+						print("  !! RITUAL PICK moved nothing: the stars went %d -> %d and the card %s. A window that closes without either is the false green this op exists to refuse" % [rp_stars0, rp_stars1, ("stayed in the hand" if rp_hand and not rp_left else ("stayed in its zone" if not rp_hand and not rp_left else "left"))])
+						_guard_raise("ritual-pick-moved-nothing")
+						failures += 1
+					if rp_done != 0:
+						# THE WINDOW'S OWN EXIT, AND THE WINDOW AFTER IT (duel_dialog_window.gd:118-123 -> _request_answer
+						# -> answer_dialog). The scene closes the level window with 0 once f56b290 reports complete, and
+						# the ritual then opens the POSITION window (type 6, msg 247 - the probe's "WINDOW 2"), which the
+						# scene answers with its default. Both happen on later frames, not inside the click, so the op
+						# answers whatever is open on each frame it advances. Measured 2026-12-23: with the level window
+						# answered but the position window left open, the tribute reached the GY and the Spell never left
+						# the hand, so the summon never happened.
+						var rp_ans: int = 0
+						for _rf in int(stp.get("frames", 240)):
+							if not duel.dialog_open.is_empty():
+								duel.answer_dialog(0)
+								rp_ans += 1
+								_idle(duel, 1000)
+								continue
+							duel.frame()
+						_idle(duel, 1000)
+						print("  STEP ritual_pick closed %d window(s) after the pick" % rp_ans)
 			elif sop == "end_phase":
 				# run the custom End Phase hooks (turn player = p) like the engine does at the end of the turn
 				CustomEffectsTraps.on_end_phase(eng, spp)

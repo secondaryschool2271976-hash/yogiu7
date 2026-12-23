@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "PROBE ritual 2904 White Dragon Ritual: hand has decoy ritual monster 3084 (Dark Master - Zorc) FIRST, then 2966 (Paladin of White Dragon) which the text names. Correct = 2966 on field, 3084 stays in hand.",
+   "name": "PROBE 2904 White Dragon Ritual: decoy 3084 first, 2966 named. Correct = 2966 on field, 3084 stays in hand (RE-CUT 2026-12-23: the old drive answered a type-9 window with an answer word type 9 does not read, so the window reopened 200 times and the cell measured nothing; it now makes the player's click through f56b290 and pays the stars)",
    "hand": [
     [
      2904,
@@ -33,6 +33,12 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 200
+     },
+     {
+      "op": "ritual_pick",
+      "card": 2556,
+      "loc": "hand",
+      "frames": 240
      }
     ]
    },
@@ -40,10 +46,11 @@
     "p0.field.0": 2966,
     "p0.grave.has:2904": true,
     "p0.hand.has:3084": true
-   }
+   },
+   "note": "RE-CUT 2026-12-23. Type 9 (msg 207, 'offer the necessary monsters to match the required number of stars') has no buttons: its exit is a CLICK on a board card, each click running f56b290 (duel/core/duel_port_l.gd:51) which consumes the material and subtracts its stars from 0xa15fe1 (_l_ritual_level, :70), closing the window when they reach 0 (:64). The old drive declared dlg_ans, which writes 0xa16178 - a word type 9 never reads - so the stars never moved and f56b5f0's state 0x80 (:83-89) re-raised the window every frame; that is the 200-window loop, and the cell was measuring the harness's own loop. The op `ritual_pick` makes the scene's calls (set_frame_input, f56b290, set_frame_input(0), then answer 0 on completion) and refuses a click that moves neither the stars nor the card. The claim is unchanged: the named monster is summoned and the decoy stays in hand."
   },
   {
-   "name": "PROBE ritual 3018 Incandescent Ordeal: decoy 2966 (Paladin of White Dragon) FIRST, named 3046 (Legendary Flame Lord) second. Correct = 3046.",
+   "name": "PROBE ritual 3018 Incandescent Ordeal: decoy 2966 (Paladin of White Dragon) FIRST, named 3046 (Legendary Flame Lord) second. Correct = 3046. (RE-CUT 2026-12-23: the old drive answered a type-9 window with an answer word type 9 does not read, so the window reopened 200 times and the cell measured nothing; it now makes the player's click through f56b290 and pays the stars)",
    "hand": [
     [
      3018,
@@ -75,6 +82,12 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 200
+     },
+     {
+      "op": "ritual_pick",
+      "card": 2556,
+      "loc": "hand",
+      "frames": 240
      }
     ]
    },
@@ -82,10 +95,11 @@
     "p0.field.0": 3046,
     "p0.grave.has:3018": true,
     "p0.hand.has:2966": true
-   }
+   },
+   "note": "RE-CUT 2026-12-23. Type 9 (msg 207, 'offer the necessary monsters to match the required number of stars') has no buttons: its exit is a CLICK on a board card, each click running f56b290 (duel/core/duel_port_l.gd:51) which consumes the material and subtracts its stars from 0xa15fe1 (_l_ritual_level, :70), closing the window when they reach 0 (:64). The old drive declared dlg_ans, which writes 0xa16178 - a word type 9 never reads - so the stars never moved and f56b5f0's state 0x80 (:83-89) re-raised the window every frame; that is the 200-window loop, and the cell was measuring the harness's own loop. The op `ritual_pick` makes the scene's calls (set_frame_input, f56b290, set_frame_input(0), then answer 0 on completion) and refuses a click that moves neither the stars nor the card. The claim is unchanged: the named monster is summoned and the decoy stays in hand."
   },
   {
-   "name": "PROBE ritual 3047 Shinato's Ark: decoy 3046 (Legendary Flame Lord) FIRST, named 3071 (Shinato) second. Correct = 3071.",
+   "name": "PROBE ritual 3047 Shinato's Ark: decoy 3046 (Legendary Flame Lord) FIRST, named 3071 (Shinato) second. Correct = 3071. (RE-CUT 2026-12-23: the old drive answered a type-9 window with an answer word type 9 does not read, so the window reopened 200 times and the cell measured nothing; it now makes the player's click through f56b290 and pays the stars)",
    "hand": [
     [
      3047,
@@ -117,6 +131,12 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 200
+     },
+     {
+      "op": "ritual_pick",
+      "card": 2556,
+      "loc": "hand",
+      "frames": 240
      }
     ]
    },
@@ -124,10 +144,11 @@
     "p0.field.0": 3071,
     "p0.grave.has:3047": true,
     "p0.hand.has:3046": true
-   }
+   },
+   "note": "RE-CUT 2026-12-23. Type 9 (msg 207, 'offer the necessary monsters to match the required number of stars') has no buttons: its exit is a CLICK on a board card, each click running f56b290 (duel/core/duel_port_l.gd:51) which consumes the material and subtracts its stars from 0xa15fe1 (_l_ritual_level, :70), closing the window when they reach 0 (:64). The old drive declared dlg_ans, which writes 0xa16178 - a word type 9 never reads - so the stars never moved and f56b5f0's state 0x80 (:83-89) re-raised the window every frame; that is the 200-window loop, and the cell was measuring the harness's own loop. The op `ritual_pick` makes the scene's calls (set_frame_input, f56b290, set_frame_input(0), then answer 0 on completion) and refuses a click that moves neither the stars nor the card. The claim is unchanged: the named monster is summoned and the decoy stays in hand."
   },
   {
-   "name": "PROBE ritual 3083 Contract with the Dark Master: decoy 3071 (Shinato) FIRST, named 3084 (Dark Master - Zorc) second. Correct = 3084.",
+   "name": "PROBE ritual 3083 Contract with the Dark Master: decoy 3071 (Shinato) FIRST, named 3084 (Dark Master - Zorc) second. Correct = 3084. (RE-CUT 2026-12-23: the old drive answered a type-9 window with an answer word type 9 does not read, so the window reopened 200 times and the cell measured nothing; it now makes the player's click through f56b290 and pays the stars)",
    "hand": [
     [
      3083,
@@ -159,6 +180,12 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 200
+     },
+     {
+      "op": "ritual_pick",
+      "card": 2556,
+      "loc": "hand",
+      "frames": 240
      }
     ]
    },
@@ -166,10 +193,11 @@
     "p0.field.0": 3084,
     "p0.grave.has:3083": true,
     "p0.hand.has:3071": true
-   }
+   },
+   "note": "RE-CUT 2026-12-23. Type 9 (msg 207, 'offer the necessary monsters to match the required number of stars') has no buttons: its exit is a CLICK on a board card, each click running f56b290 (duel/core/duel_port_l.gd:51) which consumes the material and subtracts its stars from 0xa15fe1 (_l_ritual_level, :70), closing the window when they reach 0 (:64). The old drive declared dlg_ans, which writes 0xa16178 - a word type 9 never reads - so the stars never moved and f56b5f0's state 0x80 (:83-89) re-raised the window every frame; that is the 200-window loop, and the cell was measuring the harness's own loop. The op `ritual_pick` makes the scene's calls (set_frame_input, f56b290, set_frame_input(0), then answer 0 on completion) and refuses a click that moves neither the stars nor the card. The claim is unchanged: the named monster is summoned and the decoy stays in hand."
   },
   {
-   "name": "PROBE ritual 3053 Contract with the Abyss: text says any DARK Ritual Monster. Hand has LIGHT ritual monster 2966 FIRST and DARK ritual monster 3084 second. Correct = 3084 (a DARK one); 2966 must not be the summon.",
+   "name": "PROBE ritual 3053 Contract with the Abyss: text says any DARK Ritual Monster. Hand has LIGHT ritual monster 2966 FIRST and DARK ritual monster 3084 second. Correct = 3084 (a DARK one); 2966 must not be the summon. (RE-CUT 2026-12-23: the old drive answered a type-9 window with an answer word type 9 does not read, so the window reopened 200 times and the cell measured nothing; it now makes the player's click through f56b290 and pays the stars)",
    "hand": [
     [
      3053,
@@ -201,6 +229,12 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 200
+     },
+     {
+      "op": "ritual_pick",
+      "card": 2556,
+      "loc": "hand",
+      "frames": 240
      }
     ]
    },
@@ -208,7 +242,8 @@
     "p0.field.0": 3084,
     "p0.grave.has:3053": true,
     "p0.hand.has:2966": true
-   }
+   },
+   "note": "RE-CUT 2026-12-23. Type 9 (msg 207, 'offer the necessary monsters to match the required number of stars') has no buttons: its exit is a CLICK on a board card, each click running f56b290 (duel/core/duel_port_l.gd:51) which consumes the material and subtracts its stars from 0xa15fe1 (_l_ritual_level, :70), closing the window when they reach 0 (:64). The old drive declared dlg_ans, which writes 0xa16178 - a word type 9 never reads - so the stars never moved and f56b5f0's state 0x80 (:83-89) re-raised the window every frame; that is the 200-window loop, and the cell was measuring the harness's own loop. The op `ritual_pick` makes the scene's calls (set_frame_input, f56b290, set_frame_input(0), then answer 0 on completion) and refuses a click that moves neither the stars nor the card. The claim is unchanged: the named monster is summoned and the decoy stays in hand."
   }
  ]
 }
