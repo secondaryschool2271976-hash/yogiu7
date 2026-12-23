@@ -33,14 +33,25 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
    },
    "expect": {
     "p0.field.0": 2508,
     "p0.level.0": 10,
-    "p0.grave.has:2512": true
+    "p0.grave.has:2512": true,
+    "p0.prompt_opened": 3
    },
-   "note": "One claim set, two possible scripts: the fixed script sends the LV7 and summons the LV10 (green); the 2.2.6 script finds no legal LV monster and the card does nothing (red, field 0 stays 2512)."
+   "note": "One claim set, two possible scripts: the fixed script sends the LV7 and summons the LV10 (green); the 2.2.6 script finds no legal LV monster and the card does nothing (red, field 0 stays 2512). RE-CUT 2026-12-23: the resolution opens three windows (which LV monster is sent, which relief arrives, from which pile), so the cell declares three answers and three rows; the claim is unchanged."
   }
  ]
 }
