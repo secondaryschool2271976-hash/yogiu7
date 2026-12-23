@@ -5156,14 +5156,16 @@ drain, which has already run, or the plan, which sees no window yet. A `pump` op
 and it does answer one window inside the step (`STEP pump ... answered=1`), but the ritual probe still reports a
 second window left open, so that op is UNPROVEN and not landed.
 
-**A plan cell needs `allow_unconsumed` on this tree, and that omission is why the earlier section looked true**
+**A plan entry that answers a LIST window is not paid for, and that is why the earlier section looked true**
 (measured 2026-12-23, harness `746bb254`, pack `00129527721aa4f71e1d8e5e519029f9`). `plan` IS a declaration channel
-(`_declared_key_names` names it, `:16999`), but `DECL_CREDIT_KEYS` has no `plan` row, so the drain's credit is filed
-under the window's own channel (`list_picks`, `answers`) and never pays for the declared `plan`: the cell prints
-`== ANSWERS ... consumed=0 ... credited_any_key=1 ... landed=["list_picks->list:loc=14/mode=1#1"]` with the
-`DECLARED AND NEVER READ` marker and is refused R-DU, with `DRAIN plan: answered=1, consumed 1 of 1 declaration(s),
-104 frame(s)` printed directly above it. Measured on `hero19_3249.json` cell 1: `SPECIAL SUMMON DEFERRED to the
-window it opened ... the plan's drain answers it before the board is read`, the pick landed, and the cell still read
-REFUSED (R-DU). So a plan-only cell reads REFUSED and never GREEN on this tree: it needs `allow_unconsumed` with a
-written reason (as `zz_cf_start_asks.json` carries), or a `plan` row in `DECL_CREDIT_KEYS`. A refusal is not a red,
-and a working drive that reads as a refusal is exactly how this section came to be written the wrong way round.
+(`_declared_key_names` names it, `:16999`) and `DECL_CREDIT_KEYS` has no `plan` row, so a `plan` declaration is paid
+only by a credit filed under the literal key `plan`. The two routes file differently: the declare-picker route files
+under `plan` when the plan is on (`:22118`), the list route files under `list_picks` whatever the cell declared
+(`:19845`, `:19853`). Measured on the `3210` board this section cites: `CREDIT plan landed on dlg:...` twice,
+`landed=["plan->dlg:...", "plan->dlg:..."]`, cell GREEN. Measured on `hero19_3249.json` cell 1, whose one plan entry
+answers a list: `SPECIAL SUMMON DEFERRED to the window it opened ... the plan's drain answers it before the board is
+read`, then `DRAIN plan: answered=1, consumed 1 of 1 declaration(s), 104 frame(s)`, the pick landed, `CREDIT
+list_picks landed on list:loc=14/mode=1#1`, and the cell read REFUSED (R-DU) with `consumed=0 ... credited_any_key=1
+... DECLARED AND NEVER READ`. So a plan entry that answers a dialog pays for itself and a plan entry that answers a
+list does not: the drive works on both routes, the accounting on one. A refusal on a card that was working is how
+this section came to be written the wrong way round.
