@@ -49,6 +49,10 @@ var _last_panel := -1
 var _deck_ids := [{}, {}]
 var _presses := 0
 var _menus := 0
+var _menu_seen := false
+var _no_pump_until := 0
+var _last_press := -999
+var _hovered := -1
 var _rows := 0
 var _answers := 0
 var _hand_i := 0
@@ -207,16 +211,20 @@ func _drive(duel: Duel) -> void:
 			_rows += 1
 			print("DRIVE row %d act=%d at f=%d" % [ri, int(mp._actions[ri]), _frames_run])
 		return
-	if not _scene._waiting_for_player():
-		_wait_ticks = 0
-		return
+	# The pump used to be gated on _waiting_for_player(), and the duel spends most of its frames NOT in that
+	# state (measured: turn=2 ph=8 waiting=false, turn=3 ph=3 waiting=false), so the cell sat and watched while
+	# the scene spun and the turn never moved. It now pumps whenever the board is idle with nothing open.
+	var waiting: bool = _scene._waiting_for_player()
+	var idle: bool = duel.dialog_open.is_empty() and duel.list_open.is_empty() and not _scene._visual.busy()
 	_wait_ticks += 1
+	if not waiting and not idle:
+		_wait_ticks = 0
 	# _press_bits alone does NOT end a phase in the real scene: normal_duel only turns that latch into a phase
 	# press while the pointer has been seen on the phase plate (_ph_seen). Measured 2026-12-22: with the latch
 	# alone the duel sat on the player's turn at exec=25, turn=1, ph=5, nothing open, for 900 frames and 42
 	# passes. The engine pump below is the one that works (the ui_driver's own): pause the scene, feed the phase
 	# press, step the engine, resume.
-	if _wait_ticks % 3 == 0:
+	if _wait_ticks % 3 == 0 and _frames_run >= _no_pump_until and (waiting or idle):
 		_scene.set_process(false)
 		for i in 40:
 			duel.set_frame_input(0x200 if (i & 1) == 1 else 0, 0, {}, 5)
@@ -224,14 +232,42 @@ func _drive(duel: Duel) -> void:
 				break
 		_scene.set_process(true)
 		_passes += 1
+	if not waiting:
+		return
 	var cards := _hand_cards()
 	if cards.is_empty():
 		return
 	var k: int = _hand_i % cards.size()
+	var cpos: Vector2 = (cards[k]["rect"] as Rect2).get_center()
+	# The engine only offers an action once the pointer NAMES the card: measured on this cell, every press with
+	# cursor_action=0 and mask=0 opened nothing (it went to _prepare_card, cleared the mask and gave up after
+	# 280 ms), and every press that did open a menu was made with cursor_action=1. So hover on one call, read
+	# the engine, and press on the next call only if the engine now offers something.
+	if _hovered != k:
+		var mv := InputEventMouseMotion.new()
+		mv.position = get_viewport().get_final_transform() * cpos
+		get_viewport().push_input(mv)
+		_hovered = k
+		return
+	_hovered = -1
+	var offers: bool = int(duel.cursor_action) > 0 or int(duel.m.u16(0xa1340a)) != 0
 	_hand_i += 1
-	_touch((cards[k]["rect"] as Rect2).get_center())
+	if not offers:
+		print("HOVER f=%d card=%d id=%d offers=nothing cursor=0 mask=0" % [_frames_run, k, int(cards[k]["id"])])
+		return
+	if _frames_run - _last_press < 12:
+		return
+	_last_press = _frames_run
+	_touch(cpos)
 	_presses += 1
-	print("DRIVE hand press card%d id=%d at f=%d" % [k, int(cards[k]["id"]), _frames_run])
+	# The pump must not step the engine while the pointer is preparing a card: _prepare_card clears the action
+	# mask (0xa1340a) and then waits up to 280 ms for the engine to refill it, and a 40-frame pump inside that
+	# window steps the duel past the state the mask belonged to.
+	_no_pump_until = _frames_run + 8
+	print("PRESS f=%d card=%d id=%d turn=%d ph=%d wait=%s busy=%s dlg=%d list=%d mask=%d cursor=%d" % [
+		_frames_run, k, int(cards[k]["id"]), int(duel.m.u16(0xa133f0)), int(duel.m.u8(0xa16180)),
+		str(_scene._waiting_for_player()), str(_scene._visual.busy()), duel.dialog_open.size(), duel.list_open.size(),
+		int(duel.m.u16(0xa1340a)), int(duel.cursor_action)])
 
 
 ## The two deck lists, straight out of engine memory at boot: every row of each pile, hand included.
@@ -254,6 +290,14 @@ func _name(id: int) -> String:
 
 
 func _watch(duel: Duel, f: int) -> void:
+	# A menu that opens and closes between two _drive calls was invisible to the drive: _drive runs every 8
+	# frames and _menus was never written anywhere. Sampled here, every frame, from the pointer's own popup.
+	var mpp = Game._mobile_pointer
+	var menu_up: bool = mpp != null and mpp.get("_menu") != null and mpp._menu.visible
+	if menu_up and not _menu_seen:
+		_menus += 1
+		print("DRIVE menu open f=%d n=%d acts=%d" % [f, _menus, (mpp._actions as Array).size()])
+	_menu_seen = menu_up
 	for p in 2:
 		for z in 11:
 			var obj := DuelCardTable.memory_zone(duel, p, z)
