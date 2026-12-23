@@ -37,17 +37,24 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "list_picks": [
+     0,
+     0,
+     0
+    ],
+    "answers": [
+     1,
+     1,
+     1
+    ]
    },
    "expect": {
     "p0.field.1": 2637,
     "p0.field.0": 2591,
     "p0.grave.has:2636": true
    },
-   "prompt_pick": "Silent Magician",
-   "prompt_picks": [
-    "Silent Magician"
-   ]
+   "note": "RE-CUT 2026-12-23: the resolution now asks three windows - which LV monster is sent, which relief arrives, and from which pile - so the declared picks carry all three in order."
   },
   {
    "name": "3130 Level Up! player picks Horus LV4 (row 1): it is sent and Horus LV6 arrives in its zone",
@@ -85,17 +92,24 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "list_picks": [
+     1,
+     0,
+     0
+    ],
+    "answers": [
+     1,
+     1,
+     1
+    ]
    },
    "expect": {
     "p0.field.0": 2592,
     "p0.field.1": 2636,
     "p0.grave.has:2591": true
    },
-   "prompt_pick": "Horus the Black",
-   "prompt_picks": [
-    "Horus the Black"
-   ]
+   "note": "RE-CUT 2026-12-23: the resolution now asks three windows - which LV monster is sent, which relief arrives, and from which pile - so the declared picks carry all three in order."
   },
   {
    "name": "CONTROL 3130 pick Silent Magician LV4 but the claim says Horus went (must go red)",
@@ -133,18 +147,25 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "list_picks": [
+     0,
+     0,
+     0
+    ],
+    "answers": [
+     1,
+     1,
+     1
+    ]
    },
    "expect": {
     "p0.field.0": 2592,
     "p0.field.1": 2636,
     "p0.grave.has:2591": true
    },
-   "prompt_pick": "Silent Magician",
-   "prompt_picks": [
-    "Silent Magician"
-   ],
-   "expect_fail": true
+   "expect_fail": true,
+   "note": "RE-CUT 2026-12-23: the resolution now asks three windows - which LV monster is sent, which relief arrives, and from which pile - so the declared picks carry all three in order."
   },
   {
    "name": "CONTROL 3130 pick Horus LV4 but the claim says Silent Magician went (must go red)",
@@ -182,18 +203,25 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "list_picks": [
+     1,
+     0,
+     0
+    ],
+    "answers": [
+     1,
+     1,
+     1
+    ]
    },
    "expect": {
     "p0.field.0": 2591,
     "p0.field.1": 2637,
     "p0.grave.has:2636": true
    },
-   "prompt_pick": "Horus the Black",
-   "prompt_picks": [
-    "Horus the Black"
-   ],
-   "expect_fail": true
+   "expect_fail": true,
+   "note": "RE-CUT 2026-12-23: the resolution now asks three windows - which LV monster is sent, which relief arrives, and from which pile - so the declared picks carry all three in order."
   },
   {
    "name": "3130 Level Up! relief in hand and Deck: the pick 'from your hand' takes the hand copy",
@@ -226,17 +254,24 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "list_picks": [
+     0,
+     0,
+     0
+    ],
+    "answers": [
+     1,
+     1,
+     1
+    ]
    },
    "expect": {
     "p0.field.0": 2592,
     "p0.hand.has:2592": false,
     "p0.deck.has:2592": true
    },
-   "prompt_pick": "from your hand",
-   "prompt_picks": [
-    "from your hand"
-   ]
+   "note": "RE-CUT 2026-12-23: the resolution now asks three windows - which LV monster is sent, which relief arrives, and from which pile - so the declared picks carry all three in order."
   },
   {
    "name": "3130 Level Up! relief in hand and Deck: the pick 'from your Deck' takes the Deck copy",
@@ -269,17 +304,24 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "list_picks": [
+     0,
+     0,
+     1
+    ],
+    "answers": [
+     1,
+     1,
+     1
+    ]
    },
    "expect": {
     "p0.field.0": 2592,
     "p0.hand.has:2592": true,
     "p0.deck.has:2592": false
    },
-   "prompt_pick": "from your Deck",
-   "prompt_picks": [
-    "from your Deck"
-   ]
+   "note": "RE-CUT 2026-12-23: the resolution now asks three windows - which LV monster is sent, which relief arrives, and from which pile - so the declared picks carry all three in order."
   },
   {
    "name": "CONTROL 3130 relief pick 'from your hand' but the claim says the Deck copy left (must go red)",
@@ -312,20 +354,27 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "list_picks": [
+     0,
+     0,
+     0
+    ],
+    "answers": [
+     1,
+     1,
+     1
+    ]
    },
    "expect": {
     "p0.hand.has:2592": true,
     "p0.deck.has:2592": false
    },
-   "prompt_pick": "from your hand",
-   "prompt_picks": [
-    "from your hand"
-   ],
-   "expect_fail": true
+   "expect_fail": true,
+   "note": "RE-CUT 2026-12-23: the resolution now asks three windows - which LV monster is sent, which relief arrives, and from which pile - so the declared picks carry all three in order."
   },
   {
-   "name": "3130 Level Up! one legal LV monster: no window opens, it is sent and its relief arrives",
+   "name": "3130 Level Up! one legal LV monster: the window still opens at one candidate, then the relief and the pile ask, and the relief arrives",
    "phase": 2,
    "hand": [
     [
@@ -355,12 +404,24 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "list_picks": [
+     0,
+     0,
+     0
+    ],
+    "answers": [
+     1,
+     1,
+     1
+    ]
    },
    "expect": {
     "p0.field.0": 2592,
-    "p0.grave.has:2591": true
-   }
+    "p0.grave.has:2591": true,
+    "p0.prompt_opened": 3
+   },
+   "note": "TURNED ROUND 2026-12-23. This cell used to be named 'one legal LV monster: no window opens' - true before the 2026-12-20 rule and false since, and flatly against the rule itself. It now asserts the opposite: the send window opens with one candidate, then the relief window and the hand/Deck window, so p0.prompt_opened is 3 and the LV6 arrives from the Deck."
   },
   {
    "name": "3130 Level Up! an LV monster whose relief is in neither pile is not offered: Horus is the only candidate",
