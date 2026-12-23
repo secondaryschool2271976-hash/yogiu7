@@ -9,6 +9,21 @@ extends Node
 ## with no power. Report the activation count beside every zero: a zero with zero activations is not a
 ## negative, and that mistake cost three runs on this cell.
 ##
+## THE PHASE PRESS IS NOT THE HARNESS'S PRESS. f576e40 (Core state 5, the human main phase) ends the phase on
+## (0xa114a8 & 0x2) when the mobile controls are on and on (0xa114a8 & 0x102) when they are off. This cell
+## must run with --mobile-controls=true, because that is what makes a ScreenTouch tap open the card menu, so a
+## pump copied from duel_harness's turn_run - which presses 0x200 and works, because the harness runs WITHOUT
+## mobile controls - is a click the engine never reads. Measured 2026-12-23: 0x200 froze at executed=29 across
+## twenty pumps; 0x2 walked M1 to BP to M2. Every press bit in this cell has been checked against the code
+## that reads it; none is copied from the harness.
+##
+## DETERMINISM: the duel seed is handed to Debug.next_duel_seed (the product's own trace hook) and the scene's
+## _process is called with a fixed 1/30 s delta, which is one native tick at NativeClock.HZ. Two runs of the
+## same seed then shuffle identically and agree on activations, menus, rows, answers, passes, turns and every
+## reader; executed and hand_presses still drift by one op, because the presentation layer keeps animating on
+## real delta and the scene skips an engine step on a frame where something is presenting. Compare reader
+## counts across runs; do not compare executed or hand_presses until that is pinned too.
+##
 ## WINDOW: --size=800x600 by default. At the 2400x1080 it used to force, software GL ran 2-3 fps and 900
 ## frames did not finish; at 800x600 the same box does 1100 frames in about 80 s.
 ##
@@ -53,6 +68,7 @@ var _menu_seen := false
 var _no_pump_until := 0
 var _last_press := -999
 var _hovered := -1
+var _dlg_seen := ""
 var _rows := 0
 var _answers := 0
 var _hand_i := 0
@@ -104,6 +120,15 @@ func _run() -> void:
 	await _frames(4)
 	Game.current_game = game
 	SaveData.ensure_game(game)
+	# DETERMINISM. The duel's seed comes from Debug.next_duel_seed(), which only answers during a --ui-replay
+	# trace and otherwise returns -1, and normal_duel then falls back to the system clock - so two runs of this
+	# cell shuffled differently, pressed different cards and produced counts that could not be compared. Handing
+	# the debug hook one seed is the product's own path (it is how a trace pins a duel), not a reach into engine
+	# memory after the fact: the shuffle and every coin flip downstream of it come from duel.rng.
+	var seed_value: int = int(_arg("seed", "12345"))
+	Debug._duel_seeds.clear()
+	Debug._duel_seeds.append(seed_value)
+	print("SEED %d" % seed_value)
 	Game.open_normal_duel(game)
 	for i in 400:
 		await get_tree().process_frame
@@ -120,11 +145,31 @@ func _run() -> void:
 	if is_instance_valid(PatchBoot) and PatchBoot.patch_notice_visible():
 		PatchBoot._dialog.visible = false
 	var duel: Duel = _scene._duel
+	# A FIXED CLOCK. The scene steps the engine from _engine_clock, fed by NativeClock.ticks(real delta), so two
+	# runs of the same seed still executed a different number of ops (57 against 53 with identical decks). The
+	# scene's own _process is turned off and called here with a fixed 1/30 s delta, which is exactly one native
+	# tick at NativeClock.HZ, so one cell frame is one engine step. NativeClock itself is untouched.
+	_scene.set_process(false)
 	_read_decks(duel)
 	print("BOOT hand0=%d hand1=%d" % [int(duel.m.u8(DuelMem.pl(0) + DuelMem.P_HAND_N)), int(duel.m.u8(DuelMem.pl(1) + DuelMem.P_HAND_N))])
+	# A fingerprint of what the seed actually produced, so two runs can be compared by their starting state and
+	# not only by their end counts: the top eight of each deck and the hand, in engine order.
+	for p in 2:
+		var base: int = DuelMem.pl(p)
+		var dt := ""
+		for i in mini(8, int(duel.m.u8(base + DuelMem.P_DECK_N))):
+			dt += "%d " % int(duel.cards.id_of(duel.m.u16(base + DuelMem.P_DECK + i * 4) & 0xfff))
+		var hd := ""
+		for i in mini(8, int(duel.m.u8(base + DuelMem.P_HAND_N))):
+			hd += "%d " % int(duel.cards.id_of(duel.m.u16(base + DuelMem.P_HAND + i * 4) & 0xfff))
+		print("FINGER p%d deck=[%s] hand=[%s]" % [p, dt.strip_edges(), hd.strip_edges()])
 	for f in max_frames:
 		await get_tree().process_frame
 		_frames_run = f + 1
+		_scene._process(1.0 / 30.0)
+		# MEASURED AND REVERTED: driving the pointer and the dialog window on the same fixed tick as the scene
+		# made it WORSE, not better - menus 1 to 0, answers 3 to 1, passes 3 to 1 - because the pointer's own
+		# _process is not the thing that varies. The scene's clock is the lever; leave these on the tree's.
 		_watch(duel, f + 1)
 		_max_turn = maxi(_max_turn, int(duel.m.u16(0xa133f0)))
 		_drive_clock += 1
@@ -193,10 +238,31 @@ func _drive(duel: Duel) -> void:
 		if db != null and is_instance_valid(db):
 			var items: Array = db.get("_items")
 			if not items.is_empty():
-				var r: Rect2 = items[0]["rect"]
-				_touch((db as Node2D).position + r.get_center())
-				_answers += 1
-				print("DRIVE dialog pressed item 0 at f=%d dlg=%s" % [_frames_run, str(duel.dialog_open.get("literal", ""))])
+				# WHAT THE DIALOG IS ASKING, printed before it is answered: the engine's own record of the
+				# prompt (type and literal), the window's open animation, and every item with its answer code.
+				if _dlg_seen != str(duel.dialog_open.get("literal", "")):
+					_dlg_seen = str(duel.dialog_open.get("literal", ""))
+					var desc := ""
+					for it in items:
+						desc += "[kind=%s answer=%d] " % [str(it.get("kind", "")), int(it.get("answer", -1))]
+					print("DIALOG f=%d type=%d t=%d items=%d a16178=%d lit=%s :: %s" % [
+						_frames_run, int(duel.dialog_open.get("type", -1)), int(db.get("_t")), items.size(),
+						int(duel.m.u16(0xa16178)), _dlg_seen, desc])
+				# Answered through the window's own answer routine, which is what a click on the item calls
+				# once its press feedback decays - not a synthesized touch at a guessed position.
+				if int(db.get("_t")) == 0:
+					db.call("_request_answer", int(items[0].get("answer", 0)))
+					_answers += 1
+			else:
+				if _dlg_seen != "NOITEMS":
+					_dlg_seen = "NOITEMS"
+					print("DIALOG NOITEMS f=%d type=%d t=%d lit=%s" % [_frames_run,
+						int(duel.dialog_open.get("type", -1)), int(db.get("_t")), str(duel.dialog_open.get("literal", ""))])
+		else:
+			if _dlg_seen != "NOBOX":
+				_dlg_seen = "NOBOX"
+				print("DIALOG NOBOX f=%d type=%d keys=%s lit=%s" % [_frames_run,
+					int(duel.dialog_open.get("type", -1)), str(duel.dialog_open.keys()), str(duel.dialog_open.get("literal", ""))])
 		return
 	if mp != null and mp._menu.visible and not mp._actions.is_empty():
 		var ri := -1
