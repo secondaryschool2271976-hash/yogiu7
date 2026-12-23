@@ -3,6 +3,50 @@
  "_note": "3130 Level Up!: the two choices INSIDE the card that still resolved silently when only one option existed, measured after 2026-12-23. His rule of 2026-12-20 00:02 (Telegram 188245231), general rather than per-card: «انا عايز حتى لو في حاجه واحده بس يسالني برده، مش عايز ينفذ اي حاجة تلقائي لنفسه». The send window already honoured it (choose_zone_then's cardinality guard); these cells are about _level_up_pick_relief (which monster: it summoned reliefs[0] when the list held one) and _level_up_summon_relief (from where: it summoned straight away when one pile held it). Every cell here is RED on the tree before the change: the relief window and the hand/Deck window do not exist there, so p0.prompt_opened reads 1 (the send window alone) instead of 3, and the two expect_prompt_rows claims never run. Measured with the change: LIVE_CHOICE declare picker rows [\"Armed Dragon LV7 (yours)  ATK 2800\"], [\"Armed Dragon LV10\"], [\"from your Deck\"] - three windows, the last two with one row each.",
  "scenarios": [
   {
+   "name": "3130 Level Up! the relief window and the hand/Deck window OPEN at one option each - the cell that goes RED, not refused, when the change is absent",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2508
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.prompt_opened": 3
+   },
+   "note": "THE RED ARM (main's ruling 2026-12-23, after the ship lane reverted the code and got REFUSED instead of RED). It declares exactly what the REVERTED tree consumes - one answer and one row, the send window - so nothing is left unspent there and the assertion is reached: without the change only the send window opens, p0.prompt_opened is 1, and the claim of 3 FAILS. With the change the relief and pile windows open as well, the port answers them (allow_open_prompt), the count is 3 and the claim holds. A cell that declared all three windows would be refused (R-DU) on the reverted tree and the gate would read that refusal as nothing wrong."
+  },
+  {
    "name": "MUTANT 3130 relief/pile windows (must fail): the card resolves with the send window alone, so the relief and the hand/Deck window never open",
    "phase": 2,
    "hand": [

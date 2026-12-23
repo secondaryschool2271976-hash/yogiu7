@@ -441,10 +441,11 @@
    "needs_prompt": true,
    "expect": {
     "p0.field.0": 2508,
-    "p0.grave.has:2512": false
+    "p0.grave.has:2512": false,
+    "p1.grave.has:2555": true
    },
    "expect_fail": true,
-   "note": "The twin the CONTROL below needs: the same battle, the same End Phase, the same yes answer, and the LV10 is nowhere in the Deck or the hand. It must fail, and it fails on p0.field.0 - the key the control asserts."
+   "note": "The twin the CONTROL below needs: the same battle, the same End Phase, the same yes answer, and the LV10 is nowhere in the Deck or the hand. It must fail, and it fails on p0.field.0 - the key the control asserts. RE-CUT 2026-12-23 for the ship lane's UNMEASURED finding: on this board the act moves nothing on player 0's side (that IS the claim), so no asserted key of p0 could move and the harness held the cell UNMEASURED - a must-fail arm that cannot be measured. p1.grave.has:2555 is a key the act DOES move (the destroyed monster goes to the Graveyard), so the cell has a live delta and still fails where it must: p0.field.0 is 2512, not the claimed 2508."
   },
   {
    "name": "2512 CONTROL: the same battle and End Phase with no Armed Dragon LV10 in the Deck leaves the LV7 on the field",
