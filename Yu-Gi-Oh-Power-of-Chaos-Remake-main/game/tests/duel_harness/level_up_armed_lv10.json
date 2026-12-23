@@ -205,7 +205,7 @@
    "note": "TURNED ROUND 2026-12-23. This cell used to assert p0.dlgseen 0 - 'no window opens' - which was true only because the card skipped the relief pick at one option, and that is the behaviour his rule of 2026-12-20 forbids. It now asserts the windows: three custom windows (which LV monster is sent, which relief arrives, from which pile) and the same board outcome as before, so the LV10 still arrives and the LV5 still stays in the Deck - the filter's claim is kept, the 'no window' claim is replaced by its opposite on purpose. Red on the tree before 2026-12-23 (prompt_opened 1) and red on a tree without the filter."
   },
   {
-   "name": "MUTANT 3130-C (must fail): Level Up! on Silent Swordsman LV7 with a Silent Swordsman LV5 in the Deck, claiming the LV5 arrives - the downgrade row the filter now refuses",
+   "name": "MUTANT 3130-C (must fail): Level Up! on a Silent Swordsman LV7 board where the LV7's only named relief is the LOWER LV5 - claiming that LV5 arrives, the downgrade row the filter now refuses",
    "phase": 2,
    "hand": [
     [
@@ -219,13 +219,19 @@
       "card": 2642,
       "zone": 0,
       "c": 0
+     },
+     {
+      "card": 2511,
+      "zone": 1,
+      "c": 0
      }
     ],
     []
    ],
    "deck_top": [
     [
-     2641
+     2641,
+     2512
     ],
     []
    ],
@@ -234,15 +240,25 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
    },
    "expect": {
     "p0.field.0": 2641,
-    "p0.level.0": 5,
     "p0.grave.has:2642": true
    },
-   "note": "The second red arm, on one of the five downgrade-only rows (2642 names 2641, level 7 -> 5). Without the filter this board needs no window at all: the LV5 arrives straight away, so the claim is GREEN there and the run calls this a broken control. With the filter the row is empty, the card is not activatable and all three keys fail.",
-   "expect_fail": true
+   "note": "RE-BOARDED 2026-12-23 so the act can run at all. The old board was a Silent Swordsman LV7 alone with the LV5 in the Deck, which made the card NOT ACTIVATABLE (the filter empties the only row, so there is nothing to send and no effect), so nothing ran and the cell was UNMEASURED - a hole that read as coverage. Now a second LV monster (Armed Dragon LV5, 2511) with a legal higher relief (2512) sits beside it, so the card activates, the send window offers ONLY 2511, and the LV7's downgrade row is refused at the point that matters. The claim that the LV5 (2641) arrives is false on every tree that carries the filter: 2642 never leaves the field. It must fail, and it fails on p0.field.0.",
+   "expect_fail": true,
+   "role": "control"
   },
   {
    "name": "WITNESS 3130 Level Up! on Armed Dragon LV5 brings out Armed Dragon LV7 at level 7",

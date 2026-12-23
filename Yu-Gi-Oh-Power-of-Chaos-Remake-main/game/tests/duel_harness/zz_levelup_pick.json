@@ -458,13 +458,25 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
    },
    "expect": {
     "p0.field.0": 2592,
     "p0.field.1": 2640,
-    "p0.grave.has:2591": true
-   }
+    "p0.grave.has:2591": true,
+    "p0.prompt_opened": 3
+   },
+   "note": " RE-CUT 2026-12-23: the resolution opens three windows now (send, which relief, from which pile), so the cell declares all three; the claim itself - 2640 is not offered as a send target because its only named relief is nowhere - is unchanged and is what the one-row send window's options show."
   }
  ]
 }
