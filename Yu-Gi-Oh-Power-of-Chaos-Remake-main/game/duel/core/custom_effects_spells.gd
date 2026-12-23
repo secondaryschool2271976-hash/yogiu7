@@ -2547,8 +2547,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.mark_hopt(duel, p, 3132)
 			# "Send 1 "Red-Eyes" monster from your hand or Deck to the Graveyard": WHICH monster is the player's
 			# choice, so it is asked. The three cardinalities are decided here rather than by the primitive:
-			# no candidate -> the effect does not run and the cost is not paid; one candidate -> it is taken with
-			# no window; two or more -> one window listing every candidate from the hand and the Deck together.
+			# the effect does not run and the cost is not paid; ONE candidate or more -> ONE window listing every
+			# candidate from the hand and the Deck together (ONE LEGAL COST IS STILL A QUESTION, his rule of
+			# 2026-12-20: the single-candidate branch that sent ri_cands[0] with no window is gone).
 			var ri_pred := func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes")
 			var ri_cands: Array = []
 			for ri_hi in CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, ri_pred):
@@ -2567,22 +2568,24 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var ri_si: Array = CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_DECK, ri_sflt)
 				if ri_si.is_empty():
 					return
-				if ri_si.size() == 1:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, int(ri_si[0]))
-					return
+				# ONE LEGAL SEARCH TARGET IS STILL A QUESTION (his rule of 2026-12-20): this used to add the only
+				# matching Spell/Trap with no window. choose_pile_then asks from one candidate up (its own
+				# 2026-12-20 change) and queues the ask when the screen is busy, so the count no longer decides.
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, ri_sflt, true, func(ri_i: int) -> void:
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ri_i))
-			if ri_cands.size() == 1:
-				ri_pay.call(ri_cands[0])
-				return true
 			var ri_labels: Array = []
 			for c in ri_cands:
 				var ri_lc: int = int(c["loc"])
 				var ri_where: String = CustomDuelOps.lang_text("من اليد", "de la mano", "from your hand") if ri_lc == CustomDuelOps.LOC_HAND else CustomDuelOps.lang_text("من الدك", "del Deck", "from your Deck")
 				ri_labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, ri_lc, int(c["i"])))), ri_where])
 			var ri_title: String = CustomDuelOps.lang_text("ريد آيز إنسايت: اختر وحش ريد آيز الذي ترسله إلى المقبرة", "Red-Eyes Insight: elige el monstruo Red-Eyes que envias al Cementerio", "Red-Eyes Insight: choose the Red-Eyes monster you send to the Graveyard")
-			if not CustomDuelOps.ask_pick(duel, p, ri_title, ri_labels, ri_cands, ri_pay):
-				# CPU, net, replay, headless or a busy screen: the scoring pick of before, unchanged.
+			# The count no longer decides whether he is asked: a one-row list IS the question. ask_or_queue keeps it
+			# when the screen is busy (the old direct ask_pick returned false there and the scored pick ran), and
+			# returns false only for a seat with nobody behind it, which is where the automatic branch belongs.
+			var ri_asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+				return CustomDuelOps.ask_pick(duel, p, ri_title, ri_labels, ri_cands, ri_pay))
+			if not ri_asked:
+				# CPU, net, replay, headless: the scoring pick of before, unchanged.
 				var ri_auto: Vector2i = _red_eyes_insight_cost(duel, p)
 				if ri_auto == Vector2i(-1, -1):
 					return true
@@ -5117,19 +5120,26 @@ static func _resolve_ritual_spell(duel, p: int, cid: int) -> void:
 	if plans.is_empty():
 		# Zero legal sets: no summon, and nothing is paid.
 		return
-	if plans.size() == 1:
-		_pay_ritual_plan(duel, p, plans[0])
-		return
+	# ONE LEGAL TRIBUTE SET IS STILL A QUESTION (his rule of 2026-12-20: «حتى لو ما فيش الا اختيار واحد بس يسالني برده»).
+	# This used to pay plans[0] with no window whenever the scan found exactly one legal set, which is most
+	# resolutions of every Ritual Spell. The count no longer decides: the list is built for one row too, and the
+	# automatic branch below runs only when nobody is owed the question (CPU, net, replay, headless), which is what
+	# ask_or_queue returning false means. ask_or_queue also keeps the question when the screen is busy, where the
+	# old direct ask_pick returned false and the Ritual Summon was silently dropped.
 	var labels: Array = []
 	var tokens: Array = []
 	for i3 in plans.size():
 		labels.append(str(plans[i3]["label"]))
 		tokens.append(i3)
-	CustomDuelOps.ask_pick(duel, p,
-		CustomDuelOps.lang_text("اختر التضحيات", "Elige los tributos", "Choose the Tributes"),
-		labels, tokens, func(v: int) -> void:
-			if v >= 0 and v < plans.size():
-				_pay_ritual_plan(duel, p, plans[int(v)]))
+	var take := func(v: int) -> void:
+		if v >= 0 and v < plans.size():
+			_pay_ritual_plan(duel, p, plans[int(v)])
+	var asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+		return CustomDuelOps.ask_pick(duel, p,
+			CustomDuelOps.lang_text("اختر التضحيات", "Elige los tributos", "Choose the Tributes"),
+			labels, tokens, take))
+	if not asked:
+		take.call(0)
 
 
 ## Pay exactly the set the player picked (or the only legal one) and Ritual Summon the named monster.

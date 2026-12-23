@@ -5105,3 +5105,39 @@ two pile windows in the log ("declared answers=3, consumed dlg=4 list=0"). A pla
 exactly one tappable row, so `holder[0]` is 0 and the guard passes - but a cell that declares the send row outside the
 queue the later windows read will show a double window and read as a card defect. Keep every row of one resolution on
 `list_picks`.
+
+## A declaration the reverted tree cannot spend: put it at CELL level, not in the step (measured 2026-12-23)
+
+A red arm for a single-option fix has a shape problem that cost one lane a refused run and will cost the next one
+the same. The cell declares the answer the FIXED tree consumes; on the tree without the fix that answer has no
+window to land on, so the harness refuses the cell (R-DU or R-UA) instead of failing its claim - and a refusal is
+not the RED the red arm exists to produce.
+
+`allow_unconsumed: "<reason>"` is the hatch that turns that refusal back into a readable RED: it silences the
+refusal, prints the reason, and lets the cell keep whatever verdict its `expect` earns. TWO THINGS HAVE TO HOLD:
+
+- **The declarations must sit at CELL level** (`answers` / `list_picks` on the scenario, not inside `act` or a
+  step). The hatch is read against the cell's own declaration; a declaration carried by a step is counted under
+  `decl_unused` and refused even when the hatch is present. Measured: `zz_single_option_asks.json`'s 3133 and 3231
+  cells refused (R-DU, "1 of 1 declared ... at cell level") with the hatch in place and the answers in the pump
+  step; moved to the cell, the same boards read RED on the reverted tree and GREEN on the fixed one.
+- **The claim must be a count the fixed tree reaches and the reverted tree does not** - `p0.prompt_opened` is the
+  usual one. A board key cannot serve, because on the reverted tree the effect has already resolved and the board
+  key holds in BOTH trees.
+
+The same rule explains a red arm that reads GREEN: `2904`'s first board (2556+2566) measured `plans=2`, because
+the card's spec asks for 4 Levels and each level-4 monster is its own legal set - so the window opened on both
+trees. One level-4 monster in the hand gives exactly one plan, and the cell discriminates. Read the card's own
+debug line (`RITUAL RESOLVE cid=N plans=M`) before trusting a one-option board.
+
+## There is no drive that pumps inside a `special_summon` act (2026-12-23)
+
+A card whose defect sits inside a `special_summon` handler cannot be measured by this harness today. The act calls
+the handler and returns; the windows the handler opened are answered by the end-of-cell pump, so every `expect` on
+the board reads the act's aftermath and the summon reads -1. Measured on `3210` Glow Neos (contact fusion):
+`settle: true` and `settle: 300` change nothing, answers in the act are never used, `p16_steps`' `ss` op reaches
+`CustomCardEffects.special_summon` but not the contact-fusion handler (materials stay on the field), and `ss_prims`
+/ `seq ss_by_id` call the primitive and bypass the handler entirely. The narrower window-count claim is not
+available either: the windows are drawn after the cell's assertions, so `p0.prompt_opened` reads 0 even with
+`allow_open_prompt`. What is needed is a drive that advances the engine inside a `special_summon` act, the way
+`p16_steps`' `pump` op does for the step loop, or a `special_summon` act that pumps like `activate` does.

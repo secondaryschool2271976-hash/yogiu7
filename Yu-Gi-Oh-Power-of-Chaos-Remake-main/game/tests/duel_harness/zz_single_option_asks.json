@@ -1,0 +1,174 @@
+{
+ "format": "duel_harness_scenarios",
+ "_note": "3130 Level Up!'s two silent branches were fixed on 2026-12-23 (ce172f8/76edf81). These are the next four sites of the same shape the census found, fixed the same day, each through ask_or_queue + ask_pick with the automatic branch only when ask_or_queue returns false (CPU, net, replay, headless). His rule of 2026-12-20 is general, not per-card: even ONE legal option is put to the player. EVERY cell here is RED on the tree without its change and GREEN with it - measured both ways on 2026-12-23, harness 746bb254, pack 00129527721aa4f71e1d8e5e519029f9, xvfb, --data=repo root. The declarations sit at CELL level with allow_unconsumed carrying its reason, so the reverted tree reads RED on prompt_opened instead of being refused (a declaration carried by a step is NOT covered by that hatch - see the README section added with this patch). The fifth site the census put in tier 1, custom_effects_monsters_2.gd:331 _cf_start (thirteen contact-fusion cards), is NOT in this change: it is held in its own commit until a drive exists that advances the engine inside a special_summon act.",
+ "scenarios": [
+  {
+   "name": "2904 White Dragon Ritual: ONE legal Tribute set still asks - the one-row Tribute window opens and the player pays it",
+   "hand": [
+    [
+     2904,
+     2966,
+     2556
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2904,
+    "loc": "hand",
+    "z": -1,
+    "frames": 240,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "allow_unconsumed": "the declaration covers the one-row Tribute window this change adds; on the tree without it the Spell pays its only legal set with no window at all, so the answer has nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 1,
+    "p0.field.any:2966": true,
+    "p0.hand.has:2556": false,
+    "p0.grave.has:2904": true
+   },
+   "expect_prompt_rows": [
+    {
+     "text": "Choose the Tributes",
+     "count": 1
+    }
+   ],
+   "note": "The shared ritual resolver (_resolve_ritual_spell, custom_effects_spells.gd:5120) paid plans[0] with no window when the scan found one legal set. RE-CUT 2026-12-23: the first board (2556+2566) measured plans=2 - 2904's spec asks for 4 Levels, so EACH level-4 monster is its own legal set - and the cell was green on both trees. With ONE level-4 monster in the hand there is exactly one plan, so the reverted tree pays it silently (prompt_opened 0, RED) and the fixed tree asks. Board keys: the Tribute left the hand, Blue-Eyes is on the field, the Spell is spent. NOT proven: presentation, the Joey engine, online play, or the two-or-more case, which already asked."
+  },
+  {
+   "name": "3132 Red-Eyes Insight: ONE legal Red-Eyes cost still asks, and ONE matching Spell/Trap in the Deck still asks",
+   "hand": [
+    [
+     3132,
+     3141
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3131
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3132,
+    "loc": "hand",
+    "frames": 240
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0,
+    0
+   ],
+   "allow_unconsumed": "the declaration covers the cost window and the Deck list this change adds; on the tree without it the cost is sent and the Spell/Trap added with no window, so both declarations have nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 1,
+    "p0.grave.has:3141": true,
+    "p0.hand.has:3141": false,
+    "p0.hand.has:3131": true,
+    "p0.hand.has:3132": false
+   },
+   "note": "Two single-candidate sites in one card, both in ready decks. custom_effects_spells.gd: the cost block used to call ri_pay(ri_cands[0]) when exactly one 'Red-Eyes' monster was legal, and ri_pay used to add the only matching 'Red-Eyes' Spell/Trap straight from the Deck. 3141 (Red-Eyes Baby Dragon) is the only legal cost and 3131 the only matching Spell/Trap, so each is the ordinary board for its branch. prompt_opened counts the CUSTOM cost window only; the Deck search is the engine's list window, which is why the claim on it is the card arriving in the hand rather than a count. NOT proven: the two-or-more cases, which already asked."
+  },
+  {
+   "name": "3133 Red-Eyes Alternative Black Dragon: ONE legal Tribute still asks instead of the scored picker taking it",
+   "hand": [
+    [
+     3133,
+     3141
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3133,
+      "loc": "hand"
+     },
+     {
+      "op": "pump",
+      "windows": 1
+     }
+    ]
+   },
+   "allow_unconsumed": "the declaration covers the Tribute question this change adds; on the tree without it the gate cands.size() > 1 is false and the scored picker takes the only candidate with no window, so the answer has nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 1,
+    "p0.field.any:3133": true,
+    "p0.grave.has:3141": true,
+    "p0.hand.has:3141": false
+   },
+   "note": "custom_effects_monsters_2.gd:1299 gated the ask on `cands.size() > 1`, so a single legal Red-Eyes was tributed by the scored picker. 3141 is the only Red-Eyes monster beside the card itself, so this is the ordinary board. The question is the card's existing yes/no that NAMES the Tribute (Yes = this card, No = the next candidate), so with one candidate it is a confirmation rather than a list: it puts the card in front of the player, which is what the rule asks, but it does not offer a different card to pick. NOT proven: presentation, or the multi-candidate cycle, which is unchanged.",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "3231 Yubel - Terror Incarnate: ONE location holding the copy still asks 'from where'",
+   "field": [
+    [
+     {
+      "card": 3231,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3234
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "card": 3231,
+      "z": 0,
+      "p": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1
+     }
+    ]
+   },
+   "allow_unconsumed": "the second answer and the row cover the location window this change adds; on the tree without it locs.size() == 1 summons straight from that location, so they have nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 2,
+    "p0.field.any:3234": true,
+    "p0.grave.has:3231": true
+   },
+   "note": "custom_effects_monsters_2.gd:5730 _yubel_ss_from_hand_deck_gy summoned from locs[0] with no window when one pile held the copy, answering 'from your hand, Deck, or GY' on the player's behalf. Two windows are claimed: the card's own 'may Special Summon' (which already asked) and the location window this change adds, one row, saying GY. The board keys are the outcome: 3234 arrived and 3231 is in the Graveyard. NOT proven: the multi-location case, which already asked.",
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

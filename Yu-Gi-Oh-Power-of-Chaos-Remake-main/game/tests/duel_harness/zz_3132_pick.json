@@ -3,11 +3,18 @@
   {
    "name": "3132 Red-Eyes Insight: the player picks WHICH Red-Eyes monster the cost sends. Hand holds Red-Eyes Baby Dragon (3141) and Red-Eyes Wyvern (3142). The cost window lists the hand in pile order, so row 0 is 3141 and row 1 is 3142. GREEN only if 3142 is the card that goes to the GY, 3141 stays in hand and the deck search still happens. The auto pick this card used to make takes the LOWEST (prefer_highest=false) and sends 3141.",
    "hand": [
-    [3132, 3141, 3142],
+    [
+     3132,
+     3141,
+     3142
+    ],
     []
    ],
    "deck_top": [
-    [3131, 3176],
+    [
+     3131,
+     3176
+    ],
     []
    ],
    "field": [
@@ -22,7 +29,10 @@
     "loc": "hand",
     "kind": "activate",
     "block_screen": true,
-    "list_picks": [1, 0]
+    "list_picks": [
+     1,
+     0
+    ]
    },
    "expect_can": true,
    "expect": {
@@ -33,13 +43,19 @@
    "note": "card 3132, custom_effects_spells.gd. Two windows are owed with two or more candidates on each side: the cost pick (2 in hand) and the search (2 in the Deck). The control for this arm is the same board with list_picks [0, 0]: 3141 must go instead of 3142."
   },
   {
-   "name": "3132 control: exactly ONE Red-Eyes monster for the cost (3141) - no cost window is owed, so the only window in this cell is the Deck search (loc 13), which has two candidates and does ask",
+   "name": "3132 control RE-CUT 2026-12-23 (the old shape is the defect): exactly ONE Red-Eyes monster for the cost, and the cost window NOW OPENS with one row - before the single-option fix the card sent it with no window at all and the only window in the cell was the Deck search",
    "hand": [
-    [3132, 3141],
+    [
+     3132,
+     3141
+    ],
     []
    ],
    "deck_top": [
-    [3131, 3176],
+    [
+     3131,
+     3176
+    ],
     []
    ],
    "field": [
@@ -54,26 +70,36 @@
     "loc": "hand",
     "kind": "activate",
     "block_screen": true,
-    "list_picks": [0]
+    "list_picks": [
+     0,
+     0
+    ],
+    "answers": [
+     1
+    ]
    },
    "expect_can": true,
    "expect": {
     "p0.grave.has:3141": true,
     "p0.hand.has:3141": false,
     "p0.hand.has:3132": false,
-    "p0.listcount": 1,
-    "p0.listloc.0": 13
+    "p0.prompt_opened": 1
    },
-   "note": "the single-candidate cost arm: p0.listcount 1 with p0.listloc.0 13 is the assertion that the one window this cell opens is the Deck search and NOT a cost window. Must be green before and after the patch."
+   "note": "RE-CUT 2026-12-23. This cell used to assert that the single-candidate cost owed NO window (p0.listcount 1, 'the one window this cell opens is the Deck search and NOT a cost window'). That was the defect, not the rule: his rule of 2026-12-20 says one legal option is still asked. The claim is now the opposite - the cost window opens with one row (prompt_opened 1) and the board says the cost was paid (3141 to the GY) and the card spent. list_picks[0] answers the cost row and list_picks[1] the Deck search row, in the order the windows open. Not proven: presentation."
   },
   {
    "name": "3132 control: no Red-Eyes monster in hand or Deck - the card cannot be activated and the cost is not paid",
    "hand": [
-    [3132, 2555],
+    [
+     3132,
+     2555
+    ],
     []
    ],
    "deck_top": [
-    [3131],
+    [
+     3131
+    ],
     []
    ],
    "field": [

@@ -1296,8 +1296,16 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			# El coste es "1 monstruo Red-Eyes de tu mano o campo": con mas de uno el jugador local
 			# elige cual (Si = este, No = el siguiente). Sin jugador local se elige solo, como antes.
 			var cands: Array = _alt_black_candidates(duel, p, slot)
-			if cands.size() > 1 and _alt_black_ask(duel, p, cid, loc, slot, cands, 0):
-				return -1
+			# ONE LEGAL TRIBUTE IS STILL A QUESTION (his rule of 2026-12-20). The gate used to be
+			# `cands.size() > 1`, so with a single legal Red-Eyes the scored picker took it with no window at all.
+			# The count no longer decides; _alt_black_ask is a yes/no that names the card, and ask_or_queue keeps
+			# the question for a local human when the screen is busy (the old path fell through to the scored pick
+			# there). It returns false only for a seat with nobody behind it, where the automatic branch belongs.
+			if not cands.is_empty():
+				var alt_asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+					return _alt_black_ask(duel, p, cid, loc, slot, cands, 0))
+				if alt_asked:
+					return -1
 			return _alt_black_finish(duel, p, cid, loc, slot, _alt_black_tribute(duel, p, slot))
 		3701: # Disguise, the Copycat Hero: clause 1 is a plain Special Summon from the hand, no cost and no pick,
 			# so this is the 3239 shape with nothing to pay. WITHOUT this case the dispatch falls through to this
@@ -5714,8 +5722,9 @@ static func _yubel_ss_take(duel, p: int, loc: int, ss_cid: int) -> void:
 		CustomDuelOps.shuffle_deck(duel, p)
 
 
-## "Special Summon 1 <ss_cid> from your hand, Deck, or GY." With more than one location holding a copy the player picks
-## the location: ask_pick is a mandatory selection, so a closed window reopens instead of taking the scoring pick.
+## "Special Summon 1 <ss_cid> from your hand, Deck, or GY." The player picks the location, ONE legal location
+## included (his rule of 2026-12-20): ask_pick is a mandatory selection, so a closed window reopens instead of
+## taking the scoring pick, and only a seat with nobody behind it (CPU, net, replay, headless) summons straight.
 static func _yubel_ss_from_hand_deck_gy(duel, p: int, ss_cid: int) -> void:
 	p &= 1
 	if CustomDuelOps.free_monster_zone(duel, p) < 0:
@@ -5727,14 +5736,19 @@ static func _yubel_ss_from_hand_deck_gy(duel, p: int, ss_cid: int) -> void:
 			locs.append(l)
 	if locs.is_empty():
 		return
-	if locs.size() == 1:
-		_yubel_ss_take(duel, p, int(locs[0]), ss_cid)
-		return
+	# ONE LEGAL LOCATION IS STILL A QUESTION (his rule of 2026-12-20): this used to summon from locs[0] with no
+	# window whenever one pile held the copy, so the card answered "from your hand, Deck, or GY" on the player's
+	# behalf. The count no longer decides; ask_or_queue keeps the question when the screen is busy and returns false
+	# only when nobody is owed it (CPU, net, replay, headless), which is where the automatic branch belongs.
 	var labels: Array = []
 	for l in locs:
 		labels.append(_yubel_loc_label(int(l)))
-	CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("من أين تستدعي استدعاء خاصا؟", "¿De dónde Invocas por Procedimiento Especial?", "Special Summon from where?"), labels, locs.duplicate(), func(tok) -> void:
-		_yubel_ss_take(duel, p, int(tok), ss_cid))
+	var take := func(tok) -> void:
+		_yubel_ss_take(duel, p, int(tok), ss_cid)
+	var asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+		return CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("من أين تستدعي استدعاء خاصا؟", "¿De dónde Invocas por Procedimiento Especial?", "Special Summon from where?"), labels, locs.duplicate(), take))
+	if not asked:
+		take.call(locs[0])
 
 
 ## A card p controlled left the field: destroyed, sent, banished, returned to the hand/Deck or Tributed. Called from
