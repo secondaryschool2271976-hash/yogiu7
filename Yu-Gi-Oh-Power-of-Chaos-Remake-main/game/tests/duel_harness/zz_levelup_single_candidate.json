@@ -1,9 +1,9 @@
 {
  "format": "duel_harness_scenarios",
- "_note": "Level Up! must ask the player which face-up LV monster to send even when one legal candidate remains. The claim is the window itself: p0.prompt_opened must be 1, the declared row must be consumed, the chosen Armed Dragon LV7 must reach the Graveyard and its LV10 relief the field. The pick is declared by position against the window's own options (list_picks [0]); with one row the only possible choice is that row. p0.prompt_opened is the key that separates the two trees: without the change no window is drawn at all, the counter stays 0, the declared row is never consumed, and the cell is REFUSED (R-UA, windows=0) rather than green. This cell does NOT assert the row count or the row's labels: an expect_prompt_rows claim was removed on 2026-12-19 because this window is answered through the declare path, so the harness's list hook never runs and the assertion could never evaluate (the gate reported it as a claim that NEVER RAN). Do not put it back unless the cell is changed so the hook is the path that answers the window.",
+ "_note": "Level Up! on a board with ONE legal send candidate. RE-CUT 2026-12-23 for the relief/pile asks: the card opens three windows now, not one. The discriminating measurement for the two new windows is in zz_levelup_relief_windows.json.",
  "scenarios": [
   {
-   "name": "3130 Level Up! one legal send candidate opens the one-row window and the player chooses Armed Dragon LV7",
+   "name": "3130 Level Up! one legal send candidate opens the one-row send window, then the relief and the hand/Deck window, and the player's three answers bring Armed Dragon LV10 out",
    "phase": 2,
    "hand": [
     [
@@ -34,16 +34,23 @@
     "kind": "activate",
     "frames": 200,
     "list_picks": [
+     0,
+     0,
      0
+    ],
+    "answers": [
+     1,
+     1,
+     1
     ]
    },
    "expect": {
     "p0.field.0": 2508,
     "p0.grave.has:2512": true,
     "p0.hand.has:3130": false,
-    "p0.prompt_opened": 1
+    "p0.prompt_opened": 3
    },
-   "note": "Armed Dragon LV7 has only Armed Dragon LV10 available; LV5 is absent, so exactly one face-up LV monster is a legal send target. On the unchanged chooser it auto-sends 2512 and summons 2508 without opening a prompt, so p0.prompt_opened stays 0 and the declared row is never consumed - the cell is REFUSED, not red. With the fix the one-row prompt opens, the declared row is consumed, and the LV10 takes the field."
+   "note": "Armed Dragon LV7 has only Armed Dragon LV10 available; LV5 is absent, so exactly one face-up LV monster is a legal send target. RE-CUT 2026-12-23: the resolution now asks three times - which LV monster is sent (one row), which relief arrives (one row, since 2026-12-23), and from which pile (one row, same change) - so the cell declares three answers and three rows and asserts p0.prompt_opened 3. On the tree before the send-window rule no window was drawn at all (prompt_opened 0, declared row never consumed, cell REFUSED); on the tree before the 2026-12-23 relief/pile change prompt_opened is 1 and this cell is refused for the two unspent answers. The one-row shape of the relief and pile windows is asserted by name in zz_levelup_relief_windows.json, which is where a RED-without-the-change is measured: this window is answered through the declare path, so the harness's list hook never runs for the SEND row and no expect_prompt_rows claim can be made about it here."
   }
  ]
 }

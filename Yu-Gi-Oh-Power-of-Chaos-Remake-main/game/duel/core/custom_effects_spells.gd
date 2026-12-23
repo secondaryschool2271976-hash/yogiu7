@@ -179,25 +179,24 @@ static func _level_up_take(duel, p: int, loc: int, i: int) -> void:
 
 
 ## Level Up!: after the sent monster is in the Graveyard, bring its relief in. A copy in the hand next to a copy
-## in the Deck is a real choice ("from your hand or Deck"), so it is a window; with one pile holding it there is
-## nothing to ask and the summon happens straight away.
+## in the Deck is a real choice ("from your hand or Deck"), so it is a window. ONE LEGAL PILE IS STILL A QUESTION
+## (his rule of 2026-12-20: «حتى لو ما فيش الا اختيار واحد بس يسالني برده»): a relief that only one pile holds used
+## to be summoned straight away, with no window at all, so the card answered "from your hand or Deck" on the
+## player's behalf. The count no longer decides; the fallback below runs only when nobody is owed the question
+## (CPU, net, replay, headless).
 static func _level_up_summon_relief(duel, p: int, lv_next: int) -> void:
 	var hand_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, lv_next)
 	var deck_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, lv_next)
-	if hand_i < 0 and deck_i < 0:
+	var cands: Array = []
+	var labels: Array = []
+	if hand_i >= 0:
+		cands.append({"loc": CustomDuelOps.LOC_HAND, "i": hand_i})
+		labels.append(CustomDuelOps.lang_text("من اليد", "desde la mano", "from your hand"))
+	if deck_i >= 0:
+		cands.append({"loc": CustomDuelOps.LOC_DECK, "i": deck_i})
+		labels.append(CustomDuelOps.lang_text("من المجموعة", "desde el Deck", "from your Deck"))
+	if cands.is_empty():
 		return
-	if deck_i < 0:
-		_level_up_take(duel, p, CustomDuelOps.LOC_HAND, hand_i)
-		return
-	if hand_i < 0:
-		_level_up_take(duel, p, CustomDuelOps.LOC_DECK, deck_i)
-		return
-	var cands: Array = [
-		{"loc": CustomDuelOps.LOC_HAND, "i": hand_i},
-		{"loc": CustomDuelOps.LOC_DECK, "i": deck_i}]
-	var labels: Array = [
-		CustomDuelOps.lang_text("من اليد", "desde la mano", "from your hand"),
-		CustomDuelOps.lang_text("من المجموعة", "desde el Deck", "from your Deck")]
 	var take := func(c: Dictionary) -> void:
 		_level_up_take(duel, p, int(c["loc"]), int(c["i"]))
 	var asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
@@ -206,18 +205,20 @@ static func _level_up_summon_relief(duel, p: int, lv_next: int) -> void:
 		take.call(cands[0])
 
 
-## Level Up!: the sent monster names more than one relief and more than one is in the player's piles (Armed
-## Dragon LV7 names LV5 and LV10), so the card asks which one instead of taking the first - the same rule the
-## hand/Deck window already follows. With a single relief there is nothing to ask.
+## Level Up!: the sent monster names a relief that is in the player's piles, so the card asks which one instead of
+## taking the first - the same rule the hand/Deck window follows. ONE LEGAL RELIEF IS STILL A QUESTION (his rule of
+## 2026-12-20: «حتى لو ما فيش الا اختيار واحد بس يسالني برده»): this used to summon reliefs[0] with no window when
+## the list held one, and since the 2026-12-18 downgrade filter («المفروض مترجعش المستوى الاقل ابدا») leaves every
+## row with a single relief, that was every resolution of the card. The count no longer decides; the fallback below
+## runs only when nobody is owed the question (CPU, net, replay, headless).
 static func _level_up_pick_relief(duel, p: int, reliefs: Array) -> void:
-	if reliefs.size() <= 1:
-		_level_up_summon_relief(duel, p, int(reliefs[0]))
-		return
 	var cands: Array = []
 	var labels: Array = []
 	for rid in reliefs:
 		cands.append({"id": int(rid)})
 		labels.append(CustomDuelOps.card_name(duel, int(rid)))
+	if cands.is_empty():
+		return
 	var take := func(c: Dictionary) -> void:
 		_level_up_summon_relief(duel, p, int(c["id"]))
 	var asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:

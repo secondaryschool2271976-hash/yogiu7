@@ -1,0 +1,215 @@
+{
+ "format": "duel_harness_scenarios",
+ "_note": "3130 Level Up!: the two choices INSIDE the card that still resolved silently when only one option existed, measured after 2026-12-23. His rule of 2026-12-20 00:02 (Telegram 188245231), general rather than per-card: «انا عايز حتى لو في حاجه واحده بس يسالني برده، مش عايز ينفذ اي حاجة تلقائي لنفسه». The send window already honoured it (choose_zone_then's cardinality guard); these cells are about _level_up_pick_relief (which monster: it summoned reliefs[0] when the list held one) and _level_up_summon_relief (from where: it summoned straight away when one pile held it). Every cell here is RED on the tree before the change: the relief window and the hand/Deck window do not exist there, so p0.prompt_opened reads 1 (the send window alone) instead of 3, and the two expect_prompt_rows claims never run. Measured with the change: LIVE_CHOICE declare picker rows [\"Armed Dragon LV7 (yours)  ATK 2800\"], [\"Armed Dragon LV10\"], [\"from your Deck\"] - three windows, the last two with one row each.",
+ "scenarios": [
+  {
+   "name": "MUTANT 3130 relief/pile windows (must fail): the card resolves with the send window alone, so the relief and the hand/Deck window never open",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2508
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.prompt_opened": 1
+   },
+   "expect_fail": true,
+   "role": "control",
+   "note": "The twin the two claims below need, and the shape the card had before 2026-12-23: one window (which LV monster is sent), then the LV10 summoned with no question about which monster or which pile. It is GREEN on that tree and RED on the fixed one, on p0.prompt_opened - the key both claims assert. allow_open_prompt is here for the OTHER tree: on the fixed tree the relief and pile windows open and this arm declares no rows for them, and without the key the harness refuses the cell before judging it, which would hide the very difference the arm exists for."
+  },
+  {
+   "name": "3130 Level Up! ONE legal relief still asks: the relief window opens with one row, then the hand/Deck window with one row, and the player's two answers bring Armed Dragon LV10 out",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2508
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
+   },
+   "expect": {
+    "p0.prompt_opened": 3,
+    "p0.field.0": 2508,
+    "p0.grave.has:2512": true,
+    "p0.hand.has:3130": false
+   },
+   "expect_prompt_rows": [
+    {
+     "text": "which monster do you Special Summon",
+     "count": 1,
+     "has": [
+      "Armed Dragon LV10"
+     ]
+    },
+    {
+     "text": "Special Summon it from where",
+     "count": 1,
+     "has": [
+      "from your Deck"
+     ]
+    }
+   ],
+   "note": "Armed Dragon LV7 (2512) names only LV10 and the 2026-12-18 downgrade filter leaves that as the row's single relief, so this is the ordinary resolution of the card. The claim is the window itself: three custom windows drawn (send, which monster, from where) and one row in each of the last two, with the labels the engine offers. Before the change the last two windows do not exist - prompt_opened is 1, the LV10 is summoned silently from the Deck, and both row claims never run. The board keys are the outcome: the sent LV7 in the Graveyard, the LV10 on the field in its zone, Level Up! itself spent. This does NOT prove anything about presentation (a cell draws no frame) and says nothing about the Joey engine or online play."
+  },
+  {
+   "name": "3130 Level Up! ONE legal pile still asks: with the LV10 in the hand and nowhere else the hand/Deck window opens with one row and the player takes it",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2508
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
+   },
+   "expect": {
+    "p0.prompt_opened": 3,
+    "p0.field.0": 2508,
+    "p0.grave.has:2512": true,
+    "p0.hand.has:2508": false
+   },
+   "expect_prompt_rows": [
+    {
+     "text": "Special Summon it from where",
+     "count": 1,
+     "has": [
+      "from your hand"
+     ]
+    }
+   ],
+   "note": "The same card with the relief in ONE pile (the hand), which is the board where the hand/Deck window used to be skipped: the LV10 was summoned with no question at all. The claim is that window: it opens, it carries one row, and the row says the hand. The board key is the pile the card actually left (hand false, field true), so the answer and the summon agree. Without the change prompt_opened is 2 (send + which monster) and this row claim never runs."
+  },
+  {
+   "name": "CONTROL 3130 CPU seat: the same board driven for player 1 draws NO window and the LV10 arrives anyway",
+   "phase": 2,
+   "hand": [
+    [],
+    [
+     3130
+    ]
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2512,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2508
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p1.prompt_opened": 0,
+    "p1.field.0": 2508,
+    "p1.grave.has:2512": true
+   },
+   "note": "The ask is owed to a human, not to a seat with nobody behind it: ask_or_queue returns false only when _local_human_awaiting_pick is false, and the caller's automatic branch then runs. Player 1 offline is the CPU seat, so the same board that opens three windows for player 0 opens none here and the card still resolves - the LV10 arrives and the LV7 is in the Graveyard. Without this control the two claims above could be read as 'the card is stuck when it asks', and a change that queued a question for the CPU would show up here as p1.prompt_opened 1."
+  }
+ ]
+}
