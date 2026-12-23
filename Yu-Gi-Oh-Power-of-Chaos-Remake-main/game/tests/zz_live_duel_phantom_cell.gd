@@ -32,6 +32,10 @@ extends Node
 ## kaiba 1100 frames, activations 10, FOREIGN 0 RIVAL 0 PHANTOM 0 PANEL 6. Two duels, two to three turns
 ## each: enough to say the zones held no foreign card in those runs, not enough to close the row.
 ##
+## COUNTER NAMES: fx_samples counts FRAMES on which an effect was present, not events - one effect held for
+## sixty frames used to read as sixty activations. flash_events is the real one: an item whose identity was not
+## present on the previous frame, broken out by type and seat. Report flash_events as coverage, never fx_samples.
+##
 ## READERS, every frame:
 ##   FOREIGN  a zone whose engine memory holds a card that is in NEITHER deck. This is the one that would
 ##            explain "it stays until I restart the app": the board's self-heal compares the table against
@@ -58,6 +62,10 @@ var _phantom_frames := {}
 var _phantom_cur := {}
 var _panel_held := {}
 var _flashes := 0
+var _flash_events := 0
+var _flash_seen := {}
+var _flash_by_type := {}
+var _flash_by_seat := {}
 var _flash_bad_place := 0
 var _frames_run := 0
 var _last_panel := -1
@@ -466,15 +474,31 @@ func _watch(duel: Duel, f: int) -> void:
 	if _scene._visual != null:
 		if not _scene._visual.active.is_empty(): items.append(_scene._visual.active)
 		for e in _scene._visual.pending: items.append(e)
+	var seen_now := {}
 	for e: Dictionary in items:
 		if str(e.get("mode", "")) != "card_effect": continue
+		# fx_samples counts FRAMES with an effect present, not events: one long effect held for sixty frames
+		# used to read as sixty activations. The event count below is a transition count - an item whose
+		# identity was not present on the previous frame - broken out by type and by seat, so a seed that ran
+		# one long effect is not counted as rich coverage.
 		_flashes += 1
+		var h := hash(e)
+		seen_now[h] = true
+		if not _flash_seen.has(h):
+			_flash_events += 1
+			var ft := str(e.get("mode", "?"))
+			_flash_by_type[ft] = int(_flash_by_type.get(ft, 0)) + 1
+			var fs := str(e.get("p", e.get("seat", "?")))
+			_flash_by_seat[fs] = int(_flash_by_seat.get(fs, 0)) + 1
 		if not bool(e.get("at_location", true)): _flash_bad_place += 1
+	_flash_seen = seen_now
 
 
 func _report(duel: Duel) -> void:
-	print("== frames=%d executed=%d activations=%d FOREIGN=%d RIVAL=%d PHANTOM=%d PANEL=%d" % [
-		_frames_run, duel.executed, _flashes, _foreign.size(), _rival.size(), _phantom_first.size(), _panel_held.size()])
+	print("== frames=%d executed=%d fx_samples=%d flash_events=%d FOREIGN=%d RIVAL=%d PHANTOM=%d PANEL=%d" % [
+		_frames_run, duel.executed, _flashes, _flash_events, _foreign.size(), _rival.size(), _phantom_first.size(), _panel_held.size()])
+	print("== FLASH_EVENTS distinct=%d by_type=%s by_seat=%s not_at_location=%d" % [
+		_flash_events, str(_flash_by_type), str(_flash_by_seat), _flash_bad_place])
 	print("== drive hand_presses=%d menus=%d rows=%d answers=%d passes=%d" % [_presses, _menus, _rows, _answers, _passes])
 	if _panel_now > 0:
 		_dwells.append({"id": _panel_now, "from": _panel_from, "to": _frames_run, "frames": _frames_run - _panel_from,
@@ -536,5 +560,5 @@ func _report(duel: Duel) -> void:
 	if _panel_held.is_empty(): print("   none")
 	for k in _panel_held.keys():
 		print("   id=%d first_frame=%d name=%s in_deck0=%s in_deck1=%s" % [int(k), int(_panel_held[k]["first"]), str(_panel_held[k]["name"]), str(_panel_held[k]["in0"]), str(_panel_held[k]["in1"])])
-	print("-- FLASH activations=%d not_at_location=%d" % [_flashes, _flash_bad_place])
+	print("-- FLASH effect_present_samples=%d not_at_location=%d" % [_flashes, _flash_bad_place])
 	print("== DONE")
