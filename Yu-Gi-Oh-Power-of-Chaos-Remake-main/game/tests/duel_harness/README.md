@@ -5082,3 +5082,26 @@ Two consequences worth knowing. With the script-error rule from `70251c64` this 
 are counted and the run is refused as NON-GREEN, so a stale or missing import cache reads as an instrument failure
 instead of as a batch that produced nothing. And a run that never reaches `== FILE END` was already INCOMPLETE, so the
 two charges agree here rather than one masking the other.
+
+## A declared LABEL is not a declared ROW, and an out-of-range row re-asks the question (2026-12-23)
+
+Two traps found while re-cutting the 3130 Level Up! cells for the one-option rule, both of them the "a cell that reads as
+if it ran" shape this file keeps naming.
+
+**`prompt_pick` / `prompt_picks` do not answer an `ask_optional` list window on the card-activation route.** The pump
+answers those windows from `list_picks` (and, for the send picker, `declare_picks`), and it never reads the label queue
+there: a cell that declares only labels is refused (R-DU, "no window of any kind read them") while the outcome still
+arrives from the port's own row-0 default, so the cell looks like it measured a choice nobody made. Measured on
+`zz_levelup_pick.json`: the four "relief in hand and Deck" cells declared `prompt_picks: ["from your hand"]` and were
+refused on every tree since the send window started asking at one candidate on 2026-12-20, with the hand copy arriving
+anyway. Declare the row (`list_picks`) and assert the pile the card actually left; that is what the re-cut does.
+
+**An answer whose row is out of range becomes `closed_without_pick`, and the port asks the same question again.**
+`ask_pick`'s Yes handler refuses a row with `hv < 0 or hv >= tokens.size()` and calls `closed_without_pick`, which
+re-queues the identical question - by design, so a dialog the engine answers before any row is clicked is not taken as
+consent for row 0. A leftover `declare_picks` row is what makes it visible: in `zz_levelup_list_2512.json` the send row
+was declared with `declare_picks` and the leftover value 1 fell into a ONE-row pile window, which re-asked and produced
+two pile windows in the log ("declared answers=3, consumed dlg=4 list=0"). A player never sees this - a one-row list has
+exactly one tappable row, so `holder[0]` is 0 and the guard passes - but a cell that declares the send row outside the
+queue the later windows read will show a double window and read as a card defect. Keep every row of one resolution on
+`list_picks`.
