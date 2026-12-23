@@ -315,8 +315,8 @@ static func _cf_feasible(duel, p: int, recipe: Array, k: int, used: Array) -> bo
 	return false
 
 
-## Contact Fusion: pick the materials slot by slot. With more than one legal card for a slot the player chooses (ask_pick);
-## with a single legal card, or when no prompt can be shown (CPU, replay, no screen), it is taken automatically.
+## Contact Fusion: pick the materials slot by slot. The player chooses for EVERY slot, ONE legal card included (his rule
+## of 2026-12-20); only a seat with nobody behind it (CPU, replay, no screen) takes the first card automatically.
 static func _cf_start(duel, p: int, cid: int, loc: int, slot: int, k0: int, used0: Array) -> int:
 	var recipe: Array = CONTACT_FUSION_RECIPES[cid]
 	var k := k0
@@ -328,21 +328,27 @@ static func _cf_start(duel, p: int, cid: int, loc: int, slot: int, k0: int, used
 				opts.append(z)
 		if opts.is_empty():
 			return -1
-		if opts.size() > 1:
-			var labels: Array = []
-			for oz in opts:
-				labels.append("%s (#%d)" % [CustomDuelOps.card_name(duel, CustomDuelOps.zone_id(duel, p, int(oz))), int(oz) + 1])
-			var title: String = CustomDuelOps.lang_text(
-				"اختر مادة الدمج رقم %d لـ %s" % [k + 1, CustomDuelOps.card_name(duel, cid)],
-				"Elige el material %d de %s" % [k + 1, CustomDuelOps.card_name(duel, cid)],
-				"Choose Fusion Material %d for %s" % [k + 1, CustomDuelOps.card_name(duel, cid)])
-			var kk := k
-			var uu: Array = used.duplicate()
-			var res: Array = [-1]
-			var on_pick := func(zsel) -> void:
-				res[0] = _cf_start(duel, p, cid, loc, slot, kk + 1, uu + [int(zsel)])
-			if CustomDuelOps.ask_pick(duel, p, title, labels, opts, on_pick):
-				return int(res[0]) # answered at once (test hook, CPU path): the real zone; still -1 while a screen prompt is open
+		# ONE LEGAL MATERIAL IS STILL A QUESTION (his rule of 2026-12-20). The gate used to be `opts.size() > 1`,
+		# so a slot with exactly one legal card was filled by the loop itself and the player never saw it. The count
+		# no longer decides; ask_or_queue keeps the question for a local human when the screen is busy (the old
+		# direct ask_pick returned false there and the material was taken silently) and returns false only for a
+		# seat with nobody behind it, which is where the automatic branch belongs.
+		var labels: Array = []
+		for oz in opts:
+			labels.append("%s (#%d)" % [CustomDuelOps.card_name(duel, CustomDuelOps.zone_id(duel, p, int(oz))), int(oz) + 1])
+		var title: String = CustomDuelOps.lang_text(
+			"اختر مادة الدمج رقم %d لـ %s" % [k + 1, CustomDuelOps.card_name(duel, cid)],
+			"Elige el material %d de %s" % [k + 1, CustomDuelOps.card_name(duel, cid)],
+			"Choose Fusion Material %d for %s" % [k + 1, CustomDuelOps.card_name(duel, cid)])
+		var kk := k
+		var uu: Array = used.duplicate()
+		var res: Array = [-1]
+		var on_pick := func(zsel) -> void:
+			res[0] = _cf_start(duel, p, cid, loc, slot, kk + 1, uu + [int(zsel)])
+		var asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+			return CustomDuelOps.ask_pick(duel, p, title, labels, opts, on_pick))
+		if asked:
+			return int(res[0]) # answered at once (test hook, CPU path): the real zone; still -1 while a screen prompt is open
 		used.append(int(opts[0]))
 		k += 1
 	return _cf_finish(duel, p, cid, loc, slot, used)

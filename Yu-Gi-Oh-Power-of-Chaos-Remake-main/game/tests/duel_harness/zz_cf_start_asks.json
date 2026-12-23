@@ -1,0 +1,57 @@
+{
+ "format": "duel_harness_scenarios",
+ "_note": "_cf_start (custom_effects_monsters_2.gd:331) gated the material picker on opts.size() > 1, so a slot with ONE legal card was filled by the loop and the player never saw it. ONE site, THIRTEEN cards (the CONTACT_FUSION_RECIPES table). Driven with the `plan` key, which answers a special_summon act's windows inside the act (see the README section 'A special_summon act's windows ARE answerable: the plan key'). Without the change this board opens NO window, the plan is refused as unused, and the cell reads RED on prompt_opened; with the change both material windows open, the plan answers 2 of 2 and the Fusion lands with its materials back in the Deck.",
+ "scenarios": [
+  {
+   "name": "3210 Glow Neos contact fusion: EACH material slot asks, ONE legal card included - two windows, one row each",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3240,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3210
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3210,
+    "loc": "fusion",
+    "z": 0
+   },
+   "plan": [
+    {
+     "ch": "list_picks",
+     "v": 0
+    },
+    {
+     "ch": "list_picks",
+     "v": 0
+    }
+   ],
+   "drain_rounds": 40,
+   "allow_unconsumed": "the two rows cover the two material windows this change adds; on the tree without it opts.size() > 1 is false for both slots, the loop fills them itself, no window opens, and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 2,
+    "p0.field.any:3210": true,
+    "p0.field.any:2561": false,
+    "p0.field.any:3240": false,
+    "p0.deck.has:2561": true
+   },
+   "note": "Two materials, one legal card per slot - the ordinary contact fusion. The claim is the two windows (one row each, Neos and Glow Moss) AND the outcome: the Fusion on the field, both materials back in the Deck. What it does NOT prove: the multi-candidate slots, which already asked, or presentation. The thirteen cards behind this one site are listed in CONTACT_FUSION_RECIPES."
+  }
+ ]
+}
