@@ -32,14 +32,25 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
    },
    "expect": {
     "p0.field.0": 2512,
     "p0.level.0": 7
    },
    "expect_fail": true,
-   "note": "The twin the claim below needs: the same board, the same act, the claim that nothing happens. It is GREEN on the unfixed tree (that IS the defect, and the run reports it as a broken control) and RED once the fix lands, on the two keys the claim asserts."
+   "note": "The twin the claim below needs: the same board, the same act, the claim that nothing happens. It is GREEN on the unfixed tree (that IS the defect, and the run reports it as a broken control) and RED once the fix lands, on the two keys the claim asserts.",
+   "role": "control"
   },
   {
    "name": "3130 Level Up! on Armed Dragon LV7 with Armed Dragon LV10 the only upgrade in the Deck brings out the level 10",
@@ -71,7 +82,17 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
    },
    "expect": {
     "p0.field.0": 2508,
@@ -81,7 +102,7 @@
    "note": "Armed Dragon LV7 (2512) names 'Armed Dragon LV10' in its End Phase clause, so LV10 is a legal relief for Level Up! and the LV7 is a legal thing to send. The claim is the id in zone 0 and the LEVEL the engine holds for it, because the report was a level ('it became 5'). No window opens here: one relief, one pile."
   },
   {
-   "name": "MUTANT 3130-B (must fail): Level Up! on Armed Dragon LV7 with LV5 and LV10 in the Deck, claiming the relief window the old table opened was still opened",
+   "name": "MUTANT 3130-B (must fail): Level Up! on Armed Dragon LV7 with LV5 and LV10 in the Deck, claiming the OLD two-row relief window (LV5 and LV10 both offered) is still there",
    "phase": 2,
    "hand": [
     [
@@ -111,18 +132,28 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
    },
    "expect": {
-    "p0.dlgseen": 1,
-    "p0.dlgtext.has:Special Summon": 1
+    "p0.field.0": 2511,
+    "p0.grave.has:2512": true
    },
    "expect_fail": true,
-   "note": "Re-cut for the rule «المفروض مترجعش المستوى الاقل ابدا» (2026-12-18). The old cell declared picking the LV5 and asserted the LV5 arrived; with the filter there is no window to pick from, so that shape can only be refused. This one asks the harness whether the window was shown at all: on a tree WITHOUT the filter the relief window opens (dlgseen 1, question 'which monster do you Special Summon?'), so both keys hold and the run calls this a broken control; on the landed tree no window opens and both keys fail, which is what makes the absence measured rather than asserted. allow_open_prompt is here for the OTHER tree: with the filter removed a window opens and the engine answers it, and without this key the harness refuses the cell before judging it (R-AA), which would hide the very difference the cell is for. On the landed tree no window opens and the key has nothing to allow.",
-   "allow_open_prompt": true
+   "note": "Re-cut 2026-12-23. Before the 2026-12-18 downgrade filter this board offered LV5 and LV10 as reliefs and the LV5 could be taken; the filter dropped it, so the LV10 arrives. The claim that the LV5 arrives must fail, and it now fails on the board (p0.field.0) rather than on the absence of a window - since 2026-12-23 the relief window opens at one row, so 'no window' is no longer a property of this card.",
+   "role": "control"
   },
   {
-   "name": "3130 Level Up! on Armed Dragon LV7 with LV5 and LV10 in the Deck: NO window opens, the LV10 arrives and the LV5 stays in the Deck",
+   "name": "3130 Level Up! on Armed Dragon LV7 with LV5 and LV10 in the Deck: the relief window and the pile window OPEN (this cell used to be named 'NO window opens'), the LV10 arrives and the LV5 stays in the Deck",
    "phase": 2,
    "hand": [
     [
@@ -152,17 +183,26 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
    },
    "expect": {
-    "p0.dlgseen": 0,
+    "p0.prompt_opened": 3,
     "p0.field.0": 2508,
     "p0.level.0": 10,
     "p0.deck.has:2511": true,
     "p0.grave.has:2512": true
    },
-   "note": "The cell that measures the rule. p0.dlgseen is the harness's own count of dialogs answered during the act, so 0 states the absence of the relief window in the instrument's vocabulary; the board keys say which relief arrived (LV10) and the pile key says the LV5 never left the Deck. No answer and no pick is declared, so a window would also have been auto-answered and the cell refused - the green carries both readings. On a tree without the filter dlgseen reads 1 and this cell goes red. allow_open_prompt is here for the OTHER tree: with the filter removed a window opens and the engine answers it, and without this key the harness refuses the cell before judging it (R-AA), which would hide the very difference the cell is for. On the landed tree no window opens and the key has nothing to allow.",
-   "allow_open_prompt": true
+   "note": "TURNED ROUND 2026-12-23. This cell used to assert p0.dlgseen 0 - 'no window opens' - which was true only because the card skipped the relief pick at one option, and that is the behaviour his rule of 2026-12-20 forbids. It now asserts the windows: three custom windows (which LV monster is sent, which relief arrives, from which pile) and the same board outcome as before, so the LV10 still arrives and the LV5 still stays in the Deck - the filter's claim is kept, the 'no window' claim is replaced by its opposite on purpose. Red on the tree before 2026-12-23 (prompt_opened 1) and red on a tree without the filter."
   },
   {
    "name": "MUTANT 3130-C (must fail): Level Up! on Silent Swordsman LV7 with a Silent Swordsman LV5 in the Deck, claiming the LV5 arrives - the downgrade row the filter now refuses",
@@ -234,7 +274,17 @@
     "card": 3130,
     "loc": "hand",
     "kind": "activate",
-    "frames": 200
+    "frames": 200,
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "list_picks": [
+     0,
+     0,
+     0
+    ]
    },
    "expect": {
     "p0.field.0": 2512,
