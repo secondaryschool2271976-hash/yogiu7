@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "W1 3230 destroyed by an opponent's card effect -> may Special Summon 3231 Yubel - Terror Incarnate from the GY.",
+   "name": "W1 3230 destroyed by an opponent's card effect -> may Special Summon 3231 Yubel - Terror Incarnate from the GY. (RE-CUT 2026-12-23: the one-row 'Special Summon from where?' window is declared here)",
    "field": [
     [
      {
@@ -19,19 +19,32 @@
     []
    ],
    "act": {
-    "kind": "native_destroy",
+    "kind": "p16_steps",
     "p": 0,
-    "z": 0,
-    "card": 3230,
-    "loc": "field"
+    "steps": [
+     {
+      "op": "destroy",
+      "card": 3230,
+      "z": 0,
+      "p": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
    },
-   "answers": [
-    1
-   ],
    "expect": {
     "p0.field.0": 3231,
     "p0.grave.has:3230": true
-   }
+   },
+   "note": " RE-CUT 2026-12-23: since the single-option fix the location is asked even when one pile holds the copy, so this cell declares that window (answers [1] for the card's own optional, list_picks [0] for the one-row location window). The board claim is unchanged. The drive was re-cut to p16_steps (destroy + pump) on 2026-12-23: with the native_destroy act the location window is answered by the end-of-cell pump, so the board was read before the summon happened. The pump step answers it inside the act."
   },
   {
    "name": "W2 ALREADY-WORKING 3230 destroyed by its OWN End Phase clause (nothing to tribute): the summon clause excludes its own effect, so 3231 must NOT appear.",
@@ -68,7 +81,7 @@
    }
   },
   {
-   "name": "W3 3231 Yubel - Terror Incarnate leaves the field by an opponent's card effect -> may Special Summon 3234 Yubel - The Ultimate Nightmare from the GY.",
+   "name": "W3 3231 Yubel - Terror Incarnate leaves the field by an opponent's card effect -> may Special Summon 3234 Yubel - The Ultimate Nightmare from the GY. (RE-CUT 2026-12-23: the one-row 'Special Summon from where?' window is declared here)",
    "field": [
     [
      {
@@ -86,19 +99,32 @@
     []
    ],
    "act": {
-    "kind": "native_destroy",
+    "kind": "p16_steps",
     "p": 0,
-    "z": 0,
-    "card": 3231,
-    "loc": "field"
+    "steps": [
+     {
+      "op": "destroy",
+      "card": 3231,
+      "z": 0,
+      "p": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
    },
-   "answers": [
-    1
-   ],
    "expect": {
     "p0.field.0": 3234,
     "p0.grave.has:3231": true
-   }
+   },
+   "note": " RE-CUT 2026-12-23: since the single-option fix the location is asked even when one pile holds the copy, so this cell declares that window (answers [1] for the card's own optional, list_picks [0] for the one-row location window). The board claim is unchanged. The drive was re-cut to p16_steps (destroy + pump) on 2026-12-23: with the native_destroy act the location window is answered by the end-of-cell pump, so the board was read before the summon happened. The pump step answers it inside the act."
   },
   {
    "name": "W4 ALREADY-WORKING a plain monster (Avian 2555) destroyed by the same effect with 3234 in the GY -> nothing is summoned.",
@@ -131,7 +157,7 @@
    }
   },
   {
-   "name": "W5 3231 Yubel - Terror Incarnate in the HAND: 3230 destroyed by an opponent's card effect -> may Special Summon 3231 from the hand. The hand is the only copy, so no location pick is offered.",
+   "name": "W5 3231 Yubel - Terror Incarnate in the HAND: 3230 destroyed by an opponent's card effect -> may Special Summon 3231 from the hand. The hand is the only copy, so no location pick is offered. (RE-CUT 2026-12-23: the one-row 'Special Summon from where?' window is declared here)",
    "field": [
     [
      {
@@ -149,23 +175,36 @@
     []
    ],
    "act": {
-    "kind": "native_destroy",
+    "kind": "p16_steps",
     "p": 0,
-    "z": 0,
-    "card": 3230,
-    "loc": "field"
+    "steps": [
+     {
+      "op": "destroy",
+      "card": 3230,
+      "z": 0,
+      "p": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
    },
-   "answers": [
-    1
-   ],
    "expect": {
     "p0.field.0": 3231,
     "p0.grave.has:3230": true,
     "p0.hand.has:3231": false
-   }
+   },
+   "note": " RE-CUT 2026-12-23: since the single-option fix the location is asked even when one pile holds the copy, so this cell declares that window (answers [1] for the card's own optional, list_picks [0] for the one-row location window). The board claim is unchanged. The drive was re-cut to p16_steps (destroy + pump) on 2026-12-23: with the native_destroy act the location window is answered by the end-of-cell pump, so the board was read before the summon happened. The pump step answers it inside the act."
   },
   {
-   "name": "W6 3231 Yubel - Terror Incarnate in the DECK: 3230 destroyed by an opponent's card effect -> may Special Summon 3231 from the Deck, and the Deck loses that copy.",
+   "name": "W6 3231 Yubel - Terror Incarnate in the DECK: 3230 destroyed by an opponent's card effect -> may Special Summon 3231 from the Deck, and the Deck loses that copy. (RE-CUT 2026-12-23: the one-row 'Special Summon from where?' window is declared here)",
    "field": [
     [
      {
@@ -183,21 +222,34 @@
     []
    ],
    "act": {
-    "kind": "native_destroy",
+    "kind": "p16_steps",
     "p": 0,
-    "z": 0,
-    "card": 3230,
-    "loc": "field"
+    "steps": [
+     {
+      "op": "destroy",
+      "card": 3230,
+      "z": 0,
+      "p": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0
+      ]
+     }
+    ]
    },
-   "answers": [
-    1
-   ],
    "expect": {
     "p0.field.0": 3231,
     "p0.grave.has:3230": true,
     "p0.deck.has:3231": false,
     "p0.deck.count": 35
-   }
+   },
+   "note": " RE-CUT 2026-12-23: since the single-option fix the location is asked even when one pile holds the copy, so this cell declares that window (answers [1] for the card's own optional, list_picks [0] for the one-row location window). The board claim is unchanged. The drive was re-cut to p16_steps (destroy + pump) on 2026-12-23: with the native_destroy act the location window is answered by the end-of-cell pump, so the board was read before the summon happened. The pump step answers it inside the act."
   },
   {
    "name": "W7 NEGATIVE 3230 destroyed by its OWN End Phase clause (nothing to tribute) with 3231 in the HAND -> the summon clause excludes its own effect, so the hand copy must NOT be summoned and stays in hand.",
