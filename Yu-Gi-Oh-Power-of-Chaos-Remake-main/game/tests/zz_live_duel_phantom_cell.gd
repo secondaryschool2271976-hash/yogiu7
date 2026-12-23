@@ -66,6 +66,9 @@ var _flash_events := 0
 var _flash_seen := {}
 var _flash_by_type := {}
 var _flash_by_seat := {}
+var _zone_prev := {}
+var _field_left := 0
+var _field_reentry := 0
 var _flash_bad_place := 0
 var _frames_run := 0
 var _last_panel := -1
@@ -428,6 +431,16 @@ func _watch(duel: Duel, f: int) -> void:
 			var oz := DuelCardTable.memory_zone(duel, zp, zz)
 			var ozc: int = int(oz.get("card", 0)) if not oz.is_empty() else 0
 			if ozc > 0: in_zone[ozc] = true
+	# DID ANYTHING EVER LEAVE THE FIELD? A card that was in a zone on the previous frame and is in no zone now
+	# went to a pile; a card that comes back after being absent was re-summoned. His shape needs a card to leave
+	# and be drawn again, so a population that never removes a card cannot say anything about it.
+	for gone in _zone_prev.keys():
+		if not in_zone.has(int(gone)):
+			_field_left += 1
+	for back in in_zone.keys():
+		if not _zone_prev.has(int(back)) and _field_left > 0:
+			_field_reentry += 1
+	_zone_prev = in_zone.duplicate()
 	for card: Dictionary in _scene._hit_cards:
 		var cloc: int = int(card.get("loc", -1))
 		if cloc != 0 and cloc != 5:
@@ -531,6 +544,7 @@ func _report(duel: Duel) -> void:
 		print("   field_orphan %s id=%d name=%s loc=%d deck0=%s deck1=%s run_frames=%d open_at_end=%s first=%d exec0=%d exec=%d class=%s" % [
 			str(k), int(fo["id"]), _name(int(fo["id"])), int(fo["loc"]), str(in0), str(in1),
 			int(fo["run"]), str(open_end), int(fo["first"]), int(fo["exec0"]), int(fo["exec"]), cls])
+	print("== FIELD_EVENTS left_field=%d reentry=%d zones_now=%d" % [_field_left, _field_reentry, _zone_prev.size()])
 	print("== FIELD_ORPHAN drawn_in_no_zone=%d longest_run=%d turns=%d monster_offdeck_open=%d monster_in_deck=%d resolving_trap=%d" % [
 		fo_keys.size(), fo_max, _max_turn, c_mon_off, c_mon_deck, c_trap])
 	print("== ORPHAN panel_held_with_no_hover_frames=%d of %d cards=%d" % [_orphan_frames, _frames_run, _orphan_first.size()])
