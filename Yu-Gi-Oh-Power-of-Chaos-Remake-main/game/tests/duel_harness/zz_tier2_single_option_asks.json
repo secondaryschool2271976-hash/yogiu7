@@ -367,6 +367,100 @@
    "prompt_picks": [
     "Dark Master - Zorc"
    ]
+  },
+  {
+   "name": "3941 Nightmare Throne clause 2: ONE Yubel one Level away still asks - the take window is this board's only list window",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3231,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3230
+    ],
+    []
+   ],
+   "act": {
+    "kind": "leave_field_trigger",
+    "p": 0,
+    "z": 0,
+    "route": "destroy",
+    "pump_frames": 40
+   },
+   "answers": [
+    1,
+    1,
+    1
+   ],
+   "list_picks": [
+    0,
+    0
+   ],
+   "allow_unconsumed": "the rows cover the take window this change adds; on the tree without the fix that window never opens and a row goes unconsumed, so the cell must read RED on the outcome rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 3,
+    "p0.field.any:3230": true,
+    "p0.grave.has:3231": true
+   },
+   "note": "TIER 2, 3941 clause 2, on leave_field_trigger (harness 47c4f97). THE BOARD IS BUILT SO THE COUNT DISCRIMINATES: 3231 Terror Incarnate (L11) is destroyed and 3230 Yubel (L10) is the ONLY card one Level away, so the take window is the only LIST window this board opens - the two Yubel summon questions are dialogs, not lists. Fixed tree: 3 windows. Tree without the fix: 2, because _nt_take_yubel took nt_hits[0] with no window at all. Measured both ways 24 Dec. WHY NOT AN OUTCOME CLAIM: on a single-candidate board the outcome cannot discriminate - the same card arrives either way - and on a two-candidate board the pre-fix code ALSO asked (its gate was nt_hits.size() == 1), so the outcome was green on both trees and the cell was measuring nothing; that false green is why this board exists. The rows are not pinned here for the same reason the 3506 label cell was dropped: a hook-driven cell refuses (R-DU) on the tree it is meant to catch, and a refusal is not a red. WINDOW-COUNT HISTORY, in one sentence, because a stale count in this file has cost time twice: f0547013 made the shared \\\"Special Summon 1 card from your hand, Deck, or GY\\\" helper ask the LOCATION even when one pile holds the copy, so any count written before 23 Dec on a board that goes through that helper is one short. Printed clause 2 quoted in the control cell below."
+  },
+  {
+   "name": "3941 CONTROL: the same board with no_pump - the charge fires and the take never lands",
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3231,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3230
+    ],
+    []
+   ],
+   "act": {
+    "kind": "leave_field_trigger",
+    "p": 0,
+    "z": 0,
+    "route": "destroy",
+    "pump_frames": 40,
+    "no_pump": true
+   },
+   "answers": [
+    1,
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect_fail": true,
+   "expect_pump": {
+    "at_least": 1
+   },
+   "expect": {
+    "p0.field.any:3230": true
+   },
+   "note": "CONTROL for the cell above, one key different: no_pump. Printed clause 2: \"Once per turn, if a face-up \\\"Yubel\\\" monster(s) you control leaves the field by card effect: You can add to your hand 1 \\\"Yubel\\\" monster from your Deck, GY, or banishment, whose original Level is 1 higher or lower than 1 of those monsters, then you can Special Summon it, ignoring its Summoning conditions.\" The act removes 3231 and leaves the aftermath to the END-OF-CELL pump, so the harness charges WINDOW ANSWERED AT CELL END (that is what expect_pump declares) and the claim that 3230 reached the field FAILS, because the take never happened inside the act. Both halves are required: a control that went red only because its board was wrong would look identical from outside."
   }
  ]
 }

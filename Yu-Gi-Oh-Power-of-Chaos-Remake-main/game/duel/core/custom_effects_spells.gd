@@ -6031,15 +6031,14 @@ static func _nt_take_yubel(duel, p: int, nt_hits: Array) -> void:
 				var nt_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, nt_cid)
 				if nt_hi >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, nt_hi, p, true, false, -1, true))
-	if nt_hits.size() == 1:
-		nt_run.call(nt_hits[0])
-		return
+	# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): one "Yubel" monster in the Deck, the GY or the banishment used to be taken with no window.
 	var nt_labels: Array = []
 	for nt_h in nt_hits:
 		nt_labels.append(CustomDuelOps.display_name(duel, int(nt_h["id"])))
-	CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر وحش \"يوبيل\"", "Elige el monstruo \"Yubel\"", "Choose the \"Yubel\" monster"), nt_labels, nt_hits.duplicate(), func(tok) -> void:
+	if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر وحش \"يوبيل\"", "Elige el monstruo \"Yubel\"", "Choose the \"Yubel\" monster"), nt_labels, nt_hits.duplicate(), func(tok) -> void:
 		if tok is Dictionary:
-			nt_run.call(tok))
+			nt_run.call(tok)):
+		nt_run.call(nt_hits[0])
 
 
 ## True when the card at a Deck index names one of the three Sacred Beasts in its printed text - the second half of
