@@ -5425,26 +5425,6 @@ func _run() -> void:
 		var _eval_tm_here: int = _eval_tm - _eval_tm_cell0
 		if _eval_tm_here > 0:
 			failures += 1
-		# EXPECT_PLAN_CONSUMED (2026-12-24, parent-ordered). A CELL-LEVEL claim on how many of its plan's declarations
-		# the drain actually consumed. It exists because the 2902 arm cannot be discriminated on OUTCOME: the fix adds a
-		# QUESTION, not a result, so with one candidate both trees end with the Union at p0.field.1 == 2690 and every
-		# outcome claim reads green on the reverted tree. What does differ is the ask - the fixed drain consumes 3
-		# declarations, the reverted drain consumes 2 - and THAT NUMBER IS READ HERE from _plan_i, the drain's own
-		# counter, not from the unconsumed charge. That distinction is the whole design: the very `allow_unconsumed`
-		# that keeps a reverted cell RED instead of REFUSED R-DU is also what suppresses the charge, so a claim wired to
-		# the charge would be unreadable on exactly the arm it has to read. Read from the counter, the claim is available
-		# on both arms and charges a judged failure on its own. A cell that declares this with no plan reads 0 and fails
-		# against any non-zero count, which is the bite: a count the plan does not consume cannot pass.
-		if sc.has("expect_plan_consumed"):
-			_ran_keys["expect_plan_consumed"] = true
-			var _epc_want: int = int(sc.get("expect_plan_consumed", -1))
-			var _epc_got: int = _plan_i
-			var _epc_of: int = _plan.size()
-			if _epc_got == _epc_want:
-				print("  PLAN CONSUMED %d of %d declaration(s), as declared" % [_epc_got, _epc_of])
-			else:
-				failures += 1
-				print("  !! expected plan consumed %d declaration(s), got %d of %d (expect_plan_consumed)" % [_epc_want, _epc_got, _epc_of])
 		var _cell_red: bool = failures > fail_before
 		if _cell_red and not _done_failed:
 			_sc_failed += 1
@@ -18152,7 +18132,7 @@ func _count_declared(sc: Dictionary) -> void:
 	# expect_declare_groups is a claim on the window the same way expect_prompt_options is (2026-12-12): the list it
 	# asserts is the one that reached the picker, and a cell that names locations but never opens a list must not read
 	# as covered.
-	for k in ["expect", "expect_can", "expect_prompt_options", "expect_prompt_rows", "expect_cancel_offered", "expect_declare_groups", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_marks", "expect_list_pick_closed", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_b_atk", "ft_expect_discards"]:
+	for k in ["expect", "expect_can", "expect_prompt_options", "expect_prompt_rows", "expect_cancel_offered", "expect_declare_groups", "expect_fail", "forbid_prompt_options", "expect_list_closed", "expect_row_cards", "expect_marks", "expect_list_pick_closed", "expect_plan_consumed", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_b_atk", "ft_expect_discards"]:
 		if sc.has(k):
 			if typeof(sc[k]) == TYPE_DICTIONARY:
 				for kk in (sc[k] as Dictionary).keys():
@@ -20345,6 +20325,34 @@ func _drain_plan(duel, sc: Dictionary) -> void:
 			break
 	_plan_drain_answered += _answered
 	print("  DRAIN plan: answered=%d, consumed %d of %d declaration(s), %d frame(s)%s" % [_answered, _plan_i, _plan.size(), _frames, "" if _plan_i >= _plan.size() else " - declarations left, and the windows they name never opened"])
+	# EXPECT_PLAN_CONSUMED (2026-12-24, parent-ordered). A CELL-LEVEL claim on how many of its plan's declarations
+	# the drain actually consumed, and the only outcome-free way to prove a single-option card ASKS. It exists because
+	# the 2902 arm cannot be discriminated on OUTCOME: the fix adds a QUESTION, not a result, so with one candidate both
+	# trees end with the Union at p0.field.1 == 2690 and every outcome claim reads green on the reverted tree. What
+	# differs is the ask - the fixed drain consumes 3 declarations, the reverted drain consumes 2.
+	# IT READS _plan_i, THE DRAIN'S OWN COUNTER, NOT THE UNCONSUMED CHARGE: the very allow_unconsumed that keeps a
+	# reverted cell RED instead of REFUSED R-DU is also what suppresses that charge, so a claim wired to the charge would
+	# be blind on exactly the arm it has to read.
+	# IT IS EVALUATED HERE, AT THE END OF THE DRAIN, AND THE PLACEMENT IS THE CLAIM. Measured 2026-12-24, three
+	# placements: at the verdict (after _sc_done) the claim prints and the cell reads COVERAGE declared=3 evaluated=2
+	# NEVER RAN; in _finish_expect (also after _sc_done at _run:4599) the PUMP GAP clears but coverage still reads
+	# evaluated=2. _sc_done snapshots _asserted_claim per cell, so anything evaluated after it cannot be counted as
+	# evaluated, however green it looks. Here _plan_i is final, _ran_keys is set before _finish_expect audits it, and
+	# _count_prompt_option_assert lands before the snapshot - so the claim is counted as RUN, not merely not failing.
+	# THE ONCE-GUARD IS _ran_keys, cleared per cell: _pump_live runs from every act, and a five-step cell must not charge
+	# the same count five times. A cell that declares this and whose drain never runs is caught by the audit in
+	# _finish_expect as a claim that never ran - which is the whole reason this does not live at the verdict.
+	if sc.has("expect_plan_consumed") and not _ran_keys.has("expect_plan_consumed"):
+		_ran_keys["expect_plan_consumed"] = true
+		_count_prompt_option_assert("expect_plan_consumed")
+		var _epc_want: int = int(sc.get("expect_plan_consumed", -1))
+		var _epc_got: int = _plan_i
+		var _epc_of: int = _plan.size()
+		if _epc_got == _epc_want:
+			print("  PLAN CONSUMED %d of %d declaration(s), as declared" % [_epc_got, _epc_of])
+		else:
+			failures += 1
+			print("  !! expected plan consumed %d declaration(s), got %d of %d (expect_plan_consumed)" % [_epc_want, _epc_got, _epc_of])
 
 
 func _dq_find(arr: Array, ch: String) -> int:
@@ -21638,7 +21646,7 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 	# A DECLARED CLAIM THIS AUDIT DID NOT ENUMERATE: expect_text and expect_pass are read by their own branches and were
 	# outside this comparison, so a cell whose branch never ran kept the claim unread and could be green on another key.
 	var _unaudited_missing: Array = []
-	for _uk in ["expect_text", "expect_pass"]:
+	for _uk in ["expect_text", "expect_pass", "expect_plan_consumed"]:
 		if sc.has(_uk) and not _ran_keys.has(_uk):
 			_unaudited_missing.append(_uk)
 	if not _unaudited_missing.is_empty():

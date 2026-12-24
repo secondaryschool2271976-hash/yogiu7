@@ -1649,3 +1649,36 @@ Both measured while adding `expect_plan_consumed`, both invisible from the cell 
 
 The check that catches both: grep the new key's print line in the log and confirm it fires with the value you expect,
 then run one arm where the value is wrong and confirm the CELL line itself goes RED.
+## 70. The tree that measured is not the patch that shipped, and a claim's PLACEMENT is part of the claim
+
+> NUMBERING NOTE (2026-12-24): this entry landed as 73 and is renumbered 70 because the three entries 70-72
+> (bc863207) are still only on the harness lane's tree. They take 71-73 when they land, so the block reads
+> 70, 71, 72, 73 with no gap and no duplicate. Nothing else in the entry changed.
+
+24 Dec. `expect_plan_consumed` was cut, sent, and then measured - and between the cut and the measurement two more
+registrations were added to the working tree (the key in `_count_declared`'s claim list, and in `_finish_expect`'s
+declared-but-never-read audit). The patch did not contain them. Three runs then logged three different harness md5s -
+`4cad744d` for the patch as sent, `c632d8dc` for the tree with the extras, and main's own - and the "defect" reported
+was a property of the tree, not of the patch. A run whose instrument md5 is not quoted cannot be compared with
+another run, and quoting it is what let the difference be found at all.
+
+WHAT THE EXTRAS EXPOSED IS REAL, though, and worth the whole detour: a claim is only COUNTED as evaluated if it is
+evaluated before `_sc_done` snapshots `_asserted_claim` per cell (`_run:4599`). Measured three placements on the same
+board:
+  * at the verdict, after `_sc_done`: prints "PLAN CONSUMED 3 of 3", cell GREEN, coverage reads `declared=3
+    evaluated=2 NEVER RAN 1 of 3`, plus a PUMP GAP saying the branch never ran - while it plainly had.
+  * in `_finish_expect` (`_run:4758`, also after `_sc_done`): the PUMP GAP clears, coverage STILL reads
+    `evaluated=2`.
+  * at the END OF THE DRAIN in `_pump_live`, right after the `DRAIN plan:` print: `declared=3 evaluated=3`,
+    `COVERAGE TOTAL cells=1 mismatched=0`, cell GREEN.
+So "the claim runs" and "the instrument counts the claim as run" are two different facts, and only the third placement
+gives both. The same shape as the two traps above it: the key never runs; the charge lands after the verdict; the
+evaluation lands after the coverage snapshot.
+
+AND THE CONTROL THAT DECIDES WHERE IT LIVES: a cell declaring `expect_plan_consumed` with no `plan` (so the drain never
+runs) must be caught. It is - the audit in `_finish_expect` prints "expect_plan_consumed declared but the branch that
+reads it never ran" and coverage counts `mismatched=1`. A key evaluated at the verdict cannot do that: it charges when
+it fails and says nothing when it never ran, which is the silently-dead-claim hole.
+
+Every number in this entry is subject to the pack identity rule above: `pack=2062` and `card_id.bin` md5
+`00129527721a`, or the verdict is not quoted.
