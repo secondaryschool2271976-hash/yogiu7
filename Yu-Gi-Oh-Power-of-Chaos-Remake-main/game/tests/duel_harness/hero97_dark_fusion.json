@@ -30,9 +30,14 @@
     "p": 0,
     "card": 3700,
     "loc": "hand",
-    "kind": "activate"
+    "kind": "activate",
+    "frames": 400
    },
-   "expect_can": true
+   "expect_can": true,
+   "list_picks": [
+    0
+   ],
+   "note": "Dark Fusion is offered (its own can_activate passes) and activating it now asks which Extra Deck target even though only one Fiend fusion qualifies - the 2026-12-20 rule that a single legal option is still the player's pick. list_picks [0] answers that one-row window inside the act."
   },
   {
    "name": "3700 Dark Fusion EFFECT: the field Burstinatrix and the hand Avian go to the GY and Inferno Wing (3653) lands",
@@ -61,21 +66,20 @@
    ],
    "act": {
     "p": 0,
-    "kind": "p16_steps",
-    "steps": [
-     {
-      "op": "activate",
-      "card": 3700,
-      "loc": "hand",
-      "resolve": true
-     }
-    ]
+    "card": 3700,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 400
    },
    "expect": {
     "p0.field.0": 3653,
     "p0.grave.has:2555": true,
     "p0.grave.has:2557": true
-   }
+   },
+   "list_picks": [
+    0
+   ],
+   "note": " Since 2026-12-20 the picker asks even when there is one legal option, so the Extra Deck target (the only Fiend fusion the recipe allows) now opens a one-row list: list_picks [0] is the player answering it. Without that declaration the cell stalls with the window open, which is what it read before this line existed."
   },
   {
    "name": "3700 NEGATIVE: the materials are in the GRAVEYARD, which Dark Fusion may not use, so it is not offered",
