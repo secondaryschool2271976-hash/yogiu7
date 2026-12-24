@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "4018 MUTANT (must fail): the same activation, asserting Queen's Knight never reaches the field and King's Knight never reaches the hand - must fail, because the discard pays for both",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     4018,
+     1003
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3947,
+     3949
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4018,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220,
+    "list_picks": [
+     0,
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:3947": false,
+    "p0.hand.has:3949": false
+   },
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the two keys the claim below asserts."
+  },
+  {
+   "name": "4018 Joker's Straight: discard 1, Special Summon Queen's Knight from the Deck, add King's Knight to the hand",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     4018,
+     1003
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3947,
+     3949
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4018,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220,
+    "list_picks": [
+     0,
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:3947": true,
+    "p0.hand.has:3949": true,
+    "p0.deck.has:3949": false,
+    "p0.grave.has:4018": true
+   },
+   "note": "Proves the cost, the Deck Special Summon and the Deck add. Does NOT prove the granted extra Normal Summon (no stat key reads the grant), the Extra Deck lock or the GY End Phase clause - the last two are NAMED GAPS in the code."
+  },
+  {
+   "name": "4018 CONTROL: the same board with Jack's Knight as the only King/Jack in the Deck - the add takes Jack's Knight, so the knight half is a real search and not a fixed id",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     4018,
+     1003
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3947,
+     3948
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4018,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220,
+    "list_picks": [
+     0,
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3948": true,
+    "p0.field.any:3947": true
+   },
+   "note": "Different Deck, different knight: a handler that hard-codes King's Knight passes the claim above and fails here. The absence of 3949 is not asserted: 3949 is in no declaration of this cell, so the pre-flight refuses that claim rather than measure it."
+  }
+ ]
+}

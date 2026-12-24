@@ -17,6 +17,9 @@ const IDS: Array[int] = [
 	# Fusion, 3994 Earthbound Prison and 4002 Orichalcos Sword of Sealing are in the pool with rows and art and are NOT
 	# registered here yet - their handlers are the next pass, so they sit as plain cards rather than as half-effects.
 	3993, 3995, 3996,
+	# 24 Dec 2026, the Yubel-deck batch: 4018 Joker's Straight. Registered for its Spell effect; its GY End Phase
+	# clause is a NAMED GAP on the arm below.
+	4018,
 	1081, # الإختيار المؤلم / Painful Choice: the engine's own five-mark list over the Deck (see _painful_choice)
 	3984, # Abomination's Prison: add 1 Unchained card from the Deck, plus the Set-destroyed clause (2026-12-19)
 	3983, # One Day of Peace: each player draws 1; neither player takes damage until the end of the opponent's next turn.
@@ -1079,6 +1082,28 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		if mc_n >= 5 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 48130397) >= 0:
 			return true
 		return false
+	if cid == 4018: # Joker's Straight (Normal Spell)
+		# "Discard 1 card, Special Summon 1 'Queen's Knight' from your Deck, add 1 'King's Knight' or 'Jack's
+		# Knight' from your Deck to your hand, then, immediately after this effect resolves, you can Normal Summon
+		# 1 monster. ..." The discard needs a card OTHER than this one, and BOTH halves of the effect need a card
+		# in the Deck: offered with either missing, the card would be paid for half an effect. The printed
+		# "immediately after this effect resolves" Normal Summon is unrestricted, so grant_normal_summon fits it
+		# exactly - unlike 4012, whose grant is restricted to a 0 ATK/DEF Fiend and therefore cannot be written.
+		if not CustomDuelOps.can_hopt(duel, p, 4018):
+			return false
+		if CustomDuelOps.free_monster_zone(duel, p) < 0:
+			return false
+		var js_cost: bool = false
+		for js_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+			var js_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, js_i)
+			if js_idx != 0 and CustomDuelOps.raw_id(duel, js_idx) != 4018:
+				js_cost = true
+		if not js_cost:
+			return false
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3947) < 0:
+			return false
+		return CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3948) >= 0 \
+				or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3949) >= 0
 	if cid == 3952: # One for One (Normal Spell): "Send 1 monster from your hand to the GY; Special Summon 1 Level 1
 		# monster from your hand or Deck." With no monster in hand there is no cost to pay, and with no Level 1
 		# monster in hand or Deck there is no effect to apply; both are conditions of the ACTIVATION, so the card is
@@ -1953,6 +1978,36 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if ofo_di >= 0:
 				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, ofo_di, p, true, false)
 				CustomDuelOps.shuffle_deck(duel, p))
+		return true
+	if cid == 4018: # Joker's Straight
+		# The order is the printed one: discard the cost, Special Summon Queen's Knight (3947) from the Deck, add
+		# King's Knight (3949) or Jack's Knight (3948), then open the extra Normal Summon. The cost is the acting
+		# player's choice (choose_pile_then asks a human and falls back to the scored pick for an AI seat, the same
+		# shape 3952 uses), and it excludes THIS card: the copy being activated is not a card to pay with.
+		# TWO NAMED GAPS on this arm, neither written because neither can be honoured here: (a) the printed "you
+		# cannot Special Summon monsters from the Extra Deck for the rest of this turn, except LIGHT Warrior
+		# monsters" - ss_lock_refuses knows "divine", "machine", "dark_hero", "hero" and "heroic" and has no
+		# LIGHT-Warrior kind, the same gap 3999 records; (b) the GY End Phase clause ("target 1 LIGHT Warrior
+		# monster in your GY; shuffle it into the Deck, and if you do, add this card to your hand") is not written.
+		CustomDuelOps.mark_hopt(duel, p, 4018)
+		var js_flt := func(d, idx, _s) -> bool: return idx != 0 and CustomDuelOps.raw_id(d, idx) != 4018
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, js_flt, true, func(js_pick: int) -> void:
+			if js_pick < 0:
+				return
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, js_pick, p, CustomDuelOps.LOC_GRAVE)
+			var js_q: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3947)
+			if js_q >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, js_q, p, true, false)
+				CustomDuelOps.shuffle_deck(duel, p)
+			var js_knight := func(d, idx, _s) -> bool:
+				var k: int = CustomDuelOps.raw_id(d, idx)
+				return k == 3948 or k == 3949
+			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, js_knight, true) < 0:
+				CustomDuelOps.grant_normal_summon(duel, p, 1)
+				return
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, js_knight, true, func(js_slot: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, js_slot)
+				CustomDuelOps.grant_normal_summon(duel, p, 1)))
 		return true
 	if cid == 3943: # Berserker Soul: the cost and the loop, in the official script's order (ProjectIgnis
 		# c15381252.lua). The COST is the entire hand except this card; when it was activated from the hand one copy
