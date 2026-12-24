@@ -1682,3 +1682,5 @@ it fails and says nothing when it never ran, which is the silently-dead-claim ho
 
 Every number in this entry is subject to the pack identity rule above: `pack=2062` and `card_id.bin` md5
 `00129527721a`, or the verdict is not quoted.
+
+  - Cells: `--data` takes the pack's `data/` directory (`--data=/tmp/shipped-data/data`), not the pack root. Given the root, `Duel.create` returns null, every cell reports INSTRUMENT, and the run still prints a tidy verdict - the silent-instrument shape. Measured 2026-12-24.
