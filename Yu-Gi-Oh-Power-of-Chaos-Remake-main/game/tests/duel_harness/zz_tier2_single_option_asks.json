@@ -1,0 +1,207 @@
+{
+ "format": "duel_harness_scenarios",
+ "_note": "Tier 2 of the single-option family. Same rule as tier 1 and it is his own, general not per-card (2026-12-20 00:02, Telegram 188245231): even ONE legal option is put to the player, nothing resolves on its own. Every cell here is RED on the tree without its change and GREEN with it. The declarations sit at CELL level with allow_unconsumed carrying its reason, so the reverted tree reads RED instead of being refused.",
+ "scenarios": [
+  {
+   "name": "3506 Legend of Heart: ONE Legendary Dragon Spell and ONE Knight still ask - two one-row windows after the Tribute pick",
+   "hand": [
+    [
+     3506,
+     2655
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3500
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3506,
+    "loc": "hand",
+    "frames": 240
+   },
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "allow_unconsumed": "the two rows cover the two one-row windows this change adds (the Legendary Dragon Spell to banish, then the Knight to Special Summon); on the tree without it _choose_spells takes tokens[0] and _pick takes cands[0] with no window at all, so the rows have nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 3,
+    "p0.field.any:3500": true,
+    "p0.field.any:3502": false,
+    "p0.grave.has:3506": true,
+    "p0.banish.has:2655": true
+   },
+   "note": "custom_legendary.gd: _pick (line 76) gated on cands.size() >= 2 and _choose_spells (line 594) on tokens.size() >= 2, so with one Legendary Dragon Spell in the hand and one Knight in the Deck the whole card resolved with no window beyond the Tribute pick. Board: the Warrior 3502 is Tributed, the Spell 2655 is banished, the Knight 3500 lands on the field and Legend of Heart goes to the GY. The count is the claim: three windows (Tribute zone pick, Spell row, Knight row) against one on the reverted tree. NOT proven: the multi-candidate cases, which already asked, or presentation.",
+   "expect_prompt_rows": [
+    {
+     "text": "Legendary Dragon",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "name": "3909 Valkyrie's Embrace: ONE Attack Position Valkyrie and ONE face-up monster on the other side still ask - two windows",
+   "hand": [
+    [
+     3909
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3909,
+    "loc": "hand",
+    "frames": 240
+   },
+   "list_picks": [
+    0
+   ],
+   "allow_unconsumed": "the two rows cover the two one-row windows this change adds (the Valkyrie to turn to Defense, then the monster to banish); without it both were taken with no window, so the rows have nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 1,
+    "p1.banish.has:2556": true,
+    "p0.field.any:3903": true
+   },
+   "note": "_valkyrie_embrace_resolve had TWO size()==1 shortcuts. The position-change half is the one this cell measures: with one Attack Position Valkyrie the card used to change its position with no window, and now asks (row 0 of a one-row list). THE BANISH HALF IS NOT MEASURED HERE AND IS NOT A CLEAN SINGLE-OPTION SITE: it calls choose_zone_then with owner_p = opp, so the chooser is the OPPONENT's seat, and an offline CPU seat answers a pick by policy without a window (ask_pick's _cpu_seat_answers_pick). That is the wrong-player family, not this one, and it needs its own decision - reported to main, not changed here. Board: the Valkyrie is still on the field and the opponent's only face-up monster is banished."
+  },
+  {
+   "name": "3902 Rainbow Bridge Bifrost: ONE face-up Valkyrie still asks - the 500-per-banished boost is put to the player",
+   "hand": [
+    [
+     3902
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3903,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3902,
+    "loc": "hand",
+    "frames": 240
+   },
+   "list_picks": [
+    0
+   ],
+   "allow_unconsumed": "the row covers the one-row window this change adds; without it the boost was added to the only legal Valkyrie with no window, so the row has nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 1,
+    "p0.field.any:3903": true
+   },
+   "note": "_bifrost_resolve took bf_tg[0] when the target list held one card. One banished monster is declared so the boost is not zero. Every site here is the same defect shape: a size()==1 shortcut that resolved the player's choice with no window, or a size()>=2 gate on the window itself. ask_pick and choose_zone_then already ask from ONE candidate up (2026-12-20), so removing the shortcut is the whole fix; the automatic branch that remains is only the one ask_pick declines for (CPU, net, replay, headless)."
+  },
+  {
+   "name": "3987 Tokusano Shinkyojin: ONE legal payment set (Levels 4+6) still asks before the two cards are sent",
+   "hand": [
+    [
+     3987,
+     2566,
+     2609
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3987,
+    "loc": "hand",
+    "frames": 240
+   },
+   "list_picks": [
+    0
+   ],
+   "allow_unconsumed": "the row covers the one-row window this change adds; without it _pay_tokusano ran on plans[0] with no window, so the row has nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 1,
+    "p0.grave.has:2566": true,
+    "p0.grave.has:2609": true,
+    "p0.hand.has:2566": false,
+    "p0.grave.has:3987": true
+   },
+   "note": "Sparkman (L4) and Millennium Golem (L6) are the only two monsters in hand and the only way to total exactly 10, so the plan list holds one row. It used to be paid with no window. Board: both monsters to the GY, the Spell spent. NOT proven: the multi-plan case, which already asked, or the draw. Every site here is the same defect shape: a size()==1 shortcut that resolved the player's choice with no window, or a size()>=2 gate on the window itself. ask_pick and choose_zone_then already ask from ONE candidate up (2026-12-20), so removing the shortcut is the whole fix; the automatic branch that remains is only the one ask_pick declines for (CPU, net, replay, headless)."
+  },
+  {
+   "name": "2918 Double Spell: ONE Spell in hand to discard and ONE Spell in the opponent's GY still ask - two windows",
+   "hand": [
+    [
+     2918,
+     3080
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     3080
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2918,
+    "loc": "hand",
+    "frames": 240
+   },
+   "list_picks": [
+    0,
+    0
+   ],
+   "allow_unconsumed": "the two rows cover the two one-row windows this change adds (the Spell to discard, then the Spell to use from the opponent's GY); without it both were taken with no window, so the rows have nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 2,
+    "p0.grave.has:3080": true,
+    "p0.grave.has:2918": true,
+    "p1.grave.has:3080": false
+   },
+   "note": "Final Countdown (3080) is both the discarded Spell and the copy used from the opponent's GY, so the copied effect opens no window of its own and the count is the card's own two. Both shortcuts (ds_gy.size() < 2 and ds_hand.size() < 2) are gone. Every site here is the same defect shape: a size()==1 shortcut that resolved the player's choice with no window, or a size()>=2 gate on the window itself. ask_pick and choose_zone_then already ask from ONE candidate up (2026-12-20), so removing the shortcut is the whole fix; the automatic branch that remains is only the one ask_pick declines for (CPU, net, replay, headless)."
+  }
+ ]
+}

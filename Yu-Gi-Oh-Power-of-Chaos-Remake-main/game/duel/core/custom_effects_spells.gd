@@ -359,20 +359,17 @@ static func _valkyrie_embrace_resolve(duel, p: int) -> void:
 			ve_foe.append(voz)
 	if ve_foe.is_empty():
 		return
+	# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): a single face-up monster on the other side used to be banished with no window, and the
+	# single Attack Position "Valkyrie" below used to change position with no window either. choose_zone_then asks from
+	# one candidate up (2026-12-20), so the size()==1 shortcut was the whole defect.
 	var ve_banish = func() -> void:
-		if ve_foe.size() == 1:
-			CustomDuelOps.banish_zone(duel, opp, int(ve_foe[0]))
-		else:
-			CustomDuelOps.choose_zone_then(duel, opp, func(d, pl, zz, idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), false, false, func(pick2) -> void:
-				CustomDuelOps.banish_zone(duel, opp, int(pick2["z"])))
+		CustomDuelOps.choose_zone_then(duel, opp, func(d, pl, zz, idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), false, false, func(pick2) -> void:
+			CustomDuelOps.banish_zone(duel, opp, int(pick2["z"])))
 	var ve_take_own = func(ve_z: int) -> void:
 		CustomDuelOps.change_position(duel, p, ve_z, 1, 1)
 		CustomDuelOps.after_queue(duel, ve_banish)
-	if ve_own.size() == 1:
-		ve_take_own.call(int(ve_own[0]))
-	else:
-		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "valkyrie") and CustomDuelOps.is_atk_pos(d, p, zz), false, false, func(pick) -> void:
-			ve_take_own.call(int(pick["z"])))
+	CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "valkyrie") and CustomDuelOps.is_atk_pos(d, p, zz), false, false, func(pick) -> void:
+		ve_take_own.call(int(pick["z"])))
 
 
 ## Final Light (3911): one "Valkyrie" per 1000 LP, each with a different name, capped by the free monster zones.
@@ -507,9 +504,8 @@ static func _bifrost_resolve(duel, p: int) -> void:
 	if bf_tg.is_empty():
 		return
 	var bf_gain: int = 500 * _bifrost_banished_monsters(duel)
-	if bf_tg.size() == 1:
-		CustomDuelOps.add_stat_mod(duel, p, int(bf_tg[0]), bf_gain, 0, true)
-		return
+	# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): one face-up "Valkyrie" is still a question - this used to add the 500-per-banished boost to it with no
+	# window at all.
 	CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "valkyrie"), false, false, func(pick) -> void:
 		CustomDuelOps.add_stat_mod(duel, p, int(pick["z"]), bf_gain, 0, true))
 
@@ -1813,18 +1809,18 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		var ts_plans: Array = _ts_plans(duel, p)
 		if ts_plans.is_empty():
 			return true
-		if ts_plans.size() == 1:
-			_pay_tokusano(duel, p, ts_plans[0])
-			return true
+		# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): one legal payment set is still a question - this used to pay it with no window.
 		var ts_labels: Array = []
 		var ts_tokens: Array = []
 		for ts_i in ts_plans.size():
 			ts_labels.append(str(ts_plans[ts_i]["label"]))
 			ts_tokens.append(ts_i)
 		var ts_title: String = CustomDuelOps.lang_text("توكوسانو شينكيوغين: اختر الوحوش التي مجموع مستوياتها 10", "Tokusano Shinkyojin: elige los monstruos cuyos Niveles sumen 10", "Tokusano Shinkyojin: choose the monsters whose Levels total 10")
-		CustomDuelOps.ask_pick(duel, p, ts_title, ts_labels, ts_tokens, func(ts_v: int) -> void:
+		var ts_take := func(ts_v: int) -> void:
 			if ts_v >= 0 and ts_v < ts_plans.size():
-				_pay_tokusano(duel, p, ts_plans[int(ts_v)]))
+				_pay_tokusano(duel, p, ts_plans[int(ts_v)])
+		if not CustomDuelOps.ask_pick(duel, p, ts_title, ts_labels, ts_tokens, ts_take):
+			ts_take.call(0)
 		return true
 	if cid == 3995:
 		# Earthbound Immortal Revival: the discard is the cost and is paid first; the two targets are picked in the
@@ -3602,10 +3598,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var ds_gy_n: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE)
 				if ds_gy_n > 0 and CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, ds_gy_n - 1)) == g_cid:
 					CustomDuelOps.move_pile_card(duel, opp, CustomDuelOps.LOC_GRAVE, ds_gy_n - 1, p, CustomDuelOps.LOC_GRAVE)
+			# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): ONE Spell in the opponent's GY is still a question, and ONE Spell in hand to discard is
+			# too (see the ds_hand block below). Both used to resolve with no window.
 			var ds_pick := func() -> void:
-				if ds_gy.size() < 2:
-					ds_use.call(ds_gy[0])
-					return
 				var labels: Array = []
 				for gi in ds_gy:
 					labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, gi))))
@@ -3613,19 +3608,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if not CustomDuelOps.ask_pick(duel, p, title, labels, ds_gy, func(gi: int) -> void: ds_use.call(gi)):
 					ds_use.call(ds_gy[0])
 			if not ds_hand.is_empty() and not ds_gy.is_empty():
-				if ds_hand.size() < 2:
+				var dlabels: Array = []
+				for hi in ds_hand:
+					dlabels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi))))
+				var dtitle: String = CustomDuelOps.lang_text("اختر بطاقة سحر لتتخلص منها", "Elige la Magia que descartar", "Choose the Spell to discard")
+				if not CustomDuelOps.ask_pick(duel, p, dtitle, dlabels, ds_hand, func(hi: int) -> void:
+						CustomDuelOps.discard_hand_slot(duel, p, hi)
+						ds_pick.call()):
 					CustomDuelOps.discard_hand_slot(duel, p, ds_hand[0])
 					ds_pick.call()
-				else:
-					var dlabels: Array = []
-					for hi in ds_hand:
-						dlabels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi))))
-					var dtitle: String = CustomDuelOps.lang_text("اختر بطاقة سحر لتتخلص منها", "Elige la Magia que descartar", "Choose the Spell to discard")
-					if not CustomDuelOps.ask_pick(duel, p, dtitle, dlabels, ds_hand, func(hi: int) -> void:
-							CustomDuelOps.discard_hand_slot(duel, p, hi)
-							ds_pick.call()):
-						CustomDuelOps.discard_hand_slot(duel, p, ds_hand[0])
-						ds_pick.call()
 			return true
 		2921: # Mega Ton Magical Cannon
 			if CustomDuelOps.remove_spell_counters(duel, p, 10):

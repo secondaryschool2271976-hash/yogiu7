@@ -73,10 +73,15 @@ static func _main_phase(duel, p: int) -> bool:
 
 
 ## Offers `cands` in a list prompt; `cb(candidate)` gets the pick (the first one when nobody can be asked).
+## ONE LEGAL OPTION IS STILL HIS QUESTION. His rule, 2026-12-20 00:02 (Telegram 188245231), general and not per-card:
+## «حتى لو ما فيش الا اختيار واحد بس يسالني برده» - nothing resolves by itself. This used to gate on cands.size() >= 2
+## and take cands[0] silently, which is exactly the auto-pick he named; the count no longer decides. ask_pick draws the
+## one-row list for a human seat and answers it itself only for a seat with nobody behind it (CPU, net, replay,
+## headless), which is the engine's own policy there. Closing the window without a pick re-asks instead of defaulting.
 static func _pick(duel, p: int, title: String, cands: Array, labels: Array, cb: Callable) -> void:
 	if cands.is_empty():
 		return
-	if cands.size() >= 2 and CustomDuelOps.ask_pick(duel, p, title, labels, cands, cb):
+	if CustomDuelOps.ask_pick(duel, p, title, labels, cands, cb):
 		return
 	cb.call(cands[0])
 
@@ -591,7 +596,9 @@ static func _choose_spells(duel, p: int, skip_hand: int, picked: Array, picked_c
 		np.append(int((tok as Dictionary)["idx"]))
 		nc.append(int((tok as Dictionary)["cid"]))
 		_choose_spells(duel, p, skip_hand, np, nc)
-	if tokens.size() >= 2 and CustomDuelOps.ask_pick(duel, p, title, labels, tokens, cb):
+	# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, the same rule as _pick above): with a single
+	# "Legendary Dragon" Spell left to banish this used to banish it with no window at all.
+	if CustomDuelOps.ask_pick(duel, p, title, labels, tokens, cb):
 		return
 	cb.call(tokens[0])
 
