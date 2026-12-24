@@ -2333,6 +2333,35 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 					_pf_targets_expect_cells += 1
 					_pf_targets_expect_files[fname] = true
 					break
+	# PF32 - A HOOK-ONLY CLAIM WITH NO HOOK IS A CLAIM THAT CANNOT HAPPEN (parent ruling 2026-12-24). Four claim keys
+	# have EVERY one of their evaluation sites inside CustomDuelOps.net_test_hook: expect_prompt_rows (:7256),
+	# expect_prompt_options (:7301, :7422), forbid_prompt_options (:7345, :7441) and prompt_cancel (:7201, :7353, :7448,
+	# :7516). That hook is installed only when the cell declares prompt_pick or names a list/pile pick route, and only on
+	# a non-Joey engine (:7191-7193). A cell that declares one of those keys without either is declaring a claim that
+	# cannot pass or fail - it never happens, and the cell reads GREEN on its other keys. That is how 3506 and 3053
+	# carried expect_prompt_rows claims that never ran while their cells read green for two days.
+	# MEASURED 2026-12-24 by a static census of the corpus (1,884 files, 6,961 cells): 113 cells declare a hook-only key
+	# and 4 can never evaluate it, all four expect_prompt_rows; the other three keys are clean at 0 of 42, 0 of 13 and 0
+	# of 58. The census ran 6 before 0014 and 4 after it, and the two it lost are the two 0014 repaired - that drop is
+	# this rule's first measurement. The engine is read the way the run reads it (`_arg("game", ...)`), because a cell
+	# that declares prompt_pick on a file run with --game=joey never installs the hook either: two cells do that today
+	# (hero32_final_joey, ojama_joey2), which a census reading only the fixture's own "game" key could not see.
+	# pick_ids is deliberately NOT in the list: it is read on the declare-dialog path too (:4500, :4554), so counting it
+	# would refuse 15 cells that can evaluate their claim perfectly well.
+	var _pf32_decl: Array = []
+	for _pf32_k in ["expect_prompt_rows", "expect_prompt_options", "forbid_prompt_options", "prompt_cancel"]:
+		if sc.has(str(_pf32_k)):
+			_pf32_decl.append(str(_pf32_k))
+	if not _pf32_decl.is_empty():
+		var _pf32_route: Array = []
+		for _pf32_r in str(sc.get("pick_ids_route", "")).split(",", false):
+			_pf32_route.append(str(_pf32_r).strip_edges())
+		var _pf32_hook: bool = sc.has("prompt_pick") or _pf32_route.has("list") or _pf32_route.has("pile")
+		var _pf32_game: String = _arg("game", str(sc.get("game", "yugi")))
+		if not _pf32_hook or _pf32_game == "joey":
+			_pf_rej(fname, sname, "hook-only claim(s) %s and no prompt hook" % ", ".join(_pf32_decl),
+				"these keys are evaluated ONLY inside the harness's prompt hook, which is installed only when the cell declares prompt_pick or names pick_ids_route list/pile, and only on a non-Joey engine - %s. Declare the hook (prompt_pick / prompt_picks, or the pick_ids_route this claim reads) so the claim can run, or drop the claim. A claim that never evaluates cannot pass or fail: the cell reads green on its other keys and this one silently counts for nothing" % ("this cell runs on the joey engine" if _pf32_game == "joey" else "this cell declares neither"),
+				"PF32")
 	if str(sc.get("role", "")) == "control":
 		_pf_role_control += 1
 	if sc.has("weak_claim"):
