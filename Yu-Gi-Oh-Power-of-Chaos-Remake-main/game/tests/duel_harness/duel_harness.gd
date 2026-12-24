@@ -1118,7 +1118,7 @@ const STEP_OP_FALLS_THROUGH := {
 ## st_native and p16_steps carry the list the global one had, because their shared tails were measured clean of
 ## anything outside the three lists (2026-12-19). seq adds the two keys its common path reads.
 const STEP_SHARED_KEYS_BY_CHAIN := {
-	"st_native": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"st_native": ["net_terminated", "answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
 	"p16_steps": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
 	"seq": ["answer_tail_frames", "auto_answer", "ctx", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "loc", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
 }
@@ -17726,7 +17726,7 @@ func _net_op15(op := 15) -> int:
 # log instead of from a guess. Nothing here changes a local (non-network) path.
 func _net_arm(dl, act: Dictionary) -> void:
 	var sink := GDScript.new()
-	sink.source_code = "extends RefCounted\nvar sent: Array = []\nvar answers: Array = []\nvar answer_i := 0\nvar terminated := false\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\nfunc active() -> bool:\n\treturn true\nfunc take_custom(_seq: int) -> Array:\n\tif answer_i < answers.size():\n\t\tvar a: Array = answers[answer_i]\n\t\tanswer_i += 1\n\t\treturn a\n\treturn [1, 0]\n"
+	sink.source_code = "extends RefCounted\nvar sent: Array = []\nvar answers: Array = []\nvar answer_i := 0\nvar terminated := %s\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\nfunc active() -> bool:\n\treturn true\nfunc take_custom(_seq: int) -> Array:\n\tif answer_i < answers.size():\n\t\tvar a: Array = answers[answer_i]\n\t\tanswer_i += 1\n\t\treturn a\n\treturn [1, 0]\n" % ("true" if bool(act.get("net_terminated", false)) else "false")
 	sink.reload()
 	_net_sink = sink.new()
 	_net_sink.answers = Array(act.get("net_answers", []))
