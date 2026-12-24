@@ -48446,6 +48446,345 @@
    "frame_type": "effect",
    "card_shape": "effect",
    "custom_effect": false
+  },
+  {
+   "index": 2126,
+   "internal_id": 4011,
+   "password": "48130397",
+   "names": {
+    "eng": "Super Polymerization",
+    "ara": "الانصهار الخارجي"
+   },
+   "descriptions": {
+    "eng": "Discard 1 card; Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from either field as Fusion Material. Neither player can activate cards or effects in response to this card's activation.",
+    "ara": "ارمِ بطاقة 1؛ استدع بالدمج وحش دمج 1 من مجموعتك الإضافية، باستخدام وحوش من أي جانب في الملعب كمواد دمج. لا يمكن لأي من اللاعبين تفعيل بطاقة ولا تأثير كاستجابة لتفعيل هذه البطاقة.Super PolymerizationDiscard 1 card; Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from either field as Fusion Material. Neither player can activate cards or effects in response to this card's activation."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_48130397.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "quickplay",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_quickplay",
+   "custom_effect": false,
+   "ara_source": "arab-duelists.com card page (Arabic translation); name from his Telegram print",
+   "_note": "24 Dec batch (Telegram 18:37, Yubel deck missing cards). Row and art added; effect handler not registered yet."
+  },
+  {
+   "index": 2127,
+   "internal_id": 4012,
+   "password": "81034083",
+   "names": {
+    "eng": "Dark Beckoning Beast",
+    "ara": "وحش إيماء الظلام"
+   },
+   "descriptions": {
+    "eng": "When this card is Normal Summoned: You can add 1 \"Uria, Lord of Searing Flames\", \"Hamon, Lord of Striking Thunder\", or \"Raviel, Lord of Phantasms\", OR 1 card that specifically lists any of those cards in its text, from your Deck to your hand, except \"Dark Beckoning Beast\". You can only use this effect of \"Dark Beckoning Beast\" once per turn. During your Main Phase, you can Normal Summon 1 Fiend monster with 0 ATK/DEF in addition to your Normal Summon/Set. (You can only gain this effect once per turn.)",
+    "ara": "عند استدعاء هذه البطاقة بشكل عادي: يمكنك إضافة 1 \"أوريا، سيد اللهب الحارق\" أو \"هامون، سيد الرعد الضارب\" أو \"راڤييل، سيد الأشباح\"، أو بطاقة 1 تتضمن تحديدا أيّا من تلك البطاقات في نصها، من مجموعتك إلى يدك، باستثناء \"وحش إيماء الظلام\". يمكنك فقط استخدام كل تأثير لـ\"وحش إيماء الظلام\" مرة كل دور. خلال مرحلتك الرئيسية، يمكنك استدعاء وحش شيطان 1 بنقاط بـ 0 هجوم/دفاع بشكل عادي بالإضافة لاستدعائك العادي/المحجوب. (يمكنك فقط كسب هذا التأثير مرة كل دور.)"
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 2,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_81034083.webp",
+   "prop": 1144258560,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false,
+   "ara_source": "arab-duelists.com card page (Arabic translation); name from his Telegram print",
+   "_note": "24 Dec batch (Telegram 18:37, Yubel deck missing cards). Row and art added; effect handler not registered yet.",
+   "monster_kind": "effect"
+  },
+  {
+   "index": 2128,
+   "internal_id": 4013,
+   "password": "29062925",
+   "names": {
+    "eng": "Face Card Fusion",
+    "ara": "دمج البطاقات الملكية"
+   },
+   "descriptions": {
+    "eng": "Fusion Summon 1 LIGHT Warrior Fusion Monster from your Extra Deck, using monsters from your hand or field as Fusion Material. If you control \"Queen's Knight\", \"King's Knight\", or \"Jack's Knight\", you can use 1 monster from your Deck as Fusion Material. You can only activate 1 \"Face Card Fusion\" per turn.",
+    "ara": "استدعِ بالدمج وحش دمج عنصر ضوء 1 من نوع محارب من مجموعتك الإضافية، باستخدام وحوش من يدك أو ملعبك كمواد دمج.  إذا كنت تتحكم بـ\"ملكة الفرسان\" أو \"ملك الفرسان\" أو \"قائد الفرسان\"، فيمكنك استخدام وحش 1 من مجموعتك كمادة دمج.  يمكنك فقط تفعيل 1 \"دمج البطاقات الملكية\" كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_29062925.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "custom_effect": false,
+   "ara_source": "arab-duelists.com card page (Arabic translation); name from his Telegram print",
+   "_note": "24 Dec batch (Telegram 18:37, Yubel deck missing cards). Row and art added; effect handler not registered yet."
+  },
+  {
+   "index": 2129,
+   "internal_id": 4014,
+   "password": "81945678",
+   "names": {
+    "eng": "Joker's Wild",
+    "ara": "إبدال الجوكر"
+   },
+   "descriptions": {
+    "eng": "During the Main or Battle Phase: Send 1 Spell from your Deck to the GY that specifically lists all of \"Queen's Knight\", \"King's Knight\", and \"Jack's Knight\"; this effect becomes that Spell's effect when that card is activated. During the End Phase, if this card is in your GY: You can target 1 LIGHT Warrior monster in your GY; shuffle it into the Deck, and if you do, add this card to your hand. You can only use each effect of \"Joker's Wild\" once per turn.",
+    "ara": "خلال المرحلة الرئيسية أو مرحلة المعركة: أرسل بطاقة سحر 1 من مجموعتك إلى المقبرة تتضمن تحديدًا كلاً من \"ملكة الفرسان\" و \"ملك الفرسان\" و \"قائد الفرسان\"؛  يصبح هذا التأثير بنفس تأثير بطاقة السحر تلك عند تفعيلها. خلال مرحلة النهاية، إذا كانت هذه البطاقة في مقبرتك: يمكنك استهداف وحش ضوء 1 من نوع محارب في مقبرتك؛ اخلطه في مجموعتك، وإذا فعلت، أضف هذه البطاقة إلى يدك.  يمكنك فقط استخدام كل تأثير لـ\"إبدال الجوكر\" مرة كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "trap",
+   "type_id": 21,
+   "kind_bits": 0,
+   "category": "trap",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_81945678.webp",
+   "prop": 22020096,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "trap",
+   "card_shape": "trap_normal",
+   "custom_effect": false,
+   "ara_source": "arab-duelists.com card page (Arabic translation); name from his Telegram print",
+   "_note": "24 Dec batch (Telegram 18:37, Yubel deck missing cards). Row and art added; effect handler not registered yet."
+  },
+  {
+   "index": 2130,
+   "internal_id": 4015,
+   "password": "24299458",
+   "names": {
+    "eng": "Forbidden Droplet",
+    "ara": "القطيرة المحذورة"
+   },
+   "descriptions": {
+    "eng": "Send any number of other cards from your hand and/or field to the GY; choose that many Effect Monsters your opponent controls, and until the end of this turn, their ATK is halved, also their effects are negated. In response to this card's activation, your opponent cannot activate cards, or the effects of cards, with the same original type (Monster/Spell/Trap) as the cards sent to the GY to activate this card. You can only activate 1 \"Forbidden Droplet\" per turn.",
+    "ara": "أرسل أي عدد من البطاقات الأخرى من يدك و/أو ملعبك إلى المقبرة؛ اختر أكبر عدد ممكن من وحوش التأثير التي يتحكم بها خصمك، حتى نهاية هذا الدور، يتم تنصيف نقاط هجومهم، أيضًا تُلغى تأثيراتهم. لا يمكن لخصمك تفعيل بطاقة ولا تأثير ردًا على تفعيل هذه البطاقة، بنفس النوع الأصلي للبطاقات التي تم إرسالها إلى المقبرة (وحش/سحر/فخ) لتفعيل هذه البطاقة. يمكنك فقط تفعيل 1 \"القُطيرة المحذورة\" كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_24299458.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "quickplay",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_quickplay",
+   "custom_effect": false,
+   "ara_source": "arab-duelists.com card page (Arabic translation); name from his Telegram print",
+   "_note": "24 Dec batch (Telegram 18:37, Yubel deck missing cards). Row and art added; effect handler not registered yet."
+  },
+  {
+   "index": 2131,
+   "internal_id": 4016,
+   "password": "80453041",
+   "names": {
+    "eng": "Phantom of Yubel",
+    "ara": "شبح يوبيل"
+   },
+   "descriptions": {
+    "eng": "1 \"Yubel\" monster + 1 Fiend monster with 0 ATK/DEF\r\nMust be Special Summoned (from your Extra Deck) by shuffling the above cards from your hand, field, and/or GY into the Deck/Extra Deck. Cannot be used as Fusion Material. Cannot be destroyed by battle, also you take no damage from battles involving this card. When your opponent activates a monster effect (Quick Effect): You can Tribute this card; the activated effect becomes \"Your opponent destroys 1 \"Yubel\" monster in their hand, Deck, or field\". You can only use this effect of \"Phantom of Yubel\" once per turn.",
+    "ara": "وحش 1 \"يوبيل\" + وحش شيطان 1 بـ 0 نقطة هجوم ودفاعيجب استدعاؤه بشكل خاص (من مجموعتك الإضافية) بخلط البطاقات المذكورة من يدك و/أو ملعبك و/أو مقبرتك في المجموعة/المجموعة الإضافية. لا يمكن استخدامه كمادة دمج. لا يمكن تدميره في معركة، أيضا لا تتلقى ضرر معركة من المعارك التي تتضمن هذه البطاقة. عندما يُفَعِل خصمك تأثير وحش(تأثير سريع): يمكنك التضحية بهذه البطاقة؛ يصبح ذلك التأثير \"يُدمِّر خصمك وحش 1 \"يوبيل\" من يده أو مجموعته أو ملعبه\". يمكنك فقط استخدام هذا التأثير لـ\"شبح يوبيل\" مرة كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 9,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 2,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_80453041.webp",
+   "prop": 1379401728,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [
+    "fusion"
+   ],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "fusion",
+   "card_shape": "fusion",
+   "custom_effect": false,
+   "ara_source": "arab-duelists.com card page (Arabic translation); name from his Telegram print",
+   "_note": "24 Dec batch (Telegram 18:37, Yubel deck missing cards). Row and art added; effect handler not registered yet.",
+   "monster_kind": "fusion"
+  },
+  {
+   "index": 2132,
+   "internal_id": 4017,
+   "password": "56673112",
+   "names": {
+    "eng": "Imperial Bower",
+    "ara": "الخدم الملكي"
+   },
+   "descriptions": {
+    "eng": "If you control no other monsters: You can Tribute this card; take 2 different monsters from your Deck among \"Queen's Knight\", \"King's Knight\", and/or \"Jack's Knight\", and either add to your hand or Special Summon each monster. You can only use this effect of \"Imperial Bower\" once per turn.",
+    "ara": "إذا لم تكن تتحكم بوحوش أخرى: يمكنك التضحية بهذه البطاقة؛ خذ وحشين 2 مختلفين من مجموعتك من بينها \"ملكة الفرسان\" و/أو \"ملك الفرسان\" و/أو \"قائد الفرسان\"، وأضفهما إلى يدك أو استدعِ كلاً منهما بشكل خاص.  يمكنك فقط استخدام هذا التأثير لـ\"الخدم الملكي\" مرة كل دور."
+   },
+   "atk": 1500,
+   "defense": 1500,
+   "level": 4,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_56673112.webp",
+   "prop": 687156374,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false,
+   "ara_source": "arab-duelists.com card page (Arabic translation); name from his Telegram print",
+   "_note": "24 Dec batch (Telegram 18:37, Yubel deck missing cards). Row and art added; effect handler not registered yet.",
+   "monster_kind": "effect"
+  },
+  {
+   "index": 2133,
+   "internal_id": 4018,
+   "password": "92067220",
+   "names": {
+    "eng": "Joker's Straight",
+    "ara": "شرف الجوكر"
+   },
+   "descriptions": {
+    "eng": "Discard 1 card, Special Summon 1 \"Queen's Knight\" from your Deck, add 1 \"King's Knight\" or \"Jack's Knight\" from your Deck to your hand, then, immediately after this effect resolves, you can Normal Summon 1 monster. You cannot Special Summon monsters from the Extra Deck for the rest of this turn, except LIGHT Warrior monsters. During the End Phase, if this card is in your GY: You can target 1 LIGHT Warrior monster in your GY; shuffle it into the Deck, and if you do, add this card to your hand. You can only use each effect of \"Joker's Straight\" once per turn.",
+    "ara": "اِرمِ بطاقة 1، استدع بشكل خاص 1 \"ملكة الفرسان\" من مجموعتك، أضف 1 \"ملك الفرسان\" أو \"قائد الفرسان\" من مجموعتك إلى يدك، ثم، فوراََ بعد تنفيذ هذا التأثير، يمكنك استدعاء وحش 1 بشكل عادي . لا يمكنك استدعاء وحوش بشكل خاص من المجموعة الإضافية لبقية هذا الدور، باستثناء وحوش ضوء من نوع محارب. خلال مرحلة النهاية، إذا كانت هذه البطاقة في مقبرتك: يمكنك استهداف وحش ضوء 1 من نوع محارب في مقبرتك؛ اخلطه في مجموعتك، وإذا فعلت، أضف هذه البطاقة إلى يدك. يمكنك فقط استخدام كل تأثير لـ \"شرف الجوكر\" مرة واحدة كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_92067220.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "custom_effect": false,
+   "ara_source": "arab-duelists.com card page (Arabic translation); name from his Telegram print",
+   "_note": "24 Dec batch (Telegram 18:37, Yubel deck missing cards). Row and art added; effect handler not registered yet."
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
