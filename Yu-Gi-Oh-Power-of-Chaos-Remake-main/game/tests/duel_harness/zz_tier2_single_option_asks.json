@@ -461,6 +461,69 @@
     "p0.field.any:3230": true
    },
    "note": "CONTROL for the cell above, one key different: no_pump. Printed clause 2: \"Once per turn, if a face-up \\\"Yubel\\\" monster(s) you control leaves the field by card effect: You can add to your hand 1 \\\"Yubel\\\" monster from your Deck, GY, or banishment, whose original Level is 1 higher or lower than 1 of those monsters, then you can Special Summon it, ignoring its Summoning conditions.\" The act removes 3231 and leaves the aftermath to the END-OF-CELL pump, so the harness charges WINDOW ANSWERED AT CELL END (that is what expect_pump declares) and the claim that 3230 reached the field FAILS, because the take never happened inside the act. Both halves are required: a control that went red only because its board was wrong would look identical from outside."
+  },
+  {
+   "name": "2902 Combination Attack: ONE equipped Union monster that attacked this turn still asks - the monster window opens before the position window",
+   "hand": [
+    [
+     2902
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0,
+     "attacked": true
+    }
+   ],
+   "phase": 3,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2902,
+    "loc": "hand",
+    "frames": 600
+   },
+   "plan": [
+    {
+     "ch": "answers",
+     "v": 1
+    },
+    {
+     "ch": "list_picks",
+     "v": 0
+    },
+    {
+     "ch": "list_picks",
+     "v": 0
+    }
+   ],
+   "drain_rounds": 40,
+   "allow_unconsumed": "the entries cover the windows this change adds and the board's own; on the tree without the fix the monster window never opens, so the plan is one entry long and the cell must read RED rather than be refused",
+   "expect": {
+    "p0.field.1": 2690,
+    "p0.field.0": 2556
+   },
+   "note": "Printed: \"If a monster you control that attacked this turn is equipped with a Union monster: you can Special Summon that Union monster, and if you do, it can attack again this turn.\" The monster window is the one this card used to skip: with ONE equipped Union on the board, ca_cands.size() == 1 sent it straight to the position window, so the player chose the position of a monster the card had picked for him. DRIVEN BY PLAN, not by cell-level answers: this card's windows land AFTER the act returns, and the plan path is the one built for that (duel_harness.gd:20549). Board: 2556 attacked this turn with the Union 2690 equipped to it (preequip, with allow_st_zone_monster because a Union sits in an S/T zone), the Union becomes a monster in the free monster zone.\n\nRESOLVED 24 Dec 14:50 - THE DRIVE IS SOLVED AND THIS CELL CLAIMS IT. The activation's first window is a plain ENGINE dialog (dlg:msg=196/type=1#1, keys [\"type\",\"msg\",\"subs\",\"buttons\",\"default\",\"response_prompt\"], no declare_* key), and the plan path had no branch to answer one, so four channels were refused before the gap was diagnosed: answers R-PW, dlg_ans R-PF (not a channel this file spends), prompt_pick_any R-PW, declare_picks R-PW. The accepted plan channels are exactly [\"answers\",\"list_picks\",\"declare_picks\",\"pick_ids\",\"pick_names\",\"pile_picks\",\"prompt_picks\",\"prompt_pick_any\",\"net_picks\"] (duel_harness.gd:20056). The harness lane added the missing _pump_live branch (f2e389f) and the declared integer IS the answer, buttons and default included, because _pump_choices_once passes it straight to _answer - a fact, not a guess. THE CLAIM THAT MAKES THIS CELL DISCRIMINATE is expect_plan_consumed: 3, and it exists because no outcome could: the fix adds a question, not a result (see the false-green section below). With the fix the plan consumes 3 of 3 declarations (dialog, monster window, position window); without it, 2 of 3. Measured by the harness lane on the arms below, fixed GREEN at 3 and reverted RED at 2 charged rather than refused, plus a bite at 4 reading RED.\n\nPF08 LESSON, RECORDED BECAUSE IT HAS COST TWO RUNS: a Union sits in an S/T zone, so a cell that puts one on the field needs allow_st_zone_monster, and PF08 refuses the board without that key. A future board with a Union or any S/T-zone monster needs the key on the scenario, not a retry after the refusal.\n\n24 Dec 14:34 - THE RED ARM DOES NOT DISCRIMINATE ON THIS CARD, and this is the third false green in the family. With the harness branch for a plain engine dialog on main (f2e389f), the cell reads GREEN on the FIXED tree and GREEN on the REVERTED tree (145f445). Both runs close the dialog, both consume the two list windows, and both end with the Union at p0.field.1 == 2690, so every assertion in `expect` holds either way. The only difference in the whole run is the DRAIN line: fixed \"answered=2, consumed 3 of 3 declaration(s), 120 frame(s)\", reverted \"answered=1, consumed 2 of 3, 112 frame(s)\".\n\nWHY NO OUTCOME CAN SEPARATE THE TWO TREES HERE: the fix adds a QUESTION, not a result. With one candidate the monster window picks the only monster, and ca_pos then summons the Union exactly as the branch that skipped the window did. 3941 could discriminate because a single-candidate board made the take window the ONLY list window and the OUTCOME differed (3231 vs 3230). Here the ask is the entire difference, so the state is identical by construction. The family's rule \"use a single-candidate board\" is necessary for a size()==1 gate but not sufficient: the board must also make the outcome depend on the answer, and this card's single candidate cannot.\n\nTWO ROUTES TRIED FOR A DISCRIMINATOR, BOTH BLOCKED BY A MISSING CLAIM, NOT BY THE CARD:\n1. expect_row_cards {\"0\": 2556} - the first list window on the fixed tree holds the attacking monster. It reads UNMEASURED: \"ROW CARD NOT REACHED: expect_row_cards is declared, but no list pick was logged in this cell\". Row cards are logged only on the DRIVER path (declare/list_ans), never for a plan's list_picks, so a plan cell cannot use that claim.\n2. Distinct position answers: plan [answers 1, list_picks 0, list_picks 1] makes the fixed tree answer the monster window with row 0 and the POSITION window with row 1 (Defense), while the reverted tree has no monster window so the position window consumes list_picks[0] (Attack) - the Union would arrive in different battle positions. No claim key reads battle position: the after-field render prints \"@ATK\" for monster zones only (duel_harness.gd:19558) and nothing for position.\n\nWHAT WOULD MAKE THIS CARD PROVABLE, and it is small: a cell-level claim on how many declarations the plan consumed, e.g. expect_plan_consumed: 3. Fixed = 3, GREEN; reverted = 2, RED. The counter already exists in the DRAIN line and the charge already exists (unconsumed_decl) - the problem is that allow_unconsumed, which is what keeps the reverted run RED rather than REFUSED (R-DU), suppresses exactly the charge that would fire. One key in the harness lane's own branch would close this card and give every future single-option card an outcome-free way to prove its ask, which matters because most of them cannot manufacture a discriminating board the way 3941 could.\n\nA HAZARD FOR ANYONE RUNNING A RED ARM, hit here and fixed: `git checkout 145f445 -- <file>` STAGES the old file. Restoring the fixed file by copying it back from /tmp leaves the INDEX holding the reversion while the working tree holds the fix, and `git status --short` shows \"MM\". A patch cut with `git diff <base>..HEAD` after a commit at that moment would ship the REVERSION. Caught in status, re-added with `git add`, and verified by hash rather than by eye: working tree md5 437c06e8d07f9b61d3daf59a077b5ec2, index blob the same 437c06e8d07f9b61d3daf59a077b5ec2, `git diff --cached --stat` showing the 2902 hunk only (9 insertions, 11 deletions), and the fix comment present 7 times in both the working file and the index blob. After any red arm: copy the file back, `git add` it, and compare the two hashes.",
+   "allow_st_zone_monster": true,
+   "expect_plan_consumed": 3
   }
  ]
 }
