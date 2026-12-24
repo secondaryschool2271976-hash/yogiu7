@@ -289,6 +289,38 @@
     "p0.grave.has:3407": true
    },
    "note": "Printed: \"You can send this card from the field to the GY, then send 1 \\\"The Winged Dragon of Ra\\\" from your field to the GY.\" The card's own cost is the optional question; the Ra half used to take the only Ra on the field with no window (n == 1 -> send_zone_to_gy). Board: 3407 face-up in the field zone with Ra in the monster zone, both end in the GY. NOT proven: the two-Ra case, which already asked, or the Phoenix cost branch."
+  },
+  {
+   "name": "3505 Hermos the Support Dragon: ONE sendable card still asks before it is sent, then Hermos is Special Summoned",
+   "hand": [
+    [
+     3505
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3141
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3505,
+    "loc": "hand",
+    "frames": 300
+   },
+   "list_picks": [
+    0
+   ],
+   "allow_unconsumed": "the row covers the one-row window this change adds (the card to send to the GY); without it _pick took cands[0] with no window at all, so the row has nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 1,
+    "p0.grave.has:3141": true,
+    "p0.field.any:3505": true
+   },
+   "note": "Printed: \"You can send 1 \\\"Red-Eyes\\\" monster from your Deck or field, or 1 Spell/Trap that mentions \\\"Red-Eyes Black Dragon\\\", to the GY; Special Summon this card from your hand.\" The send is the player's pick and it shares custom_legendary.gd's _pick with Legend of Heart - the size() >= 2 gate was fixed there, so this cell exists to prove the shared fix reaches Hermos rather than assuming it. Board: Red-Eyes Black Dragon (3141) is the only sendable card (Deck), it goes to the GY and Hermos lands on the field. NOT proven: the multi-candidate case, which already asked, or the field/Spell-Trap halves of the send."
   }
  ]
 }
