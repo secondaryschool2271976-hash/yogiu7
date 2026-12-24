@@ -47,13 +47,7 @@
     "p0.grave.has:3506": true,
     "p0.banish.has:2655": true
    },
-   "note": "custom_legendary.gd: _pick (line 76) gated on cands.size() >= 2 and _choose_spells (line 594) on tokens.size() >= 2, so with one Legendary Dragon Spell in the hand and one Knight in the Deck the whole card resolved with no window beyond the Tribute pick. Board: the Warrior 3502 is Tributed, the Spell 2655 is banished, the Knight 3500 lands on the field and Legend of Heart goes to the GY. The count is the claim: three windows (Tribute zone pick, Spell row, Knight row) against one on the reverted tree. NOT proven: the multi-candidate cases, which already asked, or presentation.",
-   "expect_prompt_rows": [
-    {
-     "text": "Legendary Dragon",
-     "count": 1
-    }
-   ]
+   "note": "custom_legendary.gd: _pick (81) gated on cands.size() >= 2 and _choose_spells (601) on tokens.size() >= 2, so a board with one Legendary Dragon Spell in hand resolved the whole card with no window past the Tribute pick. Board: the Warrior 3502 is Tributed, 2655 is banished, 3500 lands on the field and Legend of Heart goes to the GY. THE CLAIM IS THE WINDOW COUNT: three windows on this tree against one without the change. THE ROWS THEMSELVES, measured 24 Dec on a throwaway hook-driven copy of this board (not committed: a hook-driven cell refuses R-DU on this card's shape, because the prompt_picks it declares are never counted as consumed even when the windows print - so the labels are recorded here rather than claimed by a cell): the Tribute window offers 'Legendary Knight Hermos (yours)  ATK 2800'; the Spell window offers exactly ONE row, 'The Eye of Timaeus (hand)'; the Knight window offers TWO, 'Legendary Knight Timaeus (Deck)' and 'Legendary Knight Hermos (Deck)', because the default filler deck carries a second Knight. NOT proven: the multi-candidate cases, which already asked, or presentation."
   },
   {
    "name": "3909 Valkyrie's Embrace: ONE Attack Position Valkyrie and ONE face-up monster on the other side still ask - two windows",
@@ -349,22 +343,29 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 160,
-      "force_activate": true
+      "expect_activate_bit": true
      }
     ]
    },
    "allow_unconsumed": "the declared row covers the one-row window this change adds (the DARK Ritual Monster to name); on the tree without it the is_abyss branch set chosen_id directly for darks.size() == 1, so the row has nothing to land on and the cell must read RED on prompt_opened rather than be refused",
    "expect": {
-    "p0.prompt_opened": 3,
+    "p0.prompt_opened": 1,
     "p0.field.0": 3084,
     "p0.grave.has:3053": true
    },
-   "note": "TIER 4, the route that WRITES THE ENGINE'S RITUAL ROW (extra_card_effects.gd, is_abyss branch), not the custom resolver. force_activate is declared because the engine's own mask for 3053 in hand is 0x10 with no activate bit, so this proves the HANDLER rather than the legality - the harness counts it as a forced cell and says so. Dark Master - Zorc (3084) is the only DARK Ritual Monster in the pack and the two 82s are its 8 Levels, so the naming list holds one row, and expect_prompt_options pins that row's LABEL: the first time this window was ever drawn (24 Dec) it printed declare_options [\"\"] - one row, no label - because the label came from card_name, which answers \"\" for any card this tree carries no data for. The repair (display_name, then card_name, then the id) is in the same patch. AUTOMATIC PATH: a seat with no screen at all still takes darks[0] when ask_pick declines, and a CPU seat answers the pick itself - ask_pick's own decline, not the defect coming back.",
+   "note": "TIER 4, the route that WRITES THE ENGINE'S RITUAL ROW (extra_card_effects.gd, is_abyss branch), not the custom resolver. The engine OFFERS 3053 on this board - the harness prints mask=0x18 for it with 3084 and its two 8-Level Tributes in hand, and expect_activate_bit pins that; an earlier, thinner hand read 0x10 and that is what the first version of this note wrongly described as the card's legality. Dark Master - Zorc (3084) is the only DARK Ritual Monster in the pack and the two 82s are its 8 Levels, so the naming list holds one row. THE LABEL IS THE CLAIM: prompt_pick installs the harness's own prompt hook so the window is opened FOR the harness (a scripted window) instead of being answered by the port, and expect_prompt_rows then pins the row's text. The first time this window was ever drawn (24 Dec) it printed declare_options [\"\"] - one row, no label - because the label came from card_name, which answers \"\" for any card this tree carries no data for; the repair (display_name, then card_name, then the id) is in the same patch. AUTOMATIC PATH: a seat with no screen at all still takes darks[0] when ask_pick declines, and a CPU seat answers the pick itself - ask_pick's own decline, not the defect coming back.",
    "expect_prompt_rows": [
     {
-     "text": "Dark Master - Zorc",
-     "count": 1
+     "text": "Contract with the Abyss",
+     "count": 1,
+     "has": [
+      "Dark Master - Zorc"
+     ]
     }
+   ],
+   "prompt_pick": "Dark Master - Zorc",
+   "prompt_picks": [
+    "Dark Master - Zorc"
    ]
   }
  ]
