@@ -1,0 +1,32 @@
+{
+ "scenarios": [
+  {
+   "name": "4017 MUTANT (must fail): the same board and the same activation, asserting the two Knights stay in the Deck and Imperial Bower stays on the field - must fail, because the Tribute is the cost and both Knights are taken",
+   "field": [[{"card": 4017, "zone": 0, "c": 0}], []],
+   "hand": [[], []],
+   "deck_top": [[3947, 3949], []],
+   "act": {"kind": "activate", "card": 4017, "loc": "field", "p": 0, "z": 0, "phase": 2, "frames": 220, "list_picks": [0, 0, 0, 0]},
+   "expect": {"p0.hand.has:3947": false, "p0.grave.has:4017": false},
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the two keys the claim below asserts. RED on every tree where the clause works."
+  },
+  {
+   "name": "4017 Imperial Bower: Tribute itself while it is the only monster you control, take Queen's Knight and Jack's Knight from the Deck, both added to the hand",
+   "field": [[{"card": 4017, "zone": 0, "c": 0}], []],
+   "hand": [[], []],
+   "deck_top": [[3947, 3949], []],
+   "act": {"kind": "activate", "card": 4017, "loc": "field", "p": 0, "z": 0, "phase": 2, "frames": 220, "list_picks": [0, 0, 0, 0]},
+   "expect": {"p0.hand.has:3947": true, "p0.hand.has:3949": true, "p0.grave.has:4017": true},
+   "note": "Two list windows for the picks and two for the add-or-Summon question, all answered row 0 = add to hand. Proves the cost, the two picks and the hand branch. Does NOT prove the once-per-turn, the Special Summon branch (the control below does), or the no-other-monster gate refusing (no cell can carry a refusal as a claim)."
+  },
+  {
+   "name": "4017 CONTROL: the same board and act with row 1 answered for both Knights - the Special Summon branch puts both on the field instead of the hand",
+   "field": [[{"card": 4017, "zone": 0, "c": 0}], []],
+   "hand": [[], []],
+   "deck_top": [[3947, 3949], []],
+   "act": {"kind": "activate", "card": 4017, "loc": "field", "p": 0, "z": 0, "phase": 2, "frames": 220, "list_picks": [0, 1, 0, 1]},
+   "expect": {"p0.field.any:3947": true, "p0.field.any:3949": true, "p0.hand.has:3949": false, "p0.grave.has:4017": true},
+   "note": "The other half of the printed 'either add to your hand or Special Summon each monster'. Different outcome from the claim above, so it fails differently if the branch is wrong."
+  }
+ ]
+}

@@ -217,7 +217,11 @@ const IDS: Array[int] = [
 	# for its printed "1 'Ultimate Crystal' monster". Both print a Nomi summon condition and the can_normal_summon /
 	# can_special_summon / special_summon arms below enforce it. Their own ignition effects are a NAMED GAP written out
 	# above the 3979 arm: these two exist here as Fusion Materials and 4000 ATK bodies, not as finished cards.
-	3979, 3980]
+	3979, 3980,
+	# 24 Dec 2026, the Yubel-deck batch. 4017 Imperial Bower is reached through can_activate/resolve (a field
+	# ignition) and 4012 Dark Beckoning Beast through on_summon_or_flip, so without an IDS entry handles() is
+	# false and the router skips each card before its clause is asked - the trap this file records for 3249.
+	4017, 4012]
 
 ## Favorite HERO Flame Wingman, added 2026-12-12. It was in the pool with NO effect code at all: its only sites in
 ## the tree were the fusion-recipe table (extra_card_effects.gd:95-96) and name lists, so it printed a clause and had no
@@ -2120,6 +2124,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# line), so clause 1 uses slot 0 and clause 3 uses slot 1.
 		return CustomDuelOps.can_opt(duel, p, 3939, 0) and CustomDuelOps.is_face_up(duel, p, z) \
 				and _lotus_deck_yubel(duel, p) >= 0
+	if cid == 4017 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5: # Imperial Bower
+		# "If you control no other monsters: You can Tribute this card; take 2 different monsters from your Deck
+		# among 'Queen's Knight', 'King's Knight' and/or 'Jack's Knight', and either add to your hand or Special
+		# Summon each monster." The Tribute is the COST and it frees this card's own zone, so the offer needs
+		# nothing but a Deck holding two DIFFERENT knights: with one knight in the Deck the card would be spent for
+		# one card, which the printed "2" does not allow.
+		return CustomDuelOps.can_hopt(duel, p, 4017) and CustomDuelOps.is_face_up(duel, p, z) \
+				and CustomDuelOps.count_monsters(duel, p) == 1 and _bower_knights(duel, p).size() >= 2
 	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
 		# Heroic Challenger - Thousand Blades clause 1: "Once per turn, if this card is in Attack Position: You can
 		# discard 1 'Heroic' card; you cannot Special Summon monsters for the rest of this turn, except 'Heroic'
@@ -2441,6 +2453,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return
 		CustomDuelOps.mark_opt(duel, p, 3939, 0)
 		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, lo_i, p, true, false, z)
+		return
+	if cid == 4017 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5: # Imperial Bower
+		# The Tribute is the cost and lands first; the once-per-turn is spent only if it succeeds, the same order
+		# 3939 uses. z is passed down as home_z: the card leaves that zone, so the first knight may be Special
+		# Summoned into it.
+		if not CustomDuelOps.tribute_zone(duel, p, z):
+			return
+		CustomDuelOps.mark_hopt(duel, p, 4017)
+		_bower_take(duel, p, [], z)
 		return
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield
 		# "You can send this card from your hand to the GY while you control a "Heroic" monster; for the rest of this
@@ -3456,6 +3477,71 @@ static func _lotus_deck_yubel(duel, p: int) -> int:
 	return -1
 
 
+## Imperial Bower (4017) names three cards; the row is the card, so the ids are the card: 3947 Queen's Knight,
+## 3948 Jack's Knight, 3949 King's Knight.
+const BOWER_KNIGHTS: Array[int] = [3947, 3948, 3949]
+
+
+## Dark Beckoning Beast (4012) search set: the three Sacred Beasts themselves plus every row whose printed
+## English text names one of them. Derived 2026-12-24 by reading descriptions.eng for every row of
+## assets/cards/extra_cards.json for the three names - the same method YUBEL_MENTION_IDS records above - with
+## 4012 itself excluded, because its own text names all three and the printed clause excepts it.
+const DBB_TARGET_IDS: Array[int] = [2589, 2624, 2677, 2513, 2514, 2525, 2548, 2576, 2594, 2595, 2625, 3938]
+
+
+static func _dbb_target(duel, idx: int) -> bool:
+	return CustomDuelOps.raw_id(duel, idx) in DBB_TARGET_IDS
+
+
+## Whether the Deck holds a legal search target at all. Checked before the offer: an optional effect offered
+## with nothing to find is a question whose answer costs the once-per-turn for nothing.
+static func _dbb_has_target(duel, p: int) -> bool:
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_DECK):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_DECK, i)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) in DBB_TARGET_IDS:
+			return true
+	return false
+
+
+## The DISTINCT knight ids the Deck still holds. "2 different monsters" means two NAMES, so three copies of one
+## knight do not satisfy the printed clause and this count says so.
+static func _bower_knights(duel, p: int) -> Array:
+	var out: Array = []
+	for k in BOWER_KNIGHTS:
+		if CustomDuelOps.find_pile_index_by_id(duel, p & 1, CustomDuelOps.LOC_DECK, k) >= 0:
+			out.append(k)
+	return out
+
+
+## One pick per card, then the printed "either add to your hand or Special Summon" for THAT card: the clause
+## lets each of the two go to a different place, so the question is asked per card and not once for both. A seat
+## with nobody behind it answers row 0 (add to hand) through ask_pick's own CPU branch.
+static func _bower_take(duel, p: int, taken: Array, home_z: int) -> void:
+	if taken.size() >= 2:
+		return
+	var cand := func(d, idx, _i) -> bool:
+		var k: int = CustomDuelOps.raw_id(d, idx)
+		return (k in BOWER_KNIGHTS) and not (k in taken)
+	if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, cand, true) < 0:
+		return
+	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, cand, true, func(slot: int) -> void:
+		var k2: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, slot))
+		var title: String = CustomDuelOps.lang_text("الخدم الملكي: أضف البطاقة إلى يدك أم استدعها بشكل خاص؟",
+				"Imperial Bower: ¿a la mano o Invocación Especial?", "Imperial Bower: add to hand, or Special Summon?")
+		var labels: Array = [CustomDuelOps.lang_text("أضف إلى يدك", "A la mano", "Add to hand"),
+				CustomDuelOps.lang_text("استدعِ بشكل خاص", "Invocación Especial", "Special Summon")]
+		CustomDuelOps.ask_pick(duel, p, title, labels, [0, 1], func(choice: Variant) -> void:
+			if int(choice) == 1 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var fz: int = home_z if CustomDuelOps.zone_idx(duel, p, home_z) == 0 else -1
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, slot, p, true, false, fz)
+				CustomDuelOps.shuffle_deck(duel, p)
+			else:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, slot)
+			var nxt: Array = taken.duplicate()
+			nxt.append(k2)
+			_bower_take(duel, p, nxt, home_z)))
+
+
 ## Samsara D Lotus (3939) clause 3 condition. The OFFICIAL text reads if you control the card named exactly Yubel (3230),
 ## not the archetype, while clause 1 says a Yubel monster. Two different reads, and the difference is load-bearing:
 ## 3232 Spirit of Yubel satisfies clause 1 and does NOT satisfy clause 3. Verified against the printed English text on
@@ -3602,6 +3688,24 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, kk_i, p, true, false)
 					CustomDuelOps.shuffle_deck(duel, p)
 				CustomDuelOps.optional_effect(duel, p, 3949, kk_go)
+	# Dark Beckoning Beast (4012): "When this card is Normal Summoned: You can add 1 'Uria, Lord of Searing Flames',
+	# 'Hamon, Lord of Striking Thunder', or 'Raviel, Lord of Phantasms', OR 1 card that specifically lists any of
+	# those cards in its text, from your Deck to your hand, except 'Dark Beckoning Beast'." The target set is
+	# DERIVED from the pool by reading every row's printed English text (the method YUBEL_MENTION_IDS records),
+	# not typed from memory: DBB_TARGET_IDS below. NAMED GAP, the card's SECOND clause: "During your Main Phase,
+	# you can Normal Summon 1 Fiend monster with 0 ATK/DEF in addition to your Normal Summon/Set."
+	# CustomDuelOps.grant_normal_summon exists and would open the extra summon, but it opens it for ANY monster:
+	# the grant carries no kind and spend_normal_summon_slot is called from the summon descriptor builders with no
+	# card id, so nothing can refuse an 1800 ATK Warrior using it. Writing the grant here would be a WRONG effect,
+	# not a partial one, so it is not written.
+	if cid == 4012 and kind == "normal":
+		if CustomDuelOps.can_hopt(duel, p, 4012) and _dbb_has_target(duel, p):
+			var dbb_go: Callable = func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 4012)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK,
+						func(d, idx, _i): return _dbb_target(d, idx), true, func(slot: int) -> void:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, slot))
+			CustomDuelOps.optional_effect(duel, p, 4012, dbb_go)
 	# Nobleman-Eater Bug (3945): "FLIP: Destroy 2 monsters on the field." See _neb_cands for the order the
 	# two picks are offered in and why the card itself is last.
 	if cid == 3945 and kind == "flip_summon":

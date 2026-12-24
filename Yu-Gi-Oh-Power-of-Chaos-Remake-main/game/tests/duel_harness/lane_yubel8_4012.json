@@ -1,0 +1,32 @@
+{
+ "scenarios": [
+  {
+   "name": "4012 MUTANT (must fail): the same Normal Summon and the same answer, asserting Uria stays in the Deck - must fail, because the search adds it to the hand",
+   "field": [[], []],
+   "hand": [[4012], []],
+   "deck_top": [[2677, 1003], []],
+   "act": {"kind": "summon_trigger", "card": 4012, "loc": "hand", "p": 0, "z": 0, "how": "normal", "phase": 2, "frames": 160, "answers": [1], "list_picks": [0]},
+   "expect": {"p0.hand.has:2677": false, "p0.deck.has:2677": true},
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the keys the claim below asserts."
+  },
+  {
+   "name": "4012 Dark Beckoning Beast: Normal Summoned, the optional search adds Uria, Lord of Searing Flames from the Deck to the hand",
+   "field": [[], []],
+   "hand": [[4012], []],
+   "deck_top": [[2677, 1003], []],
+   "act": {"kind": "summon_trigger", "card": 4012, "loc": "hand", "p": 0, "z": 0, "how": "normal", "phase": 2, "frames": 160, "answers": [1], "list_picks": [0]},
+   "expect": {"p0.hand.has:2677": true, "p0.deck.has:2677": false},
+   "note": "Proves the summon trigger, the optional question and the Deck search. Does NOT prove the second clause (the extra Normal Summon of a 0 ATK/DEF Fiend), which is a NAMED GAP in the code: the grant primitive cannot restrict which monster uses it."
+  },
+  {
+   "name": "4012 CONTROL: the same board with TWO legal targets and the second row answered - Hamon is taken and Uria is left in the Deck, so the search is a real choice and not a first-match",
+   "field": [[], []],
+   "hand": [[4012], []],
+   "deck_top": [[2589, 2677], []],
+   "act": {"kind": "summon_trigger", "card": 4012, "loc": "hand", "p": 0, "z": 0, "how": "normal", "phase": 2, "frames": 160, "answers": [1], "list_picks": [1]},
+   "expect": {"p0.hand.has:2589": true, "p0.hand.has:2677": false, "p0.deck.has:2677": true},
+   "note": "Two candidates and row 1 answered: a handler that always takes the first match fails here and passes the claim above."
+  }
+ ]
+}
