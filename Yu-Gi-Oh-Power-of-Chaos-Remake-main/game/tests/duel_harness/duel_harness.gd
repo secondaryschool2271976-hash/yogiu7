@@ -22380,6 +22380,34 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		_live_seen.append("dialog#%d=%d (%s)" % [ai + 1, a, str(duel.dialog_open.get("literal", "")).substr(0, 60)])
 		_answer(duel, a, "", false)
 		return
+	# A PLAIN ENGINE DIALOG HAD NO BRANCH AT ALL (2026-12-24, member six of the class on the checker row). The two
+	# dialog branches above answer a declare picker and a custom yes/no; a dialog the ENGINE opened - msg + buttons +
+	# default + response_prompt, with no declare_holder and no custom_yes - fell off the end of this function with the
+	# window still open. Nothing spent the plan entry written for it, so the drain reported "the window that opened is
+	# a dialog" about a window the plan had named CORRECTLY, and a cell could not be written at all for a card that
+	# asks through a raw engine prompt. MEASURED 2026-12-24 on 2902 Combination Attack (msg=196): with the plan
+	# [answers=1, list_picks=0, list_picks=0] the drain printed "answered=0, consumed 0 of 3 declaration(s)" and the
+	# cell was refused R-PW - not because the channel was wrong but because no branch existed to answer it.
+	# THE CONVENTION IS THE LEGACY ONE, read off _pump_choices_once (:20697) rather than guessed: that path takes the
+	# next declared answer for ANY open dialog and passes the integer straight to _answer, so a plan entry answers this
+	# shape the same way and no buttons/default mapping is invented here.
+	# THE ASYMMETRY THIS CLOSES: before this branch a PLAN cell was strictly weaker than a legacy cell on this shape,
+	# which is the opposite of what the plan model is for - anyone who moved a cell onto the newer route lost a
+	# capability without being told.
+	if not duel.dialog_open.is_empty():
+		var _pd_t: Dictionary = _dq_take(ans, "answers", _pl_lvl, "LIVE_CHOICE plain dialog")
+		if bool(_pd_t["ok"]):
+			var _pd_a: int = int(_pd_t["val"])
+			var _pd_msg: int = int(duel.dialog_open.get("msg", -1))
+			_credit_declared("answers", _window_sig(duel, "dlg"))
+			_live_seen.append("plain#%d=msg%d/%d" % [_live_seen.size() + 1, _pd_msg, _pd_a])
+			print("  LIVE_CHOICE plain engine dialog msg=%d answer=%d (%s)" % [_pd_msg, _pd_a, _window_sig(duel, "dlg")])
+			_answer(duel, _pd_a, "", false)
+			_win_closed()
+			return
+		# NO ENTRY LEFT: leave it open. A plan cell is answered by what it declares; answering 0 here would be the
+		# pump choosing for the player, which is the defect this file exists to catch.
+		return
 	# THE TAKE HAPPENS ONLY WHEN A WINDOW IS OPEN. Taking before the guard consumed a declared row on a frame
 	# that had nothing to answer, which is the same defect in the other direction.
 	var _lt: Dictionary = {"ok": false, "val": null}
