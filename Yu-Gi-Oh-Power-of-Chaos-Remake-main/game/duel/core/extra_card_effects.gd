@@ -555,21 +555,38 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 				if c_idx0 > 0:
 					chosen_id = int(duel.ritual_choice_id)
 					chosen_lv = maxi(1, (duel.f401a20(c_idx0) >> 25) & 0xf)
-			elif darks.size() >= 2:
+			elif not darks.is_empty():
+				# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): the single DARK
+				# Ritual Monster in hand used to be taken with no window (darks.size() == 1 below this used to set
+				# chosen_id directly). ask_pick draws the one-row list for a human seat; the automatic branch that
+				# remains is only the one ask_pick declines for - a seat with no screen at all (replay, headless) -
+				# and a CPU seat answers the pick itself, so the card still resolves there.
 				if not bool(duel.get("ritual_choice_pending")):
 					duel.ritual_choice_pending = true
 					var labels0: Array = []
 					var tokens0: Array = []
 					for dk in darks:
-						labels0.append(CustomDuelOps.card_name(duel, duel.cards.id_of(dk)))
-						tokens0.append(duel.cards.id_of(dk))
-					CustomDuelOps.ask_pick(duel, pl, CustomDuelOps.lang_text("عقد مع الهاوية", "Contrato con el Abismo", "Contract with the Abyss"), labels0, tokens0, func(v: int) -> void:
+						# THE ROW MUST NEVER BE BLANK. card_name() answers "" for any card whose data this tree does
+						# not carry (it returns "?" from CardDB for an id it does not know), and the first time this
+						# window was ever drawn - 2026-12-24, the 3053 cell - it printed declare_options [""]: one row,
+						# no label, a player asked to pick a card they cannot see. display_name() is the localised
+						# name the rest of the pickers use; the id is the last resort so a nameless card is at least
+						# identifiable rather than invisible.
+						var dk_id: int = duel.cards.id_of(dk)
+						var dk_nm: String = CustomDuelOps.display_name(duel, dk_id)
+						if dk_nm == "":
+							dk_nm = CustomDuelOps.card_name(duel, dk_id)
+						if dk_nm == "":
+							dk_nm = "?? (%d)" % dk_id
+						labels0.append(dk_nm)
+						tokens0.append(dk_id)
+					if not CustomDuelOps.ask_pick(duel, pl, CustomDuelOps.lang_text("عقد مع الهاوية", "Contrato con el Abismo", "Contract with the Abyss"), labels0, tokens0, func(v: int) -> void:
 						duel.ritual_choice_id = int(v)
 						duel.ritual_choice_pending = false
-					)
-			elif darks.size() == 1:
-				chosen_id = duel.cards.id_of(darks[0])
-				chosen_lv = maxi(1, (duel.f401a20(darks[0]) >> 25) & 0xf)
+					):
+						duel.ritual_choice_pending = false
+						chosen_id = duel.cards.id_of(darks[0])
+						chosen_lv = maxi(1, (duel.f401a20(darks[0]) >> 25) & 0xf)
 			if chosen_id != 0:
 				break
 			continue

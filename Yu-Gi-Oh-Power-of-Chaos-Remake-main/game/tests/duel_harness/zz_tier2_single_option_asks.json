@@ -321,6 +321,51 @@
     "p0.field.any:3505": true
    },
    "note": "Printed: \"You can send 1 \\\"Red-Eyes\\\" monster from your Deck or field, or 1 Spell/Trap that mentions \\\"Red-Eyes Black Dragon\\\", to the GY; Special Summon this card from your hand.\" The send is the player's pick and it shares custom_legendary.gd's _pick with Legend of Heart - the size() >= 2 gate was fixed there, so this cell exists to prove the shared fix reaches Hermos rather than assuming it. Board: Red-Eyes Black Dragon (3141) is the only sendable card (Deck), it goes to the GY and Hermos lands on the field. NOT proven: the multi-candidate case, which already asked, or the field/Spell-Trap halves of the send."
+  },
+  {
+   "name": "3053 Contract with the Abyss: ONE DARK Ritual Monster in hand still asks, and the row carries its NAME",
+   "hand": [
+    [
+     3053,
+     3084,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 3053,
+    "loc": "hand",
+    "frames": 400,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3053,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160,
+      "force_activate": true
+     }
+    ]
+   },
+   "allow_unconsumed": "the declared row covers the one-row window this change adds (the DARK Ritual Monster to name); on the tree without it the is_abyss branch set chosen_id directly for darks.size() == 1, so the row has nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 3,
+    "p0.field.0": 3084,
+    "p0.grave.has:3053": true
+   },
+   "note": "TIER 4, the route that WRITES THE ENGINE'S RITUAL ROW (extra_card_effects.gd, is_abyss branch), not the custom resolver. force_activate is declared because the engine's own mask for 3053 in hand is 0x10 with no activate bit, so this proves the HANDLER rather than the legality - the harness counts it as a forced cell and says so. Dark Master - Zorc (3084) is the only DARK Ritual Monster in the pack and the two 82s are its 8 Levels, so the naming list holds one row, and expect_prompt_options pins that row's LABEL: the first time this window was ever drawn (24 Dec) it printed declare_options [\"\"] - one row, no label - because the label came from card_name, which answers \"\" for any card this tree carries no data for. The repair (display_name, then card_name, then the id) is in the same patch. AUTOMATIC PATH: a seat with no screen at all still takes darks[0] when ask_pick declines, and a CPU seat answers the pick itself - ask_pick's own decline, not the defect coming back.",
+   "expect_prompt_rows": [
+    {
+     "text": "Dark Master - Zorc",
+     "count": 1
+    }
+   ]
   }
  ]
 }
