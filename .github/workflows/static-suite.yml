@@ -35,9 +35,48 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.13'
+      # A SYNTAX ARM WITHOUT AN ENGINE IS A RED THAT SAYS NOTHING (2026-12-24). dbfdc5ec made the compile arm
+      # unskippable - it looks for GODOT, then godot/godot4 on PATH, and fails rather than skipping, because a syntax
+      # test that skips when it cannot run is the defect it replaced. That refusal is right. What was wrong is that THIS
+      # workflow never provided the binary, so from the day that arm landed every push to main failed on "no Godot
+      # binary found" and a real regression became indistinguishable from a missing download. build-android.yml has
+      # installed the engine for the same arm since 2026-12-20; this is the same install, the same verified 4.7.2
+      # release, checked against the same SHA512-SUMS.txt, on the linux runner this job uses.
+      - name: Install the engine the syntax arm needs
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+          cache="$RUNNER_TOOL_CACHE/poc-godot-4.7.2-linux"
+          binary="$cache/Godot_v4.7.2-stable_linux.x86_64"
+          mkdir -p "$cache"
+          if [ ! -x "$binary" ]; then
+            curl -fsSL -o "$RUNNER_TEMP/godot.zip" "$base/Godot_v4.7.2-stable_linux.x86_64.zip"
+            curl -fsSL -o "$RUNNER_TEMP/SHA512-SUMS.txt" "$base/SHA512-SUMS.txt"
+            expected=$(awk '$2=="Godot_v4.7.2-stable_linux.x86_64.zip"{print $1}' "$RUNNER_TEMP/SHA512-SUMS.txt")
+            actual=$(sha512sum "$RUNNER_TEMP/godot.zip" | cut -d' ' -f1)
+            if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+              echo "Godot archive SHA-512 mismatch (expected '${expected:-<not listed>}', got '$actual')" >&2
+              exit 1
+            fi
+            unzip -q -o "$RUNNER_TEMP/godot.zip" -d "$cache"
+            chmod +x "$binary"
+          fi
+          "$binary" --headless --version
+      # A CLEAN CHECKOUT HAS NO IMPORT CACHE, AND THE COMPILE ARM READS THAT AS BROKEN CODE (2026-12-24, measured on
+      # 46a1d86e in a fresh worktree: 11 tests FAIL with 'Identifier "UpdateFormat" not declared' on code that is fine,
+      # 11 OK after one import pass, same commit, same binary). .godot/ is gitignored, so the runner has to build it
+      # once before the suite reads the scripts. Same remedy build-android.yml carries.
+      - name: Import the project once, so the compiler sees the classes
+        env:
+          GODOT: ${{ runner.tool_cache }}/poc-godot-4.7.2-linux/Godot_v4.7.2-stable_linux.x86_64
+        run: |
+          "$GODOT" --headless --path game --editor --quit
       # The same command the ship lane runs by hand before a push, so a green here and a green there mean one thing.
-      # PYTHONPATH=tools is load-bearing: the suite imports the tools package by name.
+      # PYTHONPATH=tools is load-bearing: the suite imports the tools package by name. GODOT is what the compile arm
+      # needs; without it that arm is the unskippable red above.
       - name: ygojson and extra effects
+        env:
+          GODOT: ${{ runner.tool_cache }}/poc-godot-4.7.2-linux/Godot_v4.7.2-stable_linux.x86_64
         run: PYTHONPATH=tools python3 -m unittest discover -s tools/tests -p test_ygojson_and_extra_effects.py -v
       # The duel engine must not become more reachable from boot than it already is. This is a ratchet,
       # not a wall: the tree compiles 95 duel scripts at boot today (471.5 MB of Godot static memory,
