@@ -1672,6 +1672,7 @@ Without this note the failure reads as "the harness is broken on main", which is
   - Cells: `--data` takes the pack's `data/` directory (`--data=/tmp/shipped-data/data`), not the pack root. Given the root, `Duel.create` returns null, every cell reports INSTRUMENT, and the run still prints a tidy verdict - the silent-instrument shape. Measured 2026-12-24.
   - Online pair: both Godot processes need `--patch-dir=<empty dir>` or PATCHBOOT refuses with `base_version_mismatch want=105 have=0` and the scene exits rc=3. The banner prints even when the duel then proceeds, so read `lan state`, not the banner. Measured 2026-12-24.
   - `rigs/relay` needs `npm install` for `ws`, and the relay plus both clients must run inside one shell call. Measured 2026-12-24.
+  - Gate coverage: the compile arm gates SYNTAX and nothing else. `static-suite.yml` runs only `test_ygojson_and_extra_effects.py`, which never mentions the harness (zero hits), and PC arm cells runs four launcher cells plus an import pass - neither drives a duel-harness cell. So a harness change that parses and mis-drives cells lands on three green ticks, and a harness commit with three greens has been gated on syntax only. The corpus run is the only thing that measures harness behaviour; a behavioural push gate would need the ~0.5 GB shipped pack, which cannot live in the repo. Measured 2026-12-24 on e70f40dd.
 
 ## 71. `leave_field_trigger`: AN ACT KIND THAT PUMPS A LEAVE-THE-FIELD TRIGGER INSIDE ITS OWN BOUNDARY (2026-12-24, measured)
 
