@@ -1,0 +1,100 @@
+{
+ "note": "2622 Obliterate!!! Blaze, the pay-half and the sweep with no Forbidden One piece available. Measured 2026-12-24 before the change: lp 7200, nothing swept, 2622 to the GY. The 2026-12-13 guard made the whole effect conditional on having a piece to equip.",
+ "scenarios": [
+  {
+   "name": "2622 NO PIECES: a Set 2622 answering effect damage pays the half and sweeps the S/T row even with no Forbidden One in hand or Deck - it only equips nothing",
+   "hot_seat": true,
+   "hand": [
+    [],
+    [
+     2695
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2622,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 343,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 1,
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.lp": 3200,
+    "p0.grave.has:2622": true,
+    "p1.grave.has:343": true,
+    "p0.atk.0": 0
+   },
+   "note": "2657 is the Level 10 Exodia the bullet needs; the hand and the Deck hold no Forbidden One piece, so the equip half can do nothing. The half is paid at 8000 -> 4000 and the 800 burn lands after it: 3200, measured. The Set card in p1's zone 5 is swept. p0.atk.0 0 is the readback that nothing was equipped."
+  },
+  {
+   "name": "2622 NO PIECES MUTANT (must fail): the same board claiming the 2026-12-13 guard is back - nothing is paid and nothing is swept",
+   "hot_seat": true,
+   "hand": [
+    [],
+    [
+     2695
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2622,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 343,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 1,
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.lp": 7200,
+    "p1.grave.has:343": false
+   },
+   "note": "Same board, same act, the opposite expectation: RED on any tree where the half and the sweep run, GREEN the moment the old early return comes back.",
+   "expect_fail": true
+  }
+ ]
+}

@@ -3049,16 +3049,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				return true
 			if ez >= 0:
 				CustomDuelOps.set_zflag_net(duel, p, ez, "pierce", true)
-			# COST BEFORE TARGET, closed 2026-12-13. The paid half and the sweep of both back rows used to run before
-			# the equip loop knew whether there was a "Forbidden One" monster to equip at all, and the loop's first
-			# break is exactly that case - so one activation could take half the player's LP and every other Spell and
-			# Trap on both sides in exchange for an equip count of zero. The equip draws only from the hand and the
-			# Deck (the loop below), so those are the two piles the gate reads; a Forbidden One that is only on the
-			# field cannot be equipped and does not open the clause. The pierce grant above is a separate printed
-			# bullet and is not gated by this.
-			if _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.FORBIDDEN_ONE_IDS) < 0 \
-					and _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.FORBIDDEN_ONE_IDS) < 0:
-				return true
+			# THE HALF AND THE SWEEP ARE UNCONDITIONAL - REVERSED 2026-12-24, and the reason is the card's own text:
+			# "You can pay half your LP; destroy as many cards in the Spell & Trap Zones as possible, then equip 5
+			# 'Forbidden One' monsters from your hand and/or Deck". Paying and destroying are not conditional on the
+			# equip; only "then equip" is. A 2026-12-13 guard ("COST BEFORE TARGET") returned here when neither the
+			# hand nor the Deck held a "Forbidden One" monster, so an activation with none available paid nothing and
+			# destroyed nothing - measured 2026-12-24 on zz_2622_no_pieces.json (2622 Set answering effect damage
+			# with 2657 face up: lp stayed 7200, the opponent's Set row untouched). Do not put that guard back.
+			# What IS conditional is the equip: it needs a destroyed card and five usable zones (the ruling below) and
+			# it stops at the first pile that holds no piece, so a board with no pieces simply equips nothing.
 			CustomDuelOps.pay_half_lp(duel, p)
 			# RULING: "At resolution, apply 'destroy as many cards in the Spell & Trap Zones as possible'. Then, IF AT
 			# LEAST 1 CARD WAS DESTROYED and you have 5 Spell & Trap Zones that can be used, apply 'equip 5 Forbidden
