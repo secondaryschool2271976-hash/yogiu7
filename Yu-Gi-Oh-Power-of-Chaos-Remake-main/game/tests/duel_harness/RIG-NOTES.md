@@ -1670,6 +1670,8 @@ Copy all three from a long-lived tree and the worktree runs. Verified 2026-12-24
 Without this note the failure reads as "the harness is broken on main", which is how it read to me for a run.
 
   - Cells: `--data` takes the pack's `data/` directory (`--data=/tmp/shipped-data/data`), not the pack root. Given the root, `Duel.create` returns null, every cell reports INSTRUMENT, and the run still prints a tidy verdict - the silent-instrument shape. Measured 2026-12-24.
+  - Online pair: both Godot processes need `--patch-dir=<empty dir>` or PATCHBOOT refuses with `base_version_mismatch want=105 have=0` and the scene exits rc=3. The banner prints even when the duel then proceeds, so read `lan state`, not the banner. Measured 2026-12-24.
+  - `rigs/relay` needs `npm install` for `ws`, and the relay plus both clients must run inside one shell call. Measured 2026-12-24.
 
 ## 71. `leave_field_trigger`: AN ACT KIND THAT PUMPS A LEAVE-THE-FIELD TRIGGER INSIDE ITS OWN BOUNDARY (2026-12-24, measured)
 
