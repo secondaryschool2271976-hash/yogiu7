@@ -1,0 +1,69 @@
+{
+ "note": "2588 Guardian Slime battle position on summon. Before 2026-12-24 both arms arrived in Attack with no window at all.",
+ "scenarios": [
+  {
+   "name": "2588 ASKS the position: activate YES, then ATTACK -> the monster arrives in Attack Position",
+   "hot_seat": true,
+   "hand": [
+    [
+     2588
+    ],
+    [
+     2695
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "first": 1,
+   "answers": [
+    1,
+    1
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.any:2588": true,
+    "p0.atkpos.0": true
+   },
+   "note": "Two prompts now: the card's own optional summon, then the position question added 2026-12-24. answers [1,1] = summon, Attack."
+  },
+  {
+   "name": "2588 ASKS the position: activate YES, then DEFENSE -> the monster arrives in Defence Position",
+   "hot_seat": true,
+   "hand": [
+    [
+     2588
+    ],
+    [
+     2695
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "first": 1,
+   "answers": [
+    1,
+    0
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 1,
+    "card": 2695,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.any:2588": true,
+    "p0.atkpos.0": false
+   },
+   "note": "Same board, same act, the other answer. This is the cell that proves the ask is real and honoured: atkpos false."
+  }
+ ]
+}

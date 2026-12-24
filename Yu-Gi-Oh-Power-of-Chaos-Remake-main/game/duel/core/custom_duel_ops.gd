@@ -1205,7 +1205,11 @@ static func _guardian_slime_after_damage(duel, p: int) -> void:
 		if hi < 0 or free_monster_zone(duel, p) < 0:
 			return
 		mark_opt(duel, p, 2588, 2)
-		special_summon_from_pile(duel, p, LOC_HAND, hi, p, true, false)
+		# The card names no position, so the player is asked which one it arrives in (2026-12-24).
+		summon_position_or_default(duel, p, func(dp: bool) -> void:
+			var hi2: int = find_pile_index_by_id(duel, p, LOC_HAND, 2588)
+			if hi2 >= 0:
+				special_summon_from_pile(duel, p, LOC_HAND, hi2, p, true, dp))
 	optional_effect(duel, p, 2588, body)
 
 
@@ -6552,6 +6556,23 @@ static func net_remote_owner(duel, p: int) -> bool:
 	if not net_test_hook.is_valid() and DisplayServer.get_name() == "headless":
 		return false
 	return (p & 1) != local_p
+
+
+## Ask the summoning player which battle position a Special Summon arrives in, then hand the answer to `then` as
+## def_pos. The engine has this prompt of its own (duel/joey/joey_port_u.gd:582 writes the answer into 0xa558b4), but
+## the custom summon primitive takes the position as a parameter and every custom caller passes false, so a card that
+## does not name a position has always arrived in Attack with nobody asked - measured 2026-12-24 on 2588 Guardian
+## Slime: summoned from the hand by its own damage trigger, p0.atkpos.0 true, no window. 2634 Shield of the Millennium
+## Dynasty goes through special_summon_from_st, whose def_pos also defaults to false.
+## Where nobody can be asked (CPU, net slave, headless) ask_optional answers false and the default is kept: Attack.
+static func summon_position_or_default(duel, p: int, then: Callable) -> void:
+	var pick := func(dp: bool) -> void:
+		then.call(dp)
+	var asked: bool = ask_optional(duel, p & 1,
+		lang_text("وضع الاستدعاء: هجوم؟ (لا = دفاع)", "¿Posición de la Invocación? Ataque (No = Defensa)", "Summon position: Attack? (No = Defense)"),
+		func() -> void: pick.call(false), func() -> void: pick.call(true))
+	if not asked:
+		pick.call(false)
 
 
 static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> bool:

@@ -4119,9 +4119,16 @@ static func _find_armed_lv10_combo(duel, p: int) -> Array:
 static func _millennium_st_summon(duel, p: int, cid: int, z: int) -> void:
 	if CustomDuelOps.free_monster_zone(duel, p) < 0:
 		return
-	var mz: int = CustomDuelOps.special_summon_from_st(duel, p, z)
-	if mz < 0:
-		return
+	# The card names no position, so the player is asked which one it arrives in (2026-12-24). The summon is
+	# deferred until that answer, so every "then, you can ..." clause below runs inside the answer callback.
+	CustomDuelOps.summon_position_or_default(duel, p, func(dp: bool) -> void:
+		var mz: int = CustomDuelOps.special_summon_from_st(duel, p, z, true, -1, dp)
+		if mz < 0:
+			return
+		_millennium_st_followup(duel, p, cid, mz))
+
+
+static func _millennium_st_followup(duel, p: int, cid: int, mz: int) -> void:
 	if cid == 2578:
 		# "then, you can gain LP equal to half the ATK of 1 face-up monster on the field with ATK != 0"
 		var fm_run := func() -> void:
