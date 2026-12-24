@@ -41,12 +41,17 @@ static func match_spec(duel, ix: int, spec: int, on_field: bool, first_ix: int) 
 
 ## One card per recipe slot, or [] when the recipe cannot be paid right now. The field is searched before the piles
 ## for every slot, and a card already used for an earlier slot is never used twice.
-static func sources(duel, p: int, recipe: Array, locs: Array) -> Array:
+static func sources(duel, p: int, recipe: Array, locs: Array, deck_slots := 0) -> Array:
 	if recipe.is_empty():
 		return []
 	var out: Array = []
 	var used: Array = []
 	var first_idx: int = 0
+	# deck_slots: how many material slots may be filled from the DECK. OFF BY DEFAULT (0), and when it is 0 this
+	# function is byte-for-byte the one 3688 and 3700 already call. It exists for the printed shape "if you control
+	# X, you can use 1 monster from the Deck as Fusion Material" (29062925 Face Card Fusion): ONE slot, not the whole
+	# recipe, so passing LOC_DECK in `locs` would let every material come from the Deck and be a wrong effect.
+	var deck_used: int = 0
 	for spec: int in recipe:
 		var found: Array = []
 		for zz in 5:
@@ -67,6 +72,15 @@ static func sources(duel, p: int, recipe: Array, locs: Array) -> Array:
 						found = [loc, i, cx]
 						used.append(k)
 						break
+		if found.is_empty() and deck_slots > deck_used:
+			for i in CustomDuelOpsRef.pile_count(duel, p, CustomDuelOpsRef.LOC_DECK):
+				var dx: int = CustomDuelOpsRef.pile_idx(duel, p, CustomDuelOpsRef.LOC_DECK, i)
+				var dk: String = "%d:%d" % [CustomDuelOpsRef.LOC_DECK, i]
+				if not (dk in used) and match_spec(duel, dx, spec, false, first_idx):
+					found = [CustomDuelOpsRef.LOC_DECK, i, dx]
+					used.append(dk)
+					deck_used += 1
+					break
 		if found.is_empty():
 			return []
 		if first_idx == 0:
@@ -77,7 +91,7 @@ static func sources(duel, p: int, recipe: Array, locs: Array) -> Array:
 
 ## The Extra Deck cards this call could summon right now, in pile order. `filter_of` is the caller's own target rule
 ## (Dark Fusion's "Fiend" for example) and is optional: pass an empty Callable to accept every target.
-static func targets(duel, p: int, recipe_of: Callable, locs: Array, filter_of: Callable = Callable()) -> Array:
+static func targets(duel, p: int, recipe_of: Callable, locs: Array, filter_of: Callable = Callable(), deck_slots := 0) -> Array:
 	var out: Array = []
 	for fi in CustomDuelOpsRef.pile_count(duel, p, CustomDuelOpsRef.LOC_FUSION):
 		var fidx: int = CustomDuelOpsRef.pile_idx(duel, p, CustomDuelOpsRef.LOC_FUSION, fi)
@@ -85,31 +99,31 @@ static func targets(duel, p: int, recipe_of: Callable, locs: Array, filter_of: C
 		if filter_of.is_valid() and not bool(filter_of.call(duel, fidx, fid)):
 			continue
 		var rec: Array = recipe_of.call(fid)
-		if rec.is_empty() or sources(duel, p, rec, locs).size() != rec.size():
+		if rec.is_empty() or sources(duel, p, rec, locs, deck_slots).size() != rec.size():
 			continue
 		out.append(fid)
 	return out
 
 
 ## Can the caller summon anything at all? A card asks this before it offers the player the effect.
-static func can(duel, p: int, recipe_of: Callable, locs: Array, filter_of: Callable = Callable()) -> bool:
-	return not targets(duel, p, recipe_of, locs, filter_of).is_empty()
+static func can(duel, p: int, recipe_of: Callable, locs: Array, filter_of: Callable = Callable(), deck_slots := 0) -> bool:
+	return not targets(duel, p, recipe_of, locs, filter_of, deck_slots).is_empty()
 
 
 ## Let the player pick the target out of the Extra Deck, then fuse it. `on_done` receives the zone the monster
 ## landed in, or -1 when nothing was summoned; it is where a card's own rider goes ("your opponent cannot target it
 ## with card effects this turn").
-static func resolve(duel, p: int, recipe_of: Callable, locs: Array, dest: int, filter_of: Callable = Callable(), on_done: Callable = Callable()) -> void:
+static func resolve(duel, p: int, recipe_of: Callable, locs: Array, dest: int, filter_of: Callable = Callable(), on_done: Callable = Callable(), deck_slots := 0) -> void:
 	var pred: Callable = func(d, idx, _i) -> bool:
 		var fid: int = CustomDuelOpsRef.raw_id(d, idx)
 		if filter_of.is_valid() and not bool(filter_of.call(d, idx, fid)):
 			return false
 		var rec: Array = recipe_of.call(fid)
-		return not rec.is_empty() and sources(d, p, rec, locs).size() == rec.size()
+		return not rec.is_empty() and sources(d, p, rec, locs, deck_slots).size() == rec.size()
 	CustomDuelOpsRef.choose_pile_then(duel, p, CustomDuelOpsRef.LOC_FUSION, pred, true, func(fi: int) -> void:
 		var z: int = -1
 		if fi >= 0:
-			z = fuse(duel, p, fi, recipe_of, locs, dest)
+			z = fuse(duel, p, fi, recipe_of, locs, dest, deck_slots)
 		if on_done.is_valid():
 			on_done.call(z))
 
@@ -117,7 +131,7 @@ static func resolve(duel, p: int, recipe_of: Callable, locs: Array, dest: int, f
 ## Consume the materials, record the fusion, summon. Returns the zone the monster landed in, or -1.
 ## Field zones are cleared before any pile index moves, because a pile move renumbers the pile and a zone does not;
 ## pile sources are then consumed from the highest index down so the remaining indices stay valid.
-static func fuse(duel, p: int, fi: int, recipe_of: Callable, locs: Array, dest: int) -> int:
+static func fuse(duel, p: int, fi: int, recipe_of: Callable, locs: Array, dest: int, deck_slots := 0) -> int:
 	var fidx: int = CustomDuelOpsRef.pile_idx(duel, p, CustomDuelOpsRef.LOC_FUSION, fi)
 	if fidx == 0:
 		return -1
@@ -125,7 +139,7 @@ static func fuse(duel, p: int, fi: int, recipe_of: Callable, locs: Array, dest: 
 	var rec: Array = recipe_of.call(fid)
 	if rec.is_empty():
 		return -1
-	var srcs: Array = sources(duel, p, rec, locs)
+	var srcs: Array = sources(duel, p, rec, locs, deck_slots)
 	if srcs.size() != rec.size():
 		return -1
 	var mat_idxs: Array = []

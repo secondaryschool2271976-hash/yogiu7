@@ -20,6 +20,7 @@ const IDS: Array[int] = [
 	# 24 Dec 2026, the Yubel-deck batch: 4018 Joker's Straight. Registered for its Spell effect; its GY End Phase
 	# clause is a NAMED GAP on the arm below.
 	4018,
+	4013,
 	1081, # الإختيار المؤلم / Painful Choice: the engine's own five-mark list over the Deck (see _painful_choice)
 	3984, # Abomination's Prison: add 1 Unchained card from the Deck, plus the Set-destroyed clause (2026-12-19)
 	3983, # One Day of Peace: each player draws 1; neither player takes damage until the end of the opponent's next turn.
@@ -939,6 +940,22 @@ static func _eb_fz_occupied(duel) -> bool:
 	return false
 
 
+## Face Card Fusion (4013): the printed target is "1 LIGHT Warrior Fusion Monster". Attribute 1 is LIGHT and race
+## 15 is Warrior in the pool's own packing (the prop fields), and the Extra Deck pile holds Fusion Monsters only,
+## so those two tests are the whole filter.
+static func _fcf_target(duel, idx: int, _fid: int) -> bool:
+	return CustomDuelOps.monster_attr(duel, idx) == 1 and CustomDuelOps.monster_race(duel, idx) == 15
+
+
+## Face Card Fusion (4013): how many material slots may come from the Deck. ONE, and only while a Knight is
+## face up on the controller's field; 0 otherwise, which is the primitive's default behaviour.
+static func _fcf_deck_slots(duel, p: int) -> int:
+	for k in [3947, 3948, 3949]:
+		if CustomDuelOps.has_faceup_id(duel, p & 1, k):
+			return 1
+	return 0
+
+
 static func _eb_fusion_dark(d, idx: int, _fid: int) -> bool:
 	# "1 DARK Fusion Monster": attribute 2 is DARK in this tree (custom_effects_monsters_1.gd:241 records the order).
 	return CustomDuelOps.monster_attr(d, idx) == 2
@@ -1104,6 +1121,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return false
 		return CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3948) >= 0 \
 				or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3949) >= 0
+	if cid == 4013: # Face Card Fusion (Normal Spell)
+		# "Fusion Summon 1 LIGHT Warrior Fusion Monster from your Extra Deck, using monsters from your hand or
+		# field as Fusion Material. If you control 'Queen's Knight', 'King's Knight', or 'Jack's Knight', you can
+		# use 1 monster from your Deck as Fusion Material. You can only activate 1 'Face Card Fusion' per turn."
+		# The Deck half is ONE slot and only while a knight is controlled, which is what the primitive's opt-in
+		# deck_slots is for: passing LOC_DECK in the locations would let every material come from the Deck.
+		return CustomDuelOps.can_opd(duel, p, 4013) \
+				and FusionExtra.can(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], _fcf_target, _fcf_deck_slots(duel, p))
 	if cid == 3952: # One for One (Normal Spell): "Send 1 monster from your hand to the GY; Special Summon 1 Level 1
 		# monster from your hand or Deck." With no monster in hand there is no cost to pay, and with no Level 1
 		# monster in hand or Deck there is no effect to apply; both are conditions of the ACTIVATION, so the card is
@@ -2008,6 +2033,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, js_knight, true, func(js_slot: int) -> void:
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, js_slot)
 				CustomDuelOps.grant_normal_summon(duel, p, 1)))
+		return true
+	if cid == 4013: # Face Card Fusion
+		# One activation per turn, then the shared fusion primitive: materials from the hand or the face-up field,
+		# plus ONE Deck material while a knight is controlled. The primitive records the Fusion Summon, so the
+		# summoned monster's own on-Fusion-Summon clause fires.
+		CustomDuelOps.mark_opd(duel, p, 4013)
+		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], CustomDuelOps.LOC_GRAVE,
+				_fcf_target, Callable(), _fcf_deck_slots(duel, p))
 		return true
 	if cid == 3943: # Berserker Soul: the cost and the loop, in the official script's order (ProjectIgnis
 		# c15381252.lua). The COST is the entire hand except this card; when it was activated from the hand one copy

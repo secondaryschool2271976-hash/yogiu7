@@ -1,0 +1,33 @@
+{
+ "scenarios": [
+  {
+   "name": "4013 MUTANT (must fail): the same activation with the three Knights in hand, asserting Arcana Knight Joker never arrives - must fail, because the fusion resolves",
+   "field": [[{"card": 3947, "zone": 0, "c": 0}], []],
+   "hand": [[4013, 3948, 3949], []],
+   "fusion": [[3944], []],
+   "act": {"kind": "activate", "card": 4013, "loc": "hand", "p": 0, "phase": 2, "frames": 220, "list_picks": [0]},
+   "expect": {"p0.field.any:3944": false},
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the key the claim below asserts."
+  },
+  {
+   "name": "4013 Face Card Fusion: Queen's Knight on the field, King's and Jack's in the hand, Fusion Summon Arcana Knight Joker 3944 from the Extra Deck",
+   "field": [[{"card": 3947, "zone": 0, "c": 0}], []],
+   "hand": [[4013, 3948, 3949], []],
+   "fusion": [[3944], []],
+   "act": {"kind": "activate", "card": 4013, "loc": "hand", "p": 0, "phase": 2, "frames": 220, "list_picks": [0]},
+   "expect": {"p0.field.any:3944": true, "p0.grave.has:3947": true, "p0.grave.has:4013": true},
+   "note": "Proves the hand/field material route and a real Fusion Summon. Does NOT prove the Deck-material clause (the control below does) or the once-per-turn."
+  },
+  {
+   "name": "4013 CONTROL: only two materials in hand and field, with the third in the Deck while a Knight is controlled - the printed single Deck material is used and the fusion still lands",
+   "field": [[{"card": 3947, "zone": 0, "c": 0}], []],
+   "hand": [[4013, 3948], []],
+   "deck_top": [[3949], []],
+   "fusion": [[3944], []],
+   "act": {"kind": "activate", "card": 4013, "loc": "hand", "p": 0, "phase": 2, "frames": 220, "list_picks": [0]},
+   "expect": {"p0.field.any:3944": true, "p0.deck.has:3949": false},
+   "note": "Without the Deck slot the third material does not exist and the activation is not offered at all, so this cell is the only place the Deck clause can move."
+  }
+ ]
+}
