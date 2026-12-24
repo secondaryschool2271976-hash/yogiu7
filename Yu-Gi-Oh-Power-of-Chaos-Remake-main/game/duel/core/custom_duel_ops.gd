@@ -7919,7 +7919,15 @@ static func net_wait_tick(duel) -> bool:
 		(holder as Array)[0] = val
 	var yes_cb: Callable = head["yes"]
 	var no_cb: Callable = head["no"]
-	if ans == 1 or (ans < 0 and not extra.has("declare_mode")):
+	# SILENCE IS NOT CONSENT (measured 2026-12-24, card 2612 Millennium Seeker). This used to read `ans < 0` as YES
+	# for every ask without a declare_mode, and ans is -1 both on a timeout (net_wait_tick's got=[-1,0]) and when the
+	# peer closes the window without choosing. Measured on 2612: a peer that never answered had its own optional
+	# resolved IN ITS FAVOUR - it took a 4000-ATK monster to hand - while the player who activated the card got
+	# nothing; offline the same board gives that monster to the activating player. An optional now consents only on
+	# an explicit yes, so a timeout and a close both decline, which is the answer that gives the absent party
+	# nothing. Lists and declares are unaffected: for a list, both branches lead to closed_without_pick (a mandatory
+	# pick re-asks), and a declare already declined through no_cb.
+	if ans == 1:
 		if yes_cb.is_valid():
 			yes_cb.call()
 	elif no_cb.is_valid():
