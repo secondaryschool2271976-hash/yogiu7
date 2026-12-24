@@ -1257,9 +1257,21 @@ func _check_step_op_keys(step: Dictionary, op: String, cell: String, chain: Stri
 ## says which something. Measured before this: of 786 controls in the corpus, 16 declare no expect key at all, and 9 of
 ## those read GREEN on b96c3bce. This is the minimal rule; the fuller one (the failure must be attributable to a
 ## declared key) needs act-level attribution and is its own row.
+## CELL-LEVEL CLAIM KEYS COUNT TOO (2026-12-24). This looked only at `expect`, at act keys and at step keys, so a
+## claim written at CELL level was invisible to it - expect_prompt_rows is read at duel_harness.gd:7256 and is the
+## whole claim of a hook cell, yet a control built on it was charged CONTROL NAMES NO CLAIM and read RED as a broken
+## control. Measured on zz_2802_payload_pair: the claim cell carries expect_prompt_rows and nothing else, so its
+## no_pump twin had no claim it was allowed to name. CENSUS BEFORE THIS LINE (1,884 files, 6,961 cells, 960
+## expect_fail cells): 17 cells are nameless, and NONE of them declares expect_prompt_rows - so this relaxation moves
+## ZERO existing verdicts. The other cell-level claim keys (expect_can, expect_cancel_offered, expect_text) are still
+## invisible here on purpose: 17 cells ride on them and each needs its own reading before it is called a false red.
+const CELL_CLAIM_KEYS := ["expect_prompt_rows"]
 func _declares_expect_key(sc: Dictionary) -> bool:
 	if sc.get("expect") is Dictionary and not (sc.get("expect") as Dictionary).is_empty():
 		return true
+	for _ck in CELL_CLAIM_KEYS:
+		if _truthy_decl(sc.get(_ck)):
+			return true
 	var _act: Variant = sc.get("act", {})
 	if _act is Dictionary:
 		for _k in (_act as Dictionary).keys():

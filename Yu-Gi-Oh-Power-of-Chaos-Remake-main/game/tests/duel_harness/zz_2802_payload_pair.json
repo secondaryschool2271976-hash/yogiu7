@@ -115,7 +115,7 @@
   },
   {
    "name": "2802 CONTROL at the cap: the same board read as 11 rows with the three own cards absent (the must-fail)",
-   "note": "Identical board and act; the assertion is the cap-11 shape. On a raised cap this cell must go RED (14 offered, 11 expected), which is what proves the pair measures the cap and not the board.",
+   "note": "Identical board and act; the assertion is the cap-11 shape. On a raised cap this cell must go RED (14 offered, 11 expected), which is what proves the pair measures the cap and not the board. CONTROL DECLARED 24 Dec: expect_fail with the row claim as the claim that must fail. The harness used to read only cell-level expect, act and step keys, so this control was charged CONTROL NAMES NO CLAIM and read RED as a broken control instead of as the must-fail arm.",
    "field": [
     [
      {
@@ -223,7 +223,8 @@
       "Gradius (yours)"
      ]
     }
-   ]
+   ],
+   "expect_fail": true
   }
  ]
 }
