@@ -3563,18 +3563,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var ca_labels: Array = [CustomDuelOps.lang_text("وضعية الهجوم", "Posicion de Ataque", "Attack Position"), CustomDuelOps.lang_text("وضعية الدفاع", "Posicion de Defensa", "Defense Position")]
 				if not CustomDuelOps.ask_pick(duel, p, ca_title, ca_labels, [0, 1], func(v: int) -> void: ca_run.call(cand, int(v) == 1)):
 					ca_run.call(cand, false)
-			if ca_cands.size() == 1:
+			# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): one equipped Union monster that attacked this turn is still a question.
+			var ca_labels2: Array = []
+			var ca_tokens: Array = []
+			for ci in ca_cands.size():
+				var cz := int((ca_cands[ci] as Dictionary)["tz"])
+				ca_labels2.append(CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, cz)) + " / " + CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, int((ca_cands[ci] as Dictionary)["eq_z"]))))
+				ca_tokens.append(ci)
+			var ca_t2: String = CustomDuelOps.lang_text("اختر وحشا هاجم هذا الدور ومجهزا بوحش تركيب", "Elige un monstruo que ataco este turno y lleva un Union", "Choose a monster that attacked this turn and is equipped with a Union")
+			if not CustomDuelOps.ask_pick(duel, p, ca_t2, ca_labels2, ca_tokens, func(v: int) -> void: ca_pos.call(ca_cands[int(v)])):
 				ca_pos.call(ca_cands[0])
-			else:
-				var ca_labels2: Array = []
-				var ca_tokens: Array = []
-				for ci in ca_cands.size():
-					var cz := int((ca_cands[ci] as Dictionary)["tz"])
-					ca_labels2.append(CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, cz)) + " / " + CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, int((ca_cands[ci] as Dictionary)["eq_z"]))))
-					ca_tokens.append(ci)
-				var ca_t2: String = CustomDuelOps.lang_text("اختر وحشا هاجم هذا الدور ومجهزا بوحش تركيب", "Elige un monstruo que ataco este turno y lleva un Union", "Choose a monster that attacked this turn and is equipped with a Union")
-				if not CustomDuelOps.ask_pick(duel, p, ca_t2, ca_labels2, ca_tokens, func(v: int) -> void: ca_pos.call(ca_cands[int(v)])):
-					ca_pos.call(ca_cands[0])
 			return true
 		2904, 3018, 3047, 3053, 3083, 3611: # Ritual Spells (also synced natively via sync_ritual_table)
 			_resolve_ritual_spell(duel, p, cid)
