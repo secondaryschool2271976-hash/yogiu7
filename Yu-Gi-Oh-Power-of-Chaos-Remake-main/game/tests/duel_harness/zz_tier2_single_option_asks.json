@@ -246,6 +246,49 @@
     "p0.banish.count": 3
    },
    "note": "Printed: \"Banish 3 Fusion Material Monsters listed on a \\\"Armityle\\\" Fusion Monster you control, then Special Summon 1 \\\"Armityle\\\" Fusion Monster from your Extra Deck\". One legal Fusion target (2513) and exactly one copy of each material (Uria 2677 and Hamon 2589 in hand, Raviel 2624 in the GY) - the board the old code resolved silently. The two gates were fids.size() > 1 for the target and options.size() > 1 for each material slot; both are gone. NOT proven: the multi-candidate material case, which already asked, or the second Armityle (2514)."
+  },
+  {
+   "name": "3407 The True Sun God: ONE \"The Winged Dragon of Ra\" on the field still asks before it is sent to the GY",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3407,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3407,
+    "loc": "st",
+    "z": 5,
+    "frames": 400
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "allow_unconsumed": "the row covers the one-row window this change adds (the Ra to send); without it _send_ra_from_zone sent the only Ra on the field to the GY with no window, so the row has nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 2,
+    "p0.grave.has:2501": true,
+    "p0.grave.has:3407": true
+   },
+   "note": "Printed: \"You can send this card from the field to the GY, then send 1 \\\"The Winged Dragon of Ra\\\" from your field to the GY.\" The card's own cost is the optional question; the Ra half used to take the only Ra on the field with no window (n == 1 -> send_zone_to_gy). Board: 3407 face-up in the field zone with Ra in the monster zone, both end in the GY. NOT proven: the two-Ra case, which already asked, or the Phoenix cost branch."
   }
  ]
 }

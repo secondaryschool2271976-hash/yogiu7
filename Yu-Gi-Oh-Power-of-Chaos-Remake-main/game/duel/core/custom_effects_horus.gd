@@ -696,16 +696,12 @@ static func _sun_god_search(duel, p: int) -> void:
 
 static func _send_ra_from_zone(duel, p: int) -> void:
 	var n: int = 0
-	var only_z: int = -1
 	for z in 5:
 		if CustomDuelOps.zone_idx(duel, p, z) != 0 and CustomDuelOps.zone_id(duel, p, z) == RA:
 			n += 1
-			only_z = z
 	if n <= 0:
 		return
-	if n == 1:
-		CustomDuelOps.send_zone_to_gy(duel, p, only_z)
-		return
+	# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): one "The Winged Dragon of Ra" on the field used to be sent to the GY with no window.
 	CustomDuelOps.choose_zone_then(duel, p, func(d, pl, z, _i): return pl == p and z < 5 and CustomDuelOps.zone_id(d, pl, z) == RA, false, false, func(pick: Dictionary) -> void:
 		CustomDuelOps.send_zone_to_gy(duel, int(pick["p"]), int(pick["z"])))
 
