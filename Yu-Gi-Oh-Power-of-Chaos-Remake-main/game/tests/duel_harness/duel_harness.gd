@@ -18929,6 +18929,13 @@ func _query(duel, q: String) -> Variant:
 			# "this card's name becomes the sent monster's name" leaves the board unchanged: no board read can see it.
 			return CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])), str(parts[3]).replace("_", " "))
 		"canatk": return CustomCardEffects.can_attack(duel, p, int(parts[2]))
+		"engatk":
+			# pP.engatk.Z = bool: the ENGINE's own attack gate (f571810 with a3=1), not the custom hook. Added
+			# 2026-12-24 for 2554: a cell could read CustomCardEffects.can_attack and still miss a refusal that lives in
+			# the engine half - the already-attacked bit, the position byte, or the f545620 condition table.
+			if duel.has_method("f571810"):
+				return int(duel.f571810(p, int(parts[2]), 1)) != 0
+			return null
 		"cantgt":
 			# pP.cantgt.Z.D.E = bool: may the monster at (P,Z) declare an attack on (D,E)? parts[0] is mapped above
 			# by _rp, so P is the scenario player; D is passed exactly as written, which is the spec's own caveat -
