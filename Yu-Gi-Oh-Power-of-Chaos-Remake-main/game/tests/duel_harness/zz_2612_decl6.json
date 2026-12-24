@@ -1,0 +1,110 @@
+{
+ "scenarios": [
+  {
+   "name": "2612 act=activate drive=120 list_picks=[0]",
+   "note": "FIXED PROBE for 2612 Millennium Seeker's field clause, replacing the two stalenesses in zz_2612_two_clauses.json. (1) NO DECLARED ANSWER FOR A WINDOW THAT NOW OPENS: since the 2026-12-20 rule every question is asked, so the clause opens the player's own GY pick as a declare window (declare_mode=list, options ['Blue-Eyes White Dragon']) and the old probe declared nothing for it, leaving the prompt open at cell end - which reads as a card that never resolved. (2) AN ACT KIND THAT CANNOT ANSWER A WINDOW OPENING AFTER THE STEP RETURNS: p16_steps returns before the window opens, so the pump answers it at cell end and the assertion measures the aftermath - frames 300 -> 1200 -> 2000 does not move it. Act kind 'activate' with a drive pumps the window inside the act; list_picks [0] answers the GY pick. GREEN at drive 120 and 300, p0 special summons 2000. The card was never broken.",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2000
+    ]
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     2612,
+     0
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2612,
+    "loc": "field",
+    "z": 0,
+    "drive": 120
+   },
+   "expect": {
+    "p0.field.any:2000": true,
+    "p1.grave.has:2000": false
+   },
+   "list_picks": [
+    0
+   ]
+  },
+  {
+   "name": "2612 act=activate drive=300 list_picks=[0]",
+   "note": "FIXED PROBE for 2612 Millennium Seeker's field clause, replacing the two stalenesses in zz_2612_two_clauses.json. (1) NO DECLARED ANSWER FOR A WINDOW THAT NOW OPENS: since the 2026-12-20 rule every question is asked, so the clause opens the player's own GY pick as a declare window (declare_mode=list, options ['Blue-Eyes White Dragon']) and the old probe declared nothing for it, leaving the prompt open at cell end - which reads as a card that never resolved. (2) AN ACT KIND THAT CANNOT ANSWER A WINDOW OPENING AFTER THE STEP RETURNS: p16_steps returns before the window opens, so the pump answers it at cell end and the assertion measures the aftermath - frames 300 -> 1200 -> 2000 does not move it. Act kind 'activate' with a drive pumps the window inside the act; list_picks [0] answers the GY pick. GREEN at drive 120 and 300, p0 special summons 2000. The card was never broken.",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2000
+    ]
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "hopt_seed": [
+    [
+     0,
+     2612,
+     0
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2612,
+    "loc": "field",
+    "z": 0,
+    "drive": 300
+   },
+   "expect": {
+    "p0.field.any:2000": true,
+    "p1.grave.has:2000": false
+   },
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}
