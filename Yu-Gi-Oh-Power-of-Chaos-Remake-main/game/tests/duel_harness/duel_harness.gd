@@ -125,6 +125,7 @@ const ACT_KINDS := [
 	"joey_turn_probe",
 	"joey_zone_menu",
 	"jplay",
+	"leave_field_trigger",
 	"lock_check",
 	"lord_probe",
 	"lv9_probe",
@@ -655,7 +656,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "clear_sent_gy", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "bol_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "selector", "list_marks", "expect_marks", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
+const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "clear_sent_gy", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "bol_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "no_pump", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "selector", "list_marks", "expect_marks", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "pump_frames", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -9794,6 +9795,64 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var tsz: int = CustomDuelOps.special_summon_from_pile(eng, p, 11, thi, p, true, false)
 				_idle(duel, 2000)
 				print("  then_summon %d -> zone %d atk=%d def=%d can_attack=%s" % [tsid, tsz, CustomDuelOps.eff_atk(eng, p, tsz), CustomDuelOps.eff_def(eng, p, tsz), str(CustomCardEffects.can_attack(eng, p, tsz))])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "leave_field_trigger":
+		# A REMOVAL WHOSE TRIGGER ASKS, OWNED BY THE ACT (2026-12-24). destroy_zone and banish_zone run the
+		# leave-the-field hooks synchronously, and a card whose trigger is "if this leaves the field, you can ..." answers
+		# that hook by QUEUEING a question (ask_optional parks it in state["optional_prompts"]), then opening a pick, then
+		# possibly asking again. Nothing drains that queue unless a pump runs, and the destroy acts pump nothing: they call
+		# the primitive, _idle, and return. So the whole aftermath was answered by the END-OF-CELL pump, the act's expects
+		# were read off a board the pump moved after the act ended, and the cell was charged "WINDOW ANSWERED AT CELL END"
+		# - the act measured its own aftermath. No ladder over `frames` can clear that: the pump that answers is the one at
+		# the funnel, not the act's frame budget.
+		# THIS ACT PUMPS INSIDE ITS OWN BOUNDARY, the way gy_activate and the summon step do, and the idiom is theirs.
+		# ROUTES: "destroy" is CustomDuelOps.destroy_zone (the custom bookkeeping and the exit hooks), "native" is the
+		# engine's own f54e250 (the route a native Spell/Trap effect takes), "banish" is CustomDuelOps.banish_zone. A cell
+		# that only drives one route cannot say which route fired the trigger, so the route is named in the print.
+		# `no_pump: true` runs the removal and leaves the aftermath alone - that is the control, and it is the only way to
+		# show that the pump is what makes the cell measurable rather than the board being green either way.
+		var lf_p: int = int(act.get("p", p)) & 1
+		var lf_z: int = int(act.get("z", 0))
+		var lf_route: String = str(act.get("route", "destroy"))
+		var lf_by_battle: bool = bool(act.get("by_battle", false))
+		var lf_cid: int = CustomDuelOps.zone_id(eng, lf_p, lf_z)
+		print("== LEAVE_FIELD route=%s p=%d z=%d card=%d by_battle=%s pump=%s" % [lf_route, lf_p, lf_z, lf_cid, str(lf_by_battle), "OFF" if bool(act.get("no_pump", false)) else "on"])
+		CustomCardEffects.on_continuous_enforce(eng)
+		var lf_ok: bool = true
+		if lf_route == "destroy":
+			lf_ok = CustomDuelOps.destroy_zone(eng, lf_p, lf_z, lf_by_battle)
+		elif lf_route == "native":
+			eng.f54e250(lf_p, lf_z, 1)
+		elif lf_route == "banish":
+			lf_ok = CustomDuelOps.banish_zone(eng, lf_p, lf_z, bool(act.get("face_down", false)))
+		else:
+			print("  !! LEAVE_FIELD REFUSED: route must be \"destroy\", \"native\" or \"banish\"; got '%s'. Nothing was removed, so no expect below is a measurement." % lf_route)
+			failures += 1
+			return
+		print("== LEAVE_FIELD removed=%s | %s" % [str(lf_ok), _state(eng)])
+		if not bool(act.get("no_pump", false)):
+			# THE PUMP, INSIDE THE BOUNDARY, in the order the summon step measured (duel_harness.gd:15699-15712):
+			# frames first and then ask, because a question this engine queues opens a frame or two AFTER the handler
+			# returns; pump even with nothing open, because _pump_choices' first job is to drain
+			# state["optional_prompts"], which is where ask_optional parks a question asked while the engine was busy;
+			# and stop after four quiet passes, so a trigger that asks once costs four passes and not the cap.
+			# A quiet pass counts the queue as well as the two windows: a parked question is not an open window, and a
+			# loop that only looks at dialog_open/list_open exits before the question is drawn.
+			var _lf_quiet: int = 0
+			for _lf_f in int(act.get("pump_frames", 24)):
+				_pump_choices(duel, sc)
+				_idle(duel, 400)
+				duel.frame()
+				var _lf_opq: Array = CustomDuelOps.state(duel).get("optional_prompts", [])
+				if duel.dialog_open.is_empty() and duel.list_open.is_empty() and duel.ui_pending.is_empty() and _lf_opq.is_empty():
+					_lf_quiet += 1
+					if _lf_quiet >= 4:
+						break
+				else:
+					_lf_quiet = 0
+		print("== LEAVE_FIELD after pump=%s | %s" % ["OFF" if bool(act.get("no_pump", false)) else "on", _state(eng)])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
