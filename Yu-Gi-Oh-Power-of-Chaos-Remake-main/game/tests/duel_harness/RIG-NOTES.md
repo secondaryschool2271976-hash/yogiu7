@@ -1649,11 +1649,86 @@ Both measured while adding `expect_plan_consumed`, both invisible from the cell 
 
 The check that catches both: grep the new key's print line in the log and confirm it fires with the value you expect,
 then run one arm where the value is wrong and confirm the CELL line itself goes RED.
-## 70. The tree that measured is not the patch that shipped, and a claim's PLACEMENT is part of the claim
 
-> NUMBERING NOTE (2026-12-24): this entry landed as 73 and is renumbered 70 because the three entries 70-72
-> (bc863207) are still only on the harness lane's tree. They take 71-73 when they land, so the block reads
-> 70, 71, 72, 73 with no gap and no duplicate. Nothing else in the entry changed.
+## 70. A FRESH WORKTREE AT MAIN DOES NOT BOOT THIS HARNESS, AND IT LOOKS LIKE A BROKEN HARNESS (2026-12-24, measured)
+
+`git worktree add /tmp/wa_m main` gives a tree that runs zero cells: 17,312 `SCRIPT ERROR` lines and no harness output
+at all. The first error names the cause if you read it closely -
+
+    Parse Error: Identifier "UpdateFormat" not declared in the current scope.  at GDScript::reload (res://autoload/patch_boot.gd:413)
+    Parse Error: Identifier "BuildInfo" not declared in the current scope.
+    ERROR: Failed to instantiate an autoload, script 'res://autoload/patch_boot.gd' does not inherit from 'Node'.
+
+- and it is not a code defect. Three things a fresh checkout does not produce are needed before the harness runs:
+
+1. `game/core/build_info.gd` - generated, untracked.
+2. `game/core/update_format.gd` - generated, untracked.
+3. `game/.godot/` - the import cache, ~35 MB.
+
+Copy all three from a long-lived tree and the worktree runs. Verified 2026-12-24 by smoke-testing
+`zz_tier2_single_option_asks.json` in the fresh tree (3902, 3987 and 2918 all GREEN) before using it for real work.
+Without this note the failure reads as "the harness is broken on main", which is how it read to me for a run.
+
+  - Cells: `--data` takes the pack's `data/` directory (`--data=/tmp/shipped-data/data`), not the pack root. Given the root, `Duel.create` returns null, every cell reports INSTRUMENT, and the run still prints a tidy verdict - the silent-instrument shape. Measured 2026-12-24.
+
+## 71. `leave_field_trigger`: AN ACT KIND THAT PUMPS A LEAVE-THE-FIELD TRIGGER INSIDE ITS OWN BOUNDARY (2026-12-24, measured)
+
+A destroy or a banish that fires a leave-the-field trigger opens its windows AFTER the primitive returns.
+`destroy_zone` and `banish_zone` run the exit hooks synchronously, and a card whose trigger is "if this leaves the
+field, you can ..." answers that hook by QUEUEING a question (`ask_optional` parks it in `state["optional_prompts"]`).
+The destroy acts pump nothing - they call the primitive, `_idle`, and return - so the whole aftermath was answered by
+the END-OF-CELL pump, the act's expects were read off a board the pump moved after the act ended, and the cell was
+charged `WINDOW ANSWERED AT CELL END`. No ladder over `frames` can clear that: the pump that answers is the one at the
+funnel, not the act's frame budget.
+
+`leave_field_trigger` pumps inside its own boundary, with the summon step's order (`:15699-15712`): frames first and
+then ask, because a queued question opens a frame or two after the handler returns; pump even with nothing open,
+because `_pump_choices`' first job is to drain `state["optional_prompts"]`; stop after four quiet passes, counting the
+queue as well as the two windows. Keys: `route` = `destroy` (CustomDuelOps.destroy_zone) | `native` (f54e250) |
+`banish` (banish_zone), printed by name so a cell cannot be read as driving a route it did not; `by_battle`,
+`face_down`, `pump_frames`; and `no_pump: true`, which runs the removal and leaves the aftermath alone.
+
+`no_pump` IS THE CONTROL and it is the only way to show the pump is what makes a cell measurable. Measured on
+`leave_trigger_3941.json` (3941 Nightmare Throne clause 2 through a destroy of 3230 Yubel, four windows: 3230's own
+summon question, the add question, a row of 3, the Special Summon question): claim GREEN with `pump_at_end+0`;
+control GREEN as a control with `pump_at_end+1` and the charge `3 answer(s) and 1 pick(s) were consumed by the
+end-of-cell pump`. Same board, same declarations, one key different.
+
+TWO THINGS THAT COST RUNS ON THE WAY, both about the CARD rather than the rig: a Yubel monster on the field adds a
+question of its OWN before the card under test gets its turn (3230 and 3232 both do), and the destroyed card's own
+"Special Summon 1 X from your hand, Deck, or GY" trigger is the helper f0547013 changed to ask the LOCATION even when
+one pile holds the copy - so a window count measured before 23 Dec on any board going through that helper is one
+short, and a plan that names fewer windows than the card asks reads "the engine asked and nobody answered" rather
+than "no drive".
+
+REACHABILITY (2026-12-24): `leave_trigger_3941.json` is not on main - it is held out untracked - so the
+`pump_at_end+0` / `pump_at_end+1` pair above cannot be reproduced from main as it stands. The caveat is about
+reachability, not about the reading: the numbers stay exactly as written.
+
+## 72. A PLAN CELL COULD NOT ANSWER A PLAIN ENGINE DIALOG AT ALL (2026-12-24, measured)
+
+`_pump_live` answered a declare picker (`:22205`) and a custom yes/no (`:22270`), then lists, then `ui_pending`, and
+ENDED. A dialog the engine opens itself - `msg` + `buttons` + `default` + `response_prompt`, no `declare_holder`, no
+`custom_yes` - had no branch, so a plan entry written for it was never spent: `_plan_window_declared` already accepts
+`answers` for that shape (`:20189-20193`), the plan names the window and is told it named it, the drain falls off the
+end, and the next round reports "the window that opened is a dialog" about a window the plan had named CORRECTLY.
+
+Meanwhile `_pump_choices_once` (`:20697`) answers ANY open dialog from `answers`. So before this fix a PLAN cell was
+strictly weaker than a legacy cell on this shape - the same window answerable in one and unanswerable in the other -
+which is the opposite of what the plan model is for, and it is how four channels (answers, dlg_ans, prompt_pick_any,
+declare_picks) all refused on 2902's msg=196 for one reason: there was no branch to answer it. `dlg_ans` is not a
+plan channel and never needed to be; the value it wanted to pass is what `answers` already carries.
+
+Fixed by one branch that takes the next declared answer and passes the integer straight to `_answer`, the same
+convention the legacy path uses. Both arms measured on 2902: without it REFUSED R-PW with `answered=0, consumed 0 of
+3`; with it GREEN, `LIVE_CHOICE plain engine dialog msg=196 answer=1`, `DRAIN plan: answered=2, consumed 3 of 3`.
+With no entry left the window is left OPEN - a plan cell is answered by what it declares.
+
+## 73. The tree that measured is not the patch that shipped, and a claim's PLACEMENT is part of the claim
+
+> NUMBERING NOTE (2026-12-24): this entry was written as 73, was renumbered 70 while the three entries 70-72 were
+> unreachable, and is 73 again now that they have landed in front of it as 70, 71 and 72. The block reads 69, 70, 71,
+> 72, 73 with no gap and no duplicate. Nothing else in the entry changed.
 
 24 Dec. `expect_plan_consumed` was cut, sent, and then measured - and between the cut and the measurement two more
 registrations were added to the working tree (the key in `_count_declared`'s claim list, and in `_finish_expect`'s
@@ -1682,5 +1757,3 @@ it fails and says nothing when it never ran, which is the silently-dead-claim ho
 
 Every number in this entry is subject to the pack identity rule above: `pack=2062` and `card_id.bin` md5
 `00129527721a`, or the verdict is not quoted.
-
-  - Cells: `--data` takes the pack's `data/` directory (`--data=/tmp/shipped-data/data`), not the pack root. Given the root, `Duel.create` returns null, every cell reports INSTRUMENT, and the run still prints a tidy verdict - the silent-instrument shape. Measured 2026-12-24.
