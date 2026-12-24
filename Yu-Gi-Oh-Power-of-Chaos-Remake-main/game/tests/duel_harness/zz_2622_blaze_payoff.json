@@ -1,0 +1,110 @@
+{
+ "note": "Obliterate!!! Blaze 2622, the equip half. p0 activates 2622 from the hand with 2657 (Level 10, EXODIA_IDS) face up, five Forbidden One pieces between hand and Deck, and one S/T card on each side to sweep. Measured 2026-12-24: clean main equips nothing (atk 0); with the free-zone read fixed, four pieces are equipped in zones 6-9 and atk is 8000. The fifth slot is blocked by the engine still holding the destroyed card in zone 5 until its own clear - the claim stays RED on that one key and the mutant covers the regression.",
+ "scenarios": [
+  {
+   "name": "2622 PAYOFF claim: activating Blaze from hand pays half LP, sweeps the S/T row and equips five Forbidden One pieces (5x2000 ATK)",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2610,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 343,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2622,
+     16,
+     17,
+     18
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     19,
+     20
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "activate",
+    "card": 2622,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.lp": 4000,
+    "p0.atk.0": 10000
+   },
+   "note": "2657 The Legendary Exodia Incarnate is Level 10 and in EXODIA_IDS. 16/17/18 in hand and 19/20 on top of the Deck are the five Forbidden One pieces. 2610 in p0 zone 5 and 343 Set in p1 zone 5 are the destroy targets, so five S/T zones are usable after the sweep and the equip half applies. p0.atk.0 = 0 base + 5x2000."
+  },
+  {
+   "name": "2622 PAYOFF MUTANT (must fail): the same board and the same act with the equip half claiming NOTHING happened - atk stays 0, which is what the a772e346 regression produced",
+   "first": 0,
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2610,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 343,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2622,
+     16,
+     17,
+     18
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     19,
+     20
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "activate",
+    "card": 2622,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.lp": 4000,
+    "p0.atk.0": 0
+   },
+   "note": "The twin the claim needs: same board, same act, the opposite expectation. RED on any tree where the equip half runs (4 or 5 equips), GREEN the moment the free-zone read goes back to counting a just-destroyed zone as occupied - so the a772e346 regression cannot come back silently.",
+   "expect_fail": true
+  }
+ ]
+}

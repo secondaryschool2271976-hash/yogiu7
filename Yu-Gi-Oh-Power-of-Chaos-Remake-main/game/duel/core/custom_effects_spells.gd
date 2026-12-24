@@ -3070,10 +3070,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if CustomDuelOps.zone_idx(duel, pl, sz) != 0 and not (pl == p and sz == z):
 						CustomDuelOps.destroy_zone(duel, pl, sz)
 						destroyed_n += 1
-			var free_st_n: int = 0
-			for fz in range(5, 10):
-				if CustomDuelOps.zone_idx(duel, p, fz) == 0:
-					free_st_n += 1
+			# Counted through the shared reader: a zone this resolution just emptied counts as usable for the "five
+			# zones" test even while the engine's clear is still pending - that read is what used to skip the whole
+			# equip half (destroyed_n=2 free_st_n=4, measured 2026-12-24).
+			var free_st_n: int = CustomDuelOps.count_free_st(duel, p)
 			var eq_cnt = 0
 			# RULING: the equip half applies only if at least one card was destroyed and five S/T zones are usable.
 			if destroyed_n > 0 and free_st_n >= 5:

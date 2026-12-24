@@ -2085,12 +2085,46 @@ static func monster_zone_usable(duel, p: int, z: int) -> bool:
 	return true
 
 
+## A zone THIS RESOLUTION emptied is usable before the engine's own clear lands (2026-12-24). destroy_zone returns
+## true as soon as the card is destroyed, but the zone table still reads it until the engine clears it, so a free-zone
+## read taken right after a sweep saw 4 where the player has 5 - and 2622 Obliterate!!! Blaze skipped its entire equip
+## half on that read (measured: destroyed_n=2 free_st_n=4, atk 0 instead of 5x2000). destroy_zone records each S/T
+## zone it emptied in st_freed_pending, set_st_from_pile drops the entry when that zone is filled again, and an entry
+## is only honoured on the turn it was written, so a stale one cannot outlive its turn.
+static func _st_pending_key(p: int, z: int) -> String:
+	return "%d:%d" % [p & 1, z]
+
+
+static func _st_freed_now(duel, p: int, z: int) -> bool:
+	var st_pend = state(duel).get("st_freed_pending", {})
+	var k: String = _st_pending_key(p, z)
+	return st_pend.has(k) and int(st_pend[k]) == turn_number(duel)
+
+
 static func free_st_zone(duel, p: int) -> int:
 	p &= 1
+	var st_pend = state(duel).get("st_freed_pending", {})
 	for z in range(5, 10):
 		if zone_idx(duel, p, z) == 0:
+			st_pend.erase(_st_pending_key(p, z))
 			return z
+	# A zone destroyed earlier in this resolution is NOT returned here: the engine still holds the destroyed card in
+	# it, so a placement aimed there is dumped to the GY (measured 2026-12-24). It counts as usable for the "five
+	# zones" test (count_free_st) but is not a placement target until the engine's clear lands.
 	return -1
+
+
+static func count_free_st(duel, p: int) -> int:
+	p &= 1
+	var st_pend = state(duel).get("st_freed_pending", {})
+	var n: int = 0
+	for z in range(5, 10):
+		if zone_idx(duel, p, z) == 0:
+			st_pend.erase(_st_pending_key(p, z))
+			n += 1
+		elif _st_freed_now(duel, p, z):
+			n += 1
+	return n
 
 
 static func count_monsters(duel, p: int, face_up_only := false) -> int:
@@ -4417,6 +4451,17 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		state(duel).erase("after_destroy_asks_deferred")
 	state(duel)["destroying_monster_zone"] = []
 	clear_zone_state(duel, p, z)
+	# The zone is destroyed but the table still holds the card; note it so a free-zone read in the same resolution
+	# sees the zone as usable (free_st_zone / count_free_st above), and empty the entry now with the same primitive
+	# special_summon_from_st uses to take a card out of a Spell & Trap Zone. Without the second half the zone reads
+	# occupied for the rest of the resolution and the next card placed there is dumped to the GY.
+	if z >= 5 and z <= 9:
+		var st_fp = state(duel).get("st_freed_pending", {})
+		st_fp[_st_pending_key(p, z)] = turn_number(duel)
+		state(duel)["st_freed_pending"] = st_fp
+		# (No manual zone clear here: f542c40 empties the entry but the destroyed card never reached the GY -
+		# measured 2026-12-24, p1's destroyed Set card vanished. The clear is left to the engine; callers that must
+		# place a card in the same resolution read the pending key above, and sync_visuals flushes the table.)
 	state(duel)["destroyed_this_turn"][p].append(cid)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
 	state(duel)["sent_gy_field_this_turn"][p].append(cid)
@@ -5434,6 +5479,11 @@ static func set_st_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, 
 	var tz = 10 if is_field else free_st_zone(duel, target_p)
 	if tz < 0:
 		return -1
+	# This zone is being filled, so it is no longer one this resolution emptied.
+	if tz >= 5 and tz <= 9:
+		var st_fp2 = state(duel).get("st_freed_pending", {})
+		st_fp2.erase(_st_pending_key(target_p, tz))
+		state(duel)["st_freed_pending"] = st_fp2
 	if is_field and zone_idx(duel, target_p, 10) != 0:
 		destroy_zone(duel, target_p, 10)
 	var tmp: int = duel.m.local(4)
