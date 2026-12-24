@@ -5166,6 +5166,16 @@ func _run() -> void:
 				_suffix = ""
 			elif _declared_any_key_n == 0 and _cred_any > 0:
 				_suffix = "  (credited under a key the cell never declared: %s)" % str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]]))
+			elif _declared_any_key_n == 0:
+				# NOTHING DECLARED IN ANY CHANNEL IS NOT A DECLARATION NOBODY READ (2026-12-24). A cell that declares only
+				# a HOOK MODE - prompt_pick_any, pick_ids_route - has no entry in any declaration channel, so
+				# _declared_key_names returns an empty list and this marker's own meaning ("a declaration this cell wrote
+				# that nothing read") cannot apply. It fell through to the else below and REFUSED the cell with "the cell
+				# declared  and no window of any kind read them", naming nothing - a refusal with no subject, the same
+				# shape the `plan` member had. Measured on zz_2802_payload_pair: both cells carry the hook, the log prints
+				# "PROMPT ROWS OK: 14 row(s) in 'Choose the target'", the control's row assertion fires, and both cells
+				# were refused anyway. The hook cell still says what happened on this line (hook= and its window count).
+				_suffix = "  (no declaration in any channel: nothing to charge)"
 			elif _uc_ok != "":
 				_suffix = "  (declared and never read, allowed: %s)" % _uc_ok
 			else:
