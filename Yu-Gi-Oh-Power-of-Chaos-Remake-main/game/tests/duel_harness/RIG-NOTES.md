@@ -1635,3 +1635,17 @@ dispatched through the REST API with the token that already sits on the origin r
 /repos/<owner>/<repo>/actions/workflows/build-android.yml/dispatches` with body `{"ref":"<tag>","inputs":{"card_faces":"1"}}`
 and header `Authorization: Bearer <token>`; 204 means dispatched. Read the run and the release assets from the same API.
 The token is inside `git -C /home/sandbox/ccwt remote get-url origin`.
+
+## Two ways a new claim lands without ever running (2026-12-24)
+
+Both measured while adding `expect_plan_consumed`, both invisible from the cell line:
+
+1. **One tab too deep.** An insertion placed inside the `_cell_guards` loop instead of after it made the declared key do
+   nothing at all, and the cell still read GREEN. A declared key that never executes is indistinguishable from a key that
+   passes - which is the whole reason PF32 refuses a claim whose evaluation site cannot be reached.
+2. **A charge after the verdict is computed.** An insertion placed after `var _cell_red := failures > fail_before`
+   incremented `failures`, so the trailer and the exit code both said failure while the CELL line still said GREEN. A
+   charge that lands after the verdict is computed is counted everywhere except in the verdict.
+
+The check that catches both: grep the new key's print line in the log and confirm it fires with the value you expect,
+then run one arm where the value is wrong and confirm the CELL line itself goes RED.
