@@ -87,15 +87,16 @@
     "frames": 240
    },
    "list_picks": [
+    0,
     0
    ],
    "allow_unconsumed": "the two rows cover the two one-row windows this change adds (the Valkyrie to turn to Defense, then the monster to banish); without it both were taken with no window, so the rows have nothing to land on and the cell must read RED on prompt_opened rather than be refused",
    "expect": {
-    "p0.prompt_opened": 1,
+    "p0.prompt_opened": 2,
     "p1.banish.has:2556": true,
     "p0.field.any:3903": true
    },
-   "note": "_valkyrie_embrace_resolve had TWO size()==1 shortcuts. The position-change half is the one this cell measures: with one Attack Position Valkyrie the card used to change its position with no window, and now asks (row 0 of a one-row list). THE BANISH HALF IS NOT MEASURED HERE AND IS NOT A CLEAN SINGLE-OPTION SITE: it calls choose_zone_then with owner_p = opp, so the chooser is the OPPONENT's seat, and an offline CPU seat answers a pick by policy without a window (ask_pick's _cpu_seat_answers_pick). That is the wrong-player family, not this one, and it needs its own decision - reported to main, not changed here. Board: the Valkyrie is still on the field and the opponent's only face-up monster is banished."
+   "note": "_valkyrie_embrace_resolve had TWO size()==1 shortcuts AND a seat error. Both halves now ask, and the banish half is asked on the ACTIVATOR's seat: it used to call choose_zone_then with owner_p = opp, so the opponent's seat was handed the choice of which of its own monsters is banished, and offline that seat is a CPU, which answers a pick by policy with no window - the half asked nobody. Printed text is \"Target 1 Attack Position 'Valkyrie' monster you control and 1 face-up monster your opponent controls ... banish that opponent's monster\": the activator names both targets. THE SEAT IS THE CLAIM HERE: prompt_opened 2 for p0 cannot be reached if the window goes to p1, because a CPU seat's pick is answered without drawing a question - so a green means both windows were drawn for the human who activated the card. Board: the Valkyrie stays on the field, the opponent's only face-up monster is banished. NOT proven: a two-human (hot_seat) or online run, where the same assertion would also have to show the row the second human clicked."
   },
   {
    "name": "3902 Rainbow Bridge Bifrost: ONE face-up Valkyrie still asks - the 500-per-banished boost is put to the player",
@@ -202,6 +203,49 @@
     "p1.grave.has:3080": false
    },
    "note": "Final Countdown (3080) is both the discarded Spell and the copy used from the opponent's GY, so the copied effect opens no window of its own and the count is the card's own two. Both shortcuts (ds_gy.size() < 2 and ds_hand.size() < 2) are gone. Every site here is the same defect shape: a size()==1 shortcut that resolved the player's choice with no window, or a size()>=2 gate on the window itself. ask_pick and choose_zone_then already ask from ONE candidate up (2026-12-20), so removing the shortcut is the whole fix; the automatic branch that remains is only the one ask_pick declines for (CPU, net, replay, headless)."
+  },
+  {
+   "name": "2548 Dimension Fusion Destruction: ONE Fusion target and ONE copy of each material still ask - four windows",
+   "hand": [
+    [
+     2548,
+     2677,
+     2589
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2624
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2513
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2548,
+    "loc": "hand",
+    "frames": 240
+   },
+   "list_picks": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "allow_unconsumed": "the four rows cover the four one-row windows this change adds (the Fusion target, then one material per slot); without it fids.size() > 1 and options.size() > 1 were both false and the whole card resolved with no window, so the rows have nothing to land on and the cell must read RED on prompt_opened rather than be refused",
+   "expect": {
+    "p0.prompt_opened": 4,
+    "p0.field.any:2513": true,
+    "p0.banish.count": 3
+   },
+   "note": "Printed: \"Banish 3 Fusion Material Monsters listed on a \\\"Armityle\\\" Fusion Monster you control, then Special Summon 1 \\\"Armityle\\\" Fusion Monster from your Extra Deck\". One legal Fusion target (2513) and exactly one copy of each material (Uria 2677 and Hamon 2589 in hand, Raviel 2624 in the GY) - the board the old code resolved silently. The two gates were fids.size() > 1 for the target and options.size() > 1 for each material slot; both are gone. NOT proven: the multi-candidate material case, which already asked, or the second Armityle (2514)."
   }
  ]
 }

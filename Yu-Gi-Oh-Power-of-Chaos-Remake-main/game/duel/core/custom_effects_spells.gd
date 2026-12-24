@@ -362,8 +362,14 @@ static func _valkyrie_embrace_resolve(duel, p: int) -> void:
 	# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): a single face-up monster on the other side used to be banished with no window, and the
 	# single Attack Position "Valkyrie" below used to change position with no window either. choose_zone_then asks from
 	# one candidate up (2026-12-20), so the size()==1 shortcut was the whole defect.
+	# THE PICK IS THE ACTIVATOR'S, and the seat it is asked on is the activator's: printed text is "Target 1 Attack
+	# Position 'Valkyrie' monster you control and 1 face-up monster your opponent controls ... banish that opponent's
+	# monster", so the player who activated names both targets. This used to call choose_zone_then with owner_p = opp,
+	# which asks the OPPONENT's seat to pick which of its own monsters is banished - and offline that seat is a CPU,
+	# which answers a pick by policy without a window, so the half asked nobody. owner_p is now p (the activator) and
+	# target_opp = true lets the scan reach the other side.
 	var ve_banish = func() -> void:
-		CustomDuelOps.choose_zone_then(duel, opp, func(d, pl, zz, idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), false, false, func(pick2) -> void:
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), false, true, func(pick2) -> void:
 			CustomDuelOps.banish_zone(duel, opp, int(pick2["z"])))
 	var ve_take_own = func(ve_z: int) -> void:
 		CustomDuelOps.change_position(duel, p, ve_z, 1, 1)
@@ -2653,7 +2659,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2548: # Dimension Fusion Destruction
 			var fids := _dimension_fusion_targets(duel, p)
-			if fids.size() > 1:
+			# ONE LEGAL OPTION IS STILL HIS QUESTION (2026-12-20 00:02, general and not per-card): ONE legal Fusion
+			# target is still a question, and so is ONE legal material for a slot (see _dimension_fusion_pick).
+			# Both used to resolve with no window.
+			if not fids.is_empty():
 				var labels: Array = []
 				for fid: int in fids:
 					labels.append(CustomDuelOps.display_name(duel, fid))
@@ -4509,7 +4518,7 @@ static func _dimension_fusion_pick(duel, p: int, fid: int, chosen: Array) -> voi
 		return
 	var cid: int = DIMENSION_FUSION_MATERIALS[chosen.size()]
 	var options := _dimension_materials(duel, p, cid)
-	if options.size() > 1:
+	if not options.is_empty():
 		var labels: Array = []
 		var name := CustomDuelOps.display_name(duel, cid)
 		for src: Array in options:
