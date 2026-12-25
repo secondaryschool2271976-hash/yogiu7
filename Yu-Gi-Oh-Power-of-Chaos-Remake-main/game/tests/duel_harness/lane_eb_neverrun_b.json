@@ -126,6 +126,9 @@
     "phase": 2,
     "frames": 220
    },
+   "declare_picks": [
+    0
+   ],
    "expect": {
     "p0.field.any:4003": false
    },
@@ -158,6 +161,9 @@
     "phase": 2,
     "frames": 220
    },
+   "declare_picks": [
+    0
+   ],
    "expect": {
     "p0.field.any:4003": true,
     "p0.grave.has:2000": true
