@@ -1,0 +1,79 @@
+{
+ "name": "3268 Nebula Neos effect clause",
+ "scenarios": [
+  {
+   "name": "3268 EFFECT CLAUSE: on the Special Summon the player draws 2 (the opponent controls 2 cards) and negates 1 face-up card on the field",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3268,
+      "loc": "fusion",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3268": true,
+    "p0.hand.count": 8,
+    "p1.zflag.1.negated": true,
+    "p1.zflag.0.negated": false
+   },
+   "note": "WHICH GATE IS UNDER TEST: none. The board is chosen so the summon is legal - no Kaiser Colosseum, no Unchained Soul of Sharvara, no per-card lock - because the clause being measured is the EFFECT (draw equal to the opponent's cards, then negate 1 face-up card), not the summon. The entry gate now asks ss_lock_refuses, so a blocked summon here would look exactly like a card defect and would be neither. Printed clause (custom_effects_monsters_2.gd:4116): draw cards equal to the number of cards the opponent controls, then negate the effects of 1 face-up card until the end of this turn. MEASURED 2026-12-25, two halves and they disagree: the DRAW half holds - the hand goes 6 (padded) to 8, and the two cards drawn are the ones the contact fusion had just shuffled back (3243, 3244) - but the NEGATE half does not happen on this board: no zone on either side carries the negated flag afterwards, and the pump's target row is never spent on it. The code is the reason to look (custom_effects_monsters_2.gd:4128-4132): it calls choose_zone, and ONLY if that returns non-empty does it call choose_zone_then to set the flag. When the target pick has to be QUEUED (the harness summons inside a frame loop with a screen up, which is the ordinary case there), choose_zone returns empty and the negate is dropped - the draw runs, the negate is skipped, and nothing says so. NOT YET A CARD FINDING: it has to be established whether that is the card or the queue. WHICH GATE IS UNDER TEST: none - the board carries no lock, so the summon is legal and the entry gate is not in the way. FIXED 2026-12-25 (zone_occupant_left): the pick now skips the two zones whose occupants the cost had just shuffled into the Deck, and the negate lands on the opponent's face-up monster in zone 1 (Burstinatrix), while zone 0 (Avian) stays un-negated - that pair is the discrimination. Before the fix the same pick returned my own zone 2, an empty zone."
+  }
+ ]
+}

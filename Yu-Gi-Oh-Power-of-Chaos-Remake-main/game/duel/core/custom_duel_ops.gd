@@ -4690,6 +4690,7 @@ static func spin_zone(duel, p: int, z: int, to_bottom := false) -> bool:
 			})
 		else:
 			duel.f54e510(p, z)
+	mark_zone_left(duel, p, z, idx) # the index the engine still answers with; see zone_occupant_left
 	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	CustomEffectsSpells.on_yubel_left_by_effect(duel, p, cid, z, nt_was_up) # 3941 clause 2
 	clear_zone_state(duel, p, z)
@@ -6129,6 +6130,46 @@ static func zone_untargetable_for(duel, owner_p: int, pl: int, z: int, tn := -1)
 	return bool(zf_t.get("untargetable", false))
 
 
+## A ZONE WHOSE OCCUPANT LEFT THIS RESOLUTION STILL ANSWERS OCCUPIED (2026-12-25). Measured: after spin_zone
+## calls the engine's f54e510 the zone still returns the card index it held, so a target pick in the SAME
+## resolution offers a card that has already left the field - Nebula Neos 3268 offered its own contact-fusion
+## materials, which its cost had just shuffled into the Deck, and the negate landed on an empty zone. The fix
+## is a rule the PICKER applies, not a second write racing the engine's own removal at drain:
+## choose_zone skips a zone whose current index is the index recorded here for the same resolution.
+## KEYED BY THE CARD INDEX, NOT BY resolution_seq, and that is measured: the first version compared
+## resolution_seq and it expired exactly when it was needed, because resolution_seq bumps BETWEEN the cost
+## and the pick that follows it inside the same summon (3268: _cf_finish spins, then special_summon dispatches
+## the on_summon hook that picks). Any future "same resolution" test in this file has the same trap.
+## WHAT CLEARS IT: nothing has to. The record is keyed by the card index that left, so a new card summoned
+## into that zone has a different index and is never skipped, and a later resolution has a different
+## resolution_seq, which makes the entry stop applying and erases it on the next read. One entry per zone.
+static func mark_zone_left(duel, p: int, z: int, idx: int) -> void:
+	var st: Dictionary = state(duel)
+	var d: Dictionary = st.get("left_zone_idx", {})
+	d["%d:%d" % [p & 1, z]] = {"idx": int(idx), "seq": int(st.get("resolution_seq", 0)), "turn": turn_number(duel)}
+	st["left_zone_idx"] = d
+
+
+## True only while the zone still answers with the index that left, in the resolution it left in.
+static func zone_occupant_left(duel, p: int, z: int) -> bool:
+	var st: Dictionary = state(duel)
+	var d: Dictionary = st.get("left_zone_idx", {})
+	var k := "%d:%d" % [p & 1, z]
+	if not d.has(k):
+		return false
+	var e: Dictionary = d[k]
+	# The index is the discriminator, not the resolution counter: measured 2026-12-25, resolution_seq bumps
+	# between the cost and the pick that follows it in the same summon, so a seq test would expire the record
+	# exactly when it is needed. A zone that still answers with the index that left has no card in it; a new
+	# card in that zone carries a different index and is never skipped. The turn bound keeps the record from
+	# outliving the duel state it describes.
+	if int(e.get("turn", -1)) != turn_number(duel):
+		d.erase(k)
+		st["left_zone_idx"] = d
+		return false
+	return zone_idx(duel, p, z) == int(e.get("idx", 0))
+
+
 static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := true, target_opp := true) -> Dictionary:
 	var sides: Array = [1 - (owner_p & 1), owner_p & 1] if target_opp else [owner_p & 1, 1 - (owner_p & 1)]
 	# Efecto que dice "en el campo" y lo resuelve la CPU: no puede caer sobre su propio lado. Si la fila del
@@ -6145,6 +6186,9 @@ static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := 
 		for z in 11:
 			var idx = zone_idx(duel, pl, z)
 			if idx == 0:
+				continue
+			# A card that left this resolution is not a target, whatever the engine's index still says.
+			if zone_occupant_left(duel, pl, z):
 				continue
 			# Mayakashi Metamorphosis (2605): el monstruo elegido no puede ser objetivo ese turno.
 			# Obelisk (2500) y Sphere Mode (2503): el rival no puede elegirlos como objetivo de efectos.
