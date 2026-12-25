@@ -1,0 +1,225 @@
+{
+ "scenarios": [
+  {
+   "name": "2930 MUTANT (must fail): the same three materials and the same Colosseum, but its controller holds FOUR monsters, so count+1 does not exceed the controller's count and the fusion DOES go through - must fail, because the claim beside it asserts the board does not move. This is the cell that proves the gate reads the COUNT and not the card's presence.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 2930,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3268,
+      "loc": "fusion",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "windows": 4,
+      "list_picks": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect_fail": true,
+   "mutant": true,
+   "expect": {
+    "p0.field.any:2561": true,
+    "p0.field.any:3244": true,
+    "p0.field.any:3243": true,
+    "p0.field.any:3268": false
+   },
+   "note": "2930 MUTANT (must fail): the same three materials and the same Colosseum, but its controller holds FOUR monsters, so count+1 does not exceed the controller's count and the fusion DOES go through - must fail, because the claim beside it asserts the board does not move. This is the cell that proves the gate reads the COUNT and not the card's presence. ACT SHAPE: the summon is driven the way the 3268 WITNESS drives it - an ss step then a pump for the material windows - because special_summon alone stalls on the material dialog and a stalled board is not a refusal. Measured 2026-12-26: the first version used special_summon and BOTH the mutant and the no-Colosseum control left the materials on the field, so neither could witness anything."
+  },
+  {
+   "name": "2930 KAISER COLOSSEUM: the opponent of its controller cannot place a monster that would give them more monsters than the controller has. Board: P0 holds the three 3268 materials, P1 holds one monster and 2930 face-up, so 3+1 > 1 and the placement is refused before any cost - the three materials stay and Nebula Neos does not arrive.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2930,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3268,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.any:2561": true,
+    "p0.field.any:3244": true,
+    "p0.field.any:3243": true,
+    "p0.field.any:3268": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "2930 MUTANT (must fail): the same three materials and the same Colosseum, but its controller holds FOUR monsters, so count+1 does not exceed the controller's count and the fusion DOES go through - must fail, because the claim beside it asserts the board does not move. This is the cell that proves the gate reads the COUNT and not the card's presence.",
+   "note": "2930 KAISER COLOSSEUM: the opponent of its controller cannot place a monster that would give them more monsters than the controller has. Board: P0 holds the three 3268 materials, P1 holds one monster and 2930 face-up, so 3+1 > 1 and the placement is refused before any cost - the three materials stay and Nebula Neos does not arrive."
+  },
+  {
+   "name": "2930 CONTROL: the identical board with NO Colosseum - the fusion lands and the three materials leave the field, so the refusal above is the card and not the board.",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3268,
+      "loc": "fusion",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "windows": 4,
+      "list_picks": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2561": false,
+    "p0.field.any:3244": false,
+    "p0.field.any:3243": false,
+    "p0.field.any:3268": true
+   },
+   "note": "2930 CONTROL: the identical board with NO Colosseum - the fusion lands and the three materials leave the field, so the refusal above is the card and not the board. ACT SHAPE: the summon is driven the way the 3268 WITNESS drives it - an ss step then a pump for the material windows - because special_summon alone stalls on the material dialog and a stalled board is not a refusal. Measured 2026-12-26: the first version used special_summon and BOTH the mutant and the no-Colosseum control left the materials on the field, so neither could witness anything. EXPECTATIONS FIXED 2026-12-26: the first version copied the claim's keys, so the control asserted the board does NOT move on the board where it does - a control must assert the opposite of the claim. It now asserts the materials LEAVE and 3268 ARRIVES."
+  }
+ ]
+}
