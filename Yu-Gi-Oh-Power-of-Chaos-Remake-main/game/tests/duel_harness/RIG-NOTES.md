@@ -1950,6 +1950,31 @@ seen_keys=1 never=3 keys=expect_marks.rows, expect_marks.orders, expect_marks.re
 reports its claims as never run while passing on them. It is REPORT ONLY today, so nothing is refused; a lane that
 reads R-NR counts off a marks cell is reading the counter, not the cell.
 
+### Three net facts the next author on that rig needs (2026-12-25)
+
+These belong here because the next net cell will be written beside the joey_net material, and each of them has
+already cost somebody a run.
+
+1. `"net": true` ARMS THE RECORDING TRANSPORT FOR EVERY ACT KIND, NOT ONLY `ai_battle`. Read at
+   duel_harness.gd:7983-7987, where the comment records the measured cause: the arm used to sit inside the
+   `ai_battle` branch, so an `activate` cell carrying `"net": true` ran with no transport installed, recorded no
+   packet, and every `netop<NN>` assertion read 0 - a cell that could not fail, passing for the wrong reason
+   (`net_activate_2760` on yugi, `!! expected p0.netop23 == 1.0, got 0`, before the line existed). `ai_battle`
+   keeps its own arm because it also runs the drive's per-frame bookkeeping. A reader who concluded from the
+   `ai_battle` + `"net": true` pairing two entries up that the Core net leg NEEDS an `ai_battle` act shape was
+   reading a habit, not a constraint: `activate` reaches `_net_arm` too.
+
+2. ON THE WIRE PATH THE QUESTION DOES NOT GO THROUGH A LOCAL HOOK OR A DIALOG. The log's signature is
+   `NET ACT-END` reporting sent/requests, with the ANSWERS line reporting `hook_answered=0 windows=0`: the reply
+   comes back through `net_answers` (the transport's take_custom replies) and is applied by the waiting machine.
+   So "there is no NET HOOK line" is the signature of the wire path, not of nothing having happened. Read the
+   act-end counters before concluding a net cell was inert.
+
+3. R-DU REFUSES A CELL THAT DECLARES `net_picks` WHEN NO WINDOW ON THAT ROUTE EVER READS THEM. That is correct
+   behaviour, not a false refusal: the declaration is unused, and the refusal is what says so. A net cell should
+   declare only the channel its route actually uses - `net_picks` for engine-asked questions reaching the hook,
+   `net_answers` for peer requests on the wire.
+
 ## 2026-12-25 - the hand piles and the deck piles are in DIFFERENT player spaces on the joey rig
 
 Three runs on the mirror-only path, and the third one says where the map bug is not.
