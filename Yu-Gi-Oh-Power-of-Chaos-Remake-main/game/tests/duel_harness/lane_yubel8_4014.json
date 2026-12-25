@@ -1,0 +1,23 @@
+{
+ "scenarios": [
+  {
+   "name": "4014 MUTANT (must fail): the same activation, asserting the copied Spell does nothing - must fail, because Joker's Straight's effect runs and Queen's Knight arrives",
+   "field": [[{"card": 4014, "zone": 5, "c": 0}], []],
+   "hand": [[1003], []],
+   "deck_top": [[3947, 3949, 4018], []],
+   "act": {"kind": "activate", "card": 4014, "loc": "st", "z": 5, "p": 0, "phase": 2, "frames": 240, "list_picks": [0, 0]},
+   "expect": {"p0.field.any:3947": false},
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the key the claim below asserts."
+  },
+  {
+   "name": "4014 Joker's Wild: send Joker's Straight 4018 from the Deck to the GY and resolve ITS effect - Queen's Knight Special Summoned from the Deck, King's Knight added to the hand",
+   "field": [[{"card": 4014, "zone": 5, "c": 0}], []],
+   "hand": [[1003], []],
+   "deck_top": [[3947, 3949, 4018], []],
+   "act": {"kind": "activate", "card": 4014, "loc": "st", "z": 5, "p": 0, "phase": 2, "frames": 240, "list_picks": [0, 0]},
+   "expect": {"p0.grave.has:4018": true, "p0.field.any:3947": true, "p0.hand.has:3949": true},
+   "note": "Proves the Deck cost, the copy and the copied effect's own resolution. Does NOT prove the GY End Phase clause (not written yet), the copied Spell's own once-per-turn NOT being spent (no stat key reads it), or the printed response timing."
+  }
+ ]
+}

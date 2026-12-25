@@ -1,0 +1,23 @@
+{
+ "scenarios": [
+  {
+   "name": "4014 MUTANT (must fail): the same End Phase with Joker's Wild in the GY, asserting it STAYS in the GY - must fail, because a LIGHT Warrior is shuffled back and the Trap returns to the hand",
+   "field": [[], []],
+   "grave": [[4014, 3947], []],
+   "hand": [[], []],
+   "act": {"kind": "end_phase_tick", "p": 0, "frames": 200, "list_picks": [0]},
+   "expect": {"p0.hand.has:4014": false},
+   "expect_fail": true,
+   "note": "Same board, same act, the opposite expectation on the key the claim below asserts."
+  },
+  {
+   "name": "4014 Joker's Wild GY clause: shuffle the LIGHT Warrior Queen's Knight 3947 back into the Deck and return the Trap to the hand",
+   "field": [[], []],
+   "grave": [[4014, 3947], []],
+   "hand": [[], []],
+   "act": {"kind": "end_phase_tick", "p": 0, "frames": 200, "list_picks": [0]},
+   "expect": {"p0.hand.has:4014": true, "p0.grave.has:3947": false},
+   "note": "Proves the GY clause: the target leaves the GY and the Trap comes back. Does NOT prove the once-per-turn (no stat key reads it) or the case with no LIGHT Warrior in the GY, where the clause must not be offered."
+  }
+ ]
+}

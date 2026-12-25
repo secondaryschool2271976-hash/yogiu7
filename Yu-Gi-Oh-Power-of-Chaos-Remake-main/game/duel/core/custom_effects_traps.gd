@@ -5,6 +5,22 @@ extends RefCounted
 ## 1017 Ultimate Offering is a BASE-PACK trap like 969: it is reachable only through NATIVE_OVERRIDES
 ## (custom_card_effects.gd:43), which makes f56e540 answer "no engine row" for it and sends its activation and its
 ## resolution to this file. Without that override an entry for it here would be dead code.
+## Joker's Wild (4014): the Spells whose printed text names all three Knights. Derived 2026-12-25 by reading
+## every row's descriptions.eng in the pool for the three names - 4013 Face Card Fusion and 4018 Joker's
+## Straight are the only two, and 4014 itself is excluded (it is the Trap, not a copy target).
+const JW_COPY_IDS: Array[int] = [4013, 4018]
+
+
+## Every Deck slot holding a Spell this Trap can copy. Checked before the offer and again at resolution.
+static func _jw_deck_candidates(duel, p: int) -> Array:
+	var out: Array = []
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_DECK):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_DECK, i)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) in JW_COPY_IDS:
+			out.append(i)
+	return out
+
+
 const IDS: Array[int] = [
 	3690,
 	# 3954 sits at the top of this array rather than beside the numeric rows it belongs with: the 3988 handler
@@ -24,10 +40,14 @@ const IDS: Array[int] = [
 	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173, 3513,
 	3283, 3286, 3288, 3289, 3291, 3297, 3313, 3684, 3914, 3940,
 	FINAL_GEAS,
+	# 25 Dec 2026, the Yubel-deck batch: 4014 Joker's Wild (copy a Spell that names all three Knights).
+	4014
 ]
 
 ## Final Geas. THE NUMBER IS THE PACK ALLOCATION AT THE TIME OF WRITING, NOT A PERMANENT FACT: it was 3978 on
 ## origin/main 9da95eab (3952 in the lane tree before that moved). Naming it once is the point - the id appears in
+
+
 ## the IDS gate above, in can_activate and in resolve, and a renumber that missed one of three places would leave a
 ## Trap that still renders, still activates and does nothing. Re-point this and the compile error finds the rest.
 const FINAL_GEAS := 3978
@@ -228,6 +248,17 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 	var opp = 1 - p
 	var ev := str(ctx.get("event", "free"))
 	var pf = CustomDuelOps.pflags(duel, p)
+	if cid == 4014:
+		# Joker's Wild: a Main Phase or Battle Phase Trap whose cost is a Spell from the Deck that names all three
+		# Knights. With no such Spell in the Deck there is nothing to copy, so it is not offered at all.
+		if loc != CustomDuelOps.LOC_HAND and loc != CustomDuelOps.LOC_FIELD_ST:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 4014, 0):
+			return false
+		var jw_ph: int = CustomDuelOps.phase(duel)
+		if jw_ph != CustomDuelOps.PHASE_M1 and jw_ph != CustomDuelOps.PHASE_BP and jw_ph != CustomDuelOps.PHASE_M2:
+			return false
+		return not _jw_deck_candidates(duel, p).is_empty()
 	if cid == 3954:
 		# Canopic Protector, clause 1: "Once per Chain, when your opponent activates a card or effect: You can
 		# Special Summon 1 'Horus' monster from your hand or GY". The activation event is the OPPONENT's chain link,
@@ -615,6 +646,31 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		4014: # Joker's Wild
+			# "During the Main or Battle Phase: Send 1 Spell from your Deck to the GY that specifically lists all of
+			# 'Queen's Knight', 'King's Knight', and 'Jack's Knight'; this effect becomes that Spell's effect when
+			# that card is activated. ..." The candidate set is read from the pool's printed text: 4013 Face Card
+			# Fusion and 4018 Joker's Straight are the only Spells in this pool that name all three.
+			# The copied effect runs through the Spell module's own resolve - the same code path the card runs when
+			# it is activated itself - with a player flag that suppresses the COPIED card's once-per-turn marking:
+			# the printed text spends Joker's Wild's once-per-turn, not the other card's.
+			CustomDuelOps.mark_hopt(duel, p, 4014, 0)
+			var jw_c: Array = _jw_deck_candidates(duel, p)
+			if jw_c.is_empty():
+				return true
+			var jw_go := func(slot: int) -> void:
+				var jw_id: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, slot))
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, slot, p, CustomDuelOps.LOC_GRAVE)
+				CustomDuelOps.shuffle_deck(duel, p)
+				CustomDuelOps.set_pflag_net(duel, p, "jw_copy_no_opt", 1)
+				CustomEffectsSpells.resolve(duel, p, jw_id, CustomDuelOps.LOC_HAND, z, {})
+				CustomDuelOps.set_pflag_net(duel, p, "jw_copy_no_opt", 0)
+			if jw_c.size() == 1:
+				jw_go.call(int(jw_c[0]))
+				return true
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK,
+					func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in JW_COPY_IDS, true, jw_go)
+			return true
 		1017: # Ultimate Offering: activating the card does nothing by itself. It turns face up, stays there (a Continuous
 			# Trap, csub 4, so the engine keeps it), and from then on the summon gate offers an extra Normal Summon or
 			# Set for 500 LP - CustomDuelOps.ultimate_offering_ready answers from the face-up card, and
@@ -1890,6 +1946,24 @@ static func on_standby_tick(duel, tp: int) -> void:
 						CustomDuelOps.destroy_zone(duel, pl, pz)
 				CustomDuelOps.choose_zone_then(duel, pl, func(d, t_pl, t_z, _t_idx): return not (t_pl == pl and t_z == pz) and CustomDuelOps.can_hold_spell_counter(d, t_pl, t_z), true, false, tgt_run923)
 static func on_end_phase(duel, tp: int) -> void:
+	# Joker's Wild (4014), GY clause: "During the End Phase, if this card is in your GY: You can target 1 LIGHT
+	# Warrior monster in your GY; shuffle it into the Deck, and if you do, add this card to your hand." The pick is
+	# the question (closing the list declines, the printed "you can"), and the shuffle is the condition the return
+	# is printed on: the card comes back only after a monster actually left the GY.
+	var jw_ep: int = tp & 1
+	if CustomDuelOps.find_pile_index_by_id(duel, jw_ep, CustomDuelOps.LOC_GRAVE, 4014) >= 0 \
+			and CustomDuelOps.can_hopt(duel, jw_ep, 4014, 1):
+		var jw_lw := func(d, idx, _s) -> bool:
+			return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 1 \
+					and CustomDuelOps.monster_race(d, idx) == 15
+		if CustomDuelOps.choose_pile_card(duel, jw_ep, CustomDuelOps.LOC_GRAVE, jw_lw, true) >= 0:
+			CustomDuelOps.choose_pile_then(duel, jw_ep, CustomDuelOps.LOC_GRAVE, jw_lw, true, func(slot: int) -> void:
+				CustomDuelOps.mark_hopt(duel, jw_ep, 4014, 1)
+				CustomDuelOps.move_pile_card(duel, jw_ep, CustomDuelOps.LOC_GRAVE, slot, jw_ep, CustomDuelOps.LOC_DECK)
+				CustomDuelOps.shuffle_deck(duel, jw_ep)
+				var jw_i: int = CustomDuelOps.find_pile_index_by_id(duel, jw_ep, CustomDuelOps.LOC_GRAVE, 4014)
+				if jw_i >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, jw_ep, CustomDuelOps.LOC_GRAVE, jw_i), true)
 	for pl in 2:
 		if CustomDuelOps.has_faceup_id(duel, pl, 2867) and pl != tp: # Bottomless Shifting Sand
 			var best = -1

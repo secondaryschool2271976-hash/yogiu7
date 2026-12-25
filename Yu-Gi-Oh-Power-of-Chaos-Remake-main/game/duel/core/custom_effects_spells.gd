@@ -2014,7 +2014,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# monsters" - ss_lock_refuses knows "divine", "machine", "dark_hero", "hero" and "heroic" and has no
 		# LIGHT-Warrior kind, the same gap 3999 records; (b) the GY End Phase clause ("target 1 LIGHT Warrior
 		# monster in your GY; shuffle it into the Deck, and if you do, add this card to your hand") is not written.
-		CustomDuelOps.mark_hopt(duel, p, 4018)
+		# A copied Joker's Straight (Joker's Wild 4014) spends the TRAP's once-per-turn, not this card's.
+		if not bool(CustomDuelOps.pflags(duel, p).get("jw_copy_no_opt", false)):
+			CustomDuelOps.mark_hopt(duel, p, 4018)
 		var js_flt := func(d, idx, _s) -> bool: return idx != 0 and CustomDuelOps.raw_id(d, idx) != 4018
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, js_flt, true, func(js_pick: int) -> void:
 			if js_pick < 0:
@@ -2038,7 +2040,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# One activation per turn, then the shared fusion primitive: materials from the hand or the face-up field,
 		# plus ONE Deck material while a knight is controlled. The primitive records the Fusion Summon, so the
 		# summoned monster's own on-Fusion-Summon clause fires.
-		CustomDuelOps.mark_opd(duel, p, 4013)
+		# A copied Face Card Fusion (Joker's Wild 4014) spends the TRAP's once-per-turn, not this card's.
+		if not bool(CustomDuelOps.pflags(duel, p).get("jw_copy_no_opt", false)):
+			CustomDuelOps.mark_opd(duel, p, 4013)
 		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], CustomDuelOps.LOC_GRAVE,
 				_fcf_target, Callable(), _fcf_deck_slots(duel, p))
 		return true
