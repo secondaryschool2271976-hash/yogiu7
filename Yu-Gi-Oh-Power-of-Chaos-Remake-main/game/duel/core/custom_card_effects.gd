@@ -822,6 +822,15 @@ static func special_locked(duel, p: int) -> bool:
 static func can_special_summon(duel, p: int, cid: int, loc: int, slot: int) -> bool:
 	if special_locked(duel, p):
 		return false
+	# PER-CARD SUMMON LOCKS ARE ASKED HERE, NOT ONLY IN THE PRIMITIVE (2026-12-25). special_summon_from_pile asks
+	# ss_lock_refuses, but it asks it after the caller has already paid: for a Contact Fusion the materials are spun
+	# into the Deck and the Deck shuffled first, so the player lost three monsters for a monster that could not arrive
+	# (Unchained Soul of Sharvara 4003 against Nebula Neos 3268, measured on hero_3268_cost_break.json). The Extra Deck
+	# menu asks this gate per pile card (duel_port_f.gd:118), so the monster this activation would produce is known
+	# here: the card is simply never offered. _cf_finish keeps the same check as the backstop for the routes that do
+	# not come through this gate.
+	if CustomDuelOps.ss_lock_refuses(duel, p & 1, cid):
+		return false
 	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from your Extra Deck." The Extra Deck is the
 	# fusion pile (LOC_FUSION) in this engine, which is the pile every Extra Deck summon comes from.
 	if loc == CustomDuelOps.LOC_FUSION and CustomDuelOps.has_faceup_id(duel, p & 1, CustomDuelOps.ORICHALCOS_ID):

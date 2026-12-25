@@ -360,6 +360,19 @@ static func _cf_start(duel, p: int, cid: int, loc: int, slot: int, k0: int, used
 
 static func _cf_finish(duel, p: int, cid: int, loc: int, slot: int, used: Array) -> int:
 	var recipe: Array = CONTACT_FUSION_RECIPES[cid]
+	# A COST IS NEVER PAID BEFORE THE SUMMON IS KNOWN TO BE POSSIBLE (2026-12-25). The materials are spun into the
+	# Deck and the Deck is shuffled a few lines below, BEFORE special_summon_from_pile - and that primitive has several
+	# early returns that then leave the player with three monsters gone, a shuffled Deck and no monster. The shuffle
+	# cannot be undone, so a restore is not a fix: ask the whole set BEFORE the first spin. Same pre-flight as
+	# _miracle_finish (custom_effects_spells.gd:4768), which asks it before it banishes a single material, and the same
+	# set special_summon_from_pile itself refuses on (:5061, :5090, :5104, :5116). free_monster_zone is read with the
+	# material zones added back, because the cost is what frees them. Measured on hero_3268_colosseum_refusal.json:
+	# without this, Kaiser Colosseum 2930 makes the contact fusion pay its cost and summon nothing.
+	if CustomDuelOps.free_monster_zone(duel, p) + used.size() < 1 \
+			or CustomDuelOps.extra_deck_locked(duel, p) or CustomDuelOps.ss_lock_refuses(duel, p, cid) \
+			or CustomDuelOps.colosseum_blocks(duel, p) or CustomDuelOps.ss_intrinsic_refuses(cid, CustomDuelOps.LOC_FUSION) \
+			or not CustomDuelOps.ss_route_ok(duel, cid, false, CustomDuelOps.LOC_FUSION):
+		return -1
 	for i in used.size():
 		if not _cf_zone_ok(duel, p, int(used[i]), recipe[i], used.slice(0, i)):
 			return -1

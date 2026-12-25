@@ -1,0 +1,137 @@
+{
+ "name": "3268 contact fusion cost under a per-card summon lock",
+ "scenarios": [
+  {
+   "name": "WITNESS #0 (contrast board) for: 3268 COST NOT PAID UNDER SHARVARA: the summon is refused at the gate, so the three materials must still be on my field and Nebula Neos must not arrive",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3268,
+      "loc": "fusion",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2561": true,
+    "p0.field.any:3244": true,
+    "p0.field.any:3243": true,
+    "p0.field.any:3268": false
+   },
+   "expect_fail": true,
+   "note": "The thing-under-test removed: the same board without Unchained Soul of Sharvara 4003. It declares the claim's own keys and values, and it must go RED on every one of them, because without the lock the contact fusion runs, the three materials leave the field and Nebula Neos arrives. That is what makes the claim a measurement instead of a board it set up.",
+   "role": "control"
+  },
+  {
+   "name": "3268 COST NOT PAID UNDER SHARVARA: the summon is refused at the gate, so the three materials must still be on my field and Nebula Neos must not arrive",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 4003,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3268,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.any:2561": true,
+    "p0.field.any:3244": true,
+    "p0.field.any:3243": true,
+    "p0.field.any:3268": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #0 (contrast board) for: 3268 COST NOT PAID UNDER SHARVARA: the summon is refused at the gate, so the three materials must still be on my field and Nebula Neos must not arrive",
+   "note": "Unchained Soul of Sharvara 4003 face-up on MY side: 'while it is face-up in the Monster Zone, you cannot Special Summon monsters, except Fiend monsters' (custom_duel_ops.gd:5019-5026); Nebula Neos 3268 is not a Fiend. MEASURED 2026-12-25: the ENTRY gate (custom_card_effects.gd:817 special_locked) did not ask this predicate, so can_special_summon said yes, _cf_start walked the three material slots, _cf_finish spun the materials into the Deck and shuffled, and only then did special_summon_from_pile refuse - three monsters gone, Deck shuffled, no monster. The gate now asks ss_lock_refuses, so the card is never offered, and _cf_finish keeps the same check as the backstop for the routes that do not come through the gate. The claim is that the board does NOT move, so it carries allow_static_expect and names the WITNESS twin where it does."
+  }
+ ]
+}
