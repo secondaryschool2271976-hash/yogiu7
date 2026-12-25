@@ -1,0 +1,149 @@
+{
+ "scenarios": [
+  {
+   "name": "4018 DECLARE-PICKS ARM: the step declares the discard row (declare_picks [1,0]) and the filler 2521 is the card discarded, Polymerization survives",
+   "field": [
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 808,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4018,
+     1003,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3947,
+     3949
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3688
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 4018,
+    "loc": "hand",
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 4018,
+      "force_activate": true,
+      "declare_picks": [
+       1,
+       0
+      ],
+      "frames": 400,
+      "list_picks": [
+       0
+      ]
+     },
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_refused": true,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2521": true,
+    "p0.hand.has:1003": true
+   },
+   "note": "The row is declared at STEP level. Under the fixed pump the picker takes row 1; under the old pump it took row 0 and this cell is RED."
+  },
+  {
+   "name": "4018 DECLARE-PICKS CONTROL (must be RED): the same declaration, asserting the row-0 card 1003 was the discard - the value the OLD pump produced by default",
+   "field": [
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 808,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4018,
+     1003,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3947,
+     3949
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3688
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 4018,
+    "loc": "hand",
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 4018,
+      "force_activate": true,
+      "declare_picks": [
+       1,
+       0
+      ],
+      "frames": 400,
+      "list_picks": [
+       0
+      ]
+     },
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_refused": true,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:1003": true
+   },
+   "note": "Must-fail control. It goes GREEN on the broken instrument (row 0 taken by default) and RED once the step's declaration is honoured. A fix that leaves this GREEN has not been proven."
+  }
+ ]
+}

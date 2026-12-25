@@ -15393,6 +15393,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.frame()
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
 					_close_list_like_window(duel, stp); duel.list_gone()
+				# A DECLARE PICKER IS NOT A YES/NO - A LATENT HAZARD, NOT A BRANCH (2026-12-25). A declare picker is an
+				# open dialog carrying declare_holder, and its answer is a ROW in holder[0] plus the Yes. A step that
+				# declares dlg_ans would answer the YES alone and accept whatever row the holder already held - row 0 -
+				# so it would choose a row it never named. NO CELL REACHES THIS TODAY: the picker in this shape opens
+				# during the FRAMES loop, where _pump_live consumes it first (measured 2026-12-25 on zz_dpk_guard.json,
+				# an 4018 cell declaring step dlg_ans: "LIVE_CHOICE declare picker: row 0 -> value 0" from _pump_live,
+				# no line from here). A guard was written here first and removed because it could not fire - an inert
+				# guard reads as evidence. A cell that later parks a picker into a hand_activate or set re-enter loop
+				# hits this, and the fix then is a row, not a Yes.
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
 					_answer(duel, int(stp["dlg_ans"]), "dlg_ans", false)
 				if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
@@ -22335,12 +22344,38 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# ONE ENTRY, ONE WINDOW: the row is TAKEN from the queue (non-destructive, one cursor shared with the
 		# end-of-cell pump and with every other route) instead of popped out of the cell's own declaration.
 		var _ph_pre: Dictionary = _plan_head() if _plan_on else {}
-		var _dpick: Dictionary = _dq_take(picks, "list_picks", _pl_lvl, "LIVE_CHOICE declare")
+		# THE STEP'S OWN declare_picks IS THE CHANNEL FOR THIS WINDOW (2026-12-25). declare_picks was armed at CELL
+		# level only (:7243, cell else the act dict), so a st_native STEP that declared it wrote a key nothing read:
+		# the picker fell through to list_picks/answers and, when the step declared neither, to the default row 0.
+		# MEASURED on 4018 (the Yubel row's reproduction, zz_dpk_cell1.json, before this change): step declare_picks
+		# [1,0], the picker took row 0, Polymerization was discarded instead of the filler, the Deck add was left as
+		# an open list and step 2 then refused "card 1003 not in hand". Taken with its own step-level cursor, the
+		# same way answers and list_picks are taken above.
+		var _dps: Dictionary = _dq_pick_step(sc, stp, "declare_picks")
+		var _dpk: Dictionary = {"ok": false, "val": null}
+		if str(_dps["lvl"]) == "step":
+			_dpk = _dq_take(_dps["arr"], "declare_picks", "step", "LIVE_CHOICE declare (step)")
+		var _dpick: Dictionary = {"ok": false, "val": null}
 		var _dans: Dictionary = {"ok": false, "val": null}
-		if not bool(_dpick["ok"]):
+		if not bool(_dpk["ok"]):
+			_dpick = _dq_take(picks, "list_picks", _pl_lvl, "LIVE_CHOICE declare")
+		if not bool(_dpk["ok"]) and not bool(_dpick["ok"]):
 			_dans = _dq_take(ans, "answers", _pl_lvl, "LIVE_CHOICE declare")
-		var had_row: bool = bool(_dpick["ok"]) or bool(_dans["ok"])
-		var drow: int = int(_dpick["val"]) if bool(_dpick["ok"]) else (int(_dans["val"]) if bool(_dans["ok"]) else 0)
+		var had_row: bool = bool(_dpk["ok"]) or bool(_dpick["ok"]) or bool(_dans["ok"])
+		var drow: int = int(_dpk["val"]) if bool(_dpk["ok"]) else (int(_dpick["val"]) if bool(_dpick["ok"]) else (int(_dans["val"]) if bool(_dans["ok"]) else 0))
+		# THE CREDIT NAMES THE CHANNEL THAT ANSWERED (2026-12-25). It said "declare_picks" whichever array the row
+		# came from, so a cell that answered a picker with list_picks was credited under a key it never wrote. The
+		# step's own declare_picks keeps that name; list_picks and answers now say what they are.
+		# THE ALIAS IS DELIBERATE, DO NOT "FIX" IT INTO A REFUSAL (parent ruling 2026-12-25). Answering a declare
+		# picker from list_picks is the corpus CONVENTION, not a slip: lane_yubel8_4018's three green cells answer
+		# this same 4018 picker with act-level list_picks [0,0], and DECL_CREDIT_KEYS maps a declare_picks credit
+		# back to a list_picks declaration by design, so the accounting was never mislabelled. Refusing it would
+		# flip a working population to enforce a rule nobody wrote.
+		var _drow_ch: String = "declare_picks"
+		if bool(_dpick["ok"]):
+			_drow_ch = "list_picks"
+		elif bool(_dans["ok"]):
+			_drow_ch = "answers"
 		# THE YES IS A DECLARATION TOO (2026-12-12). A declare picker asks two things: which ROW (the holder) and
 		# the Yes that accepts it. This branch used to hardcode the Yes to 1 and read only the row, so a cell that
 		# declared `answers: [1]` for the Yes was told "1 of 1 declared answers were never used" beside an ANSWERS
@@ -22381,7 +22416,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			if _plan_on:
 				_credit_declared("plan", _window_sig(duel, "dlg"))
 			else:
-				_credit_declared("declare_picks", _window_sig(duel, "dlg"))
+				_credit_declared(_drow_ch, _window_sig(duel, "dlg"))
 		# declare_options are the option LABELS ("Dragon", "Zombie", ...) and the picker's buttons carry the
 		# id: for a type/name declare that is row+1 (RACE_IDS starts at 1, Dragon=1). int("Zombie") is 0, which
 		# is why a naive int() here declares nothing.
