@@ -61,7 +61,8 @@
    "expect": {
     "p0.field.any:3688": false
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "role": "control"
   },
   {
    "name": "3406 PROBE native: with Ra's Disciple 3406 face up the native fusion does not happen",
@@ -175,7 +176,8 @@
    "expect": {
     "p0.field.any:3944": false
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "role": "control"
   },
   {
    "name": "3406 PROBE custom: with 3406 face up the custom fusion does not happen and the materials stay where they are",
