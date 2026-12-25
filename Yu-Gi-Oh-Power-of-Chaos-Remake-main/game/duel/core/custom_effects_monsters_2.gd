@@ -294,6 +294,109 @@ const CONTACT_FUSION_RECIPES := {
 ## Phase returns at all. (It used to say the riders were unimplemented; stale, corrected 2026-12-10 on bec28405.)
 const CONTACT_FUSION_EP_RETURN := [3210, 3211, 3221, 3222, 3223, 3224, 3225, 3226, 3261, 3264, 3268]
 
+
+## ---- Special Summon by the card's OWN printed procedure: no Spell, materials shuffled back into the Deck ----
+## Phantom of Yubel (4016): "1 'Yubel' monster + 1 Fiend monster with 0 ATK/DEF. Must be Special Summoned (from your
+## Extra Deck) by shuffling the above cards from your hand, field, and/or GY into the Deck/Extra Deck."
+##
+## NOT a Contact Fusion and NOT a Fusion Summon. It prints "Must be Special Summoned", not "Must be Fusion Summoned",
+## so the summon must not write a fusion record - that is custom_fusion_extra.fuse_srcs(..., fusion_summon = false).
+## The two halves it needs already exist and are joined here rather than copied: custom_fusion_extra supplies the slot
+## vocabulary (SPEC_YUBEL / SPEC_FIEND_ZERO through ExtraCardEffects.spec_match) and the hand-and-GY sources, and
+## fuse_srcs supplies the shuffle-to-Deck destination. Nothing in CONTACT_FUSION_RECIPES is touched, so 3268, 3261,
+## 3210-3226, 3264 and 3512 keep the exact route they were measured on.
+const OWN_PROCEDURE_RECIPES := {
+	4016: [ExtraCardEffects.SPEC_YUBEL, ExtraCardEffects.SPEC_FIEND_ZERO],
+}
+## Where the own-procedure materials may come from besides the controller's face-up field, which every slot may use.
+## 4016 prints "from your hand, field, and/or GY"; the field half is implicit in candidates()/sources().
+const OWN_PROCEDURE_LOCS := [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]
+
+
+## The greedy plan for slots k.. of `recipe`, or [] when one of them cannot be paid. Used only to drop a slot option
+## that would leave the REST of the recipe unpayable - the player is still asked for every slot.
+static func _op_plan(duel, p: int, recipe: Array, k: int, used: Array, first_ix: int) -> Array:
+	var out: Array = []
+	var u: Array = used.duplicate()
+	var fi: int = first_ix
+	while k < recipe.size():
+		var opts: Array = FusionExtra.candidates(duel, p, int(recipe[k]), u, fi, OWN_PROCEDURE_LOCS)
+		if opts.is_empty():
+			return []
+		var pick: Array = opts[0]
+		out.append(pick)
+		u.append(FusionExtra.src_key(pick))
+		if fi == 0:
+			fi = int(pick[2])
+		k += 1
+	return out
+
+
+## Can the card be offered at all: is every slot payable right now.
+static func _op_feasible(duel, p: int, cid: int) -> bool:
+	var recipe: Array = OWN_PROCEDURE_RECIPES[cid]
+	return _op_plan(duel, p, recipe, 0, [], 0).size() == recipe.size()
+
+
+## Ask the player for EVERY slot, one legal card included (his rule of 2026-12-20), then summon with exactly the
+## sources that were chosen. `chosen` holds the sources answered so far.
+static func _op_start(duel, p: int, cid: int, loc: int, slot: int, k: int, chosen: Array) -> int:
+	var recipe: Array = OWN_PROCEDURE_RECIPES[cid]
+	if k >= recipe.size():
+		return _op_finish(duel, p, cid, loc, slot, chosen)
+	var used: Array = []
+	var first_ix: int = 0
+	for src: Array in chosen:
+		used.append(FusionExtra.src_key(src))
+		if first_ix == 0:
+			first_ix = int(src[2])
+	var opts: Array = FusionExtra.candidates(duel, p, int(recipe[k]), used, first_ix, OWN_PROCEDURE_LOCS)
+	var keep: Array = []
+	for o: Array in opts:
+		var rest_fi: int = first_ix if first_ix != 0 else int(o[2])
+		if _op_plan(duel, p, recipe, k + 1, used + [FusionExtra.src_key(o)], rest_fi).size() == recipe.size() - (k + 1):
+			keep.append(o)
+	if keep.is_empty():
+		return -1
+	var labels: Array = []
+	for o: Array in keep:
+		labels.append("%s (#%d)" % [CustomDuelOps.card_name(duel, int(o[2])), int(o[1]) + 1])
+	var title: String = CustomDuelOps.lang_text(
+		"اختر مادة %s رقم %d" % [CustomDuelOps.card_name(duel, cid), k + 1],
+		"Elige el material %d de %s" % [k + 1, CustomDuelOps.card_name(duel, cid)],
+		"Choose material %d for %s" % [k + 1, CustomDuelOps.card_name(duel, cid)])
+	var kk := k
+	var ch: Array = chosen.duplicate()
+	var res: Array = [-1]
+	var on_pick := func(sel) -> void:
+		res[0] = _op_start(duel, p, cid, loc, slot, kk + 1, ch + [sel])
+	var asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+		return CustomDuelOps.ask_pick(duel, p, title, labels, keep, on_pick))
+	if asked:
+		return int(res[0])
+	return _op_start(duel, p, cid, loc, slot, k + 1, chosen + [keep[0]])
+
+
+## The summon itself, after every slot was chosen. The pre-flight is _cf_finish's, asked before a single card moves:
+## the materials on the field free their own zones, which is why the field count is added back to the free zones.
+static func _op_finish(duel, p: int, cid: int, loc: int, slot: int, chosen: Array) -> int:
+	var field_mats: int = 0
+	for src: Array in chosen:
+		if int(src[0]) == 0:
+			field_mats += 1
+	# free_monster_zone answers a ZONE INDEX (-1 when the field is full), not a count: the field materials free their
+	# own zones, so a full field is only fatal when every material came from a pile.
+	var free_z: int = CustomDuelOps.free_monster_zone(duel, p)
+	if (free_z < 0 and field_mats == 0) \
+			or CustomDuelOps.extra_deck_locked(duel, p) or CustomDuelOps.ss_lock_refuses(duel, p, cid) \
+			or CustomDuelOps.colosseum_blocks(duel, p) or CustomDuelOps.ss_intrinsic_refuses(cid, CustomDuelOps.LOC_FUSION) \
+			or not CustomDuelOps.ss_route_ok(duel, cid, false, CustomDuelOps.LOC_FUSION):
+		return -1
+	var z: int = FusionExtra.fuse_srcs(duel, p, cid, chosen, CustomDuelOps.LOC_DECK, false)
+	# Zone of the last finished own-procedure summon, for a caller that got -1 because a material prompt was still open.
+	CustomDuelOps.state(duel)["last_own_procedure"] = {"p": p, "cid": cid, "z": z}
+	return z
+
 ## Elemental HERO Brave Neos (3262): "When this card destroys an opponent's monster by battle: You can add 1
 ## Spell/Trap from your Deck to your hand that specifically lists the card "Elemental HERO Neos" in its text."
 ## The set is MEASURED, not guessed, the same way DARK_FUSION_LISTERS_M1 was: every row of
@@ -488,7 +591,7 @@ const HOOK_ONLY_IDS: Array[int] = [3184, 3187, 3202, 3230, 3232, 3233, 3235, 325
 
 
 static func handles(cid: int) -> bool:
-	return cid in IDS or cid in HOOK_ONLY_IDS or CONTACT_FUSION_RECIPES.has(cid)
+	return cid in IDS or cid in HOOK_ONLY_IDS or CONTACT_FUSION_RECIPES.has(cid) or OWN_PROCEDURE_RECIPES.has(cid)
 
 
 ## Black Metal Dragon / Red-Eyes Baby Dragon: equip the card in `loc`/`slot` (hand, GY or its own
@@ -1147,6 +1250,10 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 		return false
 	if CustomLegendary.handles(cid):
 		return CustomLegendary.can_special_summon(duel, p, cid, loc, _slot)
+	if OWN_PROCEDURE_RECIPES.has(cid):
+		# Only from the Extra Deck, by shuffling the printed materials from the hand, field and/or GY. No Spell is
+		# used and the summon is not a Fusion Summon.
+		return loc == CustomDuelOps.LOC_FUSION and _op_feasible(duel, p, cid)
 	if CONTACT_FUSION_RECIPES.has(cid):
 		# Only from the Extra Deck, by shuffling the printed materials from the field (the materials free their own zone).
 		return loc == CustomDuelOps.LOC_FUSION and _cf_feasible(duel, p, CONTACT_FUSION_RECIPES[cid], 0, [])
@@ -1290,6 +1397,8 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	p &= 1
 	if not can_special_summon(duel, p, cid, loc, slot):
 		return -1
+	if OWN_PROCEDURE_RECIPES.has(cid):
+		return _op_start(duel, p, cid, loc, slot, 0, [])
 	if CONTACT_FUSION_RECIPES.has(cid):
 		return _cf_start(duel, p, cid, loc, slot, 0, [])
 	if cid == 3999:

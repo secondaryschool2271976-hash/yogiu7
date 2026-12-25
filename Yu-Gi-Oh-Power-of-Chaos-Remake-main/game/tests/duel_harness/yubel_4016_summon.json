@@ -1,0 +1,106 @@
+{
+ "_note": "Phantom of Yubel 4016: the summon by its own printed procedure, which no cell covered. PRINTED: '1 \"Yubel\" monster + 1 Fiend monster with 0 ATK/DEF / Must be Special Summoned (from your Extra Deck) by shuffling the above cards from your hand, field, and/or GY into the Deck/Extra Deck.' NOT a Fusion Summon, so no fusion record is written. GATE UNDER TEST: the Extra Deck entry gate (CustomCardEffects.can_special_summon -> CustomDuelOps.ss_lock_refuses / extra_deck_locked, asked per Extra Deck card at duel_port_f.gd:118). This board carries NO lock and NO field spell on purpose: with a lock the card is refused before the route is reached and the red is the gate, not the card. FIXTURE: the Extra Deck must declare 4016 at scenario level ('fusion': [[4016], []]) or find_pile_index_by_id returns -1 and special_summon_from_pile returns -1 with the materials already spun - an empty Extra Deck reads exactly like a card defect.",
+ "scenarios": [
+  {
+   "name": "4016 PHANTOM OF YUBEL SUMMON BY ITS OWN PROCEDURE: Yubel 3230 in hand and Spirit of Yubel 3232 in the GY are shuffled back into the DECK and Phantom of Yubel arrives from the Extra Deck",
+   "note": "The recipe is OWN_PROCEDURE_RECIPES at custom_effects_monsters_2.gd:308, [SPEC_YUBEL, SPEC_FIEND_ZERO]: slot 1 is a 'Yubel' monster by NAME (3230, 3231, 3234 - 3232 and 3233 are not 'Yubel' by name), slot 2 is a Fiend with 0 ATK and 0 DEF. Here the two slots are paid from two DIFFERENT piles on purpose - 3230 from the hand and 3232 from the GY - because 'from your hand, field, and/or GY' is the half the contact-fusion route could not say. Both are read through ExtraCardEffects.spec_match, so the guard there (NO_FUSION_MATERIAL_IDS) and the SPEC_FIEND_ZERO arm are both under test. The keys are deltas: 4016 arrives on the field, 3230 leaves the hand, 3232 leaves the GY, and BOTH are in the DECK, not the Graveyard - a route that sent them to the GY would pass every other key.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3230
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3232
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     4016
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 4016,
+      "loc": "fusion",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:4016": true,
+    "p0.hand.has:3230": false,
+    "p0.grave.has:3232": false,
+    "p0.grave.has:3230": false,
+    "p0.deck.has:3230": true,
+    "p0.deck.has:3232": true,
+    "p0.fusion.has:4016": false
+   },
+   "static_expect_mutant": "4016 TWIN (must fail): the same route with Elemental HERO Avian 2555 in the GY where the 0 ATK/DEF Fiend should be, so Phantom of Yubel must not arrive"
+  },
+  {
+   "name": "4016 TWIN (must fail): the same route with Elemental HERO Avian 2555 in the GY where the 0 ATK/DEF Fiend should be, so Phantom of Yubel must not arrive",
+   "note": "A control that must go RED: same drive, same Extra Deck, but slot 2 is Avian 2555 - a Warrior, 1000 ATK and 1000 DEF. If SPEC_FIEND_ZERO matched anything with a slot free, or if the route ignored the second slot, 4016 would arrive here too and the claim cell above would be a board rather than a measurement. The premise: can_special_summon must be false, so the ss step is refused before any card moves. STATIC BY NECESSITY: a refusal moves nothing, so the board is the same before and after; this cell declares allow_static_expect and mutant:true, and the claim cell above names it in static_expect_mutant, which is the shape the harness accepts for a static claim (duel_harness.gd:4354-4365).",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3230
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     4016
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 4016,
+      "loc": "fusion",
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:4016": true
+   },
+   "expect_fail": true,
+   "role": "control",
+   "allow_static_expect": true,
+   "mutant": true
+  }
+ ]
+}

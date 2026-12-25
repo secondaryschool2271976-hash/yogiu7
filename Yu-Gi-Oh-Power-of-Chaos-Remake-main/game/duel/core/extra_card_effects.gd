@@ -165,6 +165,12 @@ const SPEC_OJAMA := 9011
 ## "Yubel" as a NAME (3230 Yubel, 3231 Terror Incarnate, 3234 The Ultimate Nightmare; both of the latter print
 ## "This card's name becomes 'Yubel'"). 3232 Spirit of Yubel and 3233 are NOT "Yubel" by name.
 const SPEC_YUBEL := 9012
+## 9064 = any Fiend monster with 0 ATK and 0 DEF. Phantom of Yubel (4016) prints "1 'Yubel' monster + 1 Fiend monster
+## with 0 ATK/DEF". The same property test is already written inline for Gruesome Grave Squirmer (3936) at
+## custom_effects_monsters_2.gd:3568-3579 (race 3, both printed stats 0); this arm is that test as a spec so a recipe
+## can name it. Race is prop bits 20-24 (3 = Fiend), ATK bits 9-17 and DEF bits 0-8, both x10 - the same reads
+## SPEC_MACHINE_2100 and SPEC_WATER_LV10 use.
+const SPEC_FIEND_ZERO := 9064
 const OJAMA_MONSTER_IDS := [2999, 3177, 3178, 3179, 3180]
 
 ## Materiales genericos de las recetas de fusion (ids falsos, no son cartas):
@@ -301,6 +307,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id == 2561 or (raw_id == 2562 and on_field) else 0
 	if spec == SPEC_YUBEL:
 		return 1 if raw_id in [3230, 3231, 3234] else 0
+	if spec == SPEC_FIEND_ZERO:
+		return 1 if ((prop >> 20) & 0x1f) == 3 and ((prop >> 9) & 0x1ff) == 0 and (prop & 0x1ff) == 0 else 0
 	if spec == SPEC_OJAMA:
 		return 1 if raw_id in OJAMA_MONSTER_IDS else 0
 	if spec >= SPEC_DRAGON and spec <= SPEC_WATER_LV10:

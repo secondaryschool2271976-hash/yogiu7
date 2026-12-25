@@ -131,50 +131,103 @@ static func resolve(duel, p: int, recipe_of: Callable, locs: Array, dest: int, f
 			on_done.call(z))
 
 
-## Consume the materials, record the fusion, summon. Returns the zone the monster landed in, or -1.
-## Field zones are cleared before any pile index moves, because a pile move renumbers the pile and a zone does not;
-## pile sources are then consumed from the highest index down so the remaining indices stay valid.
-static func fuse(duel, p: int, fi: int, recipe_of: Callable, locs: Array, dest: int, deck_slots := 0) -> int:
-	var fidx: int = CustomDuelOpsRef.pile_idx(duel, p, CustomDuelOpsRef.LOC_FUSION, fi)
-	if fidx == 0:
-		return -1
-	var fid: int = CustomDuelOpsRef.raw_id(duel, fidx)
-	# BEFORE ANY MATERIAL MOVES (2026-12-25). The refusal used to happen inside special_summon_from_pile, which is
-	# after this function has already sent every material to the Graveyard - measured on lane_3406_pair.json: the
-	# player lost 3947/3948/3949 for a summon that was never going to happen.
+## Every legal source for ONE recipe slot, in the same order sources() searches: the controller's face-up field zones
+## first, then the piles in `locs`. `used` holds the keys already taken ("z:<zone>" for the field, "<loc>:<i>" for a
+## pile, see src_key). This exists so a caller can ASK the player for each slot instead of taking the first legal card:
+## his rule of 2026-12-20 is that a card with a choice asks, and a silent first-match is the defect that rule stops.
+static func candidates(duel, p: int, spec: int, used: Array, first_ix: int, locs: Array) -> Array:
+	var out: Array = []
+	for zz in 5:
+		var zx: int = CustomDuelOpsRef.zone_idx(duel, p, zz)
+		var zk: String = "z:%d" % zz
+		if zx != 0 and not (zk in used) and CustomDuelOpsRef.is_face_up(duel, p, zz) and match_spec(duel, zx, spec, true, first_ix):
+			out.append([0, zz, zx])
+	for loc: int in locs:
+		for i in CustomDuelOpsRef.pile_count(duel, p, loc):
+			var cx: int = CustomDuelOpsRef.pile_idx(duel, p, loc, i)
+			var k: String = "%d:%d" % [loc, i]
+			if not (k in used) and match_spec(duel, cx, spec, false, first_ix):
+				out.append([loc, i, cx])
+	return out
+
+
+## The key candidates()/sources() use for `used`.
+static func src_key(src: Array) -> String:
+	if int(src[0]) == 0:
+		return "z:%d" % int(src[1])
+	return "%d:%d" % [int(src[0]), int(src[1])]
+
+
+## Consume EXACTLY these sources and summon `fid` from the Extra Deck.
+##
+## `fusion_summon` is what separates the two printed shapes. TRUE (the default, and every existing caller's path) is a
+## real Fusion Summon: record_fusion_check is written and mf_keep is held across the summon, so
+## special_summon_from_pile treats it as a fusion and the card fires its own on-Fusion-Summon clause. FALSE is a
+## Special Summon by the card's own procedure: Phantom of Yubel (4016) prints "Must be Special Summoned (from your
+## Extra Deck) by shuffling...", NOT "Must be Fusion Summoned", so it must NOT be recorded as a fusion. The flag lives
+## here, in the file whose whole job is a real Fusion Summon, rather than as an exception inside the contact path where
+## every card is one.
+##
+## `dest` is where the materials go. LOC_GRAVE and LOC_BANISH are the two the existing callers use; LOC_DECK is the
+## printed "into the Deck/Extra Deck" of 4016 and is a SPIN, so the Deck is shuffled afterwards.
+static func fuse_srcs(duel, p: int, fid: int, srcs: Array, dest: int, fusion_summon := true) -> int:
+	# BEFORE ANY MATERIAL MOVES: a target the gates refuse must not cost the player a single card.
 	if CustomDuelOpsRef.fusion_target_refused(duel, p, fid):
-		return -1
-	var rec: Array = recipe_of.call(fid)
-	if rec.is_empty():
-		return -1
-	var srcs: Array = sources(duel, p, rec, locs, deck_slots)
-	if srcs.size() != rec.size():
 		return -1
 	var mat_idxs: Array = []
 	for src: Array in srcs:
 		mat_idxs.append(int(src[2]))
+	# Field zones are cleared before any pile index moves, because a pile move renumbers the pile and a zone does not;
+	# pile sources are then consumed from the highest index down so the remaining indices stay valid.
 	for src: Array in srcs:
 		if int(src[0]) != 0:
 			continue
-		if dest == CustomDuelOpsRef.LOC_BANISH:
-			CustomDuelOpsRef.banish_zone(duel, p, int(src[1]))
-		else:
-			CustomDuelOpsRef.send_zone_to_gy(duel, p, int(src[1]))
+		match dest:
+			CustomDuelOpsRef.LOC_DECK:
+				CustomDuelOpsRef.spin_zone(duel, p, int(src[1]))
+			CustomDuelOpsRef.LOC_BANISH:
+				CustomDuelOpsRef.banish_zone(duel, p, int(src[1]))
+			_:
+				CustomDuelOpsRef.send_zone_to_gy(duel, p, int(src[1]))
 	var pile_srcs: Array = []
 	for src: Array in srcs:
 		if int(src[0]) != 0:
 			pile_srcs.append(src)
 	pile_srcs.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
 	for src: Array in pile_srcs:
-		if dest == CustomDuelOpsRef.LOC_BANISH:
-			CustomDuelOpsRef.banish_from_pile(duel, p, int(src[0]), int(src[1]))
-		else:
-			CustomDuelOpsRef.move_pile_card(duel, p, int(src[0]), int(src[1]), p, dest)
+		match dest:
+			CustomDuelOpsRef.LOC_DECK:
+				CustomDuelOpsRef.move_pile_card(duel, p, int(src[0]), int(src[1]), p, CustomDuelOpsRef.LOC_DECK)
+			CustomDuelOpsRef.LOC_BANISH:
+				CustomDuelOpsRef.banish_from_pile(duel, p, int(src[0]), int(src[1]))
+			_:
+				CustomDuelOpsRef.move_pile_card(duel, p, int(src[0]), int(src[1]), p, dest)
+	if dest == CustomDuelOpsRef.LOC_DECK:
+		CustomDuelOpsRef.shuffle_deck(duel, p)
 	var sfi: int = CustomDuelOpsRef.find_pile_index_by_id(duel, p, CustomDuelOpsRef.LOC_FUSION, fid)
 	if sfi < 0:
 		return -1
-	CustomDuelOpsRef.record_fusion_check(duel, p, fid, mat_idxs)
-	CustomDuelOpsRef.state(duel)["mf_keep"] = true
+	if fusion_summon:
+		CustomDuelOpsRef.record_fusion_check(duel, p, fid, mat_idxs)
+		CustomDuelOpsRef.state(duel)["mf_keep"] = true
 	var z: int = CustomDuelOpsRef.special_summon_from_pile(duel, p, CustomDuelOpsRef.LOC_FUSION, sfi, p)
-	CustomDuelOpsRef.state(duel)["mf_keep"] = false
+	if fusion_summon:
+		CustomDuelOpsRef.state(duel)["mf_keep"] = false
 	return z
+
+
+## Consume the materials, record the fusion, summon. Returns the zone the monster landed in, or -1.
+## The body moved into fuse_srcs when 4016 needed to name its own sources. Every caller of fuse() passes the same
+## arguments it always did and reaches the same path, with fusion_summon true - the default, unchanged behaviour.
+static func fuse(duel, p: int, fi: int, recipe_of: Callable, locs: Array, dest: int, deck_slots := 0) -> int:
+	var fidx: int = CustomDuelOpsRef.pile_idx(duel, p, CustomDuelOpsRef.LOC_FUSION, fi)
+	if fidx == 0:
+		return -1
+	var fid: int = CustomDuelOpsRef.raw_id(duel, fidx)
+	var rec: Array = recipe_of.call(fid)
+	if rec.is_empty():
+		return -1
+	var srcs: Array = sources(duel, p, rec, locs, deck_slots)
+	if srcs.size() != rec.size():
+		return -1
+	return fuse_srcs(duel, p, fid, srcs, dest, true)
