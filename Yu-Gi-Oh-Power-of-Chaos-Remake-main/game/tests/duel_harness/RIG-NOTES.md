@@ -2018,3 +2018,31 @@ channel name or on the window kind. Read from the code, not from a run:
   _ans_consumed without either of the other two is a credit the refusal cannot see, and vice versa.
 That is the same row as the three-counters-at-different-sites entry: four counters now, written at four
 sites, and the comparison reads three of them.
+
+## 2026-12-25 - set_pflags prints success and cannot carry a string flag: int() eats it
+
+Population first (corpus, 7048 cells): 27 cells in 15 files use `set_pflags`, and exactly ONE asserts a
+flag it set - `pflag_reader_proof.json` cell C "seeded flag reads back", on `disk_cmd_used`, an INT. So
+no committed cell has ever seeded a string flag, which is why this was not seen before.
+
+THE MECHANISM, from the code: `set_pflags` writes
+    CustomDuelOps.pflags(eng, spf_e)[str(spf_k)] = int(spf_d[spf_k])      (:7629)
+and `int("machine")` is 0. So a STRING flag lands as integer 0, the print on the next line names the KEY
+only ("set_pflags scenario p0 -> engine p0: [ss_lock_kind]"), and the reader `pP.pflag.NAME` returns 0.
+Every gate that tests a string flag then sees "0" instead of the word: custom_effects_monsters_1.gd:214
+and :216 compare `str(pf.get("ss_lock_kind", "")) == "divine" / == "machine"`.
+`ss_lock_kind` is the ONLY string-valued pflag in the tree (5 writers, all `set_pflag_net(..., "machine"
+/ "divine" / "dark_hero")`), so the class is small and precisely bounded - but inside it every cell that
+arms a lock through set_pflags measures an UNLOCKED board while reading as armed.
+
+IT IS NOT THE DECK-PILE KEY-SPACE SPLIT, and that hypothesis is dead: the writer and the reader agree on
+both the object and the player. `pflags(duel, p)` keys `state(duel)["player_flags"][p & 1]`, `state()` is
+keyed by instance id and `share_state` aliases the Joey adapter's query engine to the real one
+(joey_presentation_adapter.gd:1182), the write goes through `pflags(eng, engine_p)` with the adapter flip
+applied at :7627, and the reader maps its player through `_rp` before asking. Same dictionary, same
+player, different TYPE. A coercion is the whole defect.
+
+The fix is one line - store the value as given and coerce only where a gate wants an int - and it is NOT
+made here: a seeding key that can carry a string changes what every one of the 27 cells can express, and
+that wants its own red (a cell that seeds `ss_lock_kind: "machine"` and shows the gate biting) before it
+lands.
