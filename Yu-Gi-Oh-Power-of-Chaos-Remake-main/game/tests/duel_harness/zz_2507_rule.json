@@ -1,0 +1,271 @@
+{
+ "scenarios": [
+  {
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 2510,
+      "zone": 3
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2507
+    ],
+    []
+   ],
+   "name": "ANCIENT CHANT 2507 RULE SWITCH (claim): banish 2507, Tribute Summon Ra with three 2400 Tributes, then a 1200 monster enters the GY - the GY-top-three rule gives 7900+6000=13900",
+   "act": {
+    "kind": "st_native",
+    "card": 2501,
+    "p": 0,
+    "steps": [
+     {
+      "op": "gy_activate",
+      "card": 2507,
+      "p": 0,
+      "frames": 120
+     },
+     {
+      "op": "tribute_summon",
+      "card": 2501,
+      "p": 0,
+      "action": 0,
+      "phase": 2,
+      "dlg_answer": 1,
+      "picks": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 1,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 2,
+        "at": 20
+       }
+      ],
+      "post_frames": 300
+     },
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 3,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.atk.0": 13900
+   },
+   "note": "THE DISCRIMINATING BOARD. Three Red-Eyes (2400 each) are Tributed for Ra, then a fourth monster (Armed Dragon LV3 2510, 1200) is sent to the GY on top of them. The two rules now DISAGREE: the tribute-ids rule sums the three Tributes (7200), the GY-top-three rule sums the newest three monsters in the GY (1200+2400+2400 = 6000). Ra pays 7900 LP (8000 -> 100) on either board, so 13900 means the CLAUSE'S RULE is in force and 15100 means Ra's printed rule is. Measured 2026-12-25."
+  },
+  {
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 2510,
+      "zone": 3
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2507
+    ],
+    []
+   ],
+   "name": "ANCIENT CHANT 2507 RULE SWITCH (arm B): the same board WITHOUT the banishment - Ra's printed rule gives 7900+7200=15100",
+   "act": {
+    "kind": "st_native",
+    "card": 2501,
+    "p": 0,
+    "steps": [
+     {
+      "op": "tribute_summon",
+      "card": 2501,
+      "p": 0,
+      "action": 0,
+      "phase": 2,
+      "dlg_answer": 1,
+      "picks": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 1,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 2,
+        "at": 20
+       }
+      ],
+      "post_frames": 300
+     },
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 3,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.atk.0": 15100
+   },
+   "note": "The same board and the same two actions with 2507 still in the GY and never activated: Ra uses its printed rule (the Tributes it actually got), 7200, so 15100. The pair A/B is the measurement: the numbers differ by exactly the 1200 the extra monster contributes to one rule and not the other."
+  },
+  {
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 2510,
+      "zone": 3
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2507
+    ],
+    []
+   ],
+   "name": "ANCIENT CHANT 2507 RULE SWITCH (mutant): the banished board claiming the printed rule's 15100 - MUST go RED",
+   "act": {
+    "kind": "st_native",
+    "card": 2501,
+    "p": 0,
+    "steps": [
+     {
+      "op": "gy_activate",
+      "card": 2507,
+      "p": 0,
+      "frames": 120
+     },
+     {
+      "op": "tribute_summon",
+      "card": 2501,
+      "p": 0,
+      "action": 0,
+      "phase": 2,
+      "dlg_answer": 1,
+      "picks": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 1,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 2,
+        "at": 20
+       }
+      ],
+      "post_frames": 300
+     },
+     {
+      "op": "send_gy",
+      "p": 0,
+      "z": 3,
+      "frames": 60
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.atk.0": 15100
+   },
+   "note": "The mutant: the same board and the same steps as arm A, claiming B's number. If this reads green then A's 13900 means nothing, because the cell would accept either rule.",
+   "expect_fail": true,
+   "role": "control",
+   "mutant": true
+  }
+ ]
+}
