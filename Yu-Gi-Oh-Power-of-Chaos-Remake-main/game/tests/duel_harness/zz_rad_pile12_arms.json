@@ -164,6 +164,41 @@
    }
   },
   {
+   "name": "B2554-0C MUST-FAIL: on ARM-B's board (the Level 10 Aqua IS there) it asserts the CONTROL's absence claim, so it fails on the same three keys - the red arm the CONTROL below needs",
+   "field": [
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2554
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2554,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2554,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.any:2554": false
+   },
+   "note": "The payoff arm. Same board and act as god_slime_2554_clauses.json #2 (2554 in the FUSION pile, pile_loc 12, action 10, pile_card 2554, Guardian Slime 2588 on the field). BEFORE the change it read REFUSED [R-AD] with CMENU mask=0x0; AFTER it prints '.. R-AD NOT APPLIED: pile_loc=12 ...', 'CACT action=10 ret=0' and is judged on its own three claims. This is also POP-2: the ten-cell population is reproduced here as POP-1..POP-10 and this is its second member. A COPY of god_slime_2554_clauses.json scenario #2, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Origin",
+   "expect_fail": true
+  },
+  {
    "name": "POP-3 COPY of god_slime_2554_clauses.json #3: B2554-0C CONTROL: no Level 10 Aqua 0 ATK monster - the procedure is refused and nothing moves",
    "field": [
     [
@@ -198,7 +233,7 @@
    },
    "note": "A COPY of god_slime_2554_clauses.json scenario #3, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: Population: 2554 is NOT staged through field - it arrives through the card's own Extra Deck procedure (core_hand_action), which the setup enforce call does not reach. Do not compare this cell's numbers against a field-staged cell as if they were the same population. This is an ABSENCE claim - nothing moves when the procedure is refused - so it is declared as one (absence + red_witness) rather than",
    "absence": true,
-   "red_witness": "ARM-B (also POP-2) COPY of god_slime_2554_clauses.json #2: B2554-0 - the cell the whole change exists for: REFUSED before, and with the exemption it reaches f53a400 and its three claims are measured"
+   "red_witness": "B2554-0C MUST-FAIL: on ARM-B's board (the Level 10 Aqua IS there) it asserts the CONTROL's absence claim, so it fails on the same three keys - the red arm the CONTROL below needs"
   },
   {
    "name": "POP-4 COPY of probe_lane12b.json #0: PROBE 2560 via core_hand_action fusion pile",

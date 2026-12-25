@@ -5030,9 +5030,12 @@ func _run() -> void:
 				# stop, one branch over. It now resolves against the cells that ALREADY RAN in this file: exact name
 				# first, then the cell sharing the witness's leading label (the prose form several files use, e.g. "3209
 				# C2 RED-BEFORE in this same file: ..."). A name that resolves to nothing is UNMEASURED, with the name
-				# in the output. WHAT THIS DOES NOT PROVE: that the resolved cell went RED - only that it exists and
-				# ran earlier. A per-cell verdict record is the next step, and until it exists this line must not be
-				# read as "the witness was checked for redness".
+				# in the output. THE WITNESS IS ALSO CHECKED FOR REDNESS, a few lines below: the record landed at
+				# :701 (_cell_mutant_red), :4794 (written for any cell whose own checks failed) and :5056 (the check),
+				# so a resolved witness that did not go RED is UNMEASURED with its own reason. Until 2026-12-25 this
+				# comment said the opposite - "a per-cell verdict record is the next step" - while the record was
+				# already there, which is a guard whose own documentation denies it. Corrected in the same patch that
+				# gives the five absence controls an arm that can actually go red.
 				var _abs_res: String = ""
 				var _abs_why: String = ""
 				if _abs_w != "":
