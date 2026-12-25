@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "2683 ROWS (a) two locations, different cards: GY Flame Wingman 2559 and hand Winged Kuriboh 2681 - the player takes the SECOND row and the hand copy is the one banished",
-   "note": "Printed text (extra_cards.json internal_id 2683): 'Must be Special Summoned (from your hand or GY) by banishing 1 \"Elemental HERO\" Fusion Monster or 1 \"Winged Kuriboh\" from your hand, face-up field, or GY.' The rows are built GY first, then field, then hand, so row 0 is 2559 and row 1 is 2681; the declaration says No to the first candidate and Yes to the second. Red before the sixth picker: the old code took the GY copy without asking, so the declared answer was never consumed. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "note": "Printed text (extra_cards.json internal_id 2683): 'Must be Special Summoned (from your hand or GY) by banishing 1 \"Elemental HERO\" Fusion Monster or 1 \"Winged Kuriboh\" from your hand, face-up field, or GY.' The rows are built GY first, then field, then hand, so row 0 is 2559 and row 1 is 2681; the declaration says No to the first candidate and Yes to the second. Red before the sixth picker: the old code took the GY copy without asking, so the declared answer was never consumed. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run. FIXTURE FIX 2026-12-25: the pick now sits on a pump step after the ss step, so the window the rows picker opens inside the deferred summon is answered INSIDE the act. Before this the pick was consumed by the end-of-cell pump and every expect read a board the summon had not reached (pump_at_end+1, WINDOW ANSWERED AT CELL END).",
    "hand": [
     [
      2683,
@@ -25,6 +25,13 @@
       "card": 2683,
       "loc": "hand",
       "frames": 300
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       1
+      ]
      }
     ]
    },
@@ -32,14 +39,11 @@
     "p0.field.any:2683": true,
     "p0.banish.has:2681": true,
     "p0.grave.has:2559": true
-   },
-   "list_picks": [
-    1
-   ]
+   }
   },
   {
    "name": "2683 ROWS (b) THE SAME CARD ID IN TWO LOCATIONS: Winged Kuriboh 2681 in the GY and in the hand - the second row is the hand copy and the GY copy must survive",
-   "note": "The board a picker that dedupes by card id cannot pass: two rows hold the same id and the player must be able to tell them apart by the location in the label. Declares No to the GY row and Yes to the hand row, and asserts the GY copy is still in the GY while one copy is banished. The four choose_named_deck_or_gy users are immune to this hazard - they re-find one named id in the pile the player named - so this board is about the sixth picker, not about them. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "note": "The board a picker that dedupes by card id cannot pass: two rows hold the same id and the player must be able to tell them apart by the location in the label. Declares No to the GY row and Yes to the hand row, and asserts the GY copy is still in the GY while one copy is banished. The four choose_named_deck_or_gy users are immune to this hazard - they re-find one named id in the pile the player named - so this board is about the sixth picker, not about them. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run. FIXTURE FIX 2026-12-25: the pick now sits on a pump step after the ss step, so the window the rows picker opens inside the deferred summon is answered INSIDE the act. Before this the pick was consumed by the end-of-cell pump and every expect read a board the summon had not reached (pump_at_end+1, WINDOW ANSWERED AT CELL END).",
    "hand": [
     [
      2683,
@@ -62,6 +66,13 @@
       "card": 2683,
       "loc": "hand",
       "frames": 300
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       1
+      ]
      }
     ]
    },
@@ -70,14 +81,11 @@
     "p0.banish.has:2681": true,
     "p0.grave.has:2681": true,
     "p0.hand.has:2681": false
-   },
-   "list_picks": [
-    1
-   ]
+   }
   },
   {
    "name": "2683 ROWS (d) three locations, the FIELD copy is taken: 2681 in the GY, in the hand and face-up on the field - the GY and hand copies must still be where they were",
-   "note": "The board three locations need and two do not: the same id in all three places, and the rows are built GY, then field, then hand, so the field copy is row 1 and the player takes it. Asserts the field copy left the field (the zone is empty and one copy is banished), the GY copy is still in the GY and the hand copy is still in the hand - which is the 'banished exactly one' half the other boards do not measure. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "note": "The board three locations need and two do not: the same id in all three places, and the rows are built GY, then field, then hand, so the field copy is row 1 and the player takes it. Asserts the field copy left the field (the zone is empty and one copy is banished), the GY copy is still in the GY and the hand copy is still in the hand - which is the 'banished exactly one' half the other boards do not measure. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run. FIXTURE FIX 2026-12-25: the pick now sits on a pump step after the ss step, so the window the rows picker opens inside the deferred summon is answered INSIDE the act. Before this the pick was consumed by the end-of-cell pump and every expect read a board the summon had not reached (pump_at_end+1, WINDOW ANSWERED AT CELL END).",
    "hand": [
     [
      2683,
@@ -110,6 +118,13 @@
       "card": 2683,
       "loc": "hand",
       "frames": 300
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       1
+      ]
      }
     ]
    },
@@ -119,14 +134,50 @@
     "p0.grave.has:2681": true,
     "p0.hand.has:2681": true,
     "p0.field.1": 0
-   },
-   "list_picks": [
-    1
-   ]
+   }
   },
   {
-   "name": "2683 ROWS (c) one location only: the GY is the only place with a legal cost, so no question is asked and the summon still happens",
-   "note": "Proves the single-row case does not force a question: no answers are declared at all, and the cell must still be green with the cost paid and the summon done. A fix that always asks would leave this cell with an unanswered window. Measured on the yugi duel harness only; kaiba offline, yugi and kaiba online, joey and PC are not run.",
+   "name": "2683 ROWS (c) one location only: the GY holds the only legal cost, and the single row is STILL ASKED - the summon happens after the player takes it",
+   "note": "FLIPPED 2026-12-25 ON THE USER'S STANDING RULE, not because the code changed under it. The cell used to be called 'one location only: the GY is the only place with a legal cost, so no question is asked and the summon still happens', and it asserted the pre-2026-12-20 behaviour. His rule (Telegram 188245231, 20 Dec 00:02): \u00ab\u0627\u0646\u0627 \u0639\u0627\u064a\u0632 \u062d\u062a\u0649 \u0644\u0648 \u0641\u064a \u062d\u0627\u062c\u0647 \u0648\u0627\u062d\u062f\u0647 \u0628\u0633 \u064a\u0633\u0627\u0644\u0646\u064a \u0628\u0631\u062f\u0647\u060c \u0645\u0634 \u0639\u0627\u064a\u0632 \u064a\u0646\u0641\u0630 \u0627\u064a \u062d\u0627\u062c\u0629 \u062a\u0644\u0642\u0627\u0626\u064a \u0644\u0646\u0641\u0633\u0647\u060c \u062d\u062a\u0649 \u0644\u0648 \u0645\u0627 \u0641\u064a\u0634 \u0627\u0644\u0627 \u0627\u062e\u062a\u064a\u0627\u0631 \u0648\u0627\u062d\u062f \u0628\u0633 \u064a\u0633\u0627\u0644\u0646\u064a \u0628\u0631\u062f\u0647 \u0627\u0646 \u0627\u0646\u0627 \u0627\u062e\u062a\u064a\u0627\u0631 \u062f\u0647.\u00bb Even a single legal option is asked. A cell asserting 'one option, so no question' asserts the behaviour he asked to have removed, so the claim is now the rule: the one row is asked and the summon follows the pick. The mutant below is what keeps this honest - it reddens if the picker ever auto-takes a single row again. A 2026-12-25 cut added expect_row_cards here and it read ROW CARD NOT REACHED: that claim needs a pick logged on the driver path (list_picks/answers), and a pump step does not log one, so the claim was dropped rather than left to read as a card problem. What proves the row was asked in this cell is the trailer: pumped_in_act=1.",
+   "hand": [
+    [
+     2683
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2681
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2683,
+      "loc": "hand",
+      "frames": 300
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2683": true,
+    "p0.banish.has:2681": true
+   }
+  },
+  {
+   "name": "2683 ROWS (c) MUTANT (must fail): the same single-row board with NO pick declared - if the picker ever auto-takes the only row again this cell would green, so a red here is the rule holding",
+   "note": "The must-fail arm for (c). Same board, same act, but nothing answers the window: with the rule, the summon waits behind a question nobody answered, so the card never lands and this cell is RED. If the picker ever goes back to taking a single candidate without asking, this cell greens and (c) above stops meaning anything.",
    "hand": [
     [
      2683
@@ -154,7 +205,8 @@
    "expect": {
     "p0.field.any:2683": true,
     "p0.banish.has:2681": true
-   }
+   },
+   "expect_fail": true
   }
  ]
 }

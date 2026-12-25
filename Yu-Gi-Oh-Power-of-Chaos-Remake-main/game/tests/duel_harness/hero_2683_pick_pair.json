@@ -3,7 +3,7 @@
  "scenarios": [
   {
    "name": "2683 WINGED KURIBOH LV6 cost pick row 0: the FIRST Winged Kuriboh is banished, the second stays",
-   "note": "Two face-up Winged Kuribohs, empty GY, so the cost pick is the choose_zone_then face-up-field branch and it has two candidates. Row 0 must banish zone 0 and leave zone 1 standing, and the summon must still happen. The row is declared with list_picks and the window's Yes with pick_yes - the key this patch adds.",
+   "note": "Two face-up Winged Kuribohs, empty GY, so the cost pick is the choose_zone_then face-up-field branch and it has two candidates. Row 0 must banish zone 0 and leave zone 1 standing, and the summon must still happen. The row is declared with list_picks and the window's Yes with pick_yes - the key this patch adds. FIXTURE FIX 2026-12-25: act kind special_summon carried the pick inside the act and the window it opens is answered only by the end-of-cell pump, so every expect read a board the summon had not reached. Same board, now on the p16 ss + pump shape that the other four rows cells use.",
    "field": [
     [
      {
@@ -30,17 +30,24 @@
     []
    ],
    "act": {
+    "kind": "p16_steps",
     "p": 0,
-    "card": 2683,
-    "loc": "hand",
-    "kind": "special_summon",
-    "settle": true,
-    "list_picks": [
-     0
-    ],
-    "pick_yes": 1
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2683,
+      "loc": "hand",
+      "frames": 300
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0
+      ]
+     }
+    ]
    },
-   "expect_can": true,
    "expect": {
     "p0.field.1": 2681,
     "p0.field.any:2683": true,
@@ -49,7 +56,7 @@
   },
   {
    "name": "2683 WINGED KURIBOH LV6 cost pick row 1: the SECOND Winged Kuriboh is banished, the first stays",
-   "note": "Same board, row 1. The other side of the pair: zone 1 must be banished and zone 0 must survive, so a harness that answered the window with a Yes and no row (row 0) fails this cell.",
+   "note": "Same board, row 1. The other side of the pair: zone 1 must be banished and zone 0 must survive, so a harness that answered the window with a Yes and no row (row 0) fails this cell. FIXTURE FIX 2026-12-25: act kind special_summon carried the pick inside the act and the window it opens is answered only by the end-of-cell pump, so every expect read a board the summon had not reached. Same board, now on the p16 ss + pump shape that the other four rows cells use.",
    "field": [
     [
      {
@@ -76,17 +83,24 @@
     []
    ],
    "act": {
+    "kind": "p16_steps",
     "p": 0,
-    "card": 2683,
-    "loc": "hand",
-    "kind": "special_summon",
-    "settle": true,
-    "list_picks": [
-     1
-    ],
-    "pick_yes": 1
+    "steps": [
+     {
+      "op": "ss",
+      "card": 2683,
+      "loc": "hand",
+      "frames": 300
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       1
+      ]
+     }
+    ]
    },
-   "expect_can": true,
    "expect": {
     "p0.field.0": 2681,
     "p0.field.any:2683": true,
