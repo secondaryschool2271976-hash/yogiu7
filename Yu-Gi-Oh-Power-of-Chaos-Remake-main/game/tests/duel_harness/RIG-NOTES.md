@@ -1896,3 +1896,26 @@ Also measured, same harness: with `hand` [[2612],[2624]] the baseline compare FA
 pile.0.13/pile.1.13 - the decks differ by composition and the map reads them the wrong way round. The
 trivial board cannot discriminate the map (both decks are the same filler), so that cell is the one
 that makes the map load-bearing, and it is the red the inv fix has to clear.
+
+## 2026-12-25 - the hand piles and the deck piles are in DIFFERENT player spaces on the joey rig
+
+Three runs on the mirror-only path, and the third one says where the map bug is not.
+Measured, all with the same three cells (trivial hand [[],[]] / asym hand [[2612],[2624]] / asym plus a
+one-sided hand->grave break on B's p0):
+  1. (A=false, B=true) as committed: trivial GREEN; asym RED on pile.0.13 and pile.1.13 ONLY - the hand
+     piles 11 and the graves 14 match. Log /tmp/lf/runjna.log.
+  2. the flip derived per machine (A=true, B=true, the rule I proposed): trivial RED on pile.1.11 - the
+     HAND piles break, and the break cell stops being distinguishable from the two above. Log
+     /tmp/lf/runjnm.log, harness md5 66c7374b9ba9ec66c8947564cbd7ffc5. Reverted.
+  3. the deck arrays swapped on both machines ([mk(1),mk(0)] / [mk(0),mk(1)]): trivial GREEN, asym still
+     RED on pile.0.13. So the array order is not what fixes it either. Reverted.
+What the three together establish: with (A=false,B=true) the hands mirror and the decks are inverted
+against each other, and neither flipping the snapshot nor swapping the deck arrays moves that. The deck
+pile (13) and the hand piles (11/14/15) are therefore stored in different player spaces on this engine:
+A engine0's hand equals B engine1's hand, while A engine1's deck equals B engine1's deck. One canonical
+flip per machine cannot read both.
+The next experiment, not run yet: canonicalise pile 13 with the OPPOSITE flip to the hands in _tc_sig,
+and require trivial GREEN, asym GREEN, and the one-sided break still RED. If that goes green while the
+break stays red, the asymmetry is the engine's and the snapshot has to state it; if the break stops
+being red, the change is wrong.
+Tree left at 68147165, harness md5 20cb394c98d06e5bb2e258f043985a36, working tree clean.
