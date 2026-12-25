@@ -673,6 +673,8 @@ const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inj
 ## Curated rather than computed: a per-act allowlist of honoured keys would red cells in every lane in one commit.
 const ATTACK_DECLARE_UNREAD := ["turn", "expect_can", "turn_p", "counters", "zflag", "clear_engine_dialog"]
 var _cur = null              # duel of the scenario currently running
+## Per-cell: the declaration CHANNELS the executed path actually credited (2026-12-25).
+var _decl_credit_keys := {}
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
 ## The act's player in SCENARIO space, and how many CUSTOM (card) questions this cell saw drawn. Both are per cell.
@@ -4367,6 +4369,7 @@ func _run() -> void:
 			var f0 := failures
 			var a0 := _asserted
 			_dna_net(data, sc)
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [dna_net, own check, %s, asserted+%d]" % [_sc_name, "FAIL" if failures > f0 else "internal-pass", _asserted - a0])
 			_cell_bucket(_sc_name, "rejected" if (failures > f0) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f0)
@@ -4396,6 +4399,7 @@ func _run() -> void:
 			var f1 := failures
 			var a1 := _asserted
 			_net_mrs(data, sc)
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [net_mrs, own check, %s, asserted+%d]" % [_sc_name, "FAIL" if failures > f1 else "internal-pass", _asserted - a1])
 			_cell_bucket(_sc_name, "rejected" if (failures > f1) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f1)
@@ -4407,6 +4411,7 @@ func _run() -> void:
 			var f2 := failures
 			var a2 := _asserted
 			_core_net(data, sc)
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [core_net, own check, %s, asserted+%d]" % [_sc_name, "FAIL" if failures > f2 else "internal-pass", _asserted - a2])
 			_cell_bucket(_sc_name, "rejected" if (failures > f2) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f2)
@@ -4431,6 +4436,7 @@ func _run() -> void:
 					_broken += 1
 					failures = f5 + 1
 					print("  !! CONTROL BROKEN (flag_tick): declared expect_fail and nothing failed - it cannot detect a wrong result")
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [flag_tick, measurement, %s]" % [_sc_name, "FAIL" if failures > f5 else "ran"])
 			_cell_bucket(_sc_name, "rejected" if (failures > f5) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f5)
@@ -4442,6 +4448,7 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "turn_watch":
 			var f6 := failures
 			_turn_watch(data, sc)
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [turn_watch, measurement+assert, %s]" % [_sc_name, "FAIL" if failures > f6 else "ran"])
 			_cell_bucket(_sc_name, "rejected" if (failures > f6) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f6)
@@ -4451,6 +4458,7 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "turn_card":
 			var f7 := failures
 			_turn_card(data, sc)
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [turn_card, measurement+assert, %s]" % [_sc_name, "FAIL" if failures > f7 else "ran"])
 			_cell_bucket(_sc_name, "rejected" if (failures > f7) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f7)
@@ -4459,6 +4467,7 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "net_raw_send":
 			var f9 := failures
 			_net_raw_send(data, sc)
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [net_raw_send, measurement+assert, %s]" % [_sc_name, "FAIL" if failures > f9 else "ran"])
 			_cell_bucket(_sc_name, "rejected" if (failures > f9) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f9)
@@ -4468,6 +4477,7 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "turn_echo":
 			var f8 := failures
 			_turn_echo(data, sc)
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [turn_echo, measurement+assert, %s]" % [_sc_name, "FAIL" if failures > f8 else "ran"])
 			_cell_bucket(_sc_name, "rejected" if (failures > f8) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f8)
@@ -4476,6 +4486,7 @@ func _run() -> void:
 			var f3 := failures
 			var a3 := _asserted
 			_ct_net(data, sc)
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [ct_net, own check, %s, asserted+%d]" % [_sc_name, "FAIL" if failures > f3 else "internal-pass", _asserted - a3])
 			_cell_bucket(_sc_name, "rejected" if (failures > f3) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f3)
@@ -4484,6 +4495,7 @@ func _run() -> void:
 			var f4 := failures
 			var a4 := _asserted
 			_joey_net(data, sc)
+			_dbnc_report(sc, _sc_name)
 			_native_net.append("%s [joey_net, own check, %s, asserted+%d]" % [_sc_name, "FAIL" if failures > f4 else "internal-pass", _asserted - a4])
 			_cell_bucket(_sc_name, "rejected" if (failures > f4) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f4)
@@ -4532,6 +4544,7 @@ func _run() -> void:
 		_sig_live_seen.clear()
 		_decl_consumed_dlg = 0
 		_decl_consumed_list = 0
+		_decl_credit_keys = {}
 		_credit_log.clear()
 		_ans_declared = 0
 		_ans_consumed = 0
@@ -5660,6 +5673,7 @@ func _run() -> void:
 			# chain's own decision, and a rule added above it is honoured without touching this block.
 			# REPORT ONLY UNTIL THE POPULATION IS KNOWN: the line prints on every qualifying cell, the REFUSAL is behind
 			# --nr=refuse (default: report), which is R-DU's own order. A cell may opt out with allow_unevaluated + a reason.
+			_dbnc_report(sc, _sc_name)
 			var _nr_allow: String = str(sc.get("allow_unevaluated", "")).strip_edges()
 			var _nr_ctl_early: bool = bool(_cov_control_by_cell.get(_sc_name, false))
 			if not _nr_ctl_early and _cov_decl_n > _cov_eval_n:
@@ -16709,6 +16723,7 @@ func _guard_raise(where: String) -> void:
 
 
 func _credit_declared(key: String, sig: String = "") -> void:
+	_decl_credit_keys[key] = int(_decl_credit_keys.get(key, 0)) + 1
 	if key in CREDIT_ROW_DLG_KEYS or key in DECL_DLG_KEYS:
 		_decl_consumed_dlg += 1
 	elif key in DECL_LIST_KEYS:
@@ -18192,6 +18207,42 @@ func _cov_credit(form: String, n: int = 1) -> void:
 	_sc_checks += 1
 	for _cgi in n:
 		_cov_note_asserted(form)
+
+
+## DECLARED BUT NEVER CONSULTED (2026-12-25, PRINT ONLY). A declared channel key the executed path never credits
+## prints NOTHING today, so the next author reads "no LIST_MARKS line" as "the window never opened" when the truth
+## is "this engine's path does not read that key at all" - absence of evidence and evidence of absence printed
+## identically, the same disease as a counter that counts an intention. Population: the harness's own declaration
+## CHANNELS, declared non-empty anywhere on the cell (scenario or act) and never credited by _credit_declared.
+## PRINT ONLY until the population is measured ON BOTH PATHS: it is called from the shared verdict chain AND from
+## every own-verdict branch (dna_net, net_mrs, core_net, ct_net, joey_net, the tick/watch/echo families) at the
+## point each one records its own verdict, because those cells never reach the shared chain - counting them without
+## wiring those branches would report "zero on joey" when the truth is "the line never ran there". The cell name is
+## PASSED IN: _sc_name is a local of _run, so a method cannot see it (the same trap recorded for the witness).
+func _dbnc_report(sc: Dictionary, cell_name: String) -> void:
+	var _dbnc_declared: Array = []
+	for _dbnc_src in [sc, sc.get("act", {})]:
+		if typeof(_dbnc_src) != TYPE_DICTIONARY:
+			continue
+		for _dbnc_k in (DECL_DLG_KEYS + DECL_LIST_KEYS + ["list_marks", "net_answers"]):
+			if _dbnc_k in _dbnc_declared:
+				continue
+			var _dbnc_v = (_dbnc_src as Dictionary).get(_dbnc_k, null)
+			var _dbnc_has: bool = false
+			if typeof(_dbnc_v) == TYPE_ARRAY:
+				_dbnc_has = not (_dbnc_v as Array).is_empty()
+			elif _dbnc_v != null:
+				_dbnc_has = true
+			if _dbnc_has:
+				_dbnc_declared.append(str(_dbnc_k))
+	var _dbnc_never: Array = []
+	for _dbnc_k2 in _dbnc_declared:
+		if int(_decl_credit_keys.get(_dbnc_k2, 0)) == 0:
+			_dbnc_never.append(str(_dbnc_k2))
+	if _dbnc_never.is_empty():
+		return
+	var _dbnc_route: String = "joey" if (_cur != null and CustomDuelOps.is_joey(_cur)) else "core"
+	print("== DECLARED BUT NEVER CONSULTED '%s': %s on %s :: PRINT ONLY" % [cell_name, ", ".join(_dbnc_never), _dbnc_route])
 
 
 ## Count every form a cell can declare a claim in, and keep the dotted names so the print can say what never ran.
