@@ -1804,3 +1804,28 @@ f6c8f845 + this patch, `== HARNESS md5=b3491a47313138db8fe2c76da011a5c6`:
 partition check is itself counting a doubly-labelled cell twice (REFUSED + UNMEASURED, and SETUP + ABORTED are the two
 shapes in this file). (2) `ARM-A` reading REFUSED and UNMEASURED at once: a refusal is not "no delta", and a bucket that
 says otherwise will make every refusal look like a hole in a later census.
+
+## THREE COUNTERS, ONE CELL, THREE STORIES - AND A REFUSAL THAT NAMED THE WRONG CULPRIT (2026-12-25, measured)
+
+`sp2_b4` 2743 and 2719 were read for a week as "the harness answers the first dialog and auto-answers the rest". The
+instrumented run says otherwise. The harness answered BOTH dialogs of 2743 - the declared answer on the first, a reuse
+on the second - and credited both ("CREDIT answers landed on .../q=34.2449683113#0#1" and "#1#3"). What refused the
+cell was a different window class: the card asks WHICH Spell/Trap to send, the cell declared no pick, and the
+declare-picker accepted its DEFAULT row 0. The accusation said "the ENGINE answered it", which sent every reader to the
+dialog pump.
+
+**Two defects, both in the accounting, not in the pump.**
+1. `_ans_consumed` was never raised by `_pump_live`, so a cell whose answers the live pump applied read `consumed=0`
+   while `credited_any_key=2` and the refusal read `consumed dlg=2`. One cell, three counters, three stories. The two
+   live paths that apply a declaration (the dialog take, and the declare picker's row/Yes) now raise it where they
+   apply it, and the reuse path does not - a reuse applies no declared entry.
+2. The accusation hardcoded "the ENGINE". When a declare picker has no declaration left it is answered by THIS
+   INSTRUMENT's default row, and the line now says so, per window, from a record kept for the cell. Same for the
+   ANSWER SPENT ON ANOTHER WINDOW line and for the run trailer, which now points at the per-cell line for WHO answered
+   instead of asserting the engine did.
+
+**What the cells needed was a declaration, not a fix:** `2719` with `list_picks: [0]` and no answers reads GREEN,
+windows=1, asserted+2 - it had been refused with the correct effect resolved. `2743` is NOT settled: with
+`answers[1,0] + list_picks[0]` it still refuses (consumed 2, credited 3, five windows), and with `list_picks[0,0]` it
+refuses with consumed 3 credited 4. Its resolution asks more windows than the cell declares, and the right declaration
+has not been found yet - that is a fixture question, recorded here rather than papered over.

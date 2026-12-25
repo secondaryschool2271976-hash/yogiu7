@@ -410,6 +410,10 @@ var _ans_declared: int = 0
 var _declared_any_key_n: int = 0
 var _declared_mode_str: String = ""   # the key families this cell declared, with the level each was written at
 var _ans_consumed: int = 0
+# WHO ANSWERED A WINDOW THE CELL DID NOT DECLARE (2026-12-25). The accusation below used to say "the ENGINE answered
+# it" whatever had happened, and on a declare picker with no declaration left what answers is the HARNESS's own
+# default row. A refusal that names the wrong culprit sends the next reader to the wrong file, so the actual answerer
+# is recorded here, per window signature, and the two accusation lines read it.
 ## R-HOOK (2026-12-14): answers the ENGINE asked for and the NET HOOK returned from the cell's scripted picks.
 ## The pump path counts its own consumption in _ans_consumed; the net route answers through net_test_hook, so without
 ## this counter a net cell read consumed=0 even when every question it asked was answered, and the trailer called it a
@@ -478,6 +482,7 @@ var _wrong_window_charged: int = 0         # cells charged ANSWER SPENT ON ANOTH
 ## still open" is fixed by answering the re-ask. They are counted apart and both are printed (CELL line, census).
 var _credit_open_charged: int = 0          # cells charged CREDITED BUT STILL OPEN in this run
 var _decl_consumed_dlg: int = 0
+var _default_answerer: Dictionary = {}   # window sig -> who answered it when the cell declared nothing for it
 var _decl_consumed_list: int = 0
 var _cell_answers_declared: bool = false
 ## STAGE 1, per window kind: a declaration answers a dialog or a list, and the reporter fires per kind. The single
@@ -4525,6 +4530,7 @@ func _run() -> void:
 		_credit_log.clear()
 		_ans_declared = 0
 		_ans_consumed = 0
+		_default_answerer.clear()   # per cell: a signature from the last cell must not label this one's windows
 		_hook_answered = 0
 		_net_win_ord = 0
 		_c_decl_unused = 0
@@ -6126,7 +6132,7 @@ func _run() -> void:
 	elif not _pf_walked:
 		print("== KNOWN RED declared=NOT WALKED (this run loaded %d file(s) and walked none; the corpus census of marks needs --preflight) seen=%d%s" % [_pf_files_seen, _known_red_cells.size(), (": " + ", ".join(_known_red_cells)) if not _known_red_cells.is_empty() else ""])
 	if not _auto_answered_cells.is_empty():
-		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the ENGINE answered it, so the choice these cells measure is not a player's: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
+		print("== AUTO-ANSWERED PROMPTS cells=%d prompts=%d: a prompt opened and the cell declared no answer for it, so the choice these cells measure is not a player's - WHO answered each window (the engine, or this harness's own declare-picker default) is named on the per-cell AUTO-ANSWERED line: %s" % [_auto_answered_cells.size(), _auto_answered_total, ", ".join(_auto_answered_cells)])
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -17331,7 +17337,7 @@ func _resolve_accusations(duel = null) -> void:
 			_wrong_window_charged += 1
 			_c_wrong_window += 1
 			failures += 1
-			print("  !! ANSWER SPENT ON ANOTHER WINDOW in '%s' (%s): this window (%s) has no declared answer of its own, and a declared answer landed on %s instead - so the window under test was answered by the ENGINE and this cell measured no decision of its own" % [_sc_cur, _k, _sig, _elsewhere])
+			print("  !! ANSWER SPENT ON ANOTHER WINDOW in '%s' (%s): this window (%s) has no declared answer of its own, and a declared answer landed on %s instead - so the window under test was answered by %s and this cell measured no decision of its own" % [_sc_cur, _k, _sig, _elsewhere, str(_default_answerer.get(_sig, "the ENGINE"))])
 		_auto_answered += 1
 		_auto_answered_total += 1
 		if not _auto_answered_cells.has(_sc_cur):
@@ -17348,7 +17354,7 @@ func _resolve_accusations(duel = null) -> void:
 		if _k == "dlg" and _ac_sig.begins_with("dlg:msg="):
 			var _ac_msg: int = int(_ac_sig.substr(8).split("/")[0])
 			_ac_ident = "msg %d %s" % [_ac_msg, _dlg_say(duel, _ac_msg)]
-		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): %s - no declared answer was consumed for this window, so the ENGINE answered it and the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, _k, _ac_ident])
+		print("  !! AUTO-ANSWERED PROMPT in '%s' (%s): %s - no declared answer was consumed for this window, so %s answered it and the choice this cell measures is not the player's. Declare answers/list_picks, or allow_open_prompt if the open window is the thing under test" % [_sc_cur, _k, _ac_ident, str(_default_answerer.get(_ac_sig, "the ENGINE"))])
 		# HARD REFUSAL (parent ruling 2026-12-10). This used to be a note beside a verdict that still counted. A cell
 		# that declared an answer and consumed none of it was answered by the ENGINE, so the choice it measures is not a
 		# player's and it is not a measurement at all: it is refused, by name, in the refusal voice, and the exit turns
@@ -22373,6 +22379,13 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# Credit a declared row the way the answer pass does: this route consumes the declaration too, and without
 		# the credit _resolve_accusations accuses the engine for a window the cell had already answered.
 		if had_row:
+			# COUNT IT WHERE IT IS APPLIED (2026-12-25). _credit_declared below has always counted this window in
+			# _decl_consumed_dlg, but _ans_consumed - the counter the ANSWERS line prints as "consumed=" - was only
+			# raised by the legacy pump and the in-act takers, never by this one. Measured on sp2_b4 2743 and 2719:
+			# "consumed=0 hook_answered=0 credited_any_key=2 windows=4 credited_dlg=2" beside a refusal reading
+			# "consumed dlg=2". One cell, three counters, three stories - which is what made a declare-picker
+			# problem look like a dialog-pump problem for a week.
+			_ans_consumed += 1
 			# A PLAN ENTRY IS CREDITED UNDER ITS OWN CHANNEL (2026-12-16). A plan's entries name the channel they
 			# answer (list_picks, answers, ...), and the declaration accounting matches a credit against a DECLARED
 			# key: crediting the literal "declare_picks" on a cell that declared `plan` reads as a credit under a
@@ -22392,6 +22405,10 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# is why a naive int() here declares nothing.
 		# Measured on field_2760: the engine reads declared_race = holder[0] + 1, so holder[0] is the 0-based ROW.
 		# (value 1 declared race 2, value 2 declared race 3 - one off, caught by the fixture, not by a guess.)
+		if not had_row:
+			# THE HARNESS ANSWERED THIS ONE, NOT THE ENGINE. With no declared row and no declared answer left, the
+			# picker is accepted with row 0 below; that is this instrument's default, and the accusation must say so.
+			_default_answerer[_window_sig(duel, "dlg")] = "the harness's own declare-picker DEFAULT row %d (the cell had no declaration left for this window)" % drow
 		var dval: int = drow
 		var holder: Array = duel.dialog_open["declare_holder"]
 		holder[0] = dval
@@ -22427,6 +22444,8 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		var _at: Dictionary = _dq_take(ans, "answers", _pl_lvl, "LIVE_CHOICE dialog")
 		var had_a: bool = bool(_at["ok"])
 		var a: int = int(_at["val"]) if had_a else 0
+		if had_a:
+			_ans_consumed += 1   # a DECLARED answer was applied here; the reuse below applies none, so it does not count
 		if had_a:
 			_credit_declared("answers", _window_sig(duel, "dlg"))  # a declared answer decided this custom dialog
 		# REUSE THE LAST ANSWER FOR THE SAME WINDOW, WITH TWO GUARDS. Measured by the spells-1 lane 2026-12-09: 958 Black
