@@ -24817,7 +24817,13 @@ func _joey_net(data: String, sc: Dictionary) -> void:
 	var dA: Array[Dictionary] = [mk.call(0), mk.call(1)]
 	var dB: Array[Dictionary] = [mk.call(1), mk.call(0)]
 	va.start_network(dA, 0, 1234, ta)
-	vb.start_network(dB, 0, 1234, tb)
+	# THE TWO MACHINES MUST BE TOLD THE SAME `first`. The engine derives first = (opts & 1) ^ local and
+	# shuffles/deals in that order, so opts 0 on both gave A first=1 (local 1) and B first=0 (local 0): the
+	# two engines consumed the shuffle stream in opposite player order and dealt themselves different
+	# 10-card hands out of the same 40-card filler multiset (measured 2026-12-25: A p0 hand 5x2522 vs
+	# B p0 hand 2x2522, deck 15 vs 17). opts 1 for B makes first=1 on both, which is the same construction
+	# _core_net has always used (db.start_network(decksB, 1, ...)).
+	vb.start_network(dB, 1, 1234, tb)
 	var hook_picks: Array = sc.get("picks", []).duplicate()
 	if sc.has("picks"):
 		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
@@ -24852,10 +24858,21 @@ func _joey_net(data: String, sc: Dictionary) -> void:
 			tb.frame_no = 3500 + i
 			va.frame()
 			vb.frame()
+	if sc.has("field_act"):
+		# FIXTURE PHASE, before the baseline: place the card and seed the opponent's GY, once, on the actor's
+		# engine, at the ABSOLUTE player the card belongs to. A write after the baseline would appear in the
+		# delta with no packet on the wire, which _tc_end correctly calls a fixture measuring itself.
+		_joey_field_setup(va, vb, ea, eb, ta, tb, sc["field_act"])
 	# --- TWO-CLIENT STANDARD (scope 7): baseline after boot and after the fixture's placement.
 	_tc_precheck(va, vb, sc)
+	# NO TRANSPOSITION ON THIS RIG. Measured 2026-12-25 on a bare cell (zz_joey_net_mirror_probe.json,
+	# hand [[2612],[2624]], no drive): both engines put fixture side 0 at native player 1 and side 1 at
+	# native player 0 - hand0=[2624,...] hand1=[2612,...] on A and the same on B. The two machines share ONE
+	# absolute numbering (local_A=1, local_B=0), so `inv` here inverted a map that was already aligned and
+	# read A's p0 against B's p1. The `inv_b: false` on this rig's _tc_end call is the same correction for
+	# the post snapshot.
 	var tc_base_a: Dictionary = _tc_sig(va.engine, false)
-	var tc_base_b: Dictionary = _tc_sig(vb.engine, true)
+	var tc_base_b: Dictionary = _tc_sig(vb.engine, false)
 	var tc_pk0: int = ta.log.size() + tb.log.size()
 	print("  A native=", va.local_native_player, " B native=", vb.local_native_player)
 	for sm in sc.get("ss", []):
@@ -24873,6 +24890,8 @@ func _joey_net(data: String, sc: Dictionary) -> void:
 			tb.frame_no = 3600 + i
 			va.frame()
 			vb.frame()
+	if sc.has("field_act"):
+		failures += _joey_field_act(va, vb, ea, eb, ta, tb, sc["field_act"])
 	print("  after boot A: ", _state(ea))
 	print("  after boot B: ", _state(eb))
 	var cid := 0
@@ -25321,7 +25340,7 @@ func _joey_net(data: String, sc: Dictionary) -> void:
 	# --- TWO-CLIENT STANDARD (scope 7): the compare this rig never had.
 	var tc_cap: int = int(sc.get("tc_window", TC_WINDOW_LOOP))
 	var tc_drain: int = _tc_drain(ta, tb, ea, eb, tc_cap, TC_WINDOW_MS)
-	_tc_end(ea, eb, sc, tc_base_a, tc_base_b, tc_pk0, ta, tb, tc_drain, tc_cap)
+	_tc_end(ea, eb, sc, tc_base_a, tc_base_b, tc_pk0, ta, tb, tc_drain, tc_cap, false)
 	CustomDuelOps.net_test_hook = Callable()
 
 # ================== TWO-CLIENT STANDARD (scope 7) ===========================================
@@ -25472,7 +25491,7 @@ func _tc_precheck(va, vb, sc: Dictionary) -> bool:
 
 ## The whole verdict, once, for any two-machine rig. Six checks, in the order a wrong answer would be
 ## cheapest to catch: the map, the delta, the wire, the convergence, the mirror, the cell's claim.
-func _tc_end(da, db, sc: Dictionary, base_a: Dictionary, base_b: Dictionary, pk0: int, ta, tb, drain: int, cap: int) -> bool:
+func _tc_end(da, db, sc: Dictionary, base_a: Dictionary, base_b: Dictionary, pk0: int, ta, tb, drain: int, cap: int, inv_b: bool = true) -> bool:
 	var bad: Array = []
 	# 1. The map. If the two machines did not already hold the same duel before the drive, the player
 	#    map is wrong and nothing after it means anything. This is the check the double flip needs.
@@ -25482,7 +25501,7 @@ func _tc_end(da, db, sc: Dictionary, base_a: Dictionary, base_b: Dictionary, pk0
 		bad.append("the two machines did not hold the same duel before the drive, so the player map is wrong")
 	# 2. The delta, in canonical space, so the fixture's own setup is subtracted out.
 	var after_a: Dictionary = _tc_sig(da, false)
-	var after_b: Dictionary = _tc_sig(db, true)
+	var after_b: Dictionary = _tc_sig(db, inv_b)
 	var d_a: Array = _tc_delta(base_a, after_a)
 	var d_b: Array = _tc_delta(base_b, after_b)
 	var pk: int = (ta.log.size() + tb.log.size()) - pk0
@@ -25676,3 +25695,196 @@ func _shot_frame(name: String, pile_crop: bool) -> void:
 				var cp := _shot_dir.path_join(name + "_pile.png")
 				crop.save_png(cp)
 				print("  SHOT %s mark crop %s (aimed at the mark sprite from '%s') -> %s" % [name, str(r), _shot_mark_rect_from, cp])
+
+
+## ================= JOEY NET RIG: FIELD IGNITION (2026-12-25) =================================
+## The rig could only activate a card FROM HAND (loc 11) through the engine's own menu entry f5b8c60, so a card
+## whose clause ignites from its monster zone had no drive here and every field-ignition card was unverifiable
+## online on Joey.
+##
+## WHAT CANNOT PLACE A CARD ON THIS RIG, measured 2026-12-25:
+##  - the fixture's `field`/`grave` keys: they go through JoeyPresentationAdapter.apply_scenario ->
+##    _apply_pending_scenario, which runs only on the engine whose LOCAL player is the one waiting. With
+##    `field: [[],[]]` in a bare cell the two machines' p0 hands then differed by exactly one card (the card the
+##    scenario swapped into the hand on one machine only); with the key removed they mirrored.
+##  - `ss`: it calls special_summon_from_pile on ONE engine, so the peer never learns of the summon.
+##
+## PLACEMENT DISCIPLINE FOR THIS RIG: the two machines share ONE absolute numbering. Measured on a bare cell:
+## fixture side 0 sits at native player 1 and side 1 at native player 0 on BOTH engines (hand0=[2624,...]
+## hand1=[2612,...] on A, identical on B), because local_A=1 and local_B=0. So every fixture write names an
+## ABSOLUTE player and is applied to both engines with that same index; `1 - local_native_player` is the
+## transposed map and lands on the wrong side of one machine.
+##
+## Two phases, because the rig's own checks need them separated: _joey_field_setup runs BEFORE the baseline
+## snapshot (it is fixture), _joey_field_act runs after it (it is the drive).
+func _joey_field_setup(va, vb, ea, eb, ta, tb, fa3: Dictionary) -> void:
+	var card: int = int(fa3.get("card", 0))
+	# "p" names the absolute player explicitly. A cell that wants the two sides to hold the SAME card (so that
+	# only the deal is under test) cannot rely on the search order, which would answer 0 or 1 by accident.
+	var fop: int = int(fa3.get("p", -1))
+	if fop < 0:
+		fop = _joey_field_owner(ea, card)
+	if fop < 0:
+		return
+	# ONE ENGINE, NOT TWO. Measured 2026-12-25: special_summon_from_pile and move_pile_card EMIT PACKETS
+	# (0xf0c2 at the setup frames, both directions), so applying the same write on both machines applies it
+	# twice - the field came out {0:2612, 1:2612} and the opponent's GY [2624, 2624]. The peer's copy arrives
+	# over the wire, which is what keeps the baseline mirrored; the write itself is made once, on the actor's
+	# engine, like a player's own action.
+	var fe = va.engine if str(fa3.get("side", "a")) == "a" else vb.engine
+	if bool(fa3.get("place", true)):
+		var loc4: int = 11
+		var hi4: int = CustomDuelOps.find_pile_index_by_id(fe, fop, 11, card)
+		if hi4 < 0:
+			loc4 = 13
+			hi4 = CustomDuelOps.find_pile_index_by_id(fe, fop, 13, card)
+		if hi4 < 0:
+			print("  !! FA setup: card %d is in no hand and no deck for absolute p%d" % [card, fop])
+		else:
+			if loc4 == 13:
+				# THE SHAPE THE RIG'S OWN hand_act CELLS USE: the card reaches the hand first, then the field,
+				# so the summon travels the engine's command path from a hand slot. move_pile_card's return is
+				# NOT the new index (measured: 1227 on a 35-card deck), so the hand index is re-read by id.
+				CustomDuelOps.move_pile_card(fe, fop, 13, hi4, fop, 11)
+				loc4 = 11
+				hi4 = CustomDuelOps.find_pile_index_by_id(fe, fop, 11, card)
+				print("  FA setup deck->hand p=%d i=%d" % [fop, hi4])
+			var z4: int = CustomDuelOps.special_summon_from_pile(fe, fop, loc4, hi4, fop)
+			print("  FA setup place p=%d loc=%d i=%d -> zone %d" % [fop, loc4, hi4, z4])
+		for i4 in 90:
+			ta.frame_no = 5200 + i4
+			tb.frame_no = 5200 + i4
+			va.frame()
+			vb.frame()
+	var gid: int = int(fa3.get("gy_opp_card", 0))
+	if gid > 0:
+		var o5: int = 1 - fop
+		var g5: int = CustomDuelOps.find_pile_index_by_id(fe, o5, 13, gid)
+		if g5 >= 0:
+			CustomDuelOps.move_pile_card(fe, o5, 13, g5, o5, 14)
+		else:
+			g5 = CustomDuelOps.find_pile_index_by_id(fe, o5, 11, gid)
+			if g5 >= 0:
+				CustomDuelOps.move_pile_card(fe, o5, 11, g5, o5, 14)
+		print("  FA setup gy_opp_card %d for absolute p%d (found=%d, one engine)" % [gid, o5, g5])
+		for i6 in 30:
+			ta.frame_no = 5400 + i6
+			tb.frame_no = 5400 + i6
+			va.frame()
+			vb.frame()
+	print("  FA setup done A: %s" % _state(ea))
+	print("  FA setup done B: %s" % _state(eb))
+
+
+## The absolute player that holds the card, read off engine A (the two machines share the numbering).
+func _joey_field_owner(ea, card: int) -> int:
+	for pp in 2:
+		if CustomDuelOps.find_pile_index_by_id(ea, pp, 11, card) >= 0:
+			return pp
+	for pp in 2:
+		if CustomDuelOps.find_pile_index_by_id(ea, pp, 13, card) >= 0:
+			return pp
+	# THE FIELD TOO: the drive runs after the setup has already placed the card, so by then it is in a zone
+	# and in neither pile. Without this branch the drive read the card as absent and returned 1 unmeasured.
+	for pp in 2:
+		for z in 5:
+			if CustomDuelOps.zone_id(ea, pp, z) == card:
+				return pp
+	print("  !! FA: card %d is in no hand, no deck and no zone on machine A" % card)
+	return -1
+
+
+## THE DRIVE, after the baseline: arm the activation the same way the S/T drive does (turn-start command
+## f5b9470 plus the phase/mode bits, then the monster-zone mask f5975c0 with kind 0 and z as the zone index),
+## then call the engine's own menu entry f5b8c60 with the monster-zone location. The drive runs on the actor's
+## own engine only: that is the whole point of the rig, the peer has to apply it from the packet.
+## "drive": false is the control: the same board without the menu call.
+func _joey_field_act(va, vb, ea, eb, ta, tb, fa3: Dictionary) -> int:
+	var bad := 0
+	var fe = va.engine if str(fa3.get("side", "a")) == "a" else vb.engine
+	var card: int = int(fa3.get("card", 0))
+	var fop: int = int(fa3.get("p", -1))
+	if fop < 0:
+		fop = _joey_field_owner(ea, card)
+	if fop < 0:
+		return 1
+	var fz: int = int(fa3.get("z", -1))
+	if fz < 0:
+		for k5 in 5:
+			if CustomDuelOps.zone_id(fe, fop, k5) == card:
+				fz = k5
+	if fz < 0:
+		fz = 0
+	var fidx: int = CustomDuelOps.zone_idx(fe, fop, fz)
+	print("  FA card=%d absolute_p=%d drive_on=%s z=%d id=%d" % [card, fop, str(fa3.get("side", "a")), fz, CustomDuelOps.zone_id(fe, fop, fz)])
+	print("  FA gate: can_hopt=%s free_zone=%d opp_grave=%d" % [str(CustomDuelOps.can_hopt(fe, fop, card, 1)), CustomDuelOps.free_monster_zone(fe, fop), CustomDuelOps.pile_count(fe, 1 - fop, CustomDuelOps.LOC_GRAVE)])
+	if bool(fa3.get("drive", true)):
+		fe.m.set_u8(JoeyMem.TURN, (fe.m.u8(JoeyMem.TURN) & ~0xe) | (int(fa3.get("phase", 2)) << 1))
+		fe.m.set_u8(JoeyMem.MODE, (fe.m.u8(JoeyMem.MODE) & ~1) | fop)
+		fe.m.set_u8(JoeyMem.TURN, (fe.m.u8(JoeyMem.TURN) & ~1) | fop)
+		fe.m.set_u32(JoeyMem.CMD, (fop << 15) | 1)
+		fe.f5b9470()
+		var fmask: int = fe.f5975c0(fe.m.local(20), fop, 0, fz)
+		print("  FA mask=0x%x activate=%s" % [fmask, str((fmask & 8) != 0)])
+		fe.m.set_u16(0xa57804, (fe.m.u16(0xa57804) & ~0x78) | (3 << 3))
+		fe.m.set_u16(0xa5780a, (fop << 8) | (CustomDuelOps.LOC_FIELD_MONSTER << 9))
+		fe.m.set_u16(0xa57802, fidx)
+		fe.m.set_u8(0xa5780c, fz)
+		fe.m.set_u8(0xa5780e, 0)
+		print("  FA f5b8c60 -> %d chain_n=%d act=0x%x" % [fe.f5b8c60(), fe.m.u16(0xa55c84), fe.m.u16(0xa57804)])
+	else:
+		print("  FA DRIVE OFF (control): the menu entry is not called")
+	for fi in int(fa3.get("frames", 400)):
+		ta.frame_no = 6000 + fi
+		tb.frame_no = 6000 + fi
+		va.frame()
+		vb.frame()
+		if fi < 20 or fi % 50 == 0:
+			print("  FA f%d chain_n=%d chain2=%d dlgA=%s dlgB=%s" % [fi, fe.m.u16(0xa55c84), fe.m.u16(0xa55c80), str(va.dialog_open).substr(0, 60), str(vb.dialog_open).substr(0, 60)])
+		for vv2 in [va, vb]:
+			if vv2.dialog_open is Dictionary and not vv2.dialog_open.is_empty():
+				var who2: int = int(vv2.local_native_player)
+				var ans2: int = int(fa3.get("dlg_peer", fa3.get("dlg", 1))) if who2 != fop else int(fa3.get("dlg", 1))
+				print("  FA f%d dialog local_p%d answer=%d %s" % [fi, who2, ans2, str(vv2.dialog_open).substr(0, 90)])
+				vv2.answer_dialog(ans2)
+	print("  FA body ran: can_hopt_after=%s (false means the body executed and marked its once-per-turn)" % str(CustomDuelOps.can_hopt(fe, fop, card, 1)))
+	print("  FA after A: %s" % _state(ea))
+	print("  FA after B: %s" % _state(eb))
+	var fexp: Dictionary = fa3.get("expect", {})
+	for k in fexp.keys():
+		var want: Variant = fexp[k]
+		var got: Variant = null
+		var ks := str(k)
+		if ks.begins_with("zone_id:"):
+			got = CustomDuelOps.zone_id(fe, fop, int(ks.split(":")[1]))
+		elif ks.begins_with("grave_has:"):
+			var gid: int = int(ks.split(":")[1]); got = false
+			for gi in CustomDuelOps.pile_count(fe, fop, CustomDuelOps.LOC_GRAVE):
+				if CustomDuelOps.raw_id(fe, CustomDuelOps.pile_idx(fe, fop, CustomDuelOps.LOC_GRAVE, gi)) == gid: got = true
+		elif ks.begins_with("field_count:"):
+			var fc: int = 0
+			for z3 in 5:
+				if CustomDuelOps.zone_id(fe, fop, z3) > 0: fc += 1
+			got = fc
+		elif ks.begins_with("field_any:"):
+			var fid2: int = int(ks.split(":")[1]); got = false
+			for z2 in 5:
+				if CustomDuelOps.zone_id(fe, fop, z2) == fid2: got = true
+		elif ks.begins_with("peer_hand_has:"):
+			var phid: int = int(ks.split(":")[1]); got = false
+			for phi in CustomDuelOps.pile_count(fe, 1 - fop, CustomDuelOps.LOC_HAND):
+				if CustomDuelOps.raw_id(fe, CustomDuelOps.pile_idx(fe, 1 - fop, CustomDuelOps.LOC_HAND, phi)) == phid: got = true
+		elif ks.begins_with("hand_has:"):
+			var hid2: int = int(ks.split(":")[1]); got = false
+			for hi in CustomDuelOps.pile_count(fe, fop, CustomDuelOps.LOC_HAND):
+				if CustomDuelOps.raw_id(fe, CustomDuelOps.pile_idx(fe, fop, CustomDuelOps.LOC_HAND, hi)) == hid2: got = true
+		if got == null:
+			print("  FA !! unknown expect key %s" % ks); bad += 1
+		elif typeof(got) == TYPE_BOOL and bool(got) == bool(want):
+			print("  FA OK %s = %s" % [ks, str(got)])
+		elif typeof(got) != TYPE_BOOL and typeof(want) != TYPE_BOOL and float(got) == float(want):
+			print("  FA OK %s = %s" % [ks, str(got)])
+		else:
+			print("  FA FAIL %s want=%s got=%s" % [ks, str(want), str(got)])
+			bad += 1
+	return bad
