@@ -117,6 +117,13 @@ echo "CELLS rc=$rc $(buckets "$OUT/cells.log") $(grep -E '== CHUNK' "$OUT/cells.
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/ritual_tribute_choice.json > "$OUT/ritualcells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(RITUALCELLS)
 echo "RITUALCELLS rc=$rc $(buckets "$OUT/ritualcells.log") $(grep -E '== CHUNK' "$OUT/ritualcells.log" | tail -1)" | tee -a "$OUT/timings.txt"
+# COLOSSEUM: Kaiser Colosseum 2930's placement gate - the claim, the count-mutant that proves the gate reads
+# the COUNT and not the card's presence, and a no-card control, all in one file. Added 26 Dec: this gate named
+# only two harness fixtures and 2930's only measurement anywhere sat outside it. rc=0 means every cell that ran
+# was measured and passed (duel_harness exits 0 only for that).
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/zz_2930_colosseum.json > "$OUT/colosseum.log" 2>&1
+rc=$?; [ $rc -ne 0 ] && RED+=(COLOSSEUM)
+echo "COLOSSEUM rc=$rc $(buckets "$OUT/colosseum.log") $(grep -E '== CHUNK' "$OUT/colosseum.log" | tail -1)" | tee -a "$OUT/timings.txt"
 # PREFLIGHT: fixture rejects only. The harness has no walk-only mode (duel_harness.gd:547 walks, then
 # refuses rc=2 on a reject and otherwise falls through to running the default scenarios), so the reject
 # count is parsed from the walk line and the fall-through run gets its own REDEYES line below.
