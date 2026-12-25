@@ -46,7 +46,8 @@
    },
    "expect_fail": true,
    "mutant": true,
-   "note": "The witness for the claim beside it: same board, same summon, same question, one variable removed (no 2760). If it ever goes GREEN the claim proves nothing."
+   "note": "The witness for the claim beside it: same board, same summon, same question, one variable removed (no 2760). If it ever goes GREEN the claim proves nothing. ROLE (2026-12-25): declared control for the EXPECT_FAIL WITHOUT role=\"control\" charge. The cell is not vacuous - it prints 'offer=true | custom can_attack=true' and its can_attack==false claim fails as designed (log /tmp/lf/run2760base.log); the summon-position ask is incidental and is answered by the engine default either way, so auto_answer is deliberately NOT set.",
+   "role": "control"
   },
   {
    "name": "2760 clause 1 CLAIM: with Dragon declared, a Dragon Normal Summoned this turn cannot declare an attack",
