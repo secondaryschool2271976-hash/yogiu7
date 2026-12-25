@@ -31,6 +31,13 @@ name: Gate set (the steps CI did not run)
 # a patch-refusal dialog eats the click and it reads red for nothing. A CI step that invokes a gate
 # differently from tools/gateset.sh is a second, quieter gate with the same name.
 
+# THE RULE THIS FILE CANNOT ENFORCE (parent ruling, 2026-12-25). CI runs four of the gateset's steps. The
+# other four - LAUNCHERCARDGATE, CELLS, RITUALCELLS, PREFLIGHT - need a game data folder with inventory.json
+# and the pack must not be public, so they stay on the box that has it. A commit that touches the corpus or
+# the harness must therefore carry the gateset line for ALL steps in its commit message, including those
+# four; a commit without that line is not a landing. The rule is written at the top of tools/gateset.sh,
+# which is the file a committer runs.
+
 on:
   push:
     branches: [main]

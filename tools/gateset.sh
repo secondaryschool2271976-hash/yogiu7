@@ -11,6 +11,15 @@
 #   * CARDGATE declares the rows this branch adds: GATE_ADDED=<ids this branch adds> ./gateset.sh ... (required; the gate refuses to guess)  (the flag is
 #     the list of added internal_ids, not a threshold, so a branch that adds two rows must say so)
 # NEVER run two of these at once on this box: see the VOID rule above.
+# THE LINE THAT MUST BE IN THE COMMIT (parent ruling, 2026-12-25). Anything that touches the corpus or the
+# harness carries this set's line in its commit message - every step, INCLUDING the four CI cannot run
+# (LAUNCHERCARDGATE, CELLS, RITUALCELLS, PREFLIGHT: they need a game data folder with inventory.json and the
+# pack must not be public). A commit without that line is not a landing. The line names each step and its
+# result; "GATES GREEN all steps" alone is not it, because CI runs only part of this set and a green there
+# says nothing about the rest. Why the rule exists: on 2026-12-25 internal 4011 and 4015 sat on main with
+# subtype bits 0 against a declared 'quickplay', PROPGATE said so on the first run of the day, and CI had no
+# opinion because it never ran PROPGATE - .github/workflows/gate-set.yml now runs VERSION, BOOT, PROPGATE and
+# LAUNCHERGATE on every push, and the four above are still this script's job.
 G=/tmp/Godot_v4.7.2-stable_linux.x86_64
 ROOT=${1:-/tmp/wfix}
 OUT=${2:-/tmp/gates_run}
