@@ -9351,7 +9351,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# claim nothing counts reads as an unasserted cell. Counted here as an evaluated assertion.
 			_asserted += 1
 			_sc_checks += 1
-			_cov_note_asserted("expect_marks")
+			for _mk in (sc.get("expect_marks", {}) as Dictionary).keys():
+				_cov_credit("expect_marks." + str(_mk))
 			var nl_want: Dictionary = nl_want_v
 			if nl_want.has("rows"):
 				var nl_wr: Array = nl_want["rows"]
@@ -20829,7 +20830,8 @@ func _check_marks_expect(sc: Dictionary, res: Dictionary) -> void:
 		return
 	_asserted += 1
 	_sc_checks += 1
-	_cov_note_asserted("expect_marks")
+	for _mk in want_v.keys():
+		_cov_credit("expect_marks." + str(_mk))
 	var want: Dictionary = want_v
 	var got_rows: Array = res.get("rows", [])
 	var got_orders: Array = res.get("orders", [])
