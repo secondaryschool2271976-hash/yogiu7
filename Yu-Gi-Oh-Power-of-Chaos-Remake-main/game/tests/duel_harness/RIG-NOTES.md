@@ -2046,3 +2046,21 @@ The fix is one line - store the value as given and coerce only where a gate want
 made here: a seeding key that can carry a string changes what every one of the 27 cells can express, and
 that wants its own red (a cell that seeds `ss_lock_kind: "machine"` and shows the gate biting) before it
 lands.
+
+### set_pflags: no writer relies on the int coercion (read, 2026-12-25)
+
+Before changing the seeding key, the check that matters: does anything depend on the coercion it applies?
+Read answer: NO, and it cannot.
+- `set_pflag_net(duel, p, key, value)` stores the value AS GIVEN (`pflags(duel, p)[key] = value`,
+  custom_duel_ops.gd:6971-6974). It never coerces, so no writer can be relying on a coercion that does
+  not happen on its path.
+- The dictionary already carries more than ints: a STRING (ss_lock_kind, 5 writers at
+  custom_effects_monsters_1.gd:1149/1645/2297/2307/2326), a BOOL (negate_next_effect_damage,
+  pharaoh_treasure_armed) and an ARRAY (must_attack_zone_turn = [t, z], read back as a Variant at
+  custom_card_effects.gd:1904).
+- The gates that want an int coerce at the read: `int(pflags(...).get("horus_shield_turn", -1))` and the
+  same shape at horus:488, traps:1331/1828/1916, monsters_1:936. A stored string reaching one of those
+  reads 0 exactly as it does today, so nothing there changes either.
+So the int() at :7629 is a property of the SEEDING path alone: it can only make a seeded flag wrong, and
+it cannot be load-bearing for any card. The fix - store the value as given - has no behaviour to change
+outside set_pflags itself, and the five ss_lock_kind writers keep writing their strings untouched.
