@@ -1206,9 +1206,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# pick loop, and the loop below asks one pile; a card on your own field cannot pay for this card yet.
 		# NAMED GAP: "your opponent cannot activate cards, or the effects of cards, with the same original type as
 		# the cards sent" has no hook in this tree and is not written.
-		# A CLAIM WITH NO MEASUREMENT BEHIND IT: the negation half IS written (_fd_apply writes the
-		# effects_negated_until zflag the activation gate reads), but no cell key reads that zflag, so no cell
-		# proves it. It is a claim, not a measured clause, and must not be read as working.
+		# MEASURED (25 Dec 2026): the negation half writes the effects_negated_until zflag the activation gate
+		# reads (CustomEffectsStaples.effects_negated_at), and lane_yubel8_4015.json asserts it by name -
+		# "p1.zflag.0.effects_negated_until": 1 - so the clause is a measurement, not a claim. What that proves is
+		# the flag on the chosen monster for this turn; it does not prove a later activation being refused.
 		if not CustomDuelOps.can_opd(duel, p, 4015):
 			return false
 		if _fd_hand_cost(duel, p) <= 0:

@@ -75,9 +75,10 @@
    "expect": {
     "p1.atk.0": 2000,
     "p0.grave.has:1003": true,
-    "p0.grave.has:4015": true
+    "p0.grave.has:4015": true,
+    "p1.zflag.0.effects_negated_until": 1
    },
-   "note": "Proves the hand cost, the target pick and the halving: exactly one card leaves the hand (1003 -> GY), 4015 -> GY, and Raviel reads 2000 from its printed 4000. One declared pick per window the card opens (send, stop, target), in that order; with all three declared the act's own pump answers every window and the chain drain finds none left to answer (measured: 'CHAIN DRAIN answered 0 window(s)'), so this card does not need the drain. Does NOT prove the effect negation (no cell key reads a zflag here), the 'and/or field' half of the cost, or the printed response restriction - the last two are NAMED GAPS in the arm.",
+   "note": "Proves the hand cost, the target pick, the halving AND the negation flag: exactly one card leaves the hand (1003 -> GY), 4015 -> GY, Raviel reads 2000 from its printed 4000, and p1.zflag.0.effects_negated_until reads this turn. One declared pick per window the card opens (send, stop, target), in that order; with all three declared the act's own pump answers every window and the chain drain finds none left to answer (measured: 'CHAIN DRAIN answered 0 window(s)'), so this card does not need the drain. Does NOT prove the 'and/or field' half of the cost, or the printed response restriction - both NAMED GAPS in the arm - and the negation is proven as the flag, not as a later activation being refused.",
    "list_close_capture": true,
    "drain_chain": true
   }
