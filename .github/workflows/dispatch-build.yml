@@ -1,0 +1,45 @@
+name: dispatch build for a tag
+
+# build-android.yml has been dispatch-only since aea74cf5 (main must never build by
+# itself), and nothing in the repo was dispatching it, so a release tag sat with no
+# build until a human pressed the button. This is that press, from CI: it fires when
+# this file is pushed with TAG set to the release tag, and it can also be dispatched
+# by hand with a tag input.
+#
+# It builds nothing itself. It asks for build-android.yml at the named ref, which is
+# the same call a hand dispatch makes, and build-android.yml's own first step still
+# refuses anything that is not refs/heads/main or refs/tags/v*.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag to build (e.g. v2.5.3)"
+        required: true
+        type: string
+  push:
+    paths:
+      - .github/workflows/dispatch-build.yml
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    name: Dispatch Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch the build for the tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || 'v2.5.3' }}
+        run: |
+          set -euo pipefail
+          echo "dispatching build-android.yml at ref $TAG"
+          gh workflow run build-android.yml --ref "$TAG" --repo "$GITHUB_REPOSITORY"
+          sleep 10
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow build-android.yml --limit 3 \
+            --json databaseId,headBranch,status,conclusion,createdAt
