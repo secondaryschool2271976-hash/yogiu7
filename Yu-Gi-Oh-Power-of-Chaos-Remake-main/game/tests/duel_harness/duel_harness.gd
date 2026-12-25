@@ -663,7 +663,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "clear_sent_gy", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_plan_consumed", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "bol_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "no_pump", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "selector", "list_marks", "expect_marks", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "pump_frames", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
+const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "clear_sent_gy", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_plan_consumed", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "bol_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "no_pump", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "drain_chain", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "selector", "list_marks", "expect_marks", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "pump_frames", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -1126,7 +1126,7 @@ const STEP_OP_FALLS_THROUGH := {
 ## anything outside the three lists (2026-12-19). seq adds the two keys its common path reads.
 const STEP_SHARED_KEYS_BY_CHAIN := {
 	"st_native": ["net_terminated", "answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
-	"p16_steps": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
+	"p16_steps": ["answer_tail_frames", "auto_answer", "dbg", "declare_picks", "drain_chain", "drain_rounds", "drain_quiet_rounds", "designate", "designate_accept", "discard_pick", "dlg_ans", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
 	"seq": ["answer_tail_frames", "auto_answer", "ctx", "dbg", "declare_picks", "designate", "designate_accept", "discard_pick", "dlg_ans", "loc", "max_reenter", "pick_i", "pick_ids", "pick_loc", "pick_p", "picks", "pile_picks", "ui_ans"],
 }
 
@@ -20407,6 +20407,60 @@ func _drain_plan(duel, sc: Dictionary) -> void:
 			print("  !! expected plan consumed %d declaration(s), got %d of %d (expect_plan_consumed)" % [_epc_want, _epc_got, _epc_of])
 
 
+## THE CHAIN DRAIN (2026-12-25, parent-ordered). _drain_plan does this for a cell that declared a `plan`; a cell that
+## declares plain `answers`/`list_picks` gets one window per step and nothing loops, so a card whose chain asks three
+## questions - H3402: a row window, then "Add both to the hand", then "Shuffle both into the Deck", with the row window
+## opening INSIDE the destroy step - is answered once and then read against the rest. The HERO row proved by four
+## attempts that no one-window-per-step shape can reach that chain. This loops until the chain is empty: settle, pump
+## one window, repeat while a declaration is still left and the engine has not gone quiet for `drain_quiet_rounds`.
+## OPT-IN per cell (`drain_chain: true`) because turning it on for every cell would move verdicts across the corpus,
+## and a harness change that moves verdicts it was not aimed at is not a measurement.
+## IT NEVER INVENTS AN ANSWER: _pump_live answers from the cell's own declarations, and a window it cannot name from
+## one is left open and charged exactly as before.
+func _drain_chain(duel, sc: Dictionary) -> void:
+	if not bool(sc.get("drain_chain", false)):
+		return
+	if _plan_on:
+		return   # a plan cell has its own drain and the two must never race for one window
+	var _act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	var _rounds: int = int(sc.get("drain_rounds", 120))
+	var _quiet_rounds: int = int(sc.get("drain_quiet_rounds", 12))
+	var _cnt: Dictionary = {}
+	var _quiet: int = 0
+	var _answered: int = 0
+	var _frames: int = 0
+	for _r in _rounds:
+		if _budget_hit():
+			print("  !! CHAIN DRAIN stopped by the cell budget at round %d of %d" % [_r, _rounds])
+			break
+		if duel.has_method("run_until_idle"):
+			_idle(duel, 4000)
+		for _f in 8:
+			duel.frame()
+		_frames += 8
+		var _open: bool = not duel.dialog_open.is_empty() or not duel.list_open.is_empty()
+		if _open:
+			_quiet = 0
+			var _before: int = _ans_consumed + _decl_consumed_dlg + _decl_consumed_list
+			_pump_live(duel, _act, sc, _cnt)
+			if _ans_consumed + _decl_consumed_dlg + _decl_consumed_list > _before:
+				_answered += 1
+				continue
+			if not duel.dialog_open.is_empty() or not duel.list_open.is_empty():
+				print("  .. CHAIN DRAIN: a window is open that no declaration of this cell names, so the drain stops and leaves it to the end-of-cell pump (which charges it)")
+				break
+			continue
+		if duel.dialog_open.is_empty() and duel.list_open.is_empty() and duel.has_method("_drain_optional_prompts"):
+			var _opq: Array = CustomDuelOps.state(duel).get("optional_prompts", [])
+			if not _opq.is_empty():
+				print("  CHAIN DRAIN drain optional_prompts (%d queued)" % _opq.size())
+				duel._drain_optional_prompts()
+				continue
+		_quiet += 1
+		if _quiet >= _quiet_rounds:
+			break
+	print("  .. CHAIN DRAIN answered %d window(s) over %d frame(s)" % [_answered, _frames])
+
 func _dq_find(arr: Array, ch: String) -> int:
 	for _i in _dq.size():
 		var _r: Dictionary = _dq[_i]
@@ -21400,6 +21454,8 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	# THE DRAIN RUNS INSIDE THE ACT BOUNDARY (2026-12-13). Every act kind ends here, so a cell with a plan gets its
 	# remaining windows answered as part of its own act instead of by the end-of-cell pump below - which is what made
 	# the pump charge "WINDOW ANSWERED AT CELL END" on a card that asked twice.
+	if not _plan_on and bool(sc.get("drain_chain", false)):
+		_drain_chain(duel, sc)
 	if _plan_on:
 		_drain_plan(duel, sc)
 		# THE UNUSED-DECLARATION REPORT IS THE PUMP'S JOB, AND THE PUMP RETURNS EARLY IN PLAN MODE (2026-12-13).
