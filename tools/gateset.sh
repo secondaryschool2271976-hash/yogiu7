@@ -120,12 +120,18 @@ grns=$(grep -cE "== CELL '.*' GREEN" "$OUT/pf.log")
 redeyes_rc=$(grep -oE 'judged claims failed=[0-9]+' "$OUT/pf.log" | tail -1 | grep -oE '[0-9]+')
 [ "${redeyes_rc:-0}" != "0" ] && RED+=(REDEYES)
 echo "REDEYES red=$reds green=$grns ${rej:-judged claims not reported}" | tee -a "$OUT/timings.txt"
-if [ -z "${GATE_ADDED:-}" ]; then
+# GATE_ADDED=none IS THE ANSWER FOR A BRANCH THAT ADDS NO ROWS (2026-12-25). It used to refuse an empty value, so a
+# harness-only or docs-only branch could never get a green CARDGATE line and the only way through was to pass a
+# single space - a workaround for this script's own check, in a line future landings copy. "none" now runs the gate
+# with an empty id list, which is the right question for such a branch: the row count must not move.
+ADDED_ARG="${GATE_ADDED:-}"
+if [ -z "$ADDED_ARG" ]; then
   RED+=(CARDGATE)
-  echo "CARDGATE NOT RUN: this gate will not guess. Pass GATE_ADDED=<comma-separated internal_ids this branch adds>." | tee -a "$OUT/timings.txt"
+  echo "CARDGATE NOT RUN: this gate will not guess. Pass GATE_ADDED=<comma-separated internal_ids this branch adds>, or GATE_ADDED=none when it adds none." | tee -a "$OUT/timings.txt"
   rc=1
 else
-python3 "$GAME/tests/card_list_gate.py" --godot "$G" --data /tmp/data --before "$BASE" --after "$GAME" --added "$GATE_ADDED" > "$OUT/cardgate.log" 2>&1
+  [ "$ADDED_ARG" = "none" ] && ADDED_ARG=""
+python3 "$GAME/tests/card_list_gate.py" --godot "$G" --data /tmp/data --before "$BASE" --after "$GAME" --added "$ADDED_ARG" > "$OUT/cardgate.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(CARDGATE)
 echo "CARDGATE rc=$rc $(grep -E 'GATE (PASS|FAIL)' "$OUT/cardgate.log" | tail -1)" | tee -a "$OUT/timings.txt"
 fi
