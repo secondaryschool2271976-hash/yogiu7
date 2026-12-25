@@ -116,6 +116,9 @@ static func can(duel, p: int, recipe_of: Callable, locs: Array, filter_of: Calla
 static func resolve(duel, p: int, recipe_of: Callable, locs: Array, dest: int, filter_of: Callable = Callable(), on_done: Callable = Callable(), deck_slots := 0) -> void:
 	var pred: Callable = func(d, idx, _i) -> bool:
 		var fid: int = CustomDuelOpsRef.raw_id(d, idx)
+		# A LOCKED TARGET IS NOT OFFERED: a summon the lock would refuse must not be shown as a choice.
+		if CustomDuelOpsRef.fusion_target_refused(d, p, fid):
+			return false
 		if filter_of.is_valid() and not bool(filter_of.call(d, idx, fid)):
 			return false
 		var rec: Array = recipe_of.call(fid)
@@ -136,6 +139,11 @@ static func fuse(duel, p: int, fi: int, recipe_of: Callable, locs: Array, dest: 
 	if fidx == 0:
 		return -1
 	var fid: int = CustomDuelOpsRef.raw_id(duel, fidx)
+	# BEFORE ANY MATERIAL MOVES (2026-12-25). The refusal used to happen inside special_summon_from_pile, which is
+	# after this function has already sent every material to the Graveyard - measured on lane_3406_pair.json: the
+	# player lost 3947/3948/3949 for a summon that was never going to happen.
+	if CustomDuelOpsRef.fusion_target_refused(duel, p, fid):
+		return -1
 	var rec: Array = recipe_of.call(fid)
 	if rec.is_empty():
 		return -1

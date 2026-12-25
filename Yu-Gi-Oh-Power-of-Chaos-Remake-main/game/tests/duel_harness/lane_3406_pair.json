@@ -1,0 +1,229 @@
+{
+ "scenarios": [
+  {
+   "name": "3406 WITNESS native MUTANT (must fail): no 3406 on the board - native Polymerization is asserted NOT to fuse Dusktopia 3688, which must fail because it does",
+   "hand": [
+    [
+     1003,
+     3622,
+     2566,
+     2558
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3258,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3688,
+     3666
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 600,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3688": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3406 PROBE native: with Ra's Disciple 3406 face up the native fusion does not happen",
+   "hand": [
+    [
+     1003,
+     3622,
+     2566,
+     2558
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3258,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3406,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3688,
+     3666
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 600,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 0,
+        "i": 0
+       }
+      ],
+      "expect_refused": true
+     }
+    ]
+   },
+   "note": "The engine does not even offer Polymerization while 3406 is up (the step's expect_refused is satisfied on mask 0x10), and the Extra Deck still holds 3688.",
+   "expect": {
+    "p0.field.any:3688": false,
+    "p0.fusion.has:3688": true
+   },
+   "absence": true,
+   "red_witness": "3406 WITNESS native MUTANT (must fail): no 3406 on the board - native Polymerization is asserted NOT to fuse Dusktopia 3688, which must fail because it does"
+  },
+  {
+   "name": "3406 WITNESS custom MUTANT (must fail): no 3406 on the board - the same Face Card Fusion is asserted NOT to summon 3944, which must fail because it does",
+   "field": [
+    [
+     {
+      "card": 3947,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4013,
+     3948,
+     3949
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3944
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4013,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 220,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:3944": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3406 PROBE custom: with 3406 face up the custom fusion does not happen and the materials stay where they are",
+   "field": [
+    [
+     {
+      "card": 3947,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3406,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4013,
+     3948,
+     3949
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3944
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4013,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 60
+   },
+   "expect": {
+    "p0.field.any:3944": false,
+    "p0.grave.has:3947": false,
+    "p0.fusion.has:3944": true
+   },
+   "note": "After the fix the Queen's Knight stays on the field and no material reaches the Graveyard: the summon is refused before anything moves.",
+   "absence": true,
+   "red_witness": "3406 WITNESS custom MUTANT (must fail): no 3406 on the board - the same Face Card Fusion is asserted NOT to summon 3944, which must fail because it does"
+  }
+ ]
+}

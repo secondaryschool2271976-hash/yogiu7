@@ -1054,8 +1054,14 @@ func f552e00(e: int) -> int:
 	if f56e660(p) == 0:
 		return 0
 	var tmp := m.local(8)
+	# THE CARD ID IS HERE, so a per-candidate lock can be asked (2026-12-25). Until now this loop counted every
+	# summonable Fusion in the pile, which is why a card printed "you cannot Special Summon monsters, except X" could
+	# be offered and then fused: the only gate on this route was the blanket Orichalcos test above.
 	for i in range(m.u8(0xa11949 + p * 0xd54)):
-		if f563e50(p, m.u16(0xa12378 + p * 0xd54 + i * 4) & 0xfff, tmp):
+		var _fcand: int = m.u16(0xa12378 + p * 0xd54 + i * 4) & 0xfff
+		if CustomDuelOps.fusion_target_refused(self, p, _fcand):
+			continue
+		if f563e50(p, _fcand, tmp):
 			return 1
 	return 0
 

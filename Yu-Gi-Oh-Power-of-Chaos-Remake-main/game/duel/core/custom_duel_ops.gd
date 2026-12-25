@@ -2157,6 +2157,35 @@ static func extra_deck_locked(duel, p: int) -> bool:
 	return has_faceup_id(duel, p & 1, ORICHALCOS_ID)
 
 
+## Joker's Straight (4018) clause 1: "you cannot Special Summon monsters from the Extra Deck for the rest of this
+## turn, except LIGHT Warrior monsters." A PARTIAL Extra Deck lock, so it cannot ride ss_lock_refuses: that gate is
+## every special-summon route (hand, Deck, GY and Extra Deck alike), which is right for 3208 and 3406 because those
+## cards are printed "you cannot Special Summon monsters, except X", and wrong here because this text names the Extra
+## Deck only.
+static func extra_deck_lock_refuses(duel, p: int, cid: int) -> bool:
+	if extra_deck_locked(duel, p):
+		return true
+	if cid <= 0:
+		return false
+	var pf: Dictionary = pflags(duel, p & 1)
+	if int(pf.get("ed_lock_until_turn", -1)) != turn_number(duel):
+		return false
+	if str(pf.get("ed_lock_kind", "")) == "light_warrior":
+		var i: int = card_idx(duel, cid)
+		# Attribute 1 is LIGHT (prop bits 29-31) and race 15 is Warrior, the same two reads _fcf_target makes.
+		return i == 0 or monster_attr(duel, i) != 1 or monster_race(duel, i) != 15
+	return false
+
+
+## ONE TEST FOR A FUSION TARGET, ASKED BY BOTH ENGINES (2026-12-25). The custom primitive already asked
+## ss_lock_refuses, and the native fusion flow asked nothing, so a card printed "you cannot Special Summon monsters,
+## except X" could be bypassed by a Polymerization: measured on lane_3406_pair.json, where Dusktopia 3688 (a Warrior)
+## fused with Ra's Disciple 3406 face up. A fusion summon is an Extra Deck summon, so both locks apply here: the
+## general per-turn/board locks of ss_lock_refuses and the Extra-Deck-only lock of extra_deck_lock_refuses.
+static func fusion_target_refused(duel, p: int, cid: int) -> bool:
+	return ss_lock_refuses(duel, p, cid) or extra_deck_lock_refuses(duel, p, cid)
+
+
 static func has_faceup_id(duel, p: int, cid: int) -> bool:
 	for z in 11:
 		if zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) and zone_id(duel, p, z) == cid:
@@ -5111,7 +5140,7 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from the Extra Deck." The menu gate in
 	# CustomCardEffects.can_special_summon only covers the card's own summon entry; a Polymerization or a Fusion Gate
 	# resolves through this function, so the lock has to be here or the clause does nothing on the real path.
-	if loc == LOC_FUSION and extra_deck_locked(duel, target_p):
+	if loc == LOC_FUSION and fusion_target_refused(duel, target_p, cid):
 		return -1
 	if loc == LOC_FUSION and not bool(state(duel).get("mf_keep", false)):
 		take_fusion_check(duel, target_p, cid)  # invocacion que no es de fusion: no deja materiales

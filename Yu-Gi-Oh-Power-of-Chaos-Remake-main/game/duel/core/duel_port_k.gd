@@ -557,6 +557,11 @@ func f564250(e: int, _unused: int) -> int:
 ## (ubicaciones en 0xa1610e, numero en 0xa16106). Devuelve false si esa fusion ya no es posible.
 func _k_fusion_setup(p: int) -> bool:
 	m.set_u16(0xa16104, m.u16(f4073b0()) & 0xfff)
+	# THE SELECTION SIDE OF THE SAME TEST (2026-12-25): f552e00 refuses the OFFER of a locked target, and this
+	# refuses the one that a route arrives at directly. The id is read the way the recipe read below reads it.
+	var _lock_id: int = (cards.id_of(m.u16(0xa16104) & 0xfff) & 0xffff) if cards != null else 0
+	if CustomDuelOps.fusion_target_refused(self, p, _lock_id):
+		return false
 	if f563e50(p, m.u16(0xa16104), 0xa1610e) == 0:
 		return false
 	var id := effect_card_id(m.u16(0xa16104))
