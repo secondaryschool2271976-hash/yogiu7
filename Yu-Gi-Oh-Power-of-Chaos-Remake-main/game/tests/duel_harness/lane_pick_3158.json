@@ -26,32 +26,39 @@
     []
    ],
    "act": {
-    "kind": "standby_tick",
+    "kind": "p16_steps",
     "p": 0,
-    "answers": [
-     1,
-     0
-    ],
-    "list_picks": [
-     0
-    ],
-    "pick_names": [
-     "Your Graveyard"
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1,
+       0
+      ],
+      "list_picks": [
+       0,
+       0
+      ]
+     }
     ]
    },
-   "answers": [
-    1,
-    0
-   ],
-   "list_picks": [
-    0
-   ],
    "expect": {
     "p0.hand.has:2557": true,
     "p0.hand.has:2558": false,
     "p0.grave.has:2558": true
    },
-   "note": "Select the Graveyard label, then choose the numbered row of the native Graveyard list."
+   "note": "Two pickers, in this order: (1) 'Choose the target monster's location' - rows Your Graveyard then Your field; (2) the card picker inside the chosen pile. Both are answered by the pump step inside the act: the location row is the one the harness registers, and the pile picker inside it is taken as the step's second list_picks entry in the same frame loop, so `windows` stays 1 and the cell does not declare a window the registry cannot see. The Standby pass is driven as a p16 phase step (CustomCardEffects.on_phase_tick PHASE_SP) so the pump sits between the tick and the assertions - a standby_tick act has no steps, so its windows could only be answered at cell end.",
+   "pick_names": [
+    "Your Graveyard"
+   ]
   },
   {
    "name": "3158 Ocean GY pick PAIR: same board, declared row 1, so the OTHER HERO returns to the hand",
@@ -79,32 +86,39 @@
     []
    ],
    "act": {
-    "kind": "standby_tick",
+    "kind": "p16_steps",
     "p": 0,
-    "answers": [
-     1,
-     0
-    ],
-    "list_picks": [
-     1
-    ],
-    "pick_names": [
-     "Your Graveyard"
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "phase",
+      "phase": 1
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1,
+       0
+      ],
+      "list_picks": [
+       0,
+       1
+      ]
+     }
     ]
    },
-   "answers": [
-    1,
-    0
-   ],
-   "list_picks": [
-    1
-   ],
    "expect": {
     "p0.hand.has:2558": true,
     "p0.hand.has:2557": false,
     "p0.grave.has:2557": true
    },
-   "note": "Select the Graveyard label, then choose the numbered row of the native Graveyard list."
+   "note": "Two pickers, in this order: (1) 'Choose the target monster's location' - rows Your Graveyard then Your field; (2) the card picker inside the chosen pile. Both are answered by the pump step inside the act: the location row is the one the harness registers, and the pile picker inside it is taken as the step's second list_picks entry in the same frame loop, so `windows` stays 1 and the cell does not declare a window the registry cannot see. The Standby pass is driven as a p16 phase step (CustomCardEffects.on_phase_tick PHASE_SP) so the pump sits between the tick and the assertions - a standby_tick act has no steps, so its windows could only be answered at cell end.",
+   "pick_names": [
+    "Your Graveyard"
+   ]
   }
  ]
 }
