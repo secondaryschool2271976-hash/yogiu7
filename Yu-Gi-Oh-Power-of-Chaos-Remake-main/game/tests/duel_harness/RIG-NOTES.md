@@ -2085,3 +2085,31 @@ Read off duel_harness.gd at blob 19576716. A cell author needs this before writi
 - `windows: N` with fewer than N windows actually open prints "answered X of the N window(s) it declared" and
   charges the shortfall. That is a cell-timing finding, not a pump bug: the window may need frames the pump step
   does not run.
+
+## Placing a monster in a zone during SETUP is a summon, and the hook runs (2026-12-25)
+
+A fixture that puts a monster on the field with `"field": [[{"card": N, "zone": Z}]]` performs a summon through the
+engine, and the engine dispatches the summon event: **duel_harness.gd:11683-11684 calls
+`CustomEffectsMonsters1.on_summon_or_flip` and `CustomEffectsMonsters2.on_summon_or_flip` from the engine's own event
+pump**, with the event kind the engine reports. The card's summon trigger therefore runs at SETUP, before the cell's
+first step, and it can open an optional-effect prompt there.
+
+Measured on 3709 Destiny HERO - Drawhand, which cost one run to diagnose: a cell that placed 3709 in a zone and then
+declared a `p16_steps` `summon_trigger` step read UNMEASURED with `PROMPT LEFT OPEN ... literal=Activate the effect of
+Destiny HERO - Drawhand?`. The prompt was the SETUP's firing. The declared step never ran, and a probe counter on
+`on_summon_or_flip` showed `n=1` for the whole cell.
+
+Two consequences to carry:
+- A cell that asserts on a summon trigger's outcome may be reading the setup's firing, not the one its step declares.
+  Check the counter before trusting the verdict.
+- `effect_source_id` at that moment is the summoned card itself, because the placement is a summon performed by the
+  card's own placement. For a card whose printed clause is "Special Summoned by the effect of a HERO monster" and which
+  is itself a HERO, that is CORRECT, not a leak: 3709 is a Destiny HERO, so its own placement satisfies the clause.
+
+### And one print that told us less than it looked like
+
+`hash()` of a Dictionary in Godot is CONTENT-based, not identity-based. Three different hashes printed around one call
+proved the dictionary's CONTENTS changed three times, not that there were three dictionaries. A probe meant to compare
+object identity must print `get_instance_id()` for objects and compare `is_same()` where a real reference is available;
+a content hash cannot answer an identity question. That is the second time on 2026-12-25 that a print was read as more
+than it said.
