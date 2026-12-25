@@ -1,0 +1,111 @@
+{
+ "scenarios": [
+  {
+   "name": "4018 clause (b) ONCE PER TURN CONTROL: the same board with the flag clear - the End Phase asks and the clause resolves",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     4018,
+     3947
+    ],
+    []
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "frames": 200,
+    "list_picks": [
+     0
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:4018": true,
+    "p0.deck.has:3947": true
+   },
+   "note": "Same board and act with no flag: the offer happens and the clause resolves, which is what makes the cell above a measurement of the flag rather than of the phase."
+  },
+  {
+   "name": "4018 clause (b) ONCE PER TURN WITNESS (must fail): flag spent, asserting 4018 reaches the hand - must fail, because the once-per-turn suppresses it",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     4018,
+     3947
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "js_gy_used_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "frames": 200
+   },
+   "expect": {
+    "p0.hand.has:4018": true
+   },
+   "expect_fail": true,
+   "role": "control",
+   "note": "Same board and act as the claim, the opposite expectation on its key."
+  },
+  {
+   "name": "4018 clause (b) ONCE PER TURN: with the turn's use already spent, the End Phase opens no window and nothing moves",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     4018,
+     3947
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "js_gy_used_turn": 1
+    },
+    {}
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "frames": 200
+   },
+   "expect": {
+    "p0.hand.has:4018": false,
+    "p0.grave.has:4018": true,
+    "p0.grave.has:3947": true,
+    "p0.deck.has:3947": false
+   },
+   "absence": true,
+   "red_witness": "4018 clause (b) ONCE PER TURN WITNESS (must fail): flag spent, asserting 4018 reaches the hand - must fail, because the once-per-turn suppresses it",
+   "note": "The once-per-turn measured as a SUPPRESSION: the flag is already spent for this turn, so the End Phase opens no window and nothing moves. Witnessed by the must-fail cell above, which proves the same board and act CAN move the card when the flag is clear."
+  }
+ ]
+}
