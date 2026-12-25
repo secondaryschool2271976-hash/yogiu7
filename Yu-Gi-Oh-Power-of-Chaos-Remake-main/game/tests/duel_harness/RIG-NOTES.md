@@ -2064,3 +2064,24 @@ Read answer: NO, and it cannot.
 So the int() at :7629 is a property of the SEEDING path alone: it can only make a seeded flag wrong, and
 it cannot be load-bearing for any card. The fix - store the value as given - has no behaviour to change
 outside set_pflags itself, and the five ss_lock_kind writers keep writing their strings untouched.
+
+### The pump: two bounds, and a positional contract (2026-12-25)
+
+Read off duel_harness.gd at blob 19576716. A cell author needs this before writing a `pump` step.
+
+- `windows` bounds the OUTER rounds: `_rounds = maxi(1, int(step.get("windows", 0)))` (:13046). It does not bound
+  how many windows get answered.
+- `choice_steps` (a CELL key, default 10) bounds the INNER loop inside `_pump_choices_once` (:20858). One round
+  may answer up to ten windows.
+- The pump does not wait for a window. When nothing is open it OPENS the next optional prompt itself
+  (`CustomDuelOps.next_optional_prompt`, or `ui._next_custom_prompt()` on the adapter) and then answers it. A
+  pump does not meet windows, it makes them.
+- MATCHING IS POSITIONAL AND HAS NO WINDOW IDENTITY. Each iteration takes the NEXT entry from `answers` /
+  `list_picks` in array order. A declaration written for one window can be spent on another; the order of
+  declarations is the whole contract.
+- A cell that needs one round to answer exactly one window sets `choice_steps: 1`. That is strictness a cell opts
+  into, not a default: measured 2026-12-25, 20 of the 43 finished pump cells rely on the pump opening a window
+  nobody declared, so flipping the default would rewrite about half the pump corpus (see the audit row).
+- `windows: N` with fewer than N windows actually open prints "answered X of the N window(s) it declared" and
+  charges the shortfall. That is a cell-timing finding, not a pump bug: the window may need frames the pump step
+  does not run.
