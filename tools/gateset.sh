@@ -94,12 +94,29 @@ rc=$?
 [ $selftest_rc -ne 0 ] && RED+=(BOOTDUELREACH)
 echo "BOOTDUELREACH rc=$rc selftest=$selftest_rc $(grep -E 'BOOTDUELREACH (OK|FAIL|VOID)' "$OUT/bootduelreach.log" | tail -1)" | tee -a "$OUT/timings.txt"
 if [ $rc -ne 0 ]; then grep -E '^  NEW ' "$OUT/bootduelreach.log" | sed 's/^/BOOTDUELREACH /' | tee -a "$OUT/timings.txt"; fi
+# BUCKETS: the harness prints a REFUSED count and an UNMEASURED count in its own
+# trailer, and neither is a failure event - so a step can exit non-zero with
+# failure_events=0 and not_run=0, and the CHUNK line alone cannot explain the exit
+# code. These are the two counts the exit code actually depends on. Printed beside
+# the CHUNK line below; no exit code, bucket or threshold is changed here.
+buckets() {
+  local log="$1" r u e
+  r=$(grep -oE '^== REFUSED cells=[0-9]+' "$log" | tail -1 | grep -oE '[0-9]+$')
+  u=$(grep -E '^== UNMEASURED' "$log" | tail -1 | grep -oE ': [0-9]+ cell' | grep -oE '[0-9]+')
+  e=$(grep -E '^== CHUNK' "$log" | tail -1 | grep -oE 'executed=[0-9]+' | grep -oE '[0-9]+')
+  r=${r:-0}; u=${u:-0}
+  # Both counts are the harness's own and are NEVER reconciled: when they sum to
+  # more than executed, a cell is in both buckets (refused AND its window went
+  # unanswered) and that gap is the signal. buckets= prints the raw sum so the gap
+  # is visible on the face of the line; no corrected number is computed here.
+  echo "refused=$r unmeasured=$u buckets=$((r+u)) executed=${e:-0}"
+}
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(CELLS)
-echo "CELLS rc=$rc $(grep -E '== CHUNK' "$OUT/cells.log" | tail -1)" | tee -a "$OUT/timings.txt"
+echo "CELLS rc=$rc $(buckets "$OUT/cells.log") $(grep -E '== CHUNK' "$OUT/cells.log" | tail -1)" | tee -a "$OUT/timings.txt"
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/ritual_tribute_choice.json > "$OUT/ritualcells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(RITUALCELLS)
-echo "RITUALCELLS rc=$rc $(grep -E '== CHUNK' "$OUT/ritualcells.log" | tail -1)" | tee -a "$OUT/timings.txt"
+echo "RITUALCELLS rc=$rc $(buckets "$OUT/ritualcells.log") $(grep -E '== CHUNK' "$OUT/ritualcells.log" | tail -1)" | tee -a "$OUT/timings.txt"
 # PREFLIGHT: fixture rejects only. The harness has no walk-only mode (duel_harness.gd:547 walks, then
 # refuses rc=2 on a reject and otherwise falls through to running the default scenarios), so the reject
 # count is parsed from the walk line and the fall-through run gets its own REDEYES line below.
