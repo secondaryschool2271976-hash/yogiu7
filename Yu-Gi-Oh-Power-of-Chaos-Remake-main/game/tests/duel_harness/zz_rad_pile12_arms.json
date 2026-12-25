@@ -1,0 +1,538 @@
+{
+ "scenarios": [
+  {
+   "name": "ARM-A hand-side R-AD refusal: 2588 (Level 10, needs Tributes) sits in the HAND with an empty field, so the hand menu carries no Normal Summon bit 0x1 and R-AD must refuse action 0 - this cell must read REFUSED and must NOT read ABORTED",
+   "hand": [
+    [
+     2588
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2588,
+    "loc": "hand",
+    "p": 0,
+    "action": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.field.any:2588": true
+   },
+   "note": "PURPOSE-BUILT ARM (25 Dec). No hand-side R-AD refusal exists anywhere in the corpus, so the refusal path had no witness. 2588 is Level 10, so f57a490(p,index)==0 with an empty field: the mask carries no 0x1 and action 0 (Normal Summon) is refused. BEFORE the fix this cell must print REFUSED *and* ABORTED (the defect). AFTER: REFUSED only. First attempt used 2554 in the hand, which the setup refused (BOARD NOT LOADED, the card is an Extra Deck card) - that arm measured nothing and was replaced."
+  },
+  {
+   "name": "ARM-B (also POP-2) COPY of god_slime_2554_clauses.json #2: B2554-0 - the cell the whole change exists for: REFUSED before, and with the exemption it reaches f53a400 and its three claims are measured",
+   "field": [
+    [
+     {
+      "card": 2588,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2554
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2554,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2554,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.any:2554": true,
+    "p0.grave.has:2588": true,
+    "p0.field.0": 0
+   },
+   "note": "The payoff arm. Same board and act as god_slime_2554_clauses.json #2 (2554 in the FUSION pile, pile_loc 12, action 10, pile_card 2554, Guardian Slime 2588 on the field). BEFORE the change it read REFUSED [R-AD] with CMENU mask=0x0; AFTER it prints '.. R-AD NOT APPLIED: pile_loc=12 ...', 'CACT action=10 ret=0' and is judged on its own three claims. This is also POP-2: the ten-cell population is reproduced here as POP-1..POP-10 and this is its second member. A COPY of god_slime_2554_clauses.json scenario #2, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Origin"
+  },
+  {
+   "name": "ARM-C a loc-12 cell that declares force_action still prints FORCED - the exemption must not swallow the forced route",
+   "field": [
+    [
+     {
+      "card": 2588,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2554
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2554,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2554,
+    "force_action": true,
+    "post_frames": 60
+   },
+   "expect": {
+    "p0.grave.has:2588": true
+   },
+   "note": "PURPOSE-BUILT ARM (25 Dec). Same board and act as god_slime_2554_clauses #2 with force_action added. It must keep printing '!! FORCED core_hand_action' and the FORCED outcome line after R-AD stops applying to pile 12 - an exemption that also removed the forced path would be a different bug."
+  },
+  {
+   "name": "ARM-D a genuinely dead handler still reads ABORTED - the refusal fix must not paper over a real abort",
+   "hand": [
+    [
+     2588
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2588,
+    "loc": "hand",
+    "p": 0,
+    "action": 0,
+    "phase": 2,
+    "counters": [
+     {
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2588": true
+   },
+   "note": "PURPOSE-BUILT ARM (25 Dec). A counters entry with no 'n' key raises inside the act before any return (duel_harness.gd:10596 reads cn0['n'] directly), which is a real GDScript abort and exactly what ABORTED is for. The first attempt used pile_loc 99 and did NOT die - it read a card at index 0 of a nonexistent pile (CMENU id=0) and was R-AD refused instead, so it was not a dead handler and was replaced."
+  },
+  {
+   "name": "POP-1 COPY of batch_54_y_xycannon.json #0: 2687 XY-Dragon Cannon: Special Summon from the Extra Deck by banishing 2686 + 2690",
+   "note": "A COPY of batch_54_y_xycannon.json scenario #0, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: Materials banished or not is the discriminator: if 2686/2690 are gone the summon procedure ran and only the placement failed; if they are still there the procedure never ran.",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2686,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2687
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2687,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2687,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.2": 2687
+   }
+  },
+  {
+   "name": "POP-3 COPY of god_slime_2554_clauses.json #3: B2554-0C CONTROL: no Level 10 Aqua 0 ATK monster - the procedure is refused and nothing moves",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2554
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2554,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2554,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.any:2554": false,
+    "p0.grave.has:81": false
+   },
+   "note": "A COPY of god_slime_2554_clauses.json scenario #3, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: Population: 2554 is NOT staged through field - it arrives through the card's own Extra Deck procedure (core_hand_action), which the setup enforce call does not reach. Do not compare this cell's numbers against a field-staged cell as if they were the same population. This is an ABSENCE claim - nothing moves when the procedure is refused - so it is declared as one (absence + red_witness) rather than",
+   "absence": true,
+   "red_witness": "B2554-0 Special Summon from the Extra Deck by Tributing Guardian Slime (Level 10 Aqua, 0 ATK)"
+  },
+  {
+   "name": "POP-4 COPY of probe_lane12b.json #0: PROBE 2560 via core_hand_action fusion pile",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2560
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3217
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "loc": "fusion",
+    "action": 10,
+    "pile_loc": 12,
+    "pile_card": 2560,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.any:2560": true,
+    "p0.hand.has:3217": true
+   },
+   "note": "A COPY of probe_lane12b.json scenario #0, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: "
+  },
+  {
+   "name": "POP-5 COPY of probe_lane12b.json #1: PROBE 3146 via core_hand_action fusion pile",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3146
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "loc": "fusion",
+    "action": 10,
+    "pile_loc": 12,
+    "pile_card": 3146,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.any:3146": true
+   },
+   "note": "A COPY of probe_lane12b.json scenario #1, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: "
+  },
+  {
+   "name": "POP-6 COPY of probe_lane12b.json #2: PROBE 2569 via core_hand_action, opp has more cards",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "fusion": [
+    [
+     2569
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "loc": "fusion",
+    "action": 10,
+    "pile_loc": 12,
+    "pile_card": 2569,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.any:2569": true
+   },
+   "note": "A COPY of probe_lane12b.json scenario #2, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: "
+  },
+  {
+   "name": "POP-7 COPY of zz_2688_contact_fusion.json #0: 2688 XYZ-Dragon Cannon: contact fusion from the Extra Deck - 2686 + 2690 + 2692 are banished and 2688 arrives in zone 3",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2686,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2688
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2688,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2688,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.3": 2688,
+    "p0.banish.has:2686": true,
+    "p0.banish.has:2690": true,
+    "p0.banish.has:2692": true,
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.field.2": 0
+   },
+   "note": "A COPY of zz_2688_contact_fusion.json scenario #0, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: 2688 contact fusion, the three-material case. The route is the Extra Deck one: 2688 in the fusion pile, action 10 with pile_loc 12, and the three materials on my field. The card text says the summon is \"by banishing the above cards you control\", so the expect asserts the whole procedure: 2688 arrives in zone 3 and all three materials leave their zones into the banish pile. A cell that only asserte"
+  },
+  {
+   "name": "POP-8 COPY of zz_2688_contact_fusion.json #1: CONTROL 2688: same fusion claiming all three materials stayed on the field - must go red",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2686,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2688
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2688,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2688,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2686,
+    "p0.field.1": 2690,
+    "p0.field.2": 2692,
+    "p0.banish.has:2688": false
+   },
+   "note": "A COPY of zz_2688_contact_fusion.json scenario #1, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: The control for the cell above: same board, same route, with the material claim flipped. It says all three materials are still in their zones and that nothing was banished. This control is SUPPOSED to fail; if it passes, the summon never consumed its materials and the green beside it proves nothing about the procedure."
+  },
+  {
+   "name": "POP-9 COPY of zz_2691_contact_fusion.json #0: 2691 YZ-Tank Dragon: contact fusion from the Extra Deck - 2690 + 2692 are banished and 2691 arrives in zone 2",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2690,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2691
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2691,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2691,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.2": 2691,
+    "p0.banish.has:2690": true,
+    "p0.banish.has:2692": true,
+    "p0.field.0": 0,
+    "p0.field.1": 0
+   },
+   "note": "A COPY of zz_2691_contact_fusion.json scenario #0, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: First measurement of 2691 at all, and the half that does not need a face-down target. The route is the Extra Deck one: 2691 sits in the fusion pile, action 10 with pile_loc 12 picks it, and the two materials are on my field. The card text says the summon is \"by banishing the above cards you control\", so the expect asserts the whole procedure, not just the arrival: 2691 lands in zone 2, 2690 and 26"
+  },
+  {
+   "name": "POP-10 COPY of zz_2691_contact_fusion.json #1: CONTROL 2691: same fusion claiming the materials stayed on the field and nothing was banished - must go red",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2690,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2692,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2691
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 2691,
+    "loc": "fusion",
+    "p": 0,
+    "action": 10,
+    "phase": 2,
+    "pile_loc": 12,
+    "pile_card": 2691,
+    "post_frames": 300
+   },
+   "expect": {
+    "p0.field.0": 2690,
+    "p0.field.1": 2692,
+    "p0.banish.has:2690": false
+   },
+   "note": "A COPY of zz_2691_contact_fusion.json scenario #1, kept in this file so the ten-cell population's verdicts can be reproduced from one run. The canonical cell stays where it is and this copy asserts exactly the same claims; if the two ever disagree, the corpus cell wins and this copy is stale. Original note: The control for the cell above: same board, same route, with the material claim flipped. It says 2690 and 2692 are still sitting in zones 0 and 1 and that nothing was banished. This control is SUPPOSED to fail; if it passes, the summon never consumed its materials and the green beside it proves nothing about the procedure."
+  }
+ ]
+}

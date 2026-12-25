@@ -1760,3 +1760,47 @@ it fails and says nothing when it never ran, which is the silently-dead-claim ho
 
 Every number in this entry is subject to the pack identity rule above: `pack=2062` and `card_id.bin` md5
 `00129527721a`, or the verdict is not quoted.
+
+## R-AD JUDGED A PILE WITH NO HAND MENU, AND A REFUSAL PRINTED AS AN ABORT (2026-12-25, measured; re-cut against f6c8f845)
+
+R-AD (2026-12-17) refuses a `core_hand_action` whose action the engine's hand menu does not offer. It reads the mask
+from `f570450`, which asks the card's OWN rule with the location HARDCODED to `LOC_HAND` (`duel_port_l.gd:294-296`:
+`can_special_summon(..., LOC_HAND, hand)`, `can_activate(..., LOC_HAND, hand)`), and the act hands it a slot index in
+`pile_loc`, not in the hand. For a card that is not a hand card the mask is 0x0 for the right reason and the wrong
+question: 2554's rule is `loc == LOC_FUSION` (`custom_effects_monsters_1.gd:281`), so asked as a hand card it must
+answer false. **Count: 10 cells in 5 fixtures drive a non-hand pile through `core_hand_action` - all action 10, all
+`pile_loc` 12 - and every one was REFUSED by R-AD from 17 Dec until this change.** Population scanned: 6958 cells in
+1886 fixture files; `core_menu` is 29 acts, all hand-pile; `card_action` never reads the hand menu. The files:
+`batch_54_y_xycannon`; `god_slime_2554_clauses` (#2, #3); `probe_lane12b` (#0-#2); `zz_2688_contact_fusion` (#0, #1);
+`zz_2691_contact_fusion` (#0, #1). A route can be dead for a week and leave no red behind, only refusals.
+
+**The second defect was the sentence.** The refusal branch returned without `_sc_ok`, and the act wrapper reads "not
+`_sc_ok`" as `ABORTED: the handler died before any return (a GDScript error aborted it)`. No error happened: a
+deliberate refusal printed the one line that means "the instrument broke", then pulled in LATE expect and ACT DID NOT
+ASSERT. `R-AB`'s equivalent uses `continue` and never shows this. The R-OP refusal and the skipped act kind already set
+`_act_refused` + `_sc_ok` for exactly this reason; the R-AD branch now does too.
+
+**Fix:** R-AD applies only when `pile_loc == 11`; the exemption prints per act and is counted in a new
+`== R-AD EXEMPT: N cell(s)` trailer line, because an unguarded route nobody counts is the same defect as a guard that
+silently disables one. No cell was edited - `force_action` on the ten would have moved them into the FORCED population
+and rewritten what they claim.
+
+**Arms, in `zz_rad_pile12_arms.json`, built before the change so they could not be shaped by it**, run on
+f6c8f845 + this patch, `== HARNESS md5=b3491a47313138db8fe2c76da011a5c6`:
+- ARM-A the hand-side R-AD refusal the corpus never had (2588 Level 10 in the hand, action 0): REFUSED [R-AD], no
+  ABORTED, and the two lines that used to name the wrong cause now say ".. ACT REFUSED (R-AD)". On this base the same
+  cell also reads `== NO DELTA` and UNMEASURED: a refused cell now trips the no-delta detector, which is a separate
+  question and is named in the handover rather than fixed here.
+- ARM-B (also POP-2) `god_slime_2554_clauses` #2: `.. R-AD NOT APPLIED`, `CACT action=10 ret=0`, judged on its claims.
+- ARM-C loc-12 + `force_action`: `R-AD NOT APPLIED` + `FORCED by declaration on an unguarded pile` + the forced outcome.
+- ARM-D a handler that really dies (a `counters` entry with no `n`): prints `SCRIPT ERROR: Invalid access to property or
+  key 'n'` and then `!! ABORTED: the handler died before any return` - the abort rule still fires for a real one. That
+  SCRIPT ERROR is the arm doing its job, not the harness failing.
+- POP-1..POP-10: copies of the ten population cells, so one run reproduces their verdicts. The canonical cells stay in
+  their own files; a copy that ever disagrees with its original is stale and the original wins.
+
+**Two things this run turned up that are NOT this change.** (1) `== CENSUS MISMATCH: buckets sum to 4 but executed=3 -
+-1 cell(s) landed in no bucket` on the three-cell fixture: a negative count means a cell landed in TWO buckets, so the
+partition check is itself counting a doubly-labelled cell twice (REFUSED + UNMEASURED, and SETUP + ABORTED are the two
+shapes in this file). (2) `ARM-A` reading REFUSED and UNMEASURED at once: a refusal is not "no delta", and a bucket that
+says otherwise will make every refusal look like a hole in a later census.

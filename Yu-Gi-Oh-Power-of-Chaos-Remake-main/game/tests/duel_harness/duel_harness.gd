@@ -272,6 +272,8 @@ var _sc_refused_seq: String = ""
 ## Forced hand actions this run: counted and printed even at zero.
 var _forced_hand_n: int = 0
 var _forced_hand_cells: Array[String] = []
+var _rad_exempt_n: int = 0   # cells whose core_hand_action drove a pile that has no hand menu, so R-AD could not judge them
+var _rad_exempt_cells: Array[String] = []
 ## A FORCED DRIVE REPORTS WHAT THE ENGINE DID (2026-12-17). "FORCED" alone was read as success: on 2503 Set the words
 ## are written, f53a400 returns 0 and the card stays in the hand, so a FORCED line beside a RED read as a card defect.
 ## The two outcomes are counted apart, and the trailer names both, so the count cannot be mistaken for a pass.
@@ -4626,7 +4628,11 @@ func _run() -> void:
 			# act that returned without asserting, when the act never ran. The guard line above is the one that names
 			# the cause; this line says there is no verdict and does not add a second failure.
 			# The old string is kept verbatim so a lane grepping an old log still finds it.
-			if _act_refused or guard_failures > _g_before:
+			if _sc_refused_ad != "":
+				# R-AD refused MID-ACT (2026-12-25): the act ran, printed CMENU and declined to drive. Saying "stopped at
+				# setup" here would be false, and a false cause beside a correct refusal is worse than no line at all.
+				print("  .. NO EXPECTATION REGISTERED: act kind '%s' - the R-AD refusal above is the cause: the act declined to drive an action the engine's own menu does not offer, so nothing was asserted and nothing is charged to the card." % _act_kind_g)
+			elif _act_refused or guard_failures > _g_before:
 				print("  !! NO EXPECTATION REGISTERED: act kind '%s' - no verdict: the scenario stopped at setup, so this act never ran. The guard line above names the cause; not counted a second time." % _act_kind_g)
 			else:
 				print("  !! NO EXPECTATION REGISTERED: act kind '%s' declared an expect and returned without checking one, so this cell cannot go red" % _act_kind_g)
@@ -6108,6 +6114,7 @@ func _run() -> void:
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works. OF THOSE, a core_hand_action drive ACTED on %d cell(s)%s and the handler DECLINED on %d cell(s)%s - a declined drive is not evidence about the card in either direction" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells)), _forced_drove_n, ("" if _forced_drove_cells.is_empty() else ": " + ", ".join(_forced_drove_cells)), _forced_declined_n, ("" if _forced_declined_cells.is_empty() else ": " + ", ".join(_forced_declined_cells))])
+	print("== R-AD EXEMPT: %d cell(s)%s - R-AD did not apply because the act drives a pile that has no hand menu, so the card-action handler ran unguarded on that route (the pre-2026-12-17 behaviour, now counted instead of silent). A cell listed here is NOT evidence that the engine would offer the action; it is evidence only about what the handler did" % [_rad_exempt_n, ("" if _rad_exempt_cells.is_empty() else ": " + ", ".join(_rad_exempt_cells))])
 	if not _kr_unvalued_cells.is_empty():
 		print("== KNOWN RED UNVALUED %d cell(s): marked by key name only, so a different defect failing the same key(s) would satisfy them: %s" % [_kr_unvalued_cells.size(), ", ".join(_kr_unvalued_cells)])
 	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d auto_answered=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _auto_answered_total, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d pf21_compared=%d pf21_unattributable=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf21_seen_keys - _pf21_unattr_keys, _pf21_unattr_keys]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | unconsumed_decl=%d" % _unconsumed_decl_cells.size()) + (" | undecl_credit=%d" % _undecl_credit_cells.size()) + (" | decl_unused=%d" % _decl_unused_total) + (" | pump_at_end=%d" % _pump_at_end_total) + (" | weak=%d" % _sc_weak) + (" | role_control=%d role_control_broken=%d" % [_sc_role_control, _sc_role_control_broken]) + (" | timing=CONTENDED" if _timing_contended else "") + (" | eval_type_mismatch=%d (a cross-type comparison that would have raised)" % _eval_tm) + (" | ambiguous_zero=%d (an id reader answered 0: 0 is also a card id - say emptiness with <key>.present)" % _ambiguous_zero))
@@ -10619,7 +10626,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# outside that set is NOT silently waved through: it prints that no bit is known for it, so the next reader
 		# can see which actions this guard does not cover.
 		var _had_need: int = int({0: 0x1, 3: 0x8, 4: 0x10, 10: 0xc00, 11: 0xc00}.get(int(act.get("action", 0)), 0))
-		if _had_need == 0:
+		# R-AD IS A HAND-MENU RULE AND A PILE WITH NO HAND MENU IS NOT ITS BUSINESS (2026-12-25). f570450 asks the
+		# card's OWN rule with the location HARDCODED to LOC_HAND (duel_port_l.gd:294-296: can_special_summon(...,
+		# LOC_HAND, hand) and can_activate(..., LOC_HAND, hand)), and the slot it is handed here is an index in _ploc,
+		# not in the hand. For an Extra Deck card the answer is 0x0 because the card is not a hand card, not because
+		# the procedure is illegal: 2554's rule is "loc == LOC_FUSION", so asked as a hand card it must answer false.
+		# Measured cost of not knowing this: 10 cells in 5 fixtures (all action 10, all pile_loc 12) have been
+		# REFUSED by R-AD since 2026-12-17, so the contact-fusion route went unmeasured for a week while its cells
+		# read as aborts. THE EXEMPTION IS COUNTED AND PRINTED, NEVER SILENT: an unguarded route nobody counts is the
+		# same defect as a guard that silently disables one.
+		if _ploc != 11:
+			if not _rad_exempt_cells.has(_sc_cur):
+				_rad_exempt_n += 1
+				_rad_exempt_cells.append(_sc_cur)
+			print("  .. R-AD NOT APPLIED: pile_loc=%d is not the hand, and the hand menu (f570450) answers only about LOC_HAND, so its mask 0x%x cannot judge action %d on this pile - this cell drives the card-action handler UNGUARDED (the pre-2026-12-17 behaviour for this route) and is counted in the R-AD EXEMPT line" % [_ploc, cmask, int(act.get("action", 0))])
+			if bool(act.get("force_action", false)):
+				# A cell that declares force_action on an unguarded pile still says so and its outcome is still
+				# reported: the declaration is about proving the handler, which is true whether or not a mask could
+				# have refused it.
+				_forced_hand_n += 1
+				_forced_hand_cells.append(_sc_cur)
+				_forced_pending = true
+				_forced_pending_pile = _ploc
+				_forced_pending_id = CustomDuelOps.raw_id(eng, cidx)
+				print("  !! FORCED by declaration on an unguarded pile (pile_loc=%d, action=%d): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works. What the handler DID is reported after the call" % [_ploc, int(act.get("action", 0))])
+		elif _had_need == 0:
 			print("  .. CMENU action=%d has no mask bit this file knows, so R-AD does not apply to it (R-AD covers actions 0, 3, 4, 10, 11)" % int(act.get("action", 0)))
 		elif (cmask & _had_need) == 0:
 			if bool(act.get("force_action", false)):
@@ -10640,6 +10671,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			else:
 				_sc_refused_ad = "the hand menu's own mask for this card is 0x%x, which does not carry bit 0x%x, so the engine would not run action %d; this act used to write the action words and call f53a400 anyway. Declare force_action: true if the cell means to prove the handler rather than the legality" % [cmask, _had_need, int(act.get("action", 0))]
 				print("== REFUSED [R-AD] core_hand_action action=%d id=%d mask=0x%x needs 0x%x" % [int(act.get("action", 0)), CustomDuelOps.raw_id(eng, cidx), cmask, _had_need])
+				# A DELIBERATE REFUSAL IS NOT A DEAD HANDLER (2026-12-25). This branch used to return with _sc_ok still
+				# false, and the act wrapper reads "not _sc_ok" as "the handler died before any return (a GDScript
+				# error aborted it)" - so every R-AD refusal ALSO printed ABORTED and pulled in LATE expect and ACT
+				# DID NOT ASSERT. No error happened. These are the same two flags the R-OP refusal and the skipped
+				# act kind already set: _act_refused stops the end-of-cell audit re-reading a claim against a board
+				# the act never touched, and _sc_ok says the handler returned on purpose.
+				_act_refused = true
+				_sc_ok = true
 				return
 		if str(act.get("kind", "activate")) == "core_menu":
 			# core_menu used to print the mask and fall through without checking a declared expect, which the run
@@ -21667,6 +21706,12 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 	var has_ex: bool = not sc.get("expect", {}).is_empty()
 	if has_ex and _sc_checks == 0 and not _sc_wrong_dialect:
 		if _act_refused:
+			if _sc_refused_ad != "":
+				# R-AD refused MID-ACT, not at setup: the act printed CMENU and then declined to drive. The
+				# "stopped at setup" wording below would be false here, and a false "!!" line beside a correct
+				# refusal is what teaches a lane to distrust the harness in the wrong direction.
+				print("  .. ACT REFUSED (R-AD): '%s' - the act declined to drive an action the engine's own menu does not offer, so its expect was never checked and nothing is charged to the card; the verdict is REFUSED" % name)
+				return
 			# The scenario stopped before its act (BOARD NOT LOADED, UNKNOWN CARD, a refused act kind). The guard that
 			# stopped it already failed the cell and named the cause. Evaluating the expect here would measure the empty
 			# board the fixture failed to load, and adding ACT DID NOT ASSERT plus its guard on top counted one setup
