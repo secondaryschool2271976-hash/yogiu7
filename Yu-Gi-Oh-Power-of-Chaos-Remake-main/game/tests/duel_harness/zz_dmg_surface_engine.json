@@ -78,6 +78,7 @@
     "p1.field.any:2612": false
    },
    "absence": true,
+   "red_witness": "ENGINE 2612-B Millennium Seeker: Tremendous Fire 346 (native) deals 1000 to p1 and 500 to p0, so Seeker Special Summons itself",
    "note": "The threshold arm. Green on both trees by itself - it is the negative half of the pair and is quoted only next to 2612-B."
   },
   {
@@ -262,6 +263,7 @@
     "p1.field.any:2588": false
    },
    "absence": true,
+   "red_witness": "ENGINE 2588-A Guardian Slime: Hinotama 343 (native, engine f54ef90) deals 500 to p1, Slime in p1 hand Special Summons itself",
    "note": "This is the must-fail the patch exists to guarantee, on the site the plan named: f551390 issues 0x43 with a cost and goes through NEITHER helper. The landed cost cell used Hieroglyph Lithograph 2808, whose payment is CustomDuelOps.pay_lp - it writes LP directly and never issues 0x43 at all, so it cannot see a watcher hung on the command. This one pays through the command. Fixture copied from cpu_summon_negate_value.json ARM-OVER (p1 at 2000 LP so the charge is 1000)."
   }
  ]

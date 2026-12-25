@@ -75,7 +75,7 @@
    },
    "note": "The card the 0028 note said was unmeasured. Board: p0 2620 (4500) at z0; p1 3502 Legendary Knight Hermos at z0, 81 (2400) at z1, and 2554 in p1's GY - the GY is where Hermos's own effect takes its target ('target 1 Effect Monster in your GY'), so the board shows where the copy came from. The binding is STAGED with act.zflag (hermos_copy_cid=2554, hermos_copy_until=3; expiry 'turn' means live while turn_number <= until, and the attack happens on turn 2) - Hermos's own trigger, which fires when it is targeted for an attack, is not exercised. Liveness is asserted the same way as for the Panther: p1.isnamed.0 reads TRUE. With the binding live the neighbour is still attacked and destroyed. POST-FIX (2026-12-11): _god_slime_zone resolves the zone's effect id through copied_effect_cid, so the copier IS the clause's subject and the click is refused. PRE-FIX this exact cell measured the neighbour attacked and destroyed (81 gone, LP 5900). The no-binding control still lands, which keeps the refusal attributable.",
    "absence": true,
-   "red_witness": "H3502-1C Hermos: a live copy of 2554 does not stop the attack on its neighbour - the same board with no binding, where the click lands"
+   "red_witness": "H3502-1C Hermos CONTROL: the same board with no binding - the same click lands the same way"
   },
   {
    "name": "H3502-1C Hermos CONTROL: the same board with no binding - the same click lands the same way",

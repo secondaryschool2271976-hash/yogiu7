@@ -46,7 +46,7 @@
     "p0.zflag.0.negated": false
    },
    "absence": true,
-   "red_witness": "3239 C3 RED-BEFORE in this same file: the same board at 500 LP is the arm that must summon and set the negated flag.",
+   "red_witness": "3239 C3 RED-BEFORE: with 500 LP and 3239 in the GY it Special Summons itself with its effects negated",
    "note": "Control: the printed condition is LP 500 or less, so at 4000 the effect must not be offered."
   }
  ]

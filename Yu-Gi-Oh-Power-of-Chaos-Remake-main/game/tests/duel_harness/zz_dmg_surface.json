@@ -43,7 +43,8 @@
     "p1.hand.has:2612": true,
     "p1.field.any:2612": false
    },
-   "absence": true
+   "absence": true,
+   "red_witness": "DMG 2612B Millennium Seeker: Stealth Bird 3089 flip deals 1000, so it Special Summons itself"
   },
   {
    "name": "DMG 2612B Millennium Seeker: Stealth Bird 3089 flip deals 1000, so it Special Summons itself",
@@ -148,7 +149,8 @@
     "p0.hand.has:2588": true,
     "p0.field.any:2588": false
    },
-   "absence": true
+   "absence": true,
+   "red_witness": "DMG 2588 Guardian Slime: Ookazi 2695 deals 800 effect damage to p1, Slime in p1 hand Special Summons itself"
   }
  ]
 }

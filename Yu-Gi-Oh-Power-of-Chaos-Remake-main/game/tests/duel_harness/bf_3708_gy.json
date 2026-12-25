@@ -57,7 +57,7 @@
     "p0.field.any:3708": false
    },
    "absence": true,
-   "red_witness": "3708 C2 RED-BEFORE in this same file: the same damage with 3708 in the GY is the arm that must summon it.",
+   "red_witness": "3708 C2 RED-BEFORE: taking damage while it is in the GY Special Summons it in Attack Position",
    "note": "Control: the clause reads the GY."
   }
  ]

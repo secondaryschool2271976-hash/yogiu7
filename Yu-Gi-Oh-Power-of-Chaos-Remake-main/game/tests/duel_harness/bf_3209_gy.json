@@ -93,7 +93,7 @@
     "p1.field.0": 2000
    },
    "absence": true,
-   "red_witness": "3209 C2 RED-BEFORE in this same file: the same steps with 3209 in the GY are the arm that must move p0.banish and p1.field.0.",
+   "red_witness": "3209 C2: a Level 8 Destiny HERO is Special Summoned while 3209 is in the GY -> 3209 banishes itself and the opponent's card goes on top of the Deck",
    "note": "Control: 3209 is in the hand, not the GY, so the same summon trigger must change nothing. 3209 has to be declared somewhere in the fixture or the pre-flight rejects a claim about a card the fixture never places. WITNESS MISSING, 2026-12-16: the red_witness names no cell in this file - it reads as a description of the arm ('the same steps with 3209 in the GY are the arm') rather than a cell name. Marked missing rather than satisfied: this cell is UNMEASURED until a real red-before cell exists beside it.",
    "hand": [
     [

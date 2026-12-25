@@ -1,0 +1,177 @@
+{
+ "scenarios": [
+  {
+   "name": "CLAIM leave_field_trigger: the destroy fires 3941 clause 2 and the act answers its own trigger - the pick lands inside the act, not at cell end",
+   "note": "THE SHAPE THIS ACT KIND EXISTS FOR, measured 2026-12-24. 3941 Nightmare Throne is face up in p0's Field Zone; p0's zone 0 holds 3230 Yubel (L10); the Deck holds three copies of 3231 Yubel - Terror Incarnate (L11), the only Yubel monster at L10+/-1 this pack carries (3935 Phantom of Yubel, L9, is not in the card tables - PF12 measured that on the first cut). Three copies because the destroyed card's OWN trigger spends one: destroying 3230 queues 'Yubel: Special Summon 1 Yubel - Terror Incarnate from your hand, Deck, or GY?' first, and 3941's clause 2 needs two or more candidates left or it takes the single-candidate auto-resolve at custom_effects_spells.gd:6019, which asks nothing. The destroy runs CustomDuelOps.destroy_zone -> on_yubel_left_by_effect, which asks through ask_optional; ask_optional parks the question in state[optional_prompts] because the engine is busy, and nothing answers it until a pump runs. FOUR questions, all answered inside the act boundary by this act's own pump, in this order (measured): 'Yubel: Special Summon 1 Yubel - Terror Incarnate...' yes; 'Nightmare Throne: add 1 Yubel monster...' yes; the picker (row 0 of 3); 'Nightmare Throne: Special Summon it, ignoring its Summoning conditions?' no. The claim is the hand - 3231 reached it, which cannot happen unless the add question AND the row were both answered - and the counter-claim is the destroyed card leaving the field. pump_at_end+0: the end-of-cell pump consumed nothing.",
+   "clear_hand": 0,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3231,
+     3231,
+     3231
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "leave_field_trigger",
+    "p": 0,
+    "z": 0
+   },
+   "answers": [
+    1,
+    1,
+    0
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:3231": true,
+    "p0.grave.has:3230": true
+   }
+  },
+  {
+   "name": "CONTROL leave_field_trigger with the pump removed: the same cell must fail, because the aftermath is left to the end-of-cell pump",
+   "note": "The control for the pump, and the reason this act kind is not a rename of native_destroy. Same board, same answers, same list_picks and the same expect key as the CLAIM cell; the only difference is no_pump: true, which runs the removal and leaves the trigger's questions alone. MEASURED 2026-12-24: it reads GREEN as a control with pump_at_end+1 and the charge 'WINDOW ANSWERED AT CELL END: 3 answer(s) and 1 pick(s) were consumed by the end-of-cell pump, not by the act', plus the declared expect failing (3231 not in the hand). That is the failure the pump removes, on the same board, in the same run. If this cell ever reads GREEN with no failure event, the pump is not what made the CLAIM cell measurable and that green is not backed.",
+   "clear_hand": 0,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3231,
+     3231,
+     3231
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "leave_field_trigger",
+    "p": 0,
+    "z": 0,
+    "no_pump": true
+   },
+   "answers": [
+    1,
+    1,
+    0
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect_fail": true,
+   "expect": {
+    "p0.hand.has:3231": true
+   }
+  },
+  {
+   "name": "PLAN leave_field_trigger: the same act declared as an ordered plan instead of answers/list_picks",
+   "note": "The lane's route 1, measured on a board where the trigger really does ask after the act's primitive returns. A plan cell is answered by the drain, not by _pump_choices (that function returns at its first line when a plan is on), and the drain runs at the funnel inside the act boundary. MEASURED 2026-12-24: GREEN with the same four windows answered in order, so 'the plan's row never lands because the windows open after the act returns' is NOT why the lane's plan came back UNMEASURED - the drain exists for exactly that shape and it lands a row on a declare picker. The earlier UNMEASURED in this file was a declaration-count defect of the cell, not of the route: a three-entry plan against a four-window sequence leaves the last question open, and the drain's own report says so ('answered=3, consumed 3 of 3 ... declarations left, and the windows they name never opened' is the other shape). The plan has to name every window in the order the card asks them, including the questions a card's own trigger adds.",
+   "clear_hand": 0,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3941,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 3230,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3231,
+     3231,
+     3231
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "leave_field_trigger",
+    "p": 0,
+    "z": 0
+   },
+   "plan": [
+    {
+     "ch": "answers",
+     "v": 1
+    },
+    {
+     "ch": "answers",
+     "v": 1
+    },
+    {
+     "ch": "list_picks",
+     "v": 0
+    },
+    {
+     "ch": "answers",
+     "v": 0
+    }
+   ],
+   "expect": {
+    "p0.hand.has:3231": true,
+    "p0.grave.has:3230": true
+   }
+  }
+ ]
+}

@@ -73,7 +73,7 @@
     "p0.field.2": 3905
    },
    "absence": true,
-   "red_witness": "3901 EP RED-BEFORE in this same file: the same activation plus an entered End Phase is the arm that must empty those zones.",
+   "red_witness": "3901 EP RED-BEFORE: the End Phase of the turn it was activated shuffles all monsters you control into the Deck",
    "note": "Control: without the End Phase the monsters stay, so the shuffle is the phase's work and not the activation's."
   }
  ]
