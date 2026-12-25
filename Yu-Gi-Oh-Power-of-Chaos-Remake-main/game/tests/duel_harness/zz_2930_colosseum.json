@@ -203,7 +203,7 @@
      },
      {
       "op": "pump",
-      "windows": 4,
+      "windows": 1,
       "list_picks": [
        0,
        0,
@@ -219,7 +219,13 @@
     "p0.field.any:3243": false,
     "p0.field.any:3268": true
    },
-   "note": "2930 CONTROL: the identical board with NO Colosseum - the fusion lands and the three materials leave the field, so the refusal above is the card and not the board. ACT SHAPE: the summon is driven the way the 3268 WITNESS drives it - an ss step then a pump for the material windows - because special_summon alone stalls on the material dialog and a stalled board is not a refusal. Measured 2026-12-26: the first version used special_summon and BOTH the mutant and the no-Colosseum control left the materials on the field, so neither could witness anything. EXPECTATIONS FIXED 2026-12-26: the first version copied the claim's keys, so the control asserted the board does NOT move on the board where it does - a control must assert the opposite of the claim. It now asserts the materials LEAVE and 3268 ARRIVES."
+   "note": "2930 CONTROL: the identical board with NO Colosseum - the fusion lands and the three materials leave the field, so the refusal above is the card and not the board. ACT SHAPE: the summon is driven the way the 3268 WITNESS drives it - an ss step then a pump for the material windows - because special_summon alone stalls on the material dialog and a stalled board is not a refusal. Measured 2026-12-26: the first version used special_summon and BOTH the mutant and the no-Colosseum control left the materials on the field, so neither could witness anything. EXPECTATIONS FIXED 2026-12-26: the first version copied the claim's keys, so the control asserted the board does NOT move on the board where it does - a control must assert the opposite of the claim. It now asserts the materials LEAVE and 3268 ARRIVES.",
+   "list_picks": [
+    0,
+    0,
+    0,
+    0
+   ]
   }
  ]
 }
