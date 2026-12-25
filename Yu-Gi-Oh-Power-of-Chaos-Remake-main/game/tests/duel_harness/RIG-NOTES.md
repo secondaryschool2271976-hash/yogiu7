@@ -1897,6 +1897,84 @@ pile.0.13/pile.1.13 - the decks differ by composition and the map reads them the
 trivial board cannot discriminate the map (both decks are the same filler), so that cell is the one
 that makes the map load-bearing, and it is the red the inv fix has to clear.
 
+## 2026-12-25 - the opponent-choice row: what a running joey_net cell does, and the five-mark list the rig CAN drive
+
+Four things measured while trying to write an online cell whose card the opponent chooses. The first two are about
+a joey_net cell that runs at all, the third is a coverage fact with a count behind it, and the fourth is a
+capability gap, queued rather than worked around.
+
+1. `"synth": []` IS NOT THE SAME AS NO `synth`. The joey_net activation block is guarded by
+   `if not sc.has("synth") and sc.has("card")`; an empty ARRAY still satisfies `has`, so a cell that declares
+   `card` and copies `"synth": []` drives nothing at all - no `owner p=` line, no `f5b8c60 ->`, TC DELTA empty on
+   both machines, and the verdict reads "NO EXPECTATION REGISTERED: act kind '?'". Remove the KEY, not the
+   contents. Measured on zz_jn_net_reasoning.json: SETUP 13 s with the key, activation block reached immediately
+   without it.
+
+2. EXPECTS ON joey_net ARE READ IN ADAPTER SPACE: native p1 reads as p0. A witness cell expects `p0.field.0` for a
+   card it placed at `p:1`, and a claim written in native space reads as a wrong-player claim.
+
+3. THE FIVE-MARK LIST SELECTOR IS DRIVABLE, TWO WAYS, BOTH MEASURED. A clause that opens the engine's multi-mark
+   list used to be filed as unmeasurable offline. It is not, and the two routes are different instruments:
+   - A RIG-OPENED WINDOW: `act: {"kind": "native_list", "p": 0, "selector": 1081, "list_marks": [0,1,2,3,4]}`
+     with an `expect_marks` block. zz_marks_rig.json, 3/3 GREEN: five marks reach the engine's own mark byte as
+     orders 1..5; a sixth is refused by the window's ceiling and the refusal is recorded (`NATIVE_LIST REFUSED
+     mark 6 exceeds the window's ceiling of 5 (rows 34, selection_limit 5)`); a third arm declares the wrong order
+     list and goes RED, so the assertion catches a wrong order rather than passing on any five.
+   - THE CARD'S OWN WINDOW: the cell-level `list_marks` (read at duel_harness.gd:20896 for whatever window is
+     open) PLUS `act.auto_answer: -1`. Both are needed. Without `auto_answer: -1` the pump takes 1081's window
+     before the marks step and the marks are ignored - measured RED, with the automatic top five going to the
+     Graveyard and the marked card staying in the Deck. With it, the log prints `LIST_MARKS mark 1..5` then
+     `PUMP LIST_MARKS applied=5 rows=[0, 1, 2, 3, 5] orders=[1, 2, 3, 4, 5]`, and the split follows the marks:
+     the card on the unmarked row stays in the Deck and the card on marked row 5 leaves it. Both arms are in
+     zz_1081_marks.json and both are GREEN (harness md5 4e167d8b9b4ed7594f23dac6bfd61d18).
+   THE POPULATION THIS TOUCHES IS ONE CARD, counted on a definition you can see rather than on a phrase: card code
+   that calls `f407580` from a card's own resolution path AND reads mark ranks back (`f407570`) for more than one
+   row. Two `f407580` call sites exist in card-effect code. `custom_effects_spells.gd:546`, inside
+   `_painful_choice` (1081 Painful Choice), is the multi-mark one: it sets `selection_limit` 5 and reads the marks
+   at :568-580. `custom_duel_ops.gd:8554`, inside `ask_pile_card`, opens the same primitive and keeps a single
+   pick. So the count is 1 card, and it is measured on both arms rather than reasoned about.
+
+4. JOEY_NET CANNOT PLACE A CARD IN A HAND (a capability gap, queued): in `_joey_net` the `hand` key is DECK
+   COMPOSITION. `mk()` appends `hands[own]` to the filler and the engine deals 5 at random. 2853 declared once
+   landed at deck index 29 of native p0's deck; with 14 copies it still was not in hand. The only hand-writing
+   mechanism on that rig is `field`, measured as breaking the mirror (the two p0 hands differed by one card). So
+   any online cell whose card must be IN HAND cannot be driven yet, which is why the opponent-choice online leg is
+   dead. The constraint any fix has to satisfy is the mirror: the acceptance test is a cell that puts a card in
+   native p0's hand and still passes the TC MACHINES local_A=1 local_B=0 check.
+
+### And the census does not count `expect_marks` as evaluated
+
+On the marks rig, a GREEN cell with `asserted+1` also printed `NEVER RAN [R-NR] ... declared=3 evaluated=0
+seen_keys=1 never=3 keys=expect_marks.rows, expect_marks.orders, expect_marks.refused :: REPORT ONLY`. The
+`expect_marks` block is asserted by its own reader and is not in the census's evaluated key set, so a marks cell
+reports its claims as never run while passing on them. It is REPORT ONLY today, so nothing is refused; a lane that
+reads R-NR counts off a marks cell is reading the counter, not the cell.
+
+### Three net facts the next author on that rig needs (2026-12-25)
+
+These belong here because the next net cell will be written beside the joey_net material, and each of them has
+already cost somebody a run.
+
+1. `"net": true` ARMS THE RECORDING TRANSPORT FOR EVERY ACT KIND, NOT ONLY `ai_battle`. Read at
+   duel_harness.gd:7983-7987, where the comment records the measured cause: the arm used to sit inside the
+   `ai_battle` branch, so an `activate` cell carrying `"net": true` ran with no transport installed, recorded no
+   packet, and every `netop<NN>` assertion read 0 - a cell that could not fail, passing for the wrong reason
+   (`net_activate_2760` on yugi, `!! expected p0.netop23 == 1.0, got 0`, before the line existed). `ai_battle`
+   keeps its own arm because it also runs the drive's per-frame bookkeeping. A reader who concluded from the
+   `ai_battle` + `"net": true` pairing two entries up that the Core net leg NEEDS an `ai_battle` act shape was
+   reading a habit, not a constraint: `activate` reaches `_net_arm` too.
+
+2. ON THE WIRE PATH THE QUESTION DOES NOT GO THROUGH A LOCAL HOOK OR A DIALOG. The log's signature is
+   `NET ACT-END` reporting sent/requests, with the ANSWERS line reporting `hook_answered=0 windows=0`: the reply
+   comes back through `net_answers` (the transport's take_custom replies) and is applied by the waiting machine.
+   So "there is no NET HOOK line" is the signature of the wire path, not of nothing having happened. Read the
+   act-end counters before concluding a net cell was inert.
+
+3. R-DU REFUSES A CELL THAT DECLARES `net_picks` WHEN NO WINDOW ON THAT ROUTE EVER READS THEM. That is correct
+   behaviour, not a false refusal: the declaration is unused, and the refusal is what says so. A net cell should
+   declare only the channel its route actually uses - `net_picks` for engine-asked questions reaching the hook,
+   `net_answers` for peer requests on the wire.
+
 ## 2026-12-25 - the hand piles and the deck piles are in DIFFERENT player spaces on the joey rig
 
 Three runs on the mirror-only path, and the third one says where the map bug is not.
@@ -2085,6 +2163,29 @@ Read off duel_harness.gd at blob 19576716. A cell author needs this before writi
 - `windows: N` with fewer than N windows actually open prints "answered X of the N window(s) it declared" and
   charges the shortfall. That is a cell-timing finding, not a pump bug: the window may need frames the pump step
   does not run.
+
+### The undeclared-window count is ZERO, and the 20 in the bullet above was the counter (2026-12-25, recounted)
+
+The bullet above says 20 of the 43 finished pump cells rely on the pump opening a window nobody declared. That
+figure is WITHDRAWN. It came from `_pump_undeclared_open`, which incremented BEFORE the attempt: it fired on
+iterations whose state was `dlg=false list=false left_ans=0 left_picks=0 queue=0` - nothing open, nothing
+declared, EMPTY queue - and `next_optional_prompt` returns immediately on an empty queue, so no window ever
+appeared. The counter counted the intention to open one.
+
+Gated on the EVENT instead (the counter increments only when a window is actually open and the pump answers it
+with nothing declared), the same corpus reads ZERO windows opened with nothing declared: 26 files, 33 finished
+cells. That is the population the old number claimed 20 in.
+
+So nothing on this row says a `choice_steps` default change would rewrite half the pump corpus. A cell that
+needs one round to answer one window sets `choice_steps: 1` as strictness it opts into, and the corpus gives no
+evidence that any committed cell depends on the pump inventing a window. The default stays as it is because
+nothing has measured a reason to move it, not because 20 cells would break.
+
+The counter that does gate on the event is the STEP-NO-OP counter: a `pump` step that answers nothing because
+the cell declares nothing, counted at the step. Its whole population is 3 cells, and all three are controls -
+E2660-4C CONTROL in `exodia_2660_endphase.json`, E2660-4O-MUSTFAIL in `exodia_2660_endphase_seat.json`, and
+3798 C3 DECOY in `fs_3798_c3_fix.json`. A future author who writes a pump step with nothing declared does not
+need to check anything: the counter tells them.
 
 ## Placing a monster in a zone during SETUP is a summon, and the hook runs (2026-12-25)
 

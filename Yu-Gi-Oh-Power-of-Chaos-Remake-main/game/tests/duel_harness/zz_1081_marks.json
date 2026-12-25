@@ -1,0 +1,114 @@
+{
+  "scenarios": [
+    {
+      "name": "1081 Painful Choice arm A: the CARD's own five-mark window is marked from the cell, and the marked five are the ones split",
+      "lang": "e",
+      "hand": [
+        [
+          1081
+        ],
+        []
+      ],
+      "hand_exact": true,
+      "deck_only": [
+        [
+          2624,
+          2677,
+          2525,
+          2594,
+          2589,
+          2521
+        ],
+        [
+          2521,
+          2522,
+          2521,
+          2522,
+          2521,
+          2522
+        ]
+      ],
+      "list_marks": [
+        0,
+        1,
+        2,
+        3,
+        5
+      ],
+      "act": {
+        "kind": "st_native",
+        "card": 1081,
+        "p": 0,
+        "phase": 2,
+        "auto_answer": -1,
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 1081,
+            "p": 0,
+            "frames": 300,
+            "force_activate": true
+          }
+        ]
+      },
+      "expect": {
+        "p0.deck.has:2521": false,
+        "p0.deck.has:2589": true,
+        "p0.grave.has:2589": false,
+        "p0.grave.has:1081": true
+      },
+      "note": "THE CARD OPENS THE WINDOW, NOT THE RIG: no native_list act, only the cell-level list_marks the pump applies to whatever window is open (duel_harness.gd:20896), and act.auto_answer:-1 so the pump does not take the window before the marks step. Marks are list rows 0,1,2,3,5, so the row-4 card (2589) is NOT marked and stays in the Deck while row 5 (2521) leaves it - whichever of the five the opponent takes to hand. Log: 'LIST_MARKS mark 1..5' then 'PUMP LIST_MARKS applied=5 rows=[0,1,2,3,5] orders=[1,2,3,4,5]'."
+    },
+    {
+      "name": "1081 Painful Choice arm B (CONTROL, same setup, no marks): the automatic top-five split is the one arm A has to differ from",
+      "lang": "e",
+      "hand": [
+        [
+          1081
+        ],
+        []
+      ],
+      "hand_exact": true,
+      "deck_only": [
+        [
+          2624,
+          2677,
+          2525,
+          2594,
+          2589,
+          2521
+        ],
+        [
+          2521,
+          2522,
+          2521,
+          2522,
+          2521,
+          2522
+        ]
+      ],
+      "act": {
+        "kind": "st_native",
+        "card": 1081,
+        "p": 0,
+        "phase": 2,
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 1081,
+            "p": 0,
+            "frames": 300,
+            "force_activate": true
+          }
+        ]
+      },
+      "expect": {
+        "p0.deck.has:2521": true,
+        "p0.deck.has:2589": false,
+        "p0.grave.has:2589": true,
+        "p0.grave.has:1081": true
+      },
+      "note": "CONTROL: identical cell with NO list_marks and NO auto_answer, so the window is auto-answered and the split is the top five. It asserts the OPPOSITE deck/grave membership from arm A on the same cards: if the marks ever leaked into the automatic path, this arm goes red. Measured red-to-green on arm A alone (auto_answer -1 added, marks unchanged) is what proves the marks are load-bearing rather than incidental."
+    }
+  ]
+}
