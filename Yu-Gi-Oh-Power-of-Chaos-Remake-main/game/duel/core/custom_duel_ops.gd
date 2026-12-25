@@ -2703,6 +2703,19 @@ static func _own_cbn(duel, cb: Callable) -> Callable:
 ## that owns it, and a stale copy must not relabel another effect's work.
 ## effect_source_id is the third member: WHICH card is resolving. The pair said "a Spell"/"the opponent" and nothing
 ## said which card, so a lock whose exception is "by this card's effect" (3406 Ra's Disciple) had no fact to read.
+## THE EFFECT SOURCE IS LOCAL, AND THAT IS A RULE EVERY CARD WRITTEN AGAINST IT HAS TO FOLLOW (2026-12-25).
+## These three keys live in `state(duel)` - a static Dictionary keyed by the duel's instance id (:322-326) - and
+## NOTHING REPLICATES THEM. No net op writes them and they are never serialised. Two consequences, and both have bitten:
+## 1. A clause that READS effect_source_id resolves on the machine that ran the resolution; the peer's copy reads -1.
+##    So a card built on this read must be written OWNER-SIDE with its effect replicated through the ordinary net ops,
+##    never as a read repeated on both machines. The net destroy mirror already shows the shape: it passes
+##    opp_effect as a literal false (_net_run_destroy_cmd) because that side cannot know.
+## 2. The keys are set at the top of resolve_chain_link (custom_card_effects.gd:572-575) and cleared at its end
+##    (:639-640). Enumerated 2026-12-25: the only two returns in that function are at :545 and :555, both ABOVE the
+##    writes, so no abort path skips the clear. A resolution that DEFERS behind a window clears them while the window
+##    is open, which is why every deferred callback is wrapped by _src_cbn: it re-pushes the snapshot that was live
+##    when the question was asked. A new write to these keys anywhere else must clear itself on every path it can
+##    leave by, or a summon trigger can read a source from a previous effect.
 const SRC_KEYS := ["effect_source", "effect_source_p", "effect_source_id"]
 
 
