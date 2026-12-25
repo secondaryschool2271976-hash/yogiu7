@@ -9408,6 +9408,66 @@ static func choose_rows_then(duel, p: int, rows: Array, title: String, take: Cal
 	take.call(int(rows[0][0]), int(rows[0][1]))
 
 
+## True when EITHER of two piles holds a card the filter accepts. No window: this is the offer gate's question - may this
+## effect be activated at all - not the player's, so it must never draw a list. Same filter signature as choose_pile_card
+## (duel, card_idx, pile_index) so one predicate can be handed to both this and choose_two_piles_then unchanged.
+static func two_pile_has_candidate(duel, p: int, loc_a: int, loc_b: int, filter: Callable) -> bool:
+	p &= 1
+	for loc in [loc_a, loc_b]:
+		for i in pile_count(duel, p, int(loc)):
+			var idx: int = pile_idx(duel, p, int(loc), i)
+			if idx != 0 and filter.call(duel, idx, i):
+				return true
+	return false
+
+
+## ONE LIST OVER TWO PILES (2026-12-25). ADDITIVE: this is a new picker beside choose_pile_then and choose_rows_then and it
+## changes neither of them. Cards like 2560 Infernal Rage print "from your Deck or Extra Deck", and no existing picker can
+## say that: choose_pile_then searches one pile, and choose_rows_then takes rows the caller has already resolved. Here the
+## caller names two piles and ONE predicate; that predicate is applied identically to both - the two loops below are the
+## whole of the search and there is no per-pile branch - and every row carries the pile it came from, so `take` receives
+## (loc, i) and the effect summons from the pile the player actually chose. One row is still a question (his rule,
+## 2026-12-20: even a single legal option is asked); zero rows returns without a window, which is the one case that must
+## not ask.
+static func choose_two_piles_then(duel, p: int, loc_a: int, loc_b: int, filter: Callable, title: String, take: Callable, cancelable := false) -> void:
+	p &= 1
+	var rows: Array = []    # [loc, pile_index] per row, in list order
+	var labels: Array = []
+	var tokens: Array = []
+	for loc in [loc_a, loc_b]:
+		var l: int = int(loc)
+		var word: String = _two_pile_word(l)
+		for i in pile_count(duel, p, l):
+			var idx: int = pile_idx(duel, p, l, i)
+			if idx == 0:
+				continue
+			if not filter.call(duel, idx, i):
+				continue
+			rows.append([l, i])
+			labels.append("%s · %s" % [display_name(duel, raw_id(duel, idx)), word])
+			tokens.append(rows.size() - 1)
+	if rows.is_empty():
+		return
+	var on_row := func(row_i: int) -> void:
+		if row_i < 0 or row_i >= rows.size():
+			return
+		take.call(int(rows[row_i][0]), int(rows[row_i][1]))
+	if ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_row, 0, cancelable)):
+		return
+	# Nobody to ask (CPU seat, net, replay, headless): row 0, the same policy every other picker uses for that seat.
+	on_row.call(0)
+
+
+## The pile word a two-pile row carries. _loc_word answers for the piles choose_rows_then labels and has no Extra Deck
+## word, so the Extra Deck gets its own here rather than by editing a word an existing picker already prints.
+static func _two_pile_word(loc: int) -> String:
+	if loc == LOC_FUSION:
+		return lang_text("المجموعة الإضافية", "Deck Extra", "Extra Deck")
+	if loc == LOC_DECK:
+		return lang_text("المجموعة", "Deck", "Deck")
+	return _loc_word(loc)
+
+
 ## The location word a row label carries, so two copies of one card in two places read differently.
 static func _loc_word(loc: int) -> String:
 	match loc:

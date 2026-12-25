@@ -1,0 +1,28 @@
+{"scenarios":[
+ {"name":"2560 clause 2 DECK HALF: the printed clause says 'from your Deck or Extra Deck', so with 3206 Elemental HERO Neo Bubbleman (Lv4, cannot be Normal Summoned or Set) in the Deck and no other eligible Elemental HERO in the Extra Deck the effect is offered and Special Summons 3206 from the Deck",
+  "note":"This is the arm that used to be RED: the handler searched only CustomDuelOps.LOC_FUSION, so with the only legal card in the Deck the offer gate found nothing and the clause either never appeared or (driven) paid the Tribute and summoned nothing. 3206 is a Main Deck monster whose own text is 'This card cannot be Normal Summoned or Set', which is what the clause names, and the predicate asks that of CustomCardEffects.can_normal_summon rather than of a list.",
+  "hand":[[1003,2555,2557],[]],
+  "fusion":[[2560],[]],
+  "deck_top":[[3206],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[
+    {"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]},
+    {"op":"activate_field","z":0,"frames":500,"list_ans":0,"list_picks":[0],"dlg_ans":1}
+   ]},
+  "expect":{"p0.field.any:3206":true,"p0.deck.has:3206":false,"p0.grave.has:2560":true}
+ },
+ {"name":"2560 clause 2 BOTH PILES: with 3148 Phoenix Enforcer in the Extra Deck and 3206 Neo Bubbleman in the Deck the one list carries both, and the pick that names the Deck row summons from the Deck",
+  "note":"The arm that proves the dispatch, not just the search. The list is built Deck first, then Extra Deck, so row 0 is 3206 and row 1 is 3148; the cell takes row 0 and asserts that the DECK card is the one that arrives and the Extra Deck card does not. If the pick ignored which pile it came from, 3148 would land.",
+  "hand":[[1003,2555,2557],[]],
+  "fusion":[[2560,3148],[]],
+  "deck_top":[[3206],[]],
+  "act":{"kind":"st_native","card":1003,"loc":"hand","p":0,"phase":2,"auto_answer":-1,
+   "steps":[
+    {"op":"hand_activate","card":1003,"list_ans":0,"dlg_ans":1,"ui_ans":0,"frames":420,
+     "picks":[{"f":40,"loc":11,"i":0},{"f":60,"loc":11,"i":1}]},
+    {"op":"activate_field","z":0,"frames":500,"list_ans":0,"list_picks":[0],"dlg_ans":1}
+   ]},
+  "expect":{"p0.field.any:3206":true,"p0.field.any:3148":false,"p0.deck.has:3206":false,"p0.grave.has:2560":true}
+ }
+]}

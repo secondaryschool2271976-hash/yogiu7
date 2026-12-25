@@ -970,7 +970,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 				return is_sp and bool(ctx.get("is_normal_spell", true)) and CustomDuelOps.can_pay_lp(duel, p, 1000)
 			return false
 		2560: # Flame Wingman - Infernal Rage: Tribute if Fusion w/ Normal -> SS E-HERO <= Lv7
-			return loc == CustomDuelOps.LOC_FIELD_MONSTER and _fused_with_normal(duel, p, z) and CustomDuelOps.can_hopt(duel, p, 92560) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 7, true) >= 0
+			# "from your Deck or Extra Deck" (2026-12-25): the offer gate asks BOTH piles with the one printed predicate,
+			# so a legal card that is only in the Deck no longer leaves the effect unofferable. The predicate is the same
+			# text the resolve below uses and it is applied identically to both piles by two_pile_has_candidate.
+			return loc == CustomDuelOps.LOC_FIELD_MONSTER and _fused_with_normal(duel, p, z) and CustomDuelOps.can_hopt(duel, p, 92560) and CustomDuelOps.two_pile_has_candidate(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_FUSION, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 7 and not CustomCardEffects.can_normal_summon(d, p, CustomDuelOps.raw_id(d, idx), false))
 		2567: # E-HERO Tempest: send 1 other card you control to GY, protect 1 monster from battle
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and (CustomDuelOps.total_field_cards(duel, p) >= 2)
 		2568: # E-HERO Thunder Giant: discard 1, destroy monster < ATK
@@ -1417,8 +1420,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2560: # Infernal Rage Tribute -> SS E-HERO <= Lv7
 			CustomDuelOps.mark_hopt(duel, p, 92560)
 			CustomDuelOps.tribute_zone(duel, p, z)
-			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 7, true, func(ei: int) -> void:
-				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, ei, p, true, false))
+			# ONE list over the two piles, and the pick carries the pile it came from, so the summon lands from whichever
+			# pile the player chose. The predicate is the printed one and it is the same text the offer gate above uses:
+			# Level 7 or lower, "Elemental HERO", and not Normal Summonable/Set - which in the Extra Deck is every Fusion
+			# Monster and in the Deck is asked of the engine's own reader rather than of a list kept here.
+			CustomDuelOps.choose_two_piles_then(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_FUSION, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 7 and not CustomCardEffects.can_normal_summon(d, p, CustomDuelOps.raw_id(d, idx), false), CustomDuelOps.lang_text("اختر وحشا لاستدعائه", "Elige un monstruo para Invocar", "Choose a monster to Special Summon"), func(sl: int, si: int) -> void:
+				CustomDuelOps.special_summon_from_pile(duel, p, sl, si, p, true, false))
 		2567: # Tempest send 1 other card -> battle protect
 			var tempest_idx: int = CustomDuelOps.zone_idx(duel, p, z)
 			var tempest_target_run := func(pick_tgt) -> void:
