@@ -10,7 +10,7 @@ DATA="${DATA:?set DATA to a directory holding inventory.json, e.g. the game data
 GAME="$(cd "$(dirname "$0")/.." && pwd)"
 LOG="${LOG:-/tmp/launcher_card_gate_check.log}"
 [ "$G" = "godot" ] && [ -x /tmp/godotbin/Godot_v4.7.2-stable_linux.x86_64 ] && G=/tmp/godotbin/Godot_v4.7.2-stable_linux.x86_64
-timeout 50 "$G" --headless --path "$GAME" res://tests/launcher_card_gate_probe.tscn -- --platform=android --data="$DATA" --mobile-controls=true > "$LOG" 2>&1
+timeout 50 "$G" --headless --path "$GAME" res://tests/launcher_card_gate_probe.tscn -- --platform=android --data="$DATA" --mobile-controls=true --no-patch-update > "$LOG" 2>&1
 rc=$?
 A=$(grep -m1 '^A tooltip_popups=' "$LOG"); B=$(grep -m1 '^B click_no_motion' "$LOG"); C=$(grep -m1 '^C real_dialog_gate=' "$LOG")
 if [ -z "$A" ] || [ -z "$B" ] || [ -z "$C" ]; then echo "FAIL: the probe did not print all three lines (rc=$rc); last log lines:"; tail -8 "$LOG" | sed "s/^/  /"; exit 1; fi
