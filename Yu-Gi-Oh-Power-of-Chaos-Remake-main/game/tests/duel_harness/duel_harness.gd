@@ -10760,90 +10760,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var bzz: int = int(bz.get("z", 0))
 				var bza: int = DuelMem.zone(bzp, bzz)
 				print("  ZONEBYTES p%d z%d +6=0x%x +7=0x%x id=%d" % [bzp, bzz, eng.m.u8(bza + 6), eng.m.u8(bza + 7), eng.m.u16(bza) & 0xfff])
-			# Core pick injection: answer the native Tribute question (answer lands in 0xa16178 like FUN_00540d80), then
-			# point at each Tribute and click, re-entering f53a400 (state machine f56e6e0, step 0xa1340d) once per frame.
-			# A CELL WITH A PLAN DRIVES ITS PROMPTS THROUGH THE DRAIN, NOT THROUGH THIS ACT'S OWN ANSWER LOOP (2026-12-13).
-			# This loop answers the first dialog it meets from act.dlg_answer and then re-enters the state machine; a plan
-			# cell's windows are answered in order by _drain_plan, after the act, so the two never race for one window.
-			if (act.has("picks") or act.has("dlg_answer")) and not _plan_on:
-				var answered := false
-				var pi := 0
-				var hold_left := 0
-				for fr in int(act.get("post_frames", 300)):
-					if not answered:
-						duel.frame()
-					if act.has("dlg_answer") and not answered and not duel.dialog_open.is_empty():
-						print("   DIALOG ", str(duel.dialog_open).substr(0, 160))
-						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
-						_answer(duel, int(act["dlg_answer"]), "dlg_answer", false)
-						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
-						eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) | 2)
-						answered = true
-						print("   answered st=%d a13408=%x a16178=%d custom=%s keys=%s" % [eng.m.u8(0xa1340d), eng.m.u32(0xa13408), eng.m.u16(0xa16178), str(duel.dialog_open.has("custom_yes") if duel.dialog_open != null else false), str(duel.dialog_open.keys() if duel.dialog_open != null else [])])
-						# The prompt can come from the native chain (a set trap held by the defender), not from the
-						# f53a400 state machine: after the answer let the queue run, and answer any follow-up prompt.
-						_idle(duel, 4000)
-						var extra := 0
-						while extra < 3 and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-							print("   DIALOG2 ", str(duel.dialog_open).substr(0, 160))
-							_answer(duel, int(act["dlg_answer"]), "dlg_answer", false)
-							_idle(duel, 4000)
-							extra += 1
-						print("   post-answer st=%d %s" % [eng.m.u8(0xa1340d), _state(eng)])
-					var picks: Array = act.get("picks", [])
-					if answered and fr < 6:
-						print("   pre fr=%d st=%d a114a8=%x a13408=%x" % [fr, eng.m.u8(0xa1340d), eng.m.u32(0xa114a8), eng.m.u32(0xa13408)])
-					if answered and pi < picks.size():
-						var pk: Dictionary = picks[pi]
-						eng.m.set_u32(0xa161a4, int(pk.get("p", 0)))
-						eng.m.set_u32(0xa161a8, int(pk.get("loc", 0)))
-						eng.m.set_u32(0xa161ac, int(pk.get("z", 0)))
-						_hover_flag(eng, true)
-						_hover_card(eng, CustomDuelOps.zone_idx(eng, int(pk.get("p", 0)), int(pk.get("z", 0))))
-						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
-						var st0: int = eng.m.u8(0xa1340d)
-						eng.f53a400()
-						var st1: int = eng.m.u8(0xa1340d)
-						print("   PICK %d fr=%d st %d -> %d a114a8=%x a13408=%x a13406=%x" % [pi, fr, st0, st1, eng.m.u32(0xa114a8), eng.m.u32(0xa13408), eng.m.u16(0xa13406)])
-						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
-						# A PICK IS CONSUMED ONLY WHEN THE STEP MOVED BECAUSE OF IT. State 6 detects a three-Tribute
-						# requirement and moves to 0x60 (the THIRD Tribute) WITHOUT taking the click that got it there,
-						# so advancing on any change spent the third pick on the pass-through and left the cell stalled at
-						# 0x60 with two tributes paid and the third never named - which reads exactly like a rules wall.
-						# Measured 2026-12-10 on 2500 (Obelisk), picks z0/z1/z2: `PICK 2 fr=2 st 6 -> 96` and then nothing.
-						var pass_through: bool = (st0 == 6 and st1 == 0x60)
-						if (st1 != st0 and not pass_through) or st1 == 0:
-							pi += 1
-							pk["_n"] = 1
-					elif answered and pi >= picks.size():
-						# A WINDOW THAT OPENS AFTER THE SUMMON IS ANSWERED HERE, inside the act boundary. The response
-						# pass runs after the last pick, so a set Trap's window appears 20+ frames after the tribute
-						# question, not on the frame the question is answered. Left open, it was answered at CELL END,
-						# which is AFTER this act's _check_expect - so a cell asserting "no window opened" read green on
-						# a tree where the window had opened and simply had not been answered yet. That is the exact
-						# false green this act shape has to be able to fail on.
-						if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-							print("   DIALOG3 fr=%d %s -> %d" % [fr, str(duel.dialog_open).substr(0, 160), int(act.get("dlg_answer", 1))])
-							# CREDIT THE WINDOW THIS ROUTE ANSWERS (2026-12-10). This incremented the dlg credit and then answered the
-							# act's own dlg_answer WITHOUT appending to _credit_log, so the ledger could not name the window the credit
-							# went to: a Ra cell printed credited_dlg=2 with landed listing ONE row, and the same log printed that
-							# msg -1 window as AUTO-ANSWERED. Two contradicting statements about one window, nothing charged.
-							# _credit_declared does the increment and the ledger row together, so the counter is not bumped here.
-							# The window is read BEFORE the answer: _answer closes it and the signature would then read dlg:none.
-							_credit_declared("dlg_answer", _window_sig(duel, "dlg"))
-							_answer(duel, int(act.get("dlg_answer", 1)), "", not act.has("dlg_answer"))
-							_idle(duel, 4000)
-						# Only re-enter the hand-action state machine while it is actually mid-action (step != 0).
-						# A prompt issued by the native chain (a set trap held by the defender) leaves step 0, and
-						# re-entering f53a400 there re-ran the hand slot with a stale index and dropped the NEXT
-						# hand card into a monster zone (Brain Control 2522 at zone 1).
-						if (eng.m.u32(0xa13408) & 2) != 0 and eng.m.u8(0xa1340d) != 0:
-							eng.f53a400()
-							print("   POST fr=%d st=%d a13408=%x" % [fr, eng.m.u8(0xa1340d), eng.m.u32(0xa13408)])
-						else:
-							duel.frame()
-					if fr % 25 == 24:
-						print("   f%d st=%d %s" % [fr, eng.m.u8(0xa1340d), _state(eng)])
+			_tribute_pick_loop(duel, eng, act)
 			print("   AFTER ", _state(eng))
 			print("   recorded cmds: ", eng.recorded.size())
 			for c4 in eng.recorded.slice(0, 16): print("    cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [c4[0], c4[1], c4[2], c4[3]])
@@ -25446,6 +25363,97 @@ func _tc_drain(ta, tb, da, db, cap: int, ms_cap: int) -> int:
 	print("  TC DRAIN frames=%d cap=%d" % [used, cap])
 	return used
 
+
+## THE TRIBUTE PICK LOOP, lifted out of core_hand_action (2026-12-25) so the act and a step op run the
+## SAME loop instead of two copies. Behaviour is unchanged: the act calls it where the block used to sit,
+## with the same act dictionary, and the tribute cells' verdicts before and after the move are the proof.
+## A cell with a plan drives its prompts through the drain, so this returns for a plan cell - the check is
+## inside, exactly as it was.
+func _tribute_pick_loop(duel, eng, act: Dictionary) -> void:
+	# Core pick injection: answer the native Tribute question (answer lands in 0xa16178 like FUN_00540d80), then
+	# point at each Tribute and click, re-entering f53a400 (state machine f56e6e0, step 0xa1340d) once per frame.
+	# A CELL WITH A PLAN DRIVES ITS PROMPTS THROUGH THE DRAIN, NOT THROUGH THIS ACT'S OWN ANSWER LOOP (2026-12-13).
+	# This loop answers the first dialog it meets from act.dlg_answer and then re-enters the state machine; a plan
+	# cell's windows are answered in order by _drain_plan, after the act, so the two never race for one window.
+	if (act.has("picks") or act.has("dlg_answer")) and not _plan_on:
+		var answered := false
+		var pi := 0
+		var hold_left := 0
+		for fr in int(act.get("post_frames", 300)):
+			if not answered:
+				duel.frame()
+			if act.has("dlg_answer") and not answered and not duel.dialog_open.is_empty():
+				print("   DIALOG ", str(duel.dialog_open).substr(0, 160))
+				eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
+				_answer(duel, int(act["dlg_answer"]), "dlg_answer", false)
+				eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
+				eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) | 2)
+				answered = true
+				print("   answered st=%d a13408=%x a16178=%d custom=%s keys=%s" % [eng.m.u8(0xa1340d), eng.m.u32(0xa13408), eng.m.u16(0xa16178), str(duel.dialog_open.has("custom_yes") if duel.dialog_open != null else false), str(duel.dialog_open.keys() if duel.dialog_open != null else [])])
+				# The prompt can come from the native chain (a set trap held by the defender), not from the
+				# f53a400 state machine: after the answer let the queue run, and answer any follow-up prompt.
+				_idle(duel, 4000)
+				var extra := 0
+				while extra < 3 and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+					print("   DIALOG2 ", str(duel.dialog_open).substr(0, 160))
+					_answer(duel, int(act["dlg_answer"]), "dlg_answer", false)
+					_idle(duel, 4000)
+					extra += 1
+				print("   post-answer st=%d %s" % [eng.m.u8(0xa1340d), _state(eng)])
+			var picks: Array = act.get("picks", [])
+			if answered and fr < 6:
+				print("   pre fr=%d st=%d a114a8=%x a13408=%x" % [fr, eng.m.u8(0xa1340d), eng.m.u32(0xa114a8), eng.m.u32(0xa13408)])
+			if answered and pi < picks.size():
+				var pk: Dictionary = picks[pi]
+				eng.m.set_u32(0xa161a4, int(pk.get("p", 0)))
+				eng.m.set_u32(0xa161a8, int(pk.get("loc", 0)))
+				eng.m.set_u32(0xa161ac, int(pk.get("z", 0)))
+				_hover_flag(eng, true)
+				_hover_card(eng, CustomDuelOps.zone_idx(eng, int(pk.get("p", 0)), int(pk.get("z", 0))))
+				eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
+				var st0: int = eng.m.u8(0xa1340d)
+				eng.f53a400()
+				var st1: int = eng.m.u8(0xa1340d)
+				print("   PICK %d fr=%d st %d -> %d a114a8=%x a13408=%x a13406=%x" % [pi, fr, st0, st1, eng.m.u32(0xa114a8), eng.m.u32(0xa13408), eng.m.u16(0xa13406)])
+				eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
+				# A PICK IS CONSUMED ONLY WHEN THE STEP MOVED BECAUSE OF IT. State 6 detects a three-Tribute
+				# requirement and moves to 0x60 (the THIRD Tribute) WITHOUT taking the click that got it there,
+				# so advancing on any change spent the third pick on the pass-through and left the cell stalled at
+				# 0x60 with two tributes paid and the third never named - which reads exactly like a rules wall.
+				# Measured 2026-12-10 on 2500 (Obelisk), picks z0/z1/z2: `PICK 2 fr=2 st 6 -> 96` and then nothing.
+				var pass_through: bool = (st0 == 6 and st1 == 0x60)
+				if (st1 != st0 and not pass_through) or st1 == 0:
+					pi += 1
+					pk["_n"] = 1
+			elif answered and pi >= picks.size():
+				# A WINDOW THAT OPENS AFTER THE SUMMON IS ANSWERED HERE, inside the act boundary. The response
+				# pass runs after the last pick, so a set Trap's window appears 20+ frames after the tribute
+				# question, not on the frame the question is answered. Left open, it was answered at CELL END,
+				# which is AFTER this act's _check_expect - so a cell asserting "no window opened" read green on
+				# a tree where the window had opened and simply had not been answered yet. That is the exact
+				# false green this act shape has to be able to fail on.
+				if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+					print("   DIALOG3 fr=%d %s -> %d" % [fr, str(duel.dialog_open).substr(0, 160), int(act.get("dlg_answer", 1))])
+					# CREDIT THE WINDOW THIS ROUTE ANSWERS (2026-12-10). This incremented the dlg credit and then answered the
+					# act's own dlg_answer WITHOUT appending to _credit_log, so the ledger could not name the window the credit
+					# went to: a Ra cell printed credited_dlg=2 with landed listing ONE row, and the same log printed that
+					# msg -1 window as AUTO-ANSWERED. Two contradicting statements about one window, nothing charged.
+					# _credit_declared does the increment and the ledger row together, so the counter is not bumped here.
+					# The window is read BEFORE the answer: _answer closes it and the signature would then read dlg:none.
+					_credit_declared("dlg_answer", _window_sig(duel, "dlg"))
+					_answer(duel, int(act.get("dlg_answer", 1)), "", not act.has("dlg_answer"))
+					_idle(duel, 4000)
+				# Only re-enter the hand-action state machine while it is actually mid-action (step != 0).
+				# A prompt issued by the native chain (a set trap held by the defender) leaves step 0, and
+				# re-entering f53a400 there re-ran the hand slot with a stale index and dropped the NEXT
+				# hand card into a monster zone (Brain Control 2522 at zone 1).
+				if (eng.m.u32(0xa13408) & 2) != 0 and eng.m.u8(0xa1340d) != 0:
+					eng.f53a400()
+					print("   POST fr=%d st=%d a13408=%x" % [fr, eng.m.u8(0xa1340d), eng.m.u32(0xa13408)])
+				else:
+					duel.frame()
+			if fr % 25 == 24:
+				print("   f%d st=%d %s" % [fr, eng.m.u8(0xa1340d), _state(eng)])
 
 ## The mutation control. Perturb ONE side in ONE dimension, so each arm of the compare has its own
 ## control: a control that only ever moves LP proves one arm of a compare that has four.
