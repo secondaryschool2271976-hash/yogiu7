@@ -52,8 +52,9 @@
      },
      {
       "op": "pump",
-      "windows": 1,
+      "windows": 4,
       "list_picks": [
+       0,
        0,
        0,
        0
@@ -68,7 +69,7 @@
     "p0.field.any:3268": false
    },
    "expect_fail": true,
-   "note": "The thing-under-test removed: the same board without Unchained Soul of Sharvara 4003. It declares the claim's own keys and values, and it must go RED on every one of them, because without the lock the contact fusion runs, the three materials leave the field and Nebula Neos arrives. That is what makes the claim a measurement instead of a board it set up.",
+   "note": "The thing-under-test removed: the same board without Unchained Soul of Sharvara 4003. It declares the claim's own keys and values, and it must go RED on every one of them, because without the lock the contact fusion runs, the three materials leave the field and Nebula Neos arrives. That is what makes the claim a measurement instead of a board it set up. PUMP WINDOWS: the contrast board opens FOUR windows, not one - the run of 2026-12-25 printed three 1-row declare dialogs and then a 2-row dialog with nothing declared for it, and the pump step declared windows:1 with three picks. Declares four rounds and four rows so every window on this board is answered by the cell. The expectation is unchanged: this control must still go RED.",
    "role": "control"
   },
   {
