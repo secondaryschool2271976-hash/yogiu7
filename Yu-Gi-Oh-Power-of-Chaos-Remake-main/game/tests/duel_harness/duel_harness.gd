@@ -13069,10 +13069,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					for _pf in 8:
 						duel.frame()
 					var _used_before: int = _dq_used_total("answers") + _dq_used_total("list_picks")
+					_in_pump_op = true
 					if _plan_on:
 						_drain_plan(duel, psc)
 					else:
 						_pump_choices(duel, psc)
+					_in_pump_op = false
 					var _used_after: int = _dq_used_total("answers") + _dq_used_total("list_picks")
 					if _used_after == _used_before:
 						# A ROUND THAT CONSUMES NOTHING IS NOT THE END OF THE QUEUE (2026-12-13). The window after a
@@ -20802,6 +20804,10 @@ func _apply_list_marks(ui, rows: Array) -> Dictionary:
 
 ## How many times the pump OPENED a prompt it had no declaration for (print-only census, 2026-12-25).
 var _pump_undeclared_open: int = 0
+## How many answer passes RETURNED at the early return with nothing declared anywhere (print-only, 2026-12-25).
+var _pump_noop: int = 0
+## True while a `pump` STEP op is running an answer pass, so the no-op counter can tell it from the end-of-cell pump.
+var _in_pump_op: bool = false
 
 
 func _pump_choices(duel, sc: Dictionary) -> void:
@@ -20913,6 +20919,12 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 	var _pc_lvl_a: String = _dq_pick(sc, sc_act_c, "answers")["lvl"]
 	var _pc_lvl_p: String = _dq_pick(sc, sc_act_c, "list_picks")["lvl"]
 	if _dq_left(ans, "answers", _pc_lvl_a) == 0 and _dq_left(picks, "list_picks", _pc_lvl_p) == 0 and _declare_picks.is_empty() and _pile_decl.is_empty():
+		# NO-OP COUNTER (2026-12-25, parent order). Counts the EVENT - this return actually taken - not the
+		# intention: a pass that answers nothing because the cell declared nothing anywhere. Built the right way
+		# round after the previous counter counted intentions and had to be withdrawn.
+		if _in_pump_op:
+			_pump_noop += 1
+			print("  !! PUMP STEP NO-OP in '%s': the step's pass answered nothing because the cell declares nothing anywhere" % str(sc.get("name", "")))
 		return
 	var ai: int = _dq_used(ans, "answers", _pc_lvl_a)
 	var li: int = _dq_used(picks, "list_picks", _pc_lvl_p)
