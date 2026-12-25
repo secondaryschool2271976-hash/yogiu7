@@ -1861,3 +1861,38 @@ The six cells the HERO row could not witness are now accounted for, and they did
   drain. Neither the pump shape nor the chain drain reaches a hook-answered window, so a hook cell that declares a
   prompt_pick can never be credited by either. Any future "we fixed the picker cells" claim has to say which of the
   three routes the cells it counts actually use.
+
+## 2026-12-25 - joey_net: the mirror-only path, and a control that can go red
+
+The two-client rig could not express the one cell it most needs: a cell that drives nothing and asks
+only whether the two machines hold the same duel after boot. Three walls, hit in order on
+harness md5 46d66cbb30c6da09468c1b5fb9eee48e:
+  1. A cell that puts the kind in `act.kind` is REFUSED by PF13 - `joey_net` is dispatched on
+     `sc["kind"]` (:4478) and is not in ACT_KINDS, so an act naming it falls through to the generic
+     activate path.
+  2. With the kind at cell level the act runs and dies at :24883, "Invalid access to property or key
+     'card'": the card drive is entered whenever the cell has no `synth`.
+  3. `synth: true` is not a way out. synth is an iterable of steps, not a flag: a bool crashes the cell
+     with "Unable to iterate on object of type 'bool'".
+Fixed: the card drive is skipped unless the cell declares `card`, and a cell with neither `card` nor
+`synth` goes to `_tc_baseline`, which runs check 1 of `_tc_end` (the map: the two machines hold the
+same duel) with the non-vacuity guard that check 3 gives a driven cell - a machine holding no deck
+makes the compare a compare of two nothings. The drive checks (delta, packets, convergence) cannot
+apply to a cell that drives nothing: check 3 would reject it for measuring its own setup.
+
+`_tc_baseline` also reads `mirror_break`, because every other knob this rig has is applied to BOTH
+machines (hand, deck_extra and the field writes are mirrored by construction), so without a one-sided
+break the compare has no red it can reach and its green proves nothing. Measured 2026-12-25 on
+harness md5 ecc13149eaa5ac2de71c5b227923be2f, log /tmp/lf/runjna.log and /tmp/lf/runjnp.log:
+  JN MIRROR TRIVIAL  hand [[],[]]                        -> TC BASELINE OK (32 keys, deck A=58 B=58)
+  JN MIRROR CONTROL  hand->grave break on B's p0         -> !! TC BASELINE FAIL pile.1.11 / pile.1.14
+  JN MIRROR CONTROL  lp break on B's p0                   -> TC BASELINE OK  <- NOT a red
+The LP break is the finding: `pay_lp` on a Joey engine does not move `get_lp` inside a cell
+(TC BREAK AFTER lp A[0]=8000 A[1]=8000 B[0]=8000 B[1]=8000 after paying 500), so the LP arm of this
+compare has no synchronous red on this rig. Named, not worked around: that cell is not committed, and
+the LP arm stays an open instrument gap until a break that survives a frame is found.
+
+Also measured, same harness: with `hand` [[2612],[2624]] the baseline compare FAILS on
+pile.0.13/pile.1.13 - the decks differ by composition and the map reads them the wrong way round. The
+trivial board cannot discriminate the map (both decks are the same filler), so that cell is the one
+that makes the map load-bearing, and it is the red the inv fix has to clear.

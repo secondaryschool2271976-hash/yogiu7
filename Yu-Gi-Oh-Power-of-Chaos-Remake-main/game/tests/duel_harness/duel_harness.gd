@@ -24898,7 +24898,11 @@ func _joey_net(data: String, sc: Dictionary) -> void:
 	var ownv = va
 	var oe = va.engine
 	var op := 0
-	if not sc.has("synth"):
+	# MIRROR-ONLY (2026-12-25): a cell that declares neither `card` nor `synth` drives nothing at all.
+	# Before this guard it died here reading sc["card"] - "Invalid access to property or key 'card'" - so the
+	# rig could not express the one cell it most needs: the trivial board where the mirror either holds or does
+	# not. `synth: true` is not a way out: synth is an iterable of steps, not a flag, and a bool crashes it.
+	if not sc.has("synth") and sc.has("card"):
 		cid = _id(sc["card"])
 		ownv = va if str(sc.get("owner", "a")) == "a" else vb
 		oe = ownv.engine
@@ -25338,6 +25342,10 @@ func _joey_net(data: String, sc: Dictionary) -> void:
 	print("  END A: ", _state(ea))
 	print("  END B: ", _state(eb))
 	# --- TWO-CLIENT STANDARD (scope 7): the compare this rig never had.
+	if not sc.has("card") and not sc.has("synth"):
+		_tc_baseline(ea, eb, sc)
+		CustomDuelOps.net_test_hook = Callable()
+		return
 	var tc_cap: int = int(sc.get("tc_window", TC_WINDOW_LOOP))
 	var tc_drain: int = _tc_drain(ta, tb, ea, eb, tc_cap, TC_WINDOW_MS)
 	_tc_end(ea, eb, sc, tc_base_a, tc_base_b, tc_pk0, ta, tb, tc_drain, tc_cap, false)
@@ -25534,6 +25542,43 @@ func _tc_end(da, db, sc: Dictionary, base_a: Dictionary, base_b: Dictionary, pk0
 		print("  TC OK: baseline mirrored, delta equal on both sides, %d packet(s) crossed, converged in %d frame(s), post state mirrored" % [pk, drain])
 		return true
 	print("  !! TC FAIL: %s" % " | ".join(bad))
+	failures += 1
+	return false
+
+
+## MIRROR-ONLY cells (2026-12-25). A cell that declares neither `card` nor `synth` drives nothing, so
+## _tc_end's drive checks cannot apply to it: check 3 rejects a cell with an empty delta on both sides
+## ("this cell measured its own setup"), which is true of every mirror-only cell and useless. What such a
+## cell CAN prove is the map - the two machines hold the same duel after boot - which is check 1 of
+## _tc_end, on its own, with the non-vacuity guard that check 3 provides for a driven cell: an empty
+## board compares equal to an empty board, so the deck is required to exist before the compare counts.
+func _tc_baseline(da, db, sc: Dictionary) -> bool:
+	var bad: Array = []
+	# THE MUTATION CONTROL. Every knob this rig has is applied to BOTH machines (hand, deck_extra and the
+	# field writes are all mirrored by construction), so without a one-sided break the compare below has no
+	# red it can reach and a pass proves nothing. mirror_break moves ONE dimension of ONE machine, the same
+	# control _tc_end uses for a driven cell; a cell that sets it MUST read red.
+	var mb: Variant = sc.get("mirror_break", null)
+	if mb != null:
+		var md: Dictionary = mb if typeof(mb) == TYPE_DICTIONARY else {"dim": "lp"}
+		var mside: String = str(md.get("side", "b"))
+		var mdim: String = str(md.get("dim", "lp"))
+		var mp: int = int(md.get("p", 0))
+		_tc_mutate(db if mside == "b" else da, mp, mdim)
+		print("  TC MIRROR BREAK side=%s p=%d dim=%s (control cell: this must read RED)" % [mside, mp, mdim])
+		print("  TC BREAK AFTER lp A[0]=%d A[1]=%d B[0]=%d B[1]=%d hand A0=%d B0=%d gy A0=%d B0=%d" % [CustomDuelOps.get_lp(da, 0), CustomDuelOps.get_lp(da, 1), CustomDuelOps.get_lp(db, 0), CustomDuelOps.get_lp(db, 1), CustomDuelOps.pile_count(da, 0, 11), CustomDuelOps.pile_count(db, 0, 11), CustomDuelOps.pile_count(da, 0, 14), CustomDuelOps.pile_count(db, 0, 14)])
+	var base_a: Dictionary = _tc_sig(da, false)
+	var base_b: Dictionary = _tc_sig(db, true)
+	var deck_a: int = CustomDuelOps.pile_count(da, 0, 13) + CustomDuelOps.pile_count(da, 1, 13)
+	var deck_b: int = CustomDuelOps.pile_count(db, 0, 13) + CustomDuelOps.pile_count(db, 1, 13)
+	print("  TC BASELINE keys=%d deck A=%d B=%d" % [base_a.size(), deck_a, deck_b])
+	if deck_a == 0 or deck_b == 0:
+		bad.append("a machine holds no deck after boot (A=%d B=%d), so a mirror compare here is a compare of two nothings" % [deck_a, deck_b])
+	bad += _tc_mirror_bad(base_a, base_b, "BASELINE")
+	if bad.is_empty():
+		print("  TC BASELINE OK: both machines hold the same duel after boot (%d keys compared)" % base_a.size())
+		return true
+	print("  !! TC BASELINE FAIL: %s" % " | ".join(bad).substr(0, 800))
 	failures += 1
 	return false
 
