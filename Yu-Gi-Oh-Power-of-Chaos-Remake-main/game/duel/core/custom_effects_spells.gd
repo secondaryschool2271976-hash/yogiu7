@@ -21,6 +21,7 @@ const IDS: Array[int] = [
 	# clause is a NAMED GAP on the arm below.
 	4018,
 	4013,
+	4011, # Super Polymerization: discard 1, Fusion Summon using monsters from EITHER field
 	4015,
 	1081, # الإختيار المؤلم / Painful Choice: the engine's own five-mark list over the Deck (see _painful_choice)
 	3984, # Abomination's Prison: add 1 Unchained card from the Deck, plus the Set-destroyed clause (2026-12-19)
@@ -944,6 +945,15 @@ static func _eb_fz_occupied(duel) -> bool:
 ## Face Card Fusion (4013): the printed target is "1 LIGHT Warrior Fusion Monster". Attribute 1 is LIGHT and race
 ## 15 is Warrior in the pool's own packing (the prop fields), and the Extra Deck pile holds Fusion Monsters only,
 ## so those two tests are the whole filter.
+## Super Polymerization (4011): the hand slot that may be discarded as the cost - any card except this one.
+static func _poly_discard_slot(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) != 4011:
+			return i
+	return -1
+
+
 ## Forbidden Droplet (4015): cards in the hand that may be sent as the cost - every card except this one.
 static func _fd_hand_cost(duel, p: int) -> int:
 	var n: int = 0
@@ -1196,6 +1206,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# deck_slots is for: passing LOC_DECK in the locations would let every material come from the Deck.
 		return CustomDuelOps.can_opd(duel, p, 4013) \
 				and FusionExtra.can(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], _fcf_target, _fcf_deck_slots(duel, p))
+	if cid == 4011: # Super Polymerization (Quick-Play Spell)
+		# "Discard 1 card; Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from either field as
+		# Fusion Material." The gate needs a card to discard and a fusion whose recipe the two FIELDS can pay.
+		# NAMED GAP: "Neither player can activate cards or effects in response to this card's activation" is not
+		# written - the tree's response lock is turn-scoped and this clause is chain-scoped.
+		if _poly_discard_slot(duel, p) < 0:
+			return false
+		return FusionExtra.can(duel, p, FusionExtra.pool_recipe, [], Callable(), 0, true)
 	if cid == 4015: # Forbidden Droplet (Quick-Play Spell)
 		# "Send any number of other cards from your hand and/or field to the GY; choose that many Effect Monsters
 		# your opponent controls, and until the end of this turn, their ATK is halved, also their effects are
@@ -2136,6 +2154,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.mark_opd(duel, p, 4013)
 		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], CustomDuelOps.LOC_GRAVE,
 				_fcf_target, Callable(), _fcf_deck_slots(duel, p))
+		return true
+	if cid == 4011: # Super Polymerization
+		var sp_slot: int = _poly_discard_slot(duel, p)
+		if sp_slot < 0:
+			return true
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, sp_slot, p, CustomDuelOps.LOC_GRAVE)
+		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [], CustomDuelOps.LOC_GRAVE, Callable(), Callable(), 0, true)
 		return true
 	if cid == 4015: # Forbidden Droplet
 		# The player sends cards one at a time from the hand and may stop at any point; the number actually sent

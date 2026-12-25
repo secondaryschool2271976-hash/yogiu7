@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "4011 Super Polymerization: discard 1, Fusion Summon Dark Paladin 2545 using Dark Magician 34 from MY field and Buster Blader 808 from THEIRS",
+   "field": [
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 808,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4011,
+     2521
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4011,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 240,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.any:2545": true,
+    "p0.grave.has:34": true,
+    "p1.grave.has:808": true,
+    "p0.grave.has:4011": true
+   },
+   "note": "The material half of the card: one material from each field. Dark Paladin's recipe is Dark Magician 34 + Buster Blader 808, and 808 is on the OPPONENT's side."
+  }
+ ]
+}
