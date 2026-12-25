@@ -20927,9 +20927,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 			# behaviour and no verdict, so a run with it is comparable to a run without it.
 			var _left_any: bool = _dq_left(ans, "answers", _pc_lvl_a) > 0 or _dq_left(picks, "list_picks", _pc_lvl_p) > 0 \
 				or not _declare_picks.is_empty() or not _pile_decl.is_empty()
-			if not _left_any:
-				_pump_undeclared_open += 1
-				print("  !! PUMP OPENED AN UNDECLARED WINDOW in '%s': nothing left in answers/list_picks/declare_picks/pile_picks and the pump opened the next prompt itself" % str(sc.get("name", "")))
+			var _was_undeclared: bool = not _left_any
 			if ui != duel:
 				# Joey: la cola vive en el motor y la ventana la abre el adaptador.
 				if ui.has_method("_next_custom_prompt"):
@@ -20938,6 +20936,13 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 				CustomDuelOps.next_optional_prompt(duel)
 			has_d = not ui.dialog_open.is_empty()
 			has_l = not ui.list_open.is_empty()
+			# COUNTED ONLY WHEN A WINDOW ACTUALLY APPEARS (2026-12-25). The first version incremented BEFORE the
+			# open attempt, so it counted a moment when nothing was declared and nothing opened - 2683's pair fired
+			# it twice with `queue=0`, where next_optional_prompt returns immediately. A counter that counts an
+			# intention reads exactly like one that counts an event.
+			if _was_undeclared and (has_d or has_l):
+				_pump_undeclared_open += 1
+				print("  !! PUMP OPENED AN UNDECLARED WINDOW in '%s': nothing left in answers/list_picks/declare_picks/pile_picks and the pump opened the next prompt itself" % str(sc.get("name", "")))
 			if not has_d and not has_l:
 				pump_done = true
 				break
