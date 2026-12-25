@@ -20800,6 +20800,10 @@ func _apply_list_marks(ui, rows: Array) -> Dictionary:
 	return out
 
 
+## How many times the pump OPENED a prompt it had no declaration for (print-only census, 2026-12-25).
+var _pump_undeclared_open: int = 0
+
+
 func _pump_choices(duel, sc: Dictionary) -> void:
 	# A CELL WITH A PLAN IS ANSWERED BY THE DRAIN, NEVER BY THIS PUMP (2026-12-13). This pump reads the legacy arrays
 	# by index and answers a window it cannot name with a default; the drain takes each window from the plan in order
@@ -20917,6 +20921,15 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 		var has_d: bool = not ui.dialog_open.is_empty()
 		var has_l: bool = not ui.list_open.is_empty()
 		if not has_d and not has_l:
+			# RELIANCE COUNTER (2026-12-25, parent order): how many cells depend on the pump OPENING a window
+			# nobody declared? Counted only where the pump is about to manufacture input with nothing left to
+			# spend on it - the queues empty AND the declare/pile declarations empty. Print-only; it changes no
+			# behaviour and no verdict, so a run with it is comparable to a run without it.
+			var _left_any: bool = _dq_left(ans, "answers", _pc_lvl_a) > 0 or _dq_left(picks, "list_picks", _pc_lvl_p) > 0 \
+				or not _declare_picks.is_empty() or not _pile_decl.is_empty()
+			if not _left_any:
+				_pump_undeclared_open += 1
+				print("  !! PUMP OPENED AN UNDECLARED WINDOW in '%s': nothing left in answers/list_picks/declare_picks/pile_picks and the pump opened the next prompt itself" % str(sc.get("name", "")))
 			if ui != duel:
 				# Joey: la cola vive en el motor y la ventana la abre el adaptador.
 				if ui.has_method("_next_custom_prompt"):
