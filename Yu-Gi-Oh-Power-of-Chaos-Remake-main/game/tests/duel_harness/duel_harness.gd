@@ -7626,7 +7626,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var spf_d: Dictionary = (sc["set_pflags"] as Array)[spf_p] if spf_p < (sc["set_pflags"] as Array).size() else {}
 			var spf_e: int = spf_p if eng == duel else 1 - spf_p
 			for spf_k in spf_d:
-				CustomDuelOps.pflags(eng, spf_e)[str(spf_k)] = int(spf_d[spf_k])
+				# THE VALUE GOES IN AS GIVEN (2026-12-25). It used to be int(...), so a STRING flag landed as 0 while
+				# the print named only the key: `ss_lock_kind: "machine"` seeded int("machine") == 0, the gate read
+				# str(0) != "machine" and the lock never bit. set_pflag_net never coerces (custom_duel_ops.gd:6971)
+				# and the dict already holds a string, bools and an array, so nothing can be load-bearing on the
+				# coercion - the gates that want an int coerce at the read (RIG-NOTES, 25 Dec).
+				CustomDuelOps.pflags(eng, spf_e)[str(spf_k)] = spf_d[spf_k]
 			if not spf_d.is_empty():
 				print("  set_pflags scenario p%d -> engine p%d: %s" % [spf_p, spf_e, str(spf_d.keys())])
 	# SET_ZFLAGS - the zone-flag twin of set_pflags, and the reason it exists: a card whose effect is NEGATED cannot

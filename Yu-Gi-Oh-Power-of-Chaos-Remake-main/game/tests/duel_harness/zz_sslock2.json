@@ -1,0 +1,163 @@
+{
+ "scenarios": [
+  {
+   "name": "SS_LOCK ARM B (control): 4018's Deck Special Summon of 3947 with only ss_lock_until_ep seeded - lock open, 3947 arrives",
+   "field": [
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 808,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4018,
+     1003,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3947,
+     3949
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3688
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 4018,
+    "loc": "hand",
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 4018,
+      "force_activate": true,
+      "declare_picks": [
+       1,
+       0
+      ],
+      "frames": 400,
+      "list_picks": [
+       0
+      ]
+     },
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_refused": true,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3947": true,
+    "p0.grave.has:4018": true
+   },
+   "note": "The moving key is the spell in the GY; the claim is the summon.",
+   "set_pflags": [
+    {
+     "ss_lock_until_ep": 1
+    },
+    {}
+   ]
+  },
+  {
+   "name": "SS_LOCK ARM A: the same activation with ss_lock_kind machine seeded - the lock must refuse the Deck Special Summon of 3947",
+   "field": [
+    [
+     {
+      "card": 34,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 808,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     4018,
+     1003,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3947,
+     3949
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3688
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 4018,
+    "loc": "hand",
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 4018,
+      "force_activate": true,
+      "declare_picks": [
+       1,
+       0
+      ],
+      "frames": 400,
+      "list_picks": [
+       0
+      ]
+     },
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_refused": true,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3947": false,
+    "p0.grave.has:4018": true
+   },
+   "note": "grave.has:4018 moves either way (the spell resolves), so the cell is not static; the claim is that 3947 never arrives.",
+   "set_pflags": [
+    {
+     "ss_lock_until_ep": 1,
+     "ss_lock_kind": "machine"
+    },
+    {}
+   ]
+  }
+ ]
+}
