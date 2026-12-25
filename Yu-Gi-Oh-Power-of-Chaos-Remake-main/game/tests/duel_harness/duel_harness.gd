@@ -115,6 +115,7 @@ const ACT_KINDS := [
 	"joey_flip",
 	"joey_gate_drive",
 	"joey_hand_action",
+	"joey_hand_window",
 	"joey_menu",
 	"joey_multi",
 	"joey_native_cast",
@@ -313,7 +314,7 @@ var _sc_refused_ek: String = ""
 ## neither table is NOT checked, and the line that prints this table says so - an instrument that claims to have
 ## checked what it did not is worse than one that says what it looked at.
 const KINDS_JOEY_ONLY := ["joey_ai", "joey_battle", "joey_cmd", "joey_chain_ctx", "joey_endphase_link", "joey_evolve",
-	"joey_flip", "joey_gate_drive", "joey_hand_action", "joey_menu", "joey_multi", "joey_native_cast",
+	"joey_flip", "joey_gate_drive", "joey_hand_action", "joey_hand_window", "joey_menu", "joey_multi", "joey_native_cast",
 	"joey_native_destroy", "joey_pbattle", "joey_resolve", "joey_st_menu", "joey_sweep", "joey_turn_probe",
 	"joey_zone_menu"]
 const KINDS_CORE_ONLY := ["st_native"]
@@ -10999,6 +11000,106 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_idle(duel, 500)
 			print("  JGATE it=%d ret=%d st=0x%x ui=%s | %s" % [itg, rg, eng.m.u32(0xa55d3c), str(duel.ui_pending).substr(0, 100), _state(eng)])
 			if rg == 0: break
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "joey_hand_window":
+		# TEST-ONLY (2026-12-25): drive the SHIPPED Joey hand menu for a card in the hand and report which arm of
+		# joey_port_w.gd f5b8c60 the route reaches. Two drives over the same window:
+		#   drive "input" (default): the engine's own human-input layer - duel.set_frame_input -> the adapter's
+		#     ui_press/ui_set_cursor -> the pump's f5a00c0 -> f5b8910 (the menu's own 0x5dd980 action table) -> the
+		#     commit -> f5b8c00 -> f5b8c60. Nothing about the action is chosen here: the fixture names the code it
+		#     wants and presses the keys a player presses (0x201 open, 0x200 confirm, 0x400 cycle).
+		#   drive "armed": the state a committed pick leaves behind (card in a57802, slot in a5780c, kind in
+		#     a5780a>>9, code in a57804 bits 3-6 with bit 2 set), then f5b8c00 in a loop - the pump without the input.
+		# THE CARD IS RESOLVED THE WAY THE PORT RESOLVES IT: cards.id_of(entry & 0xfff) & 0xffff over the engine's own
+		# hand piles. RIG FACT, and it will bite every cell that indexes a hand by position: ON JOEY THE FIXTURE'S
+		# PLAYER 0 IS ENGINE PLAYER 1 (_rp flips, 1 - p), so a fixture's hand[0] card lives in engine p1's hand and
+		# slot 0 of engine p0 holds a DIFFERENT card. Measured 2026-12-25: 2853 was at engine p1 slot 0 idx 1468 while
+		# engine p0 slot 0 held filler 2522, and a driver that trusted the slot measured 2522 while its cell said 2853.
+		# Hence: enumerate both hands by cards.id_of, take the (player, slot, index) that actually holds act.card, and
+		# write that player into a5780a bit 8 and that slot into a5780c - the two fields f5b8c60 reads.
+		var hw_want: int = int(act.get("card", 0))
+		var hw_ep: int = int(act.get("ep", -1))
+		var hw_slot: int = -1
+		var hw_idx: int = 0
+		var hw_cands: Array = [hw_ep] if hw_ep >= 0 else [0, 1]
+		for hw_p2 in hw_cands:
+			var hw_n2: int = CustomDuelOps.pile_count(eng, hw_p2, 11)
+			var hw_ids: Array = []
+			for hw_s2 in hw_n2:
+				var hw_i2: int = CustomDuelOps.pile_idx(eng, hw_p2, 11, hw_s2)
+				var hw_c2: int = (eng.cards.id_of(hw_i2 & 0xfff) & 0xffff) if hw_i2 != 0 else 0
+				hw_ids.append(hw_c2)
+				if hw_c2 == hw_want and hw_slot < 0:
+					hw_ep = hw_p2
+					hw_slot = hw_s2
+					hw_idx = hw_i2
+			print("  HWHAND engine_p=%d n=%d ids=%s" % [hw_p2, hw_n2, str(hw_ids)])
+		if hw_slot < 0:
+			_sc_refused_key = "joey_hand_window: card %d is in no engine hand (both enumerated above by cards.id_of, the way the port resolves a57802)" % hw_want
+			print("== REFUSED [R-KEY] %s :: %s" % [_sc_cur, _sc_refused_key])
+			_sc_ok = true
+			return
+		eng.m.set_u8(JoeyMem.MODE, (eng.m.u8(JoeyMem.MODE) & ~1) | (hw_ep & 1))
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | (hw_ep & 1))
+		var hw_menu: int = eng.f5a02a0(hw_idx, hw_ep, hw_slot)
+		print("  HANDWINDOW card=%d engine_p=%d slot=%d idx=%d type=%d menu=0x%x (mask bit 0x8 is action code 3 = activate)" % [hw_want, hw_ep, hw_slot, hw_idx, eng.f4025d0(hw_idx) & 0xffff, hw_menu])
+		var hw_tab: Array = []
+		for hw_t2 in 13:
+			var hw_e2: int = eng.m.u8(0x5dd980 + hw_t2 * 4)
+			hw_tab.append("%d:bit0x%x->code%d%s" % [hw_t2, 1 << (hw_e2 & 31), hw_e2 & 15, "" if (hw_menu & (1 << (hw_e2 & 31))) == 0 else "*"])
+		print("  HWTABLE %s" % " ".join(hw_tab))
+		var hw_code: int = int(act.get("code", 3))
+		var hw_seen: Array = []
+		var hw_hand0: int = CustomDuelOps.pile_count(eng, hw_ep, 11)
+		eng.recorded.clear()
+		if str(act.get("drive", "input")) == "armed":
+			eng.m.set_u16(0xa57802, hw_idx)
+			eng.m.set_u8(0xa5780c, hw_slot)
+			eng.m.set_u16(0xa5780a, (int(act.get("kind_field", 11)) << 9) | ((hw_ep & 1) << 8))
+			eng.m.set_u32(0xa57804, (eng.m.u32(0xa57804) & 0xffffff87) | (hw_code << 3) | 4)
+			print("  HWARMED a57802=%d a5780c=%d a5780a=0x%x a57804=0x%x" % [eng.m.u16(0xa57802), eng.m.u8(0xa5780c), eng.m.u16(0xa5780a), eng.m.u32(0xa57804)])
+			for itw in int(act.get("iters", 8)):
+				var rw: int = eng.f5b8c00()
+				print("   hw iter %d ret=%d cmds=%d | %s" % [itw, rw, eng.recorded.size(), _state(eng).substr(0, 220)])
+				_idle(duel, 200)
+				if rw == 0:
+					break
+		else:
+			# set_frame_input takes the SCENARIO player and the adapter flips it (_native_player), so the hover
+			# names the fixture side of the engine hand that actually holds the card.
+			var hw_hover: Dictionary = {"p": 1 - (hw_ep & 1), "loc": 11, "i": hw_slot}
+			var hw_last: String = ""
+			for hw_f in int(act.get("frames", 240)):
+				var hw_mask: int = 0
+				var hw_av: int = eng.m.u16(0xa57806)
+				if hw_av == 0:
+					hw_mask = 0x201
+				else:
+					hw_mask = 0x200 if ((eng.m.u16(0xa57804) >> 3) & 15) == hw_code else 0x400
+				duel.set_frame_input(hw_mask, 0, hw_hover, -1)
+				duel.frame()
+				if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
+					print("  HWF f%d dialog: %s -> answer %d" % [hw_f, str(duel.dialog_open).substr(0, 150), int(act.get("answer", 1))])
+					_answer(duel, int(act.get("answer", 1)), "", false)
+				var hw_cur: int = (eng.m.u16(0xa57804) >> 3) & 15
+				if not hw_seen.has(hw_cur):
+					hw_seen.append(hw_cur)
+				var hw_now: String = "f%d press=0x%x menu=0x%x code=%d a5780a=0x%x a57802=%d slot=%d hand_n=%d" % [hw_f, hw_mask, eng.m.u16(0xa57806), hw_cur, eng.m.u16(0xa5780a), eng.m.u16(0xa57802), eng.m.u8(0xa5780c), CustomDuelOps.pile_count(eng, hw_ep, 11)]
+				if hw_now != hw_last:
+					hw_last = hw_now
+					print("  HWF %s | %s" % [hw_now, _state(eng).substr(0, 170)])
+				if CustomDuelOps.pile_count(eng, hw_ep, 11) < hw_hand0 and hw_f > 3:
+					print("  HWF f%d the card left the hand" % hw_f)
+					break
+			for hw_k in int(act.get("settle", 180)):
+				duel.set_frame_input(0, 0, {}, -1)
+				duel.frame()
+		print("  HWRESULT codes_seen=%s cmds=%d hand_n=%d | %s" % [str(hw_seen), eng.recorded.size(), CustomDuelOps.pile_count(eng, hw_ep, 11), _state(eng).substr(0, 320)])
+		for hw_c4 in eng.recorded.slice(0, 10):
+			print("    hw cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [hw_c4[0], hw_c4[1], hw_c4[2], hw_c4[3]])
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
