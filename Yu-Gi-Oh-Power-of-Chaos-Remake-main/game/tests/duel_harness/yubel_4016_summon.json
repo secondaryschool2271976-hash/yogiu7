@@ -58,6 +58,57 @@
    "static_expect_mutant": "4016 TWIN (must fail): the same route with Elemental HERO Avian 2555 in the GY where the 0 ATK/DEF Fiend should be, so Phantom of Yubel must not arrive"
   },
   {
+   "name": "4016 MUTANT (must fail): the same board and the same drive, asserting Phantom of Yubel does NOT arrive - must fail, because the recipe matches and it does arrive. This is the mutation the TWIN's static expectation is witnessed by: same keys, board where they are false.",
+   "note": "The witness for the TWIN beside it. Same hand (3230), same GY (3232), same Extra Deck, same drive; only the expectation is negated. It must go RED, and on the key the TWIN asserts, or the TWIN's refusal is a board rather than a measurement.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3230
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3232
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     4016
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 4016,
+      "loc": "fusion",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:4016": false
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
    "name": "4016 TWIN (must fail): the same route with Elemental HERO Avian 2555 in the GY where the 0 ATK/DEF Fiend should be, so Phantom of Yubel must not arrive",
    "note": "A control that must go RED: same drive, same Extra Deck, but slot 2 is Avian 2555 - a Warrior, 1000 ATK and 1000 DEF. If SPEC_FIEND_ZERO matched anything with a slot free, or if the route ignored the second slot, 4016 would arrive here too and the claim cell above would be a board rather than a measurement. The premise: can_special_summon must be false, so the ss step is refused before any card moves. STATIC BY NECESSITY: a refusal moves nothing, so the board is the same before and after; this cell declares allow_static_expect and mutant:true, and the claim cell above names it in static_expect_mutant, which is the shape the harness accepts for a static claim (duel_harness.gd:4354-4365).",
    "field": [
@@ -100,7 +151,8 @@
    "expect_fail": true,
    "role": "control",
    "allow_static_expect": true,
-   "mutant": true
+   "mutant": true,
+   "static_expect_mutant": "4016 MUTANT (must fail): the same board and the same drive, asserting Phantom of Yubel does NOT arrive - must fail, because the recipe matches and it does arrive. This is the mutation the TWIN's static expectation is witnessed by: same keys, board where they are false."
   }
  ]
 }
