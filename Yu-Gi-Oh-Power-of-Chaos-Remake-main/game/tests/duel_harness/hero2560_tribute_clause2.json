@@ -1,0 +1,130 @@
+{
+ "scenarios": [
+  {
+   "name": "2560 Infernal Rage CLAIM clause 2: Fusion Summoned using a Normal Monster as material, Tribute it and Special Summon 1 Level 7 or lower 'Elemental HERO' monster from the Extra Deck",
+   "note": "Printed text: 'You can Tribute this card that was Fusion Summoned using a Normal Monster(s) as material; Special Summon 1 Level 7 or lower \"Elemental HERO\" monster from your Deck or Extra Deck that cannot be Normal Summoned/Set, ignoring its Summoning conditions.' Avian 2555 and Burstinatrix 2557 are both Normal monsters, so the printed condition holds. The Extra Deck holds 2560 (the fusion target) and 3148 Phoenix Enforcer (Lv6 Elemental HERO, cannot be Normal Summoned) - the only card the clause may pick.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2560,
+     3148
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     },
+     {
+      "op": "activate_field",
+      "z": 0,
+      "frames": 500,
+      "list_ans": 0,
+      "list_picks": [
+       0
+      ],
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3148": true,
+    "p0.field.any:2560": false,
+    "p0.grave.has:2560": true,
+    "p0.atk.0": 2100
+   }
+  },
+  {
+   "name": "2560 clause 2 TWIN (must fail): the clause is Level 7 or lower, so with only 3260 Elemental HERO Absolute Zero (Lv8) in the Extra Deck and no eligible Elemental HERO in the Deck, the Tribute may summon nothing",
+   "note": "The must-fail arm for the claim above. Same board and same route; the only difference is the only Extra Deck candidate left after the fusion is 3260, which is Level 8 and therefore outside the printed bound. If the predicate ever loses its level test, 3260 arrives and both assertions here go RED. The Tribute is still paid - the card Tributes itself as the cost before it looks - so the 2560-in-GY assertion is the same in both arms and the discriminating one is 3260's absence.",
+   "hand": [
+    [
+     1003,
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2560,
+     3260
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     },
+     {
+      "op": "activate_field",
+      "z": 0,
+      "frames": 500,
+      "list_ans": 0,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3260": false,
+    "p0.field.any:2560": false,
+    "p0.grave.has:2560": true
+   }
+  }
+ ]
+}
