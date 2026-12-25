@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "4012 clause 2: after Dark Beckoning Beast resolves, a Fiend with 0 ATK/DEF is Normal Summoned a SECOND time in the same turn on the granted slot",
+   "field": [
+    [
+     {
+      "card": 4012,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3939,
+     3939
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 4012,
+      "loc": "field",
+      "z": 0
+     },
+     {
+      "op": "normal_summon",
+      "card": 3939
+     },
+     {
+      "op": "normal_summon",
+      "card": 3939,
+      "allow_extra": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3939,
+    "p0.field.2": 3939
+   },
+   "note": "Two Samsara D Lotus on the field in one turn: the first spends the turn's Normal Summon, the second can only exist because of the grant 4012 wrote. The step declares allow_extra because no card may hand out a summon nobody paid for."
+  }
+ ]
+}

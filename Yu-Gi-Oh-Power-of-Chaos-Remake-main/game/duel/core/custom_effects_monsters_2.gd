@@ -2254,6 +2254,20 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# one card, which the printed "2" does not allow.
 		return CustomDuelOps.can_hopt(duel, p, 4017) and CustomDuelOps.is_face_up(duel, p, z) \
 				and CustomDuelOps.count_monsters(duel, p) == 1 and _bower_knights(duel, p).size() >= 2
+	if cid == 4012 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5: # Dark Beckoning Beast, clause 2
+		# "During your Main Phase, you can Normal Summon 1 Fiend monster with 0 ATK/DEF in addition to your Normal
+		# Summon/Set. (You can only gain this effect once per turn.)" Offered only when a Fiend with 0 ATK/DEF is in
+		# the hand: a grant with nothing to spend it on is a window that can only be declined. The once-per-turn is
+		# its OWN flag - the search clause above already spends can_hopt(4012), and the printed card gives the two
+		# clauses separate limits.
+		if not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		var dbb_ph: int = CustomDuelOps.phase(duel)
+		if dbb_ph != CustomDuelOps.PHASE_M1 and dbb_ph != CustomDuelOps.PHASE_M2:
+			return false
+		if int(CustomDuelOps.pflags(duel, p).get("dbb_grant_turn", -1)) == CustomDuelOps.turn_number(duel):
+			return false
+		return _dbb_hand_fiend(duel, p) >= 0
 	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
 		# Heroic Challenger - Thousand Blades clause 1: "Once per turn, if this card is in Attack Position: You can
 		# discard 1 'Heroic' card; you cannot Special Summon monsters for the rest of this turn, except 'Heroic'
@@ -2575,6 +2589,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return
 		CustomDuelOps.mark_opt(duel, p, 3939, 0)
 		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, lo_i, p, true, false, z)
+		return
+	if cid == 4012 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5: # Dark Beckoning Beast, clause 2
+		# The grant carries its kind, so the extra Normal Summon this opens can only be spent on a Fiend with 0
+		# ATK/DEF: normal_summon_slot_open refuses every other card at the OFFER, which is the only place a refusal
+		# can happen - by the time the summon is committed the descriptor is already being built.
+		CustomDuelOps.set_pflag_net(duel, p, "dbb_grant_turn", CustomDuelOps.turn_number(duel))
+		CustomDuelOps.grant_normal_summon(duel, p, 1, "fiend_0atk0def")
 		return
 	if cid == 4017 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5: # Imperial Bower
 		# The Tribute is the cost and lands first; the once-per-turn is spent only if it succeeds, the same order
@@ -3608,6 +3629,17 @@ static func _lotus_deck_yubel(duel, p: int) -> int:
 ## Imperial Bower (4017) names three cards; the row is the card, so the ids are the card: 3947 Queen's Knight,
 ## 3948 Jack's Knight, 3949 King's Knight.
 const BOWER_KNIGHTS: Array[int] = [3947, 3948, 3949]
+
+
+## Dark Beckoning Beast (4012) clause 2: the pile index of a Fiend with 0 ATK/DEF in `p`'s hand, or -1.
+static func _dbb_hand_fiend(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
+		if idx == 0:
+			continue
+		if CustomDuelOps.monster_race(duel, idx) == 3 and CustomDuelOps.base_atk(duel, idx) == 0 and CustomDuelOps.base_def(duel, idx) == 0:
+			return i
+	return -1
 
 
 ## Dark Beckoning Beast (4012) search set: the three Sacred Beasts themselves plus every row whose printed

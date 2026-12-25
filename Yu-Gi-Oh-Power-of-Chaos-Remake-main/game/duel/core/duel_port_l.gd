@@ -252,7 +252,7 @@ func f570450(p: int, hand: int, index: int) -> int:
 					# THE TURN'S ALLOWANCE, not the raw bit (CustomDuelOps.normal_summon_slot_open): with a granted
 					# extra summon (3144) or a face-up Ultimate Offering (1017) the engine's bit is set and this gate
 					# must still offer the summon, because the allowance is what the player paid for.
-					if CustomDuelOps.normal_summon_slot_open(self, p):
+					if CustomDuelOps.normal_summon_slot_open(self, p, cards.id_of(index) & 0xffff):
 						mask = 0x11
 						# A card whose Tribute requirement is lower for a face-up Summon (Evil HERO Malicious Edge: one
 						# Tribute while the opponent controls a monster) cannot be Set with that many: the clause is for a

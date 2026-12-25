@@ -402,14 +402,47 @@ const ULTIMATE_OFFERING_COST := 500
 
 ## Add `n` extra Normal Summons/Sets to the current turn. Stamped with the turn number: a grant from an earlier
 ## turn is dead, and nothing has to clear it at the turn boundary.
-static func grant_normal_summon(duel, p: int, n := 1) -> void:
+## `kind` names WHAT may use the grant, empty meaning any monster. It exists for Dark Beckoning Beast (4012):
+## "you can Normal Summon 1 Fiend monster with 0 ATK/DEF in addition to your Normal Summon/Set". The grant used to be
+## a bare count, so a card that grants a RESTRICTED extra summon had to either grant an unrestricted one (a wrong
+## effect) or not be written at all. Existing callers pass nothing and keep the unrestricted behaviour.
+static func grant_normal_summon(duel, p: int, n := 1, kind := "") -> void:
 	var grants: Dictionary = state(duel).get_or_add("normal_summon_grants", {})
 	var t: int = turn_number(duel)
 	var cur: Dictionary = grants.get(p & 1, {})
 	if int(cur.get("turn", -1)) != t:
 		cur = {"turn": t, "left": 0}
 	cur["left"] = int(cur.get("left", 0)) + n
+	if kind != "":
+		cur["kind"] = kind
 	grants[p & 1] = cur
+
+
+## The kind attached to this turn's open grant, "" when the grant is unrestricted or there is none.
+static func normal_summon_grant_kind(duel, p: int) -> String:
+	if normal_summon_grants(duel, p) <= 0:
+		return ""
+	var grants: Dictionary = state(duel).get("normal_summon_grants", {})
+	var cur: Dictionary = grants.get(p & 1, {})
+	if int(cur.get("turn", -1)) != turn_number(duel):
+		return ""
+	return str(cur.get("kind", ""))
+
+
+## May `cid` use the kind of grant that is open? A restricted grant offers ONLY its own kind, and a card the tree
+## cannot resolve is not that kind.
+static func grant_kind_allows(duel, p: int, kind: String, cid: int) -> bool:
+	if kind == "":
+		return true
+	if cid <= 0:
+		return false
+	var i: int = card_idx(duel, cid)
+	if i == 0:
+		return false
+	if kind == "fiend_0atk0def":
+		# Dark Beckoning Beast (4012): Fiend is race 3, and both printed numbers are 0.
+		return monster_race(duel, i) == 3 and base_atk(duel, i) == 0 and base_def(duel, i) == 0
+	return true
 
 
 ## Extra Normal Summons/Sets still available this turn from a GRANT. 0 on any turn the player was not granted one.
@@ -434,11 +467,15 @@ static func ultimate_offering_ready(duel, p: int) -> bool:
 ## May `p` Normal Summon or Set right now? True when the turn's own slot is unused, or an extra one is available.
 ## THE OFFER GATES ASK THIS, not `normal_summon_used`: with a grant or a face-up Ultimate Offering the engine's bit
 ## is set and the raw answer would refuse the summon the card just paid for.
-static func normal_summon_slot_open(duel, p: int) -> bool:
+static func normal_summon_slot_open(duel, p: int, cid := 0) -> bool:
 	if not normal_summon_used(duel, p & 1):
 		return true
 	if normal_summon_grants(duel, p) > 0:
-		return true
+		# A RESTRICTED grant offers only its own kind (4012). With no card id the question is "may this player
+		# summon at all", which is what a caller that is not asking about a specific card means.
+		if cid <= 0:
+			return true
+		return grant_kind_allows(duel, p, normal_summon_grant_kind(duel, p), cid)
 	return ultimate_offering_ready(duel, p)
 
 
