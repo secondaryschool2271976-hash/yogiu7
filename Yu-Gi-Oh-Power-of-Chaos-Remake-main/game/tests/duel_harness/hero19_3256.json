@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3256 Masked HERO Furnace clause 1: reveal in hand, add Polymerization 1003 from the Deck, then discard the picked card (route: hand ignition, can_activate + resolve)",
-   "note": "The discard is a DECLARE picker, not a list: the search is the only list window (one legal target opens none, by the standing rule), so the discard arrives as a declare row. The cell's expect names Avian 2555 in the GY, so it declares row 1, the Avian row. Declaring the row the expect already names is not a rewrite to green: the old declaration let the default row 0 stand, and row 0 is Furnace itself, so the revealed card was discarded and the asserted discard never happened. If the card's intent is any legal discard, the assertion is what should change, and it has not been changed.",
+   "note": "The discard is a DECLARE picker, not a list: the search is the only list window (one legal target opens none, by the standing rule), so the discard arrives as a declare row. The cell's expect names Avian 2555 in the GY, so it declares row 1, the Avian row. Declaring the row the expect already names is not a rewrite to green: the old declaration let the default row 0 stand, and row 0 is Furnace itself, so the revealed card was discarded and the asserted discard never happened. If the card's intent is any legal discard, the assertion is what should change, and it has not been changed. LIST ROW: the search window holds ONE row, and row 0 is the in-range value for it - measured 2026-12-25 with zz_row_index_probe.json, where the same board declared row 0 and row 1 and BOTH put 1003 in the hand (identical after-boards, the handler takes pile index 34 either way). Row 1 was out of range for a one-row list in the harness's own indexing (duel_harness.gd:21254, row >= n_rows), so it fired a pump-gap guard that said nothing about the pick. No assertion changed.",
    "hand": [
     [
      3256,
@@ -25,7 +25,7 @@
     "phase": 2
    },
    "list_picks": [
-    1
+    0
    ],
    "declare_picks": [
     1
@@ -68,7 +68,7 @@
   },
   {
    "name": "3256 with Mask Change 3697 in the Deck: the search finds it now that the row exists (was inert for want of a row)",
-   "note": "The discard is a DECLARE picker, not a list: the search is the only list window (one legal target opens none, by the standing rule), so the discard arrives as a declare row. The cell's expect names Avian 2555 in the GY, so it declares row 1, the Avian row. Declaring the row the expect already names is not a rewrite to green: the old declaration let the default row 0 stand, and row 0 is Furnace itself, so the revealed card was discarded and the asserted discard never happened. If the card's intent is any legal discard, the assertion is what should change, and it has not been changed.",
+   "note": "The discard is a DECLARE picker, not a list: the search is the only list window (one legal target opens none, by the standing rule), so the discard arrives as a declare row. The cell's expect names Avian 2555 in the GY, so it declares row 1, the Avian row. Declaring the row the expect already names is not a rewrite to green: the old declaration let the default row 0 stand, and row 0 is Furnace itself, so the revealed card was discarded and the asserted discard never happened. If the card's intent is any legal discard, the assertion is what should change, and it has not been changed. LIST ROW: the search window holds ONE row, and row 0 is the in-range value for it - measured 2026-12-25 with zz_row_index_probe.json, where the same board declared row 0 and row 1 and BOTH put 1003 in the hand (identical after-boards, the handler takes pile index 34 either way). Row 1 was out of range for a one-row list in the harness's own indexing (duel_harness.gd:21254, row >= n_rows), so it fired a pump-gap guard that said nothing about the pick. No assertion changed.",
    "hand": [
     [
      3256,
@@ -91,7 +91,7 @@
     "phase": 2
    },
    "list_picks": [
-    1
+    0
    ],
    "declare_picks": [
     1
