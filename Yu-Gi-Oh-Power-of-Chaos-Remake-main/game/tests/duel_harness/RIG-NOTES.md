@@ -2304,3 +2304,40 @@ proved the dictionary's CONTENTS changed three times, not that there were three 
 object identity must print `get_instance_id()` for objects and compare `is_same()` where a real reference is available;
 a content hash cannot answer an identity question. That is the second time on 2026-12-25 that a print was read as more
 than it said.
+
+## A predicate built from a key list is only as good as the list, and one cell by hand tests the list (2026-12-25)
+
+The question was "how many cells assert nothing". The first answer came from a predicate that walked the key families
+the counter knew about - `expect`, `expect_can`, the step-level `expect_*` set - and it reported 152 st_native cells
+declaring no claim, 54 of them unlabelled. Both numbers were wrong. The first cell looked at by hand,
+`bth_set_attack_1.json :: "control: native Trap Hole 1002 on the identical board is offered too"`, has no `expect` block
+and asserts through `{"op": "st_menu", "mask_has": 8}`, and its own run says `asserted+1 declared 0`. The cell asserts;
+the predicate could not see the family.
+
+- A predicate built from a list of key families will miss whatever family the list did not know about, so the count is
+  only as good as the ENUMERATION that produced the list. The way to test the enumeration is not to re-read the
+  arithmetic: take one cell you believe is in the population and prove it by hand. If the hand check says the cell
+  asserts, the predicate is wrong, not the cell.
+- Corrected population on the same predicate, with step-level `mask_has` / `mask_not` included: 148 st_native cells
+  declaring no counted claim, 57 of them with `record_only`, 91 without.
+- `_count_declared` did not count `mask_has` / `mask_not` even though the st_menu, mask, attack and direct_attack arms
+  increment `_asserted` on them - so 16 cells read declared=0 while asserting and COVERAGE compared declared against
+  evaluated with one side blind. Counting the key is half a fix: the assertion sites must CREDIT the same form, or the
+  cell reads declared=1 evaluated=0 and falls to SETUP. Measured both ways on `bth_set_attack_1.json`: counting alone
+  gave 1 SETUP and 3 COVERAGE mismatches; counting and crediting gave mismatched=0.
+
+### The other half of the same day: the guard was right and the label was wrong
+
+Those 16 cells could never have produced an unearned GREEN, because the st_native family record-only rule already
+refuses a claimless st_native cell a pass - it counts it RECORD with its own reason, and it does that WITHOUT any label
+on the cell. The instrument was right; the name was wrong. That is the mirror image of the morning's finding, where a
+CONTROL cell's claim never evaluated and the green it lent was unearned: one is a guard that works with no label, the
+other a label with no guard. Both are worth the same question - can this cell fail, and did anything ask it to?
+
+## menu32_census_1.json is a census file, and its cells are recordings (2026-12-25)
+
+`menu32_census_1.json` holds 37 cells, one per card id, named `MENU32 <id>`, and none of them declares a claim in any
+counted form. They are not controls and not probes: the file records what the menu reads for each card. Read a GREEN or
+a RED out of that file and you have read a recording as a verdict. A file-level `record_only` does not exist in the
+harness (the marker is read per cell at :2396, :5375 and :17297), and building one for a population of one file is the
+mechanism-for-one-case this rig keeps refusing to build; the form is worth adding the day a SECOND census file appears.
