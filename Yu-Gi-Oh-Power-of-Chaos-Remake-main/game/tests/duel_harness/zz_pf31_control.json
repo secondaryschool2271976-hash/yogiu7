@@ -1,0 +1,25 @@
+{
+  "scenarios": [
+    {
+      "name": "PF31 CONTROL (must be REFUSED): a joey_net cell that declares a field the Joey adapter ignores",
+      "kind": "joey_net",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2853,
+            "zone": 0
+          }
+        ],
+        []
+      ],
+      "expect": {
+        "p0.lp": 8000
+      },
+      "note": "This cell exists to be REFUSED. The Joey adapter's apply_scenario ignores field/grave/top, so without PF31 this cell would run on the engine's own board and its p0.lp claim would pass on a board the fixture never placed."
+    }
+  ]
+}

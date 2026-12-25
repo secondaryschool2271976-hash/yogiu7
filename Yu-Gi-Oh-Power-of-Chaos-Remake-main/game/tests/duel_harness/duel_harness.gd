@@ -2441,6 +2441,24 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		for p in mini(2, arr.size()):
 			if typeof(arr[p]) != TYPE_ARRAY:
 				_pf_rej(fname, sname, "%s[%d]=%s" % [key, p, str(arr[p]).substr(0, 60)], "row %d must be a list; the loader iterates it, so a card id here aborts the handler" % p, "PF03")
+	# ---- PF31: A JOEY-ROUTED CELL THAT DECLARES field/grave/top MEASURES NOTHING (2026-12-25, parent order).
+	# JoeyPresentationAdapter.apply_scenario IGNORES those three keys and says so in its own source ("El motor
+	# nativo de Joey solo aplica mano y LP del escenario; se ignora %s"), so the duel runs on whatever the engine
+	# built and a cell can read GREEN on a board the fixture never placed. That is worse than a red: it does not
+	# mis-report a measurement, it measures nothing and says green. REFUSED BY NAME rather than run, which is the
+	# same order every other silent-do-nothing defect shipped in today. Population when the rule was written: 0 of
+	# the 27 joey-routed cells in the tree declare any of the three, so the rule is additive and moves no verdict.
+	var _pf31_kind: String = str(sc.get("kind", ""))
+	if _pf31_kind in ["joey_net", "dna_net", "net_mrs", "net_negate", "ct_net"]:
+		for _pf31_k in ["field", "grave", "top"]:
+			var _pf31_v = sc.get(_pf31_k, null)
+			var _pf31_has: bool = false
+			if typeof(_pf31_v) == TYPE_ARRAY:
+				_pf31_has = not (_pf31_v as Array).is_empty()
+			elif _pf31_v != null:
+				_pf31_has = true
+			if _pf31_has:
+				_pf_rej(fname, sname, "%s declared on a %s cell" % [_pf31_k, _pf31_kind], "the Joey adapter's apply_scenario IGNORES %s (its own source says so), so the duel would run on the engine's board and any green would be a measurement of a board this cell never placed" % _pf31_k, "PF31")
 	# ---- PF04..PF09: the field declarations.
 	var fld: Variant = sc.get("field")
 	var frows: Array = []          # [p, index, id, entry]
