@@ -1975,6 +1975,66 @@ already cost somebody a run.
    declare only the channel its route actually uses - `net_picks` for engine-asked questions reaching the hook,
    `net_answers` for peer requests on the wire.
 
+## 2026-12-25 - the Joey board, the seat, and two counts that lie about themselves
+
+Six things measured while trying to place a card in a hand on the joey rig. Five are facts about the rig and the
+adapter, one is a defect in the game's own placement code that nobody has fixed.
+
+1. A HAND-ONLY CELL NEVER ASKS THE ADAPTER TO PLACE ANYTHING. `_joey_net` calls `apply_scenario` only inside
+   `if sc.has("field") or sc.has("grave")`, so a cell that declares `hand` and nothing else never calls it at all.
+   That is why "hand is deck composition" was observed for weeks: the declaration was never handed to the adapter.
+   The deck is built by `mk()`, which appends the declared cards AFTER 40 fillers, and the opening deal takes the
+   top of a shuffled deck, so a declared card is neither dealt nor searched.
+
+2. `field`, `grave` AND `top` ARE IGNORED ON THE JOEY ADAPTER, SILENTLY. `apply_scenario` returns a warning for
+   each ignored key and then drops it: "El motor nativo de Joey solo aplica mano y LP del escenario; se ignora %s".
+   A joey-routed cell that declares a field is therefore not getting an asymmetric board, it is getting NO board -
+   it measures the engine's board and can read GREEN on a position the fixture never placed. That is worse than a
+   red, because it does not mis-report a measurement, it measures nothing and says green.
+   PF31 now REFUSES such a cell by name (joey_net, dna_net, net_mrs, net_negate, ct_net). Population when the rule
+   was written: 27 joey-routed cells in the tree, 0 of them declare field, grave or top, so the rule moved no
+   verdict. The earlier note that "`field` breaks the mirror" was reading a symptom; the truth is that field is
+   never placed, and the asymmetry observed came from the hand swap running on one seat.
+
+3. THE SEAT IS XOR-BASED, AND VIEW SPACE IS NOT NATIVE SPACE. `_native_player(p)` is `p ^ local_native_player`, and
+   the two machines of a joey cell do NOT share a local seat: one is local 1 and the other local 0. So the SAME
+   view index lands on different native players on the two machines, and a rig that mirrors its hands lists writes
+   the same native player on both. The rig must pass lists in VIEW space, identically to both machines, and let each
+   adapter XOR them. This is the same shape as the joey hand-window fact (the fixture's player 0 is engine player 1):
+   two places where the number a cell writes and the number the engine means are one XOR apart.
+
+4. A CARD NAMED ONLY IN AN `expect` MUST BE DECLARED SOMEWHERE IN THE CELL. A control cell asserting
+   `p0.hand.has:2853 == false` was REJECTED before running ("card 2853 is declared nowhere"), which is right: an
+   assertion about a card the cell never introduces is an assertion about nothing. Declare it in `deck_extra` (or
+   wherever it belongs) and then assert its absence from the hand.
+
+5. THE ADAPTER'S DECK SEARCH IS BOUNDED BY A BYTE THAT UNDER-READS. `_apply_pending_scenario` searches the deck
+   `for k in deck_n` where `deck_n` is `P_DECK_N`, and that byte reads 29-30 against decks the rig's own signature
+   counts as 59-60 entries. Two thirds of a deck is invisible to the search, so a card past that index comes back
+   NOT FOUND and the placement silently does nothing. The array is u32[80] and an empty slot reads 0, so the full
+   array can be scanned safely. NOT FIXED IN THIS ENTRY: the fix sits inside a path that does not work yet.
+
+6. A DISPATCH TABLE PARSED BY ONE ARM SHAPE COMES OUT INVERTED. A row counted `can_activate` by matching `cid ==`
+   lines and concluded 2853 had no branch, then built a class claim on it. The table's bulk is `match cid:` arms,
+   which a `cid ==` parse does not see at all. Measured on main f04e061: 63 `if cid ==` plus 104 `match cid:` arms
+   = 167 branch points; of IDS's 231 ids, 166 HAVE a branch and 65 do not. The row had reported "64 with, 167
+   without" - the branch count read as a card count, and the ratio upside down. The count you get from a source
+   file depends on the arm shapes you knew to look for, and an incomplete parse produces a plausible number rather
+   than an error.
+   The same file's header comment says "146 custom Spell cards (2507..3120)" while IDS now runs 1023..4018 with 85
+   entries outside that range: 231 is right and the comment is stale. A header comment describing a table is not a
+   count of the table, and this one was believed over a parse.
+
+### Where the hand placement stands, so the next attempt starts where this one stopped
+
+The placement itself was not delivered. What is established: the adapter's apply gate (`waiting_for_player`) is NOT
+what blocks it - both adapters applied, `stashed=false` on both - and the swap does run and does find the card on
+one machine (source=hand) while the other reports NOT FOUND at the same view index, which is item 3 and item 5
+together. The instrument that produced this is a `scenario_trace` flag on the adapter that prints, per apply, the
+local seat, the native address, the wanted card, the slot, the hand and deck counts and what the search found, plus
+a rig-side dump of both native seats' hands and decks after the frames. It stays uncommitted with the rest of the
+attempt: nothing that nearly places a card ships.
+
 ## 2026-12-25 - the hand piles and the deck piles are in DIFFERENT player spaces on the joey rig
 
 Three runs on the mirror-only path, and the third one says where the map bug is not.
