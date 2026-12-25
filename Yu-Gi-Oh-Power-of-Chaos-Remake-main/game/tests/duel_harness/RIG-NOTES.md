@@ -1919,3 +1919,23 @@ and require trivial GREEN, asym GREEN, and the one-sided break still RED. If tha
 break stays red, the asymmetry is the engine's and the snapshot has to state it; if the break stops
 being red, the change is wrong.
 Tree left at 68147165, harness md5 20cb394c98d06e5bb2e258f043985a36, working tree clean.
+
+### The fourth run: the opposite flip for pile 13, and why the deck is an open question
+
+Parent-approved candidate, run and reverted: canonicalise pile 13 with the opposite flip to the hands.
+Verdicts (harness md5 b881bcdafb58031f338b7b4cdf1660fd, log /tmp/lf/runjnm.log): trivial GREEN, asym
+still RED - the mismatch MOVED from pile.0.13 to pile.1.13, it did not go away - and the one-sided
+break stayed RED.
+That is the useful part: whichever way pile 13 is labelled, the two deck piles disagree, because on this
+engine the deck pile is in a SHARED space. A engine1's deck equals B engine1's deck, so any flip pairs
+engine 0 against engine 1 and inverts them. The one arrangement not yet tried is NO flip for pile 13
+(canonical = engine index on both machines), which the measurement predicts would compare like with
+like - and it is not being made, because a deck arm read that way has no break that can falsify it:
+the only one-sided break this rig has moves a hand card, so the deck arm would be green by construction.
+A compare arm that cannot go red is exactly what this file exists to stop, so the deck stays an OPEN
+INSTRUMENT QUESTION with four runs recorded rather than a fifth change made to make a cell green.
+
+THE FACT TO CARRY, independent of any fix: ON THIS ENGINE THE HAND PILES AND THE DECK PILE ARE STORED IN
+DIFFERENT PLAYER SPACES. A engine0's hand equals B engine1's hand; A engine1's deck equals B engine1's
+deck. Any mirror check written on this rig has to say which space each pile it reads is in, and the
+snapshot cannot use one flip for all four piles. Whoever touches _tc_sig next starts here.
