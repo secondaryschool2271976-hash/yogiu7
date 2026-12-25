@@ -114,6 +114,18 @@ buckets() {
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(CELLS)
 echo "CELLS rc=$rc $(buckets "$OUT/cells.log") $(grep -E '== CHUNK' "$OUT/cells.log" | tail -1)" | tee -a "$OUT/timings.txt"
+# HARD STOP WHEN THE DUEL NEVER CAME UP (26 Dec). The harness says it in plain words in the log when the
+# pack it was pointed at is not a game data folder: "the duel engine never came up, so every cell in this run
+# is INSTRUMENT and not one of them is a card finding". Without this stop that sentence scrolled past and the
+# gate reported a wall of reds that looked like cards - measured 26 Dec on a box whose data root is
+# /tmp/data/data while this script's default is /tmp/data: CELLS, RITUALCELLS and COLOSSEUM all read INSTRUMENT.
+# The DATA default is left alone on purpose: the root differs between boxes, so a hardcoded path would be wrong
+# in one of them. The stop compares nothing and hardcodes nothing - it reads the harness's own sentence.
+if grep -q 'the duel engine never came up' "$OUT/cells.log"; then
+  echo "GATESTOP: the duel engine never came up with DATA=$DATA - every harness cell in this run is INSTRUMENT, so this gate measures nothing. Point DATA at the folder that holds inventory.json and the engine tables and re-run. No other step was run and nothing here is a card finding." | tee -a "$OUT/timings.txt"
+  echo "GATES RED ${RED[*]} ENGINEDOWN"
+  exit 3
+fi
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/ritual_tribute_choice.json > "$OUT/ritualcells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(RITUALCELLS)
 echo "RITUALCELLS rc=$rc $(buckets "$OUT/ritualcells.log") $(grep -E '== CHUNK' "$OUT/ritualcells.log" | tail -1)" | tee -a "$OUT/timings.txt"
