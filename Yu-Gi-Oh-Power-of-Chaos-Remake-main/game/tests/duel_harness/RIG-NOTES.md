@@ -2035,6 +2035,36 @@ local seat, the native address, the wanted card, the slot, the hand and deck cou
 a rig-side dump of both native seats' hands and decks after the frames. It stays uncommitted with the rest of the
 attempt: nothing that nearly places a card ships.
 
+## 2026-12-25 - a control that never checks its claim is worse than no control, and the two ops that did it
+
+TWO STEP OPS ASSERTED AND THEN SKIPPED THE CLAIM. `mask` and `expect_fd` in the st_native chain each ran their
+own bespoke check, incremented `_asserted`, and then `continue`d WITHOUT the shared `_check_expect(eng, stp)`. A
+step that carried both the op's own check and a plain `expect` dict therefore counted an assertion and never
+evaluated the claims. Both cells read GREEN.
+- `alo_2697_summon_level.json`, "No ALO Level 5 WATER cannot summon with no tribute": GREEN, asserted+1, census
+  `NEVER RAN [R-NR] declared=1 evaluated=0 seen_keys=0 never=1 keys=p0.hand.has:130`.
+- `lane_t1_1244.json`, the CONTROL cell for 1244: GREEN, census `NEVER RAN [R-NR] declared=2 evaluated=0 never=2
+  keys=p1.atk.0, p0.up.5`. Two claims nobody had ever checked, on the cell whose entire job was to be the one you
+  could trust.
+Fix: `_check_expect(eng, stp)` before each `continue`. Measured after: 0 R-NR lines in both files, the ALO cell at
+asserted+2 with its claim evaluated and passing, and every other cell in both files unchanged (5 GREEN and 1 RED
+in the ALO file, RED and GREEN in lane_t1_1244, identical before and after).
+
+WHAT THIS CHANGES ABOUT A GREEN CONTROL. A control is the thing a row points at when it says the result is
+trustworthy. A control whose claim never evaluated still reads GREEN, so it does not merely fail to support the
+claim - it lends the claim support it never earned. Worse than no control, because no control is visible. When a
+control goes green, the first question is not "did it pass" but "did it RUN": R-NR names the keys, and a green with
+a named never-ran key is a green with nothing behind it.
+
+HOW THIS WAS FOUND, and it is the reusable part: NOT by grepping for the symptom, by ENUMERATING the population
+and classifying it. Thirty-four `sop ==` branches in the st_native chain; seven mention `expect` without calling
+the shared check; five of those are self-checking by design (`expect_summon_source` and `expect_fd` are their own
+checkers; `set`, `standby_probe`, `pile_menu`, `extra_mark`, `ss_from_st` take no plain `expect` at all); two were
+genuine. The class closed with a number instead of an anecdote. Same shape as two other rows on this tree: the 43
+`choose_zone` call sites, and the 38 functions that free a zone. When a shape is suspected, enumerate the
+population and classify it; grepping for the bug finds the instances you already thought of, and the ones you did
+not are exactly the ones that keep reading green.
+
 ## 2026-12-25 - the hand piles and the deck piles are in DIFFERENT player spaces on the joey rig
 
 Three runs on the mirror-only path, and the third one says where the map bug is not.
