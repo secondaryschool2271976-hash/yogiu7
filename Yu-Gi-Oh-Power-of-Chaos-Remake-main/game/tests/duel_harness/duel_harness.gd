@@ -9377,44 +9377,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.list_gone()
 		_idle(duel, 400)
 		print("NATIVE_LIST RESULT applied=%d rows=%s orders=%s refused=%s" % [nl_used, str(nl_rows), str(nl_orders), nl_refused if nl_refused != "" else "-"])
-		var nl_want_v: Variant = sc.get("expect_marks", null)
-		if typeof(nl_want_v) == TYPE_DICTIONARY:
-			# The claim is a SCENARIO key, not an act key: act.expect* is refused by the unread-key guard, and a
-			# claim nothing counts reads as an unasserted cell. Counted here as an evaluated assertion.
-			_asserted += 1
-			_sc_checks += 1
-			for _mk in (sc.get("expect_marks", {}) as Dictionary).keys():
-				_cov_credit("expect_marks." + str(_mk))
-			var nl_want: Dictionary = nl_want_v
-			if nl_want.has("rows"):
-				var nl_wr: Array = nl_want["rows"]
-				var nl_rows_ok: bool = nl_wr.size() == nl_rows.size()
-				if nl_rows_ok:
-					for nl_i in nl_wr.size():
-						if int(nl_wr[nl_i]) != int(nl_rows[nl_i]):
-							nl_rows_ok = false
-							break
-				if not nl_rows_ok:
-					_sc_fail_keys.append("native_list.rows")
-					_sc_fail_vals["native_list.rows"] = str(nl_rows)
-					print("  !! expected native_list.rows == %s, got %s" % [str(nl_wr), str(nl_rows)])
-			if nl_want.has("orders"):
-				var nl_wo: Array = nl_want["orders"]
-				var nl_ord_ok: bool = nl_wo.size() == nl_orders.size()
-				if nl_ord_ok:
-					for nl_i2 in nl_wo.size():
-						if int(nl_wo[nl_i2]) != int(nl_orders[nl_i2]):
-							nl_ord_ok = false
-							break
-				if not nl_ord_ok:
-					_sc_fail_keys.append("native_list.orders")
-					_sc_fail_vals["native_list.orders"] = str(nl_orders)
-					print("  !! expected native_list.orders == %s, got %s" % [str(nl_wo), str(nl_orders)])
-			if nl_want.has("refused"):
-				if bool(nl_want["refused"]) != (nl_refused != ""):
-					_sc_fail_keys.append("native_list.refused")
-					_sc_fail_vals["native_list.refused"] = nl_refused
-					print("  !! expected native_list.refused == %s, got %s" % [str(bool(nl_want["refused"])), (nl_refused if nl_refused != "" else "no refusal")])
+		# THE CLAIM IS CHECKED IN ONE PLACE (2026-12-25): this op carried its own copy of the check, so the rig op
+		# and the pump could disagree about what the claim means - the exact thing _check_marks_expect exists to
+		# prevent - and NEITHER copy charged a failure, so a wrong marks claim printed "!!" and the cell stayed
+		# GREEN. The shared function now returns the number of bad sub-claims and this path charges them.
+		failures += _check_marks_expect(sc, {"rows": nl_rows, "orders": nl_orders, "refused": nl_refused})
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -20907,10 +20874,11 @@ func _pump_gap(sc: Dictionary, why: String, kind: String = "instrument") -> void
 ## The `expect_marks` claim, checked against what the marks answer actually did. Kept as one function so the pump and
 ## the rig op cannot disagree about what the claim means: rows marked, the engine's own order bytes, and whether the
 ## ceiling refused anything.
-func _check_marks_expect(sc: Dictionary, res: Dictionary) -> void:
+func _check_marks_expect(sc: Dictionary, res: Dictionary) -> int:
+	var bad: int = 0
 	var want_v: Variant = sc.get("expect_marks", null)
 	if typeof(want_v) != TYPE_DICTIONARY:
-		return
+		return 0
 	_asserted += 1
 	_sc_checks += 1
 	for _mk in want_v.keys():
@@ -20928,6 +20896,7 @@ func _check_marks_expect(sc: Dictionary, res: Dictionary) -> void:
 					ok = false
 					break
 		if not ok:
+			bad += 1
 			_sc_fail_keys.append("native_list.rows")
 			_sc_fail_vals["native_list.rows"] = str(got_rows)
 			print("  !! expected native_list.rows == %s, got %s" % [str(wr), str(got_rows)])
@@ -20940,14 +20909,17 @@ func _check_marks_expect(sc: Dictionary, res: Dictionary) -> void:
 					ok2 = false
 					break
 		if not ok2:
+			bad += 1
 			_sc_fail_keys.append("native_list.orders")
 			_sc_fail_vals["native_list.orders"] = str(got_orders)
 			print("  !! expected native_list.orders == %s, got %s" % [str(wo), str(got_orders)])
 	if want.has("refused"):
 		if bool(want["refused"]) != (got_ref != ""):
+			bad += 1
 			_sc_fail_keys.append("native_list.refused")
 			_sc_fail_vals["native_list.refused"] = got_ref
 			print("  !! expected native_list.refused == %s, got %s" % [str(bool(want["refused"])), (got_ref if got_ref != "" else "no refusal")])
+	return bad
 
 
 ## MARKS ANSWER, ANY OPENER (pick-list lane, 2026-12-20). Marks N rows of whatever list window is open, in the
@@ -21084,7 +21056,7 @@ func _pump_choices_once(duel, sc: Dictionary) -> void:
 		var _lm: Dictionary = _apply_list_marks(ui, _lm_rows)
 		_credit_declared("list_marks", _window_sig(ui, "list"))
 		print("PUMP LIST_MARKS applied=%d rows=%s orders=%s refused=%s" % [int(_lm["applied"]), str(_lm["rows"]), str(_lm["orders"]), str(_lm["refused"]) if str(_lm["refused"]) != "" else "-"])
-		_check_marks_expect(sc, _lm)
+		failures += _check_marks_expect(sc, _lm)
 		if not ui.list_open.is_empty() and not bool(ui.list_open.get("closing", false)):
 			ui.list_close(int(_lm["applied"]))
 			ui.list_gone()
