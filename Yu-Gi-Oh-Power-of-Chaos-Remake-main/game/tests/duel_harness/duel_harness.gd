@@ -13507,10 +13507,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var amask3: int = eng.f570cb0(aidx3, ap3)
 						print("  P16 attack z=%d id=%d atk=%d mask=0x%x" % [az3, CustomDuelOps.zone_id(eng, ap3, az3), CustomDuelOps.eff_atk(eng, ap3, az3), amask3])
 						if step.has("mask_has"):
-							_asserted += 1
-							_sc_assert_seen = true
-							_asserted_claim += 1
-							_sc_checks += 1
+							_cov_credit("act.mask_has")
 							if (amask3 & int(step["mask_has"])) != int(step["mask_has"]):
 								print("  !! P16 attack mask missing bits 0x%x (mask 0x%x)" % [int(step["mask_has"]), amask3])
 								failures += 1
@@ -15020,16 +15017,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# counting it as one printed UNDECLARED GUARD for every cell that merely measured the mask, and made
 				# a control that fails on exactly this check read CONTROL BROKEN.
 				if stp.has("mask_has"):
-					_asserted += 1
-					_sc_assert_seen = true
-					_sc_checks += 1
+					_cov_credit("act.mask_has")
 				if stp.has("mask_has") and (fm & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! ST_NATIVE st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), fm])
 					failures += 1
 				if stp.has("mask_not"):
-					_asserted += 1
-					_sc_assert_seen = true
-					_sc_checks += 1
+					_cov_credit("act.mask_not")
 				if stp.has("mask_not") and (fm & int(stp["mask_not"])) != 0:
 					print("  !! ST_NATIVE st_menu has forbidden bits 0x%x (mask 0x%x)" % [fm & int(stp["mask_not"]), fm])
 					failures += 1
@@ -15072,9 +15065,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  !! ST_NATIVE direct_attack expected legal=", stp["expect_legal"], " f571600=", int(eng.f571600(dap, daz)))
 						failures += 1
 				if stp.has("mask_has"):
-					_asserted += 1
-					_sc_assert_seen = true
-					_sc_checks += 1
+					_cov_credit("act.mask_has")
 					if (dmask & int(stp["mask_has"])) != int(stp["mask_has"]):
 						print("  !! ST_NATIVE direct_attack attack mask missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), dmask])
 						failures += 1
@@ -15387,9 +15378,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var amask: int = eng.f570cb0(aidx2, ap)
 						print("  ST_NATIVE attack z=%d id=%d atk=%d mask=0x%x" % [az2, CustomDuelOps.zone_id(eng, ap, az2), CustomDuelOps.eff_atk(eng, ap, az2), amask])
 						if stp.has("mask_has"):
-							_asserted += 1
-							_sc_assert_seen = true
-							_sc_checks += 1
+							_cov_credit("act.mask_has")
 						if stp.has("mask_has") and (amask & int(stp["mask_has"])) != int(stp["mask_has"]):
 							print("  !! ST_NATIVE attack mask missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), amask])
 							failures += 1
@@ -15462,16 +15451,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var mmask: int = eng.f570450(spp, mhi, CustomDuelOps.pile_idx(eng, spp, 11, mhi))
 				print("  ST_NATIVE mask id=%s mask=0x%x" % [str(stp["card"]), mmask])
 				if stp.has("mask_has"):
-					_asserted += 1
-					_sc_assert_seen = true
-					_sc_checks += 1
+					_cov_credit("act.mask_has")
 				if stp.has("mask_has") and (mmask & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! ST_NATIVE mask missing bits 0x%x" % int(stp["mask_has"]))
 					failures += 1
 				if stp.has("mask_not"):
-					_asserted += 1
-					_sc_assert_seen = true
-					_sc_checks += 1
+					_cov_credit("act.mask_not")
 				if stp.has("mask_not") and (mmask & int(stp["mask_not"])) != 0:
 					print("  !! ST_NATIVE mask has forbidden bits 0x%x" % (mmask & int(stp["mask_not"])))
 					failures += 1
@@ -16245,16 +16230,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var smm: int = eng.f5710d0(0, 0, smidx)
 				print("  SEQ st_menu z=%d id=%d turn=%d face_up=%s mask=0x%x" % [smz, CustomDuelOps.zone_id(eng, sp, smz), CustomDuelOps.turn_number(eng), str(CustomDuelOps.is_face_up(eng, sp, smz)), smm])
 				if stp.has("mask_has"):
-					_asserted += 1
-					_sc_assert_seen = true
-					_sc_checks += 1
+					_cov_credit("act.mask_has")
 				if stp.has("mask_has") and (smm & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! SEQ st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), smm])
 					failures += 1
 				if stp.has("mask_not"):
-					_asserted += 1
-					_sc_assert_seen = true
-					_sc_checks += 1
+					_cov_credit("act.mask_not")
 				if stp.has("mask_not") and (smm & int(stp["mask_not"])) != 0:
 					print("  !! SEQ st_menu has forbidden bits 0x%x (mask 0x%x)" % [int(stp["mask_not"]), smm])
 					failures += 1
@@ -18418,6 +18399,29 @@ func _count_declared(sc: Dictionary) -> void:
 	if (_akind in ["net_negate", "dna_net"] or _skind in ["net_negate", "dna_net"]) and sc.has("expect_pass"):
 		_cov_declared += 1
 		_cov_forms.append("scenario.expect_pass")
+	# THE MASK CHECK ON A STEP IS A CLAIM (2026-12-25). The st_menu, mask, attack and direct_attack arms increment
+	# _asserted and charge a failure when mask_has / mask_not does not hold - the st_menu reader says it in as many
+	# words ("A DECLARED MASK CHECK IS THE CELL'S ASSERTION"). So a cell whose only assertion is a mask read does
+	# assert and can go red, but this counter did not know the key: 16 cells in the fixture directory read declared=0
+	# while asserting, and COVERAGE compared declared against evaluated with one side blind to the claim the other
+	# side evaluated. Measured on bth_set_attack_1.json :: "control: native Trap Hole 1002 on the identical board is
+	# offered too" - asserted+1, declared 0 before this line existed.
+	# Counting alone is not enough: the assertion sites have to CREDIT the same form, or the cell reads declared=1
+	# evaluated=0 and falls to SETUP. Both halves are in this patch for that reason.
+	# pile_menu is EXCLUDED on purpose: R-KEY already refuses mask_has / mask_not on a pile_menu step, so a mask
+	# there is a claim nothing evaluates and those cells never run.
+	var _mk_steps = _ak.get("steps", null)
+	if typeof(_mk_steps) == TYPE_ARRAY:
+		for _mki in range((_mk_steps as Array).size()):
+			var _mks = (_mk_steps as Array)[_mki]
+			if typeof(_mks) != TYPE_DICTIONARY:
+				continue
+			if str((_mks as Dictionary).get("op", "")) == "pile_menu":
+				continue
+			for _mkk in ["mask_has", "mask_not"]:
+				if (_mks as Dictionary).has(_mkk):
+					_cov_declared += 1
+					_cov_forms.append("act." + _mkk)
 	if _akind == "battle_damage" and sc.has("expect_text"):
 		var _etv: Variant = sc["expect_text"]
 		var _etn: int = (_etv as Array).size() if typeof(_etv) == TYPE_ARRAY else 1
