@@ -1990,3 +1990,31 @@ for the pick it declared. So f53a400 declined the drive, which means the op's en
 from core_hand_action's in some state the act sets before its branch. Next step is not a guess: print the
 register block (0xa13408/0f/10/04, 0xa1340d, 0xa133f2) at the same point in BOTH the act and the op on
 the same board and diff them. The op was reverted rather than left in the tree half-working.
+
+## 2026-12-25 - the channel census: the credit counter is chosen by the CHANNEL NAME, and one channel lands in two counters
+
+The question was: for every declared channel, which counter credits it, and is the credit keyed on the
+channel name or on the window kind. Read from the code, not from a run:
+
+- `_credit_declared(key, sig)` (:16587) picks the counter from the KEY, never from the signature:
+    `CREDIT_ROW_DLG_KEYS` = pick_ids, declare_picks            -> _decl_consumed_dlg
+    `DECL_DLG_KEYS`       = dlg_ans, dlg_answer, answer, confirm_answers -> _decl_consumed_dlg
+    `DECL_LIST_KEYS`      = list_ans, list_picks, declare_picks, prompt_pick, prompt_picks, pile_picks,
+                            net_picks, pick_ids                -> _decl_consumed_list
+    anything else                                              -> _decl_consumed_dlg  (the catch-all)
+  So a channel nobody classified is a DIALOG credit, silently. A new answer channel does not need to be
+  understood to be counted; it needs only to exist.
+- The window kind (`sig`, from _window_sig(duel, "dlg") / "list") is recorded for FILING the live window
+  and never chooses the counter. A list_picks credit carrying a dlg signature (:22398) therefore counts
+  as a LIST credit for a DIALOG window - which is exactly the aliasing the Yubel row found, and it is
+  structural, not a typo.
+- declare_picks and pick_ids are members of BOTH families. In `_credit_declared` the first `if` wins, so
+  their list membership there is dead - but pick_ids also increments `_decl_consumed_list` DIRECTLY at
+  :7295 (PROMPT pile), :7365 (PROMPT options) and :7526 (the joey PROMPT options), bypassing the ledger.
+  So one channel lands in two different counters depending on the ROUTE that answered it, and the direct
+  routes leave no ledger row at all: the ANSWERS line's landed= list cannot name them.
+- `_ans_consumed` is a THIRD counter, separate from both, and it is the one the R-DU decision reads
+  (:5410: declared answers + picks > 0 and (dlg + list) == 0 -> refused). A route that increments
+  _ans_consumed without either of the other two is a credit the refusal cannot see, and vice versa.
+That is the same row as the three-counters-at-different-sites entry: four counters now, written at four
+sites, and the comparison reads three of them.
