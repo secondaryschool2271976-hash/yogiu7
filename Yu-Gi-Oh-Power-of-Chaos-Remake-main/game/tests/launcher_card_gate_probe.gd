@@ -36,7 +36,12 @@ func _ready() -> void:
 	m2.pressed = false
 	get_viewport().push_input(m2, true)
 	await get_tree().create_timer(1.0).timeout
-	print("B click_no_motion leaving=%s current_game=%s" % [scr.get("_leaving"), Game.current_game])
+	# THE SCREEN CAN BE FREED BY THE CLICK THIS LINE REPORTS ON (2026-12-25). When the click opens the
+	# game, the launcher screen goes away, and scr.get("_leaving") on a freed instance takes the whole
+	# process down: measured rc=134 with no A/B/C lines at all, so the gate reported "the probe did not
+	# print all three lines" instead of a reading. The flag is still worth printing when it is readable.
+	var leaving: Variant = scr.get("_leaving") if is_instance_valid(scr) else "<screen freed by the open>"
+	print("B click_no_motion leaving=%s current_game=%s" % [leaving, Game.current_game])
 	var dlg := ConfirmationDialog.new()
 	get_tree().root.add_child(dlg)
 	dlg.popup_centered(Vector2i(300, 140))
