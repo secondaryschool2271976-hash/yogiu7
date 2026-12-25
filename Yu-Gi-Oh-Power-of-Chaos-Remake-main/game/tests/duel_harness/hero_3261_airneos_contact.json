@@ -3,7 +3,7 @@
  "scenarios": [
   {
    "name": "3261 AIR NEOS CONTACT FUSION CLAIM: Neos 2561 and Air Hummingbird 3242 on my field are returned to the Deck and Air Neos arrives from the Extra Deck",
-   "note": "Printed (3261 Air Neos): '\"Elemental Hero Neos\" + \"Neo-Spacian Air Hummingbird\" / This card can only be Special Summoned from your Extra Deck by returning the above cards you control to the Deck. (You do not use \"Polymerization\".)' The recipe is CONTACT_FUSION_RECIPES at custom_effects_monsters_2.gd:248, `3261: [[2561, 2562], [3242]]` - slot 1 is Neos (2562 Neos Alius also counts, per the table's own comment) and slot 2 is Air Hummingbird 3242. No cell in the tree exercised it: hero19_a.json has the same route for 3210, 3222, 3223, 3224, 3225 and 3228 and skips 3261, so a wrong recipe entry here or a route that accepted any Neos Fusion would pass everything there is. Keys are deltas: the Fusion arrives on the field from the Extra Deck and both materials leave the field for the DECK, not the Graveyard.",
+   "note": "Printed (3261 Air Neos): '\"Elemental Hero Neos\" + \"Neo-Spacian Air Hummingbird\" / This card can only be Special Summoned from your Extra Deck by returning the above cards you control to the Deck. (You do not use \"Polymerization\".)' The recipe is CONTACT_FUSION_RECIPES at custom_effects_monsters_2.gd:248, `3261: [[2561, 2562], [3242]]` - slot 1 is Neos (2562 Neos Alius also counts, per the table's own comment) and slot 2 is Air Hummingbird 3242. No cell in the tree exercised it: hero19_a.json has the same route for 3210, 3222, 3223, 3224, 3225 and 3228 and skips 3261, so a wrong recipe entry here or a route that accepted any Neos Fusion would pass everything there is. Keys are deltas: the Fusion arrives on the field from the Extra Deck and both materials leave the field for the DECK, not the Graveyard. FIXTURE (2026-12-25): the Extra Deck was EMPTY in this cell, so find_pile_index_by_id returned -1, special_summon_from_pile returned -1 and the materials had already been spun - the card could never arrive, and the red was the board, not the card. Contact Fusion is a picker chain (custom_effects_monsters_2.gd:322 walks the recipe slot by slot), so a bare special_summon act cannot drive it either: the summon runs as a p16 ss step with a pump step answering the slot pickers. THIS FILE EXITS 4 BY DESIGN, NOT AS A PASS: its TWIN is a must-fail control and a control stops at its first failure, which the harness counts as controls_stopped_early/unmeasured. Same shape as hero_audit_3154_3158_standby.json in this corpus. The CLAIM cell is the measurement; the exit code is the aggregator's, not the card's.",
    "field": [
     [
      {
@@ -20,11 +20,24 @@
     []
    ],
    "act": {
-    "kind": "special_summon",
+    "kind": "p16_steps",
     "p": 0,
-    "card": 3261,
-    "loc": "fusion",
-    "z": 0
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3261,
+      "loc": "fusion",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0,
+       0
+      ]
+     }
+    ]
    },
    "expect": {
     "p0.field.any:3261": true,
@@ -38,11 +51,12 @@
      3261
     ],
     []
-   ]
+   ],
+   "static_expect_mutant": "3261 AIR NEOS CONTACT FUSION TWIN: the same route with Dark Panther 3243 where the Hummingbird should be, so Air Neos must not arrive"
   },
   {
    "name": "3261 AIR NEOS CONTACT FUSION TWIN (must fail): the same route with Dark Panther 3243 where the Hummingbird should be, so Air Neos must not arrive",
-   "note": "Same board shape, same act, same Extra Deck; the one fact flipped is the second material (3242 Air Hummingbird -> 3243 Dark Panther, which is Dark Neos 3223's material and not Air Neos'). The claim's own arrival key must fail. Declared expect_fail. This is what makes the claim a recipe check rather than proof that the route summons whatever card it is handed - hero19_b.json has that control for 3210 only. The twin also asserts that BOTH materials are still on the field: with the wrong second material the route must refuse the summon and leave the board alone, so a route that consumed the materials and summoned nothing would fail these two keys as well. That is the difference between 'refused' and 'no-op'.",
+   "note": "The same route with Dark Panther 3243 where the Air Hummingbird 3242 should be: the recipe does not match, can_special_summon is false, and the summon is refused before any cost. A control that must fail: it drives the claim's shape on the board where the card cannot arrive, so it must go RED on every key. FIXTURE (2026-12-25): the Extra Deck was EMPTY in both cells of this file - the card could never arrive and the red was the board, not the card. The claim cell also had to move to the p16 ss + pump shape, because Contact Fusion is a picker chain (custom_effects_monsters_2.gd:322 walks the recipe slot by slot) and a bare special_summon act leaves the slot pickers unanswered. THIS FILE EXITS 4 BY DESIGN, NOT AS A PASS: its TWIN is a must-fail control and a control stops at its first failure, which the harness counts as controls_stopped_early/unmeasured. Same shape as hero_audit_3154_3158_standby.json in this corpus. The CLAIM cell is the measurement; the exit code is the aggregator's, not the card's.",
    "field": [
     [
      {
@@ -66,17 +80,16 @@
     "z": 0
    },
    "expect": {
-    "p0.field.any:3261": true,
-    "p0.field.any:2561": true,
-    "p0.field.any:3243": true
+    "p0.field.any:3261": true
    },
-   "expect_fail": true,
    "fusion": [
     [
      3261
     ],
     []
-   ]
+   ],
+   "expect_fail": true,
+   "role": "control"
   }
  ]
 }

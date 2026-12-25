@@ -1,0 +1,137 @@
+{
+ "name": "3268 contact fusion under Kaiser Colosseum",
+ "scenarios": [
+  {
+   "name": "WITNESS #0 (contrast board) for: 3268 CONTACT FUSION REFUSED UNDER KAISER COLOSSEUM: the gate refuses before any cost, so the three materials must still be on my field and Nebula Neos must not arrive",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3268,
+      "loc": "fusion",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2561": true,
+    "p0.field.any:3244": true,
+    "p0.field.any:3243": true,
+    "p0.field.any:3268": false
+   },
+   "expect_fail": true,
+   "role": "control",
+   "note": "The thing-under-test removed: the same board without Kaiser Colosseum. It declares the claim's own keys and must go RED on all of them, because without the Colosseum the contact fusion runs, the three materials leave the field and Nebula Neos arrives at zone 3 with 3000. That is what makes the claim a measurement. THIS FILE EXITS 4 BY DESIGN, NOT AS A PASS: its WITNESS is a must-fail control and a control stops at its first failure, which the harness counts as controls_stopped_early/unmeasured. Same shape as hero_audit_3154_3158_standby.json in this corpus. The claim cell is the measurement; the exit code is the aggregator's, not the card's."
+  },
+  {
+   "name": "3268 CONTACT FUSION REFUSED UNDER KAISER COLOSSEUM: the gate refuses before any cost, so the three materials must still be on my field and Nebula Neos must not arrive",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2930,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3268,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.any:2561": true,
+    "p0.field.any:3244": true,
+    "p0.field.any:3243": true,
+    "p0.field.any:3268": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS #0 (contrast board) for: 3268 CONTACT FUSION REFUSED UNDER KAISER COLOSSEUM: the gate refuses before any cost, so the three materials must still be on my field and Nebula Neos must not arrive",
+   "note": "WHICH GATE IS UNDER TEST: the ENTRY gate, custom_card_effects.gd:817 special_locked, which asks colosseum_blocks (custom_duel_ops.gd:4753) before any cost is paid. Kaiser Colosseum 2930 is in the shipped pool (extra_cards.json internal_id 2930). MEASURED 2026-12-25: this gate already refused the contact fusion before the cost, so unlike the Sharvara lock this one never ate a board. The claim is that the board does NOT move, so it carries allow_static_expect and names the WITNESS twin where it does. THIS FILE EXITS 4 BY DESIGN, NOT AS A PASS: its WITNESS is a must-fail control and a control stops at its first failure, which the harness counts as controls_stopped_early/unmeasured. Same shape as hero_audit_3154_3158_standby.json in this corpus. The claim cell is the measurement; the exit code is the aggregator's, not the card's."
+  }
+ ]
+}
