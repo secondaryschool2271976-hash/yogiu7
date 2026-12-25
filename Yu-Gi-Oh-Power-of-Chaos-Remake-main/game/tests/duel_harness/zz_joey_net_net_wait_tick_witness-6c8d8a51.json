@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "kind": "joey_net",
+   "lang": "e",
+   "owner": "a",
+   "boot": 3000,
+   "synth": [],
+   "hand": [
+    [
+     2612
+    ],
+    [
+     2526
+    ]
+   ],
+   "deck_extra": [
+    [],
+    [
+     2624
+    ]
+   ],
+   "picks": [
+    {
+     "yes": true,
+     "val": 0
+    }
+   ],
+   "name": "JOEY NET NET-WAIT-TICK WITNESS (a witness, NOT a red-backed cell): the empty-answer state on a transport with no terminated property - before the guard the tick aborts and the chain pointer 0xa55c80 clears one frame early, after it no abort; board, wire and claims identical by design. Count the aborts in the log, do not grep this name for them",
+   "field_act": {
+    "side": "a",
+    "card": 2612,
+    "gy_opp_card": 2624,
+    "frames": 400,
+    "dlg": 1,
+    "drive": true,
+    "expect": {
+     "zone_id:0": 2612,
+     "field_any:2624": true,
+     "field_count:2": 2
+    },
+    "p": 1
+   },
+   "expect": {
+    "p0.field.0": 2612
+   },
+   "expect_a": {
+    "p0.field.0": 2612
+   }
+  }
+ ]
+}

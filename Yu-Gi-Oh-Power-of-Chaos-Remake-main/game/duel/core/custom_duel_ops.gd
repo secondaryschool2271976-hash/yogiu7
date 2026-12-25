@@ -7998,7 +7998,20 @@ static func net_wait_tick(duel) -> bool:
 	if got.is_empty():
 		var dead := true
 		if t != null:
-			dead = bool(t.get("terminated"))
+			# A transport that does not carry `terminated` must not crash the tick. bool(null) raises
+			# "Invalid call. Nonexistent 'bool' constructor", the function aborts, and the engine reads the
+			# null return as "not waiting" and advances past a question that is still pending.
+			# THE PROPERTY IS READ ONCE AND NULL-TESTED because this engine's Object.get takes ONE argument:
+			# the Dictionary form t.get(key, default) does not exist here and parses as "Too many arguments
+			# for get() call. Expected at most 1 but received 2", after which 32 "Failed to compile depended
+			# scripts" errors cascade out of duel_base/duel_decl/duel_prims/duel_port_a-c. That was ONE bad
+			# call in ONE file, not thirty-two problems (measured 2026-12-25).
+			# THIS IS A BEHAVIOUR FIX, NOT ONLY A LOG FIX. The frame the abort skips is the frame the peer's
+			# answer would have arrived on. Measured on zz_joey_net_net_wait_tick_witness.json, same fixture
+			# both ways: one abort before, zero after; the chain pointer 0xa55c80 reads 1 with the guard and
+			# 0 without at frame 17; the final board, the 24 packets and every claim are identical either way.
+			var term: Variant = t.get("terminated")
+			dead = term != null and bool(term)
 			# The disconnect window (Lan.in_grace) still counts the rival as coming back: no auto answer until it ends.
 			if dead and t.has_method("in_grace") and bool(t.call("in_grace")):
 				return true
