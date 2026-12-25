@@ -1,0 +1,85 @@
+{
+ "scenarios": [
+  {
+   "name": "4015 MUTANT (must fail): the same activation sending one card, asserting the opponent's Raviel keeps its printed 4000 - must fail, because the chosen Effect Monster's ATK is halved",
+   "field": [
+    [],
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 240,
+    "declare_picks": [
+     0,
+     4,
+     0
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 4000
+   },
+   "expect_fail": true,
+   "note": "Same board, same act, same picks, the opposite expectation on the key the claim below asserts.",
+   "list_close_capture": true,
+   "drain_chain": true
+  },
+  {
+   "name": "4015 Forbidden Droplet: send 1 card from the hand, choose the opponent's Effect Monster, its ATK is halved until the End Phase",
+   "field": [
+    [],
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 240,
+    "declare_picks": [
+     0,
+     4,
+     0
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 2000,
+    "p0.grave.has:1003": true,
+    "p0.grave.has:4015": true
+   },
+   "note": "Proves the hand cost, the target pick and the halving: exactly one card leaves the hand (1003 -> GY), 4015 -> GY, and Raviel reads 2000 from its printed 4000. One declared pick per window the card opens (send, stop, target), in that order; with all three declared the act's own pump answers every window and the chain drain finds none left to answer (measured: 'CHAIN DRAIN answered 0 window(s)'), so this card does not need the drain. Does NOT prove the effect negation (no cell key reads a zflag here), the 'and/or field' half of the cost, or the printed response restriction - the last two are NAMED GAPS in the arm.",
+   "list_close_capture": true,
+   "drain_chain": true
+  }
+ ]
+}

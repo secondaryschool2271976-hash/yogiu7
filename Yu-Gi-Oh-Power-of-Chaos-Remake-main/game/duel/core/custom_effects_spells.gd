@@ -21,6 +21,7 @@ const IDS: Array[int] = [
 	# clause is a NAMED GAP on the arm below.
 	4018,
 	4013,
+	4015,
 	1081, # الإختيار المؤلم / Painful Choice: the engine's own five-mark list over the Deck (see _painful_choice)
 	3984, # Abomination's Prison: add 1 Unchained card from the Deck, plus the Set-destroyed clause (2026-12-19)
 	3983, # One Day of Peace: each player draws 1; neither player takes damage until the end of the opponent's next turn.
@@ -943,6 +944,72 @@ static func _eb_fz_occupied(duel) -> bool:
 ## Face Card Fusion (4013): the printed target is "1 LIGHT Warrior Fusion Monster". Attribute 1 is LIGHT and race
 ## 15 is Warrior in the pool's own packing (the prop fields), and the Extra Deck pile holds Fusion Monsters only,
 ## so those two tests are the whole filter.
+## Forbidden Droplet (4015): cards in the hand that may be sent as the cost - every card except this one.
+static func _fd_hand_cost(duel, p: int) -> int:
+	var n: int = 0
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) != 4015:
+			n += 1
+	return n
+
+
+## Face-up Effect Monsters on the opponent's side. "Effect Monster" is the pool's own classification, read the
+## way the rest of this file reads it: a monster that is not a Normal Monster.
+static func _fd_opp_effect_monsters(duel, p: int) -> int:
+	var n: int = 0
+	for z in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, 1 - (p & 1), z)
+		if idx != 0 and CustomDuelOps.is_face_up(duel, 1 - (p & 1), z) and CustomDuelOps.is_effect_monster(duel, idx):
+			n += 1
+	return n
+
+
+## One send step. The list offers the hand cards plus a stop row; the count sent so far is what the effect may
+## then use. A seat with nobody behind it takes row 0 (send), which is the CPU's policy everywhere else.
+static func _fd_send_step(duel, p: int, sent: int) -> void:
+	var cap: int = mini(sent, _fd_opp_effect_monsters(duel, p))
+	if sent >= _fd_hand_cost(duel, p):
+		_fd_apply(duel, p, cap)
+		return
+	var labels: Array = []
+	var tokens: Array = []
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
+		if idx == 0 or CustomDuelOps.raw_id(duel, idx) == 4015:
+			continue
+		labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, idx)))
+		tokens.append(i)
+	labels.append(CustomDuelOps.lang_text("توقف", "Parar", "Stop sending"))
+	tokens.append(-1)
+	var title: String = CustomDuelOps.lang_text("القطيرة المحذورة: أرسل بطاقة إلى المقبرة",
+			"Forbidden Droplet: manda una carta al Cementerio", "Forbidden Droplet: send 1 card to the GY")
+	CustomDuelOps.ask_pick(duel, p, title, labels, tokens, func(tok: Variant) -> void:
+		var slot: int = int(tok)
+		if slot < 0:
+			_fd_apply(duel, p, mini(sent, _fd_opp_effect_monsters(duel, p)))
+			return
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, slot, p, CustomDuelOps.LOC_GRAVE)
+		_fd_send_step(duel, p, sent + 1))
+
+
+## The effect half: pick `n` face-up Effect Monsters the opponent controls, halve their ATK until the End Phase
+## and negate their effects for the rest of the turn. The negation is the zflag the monster activation gate reads
+## (CustomEffectsStaples.effects_negated_at), so a negated monster cannot activate on either engine.
+static func _fd_apply(duel, p: int, n: int) -> void:
+	if n <= 0:
+		return
+	var opp: int = 1 - (p & 1)
+	var cand := func(d, pl, zz, idx) -> bool:
+		return pl == opp and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_effect_monster(d, idx)
+	CustomDuelOps.pick_zones_then(duel, p, cand, n, false, func(picks: Array) -> void:
+		for pk in picks:
+			var zz: int = int(pk[1])
+			var half: int = CustomDuelOps.eff_atk(duel, opp, zz) / 2
+			CustomDuelOps.add_stat_mod(duel, opp, zz, -half, 0, true)
+			CustomDuelOps.set_zflag_net(duel, opp, zz, "effects_negated_until", CustomDuelOps.turn_number(duel)))
+
+
 static func _fcf_target(duel, idx: int, _fid: int) -> bool:
 	return CustomDuelOps.monster_attr(duel, idx) == 1 and CustomDuelOps.monster_race(duel, idx) == 15
 
@@ -1129,6 +1196,24 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# deck_slots is for: passing LOC_DECK in the locations would let every material come from the Deck.
 		return CustomDuelOps.can_opd(duel, p, 4013) \
 				and FusionExtra.can(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], _fcf_target, _fcf_deck_slots(duel, p))
+	if cid == 4015: # Forbidden Droplet (Quick-Play Spell)
+		# "Send any number of other cards from your hand and/or field to the GY; choose that many Effect Monsters
+		# your opponent controls, and until the end of this turn, their ATK is halved, also their effects are
+		# negated. ... You can only activate 1 'Forbidden Droplet' per turn."
+		# The gate needs a card to send and an Effect Monster on the opponent's side to point at: with either
+		# missing the card would be spent for nothing.
+		# NAMED GAP: the cost is read from the HAND only. "and/or field" would need a second pile in the same
+		# pick loop, and the loop below asks one pile; a card on your own field cannot pay for this card yet.
+		# NAMED GAP: "your opponent cannot activate cards, or the effects of cards, with the same original type as
+		# the cards sent" has no hook in this tree and is not written.
+		# A CLAIM WITH NO MEASUREMENT BEHIND IT: the negation half IS written (_fd_apply writes the
+		# effects_negated_until zflag the activation gate reads), but no cell key reads that zflag, so no cell
+		# proves it. It is a claim, not a measured clause, and must not be read as working.
+		if not CustomDuelOps.can_opd(duel, p, 4015):
+			return false
+		if _fd_hand_cost(duel, p) <= 0:
+			return false
+		return _fd_opp_effect_monsters(duel, p) > 0
 	if cid == 3952: # One for One (Normal Spell): "Send 1 monster from your hand to the GY; Special Summon 1 Level 1
 		# monster from your hand or Deck." With no monster in hand there is no cost to pay, and with no Level 1
 		# monster in hand or Deck there is no effect to apply; both are conditions of the ACTIVATION, so the card is
@@ -2045,6 +2130,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.mark_opd(duel, p, 4013)
 		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [CustomDuelOps.LOC_HAND], CustomDuelOps.LOC_GRAVE,
 				_fcf_target, Callable(), _fcf_deck_slots(duel, p))
+		return true
+	if cid == 4015: # Forbidden Droplet
+		# The player sends cards one at a time from the hand and may stop at any point; the number actually sent
+		# is the number of the opponent's Effect Monsters the effect may halve and negate, capped by what the
+		# opponent has face up. Each sent card is moved first, so the pick list shrinks as the cost is paid.
+		CustomDuelOps.mark_opd(duel, p, 4015)
+		_fd_send_step(duel, p, 0)
 		return true
 	if cid == 3943: # Berserker Soul: the cost and the loop, in the official script's order (ProjectIgnis
 		# c15381252.lua). The COST is the entire hand except this card; when it was activated from the hand one copy
