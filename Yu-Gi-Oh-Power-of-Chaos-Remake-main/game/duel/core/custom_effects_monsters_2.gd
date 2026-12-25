@@ -2516,6 +2516,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# NOT implemented until 2026-12-16, after the clause had been built - the note was the stale half, not the
 		# code. Armed by zz_3256_clause2_fusion_ss.json (claim plus must-fail twin on a FIRE Fusion).
 		CustomDuelOps.mark_opt(duel, p, 3256, 0)
+		# The printed restriction is part of USING the effect, so it is written when the effect is used, not when the
+		# search resolves: "You cannot Special Summon from the Extra Deck the turn you activate this effect, except
+		# "HERO" monsters". Written as the tree's own partial-lock flags (ed_lock_until_turn + ed_lock_kind), which
+		# CustomDuelOps.extra_deck_lock_refuses reads at the entry gate and again on the pile route.
+		CustomDuelOps.set_pflag_net(duel, p, "ed_lock_until_turn", CustomDuelOps.turn_number(duel))
+		CustomDuelOps.set_pflag_net(duel, p, "ed_lock_kind", "hero")
 		var fur_i: int = _furnace_deck_index(duel, p)
 		if fur_i < 0:
 			return

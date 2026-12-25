@@ -835,6 +835,11 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, slot: int) -> b
 	# fusion pile (LOC_FUSION) in this engine, which is the pile every Extra Deck summon comes from.
 	if loc == CustomDuelOps.LOC_FUSION and CustomDuelOps.has_faceup_id(duel, p & 1, CustomDuelOps.ORICHALCOS_ID):
 		return false
+	# PARTIAL Extra Deck locks (Joker's Straight 4018, Masked HERO Furnace 3256): the tree's own predicate, asked here
+	# per Extra Deck card so the monster is never OFFERED rather than offered and then refused. It also carries the
+	# 3915 Seal lock refused just above; asking both is deliberate, cheap, and keeps one predicate per question.
+	if loc == CustomDuelOps.LOC_FUSION and CustomDuelOps.extra_deck_lock_refuses(duel, p & 1, cid):
+		return false
 	if CustomEffectsMonsters1.handles(cid):
 		return CustomEffectsMonsters1.can_special_summon(duel, p, cid, loc, slot)
 	if CustomEffectsMonsters2.handles(cid):

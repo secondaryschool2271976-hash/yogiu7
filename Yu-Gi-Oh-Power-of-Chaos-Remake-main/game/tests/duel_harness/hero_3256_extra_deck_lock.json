@@ -1,0 +1,179 @@
+{
+ "name": "3256 Furnace: Extra Deck HERO-only lock",
+ "scenarios": [
+  {
+   "name": "WITNESS (contrast board) for: 3256 LOCK CLAIM: with Furnace's restriction up, a non-HERO Extra Deck monster (3512 Timaeus) is not offered",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3501,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3502,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3512
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ss",
+      "card": 3512,
+      "loc": "fusion",
+      "z": 0
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3512": false
+   },
+   "expect_fail": true,
+   "role": "control",
+   "note": "The thing-under-test removed: the same board and the same Extra Deck summon with no restriction up. 3512 Timaeus the Knight of Destiny is NOT in CustomDuelOps.HERO_IDS, so the lock must stop it and nothing else should - here it must arrive, so the claim's key goes RED. That is what separates the lock from 'this card cannot be summoned on this route'. WHY THIS WITNESS HAD TO BE A CONTACT FUSION: the first version used a plain Fusion monster and it could not be summoned with OR without the lock, so the claim went green on a board that could not have gone any other way - the witness has to arrive when the thing under test is removed, or it is not a witness. 3512 Timaeus is a CONTACT fusion, the same route the claim's card uses."
+  },
+  {
+   "name": "3256 LOCK CLAIM: with Furnace's restriction up, a non-HERO Extra Deck monster (3512 Timaeus) is not offered",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3501,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3502,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3512
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "ed_lock_until_turn": 1,
+     "ed_lock_kind": "hero"
+    },
+    {}
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3512,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.any:3512": false
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "WITNESS (contrast board) for: 3256 LOCK CLAIM: with Furnace's restriction up, a non-HERO Extra Deck monster (3512 Timaeus) is not offered",
+   "note": "Masked HERO Furnace 3256 clause 1: 'You cannot Special Summon from the Extra Deck the turn you activate this effect, except HERO monsters.' The flag is seeded by the fixture because this cell measures the GATE, not the activation - the activation that writes it is bucket7_3256_furnace.json. Asked in can_special_summon (custom_card_effects.gd), per Extra Deck card where the menu is built, so the card is never offered. The lock is the tree's own partial Extra Deck lock - extra_deck_lock_refuses, the predicate built for Joker's Straight 4018 - with kind hero; the gate asks it in can_special_summon beside 3915, per Extra Deck card where the menu is built, so the monster is never offered."
+  },
+  {
+   "name": "3256 LOCK EXCEPTION: with the same restriction up, a HERO Extra Deck monster (3268 Nebula Neos) is still offered and arrives",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3244,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3243,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     3268
+    ],
+    []
+   ],
+   "set_pflags": [
+    {
+     "ed_lock_until_turn": 1,
+     "ed_lock_kind": "hero"
+    },
+    {}
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3268,
+    "loc": "fusion",
+    "z": 0
+   },
+   "expect": {},
+   "note": "The printed exception is part of the clause: 3268 Nebula Neos IS a HERO, so the same restriction must not stop it. A lock that refused everything would pass the claim above and fail this arm. This arm measures the GATE answer, not the summon: it asserts can_special_summon is true for a HERO with the restriction up, and the material pickers are left open on purpose (allow_open_prompt) because the summon itself is measured in hero_3268_colosseum_refusal.json and hero_3268_nebula_effect.json.",
+   "expect_can": true,
+   "allow_open_prompt": true
+  }
+ ]
+}

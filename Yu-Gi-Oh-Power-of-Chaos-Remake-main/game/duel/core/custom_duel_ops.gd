@@ -2174,6 +2174,11 @@ static func extra_deck_lock_refuses(duel, p: int, cid: int) -> bool:
 		var i: int = card_idx(duel, cid)
 		# Attribute 1 is LIGHT (prop bits 29-31) and race 15 is Warrior, the same two reads _fcf_target makes.
 		return i == 0 or monster_attr(duel, i) != 1 or monster_race(duel, i) != 15
+	# Masked HERO Furnace (3256) clause 1: "you cannot Special Summon from the Extra Deck the turn you activate this
+	# effect, except "HERO" monsters." The same partial-lock shape as 4018, one kind per printed exception, and
+	# HERO_IDS is the tree's own HERO name list - the same list every other HERO test in this file reads.
+	if str(pf.get("ed_lock_kind", "")) == "hero":
+		return not (cid in HERO_IDS)
 	return false
 
 
