@@ -2095,14 +2095,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		# King's Knight (3949) or Jack's Knight (3948), then open the extra Normal Summon. The cost is the acting
 		# player's choice (choose_pile_then asks a human and falls back to the scored pick for an AI seat, the same
 		# shape 3952 uses), and it excludes THIS card: the copy being activated is not a card to pay with.
-		# TWO NAMED GAPS on this arm, neither written because neither can be honoured here: (a) the printed "you
-		# cannot Special Summon monsters from the Extra Deck for the rest of this turn, except LIGHT Warrior
-		# monsters" - ss_lock_refuses knows "divine", "machine", "dark_hero", "hero" and "heroic" and has no
-		# LIGHT-Warrior kind, the same gap 3999 records; (b) the GY End Phase clause ("target 1 LIGHT Warrior
-		# monster in your GY; shuffle it into the Deck, and if you do, add this card to your hand") is not written.
+		# ONE NAMED GAP left on this arm: (b) the GY End Phase clause ("target 1 LIGHT Warrior monster in your GY;
+		# shuffle it into the Deck, and if you do, add this card to your hand") is not written.
+		# (a) WAS A GAP AND IS NOW WRITTEN: "you cannot Special Summon monsters from the Extra Deck for the rest of
+		# this turn, except LIGHT Warrior monsters" is CustomDuelOps.extra_deck_lock_refuses, asked by
+		# fusion_target_refused at both places the fusion routes decide (the port's offer loop and _k_fusion_setup,
+		# and the custom primitive's target list and fuse()). NOT ss_lock_refuses: that gate is every summon route,
+		# and this text names the Extra Deck only, so a kind there would have blocked a summon from the hand or Deck
+		# too. The two flags below are what the gate reads.
 		# A copied Joker's Straight (Joker's Wild 4014) spends the TRAP's once-per-turn, not this card's.
 		if not bool(CustomDuelOps.pflags(duel, p).get("jw_copy_no_opt", false)):
 			CustomDuelOps.mark_hopt(duel, p, 4018)
+		CustomDuelOps.set_pflag_net(duel, p, "ed_lock_until_turn", CustomDuelOps.turn_number(duel))
+		CustomDuelOps.set_pflag_net(duel, p, "ed_lock_kind", "light_warrior")
 		var js_flt := func(d, idx, _s) -> bool: return idx != 0 and CustomDuelOps.raw_id(d, idx) != 4018
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, js_flt, true, func(js_pick: int) -> void:
 			if js_pick < 0:
