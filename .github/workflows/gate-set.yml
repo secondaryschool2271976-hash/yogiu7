@@ -152,6 +152,12 @@ jobs:
         run: |
           "$RUNNER_TOOL_CACHE/poc-godot-4.7.2-linux/Godot_v4.7.2-stable_linux.x86_64" --headless --path . --editor --quit
       # The gateset's own invocation, headless (measured 2026-12-25: rc=0 without xvfb, 6.4s).
+      # WHEN THIS STEP IS RED, IT TELLS YOU THE STEP FAILED AND NOT ALWAYS WHY (measured 2026-12-25).
+      # The red run on 0fe7d97e failed at exactly this step, and the job log ended at the script echo
+      # without the gate's own lines - so the record of WHY came from re-running the same content
+      # locally: "PROP GATE: internal 2517: spell subtype bits 0 but the row declares subcategory
+      # 'quickplay' (needs 5)", failures=1, rc=1. Reproduce with this same invocation on the commit
+      # before assuming the step failed for a setup reason.
       - name: PROPGATE
         run: |
           set -uo pipefail
