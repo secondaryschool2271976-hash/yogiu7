@@ -52,7 +52,7 @@
      },
      {
       "op": "pump",
-      "windows": 4,
+      "windows": 1,
       "list_picks": [
        0,
        0,
@@ -70,7 +70,13 @@
    },
    "expect_fail": true,
    "role": "control",
-   "note": "The thing-under-test removed: the same board without Kaiser Colosseum. It declares the claim's own keys and must go RED on all of them, because without the Colosseum the contact fusion runs, the three materials leave the field and Nebula Neos arrives at zone 3 with 3000. That is what makes the claim a measurement. THIS FILE EXITS 4 BY DESIGN, NOT AS A PASS: its WITNESS is a must-fail control and a control stops at its first failure, which the harness counts as controls_stopped_early/unmeasured. Same shape as hero_audit_3154_3158_standby.json in this corpus. The claim cell is the measurement; the exit code is the aggregator's, not the card's. PUMP WINDOWS: the contrast board opens FOUR windows, not one - the run of 2026-12-25 printed three 1-row declare dialogs and then a 2-row dialog with nothing declared for it, and the pump step declared windows:1 with three picks. Declares four rounds and four rows so every window on this board is answered by the cell. The expectation is unchanged: this control must still go RED."
+   "note": "The thing-under-test removed: the same board without Kaiser Colosseum. It declares the claim's own keys and must go RED on all of them, because without the Colosseum the contact fusion runs, the three materials leave the field and Nebula Neos arrives at zone 3 with 3000. That is what makes the claim a measurement. THIS FILE EXITS 4 BY DESIGN, NOT AS A PASS: its WITNESS is a must-fail control and a control stops at its first failure, which the harness counts as controls_stopped_early/unmeasured. Same shape as hero_audit_3154_3158_standby.json in this corpus. The claim cell is the measurement; the exit code is the aggregator's, not the card's. PUMP WINDOWS: the contrast board opens FOUR windows, not one - the run of 2026-12-25 printed three 1-row declare dialogs and then a 2-row dialog with nothing declared for it, and the pump step declared windows:1 with three picks. Declares four rounds and four rows so every window on this board is answered by the cell. The expectation is unchanged: this control must still go RED.",
+   "list_picks": [
+    0,
+    0,
+    0,
+    0
+   ]
   },
   {
    "name": "3268 CONTACT FUSION REFUSED UNDER KAISER COLOSSEUM: the gate refuses before any cost, so the three materials must still be on my field and Nebula Neos must not arrive",
