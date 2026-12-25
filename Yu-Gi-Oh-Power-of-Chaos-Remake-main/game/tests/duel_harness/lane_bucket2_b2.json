@@ -37,19 +37,23 @@
       "p": 0,
       "z": 0,
       "by_battle": true
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       1
+      ]
      }
     ]
    },
-   "list_picks": [
-    1
-   ],
    "expect": {
     "p0.grave.has:2803": true,
     "p1.field.0": 2555,
     "p1.field.1": 0,
     "p1.grave.has:2555": true
    },
-   "note": "Printed text: \"If this card is destroyed by battle and sent to the GY: Target 1 monster on the field; destroy that target.\" Two 2555s on the opponent's side make the target a real choice: the declared row 1 must take zone 1 and leave zone 0 standing, so the cell proves the pick drove the destroy instead of the engine choosing."
+   "note": "Printed text: \"If this card is destroyed by battle and sent to the GY: Target 1 monster on the field; destroy that target.\" Two 2555s on the opponent's side make the target a real choice: the declared row 1 must take zone 1 and leave zone 0 standing, so the cell proves the pick drove the destroy instead of the engine choosing. FIXTURE FIX 2026-12-25: the pick rides a pump step after the acting step, so the window the effect opens inside its deferred resolution is answered INSIDE the act. Before this the answer was consumed by the end-of-cell pump and the assertions read a board the effect had not reached."
   },
   {
    "name": "2803 Newdoria: the same two targets with declared row 0 -> the other monster dies, so the row decides",
@@ -87,19 +91,23 @@
       "p": 0,
       "z": 0,
       "by_battle": true
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0
+      ]
      }
     ]
    },
-   "list_picks": [
-    0
-   ],
    "expect": {
     "p0.grave.has:2803": true,
     "p1.field.0": 0,
     "p1.field.1": 2555,
     "p1.grave.has:2555": true
    },
-   "note": "Pair cell for the one above: same board, declared row 0 instead of row 1. Zone 0 dies and zone 1 stays, so the two cells together show the declared row picks the target rather than the engine picking one and the row merely agreeing."
+   "note": "Pair cell for the one above: same board, declared row 0 instead of row 1. Zone 0 dies and zone 1 stays, so the two cells together show the declared row picks the target rather than the engine picking one and the row merely agreeing. FIXTURE FIX 2026-12-25: the pick rides a pump step after the acting step, so the window the effect opens inside its deferred resolution is answered INSIDE the act. Before this the answer was consumed by the end-of-cell pump and the assertions read a board the effect had not reached."
   },
   {
    "name": "2931 Pixie Knight: only the Spell 1003 is eligible, the Trap 2521 in the same Graveyard stays",

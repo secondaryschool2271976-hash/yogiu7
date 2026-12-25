@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3625 Masked HERO Dian: destroying a monster by battle Special Summons a Level 4 or lower HERO from the Deck",
-   "note": "Clause: Must be Special Summoned with \"Mask Change\". When this card destroys an opponent's monster by battle and sends it to the GY: You can Special Summon 1 Level 4 or lower \"HERO\" monster from your Deck. Route: Dian is placed on the field as the attacker and the battle-end hook is fired with the defender destroyed (step battleend). The Mask Change condition is a refusal in can_special_summon with its reason - the card cannot be summoned any other way until Mask Change exists. Before the effect code nothing leaves the Deck. The battle-end step passes def_destroyed=true, which is what the engine does after the defender is destroyed. The cell answers the \"You can\" gate with Yes (answers: [1], the harness rule 0 = no, 1 = yes) and the Deck window with row 0 (list_picks, 0-based), so the card chosen is the one the player picks.",
+   "note": "Clause: Must be Special Summoned with \"Mask Change\". When this card destroys an opponent's monster by battle and sends it to the GY: You can Special Summon 1 Level 4 or lower \"HERO\" monster from your Deck. Route: Dian is placed on the field as the attacker and the battle-end hook is fired with the defender destroyed (step battleend). The Mask Change condition is a refusal in can_special_summon with its reason - the card cannot be summoned any other way until Mask Change exists. Before the effect code nothing leaves the Deck. The battle-end step passes def_destroyed=true, which is what the engine does after the defender is destroyed. The cell answers the \"You can\" gate with Yes (answers: [1], the harness rule 0 = no, 1 = yes) and the Deck window with row 0 (list_picks, 0-based), so the card chosen is the one the player picks. FIXTURE FIX 2026-12-25: the pick rides a pump step after the acting step, so the window the effect opens inside its deferred resolution is answered INSIDE the act. Before this the answer was consumed by the end-of-cell pump and the assertions read a board the effect had not reached.",
    "field": [
     [
      {
@@ -36,19 +36,23 @@
       "dp": 1,
       "dz": 0,
       "def_destroyed": true
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0
+      ]
      }
     ]
    },
    "expect": {
     "p0.field.0": 3625,
     "p0.field.1": 2555
-   },
-   "list_picks": [
-    0
-   ],
-   "answers": [
-    1
-   ]
+   }
   },
   {
    "name": "3625 Masked HERO Dian ALREADY-WORKING: no Level 4 or lower HERO in the Deck -> nothing is summoned",
