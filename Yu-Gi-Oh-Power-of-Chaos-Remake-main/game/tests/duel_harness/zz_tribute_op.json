@@ -1,0 +1,53 @@
+{
+ "scenarios": [
+  {
+   "name": "TRIBUTE OP: Summoned Skull 21 tribute-summons Red-Eyes 81 through the tribute_summon step op (the act's own board)",
+   "lang": "e",
+   "hand": [
+    [
+     21
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 21,
+    "p": 0,
+    "steps": [
+     {
+      "op": "tribute_summon",
+      "card": 21,
+      "p": 0,
+      "action": 0,
+      "phase": 2,
+      "dlg_answer": 1,
+      "picks": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0,
+        "at": 20
+       }
+      ],
+      "post_frames": 120
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:21": true,
+    "p0.grave.count": 1
+   },
+   "allow_port_answered": "same board and the same pick as tribute_prompt_msg cell 1, driven through the step op instead of the act",
+   "note": "First working cell for the tribute_summon step op (2026-12-25). The board is copied from the act cell that passes, so a red here is the op's fault and not the board's."
+  }
+ ]
+}

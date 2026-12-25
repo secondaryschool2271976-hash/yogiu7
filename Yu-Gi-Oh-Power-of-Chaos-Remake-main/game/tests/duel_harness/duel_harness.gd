@@ -973,6 +973,7 @@ const STEP_OP_KEYS := {
 	"chainlink": ["card", "count", "flags", "index", "zone"],
 	"change_control": ["forced_z", "temp", "to"],
 	"core_summon": ["action", "card", "phase"],
+	"tribute_summon": ["action", "card", "dlg_answer", "phase", "picks", "post_frames"],
 	"counter": ["kind", "n"],
 	"damage": ["direct", "n"],
 	"damagecalc": ["dz"],
@@ -1052,6 +1053,7 @@ const STEP_OP_FALLS_THROUGH := {
 	"chainlink": true,
 	"change_control": true,
 	"core_summon": false,
+	"tribute_summon": false,
 	"counter": true,
 	"damage": true,
 	"damagecalc": true,
@@ -14339,6 +14341,49 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					failures += 1
 					continue
 				print("  CORE_SUMMON -> ", _state(eng))
+				_check_expect(eng, stp)
+				continue
+			elif sop == "tribute_summon":
+				# A TRIBUTE SUMMON AS A STEP (2026-12-25). core_summon drives the same entry point but cannot answer
+				# the Tribute dialog, so before this op a Tribute Summon could only be the whole act, which made a
+				# card needing a Tribute summon AND something after it unwritable. This op drives the entry point and
+				# then runs _tribute_pick_loop, the SAME loop core_hand_action runs, so the two cannot drift.
+				#   {"op":"tribute_summon","card":2500,"p":0,"action":0,"phase":2,"dlg_answer":1,
+				#    "picks":[{"p":0,"loc":1,"z":0},...],"post_frames":300}
+				var tscid: int = _id(stp.get("card", act.get("card", 0)))
+				var tsp: int = int(stp.get("p", spp))
+				var tshi: int = CustomDuelOps.find_pile_index_by_id(eng, tsp, 11, tscid)
+				if tshi < 0:
+					print("  !! TRIBUTE_SUMMON card %d is not in p%d hand, so the step summoned nothing" % [tscid, tsp])
+					_guard_raise("tribute-summon-card-d-is-not")
+					failures += 1
+					continue
+				var tsxi: int = CustomDuelOps.pile_idx(eng, tsp, 11, tshi)
+				# THE HAND MASK COMES FIRST, exactly as the act does it. The mask is the legality signal: on an
+				# illegal board it reads 0x0 and the drive does nothing, and R-AD refuses the ACT for the same mask.
+				# ret IS NOT AN OUTCOME (measured 2026-12-25): on the Summoned Skull board this op summons (field
+				# 21@2500, Red-Eyes in the GY) and f53a400 still returned 0, so the board is the evidence, not ret.
+				var _ts_tp: int = int(stp.get("turn_p", eng.m.u8(0xa133f2) & 1)) & 1
+				eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xf) | _ts_tp | (int(stp.get("phase", 2)) << 1))
+				var tsmask: int = eng.f570450(tsp, tshi, tsxi)
+				print("  TRIBUTE_SUMMON MASK p=%d idx=%d id=%d mask=0x%x" % [tsp, tsxi, tscid, tsmask])
+				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (int(stp.get("action", 0)) << 2))
+				eng.m.set_u8(0xa1340f, (11 << 1) | (tsp & 1))
+				eng.m.set_u8(0xa13410, tshi)
+				eng.m.set_u16(0xa13404, tsxi)
+				eng.m.set_u8(0xa1340d, 0)
+				var tsret: int = eng.f53a400()
+				print("  TRIBUTE_SUMMON p=%d id=%d action=%d ret=%d ui_pending=%s" % [tsp, tscid, int(stp.get("action", 0)), tsret, str(duel.ui_pending).substr(0, 120)])
+				_idle(duel, 3000)
+				# THE STEP DICTIONARY IS THE LOOP'S act: picks, dlg_answer and post_frames are read from it exactly
+				# as core_hand_action reads them from its own act.
+				_tribute_pick_loop(duel, eng, stp)
+				if duel.dialog_open != null and not duel.dialog_open.is_empty():
+					print("  !! TRIBUTE_SUMMON left a dialog open (", str(duel.dialog_open).substr(0, 120), "): the loop answered what the cell declared and no more")
+					_guard_raise("tribute-summon-left-a-dialog-open")
+					failures += 1
+					continue
+				print("  TRIBUTE_SUMMON -> ", _state(eng))
 				_check_expect(eng, stp)
 				continue
 			elif sop == "diag_equip":
