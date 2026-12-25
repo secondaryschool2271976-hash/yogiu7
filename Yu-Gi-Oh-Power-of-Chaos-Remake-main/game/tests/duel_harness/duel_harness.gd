@@ -15475,6 +15475,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if stp.has("mask_not") and (mmask & int(stp["mask_not"])) != 0:
 					print("  !! ST_NATIVE mask has forbidden bits 0x%x" % (mmask & int(stp["mask_not"])))
 					failures += 1
+				# THE STEP'S OWN `expect` WAS NEVER EVALUATED HERE (2026-12-25). This op asserted the mask bits and
+				# then `continue`d, so a step carrying both `mask_not` and an `expect` counted its assertion while
+				# the claim itself never ran: the cell read GREEN with "NEVER RAN [R-NR] declared=1 evaluated=0".
+				# Measured on alo_2697_summon_level's "No ALO Level 5 WATER cannot summon with no tribute".
+				_check_expect(eng, stp)
 				continue
 			elif sop == "discard":
 				# real discard of a hand card (goes through the effect ops, fires send-to-GY hooks)
@@ -15504,6 +15509,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if okfd != bool(stp.get("want", true)):
 					print("  !! ST_NATIVE expect_fd mismatch")
 					failures += 1
+				# THE STEP'S OWN `expect` IS EVALUATED TOO (2026-12-25), same shape as the mask op above: this
+				# branch asserted its own bespoke check and `continue`d, so a step carrying both `expect_fd` and an
+				# `expect` dict counted one assertion and never checked the claims - measured on lane_t1_1244.json's
+				# CONTROL cell, "NEVER RAN [R-NR] declared=2 evaluated=0 never=2 keys=p1.atk.0, p0.up.5".
+				_check_expect(eng, stp)
 				continue
 			else:
 				# PARENT RULING 2026-12-10: an unknown op REFUSES the cell and stops the act here. It used to raise a
