@@ -5352,7 +5352,13 @@ func _run() -> void:
 					# window its own bp_ans had just answered. Measured on the three-cell attack-route proof at 448baa4d:
 					# with bp_ans added, the line disappears and the verdicts, the asserted counts and every other counter
 					# are unchanged. A false alarm in an audit is how the next real one becomes invisible.
-					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("list_ans") or _ai_sd.has("bp_ans"):
+					# `dlg_answer` JOINS THE LIST (2026-12-25). It is the key the Tribute pick loop answers the summon
+					# question with, and it is credited (dlg_answer->dlg:msg=2/type=1), so a step that declares it is a
+					# step that answered its own window - the exact case this detector exists to separate from a cell
+					# that let the port answer. It was missing, so a step-op cell that answered the question itself was
+					# accused of declaring nothing and refused R-AC. `picks` stays out, as the note above says: a tap
+					# plan is not an answer.
+					if _ai_sd.has("answers") or _ai_sd.has("list_picks") or _ai_sd.has("declare_picks") or _ai_sd.has("pick_ids") or _ai_sd.has("designate") or _ai_sd.has("dlg_ans") or _ai_sd.has("dlg_answer") or _ai_sd.has("list_ans") or _ai_sd.has("bp_ans"):
 						_ai_declared = true
 		if not _ai_declared and _dlg_seen > 0:
 			var _ai_msgs := []
@@ -17133,6 +17139,12 @@ func _declared_key_names(sc: Dictionary) -> Array:
 					out.append(k)
 		if (_stp as Dictionary).has("bp_ans") and not out.has("bp_ans"):
 			out.append("bp_ans")
+		# THE SAME TWO KEYS THE COUNT NOW KNOWS (2026-12-25): a step that declares dlg_answer or picks is a step whose
+		# declarations the tribute loop consumes, and naming them here is what makes the credit it now records a
+		# credit under a key the cell DECLARED. Without this the count saw four declarations and the namer saw none,
+		# so the cell was refused for a declaration it had made.
+		if (_stp as Dictionary).has("dlg_answer") and not out.has("dlg_answer"):
+			out.append("dlg_answer")
 	# `plan` IS A DECLARATION CHANNEL (2026-12-16). A plan is an ordered list of answers for a card that asks more
 	# than once, and _drain_plan answers from it - but this namer did not know it, so a plan-declaring cell was
 	# refused with "the cell declared  and no window of any kind read them": the channel name was EMPTY. A refusal
@@ -17173,6 +17185,13 @@ func _declared_any_key(sc: Dictionary) -> int:
 		# 2026-12-14: cpu_battle_p1_decides, patrician_2713_cpu_attack and hero11_3704_bp are all six step-level),
 		# so counting it only at cell/act level would have left every one of them reading "declared 0".
 		if (_stp as Dictionary).has("bp_ans"):
+			n += 1
+		# dlg_answer AND picks ARE STEP-LEVEL DECLARATIONS THE LOOP CONSUMES (2026-12-25). The tribute pick loop reads
+		# both from its dictionary, and it now credits the pick it spends as tribute_picks - but this counter did not
+		# count either one, so a step-op cell printed declared_any_key=0 with three picks spent and was refused R-AC
+		# "the cell declares no answer anywhere" while its board was correct. Counted here so the declaration
+		# population is the same population the loop consumes.
+		if (_stp as Dictionary).has("dlg_answer"):
 			n += 1
 	# bp_ans IS A DECLARATION AND WAS NOT COUNTED (measured 2026-12-14). It is credited at three sites and the
 	# ANSWERS line printed "declared_any_key=0 credited_any_key=1" - arithmetic that cannot be true - on every

@@ -1,0 +1,158 @@
+{
+ "scenarios": [
+  {
+   "name": "ANCIENT CHANT 2507 ARM A (banished from the GY, then Ra Tribute Summoned with three 2400-ATK Tributes): Ra's ATK reads 15100",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2507
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2501,
+    "p": 0,
+    "steps": [
+     {
+      "op": "gy_activate",
+      "card": 2507,
+      "p": 0,
+      "frames": 120
+     },
+     {
+      "op": "tribute_summon",
+      "card": 2501,
+      "p": 0,
+      "action": 0,
+      "phase": 2,
+      "dlg_answer": 1,
+      "picks": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 1,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 2,
+        "at": 20
+       }
+      ],
+      "post_frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.atk.0": 15100
+   },
+   "note": "WHAT THIS CELL MEANS, stated so the next reader does not read it as a feature: with 2507 banished from the GY and Ra Tribute Summoned with three Red-Eyes (2400 each), Ra's effective ATK is 15100 = 7900 (the LP its own summon effect paid, 8000 -> 100) + 7200 (the Tributes). ARM B reads the same 15100 WITHOUT the banishment, and the two arms are the finding: on this implementation Ancient Chant's clause has no separately observable effect on Ra's ATK, because the flag switches Ra from the tribute-ids rule to the GY-top-three rule and on this board the last three monsters in the GY ARE the Tributes, so both rules compute 7200. Measured 2026-12-25."
+  },
+  {
+   "name": "ANCIENT CHANT 2507 ARM B (NO banishment, the same Ra Tribute Summon): Ra's ATK also reads 15100",
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2501
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2507
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2501,
+    "p": 0,
+    "steps": [
+     {
+      "op": "tribute_summon",
+      "card": 2501,
+      "p": 0,
+      "action": 0,
+      "phase": 2,
+      "dlg_answer": 1,
+      "picks": [
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 0,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 1,
+        "at": 20
+       },
+       {
+        "p": 0,
+        "loc": 0,
+        "z": 2,
+        "at": 20
+       }
+      ],
+      "post_frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:2501": true,
+    "p0.atk.0": 15100
+   },
+   "note": "WHAT THIS CELL MEANS: the same board and the same summon with 2507 still in the GY and never activated. It asserts the SAME 15100 as ARM A, and that equality is the finding - the clause does not change the number on this board. If the implementation ever makes the clause bite, this cell goes RED, which is what makes it a real arm and not a record."
+  }
+ ]
+}
