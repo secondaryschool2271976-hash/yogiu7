@@ -25532,7 +25532,10 @@ func _tc_end(da, db, sc: Dictionary, base_a: Dictionary, base_b: Dictionary, pk0
 	if not post_bad.is_empty():
 		print("  !! TC POST DIVERGENCE: %s" % str(post_bad).substr(0, 600))
 		bad.append("the two machines do not hold the same duel after the drain")
-	# 6. The cell's own claims, per side.
+	# 6. The cell's own claims, per side. `expect` is read on A: a cell that names no side names the machine
+	# under test, and on this path that is A. It was inert here until 2026-12-25 (COVERAGE: declared=1,
+	# evaluated=0), so a driven two-client cell could declare a claim and measure nothing.
+	_tc_expect(da, sc.get("expect", null), "A")
 	_tc_expect(da, sc.get("expect_a", null), "A")
 	_tc_expect(db, sc.get("expect_b", null), "B")
 	_asserted += 1
@@ -25575,6 +25578,14 @@ func _tc_baseline(da, db, sc: Dictionary) -> bool:
 	if deck_a == 0 or deck_b == 0:
 		bad.append("a machine holds no deck after boot (A=%d B=%d), so a mirror compare here is a compare of two nothings" % [deck_a, deck_b])
 	bad += _tc_mirror_bad(base_a, base_b, "BASELINE")
+	# THE CELL'S OWN CLAIM (2026-12-25). A two-client cell used to declare an `expect` that NOTHING evaluated:
+	# COVERAGE printed "declared=1 evaluated=0 NEVER RAN" because this path takes its own verdict and the
+	# dispatcher continues before the generic evaluator runs. An inert claim is worse than no claim - it reads
+	# as a green. `expect` is read on A, the machine the cell names without a side; expect_a/expect_b name a
+	# side, in that machine's own player space, which is what the two-client standard prescribes.
+	_tc_expect(da, sc.get("expect", null), "A")
+	_tc_expect(da, sc.get("expect_a", null), "A")
+	_tc_expect(db, sc.get("expect_b", null), "B")
 	if bad.is_empty():
 		print("  TC BASELINE OK: both machines hold the same duel after boot (%d keys compared)" % base_a.size())
 		return true
