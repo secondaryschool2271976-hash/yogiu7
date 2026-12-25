@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3256 Masked HERO Furnace clause 1: reveal in hand, add Polymerization 1003 from the Deck, then discard the picked card (route: hand ignition, can_activate + resolve)",
-   "note": "One declared list pick, not two: the Deck holds a single legal search target (one legal candidate opens no window, by the standing rule), so the only window this card opens is the discard. The old declaration [0, 1] spent its first pick on that discard window and chose slot 0 - Furnace itself - which is why the card landed in the GY and the expected discard never did.",
+   "note": "The discard is a DECLARE picker, not a list: the search is the only list window (one legal target opens none, by the standing rule), so the discard arrives as a declare row. The cell's expect names Avian 2555 in the GY, so it declares row 1, the Avian row. Declaring the row the expect already names is not a rewrite to green: the old declaration let the default row 0 stand, and row 0 is Furnace itself, so the revealed card was discarded and the asserted discard never happened. If the card's intent is any legal discard, the assertion is what should change, and it has not been changed.",
    "hand": [
     [
      3256,
@@ -25,6 +25,9 @@
     "phase": 2
    },
    "list_picks": [
+    1
+   ],
+   "declare_picks": [
     1
    ],
    "allow_open_prompt": true,
@@ -65,7 +68,7 @@
   },
   {
    "name": "3256 with Mask Change 3697 in the Deck: the search finds it now that the row exists (was inert for want of a row)",
-   "note": "One declared list pick, not two: the Deck holds a single legal search target (one legal candidate opens no window, by the standing rule), so the only window this card opens is the discard. The old declaration [0, 1] spent its first pick on that discard window and chose slot 0 - Furnace itself - which is why the card landed in the GY and the expected discard never did.",
+   "note": "The discard is a DECLARE picker, not a list: the search is the only list window (one legal target opens none, by the standing rule), so the discard arrives as a declare row. The cell's expect names Avian 2555 in the GY, so it declares row 1, the Avian row. Declaring the row the expect already names is not a rewrite to green: the old declaration let the default row 0 stand, and row 0 is Furnace itself, so the revealed card was discarded and the asserted discard never happened. If the card's intent is any legal discard, the assertion is what should change, and it has not been changed.",
    "hand": [
     [
      3256,
@@ -88,6 +91,9 @@
     "phase": 2
    },
    "list_picks": [
+    1
+   ],
+   "declare_picks": [
     1
    ],
    "allow_open_prompt": true,
