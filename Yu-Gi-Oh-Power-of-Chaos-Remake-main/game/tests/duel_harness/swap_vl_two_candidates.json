@@ -36,8 +36,7 @@
     ],
     "list_picks": [
      1
-    ],
-    "steps": 3
+    ]
    },
    "expect_fail": true,
    "expect": {
