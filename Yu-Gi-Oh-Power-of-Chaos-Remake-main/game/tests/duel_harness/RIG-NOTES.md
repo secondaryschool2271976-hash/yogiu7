@@ -1966,3 +1966,27 @@ UNMEASURED POPULATION, NAMED AND LEFT: 123 of the corpus's 7037 cells drive the 
 input-declared attack path (a step with op `p_attack`). 5 of them claim the picker and all 5 are REFUSED
 R-DU (the picker never opens on that path). The other 118 claim battle outcomes, and whether those
 outcomes are honest has NOT been measured - a number for a later row, not work for today.
+
+## 2026-12-25 - two traps found from the Yubel row, both general
+
+1. THE special_summon ACT CANNOT CARRY A CLAUSE ABOUT EXTRA DECK SUMMONS. It calls can_special_summon,
+   and a Fusion Monster summoned out of the Extra Deck pile is refused by its own intrinsic procedure
+   before any lock is consulted - measured false for both a LIGHT Warrior and a DARK Fiend on an empty
+   board with no lock set. A control written that way cannot fail, and the harness was right to call it
+   CONTROL BROKEN. A cell that means to test an Extra Deck lock has to drive a real Fusion Summon through
+   Polymerization or Face Card Fusion instead.
+2. A CLAIM THAT A REFUSED ACTION "DID NOT HAPPEN" READS UNMEASURED unless the cell declares
+   `absence: true` with a `red_witness`. A refusal leaves the board unchanged, so no asserted key moves
+   and there is nothing to credit. Same trap as a quiet cell, reached from the other side: the thing being
+   asserted is an absence, and an absence looks exactly like nothing running.
+
+## 2026-12-25 - the tribute_summon step op: written, measured, NOT working yet
+
+The op is written against the refactored loop (commit 183c9068) and it does not summon. Measured on the
+first cell for it (zz_tribute_op.json, harness md5 5a376d2e50aaa8eec6ab750b1c09a42c, log
+/tmp/lf/runtsop.log): "TRIBUTE_SUMMON p=0 id=2500 action=0 ret=0 ui_pending={  }", the board after it
+still holds 2500 in the hand with an empty field, and the cell is REFUSED R-AC because no window opened
+for the pick it declared. So f53a400 declined the drive, which means the op's entry-point setup differs
+from core_hand_action's in some state the act sets before its branch. Next step is not a guess: print the
+register block (0xa13408/0f/10/04, 0xa1340d, 0xa133f2) at the same point in BOTH the act and the op on
+the same board and diff them. The op was reverted rather than left in the tree half-working.
