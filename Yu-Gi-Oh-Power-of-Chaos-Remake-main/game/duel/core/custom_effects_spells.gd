@@ -4301,6 +4301,29 @@ static func on_battle_phase_end(duel, turn_p: int) -> void:
 
 static func on_end_phase(duel, tp: int) -> void:
 	var t = CustomDuelOps.turn_number(duel)
+	# Joker's Straight (4018) clause 2: "During the End Phase, if this card is in your GY: You can target 1 LIGHT
+	# Warrior monster in your GY; shuffle it into the Deck, and if you do, add this card to your hand." Read from the
+	# GY when the phase arrives rather than scheduled by the Spell's own resolution: a copy that reaches the GY later
+	# still has the effect, and one that has left the GY does not. Its OWN once-per-turn flag, because the Spell
+	# effect already spends mark_hopt(4018) and the printed card gives each of its effects one.
+	var js_p: int = tp & 1
+	if int(CustomDuelOps.pflags(duel, js_p).get("js_gy_used_turn", -1)) != t \
+			and not CustomDuelOps.net_remote_owner(duel, js_p) \
+			and CustomDuelOps.find_pile_index_by_id(duel, js_p, CustomDuelOps.LOC_GRAVE, 4018) >= 0:
+		var js_lw := func(d, idx, _s) -> bool:
+			return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 1 and CustomDuelOps.monster_race(d, idx) == 15
+		CustomDuelOps.choose_pile_then(duel, js_p, CustomDuelOps.LOC_GRAVE, js_lw, false, func(gi: int) -> void:
+			if gi < 0:
+				return
+			CustomDuelOps.optional_effect(duel, js_p, 4018, func() -> void:
+				if CustomDuelOps.find_pile_index_by_id(duel, js_p, CustomDuelOps.LOC_GRAVE, 4018) < 0:
+					return
+				CustomDuelOps.move_pile_card(duel, js_p, CustomDuelOps.LOC_GRAVE, gi, js_p, CustomDuelOps.LOC_DECK)
+				CustomDuelOps.shuffle_deck(duel, js_p)
+				CustomDuelOps.set_pflag_net(duel, js_p, "js_gy_used_turn", CustomDuelOps.turn_number(duel))
+				var si: int = CustomDuelOps.find_pile_index_by_id(duel, js_p, CustomDuelOps.LOC_GRAVE, 4018)
+				if si >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, js_p, CustomDuelOps.LOC_GRAVE, si)))
 	# Ride of the Valkyries (3901): "During the End Phase of the turn you activated this card, shuffle all monsters you
 	# control into the Deck." The turn was written by the hand resolve; the flag is cleared here so a later End Phase
 	# in the same turn does nothing. spin_zone with to_bottom=false is the shuffle-into-the-Deck path, as opposed to

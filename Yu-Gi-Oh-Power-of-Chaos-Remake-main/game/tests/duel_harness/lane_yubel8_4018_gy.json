@@ -1,0 +1,81 @@
+{
+ "scenarios": [
+  {
+   "name": "4018 clause (b): 4018 in the GY with a LIGHT Warrior there - at the End Phase the Warrior is shuffled into the Deck and 4018 comes to hand",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     4018,
+     3947
+    ],
+    []
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "frames": 200,
+    "list_picks": [
+     0
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.hand.has:4018": true,
+    "p0.grave.has:3947": false,
+    "p0.deck.has:3947": true,
+    "p0.grave.has:4018": false
+   },
+   "note": "Printed: 'During the End Phase, if this card is in your GY: You can target 1 LIGHT Warrior monster in your GY; shuffle it into the Deck, and if you do, add this card to your hand.' 3947 Queen's Knight is LIGHT Warrior."
+  },
+  {
+   "name": "4018 clause (b) MUTANT (must fail): the same board and act, asserting 4018 never reaches the hand - must fail, because the clause resolves",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     4018,
+     3947
+    ],
+    []
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "frames": 200,
+    "list_picks": [
+     0
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.hand.has:4018": false
+   },
+   "expect_fail": true,
+   "role": "control",
+   "note": "Same board, same act, the opposite expectation on the key the claim asserts."
+  }
+ ]
+}
