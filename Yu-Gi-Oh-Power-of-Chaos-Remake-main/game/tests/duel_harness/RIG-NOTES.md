@@ -1829,3 +1829,35 @@ windows=1, asserted+2 - it had been refused with the correct effect resolved. `2
 `answers[1,0] + list_picks[0]` it still refuses (consumed 2, credited 3, five windows), and with `list_picks[0,0]` it
 refuses with consumed 3 credited 4. Its resolution asks more windows than the cell declares, and the right declaration
 has not been found yet - that is a fixture question, recorded here rather than papered over.
+
+## THE COUNTER THAT WAS QUIETLY LOW: WHICH PAST CONCLUSIONS REST ON IT (2026-12-25, counted)
+
+`_ans_consumed` was never raised by `_pump_live`, so every cell whose ONLY application of a declaration went through the
+declare picker or the live dialog path printed `consumed=0` while `_credit_declared` counted the credits. Counted over
+the 51-file sweep (logs runc1b/runc2/runc3/runc4/runj1, harness 8dedf8ab, the pre-fix counter): **20 cells of the 155
+that printed an ANSWERS line, 13%, in 8 files** - a FLOOR, because it covers 51 of 1886 fixture files. By landed credit:
+declare_picks 12, list_picks 3, dlg_ans 2, bp_ans 2, answers 1 - structural, not random: the blind path is the declare
+picker.
+
+15 of the 20 were GREEN, so for most of them the wrong counter changed no verdict. **The five whose conclusions may rest
+on it, named so the next reader can re-read them:** `infernal_rider_location_3219.json` 3219 Infernal Rider (REFUSED);
+`ojama_joey2.json` JOEY 3181 (RED); `pick_2585_gigarays.json` CONTROL 2585 (UNMEASURED); and the two must-fail cells my
+match could not tie to a verdict line - MUTANT 3130 in `zz_levelup_relief_windows.json` and the hero11_3704_bp CONTROL
+in `zz_rm_1.json`. Anything that rested on a verdict line, a credit line or an expectation is untouched by this counter;
+anything that rested on `consumed=` for those five is not.
+
+## THE 2683 SIX, ACCOUNTED FOR ACROSS TWO ROUTES, AND A HOOK GAP NAMED (2026-12-25)
+
+The six cells the HERO row could not witness are now accounted for, and they did not need one fix:
+- `hero_2683_pick_pair.json` (2 cells): moved onto the ss+pump shape by the fixture patch, both GREEN asserted+3
+  pumped_in_act=1. Independently, on this row's instrument, the same two cells with `drain_chain: true` are GREEN
+  asserted+4 pump_at_end+0, each taking its own row ("declare picker: row 0 -> value 0" and "row 1 -> value 1", the two
+  boards differing in WHICH Kuriboh left). Two instruments, two greens, same claim - the pair is a witness now.
+- `zz_2683_rows_pick.json`: green in the same patch ((a)+3, (b)+4, (d)+5, (c) flipped +2, its mutant RED with
+  expect_fail satisfied, pump_at_end+0).
+- `wk6_2683_hookrow.json` (2 cells): NOT COVERED BY EITHER ROUTE. INSTRUMENT GAP, NAMED, NOT FIXED: those cells answer
+  through a `hook`, not through the pump. "CHAIN DRAIN answered 0 window(s) over 96 frame(s)" and R-DU refuses them
+  with "the cell declared prompt_pick and no window of any kind read them" - a refusal that has nothing to do with the
+  drain. Neither the pump shape nor the chain drain reaches a hook-answered window, so a hook cell that declares a
+  prompt_pick can never be credited by either. Any future "we fixed the picker cells" claim has to say which of the
+  three routes the cells it counts actually use.
