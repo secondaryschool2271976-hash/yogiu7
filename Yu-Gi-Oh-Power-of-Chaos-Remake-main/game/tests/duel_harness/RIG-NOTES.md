@@ -1939,3 +1939,30 @@ THE FACT TO CARRY, independent of any fix: ON THIS ENGINE THE HAND PILES AND THE
 DIFFERENT PLAYER SPACES. A engine0's hand equals B engine1's hand; A engine1's deck equals B engine1's
 deck. Any mirror check written on this rig has to say which space each pile it reads is in, and the
 snapshot cannot use one flip for all four piles. Whoever touches _tc_sig next starts here.
+
+## 2026-12-25 - auto_answer is not a default to sprinkle, and prompt_cancel needs a pick it does not want
+
+RULE, measured (3053 Contract with the Abyss): forcing `act.auto_answer = -1` on a cell whose claim is
+NOT the ask opens every ask the card makes and turns a green into a red. 3053 read GREEN asserted+5 with
+two SCRIPTED_WINDOWS and one uncharged in-step window; with auto_answer -1 it read RED, failure_events+3,
+with 161 uncharged in-step windows. Never set auto_answer on a cell that is not claiming the window.
+
+THE 2544 / 2660 REFUSALS ARE NOT A CREDIT PROBLEM AND NOT A FIXTURE OVERSIGHT - THEY ARE AN OVERLOADED KEY.
+Both cells declare `prompt_pick: ""`, `prompt_pick_any: true`, `prompt_cancel: true` and
+`expect_cancel_offered: true`, and their only step is end_phase. Measured, two ways:
+  as committed: "PROMPT pile answered CANCEL", ANSWERS declared_answers=0 declared_any_key=1 consumed=0,
+  REFUSED R-DU "the cell declared prompt_pick and no window of any kind read them" (/tmp/lf/runp3base.log).
+  with prompt_pick and prompt_pick_any REMOVED, keeping prompt_cancel: FIXTURE REJECTED, "hook-only
+  claim(s) prompt_cancel and no prompt hook :: these keys are evaluated ONLY inside the harness's prompt
+  hook, which is installed only when the cell declares a prompt_pick/prompt_pick_any" (/tmp/lf/runcancel.log).
+So the pick key is doing two jobs: it is a CLAIM, and it is the switch that installs the prompt hook that
+`prompt_cancel` is evaluated inside. A cell that only wants to cancel MUST declare a pick it will never
+use, and then R-DU refuses it for that unused declaration. That is the same hook-answered family as the
+2683 six, and the fix is an instrument one - a way to install the hook for a cancel-only cell - not a
+fixture edit. Until then every cancel-only cell in the corpus is either refused (with the pick) or
+rejected (without it).
+
+UNMEASURED POPULATION, NAMED AND LEFT: 123 of the corpus's 7037 cells drive the st_native
+input-declared attack path (a step with op `p_attack`). 5 of them claim the picker and all 5 are REFUSED
+R-DU (the picker never opens on that path). The other 118 claim battle outcomes, and whether those
+outcomes are honest has NOT been measured - a number for a later row, not work for today.
