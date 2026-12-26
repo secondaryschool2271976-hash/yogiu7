@@ -2355,3 +2355,21 @@ counted form. They are not controls and not probes: the file records what the me
 a RED out of that file and you have read a recording as a verdict. A file-level `record_only` does not exist in the
 harness (the marker is read per cell at :2396, :5375 and :17297), and building one for a population of one file is the
 mechanism-for-one-case this rig keeps refusing to build; the form is worth adding the day a SECOND census file appears.
+
+## A SECOND END PHASE IN THE SAME TURN CANNOT BE DRIVEN (2026-12-26)
+
+Measured on 3b1b7c2 while the Yubel row was testing 4018's once-per-turn. Three shapes were tried, all with the same
+result:
+- `phase` plus a `pump` step
+- `phase` plus `settle` plus `pump`
+- `enter_phase` plus `pump`
+In every one the window OPENS and the pump never sees it: "PUMP op answered 0 of the 1 window(s) it declared", the
+answer lands on another window, and the end-of-cell pump is then charged with R-UW plus R-DU. Same before and after
+the 2026-12-26 harness changes, so this is a gap in the rig and not a stale tree.
+
+WHY IT MATTERS: any once-per-turn whose only honest test is "do it again in the same turn" has no route. 4018 was
+measured the other way round instead - seed the flag the arm writes and assert that NO window opens. That is an honest
+measurement and it is what closed the row, but it measures the flag being honoured, not the second offer being refused.
+
+WHAT TO DO UNTIL THIS IS FIXED: use the suppression shape (seed the flag, assert no window). Do not spend three
+attempts rediscovering the three shapes above. If a fix ever lands, delete this section and say what replaced it.

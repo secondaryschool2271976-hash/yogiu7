@@ -4656,10 +4656,18 @@ answer, and none of the 14 is a bare `true`, so each still becomes an ANSWER the
 
 - **A key written to opt out of a check is only an opt-out if the check runs. When the act never reaches the check,
   the key is a note to nobody.** Three instances in one afternoon: `erda_cells.json` ERA-A-CONTROL (R-KEY, the key
-  consulted by nothing), `exodia_2622_lock.json` twice (the act refused at can_activate, so no window opened and the
+  consulted by nothing), the RETIRED `exodia_2622_lock.json` twice (the act refused at can_activate, so no window
+  opened and the
   static key was never reached), and `probe_horus_lv6_skilldrain.json` against `p1.field.0`, `p0.field.0` and
   `p0.grave.has:1027`. In all four the cell LOOKS like it opted out of a static-expect check. None of them did,
   because the act was refused before the check was due. Read the refusal first, then the key.
+- **A card that reads dead through one probe is not a dead card until the probe reaches the reader the engine uses.**
+  The retired `exodia_2622_lock.json` recorded 2622's lock as "engine mask 0x18 but custom gate false with both flags
+  clear", and that reading was a probe on an UNHANDLED card. The pair that replaced it, `zz_obliterate_2622_lock.json`,
+  measures the same lock on 4011 - a handled card - and finds it real, enforced, and read on the path the live menu
+  actually asks. So the lock was never dead; the probe was aimed at a card the custom layer never sees. Read the
+  handler table before you read a mask: an unhandled card answers every gate with a default, and a default is not a
+  measurement.
 - **A budget that keeps being raised has stopped being a signal.** When a file still comes back `rc=124` at a larger
   per-file budget, the file does more work than one call should. Split it by cell. Two files in this sweep printed
   zero cells at 80 s and four cells each with a FILE END at 110 s, which is the same rule seen from the other side:
@@ -4688,7 +4696,7 @@ six apparent greens were refusals. Parse the line and print the verdict as its o
 
 ## A NAME MUST NOT PROMISE A TEST THE CELL DOES NOT PERFORM (2026-12-15)
 
-`exodia_2622_lock`'s sibling in `zz_lane_hn_mutant.json`, "3227 Honest Neos CONTROL ... [MUTANT answers=0]", is
+`zz_obliterate_2622_lock`'s sibling in `zz_lane_hn_mutant.json`, "3227 Honest Neos CONTROL ... [MUTANT answers=0]", is
 NAMED as a mutant and is not one. Its mutation is the answer flip, and its claim is `p0.grave.has:3227 == false`,
 which the answer does not touch: the cell passes under `answers:[0]` and under `answers:[1]`, so the flip it is named
 after cannot change its verdict. That is not inverted polarity and it is not a weak claim. It is A NAME ASSERTING
