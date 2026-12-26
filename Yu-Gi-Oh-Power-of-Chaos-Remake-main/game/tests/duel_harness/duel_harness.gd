@@ -574,8 +574,8 @@ const ACT_KEYS_READ := [
 	"direct" ,"direct_ans" ,"dlg" ,"dlg_ans" ,"dlg_answer" ,"dlg_any" ,"dlg_map" ,"dlg_seq" ,"dp",
 	"drain" ,"drawer" ,"drive" ,"drive_frames" ,"dump_cmds" ,"dump_from" ,"dump_n" ,"dump_row",
 	"dz" ,"dzs" ,"empty_only" ,"end_turn" ,"engine" ,"engine_p" ,"ep" ,"event",
-	"every" ,"expect_activate" ,"expect_atk" ,"expect_can" ,"expect_cid" ,"expect_dialogs" ,"expect_f850" ,"expect_list",
-	"expect_mask_has" ,"expect_mask_not" ,"expect_no_dialog" ,"expect_phases" ,"expect_state" ,"expect_summon" ,"expect_text" ,"expect_turn",
+	"every" ,"expect_action" ,"expect_activate" ,"expect_atk" ,"expect_can" ,"expect_cid" ,"expect_dialogs" ,"expect_f850" ,"expect_list",
+	"expect_mask_has" ,"expect_mask_not" ,"expect_no_action" ,"expect_no_dialog" ,"expect_phases" ,"expect_state" ,"expect_summon" ,"expect_text" ,"expect_turn",
 	"extra" ,"face" ,"face_down" ,"files" ,"flip" ,"flip_first" ,"force_a558b4" ,"force_ans",
 	"frames" ,"frames_after" ,"from" ,"from_loc" ,"from_p" ,"from_phase" ,"from_z" ,"gy_zones",
 	"handler" ,"hi" ,"hook" ,"hover" ,"how" ,"human" ,"id" ,"ids",
@@ -671,7 +671,7 @@ func _seed_known_keys() -> void:
 	for _m in _re.search_all(_txt):
 		_KNOWN_KEYS_ALL[_m.get_string(1)] = true
 
-const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "clear_sent_gy", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_plan_consumed", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "bol_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "no_pump", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "drain_chain", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "selector", "list_marks", "expect_marks", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "pump_frames", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
+const KNOWN_KEYS := ["absence", "known_red", "force_activate", "force_set", "inject_dialog", "act", "allow_open_prompt", "allow_static_expect", "expect_action", "expect_no_action", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "allow_port_answered", "auto_answer", "direct_ans", "red_witness", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "clear_sent_gy", "characterization", "choice_steps", "crystal_mark", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dest", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "non_offer_control", "expect_ids_dead", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_plan_consumed", "expect_row_cards", "expect_refused", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hand_exact", "hook", "hook_only", "hopt_seed", "bol_seed", "hot_seat", "opd_seed", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_close_capture", "list_picks", "log_confirm", "lp", "mirror_break", "mutant", "name", "needs_prompt", "no_pump", "note", "order", "owner", "pend_ans", "phase", "phase2", "plan", "drain_frames", "drain_quiet_frames", "drain_rounds", "drain_quiet_rounds", "drain_chain", "pick", "pick_ids", "pick_ids_route", "pick_loc", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "selector", "list_marks", "expect_marks", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "pump_frames", "rng_seed", "seed", "set_pflags", "set_zflags", "settle", "setup_consumes", "skip_resolve", "spell", "src_zone", "static_expect_mutant", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "weak_claim", "who", "role", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "ft_drive_old", "ft_ss_def", "ft_ss_st", "ft_ss_p", "ft_skip_side", "ft_net_off", "ft_expect_b_atk", "ft_expect_turns", "ft_expect_match", "ft_expect_last_draw", "ft_expect_end", "ft_expect_discards", "ft_mutant_no_draw_turn", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone", "zone_state", "zz_eval_selftest"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -6524,7 +6524,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# `expect_phase` JOINED THIS LIST (2026-12-11): it is a live act reader (end_phase_tick) and ACT_KEYS_READ blesses it,
 		# so the hardcoded copy here called a real assertion a typo, stopped it, and then reported that it would never run -
 		# the exact defect the comment above describes for expect_declare/expect_pump/expect_a/expect_b.
-		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_f850", "expect_cid", "expect_phase"]:
+		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_action", "expect_no_action", "expect_f850", "expect_cid", "expect_phase"]:
 			printerr("  !! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
 			_guard_raise("harness-scenario-s-act-has-unread")
 			failures += 1
@@ -10881,16 +10881,43 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if (zt_mask & int(zt_b2)) != 0:
 				failures += 1
 				print("  !! ZTAP mask 0x%x HAS bit 0x%x, expected it absent" % [zt_mask, int(zt_b2)])
+		# expect_action / expect_no_action (2026-12-26): the loop below PRINTED (0xa13408>>2)&0xf every frame and
+		# asserted nothing, so no cell could claim "no action was selectable through f53a1a0" - the instrument never
+		# evaluated it, and print-only is not a green. These two keys are the assertion. An action counts as selected
+		# if the register carried it on ANY frame the tap ran, because the selector writes it at frame 2 and later
+		# frames clear it; reading one frame would make the answer depend on which frame the read landed on.
+		# NOT COVERED, stated here rather than implied by a green: 0xa13408 has writers that are not this selector (a
+		# queued action, the network path's own fill), so a value seen here is what the register held during this tap,
+		# not proof of which writer set it. And a tap that opens no menu at all (an empty board, a card with no
+		# action) reports action 0 on every frame, which expect_no_action can assert but expect_action cannot.
+		var zt_actions: Array = []
 		var tpress: int = 0x201 if bool(act.get("tap", true)) else 0
 		for ti in int(act.get("frames", 6)):
 			duel.set_frame_input(tpress, 0, thov, -1)
 			duel.frame()
+			zt_actions.append((eng.m.u32(0xa13408) >> 2) & 0xf)
 			print("  ZTAP f%d press=0x%x mask=0x%x a13408=0x%x action=%d zc=%d dlg=%s list=%s" % [ti, tpress, eng.m.u16(0xa1340a), eng.m.u32(0xa13408), (eng.m.u32(0xa13408) >> 2) & 0xf, eng.m.u8(0xa1340c), str(duel.dialog_open.get("msg", -1)), str(not duel.list_open.is_empty())])
 			if not duel.list_open.is_empty():
 				duel.list_close(int(act.get("list_ans", 0)))
 				duel.list_gone()
 			if not duel.dialog_open.is_empty():
 				_answer(duel, int(act.get("answer", 1)), "", not act.has("answer"))
+		for zt_a in act.get("expect_action", []):
+			_asserted += 1
+			_sc_assert_seen = true
+			_asserted_claim += 1
+			_sc_checks += 1
+			if not zt_actions.has(int(zt_a)):
+				failures += 1
+				print("  !! ZTAP action %d was never selected in %d frame(s) (seen: %s), expected it selected" % [int(zt_a), zt_actions.size(), str(zt_actions)])
+		for zt_a2 in act.get("expect_no_action", []):
+			_asserted += 1
+			_sc_assert_seen = true
+			_asserted_claim += 1
+			_sc_checks += 1
+			if zt_actions.has(int(zt_a2)):
+				failures += 1
+				print("  !! ZTAP action %d WAS selected (seen: %s), expected it never selected" % [int(zt_a2), str(zt_actions)])
 		duel.set_frame_input(0, 0, thov, -1)
 		_idle(duel, 400)
 		for ti2 in int(act.get("settle", 24)):

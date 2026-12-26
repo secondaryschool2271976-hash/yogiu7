@@ -1,0 +1,136 @@
+{
+ "scenarios": [
+  {
+   "name": "ZTAP ACTION KEY positive: the tap selects action 3 on the zone, and the cell CLAIMS it with expect_action",
+   "note": "Proves expect_action can pass. The register carries action 3 on every frame of the tap (measured: 'ZTAP f0..f5 ... action=3').",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "tap": true,
+    "frames": 6,
+    "settle": 24,
+    "expect_action": [
+     3
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2626,
+    "p0.field.1": 1923,
+    "p0.field.2": 1923
+   }
+  },
+  {
+   "name": "ZTAP ACTION KEY CONTROL (must fail): expect_action 10, an action this tap never selects - must go RED ON THIS KEY",
+   "note": "The must-fail control for expect_action. 10 is a hand-menu action and no zone tap selects it, so the assertion must fail on its own key and nothing else. If this cell refuses instead of running its designed red, the key is not proven.",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "tap": true,
+    "frames": 6,
+    "settle": 24,
+    "expect_action": [
+     10
+    ]
+   },
+   "expect": {},
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "ZTAP ACTION KEY CONTROL (must fail): expect_no_action 3, the action the tap DOES select - must go RED ON THIS KEY",
+   "note": "The must-fail control for the negative direction. The tap selects 3, so claiming it is never selected must fail on the key itself.",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "tap": true,
+    "frames": 6,
+    "settle": 24,
+    "expect_no_action": [
+     3
+    ]
+   },
+   "expect": {},
+   "expect_fail": true,
+   "role": "control"
+  },
+  {
+   "name": "ZTAP ACTION KEY negative that must PASS: expect_no_action 10, an action the tap never selects",
+   "note": "The negative key in its passing form: 10 is never selected, so the claim holds and the cell is GREEN.",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "tap": true,
+    "frames": 6,
+    "settle": 24,
+    "expect_no_action": [
+     10
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2626,
+    "p0.field.1": 1923,
+    "p0.field.2": 1923
+   }
+  }
+ ]
+}
