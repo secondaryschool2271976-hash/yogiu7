@@ -1,0 +1,261 @@
+{
+ "scenarios": [
+  {
+   "name": "2515 BLS: the banish effect was used this turn, then BLS DECLARES AN ATTACK BY INPUT - the printed clause says it cannot attack that turn (FORCED STATE: bls_effect_turn is written by the fixture, so this cell tests the gate, not the effect that writes it)",
+   "note": "Black Luster Soldier - Envoy of the Beginning (2515), clause 1: 'Target 1 monster on the field; banish it. This card cannot attack the turn this effect is activated.' The effect writes zone flags when it resolves (custom_effects_monsters_1.gd:1242); the cells write the same flags with set_zflags instead of activating the effect, because the harness has no op that activates a monster's field ignition effect (the activate op needs z in 5..9, a Spell/Trap zone). So these cells prove the GATE, not the effect that writes the flag. The claim is the step's expect_refused: the attack must not be declared. NOTE ON THE VERDICT: a refusal cell has no board delta, so the census reads this cell as RECORD ('no asserted key moved') - the step assert runs and prints 'the declaration never reached a Battle Phase, which is what the step claims', but a RECORD is not a GREEN. FORCED-STATE DISCLOSURE (2026-12-26): this cell sets BOTH keys the effect writes - bls_effect_turn and cannot_attack_turn - with set_zflags, and never calls the banish effect's resolve(). It therefore measures the GATE that reads the flag, NOT the line that writes it. The write is code-read until a monster_activate op exists.",
+   "field": [
+    [
+     {
+      "card": 2515,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 0,
+     "flags": {
+      "bls_effect_turn": 2,
+      "cannot_attack_turn": 2
+     }
+    }
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 40,
+      "expect_refused": true
+     }
+    ]
+   },
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 2515: the same board with NO bls_effect_turn flag - the same attack must go through (expect_refused:false)",
+   "note": "The control for the cell above: identical board, identical attack, no flag. If this attack is refused too, the first cell's red would not be about the clause.",
+   "field": [
+    [
+     {
+      "card": 2515,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 40,
+      "expect_refused": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ]
+  },
+  {
+   "name": "2515 GATE (engine offer, forced flag): f571810 must not offer the attack on the turn the banish effect was used",
+   "note": "can_attack_probe with engine:true asserts the ENGINE's own offer (f571810), not the custom can_attack hook. CAG DISAGREE on the run line is itself the finding: it says the hook and the gate answer differently. FORCED-STATE DISCLOSURE (2026-12-26): this cell sets BOTH keys the effect writes - bls_effect_turn and cannot_attack_turn - with set_zflags, and never calls the banish effect's resolve(). It therefore measures the GATE that reads the flag, NOT the line that writes it. The write is code-read until a monster_activate op exists.",
+   "field": [
+    [
+     {
+      "card": 2515,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 0,
+     "flags": {
+      "bls_effect_turn": 1,
+      "cannot_attack_turn": 1
+     }
+    }
+   ],
+   "act": {
+    "kind": "can_attack_probe",
+    "p": 0,
+    "z": 0,
+    "engine": true,
+    "expect_can": false
+   }
+  },
+  {
+   "name": "CONTROL 2515 GATE: the same query with no flag - the offer must be made",
+   "field": [
+    [
+     {
+      "card": 2515,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "can_attack_probe",
+    "p": 0,
+    "z": 0,
+    "engine": true,
+    "def_pos": true,
+    "expect_can": false
+   },
+   "note": "The control for the gate cell: the same query with NO bls_effect_turn flag, but the monster in face-up Defence Position, where f571810 refuses the offer on its own position rule. If this reads GREEN the probe can move and the red beside it is about the clause, not about a probe that always says yes."
+  },
+  {
+   "name": "2515 EXPIRY: the banish effect was used on an EARLIER turn, the attack is declared on the next one - the clause is turn-scoped, so the attack must go through and the target must die",
+   "note": "The arm that catches a fix which blocks the attack forever: the flags carry the turn the effect was used (1), the attack happens on turn 2, and the gate compares against the current turn. If this cell refuses, the fix broke the card in the other direction. FORCED-STATE DISCLOSURE (2026-12-26): this cell sets BOTH keys the effect writes - bls_effect_turn and cannot_attack_turn - with set_zflags, and never calls the banish effect's resolve(). It therefore measures the GATE that reads the flag, NOT the line that writes it. The write is code-read until a monster_activate op exists.",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2515,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 0,
+     "flags": {
+      "bls_effect_turn": 1,
+      "cannot_attack_turn": 1
+     }
+    }
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 40,
+      "expect_refused": false
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,138 @@
+{
+ "scenarios": [
+  {
+   "name": "2533 LOCK: Drei's on-summon effect is ACTIVATED (answered YES), then Phantom of Yubel (4016, a FIEND) is Special Summoned by its own procedure - the printed lock allows only Machines that turn",
+   "note": "The summon is the one yubel_4016_summon.json proves works on this harness (own-procedure contact fusion from the Extra Deck, materials 3230 in hand and 3232 in the GY). The only thing added is Drei on the field whose on-summon effect is fired through its own hook and answered YES, which writes pflag ss_lock_until_ep/ss_lock_kind=machine in resolve() - not forced. If the lock is enforced, 4016 never arrives and the materials stay where they are. MEASURED 2026-12-26: the ss step prints can=false when the lock is on and can=true when the effect is declined, and in the declined cell 4016 actually lands on the field. The lock IS enforced.",
+   "field": [
+    [
+     {
+      "card": 2533,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3230
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3232
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     4016
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 2533,
+      "how": "normal"
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1
+      ]
+     },
+     {
+      "op": "ss",
+      "card": 4016,
+      "loc": "fusion",
+      "z": 1
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:4016": false
+   }
+  },
+  {
+   "name": "CONTROL 2533: the same board and the same Special Summon, but Drei's effect is DECLINED (answer NO) - Phantom of Yubel must arrive",
+   "note": "Identical to the cell above except the optional effect is answered NO, so no lock is written. If 4016 arrives here and not above, the refusal is the lock and not the summon route. MEASURED 2026-12-26: the ss step prints can=false when the lock is on and can=true when the effect is declined, and in the declined cell 4016 actually lands on the field. The lock IS enforced.",
+   "field": [
+    [
+     {
+      "card": 2533,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3230
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3232
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     4016
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon_trigger",
+      "card": 2533,
+      "how": "normal"
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       0
+      ]
+     },
+     {
+      "op": "ss",
+      "card": 4016,
+      "loc": "fusion",
+      "z": 1
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "list_picks": [
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:4016": true
+   }
+  }
+ ]
+}

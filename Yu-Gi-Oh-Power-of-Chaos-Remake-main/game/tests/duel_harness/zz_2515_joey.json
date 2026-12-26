@@ -1,0 +1,83 @@
+{
+ "scenarios": [
+  {
+   "name": "2515 JOEY (forced flag): the banish effect was used this turn - the player's declaration must be REFUSED by the engine. NOTE: joey_pbattle has no refusal claim, so a refusal surfaces as its guard; read the JPB lines, not the verdict",
+   "note": "The Joey twin of the Core cell. set_zflags writes the same keys the effect writes. joey_pbattle declares by input and reads the declaration back (pair set AND the table past step 1); when the engine refuses, pdecl stays false and the branch raises its guard. There is no expect_refused on this op, which is the gap this cell exposes.",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2515,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 37,
+     "zone": 0
+    }
+   ],
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 0,
+     "flags": {
+      "bls_effect_turn": 1,
+      "cannot_attack_turn": 1
+     }
+    }
+   ],
+   "act": {
+    "kind": "joey_pbattle",
+    "p": 0,
+    "az": 0,
+    "dz": 0,
+    "frames": 120,
+    "ans": 1
+   },
+   "expect": {
+    "p1.field.0": 37
+   },
+   "hand": [
+    [
+     2515
+    ],
+    [
+     37
+    ]
+   ]
+  },
+  {
+   "name": "2515 JOEY CONTROL: same board, no flag - the declaration must go through and the target must die",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2515,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 37,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "kind": "joey_pbattle",
+    "p": 0,
+    "az": 0,
+    "dz": 0,
+    "frames": 120,
+    "ans": 1
+   },
+   "expect": {
+    "p1.field.0": 0
+   },
+   "hand": [
+    [
+     2515
+    ],
+    [
+     37
+    ]
+   ]
+  }
+ ]
+}
