@@ -1,0 +1,132 @@
+{
+  "scenarios": [
+    {
+      "name": "4012 clause 2 ONCE PER TURN GAIN: the first gain happens, and a second gain in the SAME turn is refused at the gate",
+      "field": [
+        [
+          {
+            "card": 4012,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3939
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0,
+            "resolve": true
+          },
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0,
+            "can_effect": false,
+            "resolve": false
+          }
+        ]
+      },
+      "expect": {
+        "p0.pflag.dbb_grant_turn": 1
+      },
+      "note": "Step 1 gains the effect and writes the once-per-turn flag. Step 2 asks again in the same turn: can_activate must say no, which is the printed once-per-turn gain limit."
+    },
+    {
+      "name": "4012 clause 2 ONCE PER TURN GAIN CONTROL NEXT TURN: after the turn counter moves, the gain is available again",
+      "field": [
+        [
+          {
+            "card": 4012,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3939
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0,
+            "resolve": true
+          },
+          {
+            "op": "turn",
+            "n": 3,
+            "tp": 0
+          },
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0,
+            "can_effect": true,
+            "resolve": false
+          }
+        ]
+      },
+      "expect": {
+        "p0.pflag.dbb_grant_turn": 1
+      },
+      "note": "Once per TURN, not once per duel: the flag is stamped with the turn it was gained on, so once the counter moves the gate offers it again. Step 3 only asks (resolve:false), so the stamp stays 1."
+    },
+    {
+      "name": "4012 clause 2 GAIN AVAILABLE CONTROL: the same board with no gain yet - the gate offers the effect, so the refusal above is the limit and not the board",
+      "field": [
+        [
+          {
+            "card": 4012,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3939
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0,
+            "can_effect": true,
+            "resolve": false
+          }
+        ]
+      },
+      "expect": {},
+      "note": "The witness that the same probe reads TRUE on this board and this card: without a gain the gate offers the effect. Its claim is the can_effect declaration on the step, which is asserted, so nothing static is left to read."
+    }
+  ]
+}
