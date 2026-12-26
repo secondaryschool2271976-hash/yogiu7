@@ -1,0 +1,74 @@
+{
+  "scenarios": [
+    {
+      "name": "4012 clause 2 OFFER with NO qualifying Fiend in hand: the printed clause does not require one, so the effect is offered and the grant is written",
+      "field": [
+        [
+          {
+            "card": 4012,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3947
+        ],
+        []
+      ],
+      "act": {
+        "kind": "seq",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0
+          }
+        ]
+      },
+      "expect": {
+        "p0.pflag.dbb_grant_turn": 1
+      },
+      "note": "Queen's Knight (Warrior 1500/1600) is the only card in hand - no Fiend with 0 ATK/DEF anywhere. The printed clause is \"During your Main Phase, you can Normal Summon 1 Fiend monster with 0 ATK/DEF in addition to your Normal Summon/Set\" - it names what the grant may SUMMON, not what must be in hand to gain it. BEFORE the fix this cell is RED: the offer gate returns false when _dbb_hand_fiend finds nothing (custom_effects_monsters_2.gd:2270), so the activation never happens and dbb_grant_turn is never written."
+    },
+    {
+      "name": "4012 clause 2 OFFER CONTROL with a qualifying Fiend in hand: the same board with Samsara D Lotus in hand - the offer still happens, so the fix did not merely drop the gate",
+      "field": [
+        [
+          {
+            "card": 4012,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3939
+        ],
+        []
+      ],
+      "act": {
+        "kind": "seq",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0
+          }
+        ]
+      },
+      "expect": {
+        "p0.pflag.dbb_grant_turn": 1
+      },
+      "note": "The second half of the control: a fix that dropped the gate entirely could offer the effect where it must not be offered. Same board as the cell above, one key different: the hand holds a Fiend with 0 ATK/DEF, so this direction must keep working."
+    }
+  ]
+}

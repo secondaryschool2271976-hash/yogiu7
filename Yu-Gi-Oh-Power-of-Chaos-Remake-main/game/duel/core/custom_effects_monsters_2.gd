@@ -2256,10 +2256,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 				and CustomDuelOps.count_monsters(duel, p) == 1 and _bower_knights(duel, p).size() >= 2
 	if cid == 4012 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5: # Dark Beckoning Beast, clause 2
 		# "During your Main Phase, you can Normal Summon 1 Fiend monster with 0 ATK/DEF in addition to your Normal
-		# Summon/Set. (You can only gain this effect once per turn.)" Offered only when a Fiend with 0 ATK/DEF is in
-		# the hand: a grant with nothing to spend it on is a window that can only be declined. The once-per-turn is
-		# its OWN flag - the search clause above already spends can_hopt(4012), and the printed card gives the two
-		# clauses separate limits.
+		# Summon/Set. (You can only gain this effect once per turn.)" The once-per-turn is its OWN flag - the search
+		# clause above already spends can_hopt(4012), and the printed card gives the two clauses separate limits.
+		# THE HAND GATE IS GONE (2026-12-26). This arm used to return false unless a Fiend with 0 ATK/DEF was in the
+		# hand, on the reasoning that a grant with nothing to spend it on is a window that can only be declined. The
+		# printed clause does not require one: it names what the grant may SUMMON, not what must be in hand to gain
+		# it, and the hand can change after the effect is gained. A player holding this card with no such Fiend in
+		# hand was getting no offer for an effect he is entitled to use. What keeps the grant honest is the KIND on
+		# the grant (grant_normal_summon's fiend_0atk0def), not the hand.
 		if not CustomDuelOps.is_face_up(duel, p, z):
 			return false
 		var dbb_ph: int = CustomDuelOps.phase(duel)
@@ -2267,7 +2271,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return false
 		if int(CustomDuelOps.pflags(duel, p).get("dbb_grant_turn", -1)) == CustomDuelOps.turn_number(duel):
 			return false
-		return _dbb_hand_fiend(duel, p) >= 0
+		return true
 	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
 		# Heroic Challenger - Thousand Blades clause 1: "Once per turn, if this card is in Attack Position: You can
 		# discard 1 'Heroic' card; you cannot Special Summon monsters for the rest of this turn, except 'Heroic'
