@@ -70,6 +70,7 @@
    ],
    "phase": 2,
    "expect_fail": true,
+   "role": "control",
    "act": {
     "p": 0,
     "card": 2904,
