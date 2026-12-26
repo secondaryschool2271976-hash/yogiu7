@@ -1240,6 +1240,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if cid == 2515:
 				CustomDuelOps.set_zflag_net(duel, p, z, "bls_effect_turn", t)
 			CustomDuelOps.set_zflag_net(duel, p, z, "cannot_atk_turn", t)
+			# 2515's printed clause is "This card cannot attack the turn this effect is activated" (2026-12-26). The
+			# key above is read only by the double-attack branch (:2812) and by :3678; the ATTACK GATE reads the other
+			# spelling, cannot_attack_turn (custom_card_effects.gd:1835), and both modes ask that gate: Core at
+			# duel_port_e.gd:873 inside f571810, Joey at joey_port_c.gd:199 inside _jc_attack_eval. So the clause was
+			# written in a spelling no gate reads; both are written here and the older key is kept for :3678.
+			if cid == 2515:
+				CustomDuelOps.set_zflag_net(duel, p, z, "cannot_attack_turn", t)
 			# The target is the player's choice (it was auto-picked).
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return zz < 5 and not (pl == p and zz == z) and (cid == 2515 or CustomDuelOps.is_face_up(d, pl, zz)), true, true, func(pick: Dictionary) -> void:
 				CustomDuelOps.banish_zone(duel, int(pick["p"]), int(pick["z"])))
