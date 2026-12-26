@@ -1,0 +1,31 @@
+{
+ "scenarios": [
+  {
+   "name": "FORCED INSTRUMENT: 727 with NO Toon World, action 11 forced past the hand menu - the Toon must land in zone 0, and the FORCED verdict must be read AFTER the engine's frames",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     727
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "card": 727,
+    "loc": "hand",
+    "p": 0,
+    "action": 11,
+    "phase": 2,
+    "force_action": true
+   },
+   "expect": {
+    "p0.field.0": 727,
+    "p0.hand.has:727": false
+   },
+   "note": "RECONSTRUCTED 2026-12-26 from the row's own record, because the original fixture (lane_toon_native_ss.json, 19 Dec) is not on the tree and never was committed: 727 in hand, NO Toon World, core_hand_action action 11 with force_action, which is the shape the row quotes (AFTER hand still lists the fixture hand, field={0: '727@1400'}, cmd op=0x71 a=0x30b b=0x2d7 recorded) while the FORCED line said DECLINED. One cell, one board, one claim: the Toon left the hand and landed. This cell exists to measure the instrument, not the card."
+  }
+ ]
+}

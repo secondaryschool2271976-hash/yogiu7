@@ -6216,7 +6216,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works. OF THOSE, a core_hand_action drive ACTED on %d cell(s)%s and the handler DECLINED on %d cell(s)%s - a declined drive is not evidence about the card in either direction" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells)), _forced_drove_n, ("" if _forced_drove_cells.is_empty() else ": " + ", ".join(_forced_drove_cells)), _forced_declined_n, ("" if _forced_declined_cells.is_empty() else ": " + ", ".join(_forced_declined_cells))])
+	print("== FORCED hand ops: %d cell(s)%s - a forced cell proves the HANDLER, not the legality, and its verdict is not evidence that the card works. OF THOSE, a core_hand_action drive ACTED on %d cell(s)%s and the handler DECLINED on %d cell(s)%s - a declined drive is not evidence about the card in either direction, EXCEPT on a cell whose claim is a REFUSAL: there the drive is the premise and the decline is what the cell asserts" % [_forced_hand_n, ("" if _forced_hand_cells.is_empty() else ": " + ", ".join(_forced_hand_cells)), _forced_drove_n, ("" if _forced_drove_cells.is_empty() else ": " + ", ".join(_forced_drove_cells)), _forced_declined_n, ("" if _forced_declined_cells.is_empty() else ": " + ", ".join(_forced_declined_cells))])
 	print("== R-AD EXEMPT: %d cell(s)%s - R-AD did not apply because the act drives a pile that has no hand menu, so the card-action handler ran unguarded on that route (the pre-2026-12-17 behaviour, now counted instead of silent). A cell listed here is NOT evidence that the engine would offer the action; it is evidence only about what the handler did" % [_rad_exempt_n, ("" if _rad_exempt_cells.is_empty() else ": " + ", ".join(_rad_exempt_cells))])
 	if not _kr_unvalued_cells.is_empty():
 		print("== KNOWN RED UNVALUED %d cell(s): marked by key name only, so a different defect failing the same key(s) would satisfy them: %s" % [_kr_unvalued_cells.size(), ", ".join(_kr_unvalued_cells)])
@@ -10659,7 +10659,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_forced_pending = true
 				_forced_pending_pile = _ploc
 				_forced_pending_id = CustomDuelOps.raw_id(eng, cidx)
-				print("  !! FORCED by declaration on an unguarded pile (pile_loc=%d, action=%d): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works. What the handler DID is reported after the call" % [_ploc, int(act.get("action", 0))])
+				print("  !! FORCED by declaration on an unguarded pile (pile_loc=%d, action=%d): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works. What the handler DID is reported after the call. A cell whose claim is a REFUSAL runs the other way: forced plus a claim that the action did NOT happen means the drive is the PREMISE, not the claim, and a DECLINED drive there is the cell's own assertion" % [_ploc, int(act.get("action", 0))])
 		elif _had_need == 0:
 			print("  .. CMENU action=%d has no mask bit this file knows, so R-AD does not apply to it (R-AD covers actions 0, 3, 4, 10, 11)" % int(act.get("action", 0)))
 		elif (cmask & _had_need) == 0:
@@ -10669,7 +10669,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_forced_pending = true
 				_forced_pending_pile = _ploc
 				_forced_pending_id = CustomDuelOps.raw_id(eng, cidx)
-				print("  !! FORCED core_hand_action action=%d past the engine's refusal (mask=0x%x carries no 0x%x): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works. What the handler DID is reported after the call" % [int(act.get("action", 0)), cmask, _had_need])
+				print("  !! FORCED core_hand_action action=%d past the engine's refusal (mask=0x%x carries no 0x%x): this cell proves the HANDLER, not the legality - its verdict is not evidence that the card works. What the handler DID is reported after the call. A cell whose claim is a REFUSAL runs the other way: forced plus a claim that the action did NOT happen means the drive is the PREMISE, not the claim, and a DECLINED drive there is the cell's own assertion" % [int(act.get("action", 0)), cmask, _had_need])
 			elif bool(act.get("expect_refused", false)):
 				_asserted += 1
 				_sc_assert_seen = true
@@ -10704,6 +10704,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u8(0xa1340d, 0)
 			var cret: int = eng.f53a400()
 			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
+			_idle(duel, 3000)
+			# THE VERDICT IS READ AFTER THE FRAMES, NOT BEFORE THEM (2026-12-26). This block used to sit ABOVE the
+			# idle, so a forced drive whose effect finishes in the engine's frames was judged on a pile read taken
+			# before the engine had run at all. Measured on the row's own board (727, no Toon World, action 11,
+			# force_action): the line said "the handler DECLINED (ret=0, the card is still in pile 11)" while the
+			# same cell's AFTER read hand without the Toon and field={0: "727@1400"}. ret=0 is not a decline signal
+			# either - f53a400 returns 0 for a queued or stepped handler - so the only honest read is the pile AFTER
+			# the idle. A cell that really declined still reads declined: the card is in the pile when the frames stop.
 			if _forced_pending:
 				# THE OUTCOME, NOT THE INTENT. A drive counts as ACTED only when the engine said so (ret != 0) or the
 				# card actually left the pile it was addressed in; otherwise the handler declined and the cell is not
@@ -10718,7 +10726,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_forced_declined_cells.append(_sc_cur)
 					print("  !! FORCED outcome: the handler DECLINED (ret=%d, the card is still in pile %d) - the drive did not happen and this cell is not evidence about the card" % [cret, _forced_pending_pile])
 				_forced_pending = false
-			_idle(duel, 3000)
 			# TICK AFTER (2026-12-10): a resolution queued with CustomDuelOps.after_queue is drained by exactly one
 			# thing - CustomCardEffects.on_phase_tick -> _on_phase_tick_inner -> run_after_queue (custom_duel_ops.gd:314,
 			# two call sites in the tree, custom_card_effects.gd:851 and joey_port_zh.gd:194). Idling frames cannot
