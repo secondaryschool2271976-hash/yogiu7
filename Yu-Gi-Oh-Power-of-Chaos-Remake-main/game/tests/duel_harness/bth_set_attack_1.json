@@ -59,6 +59,7 @@
   },
   {
    "name": "control: native Trap Hole 1002 on the identical board is offered too, so the route is not the variable",
+"note": "THIS CELL CANNOT ASSERT ANYTHING ON THIS BOARD AND IS NOT A WITNESS FOR THE CLAIM IT SITS BESIDE (2026-12-26). The engine does not offer the set Trap here because its own activation test (duel_port_m.gd:1156-1170 -> f551c40) finds no summon event to answer: the attacker is PLACED by the fixture, not summoned. Arming is not the gate - measured: the zone reads ARMED (f8f=0x03) and the menu still reads mask 0x0. A real summon cannot be built here either, because the harness turn machinery cannot put p1 in the turn seat (next_turn advances 2 -> 4 with player 0 both times), so the opponent cannot summon and the menu has nothing to answer. Kept rather than deleted: a RECORD cell with an honest note is worth more than a hole, and this is the fixture to bring back if the turn machinery ever supports it. Do not read this cell as coverage of the route.",
    "hand": [
     [],
     []
