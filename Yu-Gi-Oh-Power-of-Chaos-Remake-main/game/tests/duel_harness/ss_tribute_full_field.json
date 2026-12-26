@@ -178,6 +178,7 @@
 },
 {
 "name": "full 2625 phantasm",
+"drain_chain": true,
 "hand": [
 [
 2625
@@ -214,7 +215,8 @@
 "card": 2625,
 "loc": "hand",
 "kind": "core_hand_action",
-"action": 10
+"action": 10,
+"list_picks": [0, 1, 2]
 },
 "expect": {
 "p0.field.0": 2625
