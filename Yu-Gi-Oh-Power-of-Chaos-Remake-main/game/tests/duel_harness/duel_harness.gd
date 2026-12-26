@@ -6118,8 +6118,14 @@ func _run() -> void:
 		_bkt_sum += int(_bkt[_bkn])
 	_census_sum = _bkt_sum
 	print("== CENSUS executed=%d false_expect=%d known_red=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d controls_broken=%d weak=%d role_control=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d buckets_total=%d (labels, NOT buckets and never in the total: expect_fail_no_role=%d record_red=%d role_control_broken=%d wrong_window=%d credit_still_open=%d wrong_player_warned=%d of_which_passed=%d unmeasured_flag=%d refused_also_flagged_unmeasured=%d)" % [ran, int(_bkt.get("false_expect", 0)), int(_bkt.get("known_red", 0)), int(_bkt.get("passed", 0)), int(_bkt.get("rejected", 0)), int(_bkt.get("not_judgeable", 0)), int(_bkt.get("no_declared_claim", 0)), int(_bkt.get("record", 0)), int(_bkt.get("controls_broken", 0)), int(_bkt.get("weak_claim", 0)), int(_bkt.get("control", 0)), int(_bkt.get("unmeasured", 0)), int(_bkt.get("absence", 0)), int(_bkt.get("refused", 0)), int(_bkt.get("setup", 0)), int(_bkt.get("coverage", 0)), int(_bkt.get("instrument", 0)), _bkt_sum, _sc_expect_fail_no_role, _sc_record_red, _sc_role_control_broken, _wrong_window_charged, _credit_open_charged, _sc_wp_warned, _sc_wp_warned_passed, _sc_unmeasured_count, _ov_unmeasured_refused.size()])
+	# THE CELLS THAT NEVER REACHED THE CELL VERDICT BLOCK, named here because they were the only thing the retired
+	# "CENSUS MISMATCH" line carried that this line did not. Same list, same kinds, one message.
+	var _missing_v: Array[String] = []
+	for _mn in _seen:
+		if not _verdict_names.has(_mn):
+			_missing_v.append("%s[kind=%s]" % [_mn, str(_cell_kinds.get(_mn, "?"))])
 	if _bkt_sum != ran or not _bkt_none.is_empty() or _double_bucket > 0:
-		print("  !! CENSUS PARTITION BROKEN: %d bucket(s) for %d executed cell(s); %d cell(s) reached NO bucket (%s); %d cell(s) were bucketed TWICE (the DOUBLE BUCKET lines above). A derived total that adds up while a cell is missing is worse than one that does not add up: name the cells, never adjust the sum." % [_bkt_sum, ran, _bkt_none.size(), (", ".join(_bkt_none) if not _bkt_none.is_empty() else "none"), _double_bucket])
+		print("  !! CENSUS PARTITION BROKEN: %d bucket(s) for %d executed cell(s); %d cell(s) reached NO bucket (%s); %d cell(s) were bucketed TWICE (the DOUBLE BUCKET lines above); %d cell(s) never reached the CELL verdict block (%s). A derived total that adds up while a cell is missing is worse than one that does not add up: name the cells, never adjust the sum. A repeated cell name is ONE cell to this census, so a fixture that repeats a name cannot add up - read the DOUBLE BUCKET lines, not a missing-bucket count." % [_census_sum, ran, _bkt_none.size(), (", ".join(_bkt_none) if not _bkt_none.is_empty() else "none"), _double_bucket, _missing_v.size(), (", ".join(_missing_v) if not _missing_v.is_empty() else "none")])
 	if not _expect_fail_no_role.is_empty():
 		# THE LIST, because a count a lane cannot act on is a number that gets quoted and never fixed.
 		print("== EXPECT_FAIL WITHOUT role=\"control\" (%d cell(s)): %s" % [_expect_fail_no_role.size(), ", ".join(_expect_fail_no_role)])
@@ -6129,17 +6135,6 @@ func _run() -> void:
 		print("== REFUSED AND FLAGGED UNMEASURED (%d cell(s), counted once - in refused): %s" % [_ov_unmeasured_refused.size(), ", ".join(_ov_unmeasured_refused)])
 	if not _unmeasured_dupes.is_empty():
 		print("  !! UNMEASURED LIST CARRIES A DUPLICATE (%d): %s - the count and the list disagree here, and that is a defect in the counting, not in the cells. Never paper over it by adjusting the sum." % [_unmeasured_dupes.size(), ", ".join(_unmeasured_dupes)])
-	if _census_sum != ran:
-		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
-		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
-		# counter the buckets do not read. Never paper over it by adjusting judged_passed.
-		var _missing: Array[String] = []
-		for _mn in _seen:
-			if not _verdict_names.has(_mn):
-				_missing.append("%s[kind=%s]" % [_mn, str(_cell_kinds.get(_mn, "?"))])
-		print("  !! CENSUS MISMATCH: buckets sum to %d but executed=%d - %d cell(s) landed in no bucket. Cells that never reached the CELL verdict block: %s" % [_census_sum, ran, ran - _census_sum, (", ".join(_missing) if not _missing.is_empty() else "none named - a failure was charged outside these counters")])
-		if _double_bucket > 0 and _missing.is_empty():
-			print("   .. the %d missing bucket(s) are a NAME COLLISION, not a missing verdict: %d cell(s) were bucketed twice and refused (the DOUBLE BUCKET lines above), so %d executions cover %d distinct names. One name is one cell to this census, which is why a fixture that repeats a cell name cannot add up - read the DOUBLE BUCKET lines, not this count." % [ran - _census_sum, _double_bucket, ran, _cell_buckets.size()])
 	if not _wrong_dialect.is_empty():
 		print("== NOT JUDGEABLE IN THIS SWEEP (wrong dialect: neither a pass nor a card finding - run these with --game=joey): %d cells :: %s" % [_wrong_dialect.size(), ", ".join(_wrong_dialect)])
 	_godot_guard_postflight()
