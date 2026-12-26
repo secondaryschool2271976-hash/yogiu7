@@ -1,0 +1,160 @@
+{
+ "_note": "PATCH B's cell: the printed 'Cannot be used as Fusion Material' on 4016, enforced by ExtraCardEffects.NO_FUSION_MATERIAL_IDS inside spec_match - the ONE matcher both custom fusion routes read. BOARD: Super Polymerization 4011 set, 4016 face-up on my field, Burstinatrix 2557 on mine, Avian 2555 and Neos 2561 on theirs, Extra Deck [2559 Flame Wingman, 3200 Escuridao]. 2559 is legal (Avian on their field + Burstinatrix on mine) so the activation is real; 3200's second slot can only be paid by 4016, which prints the restriction. CONSUMER, MEASURED 2026-12-26: with the guard OFF the engine's own list came back LIST ENTRIES [[3200]] rows=1, so 4016 really does make Escuridao payable. WHY 3940 COULD NEVER BE THE CONSUMER: Eternal Favorite requires 'If you control Yubel', and every Yubel is DARK, so a DARK body is always on the board before 4016 can be the only one. ORDER: the static claim names a twin that sits BEFORE it (PF-STATIC-WITNESS refuses a twin at a later index).",
+ "scenarios": [
+  {
+   "name": "4016 CANNOT BE USED AS FUSION MATERIAL: the same board with the guard on - the target list holds only Flame Wingman 2559, Escuridao 3200 is never summoned and 4016 stays face-up",
+   "note": "Same board and same drive as the MUTANT before it. What this cell asserts is the board the drive REACHES, not that the drive completes: after the activation Super Polymerization's target list is asked for 3200 and 3200 is not in it, so the pick cannot land and the guarded target is never summoned. THE TRAILING PILE PROMPT (loc=12) that opens after the legal target resolves CANNOT BE ANSWERED FROM THIS ACT - pick_ids naming it, a pump step after the activation, and act-level auto_answer were all tried on 2026-12-26 and all three hung to the run cap - so this cell deliberately does NOT assert the drive's completion and does not claim the 2559 fusion. What it does assert: 3200 never reaches the field, 4016 stays face-up, 4016 never reaches the GY. The guard-OFF measurement (LIST ENTRIES [[3200]] rows=1) is what makes those keys mean the guard rather than an unplayable card. THE KEYS CARRY A DELTA OF THEIR OWN: 4011 leaves the field for the GY and the discarded 2521 lands there, so this cell needs no allow_static_expect and names no twin - the drive visibly happens, and 3200/4016 are what it did NOT do. It sits first because a must-fail control stops the file at its own first failure. NO pick_ids ARE DECLARED ON PURPOSE: on this board the target list holds only 2559, so the engine's own choice is the only legal one and a declared pick would be a pick the list cannot honour (measured 2026-12-26: a pick_id the window does not offer raises the 'pick-id-d-s-is-not' guard, which fails the cell for the declaration and not for the card).",
+   "field": [
+    [
+     {
+      "card": 4011,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 4016,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559,
+     3200
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 4011,
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 400,
+      "force_activate": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:4011": true,
+    "p0.grave.has:2521": true,
+    "p0.field.any:3200": false,
+    "p0.field.any:4016": true,
+    "p0.grave.has:4016": false
+   }
+  },
+  {
+   "name": "4016 NO-FUSION-MATERIAL MUTANT (must fail): Super Polymerization 4011 with 4016 as the only DARK body asserts Escuridao 3200 is offered and eats 4016 - must fail, because 4016 prints 'Cannot be used as Fusion Material'",
+   "note": "Guard OFF this board really offers it: measured 2026-12-26, the engine's target list came back LIST ENTRIES [[3200]] rows=1 and asked for two materials. Flame Wingman 2559 (Avian on their field + Burstinatrix on mine) is the legal target that keeps the activation alive, so the list is not empty and the card is playable; the question this cell asks is only whether 3200 is on it.",
+   "field": [
+    [
+     {
+      "card": 4011,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 4016,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2561,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559,
+     3200
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 4011,
+    "loc": "st",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 400,
+      "force_activate": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.any:3200": true,
+    "p0.grave.has:4016": true
+   },
+   "expect_fail": true,
+   "mutant": true
+  }
+ ]
+}

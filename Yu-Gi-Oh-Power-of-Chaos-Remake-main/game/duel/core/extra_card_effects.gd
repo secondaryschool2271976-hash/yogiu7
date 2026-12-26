@@ -171,6 +171,10 @@ const SPEC_YUBEL := 9012
 ## can name it. Race is prop bits 20-24 (3 = Fiend), ATK bits 9-17 and DEF bits 0-8, both x10 - the same reads
 ## SPEC_MACHINE_2100 and SPEC_WATER_LV10 use.
 const SPEC_FIEND_ZERO := 9064
+## "Cannot be used as Fusion Material" - a card's own printed material restriction (4016 Phantom of Yubel). Enforced in
+## spec_match because that is the ONE matcher both fusion primitives read: custom_fusion_extra.match_spec calls it
+## directly, and custom_effects_traps._ef_spec_hit answers from it too. 0 is this function's "does not match".
+const NO_FUSION_MATERIAL_IDS := [4016]
 const OJAMA_MONSTER_IDS := [2999, 3177, 3178, 3179, 3180]
 
 ## Materiales genericos de las recetas de fusion (ids falsos, no son cartas):
@@ -303,6 +307,9 @@ const NEOSPACIAN_IDS := [3240, 3241, 3242, 3243, 3244, 3245, 3246]
 static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int) -> int:
 	var raw_id: int = cards.id_of(ix & 0xfff) & 0xffff
 	var prop: int = cards.prop(ix & 0xfff)
+	# A card that prints "Cannot be used as Fusion Material" never fills a slot, whatever the spec asks for.
+	if raw_id in NO_FUSION_MATERIAL_IDS:
+		return 0
 	if spec == 2561:
 		return 1 if raw_id == 2561 or (raw_id == 2562 and on_field) else 0
 	if spec == SPEC_YUBEL:
