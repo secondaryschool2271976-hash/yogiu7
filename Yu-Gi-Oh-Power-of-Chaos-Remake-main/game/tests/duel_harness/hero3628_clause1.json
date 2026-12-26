@@ -3,7 +3,7 @@
  "scenarios": [
   {
    "name": "3628 clause 1: sent to the GY this turn, Monster Reborn has no legal target",
-   "note": "3628 starts on the field in p0 zone 0 and is sent to the GY through the engine route (send_gy z=0) this turn, so it is not in the turn-start Graveyard snapshot and the engine's own revive legality filter (f56b9e0) refuses it. The filter fires at RESOLUTION, so the Spell is still spent and nothing is summoned: hand 5 = 5 fillers + 1 declared - 1 Reborn played. DISPLAY MODE: xvfb (X11).",
+   "note": "3628 starts on the field in p0 zone 0 and is sent to the GY through the engine route (send_gy z=0) this turn, so it is not in the turn-start Graveyard snapshot. The engine does not even OFFER the activation: the mask for 1008 in hand is 0x10 and carries no activate bit 0x8, so the step declares expect_refused and the refusal IS the measurement. Nothing is summoned and the Spell is NOT spent, so the hand stays at 6 (measured hand=[1008,2522,2521,2522,2521,2522]). Before 2026-12-26 this cell asked to activate anyway, R-AB refused the cell, and it measured nothing. DISPLAY MODE: xvfb (X11).",
    "hand": [
     [
      1008
@@ -35,6 +35,7 @@
      },
      {
       "op": "hand_activate",
+      "expect_refused": true,
       "card": 1008,
       "list_ans": 0,
       "dlg_ans": 1,
@@ -44,7 +45,7 @@
     ]
    },
    "expect": {
-    "p0.hand.count": 5,
+    "p0.hand.count": 6,
     "p0.field.0": 0
    }
   },
@@ -92,14 +93,13 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 200,
-      "answers": [
-       0
-      ]
+      "answers": [0, 0, 0]
      }
     ]
    },
    "expect": {
-    "p0.field.0": 3628
+    "p0.field.0": 3628,
+    "p0.grave.has:1008": true
    }
   },
   {
@@ -145,7 +145,8 @@
     ]
    },
    "expect": {
-    "p0.field.0": 2555
+    "p0.field.0": 2555,
+    "p0.grave.has:1008": true
    }
   }
  ]
