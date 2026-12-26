@@ -749,6 +749,13 @@ var _aborted: Array[String] = []   # scenarios whose handler died mid-way: never
 var _native_net: Array = []  # dna_net / net_mrs / core_net / ct_net / joey_net: own verdict path (NOT the shared evaluator). Their own internal checks DO bump _asserted, so the trailer's asserted= includes them; the == NATIVE-NET line prints each cell's own contribution.
 var _unasserted: Array = []  # scenario names that executed but asserted nothing
 var _prompt_fired := false
+# WHICH WINDOW ACTUALLY OPENED (2026-12-26): three Joey cells declare expect_cancel_offered, get a gap that
+# says "the window that opened was not a list picker", and print no PROMPT line at all - so the log names a gap
+# and not the window. This records the last prompt a hook answered so the gap can name it. Diagnostic only.
+# WHAT IT DOES NOT COVER: if the window that fired the gap never went through a hook, the recorded kind is the
+# last prompt that DID, not this one - so the gap says "no prompt went through a hook" rather than naming a
+# window it cannot see. Read it as "the last thing a hook answered", never as "this cell's window".
+var _last_prompt_desc := ""
 ## A REAL picker window (declare_mode == "list", or a pile prompt) opened in this scenario. `_prompt_fired` also goes true on a plain
 ## Yes/No confirm (cancel_confirms, Joey confirm_answers, prompt_cancel), so it cannot tell a cell that exercised
 ## its pick from one whose only prompt was a gate. The pick guard reads THIS flag.
@@ -7299,6 +7306,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("== HOT SEAT on: p1 decisions are answered on this machine (chooser_for(p1) = HOT_SEAT; engine mode bit not set)")
 	_prompt_fired = false
 	_list_prompt_fired = false
+	# Reset per cell, not per run (2026-12-26): the window name must never be the PREVIOUS cell's. Measured on
+	# JOEY 2619, whose act stopped at setup: without this reset its gap named a window from the cell before it.
+	_last_prompt_desc = ""
 	_pick_seq_i = 0
 	_pick_refused = false
 	# Per scenario. It used to be zeroed only inside the act path (line ~2240), so a cell that stopped before its
@@ -7399,6 +7409,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.game_mode = DuelBase.GAME_NETWORK
 		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
 			print("  PROMPT ", kind, " ", text.substr(0, 50), " mode=", extra.get("declare_mode", ""))
+			_last_prompt_desc = "kind=%s mode=%s options=%d" % [kind, str(extra.get("declare_mode", "")), (extra.get("declare_options", []) as Array).size()]
 			if kind == "pile" and bool(sc.get("prompt_cancel", false)):
 				# Closing the pile list without a card (the declining Cancel where the site is cancelable): -1 reaches on_list(-1).
 				_prompt_fired = true
@@ -7618,6 +7629,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var pp_n: Array = [0]
 		eng.custom_prompt = func(_pl: int, text: String, on_yes: Callable, _on_no: Callable, extra: Dictionary) -> bool:
 			print("  PROMPT ", text.substr(0, 60), " mode=", extra.get("declare_mode", ""))
+			_last_prompt_desc = "kind=opt mode=%s options=%d" % [str(extra.get("declare_mode", "")), (extra.get("declare_options", []) as Array).size()]
 			if str(extra.get("declare_mode", "")) == "list":
 				_prompt_fired = true
 				_list_prompt_fired = true
@@ -10849,98 +10861,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "zone_tap":
-		# THE TAP, not the hover. A click on a monster zone driven only through set_frame_input, the same input
-		# shape attack_declare uses: frame 1 arms the action mask (0xa1340a, f5713b0/f5712b0), frame 2 runs
-		# f53a1a0 step 0 and picks the first action of the 0x59df1c order into 0xa13408 bits 2-5, frame 3 runs
-		# step 1 and sets bit 1 because f579890 is 0xa114a8 & 0x201 - the click still down - and f571530 then
-		# calls f53a400, the engine's own card-action entry. No register write stands in for the click and no
-		# harness shortcut stands in for the menu.
-		#   {"kind":"zone_tap","p":0,"z":0,"phase":2,"tap":true,"frames":6}
-		# "tap": false runs the same hover for the same frames with no button, which is the control that the
-		# tokens come from the tap and not from the board.
-		var tp: int = int(act.get("p", p))
-		var tz: int = int(act.get("z", 0))
-		var tph: int = int(act.get("phase", 2))
-		if not act.has("set_phase"):
-			eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | ((tph & 7) << 1))
-		var tidx: int = CustomDuelOps.zone_idx(eng, tp, tz)
-		if tidx == 0:
-			print("  !! ZTAP p=%d z=%d holds no card: there is no zone to tap, so this cell measured nothing" % [tp, tz])
-			failures += 1
-			_sc_ok = true
-			return
-		var thov := {"p": tp, "loc": 0, "i": tz, "card": eng.f541a90(tp, 0, tz)}
-		print("  ZTAP before phase=%d p=%d z=%d id=%d %s" % [tph, tp, tz, CustomDuelOps.raw_id(eng, tidx), _state(eng)])
-		duel.set_frame_input(0, 0, thov, -1)
-		duel.frame()
-		print("  ZTAP hover mask=0x%x a13408=0x%x" % [eng.m.u16(0xa1340a), eng.m.u32(0xa13408)])
-		# expect_mask_has / expect_mask_not ON THE S/T HOVER (added 2026-12-18). The hand and pile menus already
-		# offered these keys; the S/T zone tap did not, so a cell about "does a face-up Continuous Trap still offer
-		# Activate" had no way to assert the answer - it could print 0x20 or 0x28 and nothing went red either way.
-		# Bit 3 (0x8) of 0xa1340a is the Activate offer on this path.
-		var zt_mask: int = eng.m.u16(0xa1340a)
-		for zt_b in act.get("expect_mask_has", []):
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
-			if (zt_mask & int(zt_b)) == 0:
-				failures += 1
-				print("  !! ZTAP mask 0x%x is missing bit 0x%x, expected it present" % [zt_mask, int(zt_b)])
-		for zt_b2 in act.get("expect_mask_not", []):
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
-			if (zt_mask & int(zt_b2)) != 0:
-				failures += 1
-				print("  !! ZTAP mask 0x%x HAS bit 0x%x, expected it absent" % [zt_mask, int(zt_b2)])
-		# expect_action / expect_no_action (2026-12-26): the loop below PRINTED (0xa13408>>2)&0xf every frame and
-		# asserted nothing, so no cell could claim "no action was selectable through f53a1a0" - the instrument never
-		# evaluated it, and print-only is not a green. These two keys are the assertion. An action counts as selected
-		# if the register carried it on ANY frame the tap ran, because the selector writes it at frame 2 and later
-		# frames clear it; reading one frame would make the answer depend on which frame the read landed on.
-		# NOT COVERED, stated here rather than implied by a green: 0xa13408 has writers that are not this selector (a
-		# queued action, the network path's own fill), so a value seen here is what the register held during this tap,
-		# not proof of which writer set it. And a tap that opens no menu at all (an empty board, a card with no
-		# action) reports action 0 on every frame, which expect_no_action can assert but expect_action cannot.
-		var zt_actions: Array = []
-		var tpress: int = 0x201 if bool(act.get("tap", true)) else 0
-		for ti in int(act.get("frames", 6)):
-			duel.set_frame_input(tpress, 0, thov, -1)
-			duel.frame()
-			zt_actions.append((eng.m.u32(0xa13408) >> 2) & 0xf)
-			print("  ZTAP f%d press=0x%x mask=0x%x a13408=0x%x action=%d zc=%d dlg=%s list=%s" % [ti, tpress, eng.m.u16(0xa1340a), eng.m.u32(0xa13408), (eng.m.u32(0xa13408) >> 2) & 0xf, eng.m.u8(0xa1340c), str(duel.dialog_open.get("msg", -1)), str(not duel.list_open.is_empty())])
-			if not duel.list_open.is_empty():
-				duel.list_close(int(act.get("list_ans", 0)))
-				duel.list_gone()
-			if not duel.dialog_open.is_empty():
-				_answer(duel, int(act.get("answer", 1)), "", not act.has("answer"))
-		for zt_a in act.get("expect_action", []):
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
-			if not zt_actions.has(int(zt_a)):
-				failures += 1
-				print("  !! ZTAP action %d was never selected in %d frame(s) (seen: %s), expected it selected" % [int(zt_a), zt_actions.size(), str(zt_actions)])
-		for zt_a2 in act.get("expect_no_action", []):
-			_asserted += 1
-			_sc_assert_seen = true
-			_asserted_claim += 1
-			_sc_checks += 1
-			if zt_actions.has(int(zt_a2)):
-				failures += 1
-				print("  !! ZTAP action %d WAS selected (seen: %s), expected it never selected" % [int(zt_a2), str(zt_actions)])
-		duel.set_frame_input(0, 0, thov, -1)
-		_idle(duel, 400)
-		for ti2 in int(act.get("settle", 24)):
-			duel.frame()
-			if not duel.dialog_open.is_empty():
-				_answer(duel, int(act.get("answer", 1)), "", not act.has("answer"))
-		_validated = CustomDuelOps.zone_id(eng, tp, 1)
-		print("  ZTAP after  %s" % _state(eng))
-		_check_expect(eng, sc)
+		_ztap_do(eng, duel, sc, act, p)
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "fmenu_zone":
@@ -14931,6 +14852,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if ss_atk != bool(stp["expect_atk_pos"]):
 						failures += 1
 						print("  !! SS_FROM_ST is_atk_pos=%s, expected %s" % [str(ss_atk), str(bool(stp["expect_atk_pos"]))])
+			elif sop == "st_tap":
+				# THE TAP AS A STEP OP (2026-12-26). Same tap code as the zone_tap act kind, callable from inside an
+				# st_native steps array, so a cell that must SET a card this turn and then TAP it can do the two as
+				# separate steps and each half is separately assertable. Deliberately NOT a compound "set then tap"
+				# key: a compound hides which half failed, and NOT a board key that places a face-down card without
+				# arming the zone, because the engine arms on its own set path (and on turn-start 0x01), so that board
+				# is one the engine never produces.
+				# Shape: {"op":"st_tap","p":0,"z":0,"phase":2,"tap":true,"frames":6,"settle":24,
+				#         "expect_mask_has":[8],"expect_mask_not":[],"expect_action":[3],"expect_no_action":[10]}
+				# The step reads and asserts at the tap itself; _check_expect is NOT run here, because a step must
+				# not evaluate the cell's whole expectation set in the middle of the act.
+				_ztap_do(eng, duel, sc, stp, p, false)
 			elif sop == "next_turn":
 				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
 				# command (0x01, f54bab0), which is what arms face-down S/T activation (zone+0x8f bit 1).
@@ -22040,7 +21973,7 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 			_opt_decl_missing.append(_ok)
 	if not _opt_decl_missing.is_empty():
 		if _list_prompt_fired:
-			_pump_gap(sc, "%s declared but the window that opened was not a list picker, so the option check was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_opt_decl_missing))
+			_pump_gap(sc, "%s declared but the window that opened was not a list picker (%s), so the option check was never evaluated (a declared claim that never runs is not a pass)" % [", ".join(_opt_decl_missing), (_last_prompt_desc if _last_prompt_desc != "" else "no prompt went through a hook: the window that fired this gap is not named here")])
 		else:
 			_pump_gap(sc, "%s declared but no list picker window opened, so the option check was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_opt_decl_missing))
 	# A DECLARED CLAIM THIS AUDIT DID NOT ENUMERATE: expect_text and expect_pass are read by their own branches and were
@@ -26428,3 +26361,122 @@ func _joey_field_act(va, vb, ea, eb, ta, tb, fa3: Dictionary) -> int:
 			print("  FA FAIL %s want=%s got=%s" % [ks, str(want), str(got)])
 			bad += 1
 	return bad
+
+## THE TAP AS A STEP OP (2026-12-26): st_tap. A cell that has to SET a card this turn and then TAP it had no op:
+## zone_tap is a top-level act kind that taps a zone already holding a card and cannot set one, and `set` exists only
+## as a step inside st_native steps. This is the same tap code, callable from inside a steps array, so the set and the
+## tap are two steps the cell can assert separately - which is the whole point: a compound key that set-then-tapped
+## would hide which half failed, and a board-placed face-down card is already ARMED by the engine's set path, so it is
+## a different board from the one a this-turn set produces.
+## NOT COVERED, stated here rather than implied by a green: 0xa13408 has writers that are not this selector (a queued
+## action, the network path's own fill), so an action seen here is what the register held during this tap, not proof of
+## which writer set it; and the network path is unmeasured here exactly as it is for the zone_tap act kind.
+func _ztap_do(eng, duel, sc, spec: Dictionary, p_def: int, do_expect: bool = true) -> void:
+	# THE TAP, not the hover. A click on a monster zone driven only through set_frame_input, the same input
+	# shape attack_declare uses: frame 1 arms the action mask (0xa1340a, f5713b0/f5712b0), frame 2 runs
+	# f53a1a0 step 0 and picks the first action of the 0x59df1c order into 0xa13408 bits 2-5, frame 3 runs
+	# step 1 and sets bit 1 because f579890 is 0xa114a8 & 0x201 - the click still down - and f571530 then
+	# calls f53a400, the engine's own card-action entry. No register write stands in for the click and no
+	# harness shortcut stands in for the menu.
+	#   {"kind":"zone_tap","p":0,"z":0,"phase":2,"tap":true,"frames":6}
+	# "tap": false runs the same hover for the same frames with no button, which is the control that the
+	# tokens come from the tap and not from the board.
+	var tp: int = int(spec.get("p", p_def))
+	var tz: int = int(spec.get("z", 0))
+	# MONSTER AND SPELL/TRAP ZONES BOTH, one register path (settled from source 2026-12-26, after this op first
+	# refused z >= 5 on the belief that the S/T menu bypassed the selector - it does not):
+	# f5713b0 (:1018) takes its FIRST branch for loc in [0, 5, 10], builds the mask with f5712b0 (:995) which CALLS
+	# f5710d0 - the S/T mask builder - and writes it to 0xa1340a (:1035-1036), then sets 0xa13408 bit 0 (:1037).
+	# f53a1a0 (duel_port_f.gd:955) reads 0xa1340a and selects into 0xa13408 bits 2-5 for any loc. So the S/T zone
+	# feeds the same two registers; only the mask BUILDER differs.
+	# THE HOVER SHAPE: this op hands set_frame_input {"p": tp, "loc": 0, "i": tz} for every zone, which is what the
+	# engine itself normalises - f53f7e0 (duel_port_b.gd:247) turns (loc 0, i in 5..9) into (loc 5, i-5), so a z of 5
+	# arrives as the engine's own S/T hover (loc 5, i 0) and z of 0 stays a monster hover. Handing loc 5 with i 0
+	# directly would be the same state by a different route; this way one shape covers both and there is one path.
+	if tz < 0 or tz > 9:
+		print("  !! ST_TAP z=%d is outside every zone (0..4 monsters, 5..9 Spell/Trap): nothing was tapped" % tz)
+		failures += 1
+		return
+	var tph: int = int(spec.get("phase", 2))
+	if not spec.has("set_phase"):
+		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | ((tph & 7) << 1))
+	var tidx: int = CustomDuelOps.zone_idx(eng, tp, tz)
+	if tidx == 0:
+		print("  !! ZTAP p=%d z=%d holds no card: there is no zone to tap, so this cell measured nothing" % [tp, tz])
+		failures += 1
+		_sc_ok = true
+		return
+	var thov := {"p": tp, "loc": 0, "i": tz, "card": eng.f541a90(tp, 0, tz)}
+	print("  ZTAP before phase=%d p=%d z=%d id=%d %s" % [tph, tp, tz, CustomDuelOps.raw_id(eng, tidx), _state(eng)])
+	duel.set_frame_input(0, 0, thov, -1)
+	duel.frame()
+	print("  ZTAP hover mask=0x%x a13408=0x%x" % [eng.m.u16(0xa1340a), eng.m.u32(0xa13408)])
+	# expect_mask_has / expect_mask_not ON THE S/T HOVER (added 2026-12-18). The hand and pile menus already
+	# offered these keys; the S/T zone tap did not, so a cell about "does a face-up Continuous Trap still offer
+	# Activate" had no way to assert the answer - it could print 0x20 or 0x28 and nothing went red either way.
+	# Bit 3 (0x8) of 0xa1340a is the Activate offer on this path.
+	var zt_mask: int = eng.m.u16(0xa1340a)
+	for zt_b in spec.get("expect_mask_has", []):
+		_asserted += 1
+		_sc_assert_seen = true
+		_asserted_claim += 1
+		_sc_checks += 1
+		if (zt_mask & int(zt_b)) == 0:
+			failures += 1
+			print("  !! ZTAP mask 0x%x is missing bit 0x%x, expected it present" % [zt_mask, int(zt_b)])
+	for zt_b2 in spec.get("expect_mask_not", []):
+		_asserted += 1
+		_sc_assert_seen = true
+		_asserted_claim += 1
+		_sc_checks += 1
+		if (zt_mask & int(zt_b2)) != 0:
+			failures += 1
+			print("  !! ZTAP mask 0x%x HAS bit 0x%x, expected it absent" % [zt_mask, int(zt_b2)])
+	# expect_action / expect_no_action (2026-12-26): the loop below PRINTED (0xa13408>>2)&0xf every frame and
+	# asserted nothing, so no cell could claim "no action was selectable through f53a1a0" - the instrument never
+	# evaluated it, and print-only is not a green. These two keys are the assertion. An action counts as selected
+	# if the register carried it on ANY frame the tap ran, because the selector writes it at frame 2 and later
+	# frames clear it; reading one frame would make the answer depend on which frame the read landed on.
+	# NOT COVERED, stated here rather than implied by a green: 0xa13408 has writers that are not this selector (a
+	# queued action, the network path's own fill), so a value seen here is what the register held during this tap,
+	# not proof of which writer set it. And a tap that opens no menu at all (an empty board, a card with no
+	# action) reports action 0 on every frame, which expect_no_action can assert but expect_action cannot.
+	var zt_actions: Array = []
+	var tpress: int = 0x201 if bool(spec.get("tap", true)) else 0
+	for ti in int(spec.get("frames", 6)):
+		duel.set_frame_input(tpress, 0, thov, -1)
+		duel.frame()
+		zt_actions.append((eng.m.u32(0xa13408) >> 2) & 0xf)
+		print("  ZTAP f%d press=0x%x mask=0x%x a13408=0x%x action=%d zc=%d dlg=%s list=%s" % [ti, tpress, eng.m.u16(0xa1340a), eng.m.u32(0xa13408), (eng.m.u32(0xa13408) >> 2) & 0xf, eng.m.u8(0xa1340c), str(duel.dialog_open.get("msg", -1)), str(not duel.list_open.is_empty())])
+		if not duel.list_open.is_empty():
+			duel.list_close(int(spec.get("list_ans", 0)))
+			duel.list_gone()
+		if not duel.dialog_open.is_empty():
+			_answer(duel, int(spec.get("answer", 1)), "", not spec.has("answer"))
+	for zt_a in spec.get("expect_action", []):
+		_asserted += 1
+		_sc_assert_seen = true
+		_asserted_claim += 1
+		_sc_checks += 1
+		if not zt_actions.has(int(zt_a)):
+			failures += 1
+			print("  !! ZTAP action %d was never selected in %d frame(s) (seen: %s), expected it selected" % [int(zt_a), zt_actions.size(), str(zt_actions)])
+	for zt_a2 in spec.get("expect_no_action", []):
+		_asserted += 1
+		_sc_assert_seen = true
+		_asserted_claim += 1
+		_sc_checks += 1
+		if zt_actions.has(int(zt_a2)):
+			failures += 1
+			print("  !! ZTAP action %d WAS selected (seen: %s), expected it never selected" % [int(zt_a2), str(zt_actions)])
+	duel.set_frame_input(0, 0, thov, -1)
+	_idle(duel, 400)
+	for ti2 in int(spec.get("settle", 24)):
+		duel.frame()
+		if not duel.dialog_open.is_empty():
+			_answer(duel, int(spec.get("answer", 1)), "", not spec.has("answer"))
+	_validated = CustomDuelOps.zone_id(eng, tp, 1)
+	print("  ZTAP after  %s" % _state(eng))
+	if do_expect:
+		_check_expect(eng, sc)
+	return
