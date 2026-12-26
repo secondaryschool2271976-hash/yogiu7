@@ -4282,7 +4282,17 @@ func _run() -> void:
 			if _tga_op == "" or _tga_op.find("activat") >= 0 or _tga_op.find("cast") >= 0:
 				_sc_activated_ids.append(_tga_c)
 		# THE OFFERED-CELL REGISTRY, filled before the cell runs so a LATER cell can cite it.
-		var _oc_steps: Array = ((sc.get("act", {}) as Dictionary).get("steps", []) if typeof(sc.get("act", {})) == TYPE_DICTIONARY else [])
+		# THE VALUE IS TYPE-CHECKED, not just the dictionary holding it (2026-12-26). This line used to hand
+		# act.steps straight to a typed Array, so a fixture with "steps": 3 raised "Trying to assign value of
+		# type 'float' to a variable of type 'Array'", the cell handler died BEFORE any verdict could be
+		# printed, and the run then sat in the game's PATCHFETCH retries until the cap killed it - a silent
+		# 45-second death that reads as a hang and blames the nearest innocent thing. The loop at :4275 above
+		# already reads this same key with a TYPE_ARRAY guard; this one did not. The reason is carried to the
+		# R-KEY refusal below (which is applied after the per-cell reset at :4558), so a mistyped key is a
+		# NAMED refusal rather than no verdict at all.
+		var _oc_steps_raw = ((sc.get("act", {}) as Dictionary).get("steps", []) if typeof(sc.get("act", {})) == TYPE_DICTIONARY else [])
+		var _oc_steps: Array = (_oc_steps_raw if typeof(_oc_steps_raw) == TYPE_ARRAY else [])
+		var _oc_steps_bad: String = "" if typeof(_oc_steps_raw) == TYPE_ARRAY else "act.steps is %s, not an array: a mistyped act key kills the cell before it can print a verdict, so this cell is refused by name instead. Fix the type, or drop the key if this act kind does not read steps." % type_string(typeof(_oc_steps_raw))
 		var _oc_offered := false
 		var _oc_refused := false
 		for _oc_st in _oc_steps:
@@ -4555,7 +4565,7 @@ func _run() -> void:
 		_dlg_edge_logged = false
 		_cur_open_oi = -1
 		_c_accounting = 0
-		_sc_refused_key = ""
+		_sc_refused_key = _oc_steps_bad
 		_sc_unmeasured_instrument = false
 		_auto_answered = 0
 		_accuse_pending.clear()
