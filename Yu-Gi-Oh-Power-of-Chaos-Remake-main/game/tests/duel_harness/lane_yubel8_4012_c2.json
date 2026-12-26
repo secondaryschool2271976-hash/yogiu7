@@ -1,104 +1,166 @@
 {
- "scenarios": [
-  {
-   "name": "4012 clause 2: after Dark Beckoning Beast resolves, a Fiend with 0 ATK/DEF is Normal Summoned a SECOND time in the same turn on the granted slot",
-   "field": [
-    [
-     {
-      "card": 4012,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "hand": [
-    [
-     3939,
-     3939
-    ],
-    []
-   ],
-   "act": {
-    "kind": "seq",
-    "p": 0,
-    "steps": [
-     {
-      "op": "activate",
-      "card": 4012,
-      "loc": "field",
-      "z": 0
-     },
-     {
-      "op": "normal_summon",
-      "card": 3939
-     },
-     {
-      "op": "normal_summon",
-      "card": 3939,
-      "allow_extra": true
-     }
-    ]
-   },
-   "expect": {
-    "p0.field.1": 3939,
-    "p0.field.2": 3939
-   },
-   "note": "Two Samsara D Lotus on the field in one turn: the first spends the turn's Normal Summon, the second can only exist because of the grant 4012 wrote. The step declares allow_extra because no card may hand out a summon nobody paid for."
-  },
-  {
-   "name": "4012 clause 2 REFUSAL: the granted extra Normal Summon is spent, so a THIRD summon is TURNED AWAY AS DECLARED and the board does not move",
-   "field": [
-    [
-     {
-      "card": 4012,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "hand": [
-    [
-     3939,
-     3939,
-     3939
-    ],
-    []
-   ],
-   "act": {
-    "kind": "seq",
-    "p": 0,
-    "steps": [
-     {
-      "op": "activate",
-      "card": 4012,
-      "loc": "field",
-      "z": 0
-     },
-     {
-      "op": "normal_summon",
-      "card": 3939
-     },
-     {
-      "op": "normal_summon",
-      "card": 3939,
-      "allow_extra": true
-     },
-     {
-      "op": "normal_summon",
-      "card": 3939,
-      "refuse": true
-     }
-    ]
-   },
-   "expect": {
-    "p0.field.1": 3939,
-    "p0.field.2": 3939,
-    "p0.field.3": 0,
-    "p0.hand.has:3939": true
-   },
-   "note": "THE HALF THAT WAS OBSERVED BUT NOT DECLARABLE (v2.5.9 limit). 4012 grants one extra Normal Summon; this cell spends the turn's summon and the granted one, then asks for a THIRD and declares refuse:true, which is the opponent declining. Until 2026-12-26 the Core branch of seq normal_summon charged a failure whenever the hand menu offered nothing, so no cell could say this on Core; the Joey branch already honoured the same key and printed TURNED AWAY AS DECLARED. The board must not move: two Lotus on the field, the third still in hand."
-  }
- ]
+  "scenarios": [
+    {
+      "name": "4012 clause 2: after Dark Beckoning Beast resolves, a Fiend with 0 ATK/DEF is Normal Summoned a SECOND time in the same turn on the granted slot",
+      "field": [
+        [
+          {
+            "card": 4012,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3939,
+          3939
+        ],
+        []
+      ],
+      "act": {
+        "kind": "seq",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0
+          },
+          {
+            "op": "normal_summon",
+            "card": 3939
+          },
+          {
+            "op": "normal_summon",
+            "card": 3939,
+            "allow_extra": true
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.1": 3939,
+        "p0.field.2": 3939
+      },
+      "note": "Two Samsara D Lotus on the field in one turn: the first spends the turn's Normal Summon, the second can only exist because of the grant 4012 wrote. The step declares allow_extra because no card may hand out a summon nobody paid for."
+    },
+    {
+      "name": "4012 clause 2 REFUSAL: the granted extra Normal Summon is spent, so a THIRD summon is TURNED AWAY AS DECLARED and the board does not move",
+      "field": [
+        [
+          {
+            "card": 4012,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3939,
+          3939,
+          3939
+        ],
+        []
+      ],
+      "act": {
+        "kind": "seq",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0
+          },
+          {
+            "op": "normal_summon",
+            "card": 3939
+          },
+          {
+            "op": "normal_summon",
+            "card": 3939,
+            "allow_extra": true
+          },
+          {
+            "op": "normal_summon",
+            "card": 3939,
+            "refuse": true
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.1": 3939,
+        "p0.field.2": 3939,
+        "p0.field.3": 0,
+        "p0.hand.has:3939": true
+      },
+      "note": "THE HALF THAT WAS OBSERVED BUT NOT DECLARABLE (v2.5.9 limit). 4012 grants one extra Normal Summon; this cell spends the turn's summon and the granted one, then asks for a THIRD and declares refuse:true, which is the opponent declining. Until 2026-12-26 the Core branch of seq normal_summon charged a failure whenever the hand menu offered nothing, so no cell could say this on Core; the Joey branch already honoured the same key and printed TURNED AWAY AS DECLARED. The board must not move: two Lotus on the field, the third still in hand."
+    },
+    {
+      "name": "4012 clause 2 KIND REFUSAL: with the grant open and unspent, a Warrior and a Fiend with ATK are both TURNED AWAY AS DECLARED, and the Fiend with 0 ATK/DEF still takes the grant",
+      "field": [
+        [
+          {
+            "card": 4012,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [
+          3939,
+          3947,
+          2803,
+          3939
+        ],
+        []
+      ],
+      "act": {
+        "kind": "seq",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 4012,
+            "loc": "field",
+            "z": 0
+          },
+          {
+            "op": "normal_summon",
+            "card": 3939
+          },
+          {
+            "op": "normal_summon",
+            "card": 3947,
+            "refuse": true
+          },
+          {
+            "op": "normal_summon",
+            "card": 2803,
+            "refuse": true
+          },
+          {
+            "op": "normal_summon",
+            "card": 3939,
+            "allow_extra": true
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.0": 4012,
+        "p0.field.1": 3939,
+        "p0.field.2": 3939,
+        "p0.field.3": 0,
+        "p0.hand.has:3947": true,
+        "p0.hand.has:2803": true
+      },
+      "note": "THE KIND HALF OF CLAUSE 2, which until now was only visible as a mask in a log (0x11 for the Fiend, 0x0 for Queen's Knight) and could not be declared: the Core branch charged a failure whenever the hand menu offered nothing. Step 2 spends the TURN's own Normal Summon on a qualifying Fiend, so from step 3 the only summon left is the kind-scoped grant 4012 wrote. Step 3 asks with Queen's Knight (Warrior, 1500/1600 - right race gate, wrong race) and step 4 with Newdoria (Fiend, 1200/800 - right race, wrong stats): both must be TURNED AWAY AS DECLARED and neither may reach the field. Step 5 then summons the second Samsara D Lotus on the SAME unspent grant, which is what makes steps 3 and 4 a restriction rather than an empty hand: the grant was still open and it was still Fiend-0/0-only. A refusal alone proves nothing here - a grant that was never written refuses everything - so step 5 is the witness and it sits AFTER both refusals."
+    }
+  ]
 }
