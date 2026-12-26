@@ -134,6 +134,7 @@
 },
 {
 "name": "full 2624 raviel",
+"drain_chain": true,
 "hand": [
 [
 2624
@@ -170,7 +171,8 @@
 "card": 2624,
 "loc": "hand",
 "kind": "core_hand_action",
-"action": 10
+"action": 10,
+"list_picks": [0, 0, 0]
 },
 "expect": {
 "p0.field.0": 2624
@@ -224,6 +226,7 @@
 },
 {
 "name": "full 2627 rebd",
+"drain_chain": true,
 "hand": [
 [
 2627
@@ -260,7 +263,8 @@
 "card": 2627,
 "loc": "hand",
 "kind": "core_hand_action",
-"action": 10
+"action": 10,
+"list_picks": [0]
 },
 "expect": {
 "p0.field.0": 2627
@@ -268,6 +272,7 @@
 },
 {
 "name": "full 2635 silent magician",
+"drain_chain": true,
 "hand": [
 [
 2635
@@ -304,7 +309,8 @@
 "card": 2635,
 "loc": "hand",
 "kind": "core_hand_action",
-"action": 10
+"action": 10,
+"list_picks": [0]
 },
 "expect": {
 "p0.field.0": 2635
@@ -312,6 +318,7 @@
 },
 {
 "name": "full 2639 silent swordsman",
+"drain_chain": true,
 "hand": [
 [
 2639
@@ -348,7 +355,8 @@
 "card": 2639,
 "loc": "hand",
 "kind": "core_hand_action",
-"action": 10
+"action": 10,
+"list_picks": [0]
 },
 "expect": {
 "p0.field.0": 2639
@@ -400,6 +408,7 @@
 },
 {
 "name": "full 2657 exodia incarnate",
+"drain_chain": true,
 "hand": [
 [
 2657
@@ -436,7 +445,8 @@
 "card": 2657,
 "loc": "hand",
 "kind": "core_hand_action",
-"action": 10
+"action": 10,
+"list_picks": [0]
 },
 "expect": {
 "p0.field.0": 2657
@@ -444,6 +454,7 @@
 },
 {
 "name": "full 2669 toon dmg",
+"drain_chain": true,
 "hand": [
 [
 2669
@@ -484,7 +495,8 @@
 "card": 2669,
 "loc": "hand",
 "kind": "core_hand_action",
-"action": 10
+"action": 10,
+"list_picks": [0]
 },
 "expect": {
 "p0.field.0": 2669
@@ -492,6 +504,7 @@
 },
 {
 "name": "full 3133 alt black",
+"drain_chain": true,
 "hand": [
 [
 3133
@@ -528,7 +541,8 @@
 "card": 3133,
 "loc": "hand",
 "kind": "core_hand_action",
-"action": 10
+"action": 10,
+"answers": [1]
 },
 "expect": {
 "p0.field.0": 3133
