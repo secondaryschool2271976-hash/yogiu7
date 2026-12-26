@@ -485,6 +485,13 @@ var _credit_open_charged: int = 0          # cells charged CREDITED BUT STILL OP
 var _decl_consumed_dlg: int = 0
 var _default_answerer: Dictionary = {}   # window sig -> who answered it when the cell declared nothing for it
 var _decl_consumed_list: int = 0
+# THE PICKER THE HOOK ANSWERED (2026-12-26). A list window answered through the Core/Joey prompt hook never reaches
+# the window registry: the hook answers before the engine draws it, so _log_prompt (fed by a drawn window) never sees
+# it and _window_sig(duel,"list") reads "list:none" inside the callback. Crediting prompt_pick without registering the
+# window is charged ACCOUNTING on a cell whose asserts all passed (measured). These two vars name the window the hook
+# just answered, one per picker, so the credit has a signature the registry can hold.
+var _hook_list_n: int = 0
+var _hook_list_sig: String = ""
 var _cell_answers_declared: bool = false
 ## STAGE 1, per window kind: a declaration answers a dialog or a list, and the reporter fires per kind. The single
 ## boolean above silenced every prompt in a cell, of either kind, once anything was declared anywhere - so a cell
@@ -1190,6 +1197,13 @@ const DECL_CREDIT_KEYS := {
 	# recorded under the declaration's own key, which is the shape the other five channels already have, rather
 	# than treating "hook_answered > 0" as consumption for this one shape.
 	"net_picks": ["net_picks"],
+	# A LABEL PICK IS A DECLARATION CHANNEL TOO (2026-12-26). The Core hook answers a list window from
+	# `prompt_pick`/`prompt_picks` (and the Joey twin from the same key) but nothing ever wrote a credit for it, so a
+	# cell whose whole declaration is a label was refused R-DU ("declared prompt_pick and no window of any kind read
+	# them") on every window it answered correctly - measured on p20_assailant_probe.json, where the picker opens,
+	# the label matches and the row is taken, and the cell was still refused. Same shape as net_picks (2026-12-15):
+	# the credit is recorded under the declaration's own key.
+	"prompt_pick": ["prompt_pick", "prompt_picks"],
 }
 
 ## THE THREE-PART SHAPE (parent ruling 2026-12-15). A key is readable on a step when one of three things says so:
@@ -4573,6 +4587,8 @@ func _run() -> void:
 		_decl_consumed_dlg = 0
 		_decl_consumed_list = 0
 		_decl_credit_keys = {}
+		_hook_list_n = 0
+		_hook_list_sig = ""
 		_credit_log.clear()
 		_ans_declared = 0
 		_ans_consumed = 0
@@ -7541,6 +7557,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					return {"yes": false, "val": -1}
 				if cp_idx < 0:
 					return {"yes": true, "val": 0}
+				# THE LABEL WAS READ BY THIS WINDOW (2026-12-26). Register the picker the hook is answering, then credit
+				# the declaration against it. `prompt_pick_any` (cp_label "") declares no label and credits nothing.
+				if cp_label != "":
+					_register_hook_list_window()
+					_credit_declared("prompt_pick", _hook_list_sig)
 				return {"yes": true, "val": cp_idx}
 			if kind == "opt" and sc.has("confirm_answers"):
 				# Per-prompt Yes/No answers in order (true = Yes), for effects with a menu gate before the optional pick.
@@ -7657,6 +7678,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# the "PROMPT LEFT OPEN" guard reports the cell once instead of a decline loop.
 					_pick_refused = true
 					return true
+				# Joey twin of the Core label credit (2026-12-26): same window, same credit.
+				if pp_label != "" and oi >= 0:
+					_register_hook_list_window()
+					_credit_declared("prompt_pick", _hook_list_sig)
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
 				# ROUND 6, F19: the answer for a declare list is the holder write above PLUS on_yes. ask_declare builds the holder
@@ -20056,6 +20081,24 @@ func _pick_id_guard(want_id: int, want_name: String, n_opts: int, where: String)
 ## THE PICK LABEL CARRIES A SUFFIX THE CELL DID NOT WRITE (2026-12-14): the zone list prints "Zone 2 (empty)" /
 ## "Zone 2 (Ojama King)" while a cell declares "Zone 2". Match the declared label against the FULL option first, then
 ## against the option with its trailing " (...)" stripped, and only then give up. -1 means no row was offered.
+## A HOOK-ANSWERED LIST WINDOW IS A WINDOW THIS CELL OPENED (2026-12-26). The Core and Joey prompt hooks answer a
+## picker BEFORE the engine draws it, so _log_prompt - which files a window when it is drawn or seen on a frame - never
+## sees this one. Measured on p20_assailant_probe.json cell 1: the label resolved, the row was taken, and the ANSWERS
+## line still read windows=1, counting the yes/no gate alone. A credit written without a window is charged ACCOUNTING
+## (run C), and deferring the credit to cell end found nothing to name (run E). So the hook files the window it
+## answered, under a signature of its own, before the credit names it.
+## WHAT THE REGISTRY STILL CANNOT HOLD: this entry says "a picker was answered through the hook". It carries no drawn
+## window's loc/mode (none exists - the engine never drew one), so it can pay for a prompt_pick declaration and cannot
+## stand in for a cell's claim about what the WINDOW looked like. expect_prompt_options reads the payload the hook was
+## handed and is unaffected.
+func _register_hook_list_window() -> void:
+	_hook_list_n += 1
+	_hook_list_sig = "list:hook=%d/mode=list" % _hook_list_n
+	_prompt_log.append({"k": "list", "loc": -1, "mode": -1, "sig": _hook_list_sig, "ord": _hook_list_n})
+	_accuse_pending.append({"kind": "list", "ident": "hook-answered picker (no window drawn)", "sig": _hook_list_sig, "after_assert": _sc_assert_seen, "step_running": _sc_step_running})
+	_sig_live_seen[_hook_list_sig] = int(_sig_live_seen.get(_hook_list_sig, 0)) + 1
+
+
 func _pick_label_row(opts: Array, label: String) -> int:
 	var want: String = label.strip_edges()
 	for i in opts.size():
