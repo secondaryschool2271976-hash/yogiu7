@@ -1,111 +1,167 @@
 {
- "scenarios": [
-  {
-   "name": "4018 clause (b) ONCE PER TURN CONTROL: the same board with the flag clear - the End Phase asks and the clause resolves",
-   "field": [
-    [],
-    []
-   ],
-   "hand": [
-    [],
-    []
-   ],
-   "grave": [
-    [
-     4018,
-     3947
-    ],
-    []
-   ],
-   "act": {
-    "kind": "end_phase_tick",
-    "p": 0,
-    "frames": 200,
-    "list_picks": [
-     0
-    ],
-    "answers": [
-     1
-    ]
-   },
-   "expect": {
-    "p0.hand.has:4018": true,
-    "p0.deck.has:3947": true
-   },
-   "note": "Same board and act with no flag: the offer happens and the clause resolves, which is what makes the cell above a measurement of the flag rather than of the phase."
-  },
-  {
-   "name": "4018 clause (b) ONCE PER TURN WITNESS (must fail): flag spent, asserting 4018 reaches the hand - must fail, because the once-per-turn suppresses it",
-   "field": [
-    [],
-    []
-   ],
-   "hand": [
-    [],
-    []
-   ],
-   "grave": [
-    [
-     4018,
-     3947
-    ],
-    []
-   ],
-   "set_pflags": [
+  "scenarios": [
     {
-     "js_gy_used_turn": 1
+      "name": "4018 clause (b) ONCE PER TURN CONTROL: the same board with the flag clear - the End Phase asks and the clause resolves",
+      "field": [
+        [],
+        []
+      ],
+      "hand": [
+        [],
+        []
+      ],
+      "grave": [
+        [
+          4018,
+          3947
+        ],
+        []
+      ],
+      "act": {
+        "kind": "end_phase_tick",
+        "p": 0,
+        "frames": 200,
+        "list_picks": [
+          0
+        ],
+        "answers": [
+          1
+        ]
+      },
+      "expect": {
+        "p0.hand.has:4018": true,
+        "p0.deck.has:3947": true
+      },
+      "note": "Same board and act with no flag: the offer happens and the clause resolves, which is what makes the cell above a measurement of the flag rather than of the phase."
     },
-    {}
-   ],
-   "act": {
-    "kind": "end_phase_tick",
-    "p": 0,
-    "frames": 200
-   },
-   "expect": {
-    "p0.hand.has:4018": true
-   },
-   "expect_fail": true,
-   "role": "control",
-   "note": "Same board and act as the claim, the opposite expectation on its key."
-  },
-  {
-   "name": "4018 clause (b) ONCE PER TURN: with the turn's use already spent, the End Phase opens no window and nothing moves",
-   "field": [
-    [],
-    []
-   ],
-   "hand": [
-    [],
-    []
-   ],
-   "grave": [
-    [
-     4018,
-     3947
-    ],
-    []
-   ],
-   "set_pflags": [
     {
-     "js_gy_used_turn": 1
+      "name": "4018 clause (b) ONCE PER TURN WITNESS (must fail): flag spent, asserting 4018 reaches the hand - must fail, because the once-per-turn suppresses it",
+      "field": [
+        [],
+        []
+      ],
+      "hand": [
+        [],
+        []
+      ],
+      "grave": [
+        [
+          4018,
+          3947
+        ],
+        []
+      ],
+      "set_pflags": [
+        {
+          "js_gy_used_turn": 1
+        },
+        {}
+      ],
+      "act": {
+        "kind": "end_phase_tick",
+        "p": 0,
+        "frames": 200
+      },
+      "expect": {
+        "p0.hand.has:4018": true
+      },
+      "expect_fail": true,
+      "role": "control",
+      "note": "Same board and act as the claim, the opposite expectation on its key."
     },
-    {}
-   ],
-   "act": {
-    "kind": "end_phase_tick",
-    "p": 0,
-    "frames": 200
-   },
-   "expect": {
-    "p0.hand.has:4018": false,
-    "p0.grave.has:4018": true,
-    "p0.grave.has:3947": true,
-    "p0.deck.has:3947": false
-   },
-   "absence": true,
-   "red_witness": "4018 clause (b) ONCE PER TURN WITNESS (must fail): flag spent, asserting 4018 reaches the hand - must fail, because the once-per-turn suppresses it",
-   "note": "The once-per-turn measured as a SUPPRESSION: the flag is already spent for this turn, so the End Phase opens no window and nothing moves. Witnessed by the must-fail cell above, which proves the same board and act CAN move the card when the flag is clear."
-  }
- ]
+    {
+      "name": "4018 clause (b) ONCE PER TURN: with the turn's use already spent, the End Phase opens no window and nothing moves",
+      "field": [
+        [],
+        []
+      ],
+      "hand": [
+        [],
+        []
+      ],
+      "grave": [
+        [
+          4018,
+          3947
+        ],
+        []
+      ],
+      "set_pflags": [
+        {
+          "js_gy_used_turn": 1
+        },
+        {}
+      ],
+      "act": {
+        "kind": "end_phase_tick",
+        "p": 0,
+        "frames": 200
+      },
+      "expect": {
+        "p0.hand.has:4018": false,
+        "p0.grave.has:4018": true,
+        "p0.grave.has:3947": true,
+        "p0.deck.has:3947": false
+      },
+      "absence": true,
+      "red_witness": "4018 clause (b) ONCE PER TURN WITNESS (must fail): flag spent, asserting 4018 reaches the hand - must fail, because the once-per-turn suppresses it",
+      "note": "The once-per-turn measured as a SUPPRESSION: the flag is already spent for this turn, so the End Phase opens no window and nothing moves. Witnessed by the must-fail cell above, which proves the same board and act CAN move the card when the flag is clear."
+    },
+    {
+      "name": "4018 clause (b) TURN STEP: the once-per-turn is stamped with the turn number, so once the turn has moved on the End Phase offers again and 4018 returns a second time",
+      "field": [
+        [],
+        []
+      ],
+      "hand": [
+        [],
+        []
+      ],
+      "grave": [
+        [
+          4018,
+          3947
+        ],
+        []
+      ],
+      "set_pflags": [
+        {
+          "js_gy_used_turn": 1
+        },
+        {}
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {
+            "op": "turn",
+            "n": 3,
+            "tp": 0
+          },
+          {
+            "op": "phase",
+            "phase": 5,
+            "frames": 200
+          },
+          {
+            "op": "pump",
+            "list_picks": [
+              0
+            ],
+            "answers": [
+              1
+            ],
+            "windows": 1
+          }
+        ]
+      },
+      "expect": {
+        "p0.hand.has:4018": true,
+        "p0.deck.has:3947": true,
+        "p0.grave.has:4018": false
+      },
+      "note": "THE TURN STEP the row never had. The flag is stamped turn 1 and the turn counter is moved to 3 before the End Phase, so this cell says the once-per-turn EXPIRES WITH THE TURN instead of locking the card for the duel. Its other side is the suppression cell in this file: with the flag stamped on the CURRENT turn the End Phase opens nothing. Together they pin the turn-stamp as the mechanism. The turn step writes the turn counter and whose turn it is (turn n=3 tp=0), it does not run the engine's whole end-turn sequence - the clause reads the turn number, and that is what moved."
+    }
+  ]
 }
