@@ -103,7 +103,7 @@
    },
    "note": "Control for the second-harm cell: the same flag, no damage arrives, and a turn passes. The claim is an UNCHANGED value - the flag is armed before the act and still armed after it - so the cell declares allow_static_expect, which the harness asks for by name (NO DELTA otherwise). It reads 1, not true: set_pflags wrote an int here while set_pflag_net writes a bool, and both literals are right for their own writer. What it buys: the flag survives a turn change, so the harm is not confined to the turn the trap resolved in.",
    "allow_static_expect": true,
-   "static_expect_mutant": "MUTANT 2798 SECOND HARM CONTROL: the same armed flag with the damage actually arriving - must go RED"
+   "static_expect_mutant": "MUTANT 2798 SECOND HARM CONTROL: the same armed flag with the damage actually arriving - must go RED [NET]"
   }
  ],
  "online_variant_note": "ONLINE variant of 2798's second harm. Its control is RED online on one player-flag key. UNEXPLAINED: a bare set-and-read probe of the same flag is red offline as well, so the read is not established and this is a reader question, not a card finding."
