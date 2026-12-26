@@ -16057,8 +16057,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var nmask: int = eng.f570450(sp, hpi, hci)
 				print("  SEQ normal_summon p%d idx=%d id=%d mask=0x%x normal=%s" % [sp, hci, scid, nmask, str((nmask & 1) != 0)])
 				if (nmask & 1) == 0:
-					print("  !! seq normal_summon: the hand menu offers no Normal Summon for %d (mask 0x%x)" % [scid, nmask])
-					failures += 1
+					# REFUSE:TRUE, THE WAY THE JOEY BRANCH ALREADY HONOURS IT (parent order 2026-12-26). Above, a step
+					# that declares refuse:true turns "the turn's Normal Summon is already spent" from a charge into a
+					# declared refusal and prints TURNED AWAY AS DECLARED. The Core branch had no such declaration, so a
+					# cell could not say "the opponent declines this summon" on Core at all - 4012's refusal half was
+					# observed in a log and not declarable, which is the limit stated to him in v2.5.9. Same key, same
+					# voice, no new mechanism: without refuse:true the charge is unchanged.
+					if bool(stp.get("refuse", false)):
+						print("  SEQ normal_summon TURNED AWAY AS DECLARED: the hand menu offers no Normal Summon for %d (mask 0x%x) and this step says refuse:true" % [scid, nmask])
+					else:
+						print("  !! seq normal_summon: the hand menu offers no Normal Summon for %d (mask 0x%x)" % [scid, nmask])
+						failures += 1
 					continue
 				eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) & ~0x3c)
 				eng.m.set_u8(0xa1340f, (11 << 1) | (sp & 1))

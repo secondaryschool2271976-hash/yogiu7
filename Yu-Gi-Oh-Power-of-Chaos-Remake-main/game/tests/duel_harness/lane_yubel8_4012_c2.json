@@ -45,6 +45,60 @@
     "p0.field.2": 3939
    },
    "note": "Two Samsara D Lotus on the field in one turn: the first spends the turn's Normal Summon, the second can only exist because of the grant 4012 wrote. The step declares allow_extra because no card may hand out a summon nobody paid for."
+  },
+  {
+   "name": "4012 clause 2 REFUSAL: the granted extra Normal Summon is spent, so a THIRD summon is TURNED AWAY AS DECLARED and the board does not move",
+   "field": [
+    [
+     {
+      "card": 4012,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3939,
+     3939,
+     3939
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 4012,
+      "loc": "field",
+      "z": 0
+     },
+     {
+      "op": "normal_summon",
+      "card": 3939
+     },
+     {
+      "op": "normal_summon",
+      "card": 3939,
+      "allow_extra": true
+     },
+     {
+      "op": "normal_summon",
+      "card": 3939,
+      "refuse": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3939,
+    "p0.field.2": 3939,
+    "p0.field.3": 0,
+    "p0.hand.has:3939": true
+   },
+   "note": "THE HALF THAT WAS OBSERVED BUT NOT DECLARABLE (v2.5.9 limit). 4012 grants one extra Normal Summon; this cell spends the turn's summon and the granted one, then asks for a THIRD and declares refuse:true, which is the opponent declining. Until 2026-12-26 the Core branch of seq normal_summon charged a failure whenever the hand menu offered nothing, so no cell could say this on Core; the Joey branch already honoured the same key and printed TURNED AWAY AS DECLARED. The board must not move: two Lotus on the field, the third still in hand."
   }
  ]
 }
