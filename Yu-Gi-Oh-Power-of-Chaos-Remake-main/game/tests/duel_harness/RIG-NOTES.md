@@ -1805,6 +1805,20 @@ partition check is itself counting a doubly-labelled cell twice (REFUSED + UNMEA
 shapes in this file). (2) `ARM-A` reading REFUSED and UNMEASURED at once: a refusal is not "no delta", and a bucket that
 says otherwise will make every refusal look like a hole in a later census.
 
+**ANNOTATION (2026-12-26): the `== CENSUS MISMATCH` line quoted in (1) above no longer exists.** It was retired by patch
+0008 on 26 Dec 2026, because in a merged run it contradicted the partition line printed one line above it: it said "9
+cell(s) landed in no bucket" where the partition line said 0 did, and its own "none named" contradicted its own count.
+The quote stays, because the past run happened and the finding in (1) is real - a negative "landed in no bucket" count
+means a cell was bucketed TWICE, and the harness now reports that directly, in the partition line and in the DOUBLE
+BUCKET lines above it. What a reader will find today instead is one line:
+`!! CENSUS PARTITION BROKEN: N bucket(s) for M executed cell(s); K cell(s) reached NO bucket (names); J cell(s) were
+bucketed TWICE (the DOUBLE BUCKET lines above); L cell(s) never reached the CELL verdict block (names and kinds)`,
+which names the cells, states that a repeated cell name is one cell to this census, and is the only line that reports a
+partition defect. The clause naming cells that never reached the CELL verdict block is CODE-READ ONLY: every run so far
+prints "none" for it, which is a true statement about a suite where no cell executes without reaching the verdict block
+- not a proof that the clause works. Do not build a fixture to make it print names; if one ever does, the line will say
+which cell and the run is worth reading.
+
 ## THREE COUNTERS, ONE CELL, THREE STORIES - AND A REFUSAL THAT NAMED THE WRONG CULPRIT (2026-12-25, measured)
 
 `sp2_b4` 2743 and 2719 were read for a week as "the harness answers the first dialog and auto-answers the rest". The
