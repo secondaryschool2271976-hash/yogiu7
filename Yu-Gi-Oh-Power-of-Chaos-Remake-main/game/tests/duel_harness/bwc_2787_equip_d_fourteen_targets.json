@@ -2,6 +2,7 @@
  "scenarios": [
 {
    "name": "2787 Blast with Chain: on a 14-target board, pick your side then a target the shared picker omitted",
+"drain_chain": true,
    "lang": "e",
    "hand": [
     [],
