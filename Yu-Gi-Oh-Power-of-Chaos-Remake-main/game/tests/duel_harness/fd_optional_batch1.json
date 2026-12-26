@@ -68,7 +68,7 @@
    "expect_fail": true
   },
   {
-   "name": "2544 DMoC (You can target 1 Spell in your GY; add it): Cancel adds nothing",
+   "name": "2544 DMoC (You can target 1 Spell in your GY; add it): Cancel adds nothing; the cancel OFFER is not evaluable on a pile window (expect_cancel_offered is read only in the list branch, and a pile prompt carries no cancel flag), so this cell asserts the DECLINE and the unchanged board",
    "prompt_pick": "",
    "prompt_pick_any": true,
    "field": [
@@ -112,8 +112,7 @@
     "p0.hand.has:1008": false,
     "p0.grave.has:1008": true
    },
-   "prompt_cancel": true,
-   "expect_cancel_offered": true
+   "prompt_cancel": true
   },
   {
    "name": "CONTROL 2544: Cancel expecting the spell added (must fail)",
@@ -354,7 +353,7 @@
    "expect_fail": true
   },
   {
-   "name": "2588 Slime (You can add 1 Ra Spell/Trap from your Deck): Cancel adds nothing",
+   "name": "2588 Slime (You can add 1 Ra Spell/Trap from your Deck): Cancel adds nothing; the cancel OFFER is not evaluable on a pile window (expect_cancel_offered is read only in the list branch, and a pile prompt carries no cancel flag), so this cell asserts the DECLINE and the unchanged board",
    "prompt_pick": "",
    "prompt_pick_any": true,
    "hand": [
@@ -442,8 +441,7 @@
    "expect": {
     "p0.hand.has:2507": false
    },
-   "prompt_cancel": true,
-   "expect_cancel_offered": true
+   "prompt_cancel": true
   },
   {
    "name": "CONTROL 2588: Cancel expecting the card added (must fail)",

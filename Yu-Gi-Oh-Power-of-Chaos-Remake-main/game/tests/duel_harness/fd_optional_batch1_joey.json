@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "JOEY 2588 Slime (You can add 1 Ra Spell/Trap from your Deck): Cancel adds nothing",
+   "name": "JOEY 2588 Slime (You can add 1 Ra Spell/Trap from your Deck): Cancel adds nothing; the cancel OFFER is not evaluable on a pile window (expect_cancel_offered is read only in the list branch, and a pile prompt carries no cancel flag), so this cell asserts the DECLINE and the unchanged board",
    "hand": [
     [
      2588,
@@ -73,7 +73,6 @@
    ],
    "prompt_pick": "",
    "prompt_cancel": true,
-   "expect_cancel_offered": true,
    "act": {
     "kind": "p16_steps",
     "card": 2588,
