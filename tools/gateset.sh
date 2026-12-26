@@ -101,8 +101,14 @@ if [ $rc -ne 0 ]; then grep -E '^  NEW ' "$OUT/bootduelreach.log" | sed 's/^/BOO
 # the CHUNK line below; no exit code, bucket or threshold is changed here.
 buckets() {
   local log="$1" r u e
-  r=$(grep -oE '^== REFUSED cells=[0-9]+' "$log" | tail -1 | grep -oE '[0-9]+$')
-  u=$(grep -E '^== UNMEASURED' "$log" | tail -1 | grep -oE ': [0-9]+ cell' | grep -oE '[0-9]+')
+  # The CENSUS line's own fields are the buckets. Read them first: the UNMEASURED
+  # trailer is a FLAG list and counts a cell that is already counted in refused,
+  # so on a census that has the partition fields the trailer overstates unmeasured
+  # and manufactures a gap. Trailers are the fallback for older census lines only.
+  r=$(grep -E '^== CENSUS' "$log" | tail -1 | grep -oE ' refused=[0-9]+' | grep -oE '[0-9]+')
+  u=$(grep -E '^== CENSUS' "$log" | tail -1 | grep -oE ' unmeasured=[0-9]+' | grep -oE '[0-9]+')
+  [ -z "$r" ] && r=$(grep -oE '^== REFUSED cells=[0-9]+' "$log" | tail -1 | grep -oE '[0-9]+$')
+  [ -z "$u" ] && u=$(grep -E '^== UNMEASURED' "$log" | tail -1 | grep -oE ': [0-9]+ cell' | grep -oE '[0-9]+')
   e=$(grep -E '^== CHUNK' "$log" | tail -1 | grep -oE 'executed=[0-9]+' | grep -oE '[0-9]+')
   r=${r:-0}; u=${u:-0}
   # Both counts are the harness's own and are NEVER reconciled: when they sum to
