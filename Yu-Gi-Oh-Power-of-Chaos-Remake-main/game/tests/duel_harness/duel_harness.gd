@@ -5099,11 +5099,21 @@ func _run() -> void:
 						# THE HOLE'S SIGNATURE, named so the corpus can be counted: these keys moved, but only AFTER the
 						# act returned - which is exactly what used to take the cell out of this guard and leave it GREEN.
 						print("  .. LATE MOVER: %d asserted key(s) moved only after the act (%s); before 2026-12-18 this cell passed on them" % [_late_moved.size(), ", ".join(_late_moved)])
-					_sc_unmeasured = "no asserted key moved WHILE THE ACT RAN (%d of %d already held before it%s) - the cell asserts the board it set up, not a change the act made. THE ACT ITSELF RAN AND RESOLVED (this is not an unrun cell): what is missing is a WITNESS that the unchanged values are the claim - declare allow_static_expect and name a mutant twin that goes RED on the same board, or point at a sibling control cell whose act does move the board. Neither the refusal nor its correctness is visible to this instrument, so this cell cannot say the card refused correctly" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
-					_sc_unmeasured_nodelta = true
-					_sc_unmeasured_count += 1
-					_unmeasured_cells.append(_sc_name)
-					print("== NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
+					if _cell_role == "control" and _ctl_designed_red:
+						# A MUST-FAIL CONTROL THAT FAILED AS DESIGNED ALREADY HAS A VERDICT (parent ruling 2026-12-26, cause A of the
+						# census mismatch). It is bucketed role_control and that bucket IS its verdict; counting it unmeasured as well
+						# made the census sum read executed+1 on six runs of tonight's sweep (4 cells in 3 files: lane_4018_opt,
+						# fd_optional_batch1_joey x2, tribute_prompt_msg). The two branches above this one already carry exactly this
+						# exemption - the ABSENCE branch resolves its red_witness, the NON-OFFER branch needs a named control - so this
+						# is the third branch getting the rule the other two have, not a new rule. What such a cell measures is that the
+						# claim beside it CAN FAIL; it does not need an in-act delta to say so.
+						print("== NO DELTA on a designed-red control '%s': NOT counted unmeasured - its verdict is that its must-fail claim failed, which is the role_control bucket's fact." % _sc_name)
+					else:
+						_sc_unmeasured = "no asserted key moved WHILE THE ACT RAN (%d of %d already held before it%s) - the cell asserts the board it set up, not a change the act made. THE ACT ITSELF RAN AND RESOLVED (this is not an unrun cell): what is missing is a WITNESS that the unchanged values are the claim - declare allow_static_expect and name a mutant twin that goes RED on the same board, or point at a sibling control cell whose act does move the board. Neither the refusal nor its correctness is visible to this instrument, so this cell cannot say the card refused correctly" % [_no_delta_keys.size(), _ex_n, ", ".join(_no_delta_keys)]
+						_sc_unmeasured_nodelta = true
+						_sc_unmeasured_count += 1
+						_unmeasured_cells.append(_sc_name)
+						print("== NO DELTA '%s': %s." % [_sc_name, _sc_unmeasured])
 		# AN ABSENCE CLAIM IS A PROPERTY OF THE CELL, NOT OF WHETHER ITS KEYS HELD (2026-12-16). The whole block above
 		# sits behind four facts that together mean "nothing moved" - right for the NO-DELTA guard, which is asking
 		# exactly that, and WRONG as the only door into the absence handling. A cell that declares `absence: true` and
@@ -5989,7 +5999,27 @@ func _run() -> void:
 	# is the defect this whole lane is about, so it is in the sum.
 	# REFUSED IS ONE OF THE BOOKS (parent ruling 2026-12-10). It was bucketed and then left out of this sum, so any run
 	# with a refusal printed "buckets sum to 2 but executed=4" - the cells were counted as refused and as nothing else.
-	var _census_sum: int = _sc_false_expect + _sc_known_red + _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence + _sc_refused_n + _sc_setup_n + _sc_coverage_n + _sc_instrument_n
+	# COUNT ONCE (parent ruling 2026-12-26, cause B - the dominant cause of tonight's 28 mismatches). A REFUSED CELL IS
+	# ALSO FLAGGED UNMEASURED BY DESIGN: a refusal means the engine asked and the cell declared no answer, and that is
+	# also what sets unmeasured, so the two counters below both see it and the sum counted one execution twice. Measured:
+	# run2588 executed=12 refused=12 unmeasured=6 and runb1 executed=65 refused=44 unmeasured=21, each printing
+	# "buckets sum to N but executed=N-1" with ZERO cells whose verdict reads UNMEASURED. The cell has ONE bucket -
+	# refused, the reason it has no verdict - and the overlap is subtracted HERE rather than by clearing the unmeasured
+	# flag, because the flag is what the per-cell line and the UNMEASURED list report. It is PRINTED, never silently
+	# absorbed: a lane reading refused= must not have to guess how many of them carried the other label too.
+	var _ov_unmeasured_refused: Array[String] = []
+	var _unmeasured_dupes: Array[String] = []
+	var _ov_seen: Dictionary = {}
+	for _on in _unmeasured_cells:
+		var _ons: String = str(_on)
+		if _ov_seen.has(_ons):
+			if not _unmeasured_dupes.has(_ons):
+				_unmeasured_dupes.append(_ons)
+			continue
+		_ov_seen[_ons] = true
+		if _refused_cells.has(_ons):
+			_ov_unmeasured_refused.append(_ons)
+	var _census_sum: int = _sc_false_expect + _sc_known_red + _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_weak + _sc_role_control + _sc_role_control_broken + _sc_unmeasured_count + _sc_absence + _sc_refused_n - _ov_unmeasured_refused.size() + _sc_setup_n + _sc_coverage_n + _sc_instrument_n
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -6069,10 +6099,36 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d false_expect=%d expect_fail_no_role=%d wrong_player_warned=%d of which passed=%d known_red=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d weak=%d role_control=%d role_control_broken=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d wrong_window=%d credit_still_open=%d" % [ran, _sc_false_expect, _sc_expect_fail_no_role, _sc_wp_warned, _sc_wp_warned_passed, _sc_known_red, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_weak, _sc_role_control, _sc_role_control_broken, _sc_unmeasured_count, _sc_absence, _sc_refused_n, _sc_setup_n, _sc_coverage_n, _sc_instrument_n, _wrong_window_charged, _credit_open_charged])
+	# EVERY FIELD IN THIS LINE IS A BUCKET (parent ruling 2026-12-26). The counts are derived from _cell_buckets, which
+	# holds exactly one bucket per cell, so the fields partition the executed cells BY CONSTRUCTION: a counter that also
+	# carries a label - unmeasured set on a refused cell, or on a designed-red mutant - can no longer inflate a field.
+	# The old counters are kept, LABELLED, in the parenthetical at the end, because lanes read them.
+	# THE ASSERTION IS NOT DECORATION: a derived total looks clean even when it has silently DROPPED a cell, so a cell
+	# that reached no bucket, or one that was bucketed twice, is named here instead of vanishing into a total that adds up.
+	var _bkt: Dictionary = {}
+	for _bk in _cell_buckets.keys():
+		var _bvs: String = str(_cell_buckets[_bk])
+		_bkt[_bvs] = int(_bkt.get(_bvs, 0)) + 1
+	var _bkt_none: Array[String] = []
+	for _sn2 in _seen:
+		if not _cell_buckets.has(_sn2):
+			_bkt_none.append(str(_sn2))
+	var _bkt_sum: int = 0
+	for _bkn in _bkt.keys():
+		_bkt_sum += int(_bkt[_bkn])
+	_census_sum = _bkt_sum
+	print("== CENSUS executed=%d false_expect=%d known_red=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d controls_broken=%d weak=%d role_control=%d unmeasured=%d absence=%d refused=%d setup=%d coverage=%d instrument=%d buckets_total=%d (labels, NOT buckets and never in the total: expect_fail_no_role=%d record_red=%d role_control_broken=%d wrong_window=%d credit_still_open=%d wrong_player_warned=%d of_which_passed=%d unmeasured_flag=%d refused_also_flagged_unmeasured=%d)" % [ran, int(_bkt.get("false_expect", 0)), int(_bkt.get("known_red", 0)), int(_bkt.get("passed", 0)), int(_bkt.get("rejected", 0)), int(_bkt.get("not_judgeable", 0)), int(_bkt.get("no_declared_claim", 0)), int(_bkt.get("record", 0)), int(_bkt.get("controls_broken", 0)), int(_bkt.get("weak_claim", 0)), int(_bkt.get("control", 0)), int(_bkt.get("unmeasured", 0)), int(_bkt.get("absence", 0)), int(_bkt.get("refused", 0)), int(_bkt.get("setup", 0)), int(_bkt.get("coverage", 0)), int(_bkt.get("instrument", 0)), _bkt_sum, _sc_expect_fail_no_role, _sc_record_red, _sc_role_control_broken, _wrong_window_charged, _credit_open_charged, _sc_wp_warned, _sc_wp_warned_passed, _sc_unmeasured_count, _ov_unmeasured_refused.size()])
+	if _bkt_sum != ran or not _bkt_none.is_empty() or _double_bucket > 0:
+		print("  !! CENSUS PARTITION BROKEN: %d bucket(s) for %d executed cell(s); %d cell(s) reached NO bucket (%s); %d cell(s) were bucketed TWICE (the DOUBLE BUCKET lines above). A derived total that adds up while a cell is missing is worse than one that does not add up: name the cells, never adjust the sum." % [_bkt_sum, ran, _bkt_none.size(), (", ".join(_bkt_none) if not _bkt_none.is_empty() else "none"), _double_bucket])
 	if not _expect_fail_no_role.is_empty():
 		# THE LIST, because a count a lane cannot act on is a number that gets quoted and never fixed.
 		print("== EXPECT_FAIL WITHOUT role=\"control\" (%d cell(s)): %s" % [_expect_fail_no_role.size(), ", ".join(_expect_fail_no_role)])
+	if not _ov_unmeasured_refused.is_empty():
+		# THE LIST, for the same reason as the EXPECT_FAIL list above: a count a lane cannot act on gets quoted and
+		# never fixed. Every name here is counted ONCE, in refused.
+		print("== REFUSED AND FLAGGED UNMEASURED (%d cell(s), counted once - in refused): %s" % [_ov_unmeasured_refused.size(), ", ".join(_ov_unmeasured_refused)])
+	if not _unmeasured_dupes.is_empty():
+		print("  !! UNMEASURED LIST CARRIES A DUPLICATE (%d): %s - the count and the list disagree here, and that is a defect in the counting, not in the cells. Never paper over it by adjusting the sum." % [_unmeasured_dupes.size(), ", ".join(_unmeasured_dupes)])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
