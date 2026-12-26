@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "TYPE GUARD ARM: an act.steps that is not an array is refused by name instead of killing the cell before any verdict - the board is 3049's, only the type of the key is wrong",
+   "carddb": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3049,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [],
+    [
+     3023,
+     3023,
+     3023,
+     3023,
+     3023,
+     3023,
+     3023,
+     3023
+    ]
+   ],
+   "act": {
+    "kind": "battle_damage",
+    "card": 3049,
+    "loc": "field",
+    "z": 0,
+    "amount": 100,
+    "answers": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "steps": 3
+   },
+   "expect_text": [
+    "Terrorking Archfiend"
+   ]
+  }
+ ]
+}
