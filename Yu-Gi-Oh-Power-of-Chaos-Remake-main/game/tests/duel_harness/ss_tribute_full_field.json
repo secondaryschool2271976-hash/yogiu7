@@ -364,6 +364,7 @@
 },
 {
 "name": "full 2648 sorcerer",
+"drain_chain": true,
 "hand": [
 [
 2648
@@ -400,7 +401,8 @@
 "card": 2648,
 "loc": "hand",
 "kind": "core_hand_action",
-"action": 10
+"action": 10,
+"list_picks": [0, 0]
 },
 "expect": {
 "p0.field.0": 2648
