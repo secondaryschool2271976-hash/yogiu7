@@ -3200,25 +3200,23 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			# zones" test even while the engine's clear is still pending - that read is what used to skip the whole
 			# equip half (destroyed_n=2 free_st_n=4, measured 2026-12-24).
 			var free_st_n: int = CustomDuelOps.count_free_st(duel, p)
-			var eq_cnt = 0
+			# THE EQUIP IS DEFERRED UNTIL THE SWEPT CARDS ARE REALLY GONE (2026-12-26). "Destroying cards and
+			# equipping cards do not happen at the same time", and the engine clears a destroyed card's zone after
+			# the resolution that destroyed it. A placement taken inside this resolution can therefore only use
+			# zones that were already empty: free_st_zone refuses a pending zone (a placement aimed there is dumped
+			# to the GY) while count_free_st counts it, so the gate below passes and the loop comes up short.
+			# Measured cost of that split, on the tree before this: one own S/T card swept = one equip lost (4 of 5,
+			# atk 8000), two = two lost (3 of 5, 6000). Finishing the removal inline was measured WRONG: the engine's
+			# pending clear then takes the piece placed in that zone to the GY (atk 11000, one equip eaten, because
+			# 2657 gains 1000 per Forbidden One in the GY). So the equip waits for the clear.
 			# RULING: the equip half applies only if at least one card was destroyed and five S/T zones are usable.
 			if destroyed_n > 0 and free_st_n >= 5:
-				for _k in 5:
-					var slot = CustomDuelOps.free_st_zone(duel, p)
-					if slot < 0:
-						break
-					var fi = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.FORBIDDEN_ONE_IDS)
-					var floc = CustomDuelOps.LOC_HAND
-					if fi < 0:
-						fi = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.FORBIDDEN_ONE_IDS)
-						floc = CustomDuelOps.LOC_DECK
-					if fi < 0:
-						break
-					var tz = CustomDuelOps.set_st_from_pile(duel, p, floc, fi, p, true)
-					if tz >= 0:
-						CustomDuelOps.link_equip(duel, p, tz, p, ez)
-						eq_cnt += 1
-			CustomDuelOps.add_stat_mod(duel, p, ez, eq_cnt * 2000, 0, false)
+				var swept_zones: Array = []  # [player, zone] of every S/T zone this sweep emptied
+				for pl in 2:
+					for sz in range(5, 10):
+						if CustomDuelOps._st_freed_now(duel, pl, sz):
+							swept_zones.append([pl, sz])
+				_blaze_equip_after_clear(duel, p, ez, swept_zones)
 			CustomDuelOps.set_pflag_net(duel, p, "locked_st_until_ep", t)
 			# Printed: "also you cannot activate other cards' effects for the rest of this turn". locked_st_until_ep
 			# only reaches the Spell and Trap can_activate gates, so on its own it left every MONSTER effect
@@ -6378,3 +6376,50 @@ static func _osg_gy_continuous_spell(duel, p: int) -> int:
 		if idx != 0 and CustomEffectsMonsters2._is_continuous_spell_row(duel, idx):
 			return i
 	return -1
+
+
+## 2622 Blaze, the equip half, placed only once the cards this sweep destroyed have really left their zones
+## (2026-12-26). The printed order is destroy, THEN equip, and the engine clears a destroyed card's zone after the
+## resolution that destroyed it, so an equip taken inside that resolution can only use zones that were already
+## empty. Measured on the tree before this: one own S/T card swept cost one equip (4 of 5, atk 8000) and two cost
+## two (3 of 5, 6000), because free_st_zone refuses a zone the engine has not cleared while count_free_st counts it
+## so the "five usable zones" gate still passes. Completing the removal inline instead was measured WRONG - the
+## engine's own clear then takes the piece placed in that zone to the GY (atk came back 11000: five equips at 2000
+## plus 1000 for the Forbidden One that landed in the GY, 2657's own clause). So this waits, through the primitive
+## battle destruction already uses, until every zone the sweep emptied answers empty.
+## WAITING ON ZONES, NOT ON ONE CARD, is what the two-own-card cell taught: the engine clears them one at a time,
+## and a wait keyed on the first card fired while the second zone still answered occupied (4 of 5 again). And the
+## wait is only re-armed while the card is still on its way to the GY: a zone that answers occupied AFTER its card
+## is already in the GY is the engine's stale table entry, and deferring on it again fired immediately every tick
+## and burned the cell's idle cap (measured).
+static func _blaze_equip_after_clear(duel, p: int, ez: int, swept_zones: Array) -> void:
+	for e in swept_zones:
+		var zp: int = int(e[0])
+		var zz: int = int(e[1])
+		if CustomDuelOps.zone_idx(duel, zp, zz) != 0:
+			var holder: int = CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, zp, zz))
+			if CustomDuelOps.find_pile_index_by_id(duel, zp, CustomDuelOps.LOC_GRAVE, holder) < 0:
+				CustomDuelOps.defer_until_grave(duel, zp, holder, func() -> void:
+					_blaze_equip_after_clear(duel, p, ez, swept_zones))
+				return
+	# Re-read the gate now that the swept cards have left: this is the printed five unless something else still
+	# occupies the row (an immune card the sweep could not take).
+	if CustomDuelOps.count_free_st(duel, p) < 5:
+		return
+	var eq_cnt: int = 0
+	for _k in 5:
+		var slot: int = CustomDuelOps.free_st_zone(duel, p)
+		if slot < 0:
+			break
+		var fi: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.FORBIDDEN_ONE_IDS)
+		var floc: int = CustomDuelOps.LOC_HAND
+		if fi < 0:
+			fi = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.FORBIDDEN_ONE_IDS)
+			floc = CustomDuelOps.LOC_DECK
+		if fi < 0:
+			break
+		var tz: int = CustomDuelOps.set_st_from_pile(duel, p, floc, fi, p, true)
+		if tz >= 0:
+			CustomDuelOps.link_equip(duel, p, tz, p, ez)
+			eq_cnt += 1
+	CustomDuelOps.add_stat_mod(duel, p, ez, eq_cnt * 2000, 0, false)

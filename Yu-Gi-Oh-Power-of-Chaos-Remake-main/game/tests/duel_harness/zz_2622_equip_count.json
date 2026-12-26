@@ -1,0 +1,57 @@
+{
+ "note": "2622 Obliterate!!! Blaze, the equip count. Printed: 'destroy as many cards in the Spell & Trap Zones as possible, then equip 5 Forbidden One monsters from your hand and/or Deck to this card as Equip Spells that each give it 2000 ATK'. The equip half now waits for the engine's clear of the cards the sweep destroyed, so the zones they held are placement targets and the count no longer depends on how much of YOUR OWN backrow the sweep took. atk.0 = 2000 x equips on 2657 The Legendary Exodia Incarnate (0 base, plus 1000 per Forbidden One in the GY, so a piece eaten into the GY shows up as 11000 and is not confusable with a correct 10000).",
+ "scenarios": [
+  {
+   "name": "2622 EQUIP COUNT: own S/T row EMPTY (only the opponent's card to sweep) - the printed five",
+   "first": 0,
+   "field": [[{"card":2657,"zone":0,"c":0}],[{"card":343,"zone":5,"c":1}]],
+   "hand": [[2622,16,17,18],[]],
+   "deck_top": [[19,20],[]],
+   "act": {"p":0,"kind":"activate","card":2622,"loc":"hand"},
+   "expect": {"p0.lp": 4000, "p0.atk.0": 10000},
+   "note": "Already correct before this change (measured 26 Dec: 5 equips, 10000) and it must not move. If it does, the deferral broke a board that worked."
+  },
+  {
+   "name": "2622 EQUIP COUNT: ONE own S/T card (2610 Millennium Revelation) swept - five, not four",
+   "first": 0,
+   "field": [[{"card":2657,"zone":0,"c":0},{"card":2610,"zone":5,"c":0}],[{"card":343,"zone":5,"c":1}]],
+   "hand": [[2622,16,17,18],[]],
+   "deck_top": [[19,20],[]],
+   "act": {"p":0,"kind":"activate","card":2622,"loc":"hand"},
+   "expect": {"p0.lp": 4000, "p0.atk.0": 10000},
+   "note": "THE MUST-FAIL ARM. This cell is 8000 on the tree before the deferral, 0 if the deferral never fires at all, and 11000 if the equip half runs before the engine's clear and the clear then eats a piece. Only a deferral that fires after the clear reads 10000."
+  },
+  {
+   "name": "2622 EQUIP COUNT: TWO own S/T cards (2610 z5, 343 z6) swept - five, not three",
+   "first": 0,
+   "field": [[{"card":2657,"zone":0,"c":0},{"card":2610,"zone":5,"c":0},{"card":343,"zone":6,"c":0}],[{"card":343,"zone":5,"c":1}]],
+   "hand": [[2622,16,17,18],[]],
+   "deck_top": [[19,20],[]],
+   "act": {"p":0,"kind":"activate","card":2622,"loc":"hand"},
+   "expect": {"p0.lp": 4000, "p0.atk.0": 10000},
+   "note": "The scaling case: 6000 before this change, because each own card the sweep took cost one equip."
+  },
+  {
+   "name": "2622 EQUIP COUNT MUTANT (must fail): the same one-own-card board claiming the pre-fix four equips",
+   "first": 0,
+   "field": [[{"card":2657,"zone":0,"c":0},{"card":2610,"zone":5,"c":0}],[{"card":343,"zone":5,"c":1}]],
+   "hand": [[2622,16,17,18],[]],
+   "deck_top": [[19,20],[]],
+   "act": {"p":0,"kind":"activate","card":2622,"loc":"hand"},
+   "expect": {"p0.lp": 4000, "p0.atk.0": 8000},
+   "expect_fail": true,
+   "note": "RED on any tree where the deferral works, GREEN the moment the count goes back to depending on the pending zone - so the limit this change removes cannot come back silently."
+  },
+  {
+   "name": "2622 EQUIP COUNT MUTANT (must fail): the same board claiming NOTHING was equipped, the a772e346 regression shape",
+   "first": 0,
+   "field": [[{"card":2657,"zone":0,"c":0},{"card":2610,"zone":5,"c":0}],[{"card":343,"zone":5,"c":1}]],
+   "hand": [[2622,16,17,18],[]],
+   "deck_top": [[19,20],[]],
+   "act": {"p":0,"kind":"activate","card":2622,"loc":"hand"},
+   "expect": {"p0.lp": 4000, "p0.atk.0": 0},
+   "expect_fail": true,
+   "note": "The 'the equip half quietly stopped happening' arm: a deferral that drops its callback reads 0 here, and this cell would then pass - which is why the claim cell above has to be read with it."
+  }
+ ]
+}
