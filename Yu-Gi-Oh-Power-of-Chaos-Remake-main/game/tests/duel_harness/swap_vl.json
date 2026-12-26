@@ -32,8 +32,7 @@
     "amount": 1000,
     "answers": [
      1
-    ],
-    "steps": 3
+    ]
    },
    "expect_fail": true,
    "expect": {
