@@ -2572,6 +2572,20 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		_pf_pack_unnamed_cells += 1
 		if not _pf_pack_cell_named:
 			_pf_pack_all_unnamed_cells += 1
+	# ---- PF32 (2026-12-26): A BY-LABEL PICK CANNOT MATCH AN UNNAMED CARD, so a cell that picks by label on a
+	# board this pack cannot name is not a measurement - it refuses R-DU, and R-DU reads as "this card does nothing",
+	# which is a card finding it is not. That is what produced the 3-REFUSED log that made a whole battle route look
+	# dead for a month. Counted is not enough here: the count printed and the run continued into the refusal, so the
+	# number existed and the false finding happened anyway. It refuses instead, before the run.
+	# WHAT IT DOES NOT COVER: it fires on `prompt_pick` (the by-label pick key this harness has) and on a board holding
+	# at least one id the pack cannot name, or on a pack with no card table at all. A cell that picks by ROW is not
+	# touched by it - a row pick does not need a name to match - and a by-label cell whose board happens to hold only
+	# ids this pack CAN name is also untouched, because there the label can match.
+	var _pf_label_seq: Array = sc.get("prompt_picks", []) if typeof(sc.get("prompt_picks", [])) == TYPE_ARRAY else []
+	var _pf_label_pick := ", ".join(PackedStringArray(_pf_label_seq.map(func(x): return str(x)))) if not _pf_label_seq.is_empty() else str(sc.get("prompt_pick", ""))
+	if _pf_label_pick != "" and (not _pf_pack_ids_known or _pf_pack_cell_unnamed):
+		_pf_rej(fname, sname, "%s=[%s] %s" % [("prompt_picks" if not _pf_label_seq.is_empty() else "prompt_pick"), _pf_label_pick, ("on a pack with no card table" if not _pf_pack_ids_known else "on a board holding an id this pack cannot name")],
+			"a by-label pick can never match an unnamed card, so this cell would refuse R-DU and R-DU reads as a card finding - the pack cannot name these ids, so this is not a measurement", "PF32")
 	# ---- PF13..PF19: the act line.
 	var act: Variant = sc.get("act", {})
 	if act != null and typeof(act) != TYPE_DICTIONARY:
