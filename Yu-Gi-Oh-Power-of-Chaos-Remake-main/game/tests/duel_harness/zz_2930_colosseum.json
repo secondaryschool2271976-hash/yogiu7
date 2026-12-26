@@ -82,6 +82,7 @@
     ]
    },
    "expect_fail": true,
+   "role": "control",
    "mutant": true,
    "expect": {
     "p0.field.any:2561": true,
