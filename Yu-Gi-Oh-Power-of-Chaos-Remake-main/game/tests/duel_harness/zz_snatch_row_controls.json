@@ -142,6 +142,7 @@
     ]
    },
    "record_only": true,
+   "record_reason": "Records the board after activating 1068 from the hand with all five of the activator's monster zones full: whether the Spell is consumed and where the stolen monster lands. No claim is asserted because the rules answer - refuse at activation, or resolve with nowhere to put the monster - is not established yet, so a pass here would be a claim about an undecided rule.",
    "expect": {}
   },
   {
