@@ -1,130 +1,234 @@
 {
- "scenarios": [
-  {
-   "name": "2622 lock control: with 2622 never activated, Hinotama's engine hand mask carries ACTIVATE (bit 8)",
-   "first": 0,
-   "field": [
-    [
-     {
-      "card": 2657,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 2610,
-      "zone": 5,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "hand": [
-    [
-     343,
-     16,
-     17,
-     18,
-     2610
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "kind": "p16_steps",
-    "steps": [
-     {
-      "op": "activate",
-      "card": 343,
-      "loc": "hand",
-      "can": true,
-      "resolve": false
-     }
-    ]
-   },
-   "note": "Same board as the claim cell with 2622 absent, so the only difference is whether 2622 resolved. 343 Hinotama is a base-set Normal Spell with no condition and no target.",
-   "deck_top": [
-    [
-     19,
-     20
-    ],
-    []
-   ]
-  },
-  {
-   "name": "2622 lock claim: after Obliterate!!! Blaze resolves the same hand card loses ACTIVATE, and it is back next turn",
-   "first": 0,
-   "field": [
-    [
-     {
-      "card": 2657,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 2610,
-      "zone": 5,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "hand": [
-    [
-     2622,
-     16,
-     17,
-     18,
-     2610
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "kind": "p16_steps",
-    "steps": [
-     {
-      "op": "activate",
-      "card": 2622,
-      "loc": "hand"
-     },
-     {
-      "op": "engine_draw",
-      "n": 1
-     },
-     {
-      "op": "activate",
-      "card": 343,
-      "loc": "hand",
-      "can": false,
-      "resolve": false
-     },
-     {
-      "op": "turn",
-      "n": 2,
-      "tp": 0
-     },
-     {
-      "op": "activate",
-      "card": 343,
-      "loc": "hand",
-      "can": true,
-      "resolve": false
-     }
-    ]
-   },
-   "expect": {
-    "p0.lp": 4000,
-    "p0.hand.has:343": true
-   },
-   "note": "Ran on --game=yugi. Board 2622 itself needs: 2657 The Legendary Exodia Incarnate face up (Level 10, in EXODIA_IDS) for the effect half, four Forbidden One pieces in hand and the fifth in the Deck for the gate's five, and a card in the opponent's S/T zone. pay_half_lp 8000 -> 4000 is the witness that 2622 actually resolved.",
-   "deck_top": [
-    [
-     19,
-     20,
-     343
-    ],
-    []
-   ]
-  }
- ]
+  "scenarios": [
+    {
+      "name": "2622 lock CONTROL: with Obliterate!!! Blaze never activated, Super Polymerization is offered",
+      "field": [
+        [
+          {
+            "card": 2657,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2610,
+            "zone": 5,
+            "c": 0
+          },
+          {
+            "card": 34,
+            "zone": 1,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 808,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2622,
+          16,
+          17,
+          18,
+          343,
+          4011
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          19,
+          20
+        ],
+        []
+      ],
+      "fusion": [
+        [
+          2545
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 4011,
+            "loc": "hand",
+            "can_effect": true,
+            "resolve": false
+          }
+        ]
+      },
+      "expect": {},
+      "note": "THE 2622 LOCK LIVES HERE. exodia_2622_lock.json was retired on 26 Dec 2026: its board could never resolve the card - one Forbidden One piece against a gate that wants five - so none of its cells ever measured anything, and the pair it was named for is the three cells below. The same probe on the same board with the card not activated, so the refusal in the claim cell is the lock and not the board."
+    },
+    {
+      "name": "2622 lock CLAIM: after Obliterate!!! Blaze resolves, the same hand Spell is refused by the custom gate",
+      "field": [
+        [
+          {
+            "card": 2657,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2610,
+            "zone": 5,
+            "c": 0
+          },
+          {
+            "card": 34,
+            "zone": 1,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 808,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2622,
+          16,
+          17,
+          18,
+          343,
+          4011
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          19,
+          20
+        ],
+        []
+      ],
+      "fusion": [
+        [
+          2545
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 2622,
+            "loc": "hand"
+          },
+          {
+            "op": "activate",
+            "card": 4011,
+            "loc": "hand",
+            "can_effect": false,
+            "resolve": false
+          }
+        ]
+      },
+      "expect": {
+        "p0.lp": 4000
+      },
+      "note": "The LP half is the witness that 2622 really resolved. The claim is can_effect, the reader that consults this lock (custom_card_effects.gd:455) and the one the live hand menu asks about a HANDLED card (duel_port_l.gd:290-297)."
+    },
+    {
+      "name": "2622 lock EXPIRY: after the turn counter moves the same hand Spell is offered again",
+      "field": [
+        [
+          {
+            "card": 2657,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 2610,
+            "zone": 5,
+            "c": 0
+          },
+          {
+            "card": 34,
+            "zone": 1,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 808,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2622,
+          16,
+          17,
+          18,
+          343,
+          4011
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          19,
+          20
+        ],
+        []
+      ],
+      "fusion": [
+        [
+          2545
+        ],
+        []
+      ],
+      "act": {
+        "kind": "p16_steps",
+        "p": 0,
+        "steps": [
+          {
+            "op": "activate",
+            "card": 2622,
+            "loc": "hand"
+          },
+          {
+            "op": "activate",
+            "card": 4011,
+            "loc": "hand",
+            "can_effect": false,
+            "resolve": false
+          },
+          {
+            "op": "turn",
+            "n": 3,
+            "tp": 0
+          },
+          {
+            "op": "activate",
+            "card": 4011,
+            "loc": "hand",
+            "can_effect": true,
+            "resolve": false
+          }
+        ]
+      },
+      "expect": {
+        "p0.lp": 4000
+      },
+      "note": "Once per turn, measured in both directions on one card: refused with the lock armed, offered after the turn counter moves. The lock flag is never cleared - it is stamped with the turn it was set on, so the comparison is what expires."
+    }
+  ]
 }
