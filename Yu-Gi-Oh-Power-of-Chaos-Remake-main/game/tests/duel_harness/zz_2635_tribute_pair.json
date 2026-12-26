@@ -27,6 +27,7 @@
    "act": {
     "p": 0,
     "kind": "p16_steps",
+    "pick_yes": 1,
     "steps": [
      {
       "op": "ss",
@@ -37,8 +38,7 @@
       "op": "pump",
       "list_picks": [
        0
-      ],
-      "pick_yes": 1
+      ]
      }
     ]
    },
@@ -76,6 +76,7 @@
    "act": {
     "p": 0,
     "kind": "p16_steps",
+    "pick_yes": 1,
     "steps": [
      {
       "op": "ss",
@@ -86,8 +87,7 @@
       "op": "pump",
       "list_picks": [
        1
-      ],
-      "pick_yes": 1
+      ]
      }
     ]
    },
