@@ -1,0 +1,119 @@
+{
+ "_note": "PATCH C's cell: 4016 Phantom of Yubel in CustomDuelOps.YUBEL_BATTLE_IDS, which grants BOTH printed arms through one list - the destruction half is yubel_battle_protected (custom_duel_ops.gd, read by destroy_zone's by_battle branch) and the damage half is the last line of CustomCardEffects.battle_damage_blocked (custom_card_effects.gd:2051). PRINTED: 'Cannot be destroyed by battle, also you take no damage from battles involving this card.' 4016 is 0 ATK / 0 DEF, so Elemental HERO Neos (2500 ATK) attacking it would normally destroy it and take 2500 off its controller. THE CLAIM IS STATIC BY NECESSITY - protection means nothing moves - so it declares allow_static_expect and names the MUTANT beside it, which negates the claim on the same board and must go RED. The third cell is the DRIVE: the same attack against a monster with no clause, where the damage and the destruction are a real delta, so nobody can say the harness declined to attack. GATE UNDER TEST: the battle clause; no lock and no Extra Deck gate is involved. ORDER (measured 2026-12-26): a cell that declares allow_static_expect must name a twin that sits BEFORE it in the file, or PF-STATIC-WITNESS refuses the whole fixture ('the named twin sits at #N, AFTER this cell'). Hence MUTANT, TWIN, CLAIM.",
+ "scenarios": [
+  {
+   "name": "4016 BATTLE MUTANT (must fail): the same board and drive asserting Phantom of Yubel was destroyed by battle and its controller took the 2500 - it must go RED, and it is the mutation the claim's static expectation is witnessed by",
+   "note": "Same field, same attacker, same drive, opposite expectation. Without the protection 4016 would be destroyed by a 2500 ATK attacker and p0 would drop to 5500, so these are the values the claim denies. It must fail on both keys; if it ever passes, either the clause is gone or the battle never happened - and the DRIVE cell below is what separates those two.",
+   "field": [
+    [
+     {
+      "card": 4016,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 4016,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:4016": false,
+    "p0.lp": 5500
+   },
+   "expect_fail": true,
+   "mutant": true
+  },
+  {
+   "name": "4016 BATTLE TWIN (must fail): the same drive against Elemental HERO Avian 2555 where 4016 should be, asserting the claim's keys - it must go RED, and its board really moves, so it is a witness rather than a second board",
+   "note": "The thing under test removed: same attacker, same drive, same keys as the claim, a defender with no clause. Avian is destroyed and p0 drops to 6500, so 4016's absence is visible twice over - the field key and the life points. What this cell carries is the CLAIM's keys, which is why it must fail.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:4016": true,
+    "p0.lp": 8000
+   },
+   "expect_fail": true,
+   "role": "control",
+   "allow_static_expect": true,
+   "mutant": true,
+   "static_expect_mutant": "4016 BATTLE MUTANT (must fail): the same board and drive asserting Phantom of Yubel was destroyed by battle and its controller took the 2500 - must fail, because the clause holds it and deals nothing. This is the mutation the TWIN's static expectation is witnessed by"
+  },
+  {
+   "name": "4016 CANNOT BE DESTROYED BY BATTLE AND ITS CONTROLLER TAKES NO BATTLE DAMAGE: Elemental HERO Neos 2561 (2500 ATK) attacks Phantom of Yubel (0 ATK) and 4016 stays on the field with p0 still at 8000",
+   "note": "Keys: 4016 still on the field (the destruction arm) and p0.lp still 8000 (the damage arm). Both would be false without the list entry - the MUTANT cell is that same board asserting exactly that, and it must fail. p1 keeps Neos and stays at 8000: 4016 prints no burn clause.",
+   "field": [
+    [
+     {
+      "card": 4016,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 4016,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.any:4016": true,
+    "p0.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "4016 BATTLE TWIN (must fail): the same drive against Elemental HERO Avian 2555 where 4016 should be, asserting the claim's keys - it must go RED, and its board really moves, so it is a witness rather than a second board"
+  }
+ ]
+}

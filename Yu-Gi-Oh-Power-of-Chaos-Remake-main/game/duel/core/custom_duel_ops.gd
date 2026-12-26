@@ -4139,7 +4139,7 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 ## "cannot be destroyed by battle", and all four print "you take no Battle Damage from battles involving this card".
 ## Read by battle_indestructible and by the by_battle branch of destroy_zone. Clauses still unimplemented: the hand
 ## Special Summons (3232, 3234), 3231's End Phase destroy-all and leave-the-field summon, and 3233 entirely.
-const YUBEL_BATTLE_IDS := [3230, 3231, 3232, 3233, 3234]
+const YUBEL_BATTLE_IDS := [3230, 3231, 3232, 3233, 3234, 4016]
 
 ## Yubel - The Loving Defender Forever (3233): "Cannot be destroyed by battle or card effects". Battle is covered by
 ## YUBEL_BATTLE_IDS; card effects need their own read because the native removers never look at the zflags.
