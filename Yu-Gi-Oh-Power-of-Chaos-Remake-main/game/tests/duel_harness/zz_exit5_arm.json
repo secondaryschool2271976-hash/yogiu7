@@ -1,0 +1,34 @@
+{
+ "scenarios": [
+  {
+   "name": "EXIT5 ARM: record_only, no counted claim, a deliberately WRONG step expectation - must record a red and exit 5",
+   "note": "WHAT THIS CELL STANDS ON, read before changing anything near it. This is the ONLY arm for exit code 5 (recorded but not judged), and it is a record_only cell that must stay UNCOUNTED: PF28 refuses a cell that is both record_only and declares a claim the counter sees. It asserts through act.expect_no_action, a STEP-OP expect key that _count_declared does not count (the open row todo-01MAP4QEBW32FQCM20FSVDDTQJ's cousin, the _count_declared blind spot recorded on the declared-channel row). IF THAT BLIND SPOT IS EVER CLOSED, THIS CELL'S CLAIM BECOMES COUNTED, PF28 WILL REFUSE IT, AND CODE 5'S ONLY PROOF DISAPPEARS SILENTLY - a correct fix to one row would delete the evidence for a branch of the exit ladder and nobody would connect the two. When that happens, REBUILD this cell on whatever uncounted assertion path the fixed counter still leaves (or with an explicit exemption), and do not delete it: without it, code 5 is unproven and a record red can regress to exit 0 unnoticed.",
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "zone_tap",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "tap": true,
+    "frames": 6,
+    "settle": 24,
+    "expect_no_action": [
+     3
+    ]
+   },
+   "record_only": "exit5 arm: records what the tap does; its step expectation is deliberately wrong so the cell records a red"
+  }
+ ]
+}

@@ -6377,7 +6377,13 @@ func _run() -> void:
 	for _rn in _rec_names:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
 	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events - _instrument_fail_events
-	var _exit_code: int = 1 if ((failures - _role_control_fail_events) > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	# THE PREDICATE IS THE JUDGED-AND-UNEXCLUDED COUNT, NEVER THE RAW TALLY (parent ruling 2026-12-27). This line read
+	# `failures - _role_control_fail_events`, which still carries the events of RECORD-only cells and of instrument
+	# guards - failures the harness had ALREADY decided were not claim failures. So the exit code disagreed with the
+	# harness's own judgment about the same run: epc_fixed2 (a COVERAGE cell, failure_events=1, failed_scenarios=0)
+	# exited 1 under the old expression and exits 4 under this one. `_judged_fail_events`, one line above, subtracts
+	# all three exclusions and is the number exit 1 is supposed to mean.
+	var _exit_code: int = 1 if (_judged_fail_events > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
 	# A REFUSAL IS NOT A FAILURE (parent ruling 2026-12-27). This used to set exit 1, so a file whose only problem was
 	# a refused cell read as a FAILURE to anything that greps the exit code. Measured on a 60-file corpus sample: 10 of
 	# the 13 files that exited 1 had failed_scenarios=0, and every one of the 10 was a refusal (R-CN 4, R-AC 3, R-EK,
@@ -6446,11 +6452,19 @@ func _run() -> void:
 	# 3 means no failures and at least one cell was UNMEASURED. The distinct code is deliberate: if UNMEASURED returned 1,
 	# a lane greping for red would see a red that is not a card finding and learn to ignore the exit code. rc=1 keeps
 	# meaning exactly one thing, and rc=0 now means what it never meant before: everything asserted was actually measured.
+	# EXIT 5: RECORDED BUT NOT JUDGED (parent ruling 2026-12-27). A record-only red means the harness MEASURED and
+	# something looked wrong, just not something it judges as a claim; that is the opposite statement to exit 4, which
+	# means we did not measure. They must not share a code, so record reds and instrument events get their own: loud,
+	# named, non-zero, and NOT a pass. 2 and 3 were already taken (2 = nothing ran / bad invocation, 3 = the process
+	# guard), so this is 5, and the ladder is written on the meaning line below so nobody reverse-engineers it.
+	if _exit_code == 0 and (_sc_record_red > 0 or _instrument_fail_events > 0):
+		_exit_code = 5
+		print("== EXIT 5 RECORDED BUT NOT JUDGED: record_red=%d instrument_events=%d judged claims failed=0 - something was measured and looked wrong, and none of it is a claim finding (NOT a pass, and NOT unmeasured)" % [_sc_record_red, _instrument_fail_events])
 	if _exit_code == 0 and (_sc_unmeasured_count > 0 or _refused_present):
 		_exit_code = 4
 		print("== EXIT 4 NOT MEASURED: failures=0 unmeasured=%d refused=%d of executed=%d - nothing to fix in the card, something to fix in the cell: %s" % [_sc_unmeasured_count, _refused_cells.size(), ran, ", ".join(_unmeasured_cells)])
 	# THE NUMBER AND ITS MEANING ON THE SAME LINE, so nobody has to consult a table to read the tail of a log.
-	var _exit_meaning: String = {0: "every cell that ran was measured and passed", 1: "a judged claim failed, or a declared cell did not run, or a cell was refused", 3: "the process guard refused to start: another Godot was alive", 4: "no failures, but at least one cell was UNMEASURED or REFUSED - neither is a card finding"}.get(_exit_code, "see the EXIT line above")
+	var _exit_meaning: String = {0: "every cell that ran was measured and passed", 1: "a judged claim failed, or a declared cell did not run, or a cell was refused", 3: "the process guard refused to start: another Godot was alive", 4: "no failures, but at least one cell was UNMEASURED or REFUSED - neither is a card finding", 5: "no claim failed, but a RECORD-only cell or an instrument event looked wrong - measured, not judged, NOT a pass and NOT unmeasured"}.get(_exit_code, "see the EXIT line above")
 	# A RECORD CELL IS NOT A PASS (parent ruling 2026-12-14). The table above says code 0 means every cell that ran
 	# was measured and passed, and once a cell can be moved to RECORD for a declaration the instrument never consulted,
 	# that sentence is a lie on the one line everybody reads. Named, counted, and still exit 0 because nothing failed.
