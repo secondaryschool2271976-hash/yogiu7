@@ -6378,10 +6378,12 @@ func _run() -> void:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
 	var _judged_fail_events: int = failures - _record_fail_events - _role_control_fail_events - _instrument_fail_events
 	var _exit_code: int = 1 if ((failures - _role_control_fail_events) > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
-	# A refusal is neither a defect nor a pass. It makes the exit non-zero only under the flag, which is the only way
-	# _refused_cells can be non-empty, so a lane cannot read a refused cell as a clean run.
-	if not _refused_cells.is_empty():
-		_exit_code = 1
+	# A REFUSAL IS NOT A FAILURE (parent ruling 2026-12-27). This used to set exit 1, so a file whose only problem was
+	# a refused cell read as a FAILURE to anything that greps the exit code. Measured on a 60-file corpus sample: 10 of
+	# the 13 files that exited 1 had failed_scenarios=0, and every one of the 10 was a refusal (R-CN 4, R-AC 3, R-EK,
+	# R-NOOP, R-AA). A refused cell measured nothing, which is exactly what exit 4 already means, so the refusal now
+	# defers to that code below and stays loud in the text. It still cannot read as a clean run: 4 is not 0.
+	var _refused_present: bool = not _refused_cells.is_empty()
 	# WHY THE EXIT IS NON-ZERO, in one line, next to the RECORD list. A record-only cell that raised events keeps the
 	# non-zero exit (that is real information), but a lane reading the tail must be able to tell a card finding from an
 	# unclaimed observation without re-reading the whole log. record_red counts CELLS; the claim counts are failure EVENTS.
@@ -6444,11 +6446,11 @@ func _run() -> void:
 	# 3 means no failures and at least one cell was UNMEASURED. The distinct code is deliberate: if UNMEASURED returned 1,
 	# a lane greping for red would see a red that is not a card finding and learn to ignore the exit code. rc=1 keeps
 	# meaning exactly one thing, and rc=0 now means what it never meant before: everything asserted was actually measured.
-	if _exit_code == 0 and _sc_unmeasured_count > 0:
+	if _exit_code == 0 and (_sc_unmeasured_count > 0 or _refused_present):
 		_exit_code = 4
-		print("== EXIT 4 NOT MEASURED: failures=0 unmeasured=%d of executed=%d - nothing to fix in the card, something to fix in the cell: %s" % [_sc_unmeasured_count, ran, ", ".join(_unmeasured_cells)])
+		print("== EXIT 4 NOT MEASURED: failures=0 unmeasured=%d refused=%d of executed=%d - nothing to fix in the card, something to fix in the cell: %s" % [_sc_unmeasured_count, _refused_cells.size(), ran, ", ".join(_unmeasured_cells)])
 	# THE NUMBER AND ITS MEANING ON THE SAME LINE, so nobody has to consult a table to read the tail of a log.
-	var _exit_meaning: String = {0: "every cell that ran was measured and passed", 1: "a judged claim failed, or a declared cell did not run, or a cell was refused", 3: "the process guard refused to start: another Godot was alive", 4: "no failures, and at least one cell was UNMEASURED"}.get(_exit_code, "see the EXIT line above")
+	var _exit_meaning: String = {0: "every cell that ran was measured and passed", 1: "a judged claim failed, or a declared cell did not run, or a cell was refused", 3: "the process guard refused to start: another Godot was alive", 4: "no failures, but at least one cell was UNMEASURED or REFUSED - neither is a card finding"}.get(_exit_code, "see the EXIT line above")
 	# A RECORD CELL IS NOT A PASS (parent ruling 2026-12-14). The table above says code 0 means every cell that ran
 	# was measured and passed, and once a cell can be moved to RECORD for a declaration the instrument never consulted,
 	# that sentence is a lie on the one line everybody reads. Named, counted, and still exit 0 because nothing failed.
@@ -21888,7 +21890,20 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		# expect evaluated against a board the pump moved AFTER the act ended - the verdict then speaks for an act
 		# that did not produce it. Measured before this: 3 cells in the corpus carried pump_at_end+1 and all three
 		# were GREEN (two 3284 Generation Next arms, 3694 Dread Servant).
-		failures += 1
+		# RULED 2026-12-27: a drained cell DID NOT MEASURE THE CARD, so it reads UNMEASURED, not RED. Charging a
+		# failure made it a card red - and a red from this shape has been read as a card defect all week (3268, 3625,
+		# 3613, 2803, the 2683 six, and bf_3209_gy again today). A green from it is worse: four cell names carry the
+		# print and ended GREEN, three of them controls whose own name says must-fail. Both directions are wrong, and
+		# the honest verdict is that nothing was measured. The print above is the reason; the exit code sees 4.
+		if _sc_unmeasured == "":
+			_sc_unmeasured = "the end-of-cell pump consumed %d answer(s) and %d pick(s) the act never answered, so the assertions ran against the cell's aftermath" % [_dq_used_total("answers") - _ae_ans, _dq_used_total("list_picks") - _ae_pick]
+			# THE COUNT AND THE NAME GO WITH THE REASON, or the cell reads UNMEASURED on its own line while the run
+			# still exits 0 - measured on alo_2697_summon_level before this line: the cell printed UNMEASURED and the
+			# file said "every cell that ran was measured and passed". A verdict the exit code cannot see is the same
+			# defect one level up.
+			_sc_unmeasured_count += 1
+			if not _unmeasured_cells.has(_sc_cur):
+				_unmeasured_cells.append(_sc_cur)
 	# Lo que las respuestas movieron: sin esto el "after:" impreso es el estado ANTES de contestar y no
 	# se ve si la eleccion hizo algo.
 	if not _choices_seen.is_empty():
