@@ -139,6 +139,140 @@
         "p0.grave.has:4017": true
       },
       "note": "The other half of the printed 'either add to your hand or Special Summon each monster'. Different outcome from the claim above, so it fails differently if the branch is wrong."
+    },
+    {
+      "name": "4017 STATIC WITNESS (must fail): the same no-op key on the board where the effect DOES run - the second monster removed, so Imperial Bower is offered and Tributes itself",
+      "field": [
+        [
+          {
+            "card": 4017,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [],
+        []
+      ],
+      "deck_top": [
+        [
+          3947,
+          3949
+        ],
+        []
+      ],
+      "act": {
+        "kind": "activate",
+        "card": 4017,
+        "loc": "field",
+        "p": 0,
+        "z": 0,
+        "phase": 2,
+        "frames": 220,
+        "list_picks": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "p0.grave.has:4017": false
+      },
+      "expect_fail": true,
+      "mutant": true,
+      "note": "The witness both refusal cells in this file name. It asserts ONE key - 4017 is NOT in the GY - on the board where the effect runs, and it goes RED because the Tribute is the cost and lands 4017 in the GY. One key, because a multi-key expect_fail control is refused R-CN and a refused witness cannot witness anything. This is what makes the two refusal cells a measurement rather than a board read: the same key, the same act, and the only difference between this cell and theirs is the printed gate (no other monsters / 2 DIFFERENT monsters)."
+    },
+    {
+      "name": "4017 REFUSAL, control a second monster: Imperial Bower with another monster you control must NOT be offered",
+      "field": [
+        [
+          {
+            "card": 4017,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 1003,
+            "zone": 1,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [],
+        []
+      ],
+      "deck_top": [
+        [
+          3947,
+          3949
+        ],
+        []
+      ],
+      "act": {
+        "kind": "activate",
+        "card": 4017,
+        "loc": "field",
+        "p": 0,
+        "z": 0,
+        "phase": 2,
+        "frames": 200
+      },
+      "expect_can": false,
+      "expect": {
+        "p0.grave.has:4017": false
+      },
+      "allow_static_expect": [
+        "p0.grave.has:4017"
+      ],
+      "static_expect_mutant": "4017 STATIC WITNESS (must fail): the same no-op key on the board where the effect DOES run - the second monster removed, so Imperial Bower is offered and Tributes itself",
+      "note": "The printed condition is \"If you control no other monsters: You can Tribute this card\". expect_can false is the offer refusal and it is measured on its own; the key is the no-op, and its witness is the twin cell above, which asserts the same key on the board where the effect runs and goes RED. The sibling CLAIM cell in this file carries the same deck_top and the same activation with no second monster: there it is offered and both Knights are taken. So the second monster is the only thing that differs between offered and not offered."
+    },
+    {
+      "name": "4017 REFUSAL, 2 DIFFERENT monsters: two copies of the SAME Knight in the Deck must NOT be offered",
+      "field": [
+        [
+          {
+            "card": 4017,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "hand": [
+        [],
+        []
+      ],
+      "deck_top": [
+        [
+          3947,
+          3947
+        ],
+        []
+      ],
+      "act": {
+        "kind": "activate",
+        "card": 4017,
+        "loc": "field",
+        "p": 0,
+        "z": 0,
+        "phase": 2,
+        "frames": 200
+      },
+      "expect_can": false,
+      "expect": {
+        "p0.grave.has:4017": false
+      },
+      "allow_static_expect": [
+        "p0.grave.has:4017"
+      ],
+      "static_expect_mutant": "4017 STATIC WITNESS (must fail): the same no-op key on the board where the effect DOES run - the second monster removed, so Imperial Bower is offered and Tributes itself",
+      "note": "The printed clause says \"take 2 DIFFERENT monsters from your Deck among 'Queen's Knight', 'King's Knight' and/or 'Jack's Knight'\". Two copies of one name is not two different monsters, so the effect must not be offered: spent for one card, which the printed \"2\" does not allow. This is the distinctness test, not a count test - the same shape with 3947 and 3949 is the CLAIM cell in this file, and there it is offered and resolves. Witness: the twin above, same key, effect running, RED."
     }
   ]
 }
