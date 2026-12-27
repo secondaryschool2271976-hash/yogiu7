@@ -66,8 +66,7 @@
      {
       "op": "activate",
       "z": 5,
-      "frames": 400,
-      "force_activate": true
+      "frames": 400
      }
     ]
    },
@@ -144,8 +143,7 @@
      {
       "op": "activate",
       "z": 5,
-      "frames": 400,
-      "force_activate": true
+      "frames": 400
      }
     ]
    },
@@ -154,7 +152,8 @@
     "p0.grave.has:4016": true
    },
    "expect_fail": true,
-   "mutant": true
+   "mutant": true,
+   "control_keys": ["p0.field.any:3200", "p0.grave.has:4016"]
   }
  ]
 }
