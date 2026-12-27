@@ -1,0 +1,39 @@
+{
+ "_note": "THE (a) CELL. Board: Rivalry of Warlords 2979 SET this turn in Spell/Trap zone 5, Main Phase 1, turn 1. READER: the hover register 0xa1340a, produced by the engine's own hover path (set_frame_input {p,loc:0,i:z} normalised by f53f7e0 to loc 5 for S/T zones; f5713b0 -> f5712b0 -> f5710d0 -> 0xa1340a), NOT st_menu, which calls f5710d0(0,0,midx) with loc 0 for a card in a S/T zone and prints a mask the player never sees (0x0 where the hover reads 0x22).",
+ "scenarios": [
+  {
+   "name": "(a) CLAIM: 2979 SET this turn, tapped at z=5 - the activate offer (0x8) is ABSENT so the activate action is not selectable, and the mask the player does see carries action 1",
+   "note": "The claim is NOT 'mask 0 and no action selectable' - that sentence is false on the player's own path: the hover reads 0x22 with action 1 selectable, and what is absent is bit 0x8, the ACTIVATE offer. Asserted on the hover register 0xa1340a, one step apart: expect_mask_not [8] for the absent activate offer and expect_action [1] for the action the mask really carries. The scenario-level expect is what makes this a judged cell and it MOVES during the act (the card leaves the hand and lands in the S/T zone). The MUTANT below is what proves the mask assertion can fail.",
+   "hand": [[2979], [2521]],
+   "field": [[], []],
+   "first": 0,
+   "expect": {"p0.field.5": 2979},
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2979,
+    "steps": [
+     {"op": "set", "card": 2979},
+     {"op": "st_tap", "p": 0, "z": 5, "phase": 2, "tap": true, "frames": 6, "settle": 24,
+      "expect_mask_not": [8], "expect_action": [1]}
+    ]
+   }
+  },
+  {
+   "name": "(a) MUTANT (must fail): the SAME card 2979 placed FACE-UP in zone 5, asserting the activate offer is ABSENT - it must go RED, which is what proves the mask assertion can fail",
+   "note": "The control that makes the CLAIM evidence. A face-up 2979 reads hover mask 0x28 - bit 0x8 PRESENT - so asserting it absent must fail, and with expect_fail true that failure is the designed red. If this cell ever passes, the CLAIM above proves nothing about the mask. Measured 2026-12-27 on the landed tree: CLAIM GREEN (mask 0x22, no 0x8, action 1), MUTANT CONTROL (0x28, 0x8 present, designed failure).",
+   "hand": [[], [2521]],
+   "field": [[{"card": 2979, "zone": 5, "c": 0}], []],
+   "first": 0,
+   "expect_fail": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {"op": "st_tap", "p": 0, "z": 5, "phase": 2, "tap": true, "frames": 6, "settle": 24,
+      "expect_mask_not": [8]}
+    ]
+   }
+  }
+ ]
+}
