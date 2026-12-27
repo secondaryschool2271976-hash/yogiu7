@@ -6414,7 +6414,12 @@ func _run() -> void:
 	# harness's own judgment about the same run: epc_fixed2 (a COVERAGE cell, failure_events=1, failed_scenarios=0)
 	# exited 1 under the old expression and exits 4 under this one. `_judged_fail_events`, one line above, subtracts
 	# all three exclusions and is the number exit 1 is supposed to mean.
-	var _exit_code: int = 1 if (_judged_fail_events > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	# NOT COVERED IS NOT A FAILED CLAIM (parent ruling 2026-12-27, "fold into 4, no sixth code"). A cell that ran and
+	# asserted nothing (`no_declared_claim`) charges exit 1 here no more than a refusal does: it measured nothing, which
+	# is what 4 already says, and a sweep that reads 1 goes looking at a card that was never tested. The distinction
+	# between "never ran" and "ran and measured nothing" is real and it is carried by the named reason lines below, not
+	# by the number - a sixth code would make every reader in the tree learn a number to reach the same conclusion.
+	var _exit_code: int = 1 if (_judged_fail_events > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
 	# A REFUSAL IS NOT A FAILURE (parent ruling 2026-12-27). This used to set exit 1, so a file whose only problem was
 	# a refused cell read as a FAILURE to anything that greps the exit code. Measured on a 60-file corpus sample: 10 of
 	# the 13 files that exited 1 had failed_scenarios=0, and every one of the 10 was a refusal (R-CN 4, R-AC 3, R-EK,
@@ -6457,8 +6462,9 @@ func _run() -> void:
 	# cells were all refused by the pre-flight could read like a run with nothing wrong in it. It charges and it
 	# names itself, so a reader never has to infer it from the skip lines.
 	if not _pf_rejects.is_empty():
-		_exit_code = 1
-		print("== EXIT NONZERO FROM PRE-FLIGHT REJECTIONS: pf_rejects=%d distinct_cells=%d - a cell whose declaration cannot load was never run, and that is not a pass" % [_pf_rejects.size(), _pf_skip_names.size()])
+		if _exit_code == 0:
+			_exit_code = 4
+		print("== EXIT 4 NOT COVERED (pre-flight rejection): pf_rejects=%d distinct_cells=%d - a cell whose declaration cannot load was never run, so there is no verdict for it and none for its card; look at the fixture, not the card" % [_pf_rejects.size(), _pf_skip_names.size()])
 	# A RUN THAT EXECUTES FEWER CELLS THAN IT DECLARED IS NOT A PASS. This charge covers the 37-of-40 case, not
 	# the zero case: a run in which nothing at all executed already exits 2 long before this block, so a run that
 	# reaches here has executed something and is being charged for the rest. Applied after every other exit rule so
@@ -6476,8 +6482,44 @@ func _run() -> void:
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
 	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d,R-TG:%d,R-CN:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"], _rbr["R-TG"], _rbr["R-CN"]])
 	if not _missing_cells.is_empty():
-		_exit_code = 1
-		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
+		if _exit_code == 0:
+			_exit_code = 4
+		print("== EXIT 4 NOT COVERED (declared cell never executed): missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
+	# THE NOT-COVERED FAMILY'S THIRD MEMBER: A CELL THAT RAN AND ASSERTED NOTHING (parent ruling 2026-12-27). It used to
+	# charge exit 1 through `_sc_unasserted_cells` in the predicate, which made a cell with no claim look exactly like a
+	# card failure. It measured nothing, so it joins 4 - but it names itself, because a bucket with no names is the shape
+	# this project keeps paying for.
+	var _nc_unasserted: Array = []
+	for _bk in _cell_buckets.keys():
+		if str(_cell_buckets[_bk]) == "no_declared_claim":
+			_nc_unasserted.append(str(_bk))
+	if not _nc_unasserted.is_empty():
+		if _exit_code == 0:
+			_exit_code = 4
+		print("== EXIT 4 NOT COVERED (cell ran and asserted nothing): unasserted=%d of executed=%d: %s" % [_nc_unasserted.size(), _seen.size(), ", ".join(_nc_unasserted)])
+	# TWO INDEPENDENT COUNTERS OF THE SAME FACT, PRINTED TOGETHER SO THEY CAN DISAGREE OUT LOUD (parent ruling 2026-12-27).
+	# tools/harness_delta/atrisk_chunk.sh derives completed / excluded / not_run from the LOG LINES and never reads the
+	# exit code; this block derives the same three from the run's own bookkeeping. A disagreement means one of the two
+	# counters is wrong, and nothing in the tree would have shown it: the script would print its arithmetic beside an rc
+	# it does not interpret. `not_run` here is a cell that was declared, not filtered out on purpose, and not refused by
+	# the pre-flight - the same predicate the script uses on the log.
+	# EXCLUDED IS A SET, NOT A SUM (measured 2026-12-27, the disagreement line's own first catch). Adding the two sizes
+	# counted a cell that was BOTH filtered out on purpose (--only) and skipped by the pre-flight twice, so a 2-cell file
+	# printed completed=1 excluded=2 not_run=0 of 2 - a sum of 3 against a declared count of 2 - and the DISAGREES line
+	# fired on the accounting rather than on a real gap. The guard was right and the counter was wrong: name the cells
+	# once each.
+	var _excl_names: Array = []
+	for _e0 in _filter_skipped:
+		if not _excl_names.has(str(_e0)):
+			_excl_names.append(str(_e0))
+	for _e1 in _pf_skip_names:
+		if not _excl_names.has(str(_e1)):
+			_excl_names.append(str(_e1))
+	var _acc_excluded: int = _excl_names.size()
+	print("== COVERAGE ACCOUNTING completed=%d excluded=%d not_run=%d of %d (declared=%d executed=%d filter_skipped=%d pf_skipped=%d)" % [_seen.size(), _acc_excluded, _missing_cells.size(), _declared, _declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size()])
+	if _seen.size() + _acc_excluded + _missing_cells.size() != _declared:
+		print("  !! COVERAGE ACCOUNTING DISAGREES: completed+excluded+not_run=%d but declared=%d - one of the two counters of this file is wrong, and the exit code cannot say which" % [_seen.size() + _acc_excluded + _missing_cells.size(), _declared])
+
 	# EXIT 4: NO FAILURES, BUT SOMETHING WAS NOT MEASURED. (4, not 3: 3 is the process-guard refusal and has
 	# meant that since it landed, so putting UNMEASURED on 3 would give one number two meanings.) 0 means every cell passed, 1 means at least one cell failed,
 	# 3 means no failures and at least one cell was UNMEASURED. The distinct code is deliberate: if UNMEASURED returned 1,
@@ -6495,7 +6537,7 @@ func _run() -> void:
 		_exit_code = 4
 		print("== EXIT 4 NOT MEASURED: failures=0 unmeasured=%d refused=%d of executed=%d - nothing to fix in the card, something to fix in the cell: %s" % [_sc_unmeasured_count, _refused_cells.size(), ran, ", ".join(_unmeasured_cells)])
 	# THE NUMBER AND ITS MEANING ON THE SAME LINE, so nobody has to consult a table to read the tail of a log.
-	var _exit_meaning: String = {0: "every cell that ran was measured and passed", 1: "a judged claim failed, or a declared cell did not run, or a cell was refused", 3: "the process guard refused to start: another Godot was alive", 4: "no failures, but at least one cell was UNMEASURED or REFUSED - neither is a card finding", 5: "no claim failed, but a RECORD-only cell or an instrument event looked wrong - measured, not judged, NOT a pass and NOT unmeasured"}.get(_exit_code, "see the EXIT line above")
+	var _exit_meaning: String = {0: "every cell that ran was measured and passed", 1: "a judged claim failed, or a control broke, or a strict prompt cell was not record-only - a card finding", 3: "the process guard refused to start: another Godot was alive", 4: "no judged claim failed, but something was NOT MEASURED: a cell was unmeasured, refused, ran and asserted nothing, was refused by the pre-flight, or a declared cell never executed - none of these is a card finding, and each names itself on its own line", 5: "no claim failed, but a RECORD-only cell or an instrument event looked wrong - measured, not judged, NOT a pass and NOT unmeasured"}.get(_exit_code, "see the EXIT line above")
 	# A RECORD CELL IS NOT A PASS (parent ruling 2026-12-14). The table above says code 0 means every cell that ran
 	# was measured and passed, and once a cell can be moved to RECORD for a declaration the instrument never consulted,
 	# that sentence is a lie on the one line everybody reads. Named, counted, and still exit 0 because nothing failed.
