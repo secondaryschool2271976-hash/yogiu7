@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "name": "4018 clause (b) OPPONENT'S END PHASE (RED half): 4018 in MY GY with the OPPONENT as turn player - the clause must fire and today it does not",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     4018,
+     3947
+    ],
+    []
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "turn_p": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.hand.has:4018": true,
+    "p0.deck.has:3947": true
+   },
+   "note": "Printed clause: \"During the End Phase, if this card is in your GY: ...\" - no possessive, so it must fire in the opponent's End Phase too. end_phase_tick takes turn_p, and it drives the hook with the opponent as the turn player while the card sits in p0's GY. NO answers and NO picks are declared on purpose: with them the harness refuses R-UA/R-DU (a declaration no window consumed), which is a refusal and not evidence. Without them the claim is judged and fails, which is the RED this row has been missing. The GREEN half is this same board after the arm loops both players - and THAT cell needs the declarations, so it will read R-UA until the window actually opens. EP ENTER on this act reports reached=false (the phase panel does not reach EP here), so this is the handler tick, not a real phase transition: it proves the handler's answer for a given turn_p, not that the game entered the phase."
+  },
+  {
+   "name": "4018 clause (b) OPPONENT'S END PHASE: 4018 in MY GY with the OPPONENT as turn player - the clause fires, the LIGHT Warrior shuffles back and 4018 returns",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     4018,
+     3947
+    ],
+    []
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "turn_p": 1,
+    "frames": 200,
+    "list_picks": [
+     0
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:4018": true,
+    "p0.deck.has:3947": true
+   },
+   "note": "The printed clause has no possessive, so it fires in the opponent's End Phase too. end_phase_tick's turn_p drives the hook with the OPPONENT as turn player while the card sits in p0's GY. With the phase-scope fix (both players read, spells.gd) the window opens and the act's declared picks answer it. Without the fix this cell reads R-UA: no window opens, so nothing consumes the declaration."
+  }
+ ]
+}

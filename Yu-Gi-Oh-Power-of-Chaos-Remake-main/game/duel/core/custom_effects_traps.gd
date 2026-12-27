@@ -1950,7 +1950,6 @@ static func on_end_phase(duel, tp: int) -> void:
 	# Warrior monster in your GY; shuffle it into the Deck, and if you do, add this card to your hand." The pick is
 	# the question (closing the list declines, the printed "you can"), and the shuffle is the condition the return
 	# is printed on: the card comes back only after a monster actually left the GY.
-	var jw_ep: int = tp & 1
 	# OWNER GUARD (2026-12-27). on_end_phase is called ONCE PER MACHINE (custom_card_effects.gd:1108-1111), so a
 	# clause with no owner guard runs on both machines in a net duel: two shuffles and two adds, the second acting on
 	# the first machine's move. The five sibling arms in this same function guard for exactly this reason. NOT the
@@ -1959,20 +1958,25 @@ static func on_end_phase(duel, tp: int) -> void:
 	# act. Offline net_remote_owner is false unconditionally, so this is a no-op there and the cells beside it prove
 	# that by not moving; the NET direction is ARGUED from the call-once-per-machine fact, not observed - no committed
 	# rig has ever run a net claim (its own open row).
-	if not CustomDuelOps.net_remote_owner(duel, jw_ep) \
-			and CustomDuelOps.find_pile_index_by_id(duel, jw_ep, CustomDuelOps.LOC_GRAVE, 4014) >= 0 \
-			and CustomDuelOps.can_hopt(duel, jw_ep, 4014, 1):
-		var jw_lw := func(d, idx, _s) -> bool:
-			return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 1 \
-					and CustomDuelOps.monster_race(d, idx) == 15
-		if CustomDuelOps.choose_pile_card(duel, jw_ep, CustomDuelOps.LOC_GRAVE, jw_lw, true) >= 0:
-			CustomDuelOps.choose_pile_then(duel, jw_ep, CustomDuelOps.LOC_GRAVE, jw_lw, true, func(slot: int) -> void:
-				CustomDuelOps.mark_hopt(duel, jw_ep, 4014, 1)
-				CustomDuelOps.move_pile_card(duel, jw_ep, CustomDuelOps.LOC_GRAVE, slot, jw_ep, CustomDuelOps.LOC_DECK)
-				CustomDuelOps.shuffle_deck(duel, jw_ep)
-				var jw_i: int = CustomDuelOps.find_pile_index_by_id(duel, jw_ep, CustomDuelOps.LOC_GRAVE, 4014)
-				if jw_i >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, jw_ep, CustomDuelOps.LOC_GRAVE, jw_i), true)
+	# PHASE SCOPE (2026-12-27). The printed clause has no possessive - "During the End Phase, if this card is in
+	# your GY" - so it fires in EITHER player's End Phase, and whose GY to read is the CARD OWNER's. It used to read
+	# tp & 1, the turn player, so a card in the non-turn player's GY did nothing in the opponent's End Phase. Both
+	# players are read here; a clause that prints "YOUR End Phase" must stay owner-only.
+	for jw_ep in 2:
+		if not CustomDuelOps.net_remote_owner(duel, jw_ep) \
+				and CustomDuelOps.find_pile_index_by_id(duel, jw_ep, CustomDuelOps.LOC_GRAVE, 4014) >= 0 \
+				and CustomDuelOps.can_hopt(duel, jw_ep, 4014, 1):
+			var jw_lw := func(d, idx, _s) -> bool:
+				return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 1 \
+						and CustomDuelOps.monster_race(d, idx) == 15
+			if CustomDuelOps.choose_pile_card(duel, jw_ep, CustomDuelOps.LOC_GRAVE, jw_lw, true) >= 0:
+				CustomDuelOps.choose_pile_then(duel, jw_ep, CustomDuelOps.LOC_GRAVE, jw_lw, true, func(slot: int) -> void:
+					CustomDuelOps.mark_hopt(duel, jw_ep, 4014, 1)
+					CustomDuelOps.move_pile_card(duel, jw_ep, CustomDuelOps.LOC_GRAVE, slot, jw_ep, CustomDuelOps.LOC_DECK)
+					CustomDuelOps.shuffle_deck(duel, jw_ep)
+					var jw_i: int = CustomDuelOps.find_pile_index_by_id(duel, jw_ep, CustomDuelOps.LOC_GRAVE, 4014)
+					if jw_i >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, jw_ep, CustomDuelOps.LOC_GRAVE, jw_i), true)
 	for pl in 2:
 		if CustomDuelOps.has_faceup_id(duel, pl, 2867) and pl != tp: # Bottomless Shifting Sand
 			var best = -1

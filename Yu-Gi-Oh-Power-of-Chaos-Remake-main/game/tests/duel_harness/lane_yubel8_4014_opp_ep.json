@@ -1,0 +1,36 @@
+{
+ "scenarios": [
+  {
+   "name": "4014 clause 2 OPPONENT'S END PHASE: Joker's Wild in MY GY while the OPPONENT is the turn player - the clause fires, the LIGHT Warrior shuffles back and the Trap returns",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     4014,
+     3947
+    ],
+    []
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "turn_p": 1,
+    "frames": 200,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:4014": true,
+    "p0.deck.has:3947": true
+   },
+   "note": "Same printed sentence as 4018's GY clause and no possessive in either, so it fires in the opponent's End Phase too. turn_p=1 drives the hook with the opponent as turn player while the card sits in p0's GY. With the phase-scope fix both players are read and the window opens. HANDLER TICK, NOT A PHASE TRANSITION: EP ENTER reports reached=false, so this proves the handler's answer for a given turn_p, not that the game entered the phase."
+  }
+ ]
+}
