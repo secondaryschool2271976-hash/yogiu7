@@ -6045,16 +6045,21 @@ static func on_field_spell_destroyed(duel, p: int, cid: int, by_battle: bool, op
 	# TWO CONDITIONS, BOTH READ AND NEITHER ASSUMED: opp_effect is the hook's own answer to "by an opponent's card
 	# effect" - false for a battle destruction, false for the controller's own effect, and computed from
 	# effect_source_p at the two native call sites - and the Earthbound monster may be on the field OR in the GY.
-	# "In your possession" is the owner's machine, the gate 3797 and 3798 above both use.
-	# NAMED GAP, and the card does nothing about it beyond saying so here: a destruction relayed through the
-	# NETWORK DESTROY COMMAND (custom_duel_ops.gd:7737) arrives with opp_effect hardcoded false, so this clause
-	# fires in a local duel and silently does not fire online. That is the attribution row, not this card's
-	# fix - carrying the source player in the destroy command is an engine change with its own cell.
+	# THE OWNER GATE WAS THE DEFECT HERE, AND IT WAS NOT THE DESTROY COMMAND (2026-12-27, measured). This arm used
+	# to end in `and not CustomDuelOps.net_remote_owner(duel, p)`, following the hook header's advice for arms that
+	# write state. That gate blocks the only machine where opp_effect can be true: opp_effect is effect_source_p ==
+	# 1 - p, so it is true on the RESOLVER (where p is the remote player) and false on p's own machine, which reads
+	# effect_source_p = -1 and never gets past the arm's first condition. Gated, the clause fired on neither machine,
+	# so the card did nothing online. It is ungated now and the resolver acts; both actions replicate (set_lp calls
+	# _net_send_lp, set_zflag_net replicates by name), so p's screen receives the halved LP and the negated cards.
+	# The destroy command is NOT involved: effect destruction never travels through it (destroy_zone destroys through
+	# the engine primitive and sends no net op), so the note this replaces named the wrong mechanism.
+	# The cell that measures it is field_3994_prison_destruction.json's ONLINE arm, RED before this change.
 	# THE TWO HALVES ARE ONE CLAUSE ("Halve ... and if you do, negate"), so they happen together or not at all. The
 	# negation is the tree's own 'negated' zone flag, the key every effect path honours, written on EVERY face-up card
 	# the opponent controls - zones 0..9, monsters and Spell/Traps alike - and each write is recorded with the turn so
 	# the enforce pass can drop it: 3278 Contrast HERO Chaos's shape, pruned in on_continuous_enforce below.
-	if cid == 3994 and opp_effect and not CustomDuelOps.net_remote_owner(duel, p):
+	if cid == 3994 and opp_effect:
 		if _earthbound_in_field_or_gy(duel, p & 1):
 			var ebc_opp: int = 1 - (p & 1)
 			CustomDuelOps.set_lp(duel, ebc_opp, int(CustomDuelOps.get_lp(duel, ebc_opp) / 2))

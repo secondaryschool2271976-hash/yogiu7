@@ -164,6 +164,65 @@
     "p1.zflag.0.negated": false,
     "p1.zflag.1.negated": false
    }
+  },
+  {
+   "name": "3994 Earthbound Prison ONLINE: the opponent's effect destroys it while its owner is the REMOTE player, so the RESOLVER must fire the clause",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2965,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3994,
+      "zone": 10,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     4005
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "net_arm": true,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap",
+      "src_p": 0
+     },
+     {
+      "op": "destroy",
+      "card": 3994,
+      "z": 10,
+      "p": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:3994": true,
+    "p0.lp": 4000,
+    "p0.zflag.0.negated": true,
+    "p0.zflag.1.negated": true
+   },
+   "note": "The mirror of arm 1, and the arm that names the defect: p1 owns 3994 and p1 is the REMOTE player on this machine, so net_remote_owner(duel, 1) is true here and false on p1's own machine. net_arm puts the duel in GAME_NETWORK with the test hook installed BEFORE the steps run, so the destruction below is a real zoned destroy inside network mode and the Field Spell dispatcher is reached the ordinary way. net_remote_owner is false unconditionally outside GAME_NETWORK, so if the arm were not installed the clause could not fire and this cell would read RED: it only goes green because the arm is there, which is the direction a cell has to bite in."
   }
  ]
 }
