@@ -357,28 +357,20 @@ static func _gigarays_cost(duel, p: int, loc: int, slot: int, cid: int) -> int:
 	var cands: Array = []  # [kind ("f" field zone / "h" hand slot), index, label]
 	var sfx_f: String = CustomDuelOps.lang_text(" (الملعب)", " (campo)", " (field)")
 	var sfx_h: String = CustomDuelOps.lang_text(" (اليد)", " (mano)", " (hand)")
-	for zz in _collect_monster_zones(duel, p, func(_d, _pl, _z, _idx): return true):
-		# A set monster never shows its name in a list (own side included); the zone number tells them apart.
-		var cost_nm: String = CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, zz)) if CustomDuelOps.is_face_up(duel, p, zz) else CustomDuelOps.lang_text("وحش مقلوب %d" % (zz + 1), "Monstruo boca abajo %d" % (zz + 1), "Face-down monster %d" % (zz + 1))
-		cands.append(["f", zz, cost_nm + sfx_f])
-	for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
-		if hi != slot and CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)):
-			cands.append(["h", hi, CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi))) + sfx_h])
+	# The eligible set and the payment come from the shared helper; the labels below stay here, because this card's
+	# prompt is its own text (suffixes and the face-down monster row).
+	for e in CustomDuelOps.field_hand_cost_candidates(duel, p,
+			func(_d, _pl, _z, idx): return CustomDuelOps.is_monster(duel, idx), -1, slot, false):
+		var kind: String = str(e[0])
+		var ix: int = int(e[1])
+		if kind == "f":
+			# A set monster never shows its name in a list (own side included); the zone number tells them apart.
+			var cost_nm: String = CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, ix)) if CustomDuelOps.is_face_up(duel, p, ix) else CustomDuelOps.lang_text("وحش مقلوب %d" % (ix + 1), "Monstruo boca abajo %d" % (ix + 1), "Face-down monster %d" % (ix + 1))
+			cands.append(["f", ix, cost_nm + sfx_f])
+		else:
+			cands.append(["h", ix, CustomDuelOps.display_name(duel, int(e[2])) + sfx_h])
 	var finish := func(picks: Array) -> int:
-		var fz: Array = []
-		var hs: Array = []
-		for c in picks:
-			if c[0] == "f": fz.append(int(c[1]))
-			else: hs.append(int(c[1]))
-		for z in fz:
-			CustomDuelOps.send_zone_to_gy(duel, p, z)
-		hs.sort()
-		hs.reverse()
-		var cur_slot := slot
-		for hi in hs:
-			if hi < cur_slot:
-				cur_slot -= 1
-			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)
+		var cur_slot: int = CustomDuelOps.pay_field_hand_cost(duel, p, picks, slot)
 		return _summon_after_cost(duel, p, CustomDuelOps.LOC_HAND, cur_slot, cid)
 	if cands.size() < 2:
 		return finish.call(cands)

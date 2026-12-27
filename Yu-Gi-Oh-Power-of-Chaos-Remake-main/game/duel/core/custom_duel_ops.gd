@@ -8850,6 +8850,61 @@ static func choose_pile_card(duel, p: int, loc: int, filter: Callable, prefer_hi
 	return best_i
 
 
+## A cost paid from the FIELD AND THE HAND as one set of choices (2585 Gigarays Gandora, 4015 Forbidden Droplet).
+## TWO MEMBERS AND NO LOOP, on purpose: each card asks its own way - 2585 a fixed two in two windows, 4015 an
+## unbounded sequence with a Stop row - so only the eligible set and the payment are shared. The PROMPT TEXT stays in
+## each call site: the prompt is the player's interface, and a shared labeller is how it gets quietly changed.
+##
+## THE EXCLUSION IS BY IDENTITY, NOT BY CARD ID (2026-12-27). A raw-id test refuses EVERY copy of the card: with one
+## Forbidden Droplet on the field being activated and another in the hand, the hand copy is a legal "other card" and a
+## raw-id filter refused it, and the same test on the field would refuse both. So the caller passes the zone (or hand
+## slot) the activating card itself sits in, and only that one card is excluded.
+##
+## `card_zones` false walks the five monster zones (2585: "2 other monsters"); true walks all ten, Spell and Trap
+## zones included (4015: "any number of other cards from your hand and/or field").
+static func field_hand_cost_candidates(duel, p: int, pred: Callable, skip_zone: int = -1, skip_slot: int = -1,
+		card_zones := false) -> Array:
+	var out: Array = []  # [kind ("f" field zone / "h" hand slot), index, card index]
+	var last_zone: int = 10 if card_zones else 5
+	for zz in last_zone:
+		if zz == skip_zone:
+			continue
+		var idx: int = zone_idx(duel, p & 1, zz)
+		if idx == 0 or not pred.call(duel, p & 1, zz, idx):
+			continue
+		out.append(["f", zz, idx])
+	for hi in pile_count(duel, p & 1, LOC_HAND):
+		if hi == skip_slot:
+			continue
+		var hidx: int = pile_idx(duel, p & 1, LOC_HAND, hi)
+		if hidx == 0 or not pred.call(duel, p & 1, -1, hidx):
+			continue
+		out.append(["h", hi, hidx])
+	return out
+
+
+## Pay a cost built by field_hand_cost_candidates: a field card leaves its zone, a hand card leaves the hand. HAND
+## SLOTS ARE PAID DESCENDING, so removing one card does not shift the slot of a card still to be paid - that shift is
+## the one piece of this that a card-level copy gets wrong. Returns the slot the paying card occupies afterwards when
+## it was itself in the hand (`slot`, or -1): 2585 is summoned from that slot, and every hand card paid from below it
+## moves the summon one slot down.
+static func pay_field_hand_cost(duel, p: int, picks: Array, slot: int = -1) -> int:
+	var slots: Array = []
+	for c in picks:
+		if str(c[0]) == "f":
+			send_zone_to_gy(duel, p & 1, int(c[1]))
+		else:
+			slots.append(int(c[1]))
+	slots.sort()
+	slots.reverse()
+	var cur_slot: int = slot
+	for hi in slots:
+		if slot >= 0 and hi < cur_slot:
+			cur_slot -= 1
+		move_pile_card(duel, p & 1, LOC_HAND, hi, p & 1, LOC_GRAVE)
+	return cur_slot
+
+
 ## Borra la marca de "ya ataco" del motor para (p, z). Con ella el monstruo puede volver a
 ## atacar este turno (Gray Wing, Cyber Twin Dragon y demas cartas de dos ataques).
 ## true si el monstruo ya ataco este turno (Obelisk, c10000000: GetAttackAnnouncedCount()==0). Misma marca que clear_attacked.
