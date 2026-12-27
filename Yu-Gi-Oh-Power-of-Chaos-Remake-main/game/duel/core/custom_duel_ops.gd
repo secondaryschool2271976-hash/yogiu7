@@ -1846,6 +1846,22 @@ const NON_EFFECT_EXTRA_DECK_IDS := [2694, 3129]
 ## printed rule here - and that drift is how 0022 over-accepted two cards and 0023 was needed. Both now ask
 ## is_effect_card, so they cannot disagree again. Class bits: 0 normal, 1 effect, 2 fusion, 3 ritual; the printed
 ## rule is "not a Normal Monster", minus the two named exceptions above.
+## THIS READER DOES NOT CHECK THAT THE CARD IS A MONSTER, AND THAT IS A NAMED FRAGILITY RATHER THAN AN OVERSIGHT
+## (census 2026-12-27). A Spell or Trap carries a nonzero class in its prop too: 146 of the pool's 360 non-monster
+## rows have class 1/2/3 with level 0, so every one of them answers TRUE here. The three recipe arms that ask this
+## reader are safe, and they are safe in three different ways, which is the history worth keeping:
+##   SPEC_EFFECT sits inside the SPEC_DRAGON..SPEC_WATER_LV10 block of spec_match, whose first statement returns 0
+##     for anything whose race is not a monster's. It has never carried a race test of its own and does not need one
+##     THERE - move that arm out of the block and the hole opens with nothing to catch it.
+##   SPEC_LV4_EFFECT and SPEC_DARK_EFFECT used to read class == 1, which refused every Ritual and Fusion monster the
+##     printed rule calls an Effect Monster (3258 and 3262 were dead for exactly that reason). Both now ask this reader
+##     AND carry their own race test, because without it a Spell in hand would fill a "Level 4 or lower Effect
+##     Monster" slot: sources() walks the hand for every material slot, so that slot really does see pile cards.
+## The wrapper is_effect_monster below guards is_monster first, so its nine call sites are safe by construction.
+## WHY THE TEST IS NOT SIMPLY MOVED IN HERE: at every current call site that would be behaviour-neutral, so no cell
+## could fail before it and pass after - a guard nobody can test is the thing this lane refuses to land. If a new
+## spec is ever added outside that guarded block, this comment is the warning and the cell that bites is the one to
+## write first.
 static func is_effect_card(raw_id: int, prop: int) -> bool:
 	if ((prop >> 18) & 3) == 0:
 		return false
