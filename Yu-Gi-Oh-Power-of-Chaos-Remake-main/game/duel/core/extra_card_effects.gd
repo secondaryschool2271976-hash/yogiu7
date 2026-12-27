@@ -352,7 +352,15 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_WIND:
 		return 1 if ((prop >> 29) & 7) == 6 else 0
 	if spec == SPEC_LV4_EFFECT:
-		return 1 if ((prop >> 18) & 3) == 1 and ((prop >> 25) & 0xf) <= 4 else 0
+		# ASKS THE SHARED READER (2026-12-27), like SPEC_EFFECT and SPEC_DARK_EFFECT above it: class == 1 refused every
+		# Ritual and Fusion monster below level 5, though the printed rule calls them Effect Monsters. MEASURED on
+		# zz_3262_lv4_effect_spec.json - 2966 Paladin of White Dragon (a Level 4 RITUAL monster) fills Brave Neos's slot,
+		# while 2555 Avian (Level 4, class 0) stays refused.
+		# THE RACE TEST IS LOAD-BEARING HERE, not decoration: 146 of the pool's 360 non-monster rows carry a nonzero
+		# class with level 0, and sources() walks the HAND for every slot, so without this test a Spell in hand would
+		# fill a "Level 4 or lower Effect Monster" slot. SPEC_DARK_EFFECT is safe from that only by its attribute test.
+		var t4: int = (prop >> 20) & 0x1f
+		return 1 if (t4 > 0 and t4 < 0x15 or t4 == 0x18) and CustomDuelOps.is_effect_card(raw_id, prop) and ((prop >> 25) & 0xf) <= 4 else 0
 	if spec == SPEC_NEOS:
 		return 1 if raw_id in NEOS_IDS else 0
 	if spec == SPEC_NEOSPACIAN:

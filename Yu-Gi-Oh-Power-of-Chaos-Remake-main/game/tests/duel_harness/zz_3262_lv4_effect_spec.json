@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "3262 CLAIM, LEVEL-4-OR-LOWER EFFECT MONSTER arm: Polymerization (1003) fuses 2561 Elemental HERO Neos + 2966 Paladin of White Dragon (a Level 4 RITUAL monster, an Effect Monster by the printed rule) into 3262 Brave Neos",
+   "hand": [
+    [
+     1003,
+     2561,
+     2966
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3262
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "force_activate": true,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3262,
+    "p0.grave.has:2966": true
+   },
+   "note": "SPEC_LV4_EFFECT reads class == 1 and level <= 4, which refuses every Ritual and Fusion monster below level 5 even though the printed rule calls them Effect Monsters. The witness comes from a census of the category: the pool's class-2/3 monsters at level 4 or lower are 7 and only one of them is a RITUAL (2966 Paladin of White Dragon) - a Fusion monster cannot be a hand material at all, the engine files it in the Extra Deck pile. force_activate is declared because the engine's hand mask refuses the activation while the slot is refused. RED before the change."
+  },
+  {
+   "name": "3262 CONTROL, NORMAL-REFUSED: with 2561 Neos and 2555 Elemental HERO Avian (a Level 4 NORMAL monster) in hand, Polymerization (1003) is NOT offered",
+   "hand": [
+    [
+     1003,
+     2561,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3262
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 1003,
+    "loc": "hand"
+   },
+   "note": "The control that must not move, and it is a can-probe rather than a forced drive: forcing the activation made the engine leave the fusion path altogether (measured: 2555 was summoned and three cards set), which measures nothing. 2555 Avian is Level 4 and class 0, a Normal Monster, so it is not a Level 4 or lower Effect Monster and 1003 must not be offered. The category census behind it: the pool has 251 class-0 cards at level 4 or lower and is_effect_card refuses every one.",
+   "expect_can": false
+  }
+ ]
+}
