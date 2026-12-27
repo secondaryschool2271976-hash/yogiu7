@@ -954,14 +954,17 @@ static func _poly_discard_slot(duel, p: int) -> int:
 	return -1
 
 
-## Forbidden Droplet (4015): cards in the hand that may be sent as the cost - every card except this one.
-static func _fd_hand_cost(duel, p: int) -> int:
-	var n: int = 0
-	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
-		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
-		if idx != 0 and CustomDuelOps.raw_id(duel, idx) != 4015:
-			n += 1
-	return n
+## Forbidden Droplet (4015): the cards that may be sent as the cost - every card except this one, from the HAND and
+## from the FIELD, Spell and Trap zones included ("Send any number of other cards from your hand and/or field").
+## THE FILTER IS BY CARD ID, exactly as it was before this change: every copy of 4015 is excluded. That is this arm's
+## existing convention and it is NOT the identity rule - a second copy of this card is a legal "other card" and this
+## filter refuses it. WHICH COPY IS THE ACTIVATING ONE, at resolve, on all three modes, is an OPEN ROW: a ctx-based
+## identity is not available (pile_i is written on Joey's hand activation only, and hand_slot's single writer is dead
+## code behind NET_HAND_ACT_REPLAY := false), and the cost list cannot tell the activating copy from another copy.
+## So this change adds the FIELD half and leaves that question where it is.
+static func _fd_cost_candidates(duel, p: int) -> Array:
+	var any_other := func(_d, _pl, _z, idx): return idx != 0 and CustomDuelOps.raw_id(duel, idx) != 4015
+	return CustomDuelOps.field_hand_cost_candidates(duel, p, any_other, -1, -1, true)
 
 
 ## Face-up Effect Monsters on the opponent's side. "Effect Monster" is the pool's own classification, read the
@@ -975,31 +978,41 @@ static func _fd_opp_effect_monsters(duel, p: int) -> int:
 	return n
 
 
-## One send step. The list offers the hand cards plus a stop row; the count sent so far is what the effect may
-## then use. A seat with nobody behind it takes row 0 (send), which is the CPU's policy everywhere else.
+## One send step. The list offers every eligible card - field and hand together - plus a stop row; the count sent so
+## far is what the effect may then use. A seat with nobody behind it takes row 0 (send), which is the CPU's policy
+## everywhere else. Tokens stay INTS because ask_pick's seat policy reads them as rows: a field card is 100 + its
+## zone and a hand card is its hand slot, so the two piles cannot be confused and the stop row stays -1.
 static func _fd_send_step(duel, p: int, sent: int) -> void:
+	var cands: Array = _fd_cost_candidates(duel, p)
 	var cap: int = mini(sent, _fd_opp_effect_monsters(duel, p))
-	if sent >= _fd_hand_cost(duel, p):
+	if sent >= cands.size():
 		_fd_apply(duel, p, cap)
 		return
+	var sfx_f: String = CustomDuelOps.lang_text(" (الملعب)", " (campo)", " (field)")
+	var sfx_h: String = CustomDuelOps.lang_text(" (اليد)", " (mano)", " (hand)")
 	var labels: Array = []
 	var tokens: Array = []
-	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
-		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
-		if idx == 0 or CustomDuelOps.raw_id(duel, idx) == 4015:
-			continue
-		labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, idx)))
-		tokens.append(i)
+	for e in cands:
+		var nm: String = CustomDuelOps.display_name(duel, int(e[2]))
+		if str(e[0]) == "f":
+			labels.append(nm + sfx_f)
+			tokens.append(100 + int(e[1]))
+		else:
+			labels.append(nm + sfx_h)
+			tokens.append(int(e[1]))
 	labels.append(CustomDuelOps.lang_text("توقف", "Parar", "Stop sending"))
 	tokens.append(-1)
 	var title: String = CustomDuelOps.lang_text("القطيرة المحذورة: أرسل بطاقة إلى المقبرة",
 			"Forbidden Droplet: manda una carta al Cementerio", "Forbidden Droplet: send 1 card to the GY")
 	CustomDuelOps.ask_pick(duel, p, title, labels, tokens, func(tok: Variant) -> void:
-		var slot: int = int(tok)
-		if slot < 0:
+		var t: int = int(tok)
+		if t < 0:
 			_fd_apply(duel, p, mini(sent, _fd_opp_effect_monsters(duel, p)))
 			return
-		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, slot, p, CustomDuelOps.LOC_GRAVE)
+		if t >= 100:
+			CustomDuelOps.send_zone_to_gy(duel, p, t - 100)
+		else:
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, t, p, CustomDuelOps.LOC_GRAVE)
 		_fd_send_step(duel, p, sent + 1))
 
 
@@ -1221,17 +1234,20 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# negated. ... You can only activate 1 'Forbidden Droplet' per turn."
 		# The gate needs a card to send and an Effect Monster on the opponent's side to point at: with either
 		# missing the card would be spent for nothing.
-		# NAMED GAP: the cost is read from the HAND only. "and/or field" would need a second pile in the same
-		# pick loop, and the loop below asks one pile; a card on your own field cannot pay for this card yet.
 		# NAMED GAP: "your opponent cannot activate cards, or the effects of cards, with the same original type as
 		# the cards sent" has no hook in this tree and is not written.
 		# MEASURED (25 Dec 2026): the negation half writes the effects_negated_until zflag the activation gate
 		# reads (CustomEffectsStaples.effects_negated_at), and lane_yubel8_4015.json asserts it by name -
 		# "p1.zflag.0.effects_negated_until": 1 - so the clause is a measurement, not a claim. What that proves is
 		# the flag on the chosen monster for this turn; it does not prove a later activation being refused.
+		# THE COST IS READ FROM THE HAND AND THE FIELD (2026-12-27). It was the hand only, so a board whose only
+		# payable card was on the field was not offered at all - measured: windows=0 and every expect failed.
+		# ZERO IS A DECISION, NOT AN OVERSIGHT: "Send any number of other cards..." admits zero, so this gate is
+		# narrower than the card. It refuses an activation that would send nothing and choose nothing - a legal
+		# no-op - and refusing it cannot deny a player any effect.
 		if not CustomDuelOps.can_opd(duel, p, 4015):
 			return false
-		if _fd_hand_cost(duel, p) <= 0:
+		if _fd_cost_candidates(duel, p).is_empty():
 			return false
 		return _fd_opp_effect_monsters(duel, p) > 0
 	if cid == 3952: # One for One (Normal Spell): "Send 1 monster from your hand to the GY; Special Summon 1 Level 1
