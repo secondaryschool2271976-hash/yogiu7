@@ -583,7 +583,7 @@ const ACT_KEYS_READ := [
 	"inject_dialog" ,"iters" ,"jdlg" ,"keep_marks" ,"kind" ,"kind_code" ,"kind_loc" ,"link",
 	"links" ,"list_ans" ,"list_picks" ,"lo" ,"loc" ,"max" ,"max_frames" ,"menu_after",
 	"mod" ,"mode" ,"msg" ,"n" ,"native_loop" ,"net" ,"net_answers" ,"net_picks" ,"net_any",
-	"net_val" ,"next_turn_first" ,"no_idle" ,"no_input" ,"only_mode" ,"opp_effect" ,"p" ,"phase",
+	"net_arm" ,"net_val" ,"next_turn_first" ,"no_idle" ,"no_input" ,"only_mode" ,"opp_effect" ,"p" ,"phase",
 	"pick" ,"pick2" ,"pick_ids" ,"pick_mark" ,"picks" ,"pile_card" ,"pile_loc" ,"plates",
 	"pos" ,"pos_flags" ,"position" ,"post_frames" ,"pre_resolve" ,"probe" ,"probe_ids" ,"probe_spell",
 	"probes" ,"pump_frames" ,"raw" ,"raw_refs" ,"rclick_pick" ,"repeat" ,"resolve" ,"resp",
@@ -13005,6 +13005,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			# explicit step answer still wins.
 			duel.auto_answer = int(sc["auto_answer"])
 			print("  PUMP: scenario auto_answer=", duel.auto_answer)
+		if bool(act.get("net_arm", false)):
+			# ARM THE NET, THEN RUN THE STEPS (2026-12-27). Every act kind that arms the net - net_draw_counter,
+			# net_spell, net_trap, net_flag_hopt, net_hopt, net_destroyed, ctx_gate and st_native's net_sink -
+			# either drives its own action or answers a hook, and NONE of them runs declared steps afterwards. So
+			# a cell could be in network mode or drive a real zoned destroy, never both, and `net_remote_owner`
+			# returns false unconditionally outside GAME_NETWORK - which makes every opp_effect arm invisible to
+			# a headless cell. Measured need: 3994 Earthbound Prison clause 3 and Horus 3401-3404 both read
+			# opp_effect and gate on net_remote_owner, so neither can be measured without this.
+			# It arms and returns; the step loop below runs exactly as it does without the key.
+			_net_arm(duel, act)
 		for _ps in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
 			if _ps.has("answers") or _ps.has("list_picks"):
 				duel.auto_answer = -1
