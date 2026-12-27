@@ -80,6 +80,7 @@
     "p0.grave.has:2708": true
    },
    "expect_fail": true,
+   "control_keys": ["p0.field.0", "p0.grave.has:2708"],
    "list_picks": [
     1,
     1
