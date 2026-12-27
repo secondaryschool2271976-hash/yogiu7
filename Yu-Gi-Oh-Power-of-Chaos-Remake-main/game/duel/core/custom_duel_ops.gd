@@ -1841,12 +1841,23 @@ static func is_ritual_monster(duel, idx: int) -> bool:
 const NON_EFFECT_EXTRA_DECK_IDS := [2694, 3129]
 
 
+## ONE READER FOR "IS THIS AN EFFECT MONSTER", shared by the card effects and the fusion recipes (2026-12-27). The
+## recipe arm (extra_card_effects.gd SPEC_EFFECT) and this function disagreed once already - class == 1 there, the
+## printed rule here - and that drift is how 0022 over-accepted two cards and 0023 was needed. Both now ask
+## is_effect_card, so they cannot disagree again. Class bits: 0 normal, 1 effect, 2 fusion, 3 ritual; the printed
+## rule is "not a Normal Monster", minus the two named exceptions above.
+static func is_effect_card(raw_id: int, prop: int) -> bool:
+	if ((prop >> 18) & 3) == 0:
+		return false
+	if raw_id in NON_EFFECT_EXTRA_DECK_IDS:
+		return false
+	return true
+
+
 static func is_effect_monster(duel, idx: int) -> bool:
 	if not is_monster(duel, idx):
 		return false
-	if raw_id(duel, idx) in NON_EFFECT_EXTRA_DECK_IDS:
-		return false
-	return not is_normal_monster(duel, idx)
+	return is_effect_card(raw_id(duel, idx), prop_of(duel, idx))
 
 
 static func is_normal_monster(duel, idx: int) -> bool:

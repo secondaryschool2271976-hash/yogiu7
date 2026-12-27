@@ -148,7 +148,7 @@ func _check_row(row: Dictionary) -> void:
 			elif iid in UNLABELLED_EFFECT_EXTRA_DECK_IDS:
 				_unlabelled_effect += 1
 			else:
-				_fail(iid, "class %d monster is neither labelled ['effect'] nor named in NON_EFFECT_EXTRA_DECK_IDS or UNLABELLED_EFFECT_EXTRA_DECK_IDS: triage it, or every effect that asks will call it an Effect Monster" % class_bits)
+				_fail(iid, "class %d monster is neither labelled ['effect'] nor named in one of the TWO lists this gate keeps: CustomDuelOps.NON_EFFECT_EXTRA_DECK_IDS (class-2/3 monsters that are NOT Effect Monsters) and UNLABELLED_EFFECT_EXTRA_DECK_IDS (class-2/3 monsters whose row carries no ['effect'] label but whose printed text does carry an effect sentence). Read the card's own text and put it in the right one - adding it to the wrong list either calls a non-Effect body an Effect Monster or makes a real Effect Fusion untargetable" % class_bits)
 		var want_atk := int(row.get("atk", 0)) / 10
 		if atk_bits != want_atk:
 			_fail(iid, "atk bits %d but the row declares atk %d" % [atk_bits, int(row.get("atk", 0))])

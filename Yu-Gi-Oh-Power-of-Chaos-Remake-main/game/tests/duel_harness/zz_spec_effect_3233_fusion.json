@@ -1,0 +1,125 @@
+{
+ "_note": "SPEC_EFFECT (extra_card_effects.gd:338) reads class == 1, so a Fusion body cannot fill a recipe's effect-ness slot. SC0 is the DEFECT cell: 3233 Loving Defender's recipe is [SPEC_YUBEL, SPEC_EFFECT], the board holds 3230 Yubel in hand and 2563 Neos Kluger (class 2, Fusion) on the field, and Polymerization 1003 is in hand - the Fusion must land. Measured on current main before the constant moved: with force_activate the handler runs and NOTHING fuses (1003 to the GY, 4016 stays on the field, 3230 stays in hand, 3233 never arrives, opponent LP 8000), and without force_activate the engine does not even offer the activation (hand mask 0x10, no 0x8). SC1 is the CONTROL: the same drive with 2556 Bubbleman (class 1 Effect Monster) in the hand fuses today (3233 lands, opponent takes 1000), so the control can fail and the DEFECT cell is not measuring a broken drive. NOTE the pack: 4016 is unnamed in the CardDB name table (PF-PACK UNNAMED IDS), which is a pack-coverage gap and not this fixture's.",
+ "scenarios": [
+  {
+   "name": "3233 DEFECT: the effect-ness material is 2563 Neos Kluger, a Fusion body - Loving Defender must fuse (1 Yubel + 1+ Effect Monsters)",
+   "field": [
+    [
+     {
+      "card": 2563,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1003,
+     3230
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3233
+    ],
+    []
+   ],
+   "pick_ids_route": "list",
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3233,
+    "p0.grave.has:3230": true,
+    "p0.grave.has:2563": true,
+    "p0.grave.has:1003": true,
+    "p1.lp": 7000
+   },
+   "note": "Recipe EXTRA_FUSION_RECIPES[3233] = [SPEC_YUBEL, SPEC_EFFECT] (extra_card_effects.gd:23). SPEC_EFFECT's arm at :338 answers 1 only for class 1, so 2563 Neos Kluger (class 2, Fusion) is refused in slot 2 and the fusion window offers no 3233. NOTE 4016 Phantom of Yubel is NOT usable here and never was: spec_match returns 0 for it at :314 through NO_FUSION_MATERIAL_IDS := [4016] BEFORE any spec arm, so widening SPEC_EFFECT does not make 4016 a legal material - the row's headline example is blocked by that exclusion as well as by the narrow spec."
+  },
+  {
+   "name": "3233 CONTROL: the same drive with 2556 Bubbleman (class 1 Effect Monster) in the hand fuses TODAY - the drive works, so SC0 measures the spec and not the route",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     1003,
+     3230,
+     2556
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3233
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 260,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3233,
+    "p1.lp": 7000
+   }
+  }
+ ]
+}

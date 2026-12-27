@@ -335,7 +335,12 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 				return 1 if nid >= 0x10 and nid <= 0x14 else 0
 			SPEC_MACHINE_2100: return 1 if t == 7 and ((prop >> 9) & 0x1ff) * 10 >= 2100 else 0
 			SPEC_LEVEL7: return 1 if ((prop >> 25) & 0xf) >= 7 else 0
-			SPEC_EFFECT: return 1 if ((prop >> 18) & 3) == 1 else 0
+			## ASKS THE SAME READER THE CARD EFFECTS ASK (2026-12-27): CustomDuelOps.is_effect_card answers the printed
+			## rule - any monster that is not a Normal Monster, minus the two named non-Effect Extra Deck cards - so this
+			## arm and CustomDuelOps.is_effect_monster cannot drift apart again. MEASURED on
+			## zz_spec_effect_3233_fusion.json: 3233 fuses with 2563 Neos Kluger (an Effect Fusion) as its effect-ness
+			## material, and the Normal-monster control in yubel_3233_fuse.json E3 still refuses 2555 Avian.
+			SPEC_EFFECT: return 1 if CustomDuelOps.is_effect_card(raw_id, prop) else 0
 			SPEC_AQUA: return 1 if t == 14 else 0
 			SPEC_WATER_LV10: return 1 if ((prop >> 29) & 7) == 3 and ((prop >> 25) & 0xf) == 10 else 0
 	if spec == SPEC_WINGMAN:
