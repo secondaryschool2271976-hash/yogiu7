@@ -454,6 +454,7 @@ var _c_wrong_window: int = 0               # this cell: ANSWER SPENT ON ANOTHER 
 var _c_credit_open: int = 0                # this cell: CREDITED BUT STILL OPEN charges
 var _refused_dropped: int = 0     # failure events given back because the cell was refused; printed on its line
 var _sc_refused_key: String = ""
+var _sc_refused_cn: String = ""  # R-CN: an expect_fail control that declares more than one expect key and does not nominate which one it inverts
 ## CELLS WHOSE STEPS ASSERT THE ACTION IS OFFERED (parent ruling 2026-12-15). A non-offer claim's delta is BETWEEN
 ## boards, not within one, so it can only count when the cell names a control that differs by the one fact and is
 ## asserted offered. This holds the names seen so far IN THIS RUN, which is why the control has to run BEFORE the
@@ -976,7 +977,8 @@ const P16_STEP_OPS := ["activate", "resolve_window", "chainlink", "window", "spe
 ##
 ## PRINT ONLY. It charges nothing: a step whose key the op does not read prints STEP KEY NOT READ BY OP and still runs.
 const STEP_OP_KEYS := {
-	"activate": ["can", "can_effect", "card", "ctx", "loc", "resolve"],
+	# "p" (2026-12-26): the p16 step loop reads step.get("p", p) at :12926 before dispatch.
+	"activate": ["p", "can", "can_effect", "card", "ctx", "loc", "resolve"],
 	"activate_field": [],
 	"arm_st": ["clear", "zone"],
 	"attack": ["bp_ans", "cpu", "dbg", "dbg_frames", "dlg_ans", "dz", "eff_pick", "end_ans", "expect_refused", "mask_has", "pick_i", "script_attack_windows", "settle", "ui_ans", "win_auto", "win_kinds"],
@@ -1040,8 +1042,12 @@ const STEP_OP_KEYS := {
 	"source": ["kind", "src_p", "targeted"],
 	"spell": [],
 	"spell_counters": ["n", "zone"],
-	"ss": ["card", "loc"],
+	"ss": ["card", "loc", "expect_can"],   # expect_can (2026-12-26): the step may claim a refusal
 	"st_menu": ["mask_has", "mask_not"],
+	# st_tap (2026-12-26): the step landed without this row, so its assertions could never become a counted
+	# claim and a cell built on them read RECORD however right it was - the third-registration problem: the op,
+	# this registry, and the census each keep their own answer to "does this key count as read".
+	"st_tap": ["p", "z", "phase", "tap", "frames", "settle", "answer", "list_ans", "expect_mask_has", "expect_mask_not", "expect_action", "expect_no_action"],
 	"standby_probe": ["expect_flag_after", "expect_ret"],
 	"summon": ["card", "how", "tribute_atks", "tributes"],
 	"summon_trigger": ["card", "how", "tribute_atks", "tributes"],
@@ -1058,6 +1064,7 @@ const STEP_OP_KEYS := {
 ## terminator - that path only.
 const STEP_OP_FALLS_THROUGH := {
 	"activate": true,
+	"st_tap": true,   # 2026-12-26: its arm calls _ztap_do and falls through to the shared code
 	"activate_field": true,
 	"arm_st": true,
 	"attack": true,
@@ -4585,6 +4592,7 @@ func _run() -> void:
 		_sc_refused_ad = ""   # R-AD likewise: per cell, and for the same reason - a refusal left set would poison every cell after it
 		_forced_pending = false   # a pending forced drive is per act: left set, the next cell's f53a400 would be reported as this one's
 		_sc_refused_noop = "" # R-NOOP likewise: per cell
+		_sc_refused_cn = "" # R-CN likewise: per cell
 		_sc_refused_seq = ""   # R-SEQ likewise: per cell
 		_aa_recorded_note = ""   # R-AA recorded into a record_only cell's body: per cell, same reason
 		_sc_refused_pw = ""
@@ -4731,7 +4739,8 @@ func _run() -> void:
 		# The DONE line is the PROGRESS line: it is printed here, before _finish_expect and before the guard accounting,
 		# so a cell that turns red by UNASSERTED / LATE / ACT DID NOT ASSERT / an undeclared guard reads "ok" on it and
 		# is missing from failed_scenarios. Keep what it decided; the real verdict is == CELL, at the end of the block.
-		var _done_failed: bool = failures > fail_before or _cell_over
+		var _pre_rewind_delta: int = failures - fail_before
+		var _done_failed: bool = _pre_rewind_delta > 0 or _cell_over
 		_sc_done(_sc_name, _seen.size(), _declared, _t_sc, _done_failed, bool(sc.get("expect_fail", false)), false)
 		# A GDScript runtime error (a missing act key, a bad index) does not stop the run: Godot aborts the handler and
 		# _run carries on, so the scenario used to report "0 failed" with its act never performed. An aborted handler
@@ -4866,22 +4875,77 @@ func _run() -> void:
 				_ctl_broken_this_cell = true
 				_ctl_nameless_this_cell = true
 				print("  !! CONTROL NAMES NO CLAIM (RED, its own verdict): expect_fail is set and the cell declares no expect key anywhere, so the %d failure(s) it absorbed name nothing - declare the key that must fail" % got_check)
+			elif got_fail > _pre_rewind_delta:
+				# THE DESIGNED FAILURE IS NOT THE WHOLE STORY (2026-12-26). The DONE line (:4740) read the delta the
+				# moment the act finished; anything charged AFTER it - an aborted handler, an unanswered prompt, an
+				# instrument guard - is a second failure this control did not design. Absorbing it would let a cell
+				# read CONTROL over a failure it never declared, which is the one thing a control must never do.
+				# It is its own RED, never folded into guards or assertion failures, exactly like CONTROL BROKEN.
+				_broken += 1
+				failures += 1
+				_ctl_broken_this_cell = true
+				print("  !! CONTROL ABSORBED MORE THAN ITS DESIGNED FAILURE (RED, its own verdict): the DONE line read %d failure event(s) when the act finished and %d more were raised after it, so at least one failure this cell never designed is being taken back as if it were - fix the extra failure, do not widen the control" % [_pre_rewind_delta, got_fail - _pre_rewind_delta])
 			else:
-				_excluded += got_check
-				# The exclusion above is what makes a false-expect cell a pass: its own failing check is taken back
-				# out of `failures`. For a cell that is ALSO role="control" that erasure is wrong in the other
-				# direction: the designed red is exactly the red the role exists to show, and with the failures gone
-				# `_cell_red` is false, so the role branch below read CONTROL BROKEN and the cell landed in no bucket
-				# (census "-1 cell(s)"). Keep the count so the role accounting can see the designed red.
-				_ctl_designed_events += got_check
-				if _cell_role == "control":
-					_ctl_designed_red = true
-				_cell_false_expect = true
-				if _cell_role != "control":
-					_sc_expect_fail_no_role += 1
-					if not _expect_fail_no_role.has(_sc_name):
-						_expect_fail_no_role.append(_sc_name)
-				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
+				# WHICH KEY THE CONTROL INVERTS (2026-12-27, parent ruling). "Every failing key is a key the cell
+				# declares" is vacuously true - only declared keys can fail - so it cannot tell a designed failure
+				# from an unintended one sitting beside it. Measured: zz_mixed_control_probe cell B absorbed an
+				# expect on a key the act never touched and still read CONTROL. The control therefore NOMINATES
+				# the key(s) it inverts: exactly one declared key needs no nomination (there is nothing else it
+				# could be); above one, the cell must carry control_keys, and a multi-key control without one is
+				# REFUSED R-CN rather than credited - it stops looking proven without looking broken.
+				var _ctl_nom: Array = []
+				if typeof(sc.get("control_keys", null)) == TYPE_ARRAY:
+					for _ck2 in (sc["control_keys"] as Array):
+						_ctl_nom.append(str(_ck2))
+				else:
+					_ctl_nom = _ctl_declared_keys(sc)
+				var _ctl_notnom: Array = []
+				var _ctl_missing: Array = []
+				for _fk2 in _sc_fail_keys:
+					if not _ctl_key_named(str(_fk2), _ctl_nom):
+						_ctl_notnom.append(str(_fk2))
+				for _nk2 in _ctl_nom:
+					var _ctl_hit: bool = false
+					for _fk3 in _sc_fail_keys:
+						if _ctl_key_named(str(_fk3), [str(_nk2)]):
+							_ctl_hit = true
+							break
+					if not _ctl_hit:
+						_ctl_missing.append(str(_nk2))
+				# ONLY WHERE THE OP RECORDED THE KEY (measured 2026-12-27, sample_pos): `_sc_fail_keys` is filled by
+				# _eval_expect and by the op sites that name their key, NOT by every op - sample_pos prints
+				# "!! final position atk, declared def" and records no key at all. A test built on that set would
+				# read "nominated but never failed" on a control whose failure is real and named only in prose, so
+				# it would refuse or redden a working control. Where no key was recorded the nomination cannot be
+				# checked, and that is printed rather than silently passed.
+				if _sc_fail_keys.is_empty() and _ctl_nom.size() > 1 and not sc.has("control_keys"):
+					print("  .. NOMINATION NOT CHECKABLE '%s': it declares %d expect key(s) and this op recorded none of the failing keys, so nothing here can say which one it inverts" % [_sc_name, _ctl_nom.size()])
+				if _ctl_nom.size() > 1 and not sc.has("control_keys") and not _sc_fail_keys.is_empty():
+					_sc_refused_cn = "this expect_fail control declares %d expect key(s) (%s) and does not say which one it inverts, so a CONTROL verdict would credit any of them; name the key(s) it inverts in control_keys" % [_ctl_nom.size(), ", ".join(_ctl_nom)]
+					print("== REFUSED [R-CN] %s :: %s" % [_sc_name, _sc_refused_cn])
+				elif not _sc_fail_keys.is_empty() and (not _ctl_notnom.is_empty() or not _ctl_missing.is_empty()):
+					# A CONTROL MAY ONLY ABSORB THE FAILURE IT NAMES. Either a key failed that it never nominated,
+					# or a key it nominated never failed - both mean the cell is not the control it says it is.
+					_broken += 1
+					failures += 1
+					_ctl_broken_this_cell = true
+					print("  !! CONTROL NOMINATION MISMATCH (RED, its own verdict): failed %s, nominated %s, failed-but-not-nominated %s, nominated-but-never-failed %s - a control may absorb only the failure it names" % [str(_sc_fail_keys), str(_ctl_nom), str(_ctl_notnom), str(_ctl_missing)])
+				else:
+					_excluded += got_check
+					# The exclusion above is what makes a false-expect cell a pass: its own failing check is taken back
+					# out of `failures`. For a cell that is ALSO role="control" that erasure is wrong in the other
+					# direction: the designed red is exactly the red the role exists to show, and with the failures gone
+					# `_cell_red` is false, so the role branch below read CONTROL BROKEN and the cell landed in no bucket
+					# (census "-1 cell(s)"). Keep the count so the role accounting can see the designed red.
+					_ctl_designed_events += got_check
+					if _cell_role == "control":
+						_ctl_designed_red = true
+					_cell_false_expect = true
+					if _cell_role != "control":
+						_sc_expect_fail_no_role += 1
+						if not _expect_fail_no_role.has(_sc_name):
+							_expect_fail_no_role.append(_sc_name)
+					print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
 		if _no_dialog and not _no_dialog_consulted:
 			# THE PROPERTY IS "CANNOT CONSULT", NOT "NEVER CHARGES" (2026-12-13). The old sentence named charging,
 			# and those are different sets: core_flute_summon, engine_standby and p16_steps all CREDIT a dialog answer
@@ -5640,6 +5704,8 @@ func _run() -> void:
 			_refused_cells[_sc_name] = "R-UA :: %s" % _sc_refused_ua
 		if _sc_refused_key != "":
 			_refused_cells[_sc_name] = "R-KEY :: %s" % _sc_refused_key
+		if _sc_refused_cn != "":
+			_refused_cells[_sc_name] = "R-CN :: %s" % _sc_refused_cn
 		if _sc_refused_kc != "":
 			# R-KC: the declared hand action is not one the engine's own menu offers for that card. Registered in the
 			# same voice as R-AA/R-DU/R-UA: == REFUSED cells=N and the exit code see it, nothing charged.
@@ -5822,6 +5888,11 @@ func _run() -> void:
 			if _final_bucket != "refused":
 				_instrument_fail_events += int(_cell_ev.get(_sc_name, 0))
 		var _cell_verdict: String = "GREEN"
+		# A CONTROL THAT FAILED AS DESIGNED IS A CONTROL, NOT A GREEN (2026-12-26): the control accounting at :4857
+		# takes its designed failures back out of `failures`, so this line's delta is 0 and a working control printed
+		# GREEN while the DONE line already said control-ok. Reads the harness's own decision, no new counter.
+		if _cell_false_expect:
+			_cell_verdict = "CONTROL (false expectation failed as intended - the designed red, not a green)"
 		if sc.has("known_red"):
 			# A MARK THAT RECORDS A COUNT IS NOT A MARK (2026-12-18): with only a count, a cell marked 1 for one
 			# expect stays KNOWN RED when that expect is fixed and a DIFFERENT one breaks with one event. The mark
@@ -5834,7 +5905,7 @@ func _run() -> void:
 			# cell that measured nothing, but this block ran first and read "no events" as "the cell passes" - so
 			# zz_known_reds_open_gaps 3273 (R-DU) and 3271 (R-UW) printed KNOWN RED CLOSED while the census in the
 			# same run said refused=2. A refused, unmeasured or setup cell neither closes nor confirms a mark.
-			var _kr_refused: bool = _engine_dead or _sc_unmeasured != "" or _sc_refused_noop != "" or _sc_refused_seq != "" or _sc_refused_ek != "" or _sc_refused_ab != "" or _sc_refused_ad != "" or _sc_refused_ua != "" or _sc_refused_uw != "" or _sc_refused_aa != "" or _sc_refused_sent != "" or _sc_refused_guard != "" or _sc_refused_decl != "" or _sc_refused_cov != "" or _sc_refused_pw != "" or _sc_refused_op != "" or _sc_refused_key != "" or _sc_refused_kc != "" or _sc_refused_ac != ""
+			var _kr_refused: bool = _engine_dead or _sc_unmeasured != "" or _sc_refused_noop != "" or _sc_refused_seq != "" or _sc_refused_ek != "" or _sc_refused_ab != "" or _sc_refused_ad != "" or _sc_refused_ua != "" or _sc_refused_uw != "" or _sc_refused_aa != "" or _sc_refused_sent != "" or _sc_refused_guard != "" or _sc_refused_decl != "" or _sc_refused_cov != "" or _sc_refused_pw != "" or _sc_refused_op != "" or _sc_refused_key != "" or _sc_refused_cn != "" or _sc_refused_kc != "" or _sc_refused_ac != ""
 			var _kr_want: Array = _kr_want_keys(_kr)
 			if _kr_refused:
 				print("  .. KNOWN RED HELD '%s': the cell was refused, so the mark is neither closed nor confirmed" % _sc_name)
@@ -5896,6 +5967,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-OP: %s - neither a pass nor a card finding)" % _sc_refused_op
 		elif _sc_refused_key != "":
 			_cell_verdict = "REFUSED (R-KEY: %s - neither a pass nor a card finding)" % _sc_refused_key
+		elif _sc_refused_cn != "":
+			_cell_verdict = "REFUSED (R-CN: %s - neither a pass nor a card finding)" % _sc_refused_cn
 		elif _sc_refused_kc != "":
 			_cell_verdict = "REFUSED (R-KC: %s - neither a pass nor a card finding)" % _sc_refused_kc
 		elif _sc_refused_ac != "":
@@ -6357,12 +6430,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-AD": 0, "R-SEQ": 0, "R-TG": 0}
+	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-AD": 0, "R-SEQ": 0, "R-TG": 0, "R-CN": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d,R-TG:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"], _rbr["R-TG"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d,R-TG:%d,R-CN:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"], _rbr["R-TG"], _rbr["R-CN"]])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
@@ -7563,6 +7636,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 								print("  !! PROMPT leaks '%s' in option '%s'" % [str(bad_o), str(oo2)])
 								failures += 1
 				if bool(sc.get("prompt_cancel", false)):
+					# A CANCEL SPENDS THE DECLARATION (2026-12-26, parent ruling): the cell declared the pick that
+					# installed this hook, the hook resolved the window, and then the cell declined it - so the
+					# declaration WAS read. NOT COVERED: a cell that opens the window and never answers still
+					# consumes nothing and must still refuse (zz_credit_ctl cell B is that control).
+					_register_hook_list_window()
+					_credit_declared("prompt_pick", _hook_list_sig)
 					# The Cancel button of the list window: the no callback runs.
 					print("  PROMPT answered CANCEL")
 					return {"yes": false, "val": 0}
@@ -7584,9 +7663,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					return {"yes": true, "val": 0}
 				# THE LABEL WAS READ BY THIS WINDOW (2026-12-26). Register the picker the hook is answering, then credit
 				# the declaration against it. `prompt_pick_any` (cp_label "") declares no label and credits nothing.
-				if cp_label != "":
-					_register_hook_list_window()
-					_credit_declared("prompt_pick", _hook_list_sig)
+				# THE ROW WAS TAKEN, so the declaration was read whether or not it named a label (2026-12-26):
+				# `prompt_pick_any` with an empty label installs the hook and takes row 0, and it was credited
+				# nothing before this, so a cell whose whole declaration was the hook-install idiom refused R-DU
+				# after answering correctly (zz_credit_ctl cell C).
+				_register_hook_list_window()
+				_credit_declared("prompt_pick", _hook_list_sig)
 				return {"yes": true, "val": cp_idx}
 			if kind == "opt" and sc.has("confirm_answers"):
 				# Per-prompt Yes/No answers in order (true = Yes), for effects with a menu gate before the optional pick.
@@ -7664,6 +7746,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							print("  !! PROMPT leaks '%s' in option '%s'" % [str(bad_j), str(oo_j2)])
 							failures += 1
 				if bool(sc.get("prompt_cancel", false)):
+					# A CANCEL SPENDS THE DECLARATION (2026-12-26, parent ruling): the cell declared the pick that
+					# installed this hook, the hook resolved the window, and then the cell declined it - so the
+					# declaration WAS read. NOT COVERED: a cell that opens the window and never answers still
+					# consumes nothing and must still refuse (zz_credit_ctl cell B is that control).
+					_register_hook_list_window()
+					_credit_declared("prompt_pick", _hook_list_sig)
 					print("  PROMPT answered CANCEL")
 					if _on_no.is_valid():
 						_on_no.call()
@@ -7705,7 +7793,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_pick_refused = true
 					return true
 				# Joey twin of the Core label credit (2026-12-26): same window, same credit.
-				if pp_label != "" and oi >= 0:
+				if oi >= 0:   # Core twin: a taken row spends the declaration, label or not
 					_register_hook_list_window()
 					_credit_declared("prompt_pick", _hook_list_sig)
 				if hld.size() > 0:
@@ -13431,11 +13519,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var ss_loc: int = int(LOC.get(str(step.get("loc", "hand")), 11))
 				var si: int = CustomDuelOps.find_pile_index_by_id(eng, sp, ss_loc, int(step["card"]))
 				var can: bool = CustomCardEffects.can_special_summon(eng, sp, int(step["card"]), ss_loc, si)
-				print("STEP ss loc=", ss_loc, " can=", can)
-				if not can:
+				# expect_can (2026-12-26): this step charged `failures += 1` whenever can was false, so a cell whose
+				# CLAIM is "the summon was refused" was charged for being right and ended with no verdict - measured
+				# on 2533's except-Machine lock, where the refusal is real and a control beside it proves the board
+				# works. Same shape as the p_attack op's expect_refused: the step declares what it expects and only a
+				# MISMATCH is charged. Default true, so every step that does not name the key behaves exactly as before.
+				# NOT COVERED: it says whether can_special_summon answered as declared - not that the summon resolved,
+				# and not why the card was refused.
+				var ss_want: bool = bool(step.get("expect_can", true))
+				print("STEP ss loc=", ss_loc, " can=", can, " expect_can=", ss_want, " -> ", ("as declared" if ss_want == can else "MISMATCH"))
+				if ss_want != can:
 					failures += 1
-					print(" !! SS unexpectedly false")
-				else:
+					print(" !! SS can=%s but the step declared expect_can=%s" % [str(can), str(ss_want)])
+				elif can:
 					CustomCardEffects.special_summon(eng, sp, int(step["card"]), ss_loc, si)
 			elif typ == "source":
 				CustomDuelOps.state(eng)["effect_source"] = str(step.get("kind", "spell"))
@@ -17287,6 +17383,53 @@ func _note_prompt(kind: String) -> void:
 
 ## WHAT MODE THE CELL DECLARED, named with the level it was written at. Read from the scenario dict, not from the arrays
 ## the pump drains, so it still answers at the end of the cell - which is where the R-AA refusal needs it.
+## WHICH EXPECT KEYS A CELL DECLARES (2026-12-27). The CONTROL path needs the NAMES, not just a yes/no: a control
+## may absorb only the failure it nominates, and `_declares_expect_key` cannot answer that. Same places that function
+## looks, returning bare key names. Read-only; no counter moves.
+func _ctl_declared_keys(sc: Dictionary) -> Array:
+	var out: Array = []
+	var srcs: Array = [sc]
+	if typeof(sc.get("act")) == TYPE_DICTIONARY:
+		srcs.append(sc["act"])
+	for _src in srcs:
+		var _d: Dictionary = _src
+		for _k in _d.keys():
+			var _sk: String = str(_k)
+			if _sk == "expect" and typeof(_d[_k]) == TYPE_DICTIONARY:
+				for _ek in (_d[_k] as Dictionary).keys():
+					if not out.has(str(_ek)):
+						out.append(str(_ek))
+			elif _sk.begins_with("expect") and _sk != "expect_fail" and _sk != "expect_guards" and _sk != "expect_key":
+				if not out.has(_sk):
+					out.append(_sk)
+		if _d.get("steps") is Array:
+			for _s in (_d["steps"] as Array):
+				if typeof(_s) != TYPE_DICTIONARY:
+					continue
+				for _k2 in (_s as Dictionary).keys():
+					var _s2: String = str(_k2)
+					if _s2 == "expect" and typeof((_s as Dictionary)[_k2]) == TYPE_DICTIONARY:
+						for _ek2 in ((_s as Dictionary)[_k2] as Dictionary).keys():
+							if not out.has(str(_ek2)):
+								out.append(str(_ek2))
+					elif _s2.begins_with("expect") and _s2 != "expect_fail":
+						if not out.has(_s2):
+							out.append(_s2)
+	out.sort()
+	return out
+
+
+## DOES A FAILING KEY NAME A NOMINATED ONE? The two sides are written in different currencies - a failing key arrives
+## from _eval_expect as the bare expect key, and an op-specific key arrives dotted ("st_tap.expect_mask_not") - so
+## equality, a dotted suffix and a dotted prefix are all the same nomination.
+func _ctl_key_named(fk: String, nominated: Array) -> bool:
+	for _n in nominated:
+		var _s: String = str(_n)
+		if fk == _s or fk.ends_with("." + _s) or _s.ends_with("." + fk):
+			return true
+	return false
+
+
 func _declared_modes(sc: Dictionary) -> String:
 	var a: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	var parts: Array = []
@@ -18473,7 +18616,10 @@ func _count_declared(sc: Dictionary) -> void:
 		var _etn: int = (_etv as Array).size() if typeof(_etv) == TYPE_ARRAY else 1
 		_cov_declared += _etn
 		_cov_forms.append("battle_damage.expect_text")
-	if _akind == "p16_steps":
+	# st_native carries a steps array too (2026-12-26): the step census below ran only for p16_steps, so an
+	# st_native cell whose whole claim was a step-level assertion could never be counted - measured on
+	# zz_sttap_ctl, where both cells declared expect_action/expect_no_action and both read RECORD.
+	if _akind == "p16_steps" or _akind == "st_native":
 		var _p16v: Variant = _ak.get("steps")
 		if typeof(_p16v) == TYPE_ARRAY:
 			var _pi := 0
@@ -18497,6 +18643,38 @@ func _count_declared(sc: Dictionary) -> void:
 					if _pst_can or _pst_eff:
 						_cov_declared += 1
 						_cov_forms.append("act.steps[%d].%s" % [_pi, "can+can_effect" if (_pst_can and _pst_eff) else ("can" if _pst_can else "can_effect")])
+				# A STEP-LEVEL ASSERTION IS A DECLARED CLAIM (2026-12-26, parent ruling, narrow form). Before this the
+				# census counted NO step-level expect key, so a cell whose whole claim was one read RECORD however right
+				# it was: st_tap's expect_action/expect_no_action/expect_mask_has/expect_mask_not, st_menu's mask_has/
+				# mask_not, ss's expect_can - all invisible to _record_reason_of, which returns a verdict only when
+				# _cov_declared > 0. Measured side by side on zz_sttap_ctl: two cells, assertions running, both RECORD.
+				# THE RULE IS DERIVED, NOT A FOURTH LIST: a step key counts when STEP_OP_KEYS[op] LISTS it - that row is
+				# the op's own statement of what its arm reads - and the key is assertion-shaped. A key the arm reads but
+				# the row omits is an op defect and stays uncounted (and prints, one level up, as STEP KEY NOT READ); a
+				# key the row lists but the arm ignores would be a lie in the row, which is the same defect as :6512.
+				# AN EXPLICIT record_only MARKER WINS OVER THIS RULE (2026-12-26, parent ruling). The marker is a
+				# human decision about one cell - "unwitnessed, recorded and not claimed" - and a general census rule
+				# must not overrule it: measured on cpu_battle_p1_decides.json's CPU-SKIPS cell, whose reason says its
+				# green is not caused by any site the lane can mutate, and which the new count turned from accepted
+				# record-only into a pre-flight REJECTION.
+				if typeof(_pst) == TYPE_DICTIONARY and not bool(sc.get("record_only", false)):
+					var _pst_op: String = str((_pst as Dictionary).get("op", ""))
+					if STEP_OP_KEYS.has(_pst_op):
+						var _pst_row: Variant = STEP_OP_KEYS[_pst_op]
+						if _pst_row is Array:
+							for _pst_k in (_pst_row as Array):
+								var _ks2: String = str(_pst_k)
+								if not (bool((_pst as Dictionary).has(_ks2)) and (_ks2.begins_with("expect_") or _ks2 == "mask_has" or _ks2 == "mask_not")):
+									continue
+								var _pst_v: Variant = (_pst as Dictionary)[_ks2]
+								# An EMPTY declaration is not a claim: an empty array or an empty string declares nothing
+								# and would inflate the count against an evaluation that never happens.
+								if typeof(_pst_v) == TYPE_ARRAY and (_pst_v as Array).is_empty():
+									continue
+								if typeof(_pst_v) == TYPE_STRING and str(_pst_v) == "":
+									continue
+								_cov_declared += 1
+								_cov_forms.append("act.steps[%d].%s" % [_pi, _ks2])
 				_pi += 1
 	if _akind == "ai_battle" and _ak.has("expect_list"):
 		_cov_declared += 1
@@ -26423,6 +26601,7 @@ func _ztap_do(eng, duel, sc, spec: Dictionary, p_def: int, do_expect: bool = tru
 		_sc_checks += 1
 		if (zt_mask & int(zt_b)) == 0:
 			failures += 1
+			_sc_fail_keys.append("st_tap.expect_mask_has")
 			print("  !! ZTAP mask 0x%x is missing bit 0x%x, expected it present" % [zt_mask, int(zt_b)])
 	for zt_b2 in spec.get("expect_mask_not", []):
 		_asserted += 1
@@ -26431,6 +26610,7 @@ func _ztap_do(eng, duel, sc, spec: Dictionary, p_def: int, do_expect: bool = tru
 		_sc_checks += 1
 		if (zt_mask & int(zt_b2)) != 0:
 			failures += 1
+			_sc_fail_keys.append("st_tap.expect_mask_not")
 			print("  !! ZTAP mask 0x%x HAS bit 0x%x, expected it absent" % [zt_mask, int(zt_b2)])
 	# expect_action / expect_no_action (2026-12-26): the loop below PRINTED (0xa13408>>2)&0xf every frame and
 	# asserted nothing, so no cell could claim "no action was selectable through f53a1a0" - the instrument never
@@ -26460,6 +26640,7 @@ func _ztap_do(eng, duel, sc, spec: Dictionary, p_def: int, do_expect: bool = tru
 		_sc_checks += 1
 		if not zt_actions.has(int(zt_a)):
 			failures += 1
+			_sc_fail_keys.append("st_tap.expect_action")
 			print("  !! ZTAP action %d was never selected in %d frame(s) (seen: %s), expected it selected" % [int(zt_a), zt_actions.size(), str(zt_actions)])
 	for zt_a2 in spec.get("expect_no_action", []):
 		_asserted += 1
@@ -26468,6 +26649,7 @@ func _ztap_do(eng, duel, sc, spec: Dictionary, p_def: int, do_expect: bool = tru
 		_sc_checks += 1
 		if zt_actions.has(int(zt_a2)):
 			failures += 1
+			_sc_fail_keys.append("st_tap.expect_no_action")
 			print("  !! ZTAP action %d WAS selected (seen: %s), expected it never selected" % [int(zt_a2), str(zt_actions)])
 	duel.set_frame_input(0, 0, thov, -1)
 	_idle(duel, 400)
