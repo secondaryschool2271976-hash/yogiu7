@@ -5177,3 +5177,24 @@ list_picks landed on list:loc=14/mode=1#1`, and the cell read REFUSED (R-DU) wit
 ... DECLARED AND NEVER READ`. So a plan entry that answers a dialog pays for itself and a plan entry that answers a
 list does not: the drive works on both routes, the accounting on one. A refusal on a card that was working is how
 this section came to be written the wrong way round.
+
+## The credit marker's step-one line (2026-12-27, landed `f54170f5`)
+
+Every cell that declares anything now prints one line: `CREDIT MARKER '<cell>': N declared, M credited[, unread: k1,
+k2]`. It names the declared keys that took no credit, and it charges nothing - the marker that charges is still R-DN,
+and no verdict moved when the line landed (six of six cell lines byte-identical against the base build on
+`alo_2697_summon_level.json`). Its purpose is to make the declared-but-unread population countable BEFORE step two
+turns any of it red; the count from the corpus run comes first, and if the population is large the answer is a triage
+list, not a mass flip.
+
+Both arms are measured on the landed build, and the witnesses are the point:
+
+- `zz_assailant_pattack.json`, the ai_battle control cell - the case the marker was invented for. Its `dlg_ans` is
+  read by nothing while the cell reads GREEN, and the line says so: `2 declared, 1 credited, unread: dlg_ans`. A green
+  is not proof that every declaration was consulted, and this is the line that shows it.
+- `kitab_joey.json`, "JOEY 2793 Book of Life" - the zero-credit end: `2 declared, 0 credited, unread: prompt_pick,
+  prompt_picks`, on a cell REFUSED R-DU.
+
+The marker's population is `_declared_key_names`, which is not the same list as `_declared_any_key`'s count: the two
+counters have disagreed before (a step that declares `dlg_answer` was counted and not named, 2026-12-25). When a cell
+declares keys and prints no marker line, the first question is which of the two lists the declaration landed in.
