@@ -1,0 +1,124 @@
+{
+ "scenarios": [
+  {
+   "name": "3258 CLAIM, DARK EFFECT MONSTER arm: Polymerization (1003) fuses 3622 Destiny HERO - Malicious + 3084 Dark Master - Zorc (a DARK RITUAL monster, which IS an Effect Monster by the printed rule) into 3258",
+   "hand": [
+    [
+     1003,
+     3622,
+     3084
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 300,
+      "force_activate": true,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3258,
+    "p0.grave.has:3084": true
+   },
+   "note": "SPEC_DARK_EFFECT reads class == 1, which refuses every Ritual and Fusion monster even though the printed rule calls them Effect Monsters (CustomDuelOps.is_effect_card). The census that chose this witness: of the pool's 968 rows the class-2/3 DARK monsters are 33, but a FUSION monster cannot be a hand material at all - the fixture declares it and the engine files it in the Extra Deck pile ('BOARD NOT LOADED', measured) - so the reachable witness class is the RITUAL one, and 3084 Dark Master - Zorc is the only DARK Ritual monster in the pool. force_activate is declared because the engine's hand mask refuses the activation while the slot is refused: without it the cell is REFUSED (R-GA) instead of reddened. RED before the change, GREEN after."
+  },
+  {
+   "name": "3258 CONTROL, NORMAL-REFUSED: 2708 Opticlops (a DARK NORMAL monster) on the field leaves Polymerization (1003) NOT offered",
+   "hand": [
+    [
+     1003,
+     3622
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 1003,
+    "loc": "hand"
+   },
+   "expect_can": false,
+   "note": "One of the two controls that must not move, and both come from a census of the category rather than from the nearest card: the pool has 7 DARK class-0 Normal monsters and 2708 Opticlops is one of them. is_effect_card refuses every class-0 card, so this arm stays refused before and after the change."
+  },
+  {
+   "name": "3258 CONTROL, NAMED-EXCEPTION REFUSED: 3129 Black Luster Soldier is a DARK-attribute RITUAL monster that the printed rule excludes, so 1003 is NOT offered",
+   "hand": [
+    [
+     1003,
+     3622,
+     3129
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 1003,
+    "loc": "hand"
+   },
+   "expect_can": false,
+   "note": "The second control, and the one that proves the change does not simply widen the slot to every class-2/3 card: 3129 is class 3 like the witness, and CustomDuelOps.is_effect_card names it as one of the two Extra Deck monsters that are NOT Effect monsters (its text says only that it can be Ritual Summoned). It is attr 5 (EARTH), so it also fails SPEC_DARK_EFFECT's attribute test; that makes this control weaker than the Opticlops one for THIS spec, and it is kept because it is the arm that would catch a change that dropped the attribute test."
+  }
+ ]
+}

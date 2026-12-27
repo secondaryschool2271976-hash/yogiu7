@@ -368,7 +368,17 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_MASKED_HERO:
 		return 1 if raw_id in CustomDuelOps.MASKED_HERO_IDS else 0
 	if spec == SPEC_DARK_EFFECT:
-		return 1 if ((prop >> 29) & 7) == 2 and ((prop >> 18) & 3) == 1 else 0
+		# ASKS THE SHARED READER (2026-12-27), like SPEC_EFFECT above it. class == 1 refused every Ritual and Fusion
+		# monster, though the printed rule calls them Effect Monsters: is_effect_card answers "not a Normal Monster,
+		# minus 2694 and 3129". MEASURED on zz_3258_dark_effect_spec.json - 3084 Dark Master - Zorc (a DARK RITUAL
+		# monster) fills 3258's slot, while 2708 Opticlops (DARK, class 0) and 3129 (the named non-Effect exception)
+		# stay refused.
+		# THE RACE TEST IS NOT DECORATION: without it is_effect_card would accept every Spell and Trap card, whose prop
+		# class bits also read 1/2/3 (146 of the pool's 360 non-monster rows carry a nonzero class and level 0, so
+		# SPEC_LV4_EFFECT would take a Spell as a "Level 4 or lower Effect Monster"). The attribute test alone keeps
+		# this spec safe today - no non-monster has a DARK attribute - but the test belongs here, not in a coincidence.
+		var t_de: int = (prop >> 20) & 0x1f
+		return 1 if (t_de > 0 and t_de < 0x15 or t_de == 0x18) and ((prop >> 29) & 7) == 2 and CustomDuelOps.is_effect_card(raw_id, prop) else 0
 	if spec == SPEC_FIRE:
 		return 1 if ((prop >> 29) & 7) == 4 else 0
 	if spec == SPEC_LIGHT:
