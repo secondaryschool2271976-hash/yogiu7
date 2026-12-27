@@ -4921,7 +4921,15 @@ func _run() -> void:
 				if _sc_fail_keys.is_empty() and _ctl_nom.size() > 1 and not sc.has("control_keys"):
 					print("  .. NOMINATION NOT CHECKABLE '%s': it declares %d expect key(s) and this op recorded none of the failing keys, so nothing here can say which one it inverts" % [_sc_name, _ctl_nom.size()])
 				if _ctl_nom.size() > 1 and not sc.has("control_keys") and not _sc_fail_keys.is_empty():
-					_sc_refused_cn = "this expect_fail control declares %d expect key(s) (%s) and does not say which one it inverts, so a CONTROL verdict would credit any of them; name the key(s) it inverts in control_keys" % [_ctl_nom.size(), ", ".join(_ctl_nom)]
+					# THE FAILING SET IS NAMED TOO (parent ruling 2026-12-27). The declared keys alone left the reader
+					# unable to fill a nomination without a second run: the 447-cell backlog is meant to be filled
+					# from ONE corpus run's logs, and that only works if the line says which keys actually failed.
+					# THIS BRANCH CANNOT BE THE EMPTY CASE - it is guarded by `not _sc_fail_keys.is_empty()` above, so
+					# the list is always populated here and no "unavailable" wording is needed or wanted: a ternary
+					# that can never take its other arm is a sentence the reader would take for a measured fact. The
+					# empty case is the NOMINATION NOT CHECKABLE line immediately above (sample_pos records no key),
+					# and that line says in words that nothing can say which key moved.
+					_sc_refused_cn = "this expect_fail control declares %d expect key(s) [declared: %s] and does not say which one it inverts, so a CONTROL verdict would credit any of them; name the key(s) it inverts in control_keys. [failing set: %s]" % [_ctl_nom.size(), ", ".join(_ctl_nom), ", ".join(_sc_fail_keys)]
 					print("== REFUSED [R-CN] %s :: %s" % [_sc_name, _sc_refused_cn])
 				elif not _sc_fail_keys.is_empty() and (not _ctl_notnom.is_empty() or not _ctl_missing.is_empty()):
 					# A CONTROL MAY ONLY ABSORB THE FAILURE IT NAMES. Either a key failed that it never nominated,
@@ -5416,6 +5424,29 @@ func _run() -> void:
 			if _hook_answered > 0:
 				_hook_cells[_sc_cur] = _hook_answered
 			print("== ANSWERS cell='%s' kind=%s declared_answers=%d declared_any_key=%d consumed=%d hook_answered=%d credited_any_key=%d windows=%d credited_dlg=%d credited_list=%d landed=%s%s%s" % [_sc_cur, _sc_kind, _ans_declared, _declared_any_key_n, _ans_consumed, _hook_answered, _cred_any, _win_n, _decl_consumed_dlg, _decl_consumed_list, str(_credit_log.map(func(_r): return "%s->%s" % [_r["key"], _r["sig"]])), _suffix, _hook_note])
+			# CREDIT MARKER, STEP ONE (parent ruling 2026-12-27). The suffix above says THAT a declaration went unread;
+			# it never said how many were declared or how many took credit, so a reader could not tell a cell whose
+			# one key was read from a cell whose four were not - and the corpus count "declared and never read" is
+			# exactly that ambiguity. One line per declaring cell, in a form a log can be counted over: the fraction,
+			# then the unread keys by name. It charges nothing and changes no verdict; it is a sentence, and the
+			# marker that charges is still R-DN above. Printed only when the cell declares something, because
+			# "0 declared, 0 credited" on 1,309 claim-only files is noise, not a fact about the cell.
+			if not _decl_keys.is_empty():
+				var _cm_paid: Array = []
+				for _cm_r in _credit_log:
+					var _cm_k: String = str((_cm_r as Dictionary).get("key", ""))
+					if not _cm_paid.has(_cm_k):
+						_cm_paid.append(_cm_k)
+				var _cm_unread: Array = []
+				for _cm_d in _decl_keys:
+					var _cm_ok: bool = false
+					for _cm_ck in (DECL_CREDIT_KEYS.get(str(_cm_d), [str(_cm_d)]) as Array):
+						if _cm_paid.has(str(_cm_ck)):
+							_cm_ok = true
+							break
+					if not _cm_ok:
+						_cm_unread.append(str(_cm_d))
+				print("  .. CREDIT MARKER '%s': %d declared, %d credited%s" % [_sc_cur, _decl_keys.size(), _decl_keys.size() - _cm_unread.size(), ("" if _cm_unread.is_empty() else ", unread: " + ", ".join(_cm_unread))])
 			# THE ANSWERS TRAILER NAMES THE WINDOW EACH ANSWER WAS SPENT ON, in the order they were spent, with the
 			# dialog's message id and the pack's sentence for it. A cell whose declarations landed on engine dialogs
 			# says so here instead of looking like a card that ignored a NO.
