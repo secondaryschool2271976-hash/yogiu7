@@ -2022,11 +2022,19 @@ adapter, one is a defect in the game's own placement code that nobody has fixed.
    assertion about a card the cell never introduces is an assertion about nothing. Declare it in `deck_extra` (or
    wherever it belongs) and then assert its absence from the hand.
 
-5. THE ADAPTER'S DECK SEARCH IS BOUNDED BY A BYTE THAT UNDER-READS. `_apply_pending_scenario` searches the deck
-   `for k in deck_n` where `deck_n` is `P_DECK_N`, and that byte reads 29-30 against decks the rig's own signature
-   counts as 59-60 entries. Two thirds of a deck is invisible to the search, so a card past that index comes back
-   NOT FOUND and the placement silently does nothing. The array is u32[80] and an empty slot reads 0, so the full
-   array can be scanned safely. NOT FIXED IN THIS ENTRY: the fix sits inside a path that does not work yet.
+5. THE ADAPTER'S DECK SEARCH IS BOUNDED BY P_DECK_N, AND THAT BYTE WAS RIGHT. `_apply_pending_scenario` searches
+   the deck `for k in deck_n` where `deck_n` is `P_DECK_N`. This entry first read it as an under-read: the run showed
+   `hand_n=11 deck_n=29`/`30` next to `TC BASELINE keys=32 deck A=59 B=59`, and the 59 was taken for one deck the
+   byte had cut in half. It is not. That line prints `pile_count(p,0,deck) + pile_count(p,1,deck)` - BOTH seats
+   summed (duel_harness.gd:26170-26172) - so 29 + 30 = 59 is correct arithmetic on two different decks. `mk()`
+   (duel_harness.gd:25239-25245) gives each seat 40 fillers plus its declared cards, 40 and 41 in that cell, 11 were
+   in hand, and 40-11 / 41-11 are exactly 29 and 30. The same day's hand-window cell cross-checks it: hand 6 +
+   deck 35 = 41 = 40 fillers + the one declared card. `P_DECK_N` is a live per-seat count, not a mirror: written only
+   by the deck loader, one increment per card copied (joey_base.gd:386-393), and decremented with the list compacted
+   on every removal (joey_port_a.gd:311-320), so slots at or past it are zero and no deck search misses a card that
+   is there. The NOT FOUND this item was written about was the seat bug in item 3 - both machines searched native 0
+   while the card sat in native 1's hand. A full-array scan is harmless (an empty slot reads 0) but it fixes nothing
+   and must not be described as a fix.
 
 6. A DISPATCH TABLE PARSED BY ONE ARM SHAPE COMES OUT INVERTED. A row counted `can_activate` by matching `cid ==`
    lines and concluded 2853 had no branch, then built a class claim on it. The table's bulk is `match cid:` arms,
