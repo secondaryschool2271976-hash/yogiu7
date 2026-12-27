@@ -1951,7 +1951,16 @@ static func on_end_phase(duel, tp: int) -> void:
 	# the question (closing the list declines, the printed "you can"), and the shuffle is the condition the return
 	# is printed on: the card comes back only after a monster actually left the GY.
 	var jw_ep: int = tp & 1
-	if CustomDuelOps.find_pile_index_by_id(duel, jw_ep, CustomDuelOps.LOC_GRAVE, 4014) >= 0 \
+	# OWNER GUARD (2026-12-27). on_end_phase is called ONCE PER MACHINE (custom_card_effects.gd:1108-1111), so a
+	# clause with no owner guard runs on both machines in a net duel: two shuffles and two adds, the second acting on
+	# the first machine's move. The five sibling arms in this same function guard for exactly this reason. NOT the
+	# same line as the 3994/Horus guard, which was a DEFECT because it blocked the only machine where the effect is
+	# true: this clause is a self-trigger on its own card in its own GY, so the machine that does not own it must not
+	# act. Offline net_remote_owner is false unconditionally, so this is a no-op there and the cells beside it prove
+	# that by not moving; the NET direction is ARGUED from the call-once-per-machine fact, not observed - no committed
+	# rig has ever run a net claim (its own open row).
+	if not CustomDuelOps.net_remote_owner(duel, jw_ep) \
+			and CustomDuelOps.find_pile_index_by_id(duel, jw_ep, CustomDuelOps.LOC_GRAVE, 4014) >= 0 \
 			and CustomDuelOps.can_hopt(duel, jw_ep, 4014, 1):
 		var jw_lw := func(d, idx, _s) -> bool:
 			return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 1 \
