@@ -9427,6 +9427,11 @@ static func sc_lock_active(duel, p: int) -> bool:
 static func note_activation(duel, p: int, cid: int) -> void:
 	if cid <= 0 or is_divine_beast_cid(duel, cid):
 		return
+	# Super Polymerization (4011) is COMMITTED here, so this is where its chain-scoped response lock starts: before
+	# any response to the activation can be offered, and on every route that activates a card (this is the choke
+	# point the two engines share).
+	if cid == 4011:
+		lock_chain_response(duel)
 	var pf: Dictionary = pflags(duel, p & 1)
 	var t: int = turn_number(duel)
 	if int(pf.get("sc_count_turn", -1)) != t:
@@ -9449,11 +9454,39 @@ static func activation_locked(duel, p: int) -> bool:
 ## choke point, so a card that sets the lock cannot leave a route open - activation_locked above is card-specific
 ## (Soul Crossing counters) and a second lock read at only some sites is how a card stays silently playable.
 ## The flag is stamped with the turn number: a lock left over from an earlier turn cannot silence a later one.
-## NOTHING SETS IT YET. This lands as a no-op primitive and is measured as a no-op: the cells that activate cards
-## are rerun with it wired, and they must behave exactly as before.
+## TWO LOCKS, TWO SCOPES (2026-12-26). The turn-scoped flag above answers "for the rest of this turn". Super
+## Polymerization (4011) needs the other scope: "Neither player can activate cards or effects in response to this
+## card's activation", which ends when the chain it started finishes, not when the turn does. chain_response_locked
+## is that lock: set when the card is committed (note_activation), cleared by the engine at its chain-empty
+## transition on BOTH engines (duel_port_f.gd's two clear_native_chain_cards sites and joey_port_w.gd f5bbe40's two
+## branches). A POLL WOULD BE WRONG: a chain that opens and resolves inside one engine call never crosses a frame,
+## so only a clear that runs at the transition itself can see it. It applies to BOTH players, which is what
+## "neither player" means - the turn-scoped one is per player because those cards say "your opponent cannot".
 static func response_locked(duel, p: int) -> bool:
+	if chain_response_locked(duel):
+		return true
 	var pf: Dictionary = pflags(duel, p & 1)
 	return int(pf.get("response_lock_turn", -1)) == turn_number(duel)
+
+
+## Super Polymerization (4011): "Neither player can activate cards or effects in response to this card's
+## activation". A chain-scoped lock, held from the activation until the engine drops the chain it belongs to.
+## IT LIVES IN pflags ON BOTH PLAYERS, not in state(duel), for two reasons: it is a fact both machines must agree on,
+## and set_pflag_net is the tree's one replicated flag route, so the lock reaches the peer with the rest of the
+## per-player state. Written as true/false rather than set/erase so a cell can read the key in both directions.
+static func lock_chain_response(duel) -> void:
+	for lp in 2:
+		set_pflag_net(duel, lp, "chain_resp_lock", true)
+
+
+static func clear_chain_response_lock(duel) -> void:
+	for lp in 2:
+		if pflags(duel, lp).has("chain_resp_lock"):
+			set_pflag_net(duel, lp, "chain_resp_lock", false)
+
+
+static func chain_response_locked(duel) -> bool:
+	return bool(pflags(duel, 0).get("chain_resp_lock", false)) or bool(pflags(duel, 1).get("chain_resp_lock", false))
 
 ## 2622 Obliterate!!! Blaze: "also you cannot activate other cards' effects for the rest of this turn". The flag is
 ## written by that card's own resolve and expires with the turn counter, like locked_st_until_ep. locked_st_until_ep

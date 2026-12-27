@@ -1,0 +1,61 @@
+{
+  "scenarios": [
+    {
+      "name": "4011 CHAIN LOCK through the ENGINE's own activation: Super Polymerization is played by the engine, its chain opens and resolves inside the act, and neither player still carries the chain-scoped lock afterwards",
+      "field": [
+        [
+          {
+            "card": 34,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 4011,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 808,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "hand": [
+        [
+          2521
+        ],
+        []
+      ],
+      "fusion": [
+        [
+          2545
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 4011,
+        "kind": "st_native",
+        "loc": "st",
+        "steps": [
+          {
+            "op": "activate",
+            "z": 5,
+            "frames": 300,
+            "list_picks": [
+              0
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "p0.pflag.chain_resp_lock": false,
+        "p1.pflag.chain_resp_lock": false
+      },
+      "note": "THE SET POINT IS ON THIS ROUTE AND NOT ON THE HARNESS'S DIRECT ONE. The harness's own activate act calls CustomCardEffects.resolve_chain_link directly (duel_harness.gd:9), which skips the engine's chain append - and the append at duel_port_b.gd:219 is where CustomDuelOps.note_activation runs and the lock is set. st_native drives the engine's own activation, so the append happens. A chain that opens and resolves inside one act must still clear the lock by the end of the cell: that is the control a poll-based clear would fail. Mutant: with the two clear_chain_response_lock calls removed from the engine's chain-empty transition this cell goes RED on both keys."
+    }
+  ]
+}

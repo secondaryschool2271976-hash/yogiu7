@@ -336,12 +336,21 @@ func f5bbe40() -> int:
 	if m.u8(0xa55c88) & 1:
 		return f5bb720()
 	if m.u16(0xa55c84) == 0:
+		# THE CHAIN IS EMPTY AND STAYS EMPTY: a chain-scoped response lock ends here (4011 Super Polymerization,
+		# "neither player can activate cards or effects in response to this card's activation"). This is the Joey
+		# mirror of Core's clear in duel_port_f.gd f53d550, and it is here rather than in a poll for the same
+		# reason: a chain that opens and resolves inside one engine call never crosses a frame. Cleared before the
+		# 0x2000 test, because the lock ends when the chain is gone, not when that flag happens to be set.
+		CustomDuelOps.clear_chain_response_lock(self)
 		if m.u32(0xa55ce8) & 0x2000 == 0:
 			return 0
 		if f597e90() != 0:
 			m.set_u32(0xa55ce8, m.u32(0xa55ce8) & 0xffffdfff)
 		return 1
 	m.set_u16(0xa55c80, 0)
+	# The pending links are moved to the active list, which is the engine's own chain transition: a chain-scoped
+	# response lock ends here too, exactly where Core clears at duel_port_f.gd f53d550's copy path.
+	CustomDuelOps.clear_chain_response_lock(self)
 	var moved := 0
 	while moved < m.u16(0xa55c84):
 		f5bde10(0xa55b40 + moved * 20, 0xa558c0 + moved * 20, 20)

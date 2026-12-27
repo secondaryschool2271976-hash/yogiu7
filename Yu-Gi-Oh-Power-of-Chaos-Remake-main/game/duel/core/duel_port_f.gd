@@ -1110,6 +1110,11 @@ func f53d550() -> int:
 		# Guarded on the counter so the ordinary empty frame writes nothing at all.
 		if m.u16(0xa15fc0) != 0:
 			CustomDuelOps.clear_native_chain_cards(self)
+			# THE CHAIN IS DROPPED HERE, so a chain-scoped response lock ends here too (4011 Super Polymerization,
+			# "neither player can activate cards or effects in response to this card's activation"). Both clear sites
+			# in this function are the transition the engine itself uses, which is why a chain that opens and resolves
+			# inside ONE engine call still clears: nothing is polled and nothing waits for a frame.
+			CustomDuelOps.clear_chain_response_lock(self)
 			m.set_u16(0xa15fc0, 0)
 		# Kaiba (53fc20) devuelve el resultado de 53df70; Yugi devuelve 0.
 		var busy := f53b8b0()
@@ -1117,6 +1122,7 @@ func f53d550() -> int:
 	if OS.get_environment("DIAG3224") != "":
 		print("DIAG3224 chain_transfer count=%d" % count)
 	CustomDuelOps.clear_native_chain_cards(self)
+	CustomDuelOps.clear_chain_response_lock(self)
 	m.set_u16(0xa15fc0, 0)
 	# The pending counter is cleared BEFORE the copy, not after it: the hook below can run a card effect, and an
 	# effect that appends a link of its own (f53baa0 -> 0xa15c00 at index 0xa15fc2) would have been written over by

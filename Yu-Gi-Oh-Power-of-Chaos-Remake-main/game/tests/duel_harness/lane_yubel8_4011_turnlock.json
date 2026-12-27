@@ -1,0 +1,203 @@
+{
+ "_note": "CONTROL 4 for the chain-end hook: the TURN-scoped response_lock_turn must behave exactly as it does now. It has no writer in the tree (only response_locked reads it), so it is seeded through set_pflags and the reader is measured: seeded -> the same 4011 probe that reads TRUE on this board reads FALSE; not seeded -> TRUE. The pair is run on the tree WITHOUT the hook and on the tree WITH it, and the verdicts must be identical. That is the 'before and after, unchanged' claim, and it does not depend on the chain-scoped lock at all.",
+ "scenarios": [
+  {
+   "name": "TURNLOCK CLAIM: response_lock_turn seeded on p0 for this turn - the 4011 probe must be refused",
+   "set_pflags": [
+    {
+     "response_lock_turn": 50
+    },
+    {}
+   ],
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2610,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 808,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     16,
+     17,
+     18,
+     343,
+     4011
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 50
+     },
+     {
+      "op": "activate",
+      "card": 4011,
+      "loc": "hand",
+      "can_effect": false,
+      "resolve": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "TURNLOCK CONTROL: the same board and the same turn, no seed - the 4011 probe is offered",
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2610,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 808,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     16,
+     17,
+     18,
+     343,
+     4011
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 50
+     },
+     {
+      "op": "activate",
+      "card": 4011,
+      "loc": "hand",
+      "can_effect": true,
+      "resolve": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "TURNLOCK EXPIRED: the same seed stamped for a DIFFERENT turn - the probe is offered again",
+   "set_pflags": [
+    {
+     "response_lock_turn": 49
+    },
+    {}
+   ],
+   "field": [
+    [
+     {
+      "card": 2657,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2610,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 808,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     16,
+     17,
+     18,
+     343,
+     4011
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2545
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 50
+     },
+     {
+      "op": "activate",
+      "card": 4011,
+      "loc": "hand",
+      "can_effect": true,
+      "resolve": false
+     }
+    ]
+   }
+  }
+ ]
+}

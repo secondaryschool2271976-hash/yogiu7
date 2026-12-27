@@ -1209,8 +1209,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	if cid == 4011: # Super Polymerization (Quick-Play Spell)
 		# "Discard 1 card; Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from either field as
 		# Fusion Material." The gate needs a card to discard and a fusion whose recipe the two FIELDS can pay.
-		# NAMED GAP: "Neither player can activate cards or effects in response to this card's activation" is not
-		# written - the tree's response lock is turn-scoped and this clause is chain-scoped.
+		# "Neither player can activate cards or effects in response to this card's activation" IS WRITTEN NOW
+		# (2026-12-26): the chain-scoped lock is set in CustomDuelOps.note_activation when 4011 is committed and
+		# cleared by the engine at its chain-empty transition on both engines, and response_locked reads it.
 		if _poly_discard_slot(duel, p) < 0:
 			return false
 		return FusionExtra.can(duel, p, FusionExtra.pool_recipe, [], Callable(), 0, true)
