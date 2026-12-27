@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "name": "4012 CLAUSE 2 GRANT: Dark Beckoning Beast face-up with NO Fiend of 0 ATK/DEF in hand must still gain the extra Normal Summon",
+   "field": [
+    [
+     {
+      "card": 4012,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "activate",
+    "card": 4012,
+    "loc": "field",
+    "z": 0,
+    "p": 0,
+    "phase": 2,
+    "frames": 200,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.pflag.dbb_grant_turn": 1
+   },
+   "note": "The printed clause is \"During your Main Phase, you can Normal Summon 1 Fiend monster with 0 ATK/DEF in addition to your Normal Summon/Set. (You can only gain this effect once per turn.)\" - there is NO hand condition in that sentence, so a board holding no qualifying Fiend must still gain the effect. The arm's hand gate was removed on 2026-12-26; this cell is what measures that removal. Its before-state is a MUTANT run: re-add the hand gate, expect this cell to go RED, revert. hand_exact with 2521 keeps the hand non-empty and non-qualifying, so the cell cannot pass by having an empty hand."
+  }
+ ]
+}

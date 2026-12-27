@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "4012 CLAUSE 2 ONCE PER TURN: the ignition offered once, then refused in the same turn",
+   "field": [
+    [
+     {
+      "card": 4012,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 4012,
+      "loc": "field",
+      "z": 0,
+      "frames": 120,
+      "dlg_ans": 1,
+      "expect_can": true
+     },
+     {
+      "op": "activate",
+      "card": 4012,
+      "loc": "field",
+      "z": 0,
+      "frames": 120,
+      "dlg_ans": 1,
+      "expect_can": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.pflag.dbb_grant_turn": 1
+   },
+   "note": "The printed clause ends \"(You can only gain this effect once per turn.)\" Step 1 must be OFFERED (expect_can true) and must stamp dbb_grant_turn for this turn; step 2 must be REFUSED (expect_can false) by the same flag, read at the can_activate gate. The refusal is an assertion, not a printed line: a mutant that deletes the dbb_grant_turn check in can_activate makes step 2 offered and this cell RED. Named limit: normal_summon_grants has no harness reader, so the cell cannot assert the grant COUNT stays 1 - it asserts the offer's second refusal, which is what the printed clause gates."
+  }
+ ]
+}
