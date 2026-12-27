@@ -8056,6 +8056,16 @@ static func _net_run_destroy_cmd(duel, cmd: Dictionary) -> void:
 		print("  NET DESTROY CMD duplicate dropped key=%s" % key)
 		return
 	seen[key] = true
+	# opp_effect IS false ON PURPOSE, AND IT IS CORRECT FOR THIS COMMAND'S ONLY SENDER (checked 2026-12-27).
+	# The command is sent from ask_optional (:6769) and only when by_battle is true (:6768): it relays the OWNER's
+	# optional prompt for their own destroyed card, not the destruction itself. An effect destruction never comes
+	# through here - destroy_zone destroys through the engine primitive (f54de00, Joey f577880) and sends no net op,
+	# so the port computes opp_effect on the machine that resolved the effect, where effect_source_p is live.
+	# IF AN EFFECT-DESTROY RELAY IS EVER WRITTEN, IT HAS TO CARRY THE ANSWER. Byte 5 of the 7-byte trailer is two
+	# bits: bit 0 by_battle, bit 1 opp_effect. A v1 peer sends 0 or 1, so the new bit reads clear and behaviour is
+	# unchanged; a new receiver reading an old peer gets false, which is also today's behaviour. A ready patch for
+	# that day: /downloads/destroy_opp_effect_bit-fc802ab4.patch (md5 fc802ab403bb27c3b0e2b6246e8c7e30), not landed
+	# because a protocol change with no cell that can fail is a change nobody measures.
 	CustomCardEffects.on_destroyed(duel, owner_here, cid, by_battle, false, -1, -1, {}, true)
 
 
