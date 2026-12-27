@@ -1,0 +1,44 @@
+{
+ "_note": "HALF ONE of the Effect Monster row. SC0 is the DEFECT cell: Forbidden Droplet prints 'choose that many Effect Monsters your opponent controls' and a Fusion monster IS an Effect Monster, but the opponent's field holds ONLY 2563 Neos Kluger (class 2, ATK 3000). On the tree where is_effect_monster read class == 1 the card could not even be ACTIVATED (its gate is _fd_opp_effect_monsters() > 0): Kluger kept 3000, 4015 never left the hand, and no picker opened - measured RED, 4 judged failures, on 27 Dec before the change. With the printed rule the gate passes, the target window opens with Kluger as its only option, and its ATK is 1500. SC1 is the CONTROL the widening must not break: a NORMAL monster on the same board is still not an Effect Monster, so it is never chosen and keeps its ATK.",
+ "scenarios": [
+  {
+   "name": "4015 DEFECT: a Fusion body is the opponent's ONLY Effect Monster - Droplet must activate, choose it and halve it",
+   "field": [
+    [],
+    [
+     {"card": 2563, "zone": 0, "c": 0}
+    ]
+   ],
+   "hand": [[4015, 2521], []],
+   "hand_exact": true,
+   "pick_ids_route": "list",
+   "pick_ids": [2521, 2563],
+   "act": {"kind": "activate", "card": 4015, "loc": "hand", "p": 0, "phase": 2, "frames": 240},
+   "expect": {
+    "p1.atk.0": 1500,
+    "p0.grave.has:2521": true,
+    "p0.grave.has:4015": true
+   }
+  },
+  {
+   "name": "4015 CONTROL: a NORMAL monster is never an Effect Monster - the Effect Monster is halved, the Normal one is not",
+   "field": [
+    [],
+    [
+     {"card": 2624, "zone": 0, "c": 0},
+     {"card": 2555, "zone": 1, "c": 0}
+    ]
+   ],
+   "hand": [[4015, 2521], []],
+   "hand_exact": true,
+   "pick_ids_route": "list",
+   "pick_ids": [2521, 2624],
+   "act": {"kind": "activate", "card": 4015, "loc": "hand", "p": 0, "phase": 2, "frames": 240},
+   "expect": {
+    "p1.atk.0": 2000,
+    "p1.atk.1": 1000,
+    "p0.grave.has:4015": true
+   }
+  }
+ ]
+}

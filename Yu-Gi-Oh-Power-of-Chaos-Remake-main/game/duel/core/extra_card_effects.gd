@@ -193,8 +193,11 @@ const SPEC_NEOS := 9041
 const SPEC_NEOSPACIAN := 9042
 const SPEC_NEOS_POOL := 9046
 ## 9048 = any "Destiny HERO" monster; 9049 = any DARK Effect Monster (attribute 2, and the tree's own effect-monster
-## flag, so a Fusion Monster whose flag reads 2 is not offered as a "DARK Effect Monster" - the same convention
-## is_effect_monster uses everywhere).
+## flag). NARROW ON PURPOSE, and the only remaining place the flag is read that way: CustomDuelOps.is_effect_monster
+## now answers the PRINTED rule (any monster that is not a Normal Monster, so Fusions and Rituals included) as of
+## 2026-12-27, while this spec still reads class == 1, so a Fusion Monster whose flag reads 2 is not offered as a
+## "DARK Effect Monster" in a RECIPE. Four recipes use these specs (2614, 3233, 3258, 3262); widening them changes
+## what those four accept and is its own row, waiting on the effect-site convention above having settled.
 const SPEC_DESTINY_HERO := 9048
 const SPEC_DARK_EFFECT := 9049
 ## 9050 = any "Masked HERO" monster (the ids live on CustomDuelOps.MASKED_HERO_IDS, which the Mask Change

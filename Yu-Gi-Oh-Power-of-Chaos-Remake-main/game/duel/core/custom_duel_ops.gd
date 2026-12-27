@@ -1815,10 +1815,21 @@ static func is_ritual_monster(duel, idx: int) -> bool:
 	return ((prop_of(duel, idx) >> 18) & 3) == 3
 
 
+## "Effect Monster" IS THE PRINTED RULE, NOT THE POOL'S FLAG VALUE (2026-12-27). The pool stores a four-way class
+## at prop >> 18 & 3: 0 Normal, 1 Effect, 2 Fusion, 3 Ritual. A Fusion Monster IS an Effect Monster unless it is a
+## Normal Fusion, and a Ritual Monster is one too, so the printed phrase is "any monster that is not a Normal
+## Monster" - the reading CustomEffectsMonsters2._is_effect_monster already had (:7893) while this one answered
+## class == 1. Two implementations of one printed phrase is how a defect hides: Forbidden Droplet (4015) could not
+## target, halve, or even be activated against an opponent whose only Effect Monster was a Fusion body, because its
+## gate is _fd_opp_effect_monsters() > 0 and that count read this function. MEASURED before the change on
+## WIP-4015-effectmonster.json: the Fusion body stayed at 3000, the card was never activated, no picker opened.
+## The extra-card material specs (SPEC_EFFECT, SPEC_DARK_EFFECT, SPEC_LV4_EFFECT) still read class == 1 on purpose
+## and are a separate row: they are written narrow in extra_card_effects.gd and widening them changes what four
+## recipes accept.
 static func is_effect_monster(duel, idx: int) -> bool:
 	if not is_monster(duel, idx):
 		return false
-	return ((prop_of(duel, idx) >> 18) & 3) == 1
+	return not is_normal_monster(duel, idx)
 
 
 static func is_normal_monster(duel, idx: int) -> bool:

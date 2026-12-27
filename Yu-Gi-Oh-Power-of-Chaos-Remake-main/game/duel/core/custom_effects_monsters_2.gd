@@ -7891,7 +7891,10 @@ static func _faceup_monsters_of(duel, p: int) -> Array:
 ## A face-up monster that carries an effect, on either side. The port has no "is an Effect Monster" reader, so the
 ## rule used here is the one the card pool itself keeps: a monster whose stored kind is not a Normal monster.
 static func _is_effect_monster(duel, idx: int) -> bool:
-	return CustomDuelOps.is_monster(duel, idx) and not CustomDuelOps.is_normal_monster(duel, idx)
+	# ONE IMPLEMENTATION (2026-12-27): this used to be the only place that read the printed rule, while
+	# CustomDuelOps.is_effect_monster read class == 1 and disagreed with it. The shared reader now answers the
+	# printed rule, so this delegates rather than keeping a second copy that can drift again.
+	return CustomDuelOps.is_effect_monster(duel, idx)
 
 
 static func _faceup_effect_monsters(duel) -> Array:
