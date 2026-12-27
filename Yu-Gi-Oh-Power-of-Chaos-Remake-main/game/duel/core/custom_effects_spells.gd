@@ -954,14 +954,32 @@ static func _poly_discard_slot(duel, p: int) -> int:
 	return -1
 
 
-## Forbidden Droplet (4015): cards in the hand that may be sent as the cost - every card except this one.
-static func _fd_hand_cost(duel, p: int) -> int:
-	var n: int = 0
-	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
-		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
-		if idx != 0 and CustomDuelOps.raw_id(duel, idx) != 4015:
-			n += 1
-	return n
+## Forbidden Droplet (4015): the cards that may be sent as the cost - EVERY card except the one being activated,
+## from the HAND and from the FIELD, Spell and Trap zones included ("any number of other cards from your hand
+## and/or field"). The activating card is excluded by its own zone or hand slot, NOT by its card id: with two copies,
+## one being activated and another in hand or on the field, that other copy is a legal "other card" and the old
+## raw-id filter refused it (measured 2026-12-27: a second copy in hand could not be sent at all).
+static func _fd_cost_candidates(duel, p: int, self_zone: int, self_slot: int) -> Array:
+	var any_card := func(_d, _pl, _z, idx): return idx != 0
+	return CustomDuelOps.field_hand_cost_candidates(duel, p, any_card, self_zone, self_slot, true)
+
+
+## WHICH COPY IS THE ACTIVATING ONE. Returns [zone, hand slot].
+## At RESOLVE time a Quick-Play activated from the hand has ALREADY left the hand for a Spell/Trap zone, so the
+## (loc, z) pair does not name it. "The face-up 4015 in a Spell/Trap zone is the activating copy" is true by
+## CONSTRUCTION, not by convention: a second copy on the field would be Set and face-down, and 4015 goes to the GY
+## after it resolves, so it cannot linger face-up. At GATE time the card has not moved yet, so the engine's own hand
+## slot names it (the read :3798 makes: hand_slot, then pile_i); with neither, the gate excludes nothing and can only
+## over-offer, never over-refuse.
+static func _fd_self(duel, p: int, loc: int, z: int, ctx: Dictionary, resolving: bool) -> Array:
+	if loc != CustomDuelOps.LOC_HAND:
+		return [z, -1]
+	if resolving:
+		for zz in range(5, 10):
+			var idx: int = CustomDuelOps.zone_idx(duel, p & 1, zz)
+			if idx != 0 and CustomDuelOps.raw_id(duel, idx) == 4015 and CustomDuelOps.is_face_up(duel, p & 1, zz):
+				return [zz, -1]
+	return [-1, int(ctx.get("hand_slot", ctx.get("pile_i", -1)))]
 
 
 ## Face-up Effect Monsters on the opponent's side. "Effect Monster" is the pool's own classification, read the
@@ -975,32 +993,45 @@ static func _fd_opp_effect_monsters(duel, p: int) -> int:
 	return n
 
 
-## One send step. The list offers the hand cards plus a stop row; the count sent so far is what the effect may
-## then use. A seat with nobody behind it takes row 0 (send), which is the CPU's policy everywhere else.
-static func _fd_send_step(duel, p: int, sent: int) -> void:
+## One send step. The list offers every eligible card - field and hand together - plus a stop row; the count sent so
+## far is what the effect may then use. A seat with nobody behind it takes row 0 (send), which is the CPU's policy
+## everywhere else. Tokens stay INTS because ask_pick's seat policy reads them as rows: a field card is 100 + its
+## zone and a hand card is its hand slot, so the two piles cannot be confused and the stop row stays -1.
+static func _fd_send_step(duel, p: int, sent: int, self_zone: int, self_slot: int) -> void:
 	var cap: int = mini(sent, _fd_opp_effect_monsters(duel, p))
-	if sent >= _fd_hand_cost(duel, p):
+	var cands: Array = _fd_cost_candidates(duel, p, self_zone, self_slot)
+	if sent >= cands.size():
 		_fd_apply(duel, p, cap)
 		return
+	var sfx_f: String = CustomDuelOps.lang_text(" (الملعب)", " (campo)", " (field)")
+	var sfx_h: String = CustomDuelOps.lang_text(" (اليد)", " (mano)", " (hand)")
 	var labels: Array = []
 	var tokens: Array = []
-	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
-		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
-		if idx == 0 or CustomDuelOps.raw_id(duel, idx) == 4015:
-			continue
-		labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, idx)))
-		tokens.append(i)
+	for e in cands:
+		var nm: String = CustomDuelOps.display_name(duel, int(e[2]))
+		if str(e[0]) == "f":
+			labels.append(nm + sfx_f)
+			tokens.append(100 + int(e[1]))
+		else:
+			labels.append(nm + sfx_h)
+			tokens.append(int(e[1]))
 	labels.append(CustomDuelOps.lang_text("توقف", "Parar", "Stop sending"))
 	tokens.append(-1)
 	var title: String = CustomDuelOps.lang_text("القطيرة المحذورة: أرسل بطاقة إلى المقبرة",
 			"Forbidden Droplet: manda una carta al Cementerio", "Forbidden Droplet: send 1 card to the GY")
 	CustomDuelOps.ask_pick(duel, p, title, labels, tokens, func(tok: Variant) -> void:
-		var slot: int = int(tok)
-		if slot < 0:
+		var t: int = int(tok)
+		if t < 0:
 			_fd_apply(duel, p, mini(sent, _fd_opp_effect_monsters(duel, p)))
 			return
-		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, slot, p, CustomDuelOps.LOC_GRAVE)
-		_fd_send_step(duel, p, sent + 1))
+		if t >= 100:
+			CustomDuelOps.pay_field_hand_cost(duel, p, [["f", t - 100, 0]], -1)
+			_fd_send_step(duel, p, sent + 1, self_zone, self_slot)
+			return
+		# A hand card: paying it can move the activating card's own hand slot, so the shift the pay call returns
+		# replaces self_slot rather than being discarded.
+		var moved: int = CustomDuelOps.pay_field_hand_cost(duel, p, [["h", t, 0]], self_slot)
+		_fd_send_step(duel, p, sent + 1, self_zone, moved))
 
 
 ## The effect half: pick `n` face-up Effect Monsters the opponent controls, halve their ATK until the End Phase
@@ -1221,8 +1252,6 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# negated. ... You can only activate 1 'Forbidden Droplet' per turn."
 		# The gate needs a card to send and an Effect Monster on the opponent's side to point at: with either
 		# missing the card would be spent for nothing.
-		# NAMED GAP: the cost is read from the HAND only. "and/or field" would need a second pile in the same
-		# pick loop, and the loop below asks one pile; a card on your own field cannot pay for this card yet.
 		# NAMED GAP: "your opponent cannot activate cards, or the effects of cards, with the same original type as
 		# the cards sent" has no hook in this tree and is not written.
 		# MEASURED (25 Dec 2026): the negation half writes the effects_negated_until zflag the activation gate
@@ -1231,7 +1260,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# the flag on the chosen monster for this turn; it does not prove a later activation being refused.
 		if not CustomDuelOps.can_opd(duel, p, 4015):
 			return false
-		if _fd_hand_cost(duel, p) <= 0:
+		# The cost may come from the hand AND the field; the activating card is excluded by its own slot or zone,
+		# never by its card id (see _fd_cost_candidates).
+		var fdg: Array = _fd_self(duel, p, loc, z, ctx, false)
+		if _fd_cost_candidates(duel, p, int(fdg[0]), int(fdg[1])).is_empty():
 			return false
 		return _fd_opp_effect_monsters(duel, p) > 0
 	if cid == 3952: # One for One (Normal Spell): "Send 1 monster from your hand to the GY; Special Summon 1 Level 1
@@ -2164,11 +2196,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		FusionExtra.resolve(duel, p, FusionExtra.pool_recipe, [], CustomDuelOps.LOC_GRAVE, Callable(), Callable(), 0, true)
 		return true
 	if cid == 4015: # Forbidden Droplet
-		# The player sends cards one at a time from the hand and may stop at any point; the number actually sent
-		# is the number of the opponent's Effect Monsters the effect may halve and negate, capped by what the
-		# opponent has face up. Each sent card is moved first, so the pick list shrinks as the cost is paid.
+		# The player sends cards one at a time from the hand OR THE FIELD and may stop at any point; the number
+		# actually sent is the number of the opponent's Effect Monsters the effect may halve and negate, capped by
+		# what the opponent has face up. Each sent card is moved first, so the pick list shrinks as the cost is paid.
 		CustomDuelOps.mark_opd(duel, p, 4015)
-		_fd_send_step(duel, p, 0)
+		var fdr: Array = _fd_self(duel, p, loc, z, ctx, true)
+		_fd_send_step(duel, p, 0, int(fdr[0]), int(fdr[1]))
 		return true
 	if cid == 3943: # Berserker Soul: the cost and the loop, in the official script's order (ProjectIgnis
 		# c15381252.lua). The COST is the entire hand except this card; when it was activated from the hand one copy
