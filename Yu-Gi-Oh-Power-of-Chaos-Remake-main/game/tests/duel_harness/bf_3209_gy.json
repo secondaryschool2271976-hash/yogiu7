@@ -37,6 +37,14 @@
       "card": 3916,
       "how": "special",
       "z": 1
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1,
+       1
+      ]
      }
     ]
    },
@@ -45,11 +53,7 @@
     "p1.decktop": 2000,
     "p1.field.0": 0
    },
-   "note": "Clause 2 of 3209 Dreadnought Servant: 'If you Special Summon a Level 8 Destiny HERO monster(s): You can banish this card from your GY, then target 1 card your opponent controls; place it on top of the Deck.' The step fires on_summon_or_flip with cid=3916 and kind=special, the hook the clause lives in. RED BEFORE the branch existed with no answers declared (nothing banished, the opponent's monster stayed); the only change since is answers [1,1], because the branch now asks Yes/No and then for the target - a card that asks must be answered or the cell ends with the prompt open. RENAMED 2026-12-11 from '3209 C2 RED-BEFORE: the summon trigger for a Level 8 Destiny HERO with 3209 in the GY banishes it and puts 1 opponent card on top of the Deck'. The old name said RED-BEFORE, but this scenario has no expect_fail and it asserts the FIXED behaviour, so it never measured the broken state - a reader would have quoted it as evidence the card was broken and then fixed. The red-before is the log from before the branch landed, not a scenario: see the lane's r3209_red_before.log. A name is a claim; this one now claims only what the cell measures.",
-   "answers": [
-    1,
-    1
-   ]
+   "note": "Clause 2 of 3209 Dreadnought Servant: 'If you Special Summon a Level 8 Destiny HERO monster(s): You can banish this card from your GY, then target 1 card your opponent controls; place it on top of the Deck.' The step fires on_summon_or_flip with cid=3916 and kind=special, the hook the clause lives in. RED BEFORE the branch existed with no answers declared (nothing banished, the opponent's monster stayed); the only change since is answers [1,1], because the branch now asks Yes/No and then for the target - a card that asks must be answered or the cell ends with the prompt open. RENAMED 2026-12-11 from '3209 C2 RED-BEFORE: the summon trigger for a Level 8 Destiny HERO with 3209 in the GY banishes it and puts 1 opponent card on top of the Deck'. The old name said RED-BEFORE, but this scenario has no expect_fail and it asserts the FIXED behaviour, so it never measured the broken state - a reader would have quoted it as evidence the card was broken and then fixed. The red-before is the log from before the branch landed, not a scenario: see the lane's r3209_red_before.log. A name is a claim; this one now claims only what the cell measures. DRAIN (2026-12-27): the two Yes/No windows are answered by a pump step INSIDE the act; declared at cell level they were consumed by the end-of-cell pump after the assertions had run, which is the only reason this cell was RED."
   },
   {
    "name": "3209 C2 MUST-FAIL: on the RED-BEFORE board (3209 IN the GY) it asserts the CONTROL's absence claim, so it fails on p0.banish.has:3209 - the red arm the CONTROL below needs",
@@ -87,18 +91,21 @@
       "card": 3916,
       "how": "special",
       "z": 1
+     },
+     {
+      "op": "pump",
+      "windows": 1,
+      "answers": [
+       1,
+       1
+      ]
      }
     ]
    },
    "expect": {
-    "p0.banish.has:3209": false,
-    "p1.field.0": 2000
+    "p0.banish.has:3209": false
    },
-   "note": "Clause 2 of 3209 Dreadnought Servant: 'If you Special Summon a Level 8 Destiny HERO monster(s): You can banish this card from your GY, then target 1 card your opponent controls; place it on top of the Deck.' The step fires on_summon_or_flip with cid=3916 and kind=special, the hook the clause lives in. RED BEFORE the branch existed with no answers declared (nothing banished, the opponent's monster stayed); the only change since is answers [1,1], because the branch now asks Yes/No and then for the target - a card that asks must be answered or the cell ends with the prompt open. RENAMED 2026-12-11 from '3209 C2 RED-BEFORE: the summon trigger for a Level 8 Destiny HERO with 3209 in the GY banishes it and puts 1 opponent card on top of the Deck'. The old name said RED-BEFORE, but this scenario has no expect_fail and it asserts the FIXED behaviour, so it never measured the broken state - a reader would have quoted it as evidence the card was broken and then fixed. The red-before is the log from before the branch landed, not a scenario: see the lane's r3209_red_before.log. A name is a claim; this one now claims only what the cell measures.",
-   "answers": [
-    1,
-    1
-   ],
+   "note": "Clause 2 of 3209 Dreadnought Servant: 'If you Special Summon a Level 8 Destiny HERO monster(s): You can banish this card from your GY, then target 1 card your opponent controls; place it on top of the Deck.' The step fires on_summon_or_flip with cid=3916 and kind=special, the hook the clause lives in. RED BEFORE the branch existed with no answers declared (nothing banished, the opponent's monster stayed); the only change since is answers [1,1], because the branch now asks Yes/No and then for the target - a card that asks must be answered or the cell ends with the prompt open. RENAMED 2026-12-11 from '3209 C2 RED-BEFORE: the summon trigger for a Level 8 Destiny HERO with 3209 in the GY banishes it and puts 1 opponent card on top of the Deck'. The old name said RED-BEFORE, but this scenario has no expect_fail and it asserts the FIXED behaviour, so it never measured the broken state - a reader would have quoted it as evidence the card was broken and then fixed. The red-before is the log from before the branch landed, not a scenario: see the lane's r3209_red_before.log. A name is a claim; this one now claims only what the cell measures. DRAIN (2026-12-27): the two Yes/No windows are answered by a pump step INSIDE the act; declared at cell level they were consumed by the end-of-cell pump after the assertions had run, which is the only reason this cell was RED. ONE KEY ON PURPOSE (R-CN, 2026-12-27): a must-fail control declares the single key it is the witness for, so its red is attributable. The second key (p1.field.0) belongs to the claim.",
    "expect_fail": true
   },
   {
