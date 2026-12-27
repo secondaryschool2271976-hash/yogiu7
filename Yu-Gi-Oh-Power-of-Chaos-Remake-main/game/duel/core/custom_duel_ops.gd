@@ -1826,8 +1826,25 @@ static func is_ritual_monster(duel, idx: int) -> bool:
 ## The extra-card material specs (SPEC_EFFECT, SPEC_DARK_EFFECT, SPEC_LV4_EFFECT) still read class == 1 on purpose
 ## and are a separate row: they are written narrow in extra_card_effects.gd and widening them changes what four
 ## recipes accept.
+## THE EXCEPTIONS, NAMED RATHER THAN DERIVED (2026-12-27). The printed rule is "any monster that is not a Normal
+## Monster", but the pool's class bits cannot say "has an effect": two class-2/3 monsters are not Effect Monsters, and
+## no field in their rows separates them from 2539 Cyber End Dragon or 3310 Rainbow Neos, which are. So they are
+## listed here with their own evidence instead of being inferred by a rule:
+##   2694 Black Skull Dragon (class 2): its text is the material line plus the Archfiend clause, no effect sentence;
+##        classifications is [] and no other field carries the distinction.
+##   3129 Black Luster Soldier (class 3): classifications is ['normal'], and its text says only that it can be Ritual
+##        Summoned with "Black Luster Ritual" - a summoning condition, not an effect.
+## A LIST AND NOT A PREDICATE, deliberately: nine further class-2/3 monsters carry no ['effect'] label yet print
+## effects (2519, 2539, 2546, 2664, 3278, 3280, 3281, 3310, 3666), so any label-only or text-only rule would break
+## them. tests/prop_gate.gd walks the pool and fails if a class-2/3 monster is neither labelled 'effect' nor named in
+## one of its two lists, so a new card shows up as a red instead of silently becoming an Effect Monster.
+const NON_EFFECT_EXTRA_DECK_IDS := [2694, 3129]
+
+
 static func is_effect_monster(duel, idx: int) -> bool:
 	if not is_monster(duel, idx):
+		return false
+	if raw_id(duel, idx) in NON_EFFECT_EXTRA_DECK_IDS:
 		return false
 	return not is_normal_monster(duel, idx)
 

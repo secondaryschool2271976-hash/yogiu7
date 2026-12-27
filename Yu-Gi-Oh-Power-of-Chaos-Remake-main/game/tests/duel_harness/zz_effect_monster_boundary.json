@@ -1,0 +1,177 @@
+{
+ "_note": "THE EFFECT-MONSTER BOUNDARY, both directions, on Forbidden Droplet 4015. 0022 made CustomDuelOps.is_effect_monster read 'any monster that is not a Normal Monster', which is the printed rule but over-accepts two cards: 2694 Black Skull Dragon (class 2 Fusion, no effect sentence, classifications []) and 3129 Black Luster Soldier (class 3 Ritual, classifications ['normal'], text is a summoning condition only). SC0/SC1 are the DEFECT cells: Droplet must NOT be offered against a board whose only monster is one of those. SC2/SC3 are the CONTROL the fix must not break: 2539 Cyber End Dragon and 3310 Rainbow Neos are class 2, carry NO ['effect'] label, and DO print effects - a label-only rule would have made them untargetable, so they are the nearest wrong case in the other direction.",
+ "scenarios": [
+  {
+   "name": "BOUNDARY DEFECT 2694: Black Skull Dragon is the opponent's only monster - Forbidden Droplet must NOT be offered, and it is not halved",
+   "note": "2694 is in CustomDuelOps.NON_EFFECT_EXTRA_DECK_IDS. Its row: class 2, classifications [], text = material line plus '(This card is always treated as an \"Archfiend\" card.)'. Before 0024 this cell is RED (Droplet offered and ATK halved); after it, the offer is gone and the ATK stays 2500. STATIC CLAIM, WITNESSED BY THE MUTANT: with 2694 removed from NON_EFFECT_EXTRA_DECK_IDS this cell goes RED (Droplet offered, ATK 3200 halved to 1600), which is the same board and the same act - measured 2026-12-27. THE ACT IS FORCED (force_activate): the claim is that the handler, driven past the offer, does nothing to a non-Effect body - the card goes to the GY and no ATK changes. That is a movement, so the cell is judged; with the exclusion removed the same drive halves the body and this cell goes RED.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2694,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015,
+     2521
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "st_native",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 4015,
+      "frames": 240,
+      "force_activate": true,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 3200,
+    "p0.grave.has:4015": true
+   },
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "BOUNDARY DEFECT 3129: Black Luster Soldier is the opponent's only monster - Forbidden Droplet must NOT be offered, and it is not halved",
+   "note": "3129 is in CustomDuelOps.NON_EFFECT_EXTRA_DECK_IDS. Its row: class 3, classifications ['normal'], text = 'You can Ritual Summon this card with \"Black Luster Ritual\".' - a summoning condition, not an effect. STATIC CLAIM, WITNESSED BY THE MUTANT: with 3129 removed from NON_EFFECT_EXTRA_DECK_IDS this cell goes RED (Droplet offered, ATK 3000 halved to 1500), same board and act - measured 2026-12-27. THE ACT IS FORCED (force_activate): the claim is that the handler, driven past the offer, does nothing to a non-Effect body - the card goes to the GY and no ATK changes. That is a movement, so the cell is judged; with the exclusion removed the same drive halves the body and this cell goes RED.",
+   "field": [
+    [],
+    [
+     {
+      "card": 3129,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015,
+     2521
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "st_native",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 4015,
+      "frames": 240,
+      "force_activate": true,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 3000,
+    "p0.grave.has:4015": true
+   },
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "BOUNDARY CONTROL 2539: Cyber End Dragon carries NO ['effect'] label and DOES print an effect - Droplet must still be offered and must halve it to 2000",
+   "note": "The nearest wrong case in the other direction: a label-only or text-only rule would have made this card untargetable. 2539 is in prop_gate's UNLABELLED_EFFECT_EXTRA_DECK_IDS for exactly this reason.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2539,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015,
+     2521
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "pick_ids_route": "list",
+   "pick_ids": [
+    2521,
+    2539
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 240
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 2000,
+    "p0.grave.has:4015": true
+   }
+  },
+  {
+   "name": "BOUNDARY CONTROL 3310: Rainbow Neos carries NO ['effect'] label and DOES print an effect - Droplet must still be offered and must halve it to 2000",
+   "note": "Second unlabelled Effect Fusion, the case a label-only rule would have broken. 3310's text: 'Must be Fusion Summoned with the above Fusion Material Monsters and cannot be Special Summoned by other ways. ...' plus its effects. Rainbow Neos ATK 4500, so half is 2250.",
+   "field": [
+    [],
+    [
+     {
+      "card": 3310,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015,
+     2521
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "pick_ids_route": "list",
+   "pick_ids": [
+    2521,
+    3310
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 240
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.atk.0": 2250,
+    "p0.grave.has:4015": true
+   }
+  }
+ ]
+}

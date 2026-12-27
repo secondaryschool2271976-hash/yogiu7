@@ -36,11 +36,23 @@ const CLASS_BITS := {"normal": 0, "effect": 1, "fusion": 2, "ritual": 3}
 const SUBTYPE_BITS := {"normal": 0, "counter": 1, "field": 2, "equip": 3, "continuous": 4, "quickplay": 5, "ritual": 6}
 const NON_MONSTERS := ["spell", "trap"]
 
+## EFFECT-MONSTER BOUNDARY (2026-12-27). The class bits are normal/effect/fusion/ritual, which is NOT the printed rule
+## ("an Effect Monster is any monster that is not a Normal Monster"): two class-2/3 monsters are not Effect Monsters,
+## and nine more carry no ['effect'] label yet print effects. CustomDuelOps.is_effect_monster names the first group in
+## NON_EFFECT_EXTRA_DECK_IDS; the second group is named here because a label-only rule would turn nine real Effect
+## Fusions into non-Effect ones. THIS CHECK FAILS on any class-2/3 monster that is neither labelled 'effect' nor named
+## in one of the two lists, so a new card has to be triaged instead of silently becoming an Effect Monster.
+const NON_EFFECT_EXTRA_DECK_IDS := [2694, 3129]
+const UNLABELLED_EFFECT_EXTRA_DECK_IDS := [2519, 2539, 2546, 2664, 3278, 3280, 3281, 3310, 3666]
+
 var _failures := 0
 var _rows := 0
 var _monsters := 0
 var _non_monsters := 0
 var _bit15 := 0
+var _effect_labelled := 0
+var _non_effect_extra := 0
+var _unlabelled_effect := 0
 
 
 func _init() -> void:
@@ -65,6 +77,8 @@ func _init() -> void:
 			_check_row(raw as Dictionary)
 	print("gate: rows=%d monsters=%d non_monsters=%d bit15_set=%d failures=%d" % [
 		_rows, _monsters, _non_monsters, _bit15, _failures])
+	print("gate: effect-monster boundary: class2/3 monsters labelled effect=%d non-effect(named)=%d unlabelled-but-effect(named)=%d" % [
+		_effect_labelled, _non_effect_extra, _unlabelled_effect])
 	if _failures == 0:
 		print("PROP GATE PASS")
 	else:
@@ -119,6 +133,22 @@ func _check_row(row: Dictionary) -> void:
 					class_bits, kind, int(CLASS_BITS[kind]), kind])
 		else:
 			_fail(iid, "monster_kind '%s' has no class bit in this engine" % kind)
+		if class_bits == 2 or class_bits == 3:
+			var cl_raw: Variant = row.get("classifications", [])
+			var labelled := false
+			if cl_raw is Array:
+				for c: Variant in (cl_raw as Array):
+					if str(c).to_lower() == "effect":
+						labelled = true
+						break
+			if labelled:
+				_effect_labelled += 1
+			elif iid in NON_EFFECT_EXTRA_DECK_IDS:
+				_non_effect_extra += 1
+			elif iid in UNLABELLED_EFFECT_EXTRA_DECK_IDS:
+				_unlabelled_effect += 1
+			else:
+				_fail(iid, "class %d monster is neither labelled ['effect'] nor named in NON_EFFECT_EXTRA_DECK_IDS or UNLABELLED_EFFECT_EXTRA_DECK_IDS: triage it, or every effect that asks will call it an Effect Monster" % class_bits)
 		var want_atk := int(row.get("atk", 0)) / 10
 		if atk_bits != want_atk:
 			_fail(iid, "atk bits %d but the row declares atk %d" % [atk_bits, int(row.get("atk", 0))])
