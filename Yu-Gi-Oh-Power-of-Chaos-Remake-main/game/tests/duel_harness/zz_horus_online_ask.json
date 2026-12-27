@@ -1,0 +1,53 @@
+{
+ "scenarios": [
+  {
+   "name": "HORUS 3402 ONLINE: the opponent's effect destroys p1's card while p1 owns a face-up Hapi and p1 is the REMOTE player, so every window of the trigger is relayed to the owner - five requests leave and this machine decides none of them",
+   "lang": "eng",
+   "field": [
+    [],
+    [
+     {
+      "card": 3402,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2500
+    ],
+    [
+     2501
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "net_arm": true,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "trap",
+      "src_p": 0
+     },
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.netreq": 5,
+    "p1.grave.has:2555": true
+   },
+   "note": "The arm is ask_optional for p, so the online requirement is not 'the resolver acts' but 'the owner is ASKED'. Hapi 3402 sits face-up on p1's field, p1's own card at zone 1 is destroyed by p0's effect, and p1 is the REMOTE player on this machine, so every prompt of the trigger and of its resolution has to be relayed. p0.netreq counts the request packets that left: five, which is the trigger's own yes/no plus the four windows Hapi's resolution opens (choose 2 cards, twice, then add both and shuffle both), each one a question the OWNER answers on their screen - the packets' payloads carry those texts. The count is asserted exactly rather than as 'at least one' because the harness only offers equality: if the effect ever asks a different number of windows this cell reddens, and that is a behaviour change worth seeing. With the owner gate the arm returns before it asks, netreq is 0 and this cell is RED."
+  }
+ ]
+}

@@ -258,7 +258,14 @@ static func _imsety_search(duel, p: int) -> void:
 ## destroy / send / banish / bounce paths. `opp_effect` is true when the effect belongs to the opponent.
 static func on_left_field(duel, p: int, left_cid: int, opp_effect: bool, left_z: int = -1) -> void:
 	p &= 1
-	if not opp_effect or _in_damage_step(duel) or CustomDuelOps.net_remote_owner(duel, p) or CustomDuelOps.is_skill_drain_active(duel):
+	# THE OWNER GATE IS GONE ON PURPOSE (2026-12-27, measured). This arm ASKS p, and the net request relay exists
+	# exactly for that: on the machine that resolved the effect, p is the remote player, so gating on
+	# net_remote_owner(duel, p) returned before the ask and the owner was never asked. On p's own machine
+	# opp_effect is false (effect_source_p reads -1 there), so the arm did not run there either - the clause was dead
+	# online on both machines. Ungated, the resolver sends the request and the owner answers on their own screen,
+	# which is what ask_optional's remote branch already does. MEASURED on zz_horus_online_ask.json: with the gate
+	# p0.netreq stays 0 (RED), without it one request leaves (GREEN).
+	if not opp_effect or _in_damage_step(duel) or CustomDuelOps.is_skill_drain_active(duel):
 		return
 	for hz in _own_horus_zones(duel, p):
 		var cid: int = CustomDuelOps.zone_id(duel, p, hz)
