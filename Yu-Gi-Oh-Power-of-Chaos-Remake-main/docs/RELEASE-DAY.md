@@ -24,6 +24,21 @@ on 2.3.8 without any feed edit. The release APK then carries the same fixes anyw
 What cannot happen is the feed moving to the new APK before that APK's own patch line
 exists. Decide this before step 1, not at step 6.
 
+**PLAN OF RECORD (decided 2026-12-28, needs nothing from him while he is in exams).**
+The safe default is the default. Publish patches on the EXISTING base: a patch for
+97625074 reaches every player on 2.3.8 as a small download with no feed edit at all,
+because patch publication does not touch the feed. Make the new APK available for fresh
+installs without moving the feed. That ships the fixes with nothing irreversible.
+
+So on 18 January the day is steps 1-7 and 9. **Step 8 does not run.** Moving the feed is
+the only step that cannot be reversed, so it stays a separate, later decision, taken only
+if he asks for it - and if he does, the APK is already published for that base and the
+runbook is unchanged.
+
+The consequence to keep in view: with the feed unmoved, an existing player is not
+prompted. He gets the fixes by installing the patch for his base, or by downloading the
+APK himself. That is the trade this plan chooses: slower, and undoable.
+
 ## Order
 
 1. **Freeze the landing lane.** Queue drained, nothing applied-but-uncommitted,
@@ -67,10 +82,20 @@ exists. Decide this before step 1, not at step 6.
    manifest names. The pipeline's own step 4 refuses a base pack whose version_code
    disagrees with the declared base, so a green run here means those agree.
 
-7. **Prove the patch mounts** on a device or the mount-proof workflow, from a build
-   carrying the previous code.
-   *Check:* the proof run's own verdict, and the footer line moving to the patch level.
-   A patch that downloads and does not mount is the failure mode this step exists for.
+7. **Prove the patch mounts**, from a build carrying the previous code.
+   On DESKTOP this is `patch-mount-proof.yml`, which has gone green (two successes on
+   18 Dec, runs 50341620079 and 50342199568).
+   On ANDROID the proof workflow exists - `patch-mount-proof-android.yml`, which pushes the
+   patch into the app's own directory and reads the app's PATCHBOOT lines and state.json -
+   but it has NEVER gone green: three runs on 18 Dec, one failed waiting for the emulator
+   to boot ("Timeout waiting for emulator to boot", emulator-5554 never appeared) and two
+   cancelled. So today an Android mount proof means HIS PHONE, and that has to be
+   scheduled around him rather than around the pipeline. Either fix the emulator path (a
+   self-hosted runner or a real device over adb, since a hosted runner's emulator needs
+   hardware acceleration it does not have) or plan the step on his device - but decide
+   which, in advance, because "the workflow will cover it" is currently false.
+   *Check:* the proof's own verdict, and the footer line moving to the patch level. A
+   patch that downloads and does not mount is the failure mode this step exists for.
 
 8. **Publish the feed, last.** `tools/publish_update_feed.py --notes-file <approved
    notes> --token-file <token> --installed-code <previous code>`.
@@ -105,6 +130,12 @@ exists. Decide this before step 1, not at step 6.
 
 - The tree's `version/code` in `export_presets.cfg` is a placeholder the build
   overwrites. It is not this build's number and never was.
+- `ANDROID_RELEASE.json`'s `version_code` was never read out of the APK: it is the preset's
+  own value echoed back, so the metadata could agree with itself while the artifact
+  carried something else. That is why step 4's check reads the manifest out of the APK
+  (aapt badging) and the packed `build_info.json` rather than trusting the JSON - a value
+  nobody reads agreeing with a value nobody checks is the shape of every silent defect
+  this project has found.
 - The rolling `latest-build` release and the feed served different versions for a while
   (2.3.10 / 97801753 on the page, 2.3.8 / 97625074 in the feed). A build publishes to
   the rolling release and does not touch the feed; only step 8 moves players.

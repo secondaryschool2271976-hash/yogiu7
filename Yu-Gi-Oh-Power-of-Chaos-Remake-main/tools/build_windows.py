@@ -35,6 +35,9 @@ PRIVATE_PREFIXES = ("game/tests/", "game/tools/", "tools/tests/")
 DEV_ONLY = (
     # Internal notes and rig records. No game or launcher code reads docs/.
     "docs/PRE_CUT_CHECKLIST.md",
+    # The release-day runbook (2026-12-28). The DEV_ONLY question answered: nothing reads it -
+    # no .gd, .py or .json in the tree names it - it is read by whoever runs a release.
+    "docs/RELEASE-DAY.md",
     "docs/rig-notes/2026-12-07-hero-fusion-effects.md",
     "docs/update-feed-cut.md",
     # Build-time scripts. They run on a developer machine or a runner, never in the game.
