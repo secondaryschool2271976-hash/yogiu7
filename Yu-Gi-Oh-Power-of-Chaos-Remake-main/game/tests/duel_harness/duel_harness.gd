@@ -25428,6 +25428,23 @@ func _joey_net(data: String, sc: Dictionary) -> void:
 			tb.frame_no = 3500 + i
 			va.frame()
 			vb.frame()
+	if sc.has("to_hand"):
+		# TEST-ONLY (2026-12-27): the `hand` key above feeds the 40-card POOL and the deal is random, so a named
+		# card cannot be relied on to be in a client's hand - which is why the only committed joey_net cell drives a
+		# FIELD monster. This moves a named card from a client's own deck into its own hand, before the baseline, so
+		# the fixture's write is subtracted like field_act's placement and only the drive can appear in the delta.
+		for th in sc["to_hand"]:
+			var thv = va if str(th.get("side", "a")) == "a" else vb
+			var the = thv.engine
+			var thp: int = int(thv.local_native_player)
+			var thid: int = _id(th["card"])
+			var thi: int = CustomDuelOps.find_pile_index_by_id(the, thp, 13, thid)
+			print("  TO_HAND side=%s card=%d deck_i=%d -> %s" % [str(th.get("side", "a")), thid, thi, str(CustomDuelOps.add_from_pile_to_hand(the, thp, 13, thi)) if thi >= 0 else "not in deck"])
+		for i in 60:
+			ta.frame_no = 3400 + i
+			tb.frame_no = 3400 + i
+			va.frame()
+			vb.frame()
 	if sc.has("field_act"):
 		# FIXTURE PHASE, before the baseline: place the card and seed the opponent's GY, once, on the actor's
 		# engine, at the ABSOLUTE player the card belongs to. A write after the baseline would appear in the
