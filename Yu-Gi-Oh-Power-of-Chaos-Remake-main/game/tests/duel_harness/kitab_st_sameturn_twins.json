@@ -1,0 +1,134 @@
+{
+ "_note": "st_menu twins for kitab_st_sameturn.json, kept in their own file so the original file's cell count and the census over it are untouched. See ST_MENU-TWINS.md.",
+ "scenarios": [
+  {
+   "name": "TWIN (st_tap) of CORE same-turn: custom Trap 2917 set -> NO Activate on set turn, Activate after turn start",
+   "hand": [
+    [
+     2917
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2793
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2917,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2917
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2917
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   },
+   "note": "Twin of a cell in kitab_st_sameturn.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of CORE custom Normal Spell 2830 set (opp has fd monster): Activate offered on the set turn (",
+   "hand": [
+    [
+     2830
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2830
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2830
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   },
+   "note": "Twin of a cell in kitab_st_sameturn.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  }
+ ]
+}

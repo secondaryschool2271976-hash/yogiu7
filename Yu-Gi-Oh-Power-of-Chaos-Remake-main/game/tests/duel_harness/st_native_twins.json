@@ -1,0 +1,177 @@
+{
+ "_note": "st_menu twins for st_native.json, kept in their own file so the original file's cell count and the census over it are untouched. See ST_MENU-TWINS.md.",
+ "scenarios": [
+  {
+   "name": "TWIN (st_tap) of st_native same-turn 1306: set turn menu mask has no activation bit (0x8), next turn it doe",
+   "hand": [
+    [
+     1306
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.up.5": true
+      }
+     },
+     {
+      "op": "st_menu",
+      "z": 5
+     }
+    ]
+   },
+   "note": "Twin of a cell in st_native.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of RECORD st_native same-turn 1026: records the set-turn menu mask (no activation bit 0x8) an",
+   "hand": [
+    [
+     1026
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1026,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1026
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in st_native.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of RECORD st_native same-turn CONTROL false-expect 1306: records whether activation is offere",
+   "expect_fail": true,
+   "hand": [
+    [
+     1306
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in st_native.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of RECORD st_native same-turn CONTROL false-expect 1026: records whether activation is offere",
+   "expect_fail": true,
+   "hand": [
+    [
+     1026
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1026,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1026
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in st_native.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  }
+ ]
+}

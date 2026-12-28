@@ -1,0 +1,174 @@
+{
+ "_note": "st_menu twins for bth_set_attack_1.json, kept in their own file so the original file's cell count and the census over it are untouched. See ST_MENU-TWINS.md.",
+ "scenarios": [
+  {
+   "name": "TWIN (st_tap) of 3073 set + opponent's Tribute Summoned attacker: Activate is offered from the set card and",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3073,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3073,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "dlg_ans": 1,
+      "ui_ans": 0
+     }
+    ],
+    "loc": "st"
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.lp": 7000
+   },
+   "note": "Twin of a cell in bth_set_attack_1.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of control: native Trap Hole 1002 on the identical board is offered too, so the route is not ",
+   "note": "Twin of a cell in bth_set_attack_1.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1002,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     }
+    ],
+    "loc": "st"
+   },
+   "expect": {}
+  },
+  {
+   "name": "TWIN (st_tap) of control: 3073 with an attacker that was not Tribute Summoned is not offered",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3073,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3073,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": false
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ],
+    "loc": "st"
+   },
+   "expect": {},
+   "note": "Twin of a cell in bth_set_attack_1.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  }
+ ]
+}

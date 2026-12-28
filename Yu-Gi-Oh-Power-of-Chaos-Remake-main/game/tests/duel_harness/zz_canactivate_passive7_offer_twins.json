@@ -1,0 +1,316 @@
+{
+ "_note": "st_menu twins for zz_canactivate_passive7_offer.json, kept in their own file so the original file's cell count and the census over it are untouched. See ST_MENU-TWINS.md.",
+ "scenarios": [
+  {
+   "name": "TWIN (st_tap) of OFFER CONTROL 2576 face-up in the Field Zone, no Sacred Beast: the offer is already refuse",
+   "field": [
+    [
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 10,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of OFFER CONTROL 2697 A Legendary Ocean face-up: already in PASSIVE_FACEUP_IDS (bit 8 clear)",
+   "field": [
+    [
+     {
+      "card": 2697,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 10,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of OFFER CONTROL 2645 Skyscraper face-up: already in PASSIVE_FACEUP_IDS (bit 8 clear)",
+   "field": [
+    [
+     {
+      "card": 2645,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 10,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of OFFER 2597 Level Limit - Area B face-up in a Spell/Trap zone: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2597,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of OFFER 2604 Marshmallon Glasses face-up: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2604,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of OFFER 2788 Spiritual Energy Settle Machine face-up: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2788,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of OFFER 2838 Mirage of Nightmare face-up: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2838,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of OFFER 2845 Dark Snake Syndrome face-up: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 2845,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of OFFER 2948 Senri Eye face-up: Activate must not be offered (its Standby-Phase prompt is al",
+   "field": [
+    [
+     {
+      "card": 2948,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "allow_open_prompt": true,
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  },
+  {
+   "name": "TWIN (st_tap) of OFFER 3292 Neo Space face-up in the Field Zone: Activate must not be offered",
+   "field": [
+    [
+     {
+      "card": 3292,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "st_tap",
+      "z": 10,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_not": [
+       8
+      ]
+     }
+    ]
+   },
+   "note": "Twin of a cell in zz_canactivate_passive7_offer.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  }
+ ]
+}

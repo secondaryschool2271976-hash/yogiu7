@@ -1,0 +1,66 @@
+{
+ "_note": "st_menu twins for leg_kc.json, kept in their own file so the original file's cell count and the census over it are untouched. See ST_MENU-TWINS.md.",
+ "scenarios": [
+  {
+   "name": "TWIN (st_tap) of kc_set_trap_activatable_same_turn_native",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2529
+    ],
+    []
+   ],
+   "clear_engine_dialog": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "z": 0,
+      "dz": 0,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "frames": 300
+     },
+     {
+      "op": "st_tap",
+      "z": 5,
+      "phase": 2,
+      "tap": true,
+      "frames": 3,
+      "settle": 8,
+      "expect_mask_has": [
+       8
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 2529
+   },
+   "note": "Twin of a cell in leg_kc.json. Same board and same moment as its original; the st_menu step is replaced by the STEP op st_tap, which drives the player's own hover path (_ztap_do), and the same mask bits are asserted as expect_mask_has / expect_mask_not. Where this twin and its original disagree, the st_menu number is the artifact of that op's loc argument, not the player's state."
+  }
+ ]
+}
