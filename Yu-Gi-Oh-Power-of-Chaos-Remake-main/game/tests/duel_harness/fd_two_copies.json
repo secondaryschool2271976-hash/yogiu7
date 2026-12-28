@@ -1,0 +1,80 @@
+{
+ "_note": "4015 with two copies in hand. Measurement fixture for the second-copy cost defect.",
+ "scenarios": [
+  {
+   "name": "4015 TWO COPIES: the hand holds two Forbidden Droplets and nothing else - the card must be OFFERED and the second copy must be a legal cost",
+   "note": "The card defect this cell measures: _fd_hand_cost and _fd_send_step skip every hand card whose raw id is 4015, so with two copies the cost counts 0 and can_activate refuses the card before any pick loop. After the fix (skip ONE copy, the activating slot) the card is offered and the other copy pays.",
+   "field": [
+    [],
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015,
+     4015
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 240,
+    "declare_picks": [
+     0,
+     0
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 2000,
+    "p0.grave.has:4015": true
+   },
+   "hand_exact": true
+  },
+  {
+   "name": "4015 TWO COPIES CONTROL (must fail): the same board asserting the opponent keeps 4000 - if the card really paid a cost and halved Raviel, this goes red",
+   "field": [
+    [],
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015,
+     4015
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 240,
+    "declare_picks": [
+     0,
+     0
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 4000
+   },
+   "expect_fail": true,
+   "hand_exact": true
+  }
+ ]
+}
