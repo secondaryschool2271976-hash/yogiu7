@@ -1604,7 +1604,8 @@ var _pf_engine_ids: Dictionary = {}  # id -> true, the UNION of the two tables t
 ## time, so an id it cannot resolve is an id the engine answers !! UNKNOWN CARD for. Counted, never refused: a cell
 ## declaring one is measured against a board the engine cannot name, and that has to be visible in every run.
 var _pf_pack_ids: Dictionary = {}         # id -> true, resolved by CardDB on THIS data pack
-var _pf_pack_ids_known: bool = false      # false when CardDB resolves nothing: the count is then UNVERIFIED, not zero
+var _pf_pack_ids_known: bool = false
+var _pf33_shadowed: Array = []   # PF33: ids carried by BOTH the base cards.json and the extra pack (the base row wins)      # false when CardDB resolves nothing: the count is then UNVERIFIED, not zero
 var _pf_pack_unnamed_cells: int = 0       # cells declaring >=1 id the pack cannot name
 var _pf_pack_all_unnamed_cells: int = 0   # cells whose EVERY declared id is unnamed (unmeasured outright)
 var _pf_pack_unnamed_ids: Dictionary = {} # id -> number of cells declaring it
@@ -1787,6 +1788,26 @@ func _pf_load_engine_table() -> void:
 	for k2 in pack_ids:
 		_pf_engine_ids[k2] = true
 	_pf_engine_why = "base: %s %d ids + custom: %s %d ids" % [base_path, base_ids.size(), pack_path, pack_ids.size()]
+	# PF33: A BASE ROW THAT SHADOWS AN EXTRA-PACK ID RE-TYPES THE CARD SILENTLY (row todo-01MAS4QG1KJJHYVPQ63V8H2MYT,
+	# measured 26 Dec). CardDB loads base rows OVER the pack, so a hand-built common/db/cards.json carrying a row for an
+	# id extra_cards.json also carries WINS, and the card reads whatever the base row says. Measured on card 3004:
+	# category=<missing> subcat=normal instead of spell/continuous, so a Continuous Spell in the Graveyard was not
+	# recognised as one, the handler's precondition failed, the effect never fired, and the cell looked like a card
+	# defect. PF32's trap leaves names empty so a by-label pick cannot match and the cell refuses loudly; this one
+	# produces a card that appears not to work at all, so every time it is read as a card finding and sends a lane to
+	# fix a card that is fine. Refused rather than warned: a run on such a pack measures a card table nobody declared.
+	_pf33_shadowed.clear()
+	for k3 in base_ids.keys():
+		if pack_ids.has(k3):
+			_pf33_shadowed.append(int(k3))
+	_pf33_shadowed.sort()
+	if _pf33_shadowed.is_empty():
+		print("== PF33 SHADOWED IDS 0: no id is carried by BOTH the base table and the extra pack, so no card is re-typed by the base row")
+	else:
+		var _pf33_names: Array = []
+		for _i in _pf33_shadowed.slice(0, 20):
+			_pf33_names.append(str(_i))
+		print("== PF33 SHADOWED IDS %d: %s%s - these ids are carried by BOTH %s and %s, so the BASE row wins and the card is re-typed (measured 26 Dec: card 3004 read category=<missing> subcat=normal instead of spell/continuous and its effect never fired, which reads as a card defect). REFUSING THIS RUN: a pack whose base table shadows the extra pack measures a card table nobody declared" % [_pf33_shadowed.size(), ", ".join(_pf33_names), (" ..." if _pf33_shadowed.size() > 20 else ""), base_path, pack_path])
 
 
 func _pf_load_vocabulary() -> void:
@@ -4225,6 +4246,14 @@ func _run() -> void:
 	# every file is a `cases` list. Both used to print a clean verdict and carry on. Both refuse now.
 	# PF31: no card table, no measurement. This refuses in BOTH modes (census and single-file), because the reason
 	# is the pack and not the walk: a single-file run on a pack with no table has exactly the same hole.
+	# PF33 REFUSES THE RUN THE SAME WAY PF31 DOES, and for the same reason: the fault is the PACK, not the walk, so a
+	# single-file run on a shadowing pack has exactly the same hole as a census. The line above already named the ids
+	# and the two files; this is the refusal that makes the name load-bearing.
+	if not _pf33_shadowed.is_empty():
+		printerr("  !! PRE-FLIGHT REFUSED (PF33): %d id(s) are carried by BOTH the base cards.json and the extra pack, so the base row wins and those cards are re-typed. A run on this pack measures a card table nobody declared - rebuild the pack so the base table carries no id the extra pack carries (first shadowed id: %d)" % [_pf33_shadowed.size(), int(_pf33_shadowed[0])])
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(2)
+		return
 	if _pf31_nosource:
 		printerr("  !! PRE-FLIGHT REFUSED (PF31): this data pack has no complete card-id source, so PF12 id-existence is UNVERIFIED and a fixture naming a card the pack does not carry would pass pre-flight and measure another board. Nothing ran. Fix the pack (common/db/cards.json + assets/cards/extra_cards.json) or pass --data with one that has them.")
 		CustomDuelOps.net_test_hook = Callable()
