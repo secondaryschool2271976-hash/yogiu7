@@ -414,18 +414,22 @@ def main():
     stamped = re.search(r"versionCode='(\d+)'", badging)
     if not stamped:
         raise RuntimeError(f"aapt badging carries no versionCode; see v{CODE}-package.log")
+    # The exported tree puts it at assets/build_info.json (a Godot export maps res:// onto assets/);
+    # the root name is accepted too so a change of export layout does not turn this into a false alarm.
     with zipfile.ZipFile(apk) as archive:
-        try:
-            packaged = json.loads(archive.read("build_info.json").decode("utf8"))
-        except KeyError:
-            raise RuntimeError("the APK carries no build_info.json, so its own version code cannot be read back")
+        names = archive.namelist()
+        stamped_path = next((n for n in ("assets/build_info.json", "build_info.json") if n in names), "")
+        if not stamped_path:
+            raise RuntimeError("the APK carries no build_info.json (looked for assets/build_info.json and "
+                               "build_info.json), so its own version code cannot be read back")
+        packaged = json.loads(archive.read(stamped_path).decode("utf8"))
     manifest_code = int(stamped.group(1))
     build_info_code = int(packaged.get("android_version_code", -1))
     if manifest_code != CODE:
         raise RuntimeError(f"the APK's manifest versionCode is {manifest_code}, the export preset wrote {CODE}")
     if build_info_code != CODE:
         raise RuntimeError(f"the APK's build_info.json says android_version_code {build_info_code}, the export preset wrote {CODE}")
-    print(f"PASS version code: preset {CODE} = manifest {manifest_code} = build_info {build_info_code}", flush=True)
+    print(f"PASS version code: preset {CODE} = manifest {manifest_code} = {stamped_path} {build_info_code}", flush=True)
 
     source_hashes = {}
     for path in sorted(STAGE.rglob('*')):
