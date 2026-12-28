@@ -18550,7 +18550,16 @@ func _dbnc_report(sc: Dictionary, cell_name: String) -> void:
 	for _dbnc_src in [sc, sc.get("act", {})]:
 		if typeof(_dbnc_src) != TYPE_DICTIONARY:
 			continue
-		for _dbnc_k in (DECL_DLG_KEYS + DECL_LIST_KEYS + ["list_marks", "net_answers"]):
+		# net_picks JOINS THE LIST (28 Dec). It is a declaration CHANNEL with a credit site (_credit_declared("net_picks",
+		# ...) inside _net_answer), so "declared and never credited" is TRUE for a cell that declares it and never reaches
+		# the network arm - the exact defect this print exists for.
+		# auto_answer IS DELIBERATELY NOT HERE. It is consulted (sc at 13120, the shared pump at 15841, act/flow at 16083,
+		# 16683, 22375) but it never passes through _credit_declared - no credit call exists for it - so under this print's
+		# predicate every cell that declares it would print "DECLARED BUT NEVER CONSULTED" and be LYING. The missing credit
+		# call is a separate defect; adding the key here would only make this print a false-positive machine. Measured:
+		# 1523 declarations of auto_answer across 276 scenario files, and the key-extension as first drafted (auto_answer
+		# included) printed exactly that false line on hero_net_3187_fusion, a cell whose shared pump reads the key.
+		for _dbnc_k in (DECL_DLG_KEYS + DECL_LIST_KEYS + ["list_marks", "net_answers", "net_picks"]):
 			if _dbnc_k in _dbnc_declared:
 				continue
 			var _dbnc_v = (_dbnc_src as Dictionary).get(_dbnc_k, null)
