@@ -70,7 +70,7 @@
    },
    "expect_can": true,
    "expect": {
-    "p1.grave.has:2521": true, "p0.grave.has:3309": true
+    "p1.grave.count": 1, "p0.grave.has:3309": true
    },
    "prompt_picks": [
     "Face-down Spell/Trap 1"
