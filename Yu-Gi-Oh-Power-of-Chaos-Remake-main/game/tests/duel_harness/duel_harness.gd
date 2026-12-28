@@ -773,6 +773,14 @@ var _pick_refused := false
 const WINDOW_REOPEN_BOUND := 12
 var _win_reopen_n := {}
 var _win_reopen_named := {}
+# PARENT RULING 2026-12-28: WHEN THE BOUND FIRES, THE INSTRUMENT MAY ONLY SPEAK ABOUT ITSELF.
+# CONTROL BROKEN is the instrument making a claim about a FIXTURE ("this control cannot detect a wrong result").
+# R-GA is the instrument making a claim about ITSELF ("a guard fired and not one arm completed"). The re-open
+# bound is the instrument's own behaviour, so a control that fails to fail BECAUSE the bound ended the cell is
+# reported R-GA and never CONTROL BROKEN - the stop must not become a verdict about the card. A RED produced by
+# an assertion that actually ran still stands as RED: that one is about the card, and the bound cutting the cell
+# short afterwards does not unmake it. (Same class as a green produced by a fallback, with the sign flipped.)
+var _win_bound_hit := false
 ## Declared prompt-option keys already counted as assertions in this scenario (see _count_prompt_option_assert).
 var _opt_keys_counted: Dictionary = {}
 ## PUMP GAP text already reported in this run: the pump runs from every _check_expect (a five-step st_native cell
@@ -5731,6 +5739,13 @@ func _run() -> void:
 			if _ga_arms == 0:
 				_sc_refused_guard = "guards=%d arms=%d :: a guard fired and not one assertion was checked, so every guard in this cell belongs to an arm that never ran (an assertion block below a return reads exactly like this)" % [_ga_guards, _ga_arms]
 				print("== REFUSED [R-GA] %s :: %s" % [_sc_cur, _sc_refused_guard])
+			elif _win_bound_hit and _ctl_broken_this_cell:
+				# THE NARROW RULE (parent ruling 2026-12-28). A control that PASSES only because the re-open bound ended
+				# the cell before its designed failure is not evidence that the control is broken; it is evidence that the
+				# instrument stopped the cell. Reported R-GA, in the same voice as every other refusal, so == REFUSED and
+				# the exit code see it without a second mechanism. A RED from an assertion that ran is untouched above.
+				_sc_refused_guard = "guards=%d arms=%d :: the re-open bound ended this cell before the control's own failure could run, so its failure-to-fail is not evidence about the fixture - when the bound fires the instrument may only speak about itself" % [_ga_guards, _ga_arms]
+				print("== REFUSED [R-GA] %s :: %s" % [_sc_cur, _sc_refused_guard])
 			elif _ga_guards > _ga_arms:
 				print("  !! GUARD/ARM IMBALANCE '%s': guards=%d arms=%d. THIS IS A COUNT, NOT A REACHABILITY PROOF - two assertions per arm is legitimate, so this line is for a reader, and only guards-with-no-arms-at-all is refused (R-GA). Guards fired: %s" % [_sc_cur, _ga_guards, _ga_arms, str(_guard_log.slice(maxi(0, _guard_log.size() - _ga_guards)))])
 		if _sc_refused_ek != "":
@@ -7537,6 +7552,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Per cell, not per run: a bound carried across cells would end the second cell that uses the same picker.
 	_win_reopen_n.clear()
 	_win_reopen_named.clear()
+	_win_bound_hit = false
 	# Per scenario. It used to be zeroed only inside the act path (line ~2240), so a cell that stopped before its
 	# act (headless refusal, a setup guard) left its confirm count for the next cell to read.
 	_confirm_i = 0
@@ -7692,6 +7708,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if int(_win_reopen_n[win_sig]) > WINDOW_REOPEN_BOUND:
 					if not _win_reopen_named.has(win_sig):
 						_win_reopen_named[win_sig] = true
+						_win_bound_hit = true
 						_cell_over = true
 						print("  !! WINDOW RE-OPENED PAST THE BOUND: this window opened %d times in one cell (bound %d) - the answer given is refused and the effect asks again, so this cell ends here and NOTHING after this line is asserted or credited. Signature: %s" % [int(_win_reopen_n[win_sig]), WINDOW_REOPEN_BOUND, win_sig])
 						_guard_raise("window-reopened-past-bound")
