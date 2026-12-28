@@ -23,9 +23,7 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.lp": 7500
@@ -54,9 +52,7 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.lp": 8000
@@ -86,9 +82,7 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.field.0": 0
@@ -117,9 +111,7 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.field.0": 0
@@ -148,9 +140,7 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.field.0": 0
@@ -184,9 +174,7 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.field.5": 0
@@ -215,9 +203,7 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.lp": 5600
@@ -240,9 +226,7 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.grave.count": 0
