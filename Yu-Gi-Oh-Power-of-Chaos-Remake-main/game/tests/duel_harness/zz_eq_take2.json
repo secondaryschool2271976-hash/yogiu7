@@ -2,7 +2,7 @@
  "file_note": "The two base equip-to-opponent Spells on the hand_activate route (yugi). One key per cell: the TAKEN MONSTER in the activator's S/T zone 6 - the board print shows the card itself at zone 5 and the taken monster at 6, which is why the earlier cells that asserted zone 5 == the monster read a working card as doing nothing. Each claim is paired with a twin that asserts the same key at 0 on the same board and must go RED.",
  "scenarios": [
   {
-   "name": "1068 CLAIM (one key): after hand_activate the opponent's monster is in MY zone 6 - p0.field.6 == 37.",
+   "name": "1068 CLAIM (one key): after hand_activate the opponent's monster is in MY MONSTER zone 0 - p0.field.0 == 37. (The claim used to read zone 6, the S/T row: the 2026-12-18 fix keeps a stolen monster a monster, so that key could never move again and the cell read UNMEASURED, then RED, for a shape the tree had deliberately left.)",
    "hand": [
     [
      1068
@@ -38,11 +38,11 @@
     ]
    },
    "expect": {
-    "p0.field.6": 37
+    "p0.field.0": 37
    }
   },
   {
-   "name": "1068 TWIN (must fail, same one key): identical board, asserting p0.field.6 == 0 - it must go RED, which is what proves the key can tell a taken monster from an empty zone.",
+   "name": "1068 TWIN (must fail, same one key): identical board, asserting p0.field.0 == 0 - it must go RED, which is what proves the key can tell a taken monster from an empty zone.",
    "hand": [
     [
      1068
@@ -78,11 +78,15 @@
     ]
    },
    "expect": {
-    "p0.field.6": 0
-   }
+    "p0.field.0": 0
+   },
+   "expect_fail": true,
+   "control_keys": [
+    "p0.field.0"
+   ]
   },
   {
-   "name": "1046 CLAIM (one key): after hand_activate the opponent's NON-Machine is in MY zone 6 - p0.field.6 == 2555.",
+   "name": "1046 CLAIM (one key): after hand_activate the equip LINK is recorded on MY S/T zone 5 - p0.equip_link.5 == 1046. Germ Infection equips in place (custom_effects_spells.gd:4162, _equip_in_place): the monster does not move, so the card's own effect is the link, and the link is what a cell can watch move.",
    "hand": [
     [
      1046
@@ -118,11 +122,12 @@
     ]
    },
    "expect": {
-    "p0.field.6": 2555
-   }
+    "p0.equip_link.5": 1046
+   },
+   "note": "The monster stays on its owner's field - that is the card's rule - so the claim is the link the activation creates, not the monster's position."
   },
   {
-   "name": "1046 TWIN (must fail, same one key): identical board, asserting p0.field.6 == 0 - must go RED.",
+   "name": "1046 TWIN (must fail, same one key): identical board, asserting p0.equip_link.5 == 0 - must go RED.",
    "hand": [
     [
      1046
@@ -158,8 +163,12 @@
     ]
    },
    "expect": {
-    "p0.field.6": 0
-   }
+    "p0.equip_link.5": 0
+   },
+   "expect_fail": true,
+   "control_keys": [
+    "p1.field.0"
+   ]
   }
  ]
 }
