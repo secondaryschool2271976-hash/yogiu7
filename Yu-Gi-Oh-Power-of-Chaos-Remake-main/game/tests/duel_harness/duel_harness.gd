@@ -8880,6 +8880,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				st_ds["in_damage_step"] = prev_ds
 			else:
 				CustomDuelOps.pay_lp(eng, p, amt)
+			# THE ACT ANSWERS THE WINDOWS ITS OWN PAYMENT OPENS (2026-12-28). Measured on bc2523 (2523 Brain
+			# Controller): the payment opens three windows - activate the effect / choose the target / declare a
+			# Level - and this branch had no way to answer any of them, so every cell in that file read UNMEASURED
+			# and its two greens held whatever the card did. Bounded at 8 pumps per payment so a window that
+			# refuses every answer cannot spin here; the re-open bound on the list hook still ends the cell if one
+			# ever does.
+			var _pw_n: int = 0
+			while _pw_n < 8 and (not duel.dialog_open.is_empty() or (not duel.list_open.is_empty() and not duel.list_open.get("closing", false))):
+				_pump_choices(duel, sc)
+				_pw_n += 1
 		_idle(duel, 4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
