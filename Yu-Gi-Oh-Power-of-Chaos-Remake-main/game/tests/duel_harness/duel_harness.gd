@@ -5469,7 +5469,7 @@ func _run() -> void:
 				var _cm_unread: Array = []
 				for _cm_d in _decl_keys:
 					var _cm_ok: bool = false
-					for _cm_ck in (DECL_CREDIT_KEYS.get(str(_cm_d), [str(_cm_d)]) as Array):
+					for _cm_ck in _print_credit_keys(str(_cm_d)):
 						if _cm_paid.has(str(_cm_ck)):
 							_cm_ok = true
 							break
@@ -18545,6 +18545,23 @@ func _cov_credit(form: String, n: int = 1) -> void:
 ## point each one records its own verdict, because those cells never reach the shared chain - counting them without
 ## wiring those branches would report "zero on joey" when the truth is "the line never ran there". The cell name is
 ## PASSED IN: _sc_name is a local of _run, so a method cannot see it (the same trap recorded for the witness).
+## THE PRINT'S OWN RESOLUTION (28 Dec, parent ruling). The step-one marker (:5472) and the R-DN refusal (:5401) read
+## the same DECL_CREDIT_KEYS map, so widening that map for the print's sake moves verdicts for the refusal's: a cell
+## that declares `prompt_picks` and NOT `prompt_pick` is refused R-DU today (no paid key), and paying it in _paid_keys
+## would stop the refusal. So the print gets its own resolution and the map the refusal reads is left exactly as it is.
+## A key added HERE changes what the marker line SAYS and nothing else - no verdict, no charge.
+func _print_credit_keys(declared: String) -> Array:
+	var _keys: Array = Array(DECL_CREDIT_KEYS.get(declared, [declared]))
+	# THE PLURAL IS WRITTEN AND THE CREDIT LANDS UNDER THE SINGULAR. Every credit for this family goes through
+	# _credit_declared("prompt_pick", ...) (four sites), so a cell declaring `prompt_picks` was called unread however
+	# correctly it answered. Measured on fd_name_lists.log: 8 `CREDIT prompt_pick` lines and a cell reading
+	# "2 declared, 1 credited, unread: prompt_picks". Corpus: 23 unread mentions of the plural, 13 of them in cells
+	# that DID credit something - the map hole, not a fixture defect.
+	if declared == "prompt_picks" and not _keys.has("prompt_pick"):
+		_keys.append("prompt_pick")
+	return _keys
+
+
 func _dbnc_report(sc: Dictionary, cell_name: String) -> void:
 	var _dbnc_declared: Array = []
 	for _dbnc_src in [sc, sc.get("act", {})]:
