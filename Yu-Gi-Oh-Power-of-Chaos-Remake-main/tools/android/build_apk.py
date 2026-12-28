@@ -395,7 +395,7 @@ def main():
     if previous:
         assert signer_certificate(signed) == signer_certificate(previous), "Certificate changed; update would require uninstalling"
     run([str(tools / "zipalign.exe"), "-c", "-P", "16", "-v", "4", str(apk)], f"v{CODE}-alignment.log")
-    run([str(tools / "aapt.exe"), "dump", "badging", str(apk)], f"v{CODE}-package.log", cwd=OUT)
+    badging = run([str(tools / "aapt.exe"), "dump", "badging", str(apk)], f"v{CODE}-package.log", cwd=OUT)
     with zipfile.ZipFile(apk) as archive:
         assert archive.testzip() is None
         verify_version_stamp(apk)
@@ -404,6 +404,29 @@ def main():
         else:
             with archive.open("assets/bundled_data.pck") as stream:
                 assert hashlib.file_digest(stream, "sha256").hexdigest() == digest(STAGE / "bundled_data.pck")
+    # THE ARTIFACT'S OWN NUMBERS ARE CHECKED AGAINST THE PRESET'S (2026-12-28). Measured: CODE is read
+    # out of export_presets.cfg and every published number - ANDROID_RELEASE.json, build_info.json -
+    # is that same value echoed back, so nothing ever read the versionCode out of the APK itself. A
+    # build could therefore ship a manifest versionCode that no metadata mentions and nothing would go
+    # red. The row that found this could not say whether the tree, the export or the artifact was
+    # authoritative; the artifact is, so the artifact is what gets compared. Raised rather than warned:
+    # the caller turns this into a failed job and the publish step never runs.
+    stamped = re.search(r"versionCode='(\d+)'", badging)
+    if not stamped:
+        raise RuntimeError(f"aapt badging carries no versionCode; see v{CODE}-package.log")
+    with zipfile.ZipFile(apk) as archive:
+        try:
+            packaged = json.loads(archive.read("build_info.json").decode("utf8"))
+        except KeyError:
+            raise RuntimeError("the APK carries no build_info.json, so its own version code cannot be read back")
+    manifest_code = int(stamped.group(1))
+    build_info_code = int(packaged.get("android_version_code", -1))
+    if manifest_code != CODE:
+        raise RuntimeError(f"the APK's manifest versionCode is {manifest_code}, the export preset wrote {CODE}")
+    if build_info_code != CODE:
+        raise RuntimeError(f"the APK's build_info.json says android_version_code {build_info_code}, the export preset wrote {CODE}")
+    print(f"PASS version code: preset {CODE} = manifest {manifest_code} = build_info {build_info_code}", flush=True)
+
     source_hashes = {}
     for path in sorted(STAGE.rglob('*')):
         if path.is_file() and '.godot' not in path.relative_to(STAGE).parts and path.suffix in ['.gd', '.cfg', '.godot', '.svg']:

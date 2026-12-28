@@ -233,6 +233,46 @@ jobs:
           $meta = Get-Content "$env:RUNNER_TEMP/android/ANDROID_RELEASE.json" -Raw | ConvertFrom-Json
           Write-Host "Verified APK package=$($meta.package) version_code=$($meta.version_code) sha256=$($meta.signing_certificate_sha256)"
           Assert-SigningPin -Expected $expectedSha -Actual $meta.signing_certificate_sha256 -AllowOverride:$allowOverride
+      # THE NUMBER MUST MOVE FORWARD (2026-12-28). Android refuses to install a build whose
+      # versionCode does not increase, and a build that keeps an older number silently orphans every
+      # patch cut for the base players already have: patch_fetch compares the manifest's
+      # base_apk_version with the code inside build_info.json and refuses with base_version_mismatch,
+      # which the status panel has no line for. The export writes the number from the clock
+      # (Max(1000 + run_number, now - 1700000000)), so this should always hold - the check exists so
+      # that the day it stops holding is a failed job and not a shipped APK. Measured 2026-12-28: the
+      # tree's own version/code=96981611 is a placeholder the export overwrites, and before this step
+      # nothing compared the artifact's number to anything.
+      - name: The artifact's version code must move forward from the published one
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $meta = Get-Content "$env:RUNNER_TEMP/android/ANDROID_RELEASE.json" -Raw | ConvertFrom-Json
+          $preset = Get-Content "game/export_presets.cfg" -Raw
+          $written = [int]([regex]::Match($preset, '(?m)^version/code=(\d+)$').Groups[1].Value)
+          Write-Host "export wrote version/code=$written, ANDROID_RELEASE.json version_code=$($meta.version_code)"
+          if ([int]$meta.version_code -ne $written) {
+            throw "ANDROID_RELEASE.json says version_code $($meta.version_code), the export wrote $written"
+          }
+          $previous = "$env:RUNNER_TEMP/previous-ANDROID_RELEASE.json"
+          $url = "https://github.com/$($env:GH_REPO)/releases/download/latest-build/ANDROID_RELEASE.json"
+          $fetched = $false
+          try {
+            Invoke-WebRequest -UseBasicParsing -OutFile $previous $url
+            $fetched = $true
+          } catch {
+            Write-Host "no previous ANDROID_RELEASE.json at $url ($($_.Exception.Message)); skipping the monotonic check"
+          }
+          if ($fetched) {
+            $prev = Get-Content $previous -Raw | ConvertFrom-Json
+            Write-Host "published version_code=$($prev.version_code) version=$($prev.version)"
+            if ([int]$meta.version_code -le [int]$prev.version_code) {
+              throw "this build is $($meta.version_code), the published APK is $($prev.version_code): a versionCode must move forward or Android refuses the install and every patch cut for the published base is orphaned"
+            }
+          }
+
       - name: Clean temporary signing keystore
         if: always()
         run: Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:RUNNER_TEMP "signing.keystore")
