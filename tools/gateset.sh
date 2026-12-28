@@ -10,6 +10,16 @@
 #   * one aggregate GATES line names every step that is not green
 #   * CARDGATE declares the rows this branch adds: GATE_ADDED=<ids this branch adds> ./gateset.sh ... (required; the gate refuses to guess)  (the flag is
 #     the list of added internal_ids, not a threshold, so a branch that adds two rows must say so)
+# A GATE RUN PROVES THE TREE, NOT A COMMIT WHOSE FILES ARE NOT IN THE INDEX YET (2026-12-28). The WINDOWS
+# step audits `git ls-files`, so a file that is new and still untracked is invisible to it: a gate run on
+# that working tree prints the parent's WINDOWS line and reads as ZERO LINES MOVED for a change it cannot
+# see. Measured that evening - a document was added, gated while untracked, reported zero lines, landed,
+# and the next gate went red with "El repositorio contiene archivos fuera de la politica publica:
+# docs/RELEASE-DAY.md". It cost ten minutes and a document. The same hole with a .gd or a .json in it lands
+# player code on a gate that could not see it.
+# RULE: for a change that ADDS a file, stage it before gating (`git add -A` then run this), or gate after
+# committing and amend the message with the line. A "zero lines moved" for a commit whose files were not in
+# the index when the gate ran is not evidence of anything.
 # NEVER run two of these at once on this box: see the VOID rule above.
 # THE LINE THAT MUST BE IN THE COMMIT (parent ruling, 2026-12-25). Anything that touches the corpus or the
 # harness carries this set's line in its commit message - every step, INCLUDING the four CI cannot run
