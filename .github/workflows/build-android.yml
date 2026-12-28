@@ -8,6 +8,16 @@ on:
         required: false
         default: "1"
         type: string
+      dry_run:
+        # AN INTERNAL BUILD IS A REAL THING NOW, NOT A PROMISE (2026-12-28). Until this input existed there was no
+        # way to build main without replacing the public rolling download: the publish step picks 'latest-build'
+        # for any non-tag ref, which is why the dry run on 2026-12-28 published and had to be restored by hand
+        # byte for byte. With dry_run=1 the publish step is SKIPPED and the APK stays on the workflow run as an
+        # artifact: nothing on the releases page moves, and the feed is never touched by a build at all.
+        description: "DRY RUN: 1 builds the APK and skips the publish step, leaving it as a workflow artifact. Use this for any internal build; a dry run must never be the way a release is cut."
+        required: false
+        default: "0"
+        type: string
 
 permissions:
   contents: write
@@ -305,6 +315,9 @@ jobs:
             }
           }
       - name: Publish Android APK to GitHub Release
+        # Skipped for a dry run: the artifact above is the whole output, and the rolling release keeps serving
+        # whatever it served before this run. That is what makes an internal build safe to dispatch.
+        if: ${{ inputs.dry_run != '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
