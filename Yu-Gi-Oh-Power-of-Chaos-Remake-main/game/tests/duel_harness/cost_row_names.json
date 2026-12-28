@@ -1,0 +1,49 @@
+{
+ "_note": "Cost-row names: the label is looked up by raw id, not by card index. 2585's picker asserts the LITERAL strings. The 4015 picker goes through ask_pick, where expect_prompt_options is not evaluated ('hook-only claim'), so its name is covered by the shared expression and its behaviour by fd_two_copies.json.",
+ "scenarios": [
+  {
+   "name": "2585 Gigarays Gandora cost rows NAME THE CARDS: the hand rows must read the card's own name, not another card's and not blank",
+   "lang": "e",
+   "hand": [
+    [
+     2585,
+     2820,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2708,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "expect_prompt_options": [
+    "Opticlops (field)",
+    "Blue-Eyes White Dragon (hand)"
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2708,
+    "p0.grave.has:2820": true,
+    "p0.grave.has:2000": true
+   },
+   "prompt_pick": "(hand)",
+   "note": "Before the fix the same board printed [\"Opticlops (field)\", \"Lady Assailant of Flames (hand)\", \" (hand)\"] - a WRONG card name and a blank, because the label was looked up by card index instead of raw id. This cell asserts the LITERAL strings, so a non-empty-but-wrong name fails."
+  }
+ ]
+}

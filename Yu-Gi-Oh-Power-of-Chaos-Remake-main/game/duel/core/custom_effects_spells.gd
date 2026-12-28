@@ -1019,7 +1019,11 @@ static func _fd_send_step(duel, p: int, sent: int, skip_zone: int = -1, skip_slo
 	var labels: Array = []
 	var tokens: Array = []
 	for e in cands:
-		var nm: String = CustomDuelOps.display_name(duel, int(e[2]))
+		# THE NAME IS LOOKED UP BY RAW ID, NOT BY CARD INDEX (2026-12-28). `e[2]` is the card INDEX the shared
+		# helper puts in the third slot; `display_name` resolves through the CardDB by id, so an index either misses
+		# (a blank row) or lands on another card's id (a WRONG name) - measured: idx 2130 read '', raw 4015 read
+		# "Forbidden Droplet". A cost row is the last place a player should have to guess what he is paying with.
+		var nm: String = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, int(e[2])))
 		if str(e[0]) == "f":
 			labels.append(nm + sfx_f)
 			tokens.append(100 + int(e[1]))

@@ -368,7 +368,9 @@ static func _gigarays_cost(duel, p: int, loc: int, slot: int, cid: int) -> int:
 			var cost_nm: String = CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, ix)) if CustomDuelOps.is_face_up(duel, p, ix) else CustomDuelOps.lang_text("وحش مقلوب %d" % (ix + 1), "Monstruo boca abajo %d" % (ix + 1), "Face-down monster %d" % (ix + 1))
 			cands.append(["f", ix, cost_nm + sfx_f])
 		else:
-			cands.append(["h", ix, CustomDuelOps.display_name(duel, int(e[2])) + sfx_h])
+			# RAW ID, NOT INDEX - the same slip as the Forbidden Droplet picker, and the FIELD branch three lines
+			# above already reads `zone_id(...)` correctly (2026-12-28). An index misses or names another card.
+			cands.append(["h", ix, CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, int(e[2]))) + sfx_h])
 	var finish := func(picks: Array) -> int:
 		var cur_slot: int = CustomDuelOps.pay_field_hand_cost(duel, p, picks, slot)
 		return _summon_after_cost(duel, p, CustomDuelOps.LOC_HAND, cur_slot, cid)
