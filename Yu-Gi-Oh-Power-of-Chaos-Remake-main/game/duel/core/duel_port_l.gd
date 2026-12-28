@@ -261,6 +261,25 @@ func f570450(p: int, hand: int, index: int) -> int:
 						var raw_set := cards.id_of(index) & 0xffff
 						if CustomCardEffects.normal_tribute_requirement_state(self, p, raw_set) >= 0 and ((f401a20(index) >> 25) & 15) >= 7 and f544280(p, 0xffffffff) < 2:
 							mask &= ~0x10
+						# A CARD THAT IS ONLY "PLAYABLE" BECAUSE OF ITS HAND SPECIAL SUMMON IS NOT A LEGAL NORMAL
+						# SUMMON (2026-12-28, his report on 2531 Cyber Dragon). f57a490 returns 1 early for a custom
+						# card whose hand Special Summon is available (duel_port_n.gd:1145-1146) and never reaches
+						# its Tribute test, and this builder read that 1 as "Normal Summon and Set are legal" - so on
+						# a board with no Tributes it offered a Tribute Summon the player cannot pay for (mask 0xc11
+						# on 2531). The two bits are cleared here unless the requirement is actually met; 0xc00 is
+						# ORed separately below and is untouched, so the Special Summon stays offered.
+						var need := CustomCardEffects.normal_tribute_requirement_state(self, p, raw_set)
+						if need < 0:
+							var lv := CustomDuelOps.monster_level(self, index)
+							need = 2 if lv >= 7 else (1 if lv >= 5 else 0)
+						if need > 0 and CustomCardEffects.necroshade_free(self, p, index):
+							need = 0
+						if need > 0:
+							var have := f544280(p, 0xffffffff)
+							if CustomCardEffects.tribute_any_side(self, p, raw_set):
+								have += f544280(1 - p, 0xffffffff)
+							if have < need:
+								mask &= ~0x11
 					else:
 						# Ya invoco este turno: ayuda 2 (help03).
 						f4437a0(2)
