@@ -78,16 +78,22 @@ func is_open() -> bool:
 func _build_name_items() -> void:
 	var seen := {}
 	for card: Dictionary in CardDB.cards:
-		var names: Dictionary = card.get("names", {})
+		# El nombre se lee por CardDB.text y no de la fila: hay filas del pack sin nombre en la
+		# fila misma que solo lo tienen por el override de visualizacion (1250, 1251, 1257, 1258).
+		# Leido en crudo, label salia "" y la carta desaparecia del selector, que es un fallo que
+		# el jugador vive como que la carta no existe.
 		var local_key: String = str({"a": "ara", "s": "spa"}.get(Assets.lang, "eng"))
-		var label: String = str(names.get(local_key, names.get("eng", "")))
+		var eng_name: String = str(CardDB.text(card, "names", "eng")).strip_edges()
+		var label: String = str(CardDB.text(card, "names", local_key)).strip_edges()
+		if label == "":
+			label = eng_name
 		if label == "":
 			continue
 		var cid := int(card.get("internal_id", 0))
 		if cid <= 0 or seen.has(label):
 			continue
 		seen[label] = true
-		var hay := norm(label + " " + str(names.get("eng", "")) + " " + str(cid))
+		var hay := norm(label + " " + eng_name + " " + str(cid))
 		_items.append({"id": cid, "label": label, "norm": hay})
 	_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["label"]).naturalnocasecmp_to(str(b["label"])) < 0)
 
@@ -164,16 +170,35 @@ func _refresh_grouped() -> void:
 			if _group_of(oi) == str(k):
 				idxs.append(oi)
 		var open: bool = single or bool(_open_groups.get(str(k), false))
-		var head := Button.new()
-		head.text = "%s %s (%d)" % ["-" if open else "+", _group_label(str(k)), idxs.size()]
-		head.clip_text = true
-		head.custom_minimum_size = Vector2(0, 48)
-		head.add_theme_font_size_override("font_size", 20)
-		head.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
-		head.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
-		head.pressed.connect(func() -> void: _toggle_group(str(k)))
-		_list.add_child(head)
-		if not open:
+		# A HEADER IS NOT AN ANSWER, AND IT USED TO LOOK LIKE THE BIGGEST ONE (2026-12-19). With groups, this
+		# list drew a full-width Button reading "- Graveyard (2)" in the same gold as the card rows, above them.
+		# The player pressed the heading, the group folded, nothing was answered, the window stayed up, and
+		# online the other machine waited with it - his report on Miracle Fusion's material pick (Telegram
+		# 187072988): «عم اكبس علفاضي وبتعلق». Three changes, all here:
+		#   - a group that holds ONE card draws that card and no header at all: a fold button that hides a
+		#     single row costs a tap and answers nothing.
+		#   - a single-location list draws no header either (it opens itself, so the heading only misleads).
+		#   - a header that is still drawn is drawn as a header: muted, flat, small, with a fold glyph, and
+		#     never the same style as a card row.
+		if idxs.size() > 1 and not single:
+			var head := Button.new()
+			head.text = "%s %s (%d)" % ["\u25be" if open else "\u25b8", _group_label(str(k)), idxs.size()]
+			head.clip_text = true
+			head.custom_minimum_size = Vector2(0, 34)
+			head.add_theme_font_size_override("font_size", 16)
+			head.add_theme_color_override("font_color", Color(0.72, 0.72, 0.78))
+			head.add_theme_color_override("font_hover_color", Color(0.82, 0.82, 0.88))
+			head.add_theme_color_override("font_pressed_color", Color(0.82, 0.82, 0.88))
+			var flat := StyleBoxFlat.new()
+			flat.bg_color = Color(0.16, 0.17, 0.22, 0.85)
+			flat.border_color = Color(0.30, 0.31, 0.38, 0.9)
+			flat.border_width_bottom = 1
+			for st_name: String in ["normal", "hover", "pressed", "focus"]:
+				head.add_theme_stylebox_override(st_name, flat)
+			head.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+			head.pressed.connect(func() -> void: _toggle_group(str(k)))
+			_list.add_child(head)
+		if not open and idxs.size() > 1:
 			continue
 		for oi in idxs:
 			_row(str(_options[oi]), oi)
@@ -202,6 +227,31 @@ func _group_label(key: String) -> String:
 	return lang_text("بطاقات", "Cartas", "Cards")
 
 
+## THE WINDOW MUST NEVER IGNORE A FINGER SILENTLY (2026-12-19). normal_duel.handle_mobile_touch takes every
+## touch inside this window, and a touch that lands on nothing pressable used to vanish: the player pressed at a
+## live window that did not answer, and online the other machine waited with him. This is the visible "not that"
+## - a short border pulse, no state change.
+var _flash_tween: Tween = null
+
+func flash() -> void:
+	if not is_inside_tree():
+		return
+	# This window is a CanvasLayer, which has no modulate: the pulse goes on its panel Control.
+	var target: Variant = null
+	for c in get_children():
+		if c is Control:
+			target = c
+			break
+	if target == null:
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	(target as Control).modulate = Color(1.0, 1.0, 1.0)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(target, "modulate", Color(1.0, 0.72, 0.72), 0.08)
+	_flash_tween.tween_property(target, "modulate", Color(1.0, 1.0, 1.0), 0.16)
+
+
 func _toggle_group(key: String) -> void:
 	_open_groups[key] = not bool(_open_groups.get(key, false))
 	_refresh("")
@@ -214,7 +264,13 @@ func _row(text: String, value: int) -> void:
 	b.custom_minimum_size = Vector2(0, 52)
 	b.add_theme_font_size_override("font_size", 20)
 	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
-	b.pressed.connect(func() -> void: _finish(value))
+	# THE PRESS ON THE PICKER'S OWN ROW (2026-12-19). This is the window a "declare" or "choose a card from
+	# the Deck" effect opens, and it is the one his screenshot shows - a text list with an إلغاء button, not
+	# duel_list_window's card slots. Until now a press here left nothing behind, which is why a crash on this
+	# row had no trail at all. pick_trace_append flushes and closes per line.
+	b.pressed.connect(func() -> void:
+		CustomDuelOps.pick_trace_append("picker press mode=%s value=%d label=%s rows=%d" % [_mode, value, text.substr(0, 40), _list.get_child_count()])
+		_finish(value))
 	_list.add_child(b)
 
 
@@ -254,8 +310,13 @@ func _refresh(query: String) -> void:
 
 func _finish(value: int) -> void:
 	if _done:
+		CustomDuelOps.pick_trace_append("picker finish IGNORED (already done) value=%d" % value)
 		return
 	_done = true
+	# The two lines that separate "the press never reached the effect" from "the effect killed the process":
+	# the one before the call and the one after it. A crash inside on_done leaves the first and not the second.
+	CustomDuelOps.pick_trace_append("picker finish value=%d mode=%s on_done=%s" % [value, _mode, str(_on_done.is_valid())])
 	if _on_done.is_valid():
 		_on_done.call(value)
+	CustomDuelOps.pick_trace_append("picker finish returned value=%d" % value)
 	queue_free()
