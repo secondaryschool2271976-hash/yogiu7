@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "4015 SOLO REFUSAL: the hand holds ONLY the activating copy and the field is empty - with identity working there is no other card to send, so the card must NOT be offered",
+   "field": [
+    [],
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "activate",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 200,
+    "z": 0
+   },
+   "expect_can": false,
+   "note": "THE BOARD WHERE THE TWO READINGS DIFFER. If the identity exclusion works, the cost candidate set is empty - the only 4015 in the hand IS the activating copy, and the printed text says \"send any number of OTHER cards\" - so the zero-cost gate refuses the activation and this cell's expect_can false holds. If the exclusion is inert (skip_zone/skip_slot arriving as -1), the candidate set is the activating copy itself, the card is offered, and it can pay for itself: can_activate returns true and this cell goes RED. That is why this board and not fd_two_copies: fd_two_copies asserts that one 4015 reached the GY and Raviel was halved, and BOTH readings satisfy that, so it is green whichever way the code is - a cell green under either reading is evidence about the board, not about the fix. Z IS DECLARED ON PURPOSE: the harness's activate op defaults z to -1 for a hand activation (duel_harness.gd: the generic activate path reads act.z, default -1), while the engine hands a hand card its HAND SLOT. A cell without z therefore measures -1, a route the game never takes, and reads offered on every tree. Measured 28 Dec: z absent -> can_activate true; z=0 -> false on the same board.",
+   "skip_resolve": true
+  },
+  {
+   "name": "4015 SOLO PAIR: the same board with ONE payable card beside the copy - now there IS an other card to send, so the card must BE offered",
+   "field": [
+    [],
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4015,
+     1003
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "act": {
+    "kind": "activate",
+    "card": 4015,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "frames": 200,
+    "z": 0
+   },
+   "expect_can": true,
+   "note": "The pair that makes the refusal cell a measurement rather than a board read: identical field, identical opponent monster, one different card in hand, and the offer flips. NO expect_fail control is attached, on purpose: the harness charges CONTROL NAMES NO CLAIM on a control whose only claim is expect_can:false, because a false boolean is not a truthy declaration - measured here at 14:57, the witness read CONTROL NAMES NO CLAIM with expect_can:false and exit 1. The pair of two green claims is the honest shape for an offer question. Z IS DECLARED ON PURPOSE: the harness's activate op defaults z to -1 for a hand activation (duel_harness.gd: the generic activate path reads act.z, default -1), while the engine hands a hand card its HAND SLOT. A cell without z therefore measures -1, a route the game never takes, and reads offered on every tree. Measured 28 Dec: z absent -> can_activate true; z=0 -> false on the same board.",
+   "skip_resolve": true
+  }
+ ]
+}
