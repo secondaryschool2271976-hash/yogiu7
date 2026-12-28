@@ -1,0 +1,24 @@
+[
+ {
+  "internal_id": 2500,
+  "names": {
+   "en": "PF33 ARM ROW - NOT GAME DATA"
+  },
+  "descriptions": {},
+  "atk": 0,
+  "defense": 0,
+  "level": 0,
+  "category": "shadow"
+ },
+ {
+  "internal_id": 2501,
+  "names": {
+   "en": "PF33 ARM ROW - NOT GAME DATA"
+  },
+  "descriptions": {},
+  "atk": 0,
+  "defense": 0,
+  "level": 0,
+  "category": "shadow"
+ }
+]
