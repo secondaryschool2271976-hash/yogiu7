@@ -126,7 +126,7 @@
     "p": 0,
     "phase": 2,
     "frames": 240
-   },
+   , "z": 0},
    "expect_can": true,
    "expect": {
     "p1.atk.0": 2000,
@@ -166,7 +166,7 @@
     "p": 0,
     "phase": 2,
     "frames": 240
-   },
+   , "z": 0},
    "expect_can": true,
    "expect": {
     "p1.atk.0": 2250,

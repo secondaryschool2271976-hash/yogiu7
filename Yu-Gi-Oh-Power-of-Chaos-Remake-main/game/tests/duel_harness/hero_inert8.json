@@ -162,7 +162,7 @@
     "p": 0,
     "card": 3227,
     "loc": "hand",
-    "kind": "activate"
+    "kind": "activate", "z": 0
    },
    "expect_can": false,
    "expect": {
@@ -199,7 +199,7 @@
     "p": 0,
     "card": 3227,
     "loc": "hand",
-    "kind": "activate"
+    "kind": "activate", "z": 0
    },
    "expect_can": false,
    "expect": {

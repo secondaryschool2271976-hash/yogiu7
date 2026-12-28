@@ -25,7 +25,7 @@
     "loc": "hand",
     "p": 0,
     "frames": 250
-   },
+   , "z": 0},
    "expect_can": true,
    "expect": {
     "p0.hand.has:3700": true,
@@ -58,7 +58,7 @@
     "loc": "hand",
     "p": 0,
     "frames": 250
-   },
+   , "z": 0},
    "expect_can": true,
    "expect": {
     "p0.hand.has:3699": true,
@@ -91,7 +91,7 @@
     "loc": "hand",
     "p": 0,
     "frames": 250
-   },
+   , "z": 0},
    "expect_can": false
   },
   {

@@ -165,7 +165,7 @@
     "card": 3227,
     "loc": "hand",
     "kind": "activate"
-   },
+   , "z": 0},
    "expect_can": false,
    "expect": {
     "p0.grave.has:3227": false
@@ -202,7 +202,7 @@
     "card": 3227,
     "loc": "hand",
     "kind": "activate"
-   },
+   , "z": 0},
    "expect_can": false,
    "expect": {
     "p0.grave.has:3227": false

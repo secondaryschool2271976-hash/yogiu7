@@ -116,7 +116,7 @@
     "p": 0,
     "card": 3052,
     "loc": "hand",
-    "kind": "activate"
+    "kind": "activate", "z": 0
    },
    "expect_can": true,
    "note": "Activated from the hand onto monster 37 (2300/2300). The harness places the activated equip in a free S/T zone before resolution, the way the engine does, so the arm links from a real zone. Replaces the old preequip+no-act shape, which cost a guard and a NO EXPECTATION REGISTERED line."
