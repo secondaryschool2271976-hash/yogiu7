@@ -765,6 +765,14 @@ var _list_prompt_fired := false
 ## so the count is mirrored here for the end-of-scenario guard.
 var _pick_seq_i := 0
 var _pick_refused := false
+## THE RE-OPEN BOUND (2026-12-28). A window that opens more than this many times in one cell is not a picker any cell
+## can answer: it is an effect re-asking an answer it refused. Measured on miracle_fusion_material_selection_2615 -
+## 224 opens of "Choose Fusion Material 2 of 2" and 5 stack overflows in one run, no verdict at all. The bound ends the
+## CELL rather than declining again, because the recursion lives inside the engine's own resolve and a decline is what
+## re-asks it.
+const WINDOW_REOPEN_BOUND := 12
+var _win_reopen_n := {}
+var _win_reopen_named := {}
 ## Declared prompt-option keys already counted as assertions in this scenario (see _count_prompt_option_assert).
 var _opt_keys_counted: Dictionary = {}
 ## PUMP GAP text already reported in this run: the pump runs from every _check_expect (a five-step st_native cell
@@ -7526,6 +7534,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_last_prompt_desc = ""
 	_pick_seq_i = 0
 	_pick_refused = false
+	# Per cell, not per run: a bound carried across cells would end the second cell that uses the same picker.
+	_win_reopen_n.clear()
+	_win_reopen_named.clear()
 	# Per scenario. It used to be zeroed only inside the act path (line ~2240), so a cell that stopped before its
 	# act (headless refusal, a setup guard) left its confirm count for the next cell to read.
 	_confirm_i = 0
@@ -7673,6 +7684,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_prompt_fired = true
 				_list_prompt_fired = true
 				var cp_opts: Array = extra.get("declare_options", [])
+				# THE BOUND (2026-12-28): count this window's opens in this cell. Past the bound the cell ENDS -
+				# _cell_over makes _check_expect return early, so nothing after this line is asserted or credited -
+				# and the window is answered with row 0 so the ENGINE can finish its resolve instead of overflowing.
+				var win_sig: String = str(cp_opts)
+				_win_reopen_n[win_sig] = int(_win_reopen_n.get(win_sig, 0)) + 1
+				if int(_win_reopen_n[win_sig]) > WINDOW_REOPEN_BOUND:
+					if not _win_reopen_named.has(win_sig):
+						_win_reopen_named[win_sig] = true
+						_cell_over = true
+						print("  !! WINDOW RE-OPENED PAST THE BOUND: this window opened %d times in one cell (bound %d) - the answer given is refused and the effect asks again, so this cell ends here and NOTHING after this line is asserted or credited. Signature: %s" % [int(_win_reopen_n[win_sig]), WINDOW_REOPEN_BOUND, win_sig])
+						_guard_raise("window-reopened-past-bound")
+						_instrument_guards += 1
+						failures += 1
+					return {"yes": true, "val": 0}
 				print("  PROMPT options: ", str(cp_opts))
 				# THE PAYLOAD, COUNTED (2026-12-14). expect_prompt_options asserts that a wanted LABEL is offered, which
 				# cannot say how many rows the picker carried - and a truncated list is a COUNT defect, not a missing label.
