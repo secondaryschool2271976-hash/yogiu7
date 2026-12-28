@@ -30,7 +30,7 @@
     "loc": "hand",
     "kind": "activate", "z": 0
    },
-   "expect_can": true,
+   "expect_can": true, "list_picks": [11],
    "expect": {
     "p0.terrain": 12
    },
