@@ -5,8 +5,17 @@ const FIELD_X := 230
 const FIELD_SIZE := Vector2(50, 72)
 const HAND_SIZE := Vector2(100, 145)
 ## Distancia del centro de la carta de mano al borde de pantalla (la carta se dibuja centrada en y).
-## 48 = valor elegido por el usuario entre dos capturas (72 y 48), no una medida: no volver a 72.
-const HAND_INSET := 48
+## 28 = MEDIDO contra la fila de Magias/Trampas del rival, no elegido a ojo. Una carta de mano ocupa
+## position + (-50,-72) .. +50,+73 (replay_viewer.gd _card: centred=false con offset (-50,-72)), asi que su
+## borde inferior es HAND_INSET + HAND_BOTTOM; la fila S/T del rival (zonas 5-9) empieza en
+## rival_field_top() = 140 - 36 = 104. Con 48 el borde inferior caia en 121 y tapaba 17 px de esa fila, y
+## las dos ventanas medidas (750x562 = la de su captura, y 1280x720) dan el mismo 17 px logicos: no es un
+## defecto de una resolucion. Con 28 queda en 101, 3 px por encima.
+## 72 y 48 eran las dos capturas entre las que el usuario eligio antes de que existiera esta medida: no
+## volver a ninguna de las dos sin repetirla.
+const HAND_INSET := 28
+## El borde inferior de una carta de mano dibujada con su centro en y=0 (ver HAND_INSET).
+const HAND_BOTTOM := 73.0
 ## Own hand only (p0): 32 px lower than HAND_INSET, so the row sits on the bottom edge and the card is
 ## clipped (the user accepted the clipping). 16 is the lowest value where the card still reads: the name bar,
 ## the level stars and 3/4 of the art window stay visible, the own field row (bottom 496) and the deck pile
@@ -34,12 +43,24 @@ static func zone(p: int, z: int, game := "") -> Vector2:
 	if p == 1: column = 4 - column
 	return Vector2(COLUMNS[column], [352, 248][p] if z < 5 else [460, 140][p])
 
+## El borde superior de la fila de Magias/Trampas del rival (zonas 5-9): 140 - 36 = 104. Calculado, no
+## escrito a mano, para que se mueva con las filas si algun dia se mueven.
+static func rival_field_top() -> float:
+	return zone(1, 5).y - FIELD_SIZE.y / 2.0
+
 static func hand(p: int, i: int, count: int, raised: bool = false) -> Vector2:
 	# 441de0: ancho original/2, centro525 y separación limitada a512.
 	var span := mini((int(HAND_SIZE.x) + 8) * count, 512) - int(HAND_SIZE.x)
 	var x := 525 - span / 2 * (1 if p == 0 else -1)
 	if count > 1: x += (span * i / (count - 1)) * (1 if p == 0 else -1)
-	return Vector2(x, (600 - HAND_INSET_OWN if p == 0 else HAND_INSET) + (-32 if p == 0 else 32) * int(raised))
+	var y := float(600 - HAND_INSET_OWN) if p == 0 else float(HAND_INSET)
+	if raised:
+		# La carta propia sube 32 hacia el campo. La del rival BAJABA 32, o sea hacia su propia fila S/T: un
+		# toque sobre la mano del rival deslizaba un reverso encima de las Trampas, el mismo defecto que en
+		# reposo y en el mismo sitio. Su levantamiento se limita a lo que queda libre hasta el borde de esa
+		# fila (1 px de margen), asi que nunca puede cruzar rival_field_top() haga lo que haga HAND_INSET.
+		y += -32.0 if p == 0 else minf(32.0, maxf(0.0, rival_field_top() - 1.0 - (HAND_INSET + HAND_BOTTOM)))
+	return Vector2(x, y)
 
 static func location(p: int, loc: int, i: int = 0, count: int = 1) -> Vector2:
 	if loc < 11: return zone(p, loc + i if loc in [0, 5] else loc)
