@@ -2629,6 +2629,14 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	var ad: Dictionary = {}
 	if typeof(act) == TYPE_DICTIONARY:
 		ad = act
+	# ---- PF34 (2026-12-28, parent ruling): A CELL THAT DECLARES pile_picks AT BOTH LEVELS IS REFUSED, NOT RUN.
+	# The key resolves ONCE, sc level first (:7530-7533), so a cell declaring it at both levels has its act-level rows
+	# silently dropped - never spent, never charged, no line in the log. A declaration nothing reads is the defect this
+	# instrument exists to catch, so the loader refuses instead of choosing, and it charges nothing: the cell cannot be
+	# judged, and a reject would count a failure the fixture did not commit. Population at the ruling: 0 of 7137 cells.
+	if typeof(sc.get("pile_picks", null)) == TYPE_ARRAY and typeof(ad.get("pile_picks", null)) == TYPE_ARRAY:
+		_refuse(fname, sname, "pile_picks at BOTH sc level %s and act level %s" % [str(sc.get("pile_picks")), str(ad.get("pile_picks"))],
+			"the loader resolves pile_picks once, sc level first, so the act-level rows would be dropped with no charge and no line in the log - a declaration nothing reads; declare pile_picks at one level only", "PF34")
 	var kind := str(ad.get("kind", "activate"))
 	# A CONTROL cell may name a kind on purpose: unknown_act_ctl.json exists to prove the UNKNOWN ACT KIND guard
 	# fires (duel_harness.gd:292), so refusing it here would delete the control.

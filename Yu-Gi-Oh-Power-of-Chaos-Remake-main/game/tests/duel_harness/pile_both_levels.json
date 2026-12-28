@@ -1,0 +1,110 @@
+{
+ "_note": "PF34 pair (2026-12-28): a cell declaring pile_picks at both levels is refused, not run, because the loader resolves the key once (sc level first) and would drop the act-level rows silently. The control is the same board with one level only: it must stay GREEN, so a refusal that fires on well-formed cells is not a fix. A fix that greens the both-levels cell deleted the refusal.",
+ "scenarios": [
+  {
+   "name": "PILE-BOTH LEVELS: the ZW-B board with pile_picks [0] declared at BOTH sc level and act level - the act-level rows would be dropped silently, so this cell must REFUSE (PF34) rather than run",
+   "note": "Declares pile_picks at sc level. Read three lines: PROMPT pile declared=[...] (does the loader see it), the CREDIT lines (does pile_picks credit), and any decl_unused charge.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3004
+    ],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pile_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3004": true,
+    "p0.grave.has:3004": false
+   },
+   "pile_picks": [
+    0
+   ]
+  },
+  {
+   "name": "PILE-BOTH CONTROL: the same board with pile_picks [0] at sc level only - must still GREEN, so the refusal cannot fire on a well-formed cell",
+   "note": "Declares pile_picks at sc level. Read three lines: PROMPT pile declared=[...] (does the loader see it), the CREDIT lines (does pile_picks credit), and any decl_unused charge.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3004
+    ],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3004": true,
+    "p0.grave.has:3004": false
+   },
+   "pile_picks": [
+    0
+   ]
+  }
+ ]
+}
