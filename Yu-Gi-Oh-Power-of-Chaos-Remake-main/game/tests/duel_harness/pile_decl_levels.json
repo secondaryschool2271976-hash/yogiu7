@@ -1,0 +1,107 @@
+{
+ "_note": "pile_picks declaration levels on one board. Measurement fixture; see PROMPT_PICKS-ROW.md and the pile_picks row.",
+ "scenarios": [
+  {
+   "name": "PILE-DECL SC LEVEL: the ZW-B board with pile_picks [0] declared at sc level, so the loader's two branches are read on a board that really opens a pile prompt",
+   "note": "Declares pile_picks at sc level. Read three lines: PROMPT pile declared=[...] (does the loader see it), the CREDIT lines (does pile_picks credit), and any decl_unused charge.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3004
+    ],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3004": true,
+    "p0.grave.has:3004": false
+   },
+   "pile_picks": [
+    0
+   ]
+  },
+  {
+   "name": "PILE-DECL ACT LEVEL: the ZW-B board with pile_picks [0] declared at act level, so the loader's two branches are read on a board that really opens a pile prompt",
+   "note": "Declares pile_picks at act level. Read three lines: PROMPT pile declared=[...] (does the loader see it), the CREDIT lines (does pile_picks credit), and any decl_unused charge.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3004
+    ],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pile_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3004": true,
+    "p0.grave.has:3004": false
+   }
+  }
+ ]
+}

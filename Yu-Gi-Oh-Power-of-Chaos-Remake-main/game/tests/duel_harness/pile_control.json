@@ -1,0 +1,56 @@
+{
+ "_note": "pile_picks must-fail control.",
+ "scenarios": [
+  {
+   "name": "PILE-CONTROL (must refuse): the ZW-B board with the player answering NO, so no pile window ever opens, and pile_picks [0] declared - the declaration really is unspent and the charge MUST fire",
+   "note": "The must-fail arm for the pile_picks charge. If a change to the charge (counting credits instead of _pile_i) silences this cell, that change is wrong: nothing was spent here.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3004
+    ],
+    []
+   ],
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 3907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 6,
+    "dlg": true,
+    "dlg_ans": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3004": false,
+    "p0.grave.has:3004": true
+   },
+   "pile_picks": [
+    0
+   ]
+  }
+ ]
+}

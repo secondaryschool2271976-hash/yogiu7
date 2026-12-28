@@ -4742,6 +4742,22 @@ func _run() -> void:
 			_pump_gap(sc, "block_screen declared and no dialog or list window was ever open in front of the answer pass, so nothing was held: the cell's 'screen blocked' claim was not observed")
 		if not _declare_picks.is_empty():
 			_pump_gap(sc, "%d declared declare_picks were never used (no declare dialog took one)" % _declare_picks.size(), "decl_unused")
+		# pile_picks JOINS ITS SIBLING HERE (2026-12-28), after the act and every pump - the same placement the
+		# declare_picks charge above has always had, and for the same reason: a window that opens in the end-of-cell
+		# pump is named unused before it exists if the charge runs earlier. A declaration is spent by EITHER route -
+		# the pile branch advances `_pile_i`, the list branch credits pile_picks - so the used count is the larger of
+		# the two; counting only one of them charges a spend on the other route as unused.
+		# THE PAIR IS THE GATE: pile_decl_levels.json (two cells, declaration spent in a late window, no charge) and
+		# pile_control.json (no window ever opens, charge MUST fire at exit 4). A change that greens the control
+		# deleted the check.
+		if not _pile_decl.is_empty():
+			var _pile_cred_n: int = 0
+			for _pc in _credit_log:
+				if str((_pc as Dictionary).get("key", "")) == "pile_picks":
+					_pile_cred_n += 1
+			var _pile_used_n: int = maxi(_pile_i, _pile_cred_n)
+			if _pile_used_n < _pile_decl.size():
+				_pump_gap(sc, "%d of %d declared pile_picks were never used" % [_pile_decl.size() - _pile_used_n, _pile_decl.size()], "decl_unused")
 		# NO-EXPECTATION GUARD: an act that declares an expect and returns without registering one cannot go red, so
 		# it must not pass. This is the flip_then_turn defect (it printed its state and returned): a cell whose right
 		# numbers appear in the log with nothing asserting them reads green. The act kind is named so the fixture is
@@ -22003,8 +22019,12 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	# kind instead of being copied into 136 call sites. Cells that do not declare it pay nothing.
 	if sc.has("stop_arm") and not _cell_over:
 		_stop_arm(duel, sc["stop_arm"])
-	if not _pile_decl.is_empty() and _pile_i < _pile_decl.size():
-		_pump_gap(sc, "%d of %d declared pile_picks were never used" % [_pile_decl.size() - _pile_i, _pile_decl.size()], "decl_unused")
+	# THE pile_picks CHARGE MOVED TO THE AFTER-PUMP FUNNEL (2026-12-28). It used to sit here, inside _check_expect,
+	# which runs BEFORE the end-of-cell pump for most act kinds - so a declaration spent by a window that opens in
+	# that pump was charged as never used, with its own CREDIT line printed two lines later. Measured on two cells
+	# of the ZW-B board: "!! UNUSED DECLARATION" at line 139, "CREDIT pile_picks landed on ..." at 140. Its sibling
+	# declare_picks has always been judged after the pump (the charge beside `_declare_picks` in _run), for exactly
+	# this reason; pile_picks was simply left behind.
 	if duel.get("invoke_log") != null and not duel.invoke_log.is_empty():
 		print("  INVOKE_LOG ", ",".join(duel.invoke_log.map(func(a): return "%x" % a)))
 		duel.invoke_log = []
