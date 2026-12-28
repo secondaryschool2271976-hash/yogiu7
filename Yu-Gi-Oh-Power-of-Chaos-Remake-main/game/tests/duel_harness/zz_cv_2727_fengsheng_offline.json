@@ -1,0 +1,31 @@
+{
+ "scenarios": [
+  {
+   "name": "CV 2727 Fengsheng Mirror OFFLINE (one engine, run on Core AND on the Joey engine): the activator picks the Spirit monster out of the OPPONENT's hand and the OPPONENT discards it - asserted on the opponent's hand and GY",
+   "note": "First half of the 2727 online unit, and it is engine-neutral on purpose: the same file runs on --game=yugi and --game=joey and is green on both (measured 2026-12-27), so a red in the online cell cannot be blamed on the card without this being red first. The clause is pick_pile_then(duel, p, opp, LOC_HAND, SPIRIT_IDS) -> discard_hand_slot(opp, si): the change lands on the OPPONENT's own state, so the online cell mirrors exactly these two keys. Fixture: p0 holds 2727, p1 holds Spirit 2675 (SPIRIT_IDS, custom_duel_ops.gd:242). list_picks [0] is declared because the pick window opens inside the step; without it the cell reports UNMEASURED, not green.",
+   "hand": [
+    [
+     2727
+    ],
+    [
+     2675
+    ]
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2727,
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.hand.has:2675": false,
+    "p1.grave.has:2675": true,
+    "p0.grave.has:2727": true
+   },
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

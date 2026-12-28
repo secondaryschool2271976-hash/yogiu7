@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "kind": "joey_net",
+   "name": "JOEY NET 2727 Fengsheng Mirror: A activates it from its own hand and the card it takes leaves the PEER's hand for the PEER's GY - asserted on both clients, read with no transposition",
+   "lang": "e",
+   "owner": "a",
+   "card": 2727,
+   "boot": 3000,
+   "two_step": true,
+   "act_frames": 300,
+   "hand": [
+    [
+     2727
+    ],
+    [
+     2675
+    ]
+   ],
+   "picks": [
+    {
+     "yes": true,
+     "val": 0
+    }
+   ],
+   "expect_a": {
+    "p1.grave.has:2675": true,
+    "p1.hand.has:2675": false
+   },
+   "expect_b": {
+    "p1.grave.has:2675": true,
+    "p1.hand.has:2675": false
+   },
+   "note": "2727's clause is pick_pile_then(duel, p, opp, LOC_HAND, SPIRIT_IDS) -> discard_hand_slot(opp, si): the activator picks a Spirit monster out of the OPPONENT's hand and the OPPONENT discards it. Fixture: A holds 2727, the peer holds Spirit 2675, so the change has to land on the peer's own hand/GY. p1 is the peer's side in fixture numbering on BOTH engines (A's own side is native 1 = fixture p0), so the same two keys are asserted on each client.",
+   "expect": {
+    "p1.grave.has:2675": true,
+    "p1.hand.has:2675": false
+   },
+   "to_hand": [
+    {
+     "side": "a",
+     "card": 2727
+    },
+    {
+     "side": "b",
+     "card": 2675
+    }
+   ]
+  }
+ ]
+}
