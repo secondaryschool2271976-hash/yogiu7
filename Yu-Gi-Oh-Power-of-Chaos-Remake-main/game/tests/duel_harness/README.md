@@ -159,6 +159,15 @@ refused R-AA with the identical string and no `!!` line. Their verdict lines dif
 cannot tell the two apart, and one repairing an R-AA refusal should grep `ANSWER SPENT ON ANOTHER WINDOW` first: if
 that line is there, the declaration exists and is aimed at the wrong window, and adding another answer fixes nothing.
 
+**The same shape, one key over: `act.z` on a hand activation.** The generic activate path reads `act.z` and
+defaults it to -1 (`duel_harness.gd:9738-9739`), while the engine hands a hand card its HAND SLOT. A cell that claims
+a hand card IS or IS NOT offered and does not declare `z` is therefore measuring the default rather than the card.
+Declare `z` as the card's index in that player's hand. And a declaration that names the default is not a
+declaration: `z = -1`, like `discard_pick: 0`, is indistinguishable from saying nothing. A census of the corpus on
+28 Dec 2026 found 312 cells claiming an offer or a refusal for a hand card, one written with `z = -1`, two with the
+real slot and 309 with no `z` at all; the 18 of those whose gate reads `z` now declare it, and not one verdict moved,
+which is what a default usually costs - nothing, until the one card where it is the whole answer.
+
 **6. ANSWER A CUSTOM LIST WINDOW BY ROW, NEVER BY CARD ID.** Use `declare_picks` / `list_picks` for a list window.
 `pick_ids` addresses a pile view, and against a list window it is a silent no-op: it is credited as a declared answer
 and applies nothing, so the window stays open and the cell's claim about it is empty. 2702 Marauding Captain is the
