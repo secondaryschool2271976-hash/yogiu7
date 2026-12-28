@@ -30,7 +30,7 @@
     "p0.hand.has:4014": true,
     "p0.deck.has:3947": true
    },
-   "note": "Same printed sentence as 4018's GY clause and no possessive in either, so it fires in the opponent's End Phase too. turn_p=1 drives the hook with the opponent as turn player while the card sits in p0's GY. With the phase-scope fix both players are read and the window opens. HANDLER TICK, NOT A PHASE TRANSITION: EP ENTER reports reached=false, so this proves the handler's answer for a given turn_p, not that the game entered the phase."
+   "note": "Same printed sentence as 4018's GY clause and no possessive in either, so it fires in the opponent's End Phase too. turn_p=1 drives the hook with the opponent as turn player while the card sits in p0's GY. With the phase-scope fix both players are read and the window opens. HANDLER TICK, NOT A PHASE TRANSITION: EP ENTER reports reached=false, so this proves the handler's answer for a given turn_p, not that the game entered the phase. THE REAL-END-PHASE VERSION OF THIS SAME CLAIM NOW EXISTS ELSEWHERE (2026-12-28): lane_yubel8_4014_gy.json's fourth cell measures the opponent's-End-Phase direction in a REAL End Phase - card in p1's GY, p0 the turn player with a monster on the field so the Battle Phase is reachable, turn_seed 1 - with its own must-fail control beside it, and it reports reached=true. This cell stays as the handler-tick expression of the same claim: it drives the hook with turn_p and proves the handler's answer, not that the game entered the phase."
   }
  ]
 }
