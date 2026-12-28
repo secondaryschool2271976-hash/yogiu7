@@ -545,7 +545,22 @@ static func _bifrost_resolve(duel, p: int) -> void:
 static func _painful_choice(duel, p: int) -> void:
 	p &= 1
 	duel.f407580(p, -1, 0x439, 0)
-	if duel.list_open.is_empty():
+	# THE WINDOW IS NOT ALWAYS THE DUEL'S (2026-12-26). On the Core the Duel draws the engine's list
+	# (duel.list_open); on the Joey engine the list is presented by JoeyPresentationAdapter and the engine
+	# itself has no list_open at all, so reading duel.list_open here raised on the Joey route before the
+	# marks could ever be made. mark_window names the owner of the open window on either engine.
+	var _pc_win: Dictionary = CustomDuelOps.mark_window(duel)
+	# ON THE JOEY ENGINE THE WINDOW IS NOT UP YET (2026-12-26): f407580 there hands the open to the engine's
+	# own list entry (40c940 -> 43a060), which the adapter presents on a later frame, so a test made in the
+	# same call reads "no window" and the effect would resolve for a player who was never asked. The
+	# continuation is queued instead, and the queue is drained when the list closes.
+	if _pc_win.is_empty() and CustomDuelOps.is_joey(duel):
+		var _pc_q: Array = CustomDuelOps.state(duel).get_or_add("optional_prompts", [])
+		_pc_q.append({"kind": "ask", "ask": func() -> bool:
+			_painful_choice_read_marks(duel, p)
+			return true})
+		return
+	if _pc_win.is_empty():
 		# No window: auto_answer is not -1, or there is no screen to draw one on. Same automatic path as every
 		# other pick in the port, so the card still resolves for a seat that cannot be asked. THIS is the only
 		# branch allowed to fall back - see _painful_choice_read_marks.
@@ -555,7 +570,7 @@ static func _painful_choice(duel, p: int) -> void:
 	# missing field to 5, normal_duel.gd:2081 defaults the SAME field to 1, so a native mode-2 list is a
 	# five-mark ceiling to the window and a one-mark ceiling to the scene. Written here, in our own call, so
 	# the two agree on five; the shared default is not touched.
-	duel.list_open["selection_limit"] = 5
+	_pc_win["selection_limit"] = 5
 	# The window blocks the engine while it is up and the marks live in the engine's own field until it closes,
 	# so the five are read at list_gone - the queue below is drained there and nowhere earlier.
 	var q: Array = CustomDuelOps.state(duel).get_or_add("optional_prompts", [])
@@ -626,8 +641,16 @@ static func _painful_choice_resolve(duel, p: int, ids: Array, allow_fallback: bo
 	# 1..count among them; with no marks no rank is found and it returns _unported(0x542a20) - which is the
 	# "unported_calls { 5515808: 1 }" the first run printed. 5515808 IS f542a20: that call was ours, made on a
 	# board with no marks, not a step of the original's flow the override bypasses.
+	# THE ANNOUNCE IS CORE-ONLY (2026-12-26): f542a20 does not exist on the Joey engine at all, so on that route
+	# the call raised and took the whole split with it - measured on zz_jn_off_1081_marks.json, --game=joey, five
+	# marks read back and then "SCRIPT ERROR: Invalid call. Nonexistent function 'f542a20' in base 'RefCounted
+	# (NativeSessionEngine)'". The reveal is presentation: it moves no card and the split below is what the claim
+	# measures, so it is skipped BY NAME on Joey rather than silently, and the gap is printed once per cell.
 	if ids.size() >= 5:
-		duel.f542a20(p)
+		if CustomDuelOps.is_joey(duel):
+			print("  PAINFUL CHOICE (joey): the announce-and-draw of the five marked cards (f542a20) is not ported on this engine; the split below is unaffected")
+		else:
+			duel.f542a20(p)
 	var labels: Array = []
 	var tokens: Array = []
 	for i in five.size():

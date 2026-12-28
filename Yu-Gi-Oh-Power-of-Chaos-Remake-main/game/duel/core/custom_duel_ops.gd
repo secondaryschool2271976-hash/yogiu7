@@ -286,6 +286,45 @@ static func is_joey(duel) -> bool:
 	return duel != null and (duel.has_method("f5b9170") or (duel.m != null and duel.m is JoeyMem))
 
 
+## THE OPEN LIST WINDOW, WHICHEVER OBJECT OWNS IT (2026-12-26). On the Core the Duel draws the engine's
+## list and the dict is duel.list_open. On the Joey engine the list is presented by
+## JoeyPresentationAdapter (list_open + f4073e0/f4073f0/f407540/f407570) and the ENGINE has no list_open
+## at all: a shared effect that read duel.list_open on that route raised before the window could be
+## marked. The adapter is reached the way the rest of the port reaches it, through recording_owner, which
+## JoeyPresentationAdapter.create_native leaves set. An empty dict means no window is open.
+static func ui_owner(duel):
+	if duel == null or not is_joey(duel):
+		return null
+	var ro = duel.get("recording_owner")
+	var ad = ro.get_ref() if ro is WeakRef else ro
+	return ad
+
+
+static func mark_window(duel) -> Dictionary:
+	if duel == null:
+		return {}
+	if not is_joey(duel):
+		return duel.list_open
+	var ad = ui_owner(duel)
+	if ad == null or ad.get("list_open") == null:
+		return {}
+	return ad.list_open
+
+
+## True when a window is up on whichever object draws it. The Core keeps both dicts on the Duel; the Joey
+## engine has neither and the adapter draws both, so a shared routine that decides "is the screen free"
+## must ask the owner instead of the engine.
+static func screen_busy(duel) -> bool:
+	if not is_joey(duel):
+		return duel != null and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty())
+	var ad = ui_owner(duel)
+	if ad == null:
+		return false
+	var d = ad.get("dialog_open")
+	var l = ad.get("list_open")
+	return (d != null and not (d as Dictionary).is_empty()) or (l != null and not (l as Dictionary).is_empty())
+
+
 static func _new_state() -> Dictionary:
 	return {
 		"hopt": {},           # "<p>:<card_id>" -> turn_number
@@ -8513,7 +8552,7 @@ static func _open_optional_prompt(duel, text: String, on_yes: Callable, on_no :=
 static func next_optional_prompt(duel) -> void:
 	var st = state(duel)
 	var queue: Array = st.get_or_add("optional_prompts", [])
-	if queue.is_empty() or not duel.dialog_open.is_empty():
+	if queue.is_empty() or screen_busy(duel):
 		return
 	var nxt: Dictionary = queue.pop_front()
 	var kk: String = str(nxt.get("kind", "opt"))

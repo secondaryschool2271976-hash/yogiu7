@@ -1302,6 +1302,12 @@ func list_close(value: int) -> void:
 func list_gone() -> void:
 	list_open = {}
 	engine.ui_busy = false
+	# THE QUESTION THE LIST WAS HOLDING (2026-12-26). The Core drains its queued optional prompts from
+	# duel_base._drain_optional_prompts when the list closes; the adapter cleared the window and stopped, so a
+	# question a shared effect parked behind the list never opened. Measured on Painful Choice (1081) on the
+	# Joey engine: the five marks applied and the window closed, and the split never ran - grave.count 1, the
+	# Spell alone, because _painful_choice_read_marks was still sitting in state(engine)["optional_prompts"].
+	CustomDuelOps.next_optional_prompt(engine)
 
 
 ## Joey usa su propio receptor de red (engine.f5bd2d0); bloquear f53eda0 del nucleo

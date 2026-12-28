@@ -642,3 +642,37 @@ func f4086c0() -> int:
 	cmd_finish()
 	return 0
 
+
+
+## FUN_00407580 ON THE JOEY ENGINE (2026-12-26). This is the Core's list-preparation entry
+## (duel_port_a.gd:917), and the port's SHARED spell effects call it by that name: Painful Choice
+## (1081) opens its five-mark window with `duel.f407580(p, -1, 0x439, 0)` in custom_effects_spells.gd.
+## On the Joey engine that call did not exist, so the effect died on it: the activation resolved, the
+## Spell reached the Graveyard, and NO window ever opened - measured 26 Dec on main 80a2d4f, --game=joey,
+## zz_jn_off_1081_marks.json: "SCRIPT ERROR: Invalid call. Nonexistent function 'f407580' in base
+## 'RefCounted (NativeSessionEngine)'", then no LIST_MARKS line, no LIST_OPEN line, grave=[1081] only.
+## Joey's own list entry is 40c940: it fills the candidate table (599e30) and opens the window through
+## 43a060, which JoeyPresentationAdapter presents as list_open. The three readers below name the SAME
+## table the adapter already exposes (40cae0 / 40caf0 / 40cc90), so a caller written against the Core's
+## names reads its marks here unchanged.
+## SCOPE: only the one mapping the shared effects use. Any other (loc, a3) pair returns the named
+## unported record instead of guessing a list: a wrong candidate table is worse than a missing one.
+const _JH_MARK_LIST_KIND := {0x439: 11}   # 0x439 = "the whole Deck, five marks" -> kind 11 = mode 2, ceiling 5
+
+
+func f407580(p: int, loc: int, a3: int, a4: int) -> int:
+	if loc == -1 and _JH_MARK_LIST_KIND.has(a3):
+		return f40c940(p & 1, int(_JH_MARK_LIST_KIND[a3]), a3, a4)
+	return _unported(0x407580)
+
+
+func f4073e0() -> int:
+	return f40cae0()
+
+
+func f4073f0(i: int) -> int:
+	return f40caf0(i)
+
+
+func f407570(i: int) -> int:
+	return f40cc90(i)
