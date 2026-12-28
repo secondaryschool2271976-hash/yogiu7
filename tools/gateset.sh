@@ -37,7 +37,11 @@ GAME=$ROOT/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
 # One game-data folder for every step that needs the pack. ONE variable on purpose: if the path is
 # wrong, every step that reads it goes red together instead of one gate quietly testing nothing.
 DATA=${DATA:-/tmp/data}
-BASE=/tmp/wbase/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game
+# THE BASE IS A PARAMETER, NOT A MACHINE FACT (2026-12-28). It used to be the literal path below, so every rig
+# but the one it was written on either ran CARDGATE against nothing or reproduced a 600 s timeout: card_list_gate.py
+# runs Godot on the BASE tree, and a base that has never been imported makes that run do the import inside itself
+# with no cap. GATE_BASE overrides the path; the base is imported below before the census, exactly as $GAME is.
+BASE=${GATE_BASE:-/tmp/wbase/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game}
 mkdir -p "$OUT"
 cd "$ROOT" || exit 1
 RED=()
@@ -183,8 +187,27 @@ if [ -z "$ADDED_ARG" ]; then
   rc=1
 else
   [ "$ADDED_ARG" = "none" ] && ADDED_ARG=""
+  # IMPORT THE BASE BEFORE READING IT. card_list_gate.py runs Godot twice, once per tree, and the base tree is
+  # usually a fresh worktree with no .godot/ of its own: without this line the census pays for a full import inside
+  # its own timeout and a slow machine reads as a gate failure. Its own log, so a base import failure is not
+  # mistaken for a card-list finding.
+  if [ ! -d "$BASE" ]; then
+    RED+=(CARDGATE)
+    echo "CARDGATE NOT RUN: the base tree $BASE does not exist - set GATE_BASE to the game/ directory of the tree this branch is measured against." | tee -a "$OUT/timings.txt"
+    rc=1
+  else
+  "$G" --headless --editor --quit --path "$BASE" > "$OUT/base_import.log" 2>&1
+  brc=$?
+  echo "BASEIMPORT rc=$brc path=$BASE" | tee -a "$OUT/timings.txt"
+  if [ $brc -ne 0 ]; then
+    RED+=(CARDGATE)
+    echo "CARDGATE NOT RUN: the base tree did not import (rc=$brc, see $OUT/base_import.log), so the before side would be measured on a half-imported tree." | tee -a "$OUT/timings.txt"
+    rc=1
+  else
 python3 "$GAME/tests/card_list_gate.py" --godot "$G" --data /tmp/data --before "$BASE" --after "$GAME" --added "$ADDED_ARG" > "$OUT/cardgate.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(CARDGATE)
+  fi
+  fi
 echo "CARDGATE rc=$rc $(grep -E 'GATE (PASS|FAIL)' "$OUT/cardgate.log" | tail -1)" | tee -a "$OUT/timings.txt"
 fi
 rm -f "$BASE/tests/duel_harness/card_list_gate_census.json" "$GAME/tests/duel_harness/card_list_gate_census.json"
