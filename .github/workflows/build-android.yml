@@ -424,7 +424,23 @@ jobs:
           $short = $env:GITHUB_SHA.Substring(0, 8)
           "name=$apk-$short" >> $env:GITHUB_OUTPUT
           Write-Host "Android artifact name: $apk-$short"
+      # dry_run=1 exists to answer "does this build work", and the three files below are the whole answer:
+      # the signed APK, its digest and the release manifest. Uploading runner.temp/android/ on a dry run
+      # shipped a 737,642,231-byte artifact (run 52303860871) whose remaining ~590 MB were build trees and
+      # logs the run console already carries. The publish path keeps the whole directory, unchanged.
+      - name: Upload Android APK artifact (dry run)
+        if: ${{ inputs.dry_run == '1' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apkartifact.outputs.name }}
+          path: |
+            ${{ runner.temp }}/android/PowerOfChaos-Android.apk
+            ${{ runner.temp }}/android/PowerOfChaos-Android.apk.sha256
+            ${{ runner.temp }}/android/ANDROID_RELEASE.json
+          retention-days: 14
+          if-no-files-found: error
       - name: Upload Android APK artifact
+        if: ${{ inputs.dry_run != '1' }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.apkartifact.outputs.name }}
