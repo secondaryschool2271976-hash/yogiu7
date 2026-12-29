@@ -12626,7 +12626,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# same hook, answering from the act's own dlg_ans (non-zero = YES) or its declared no.
 		var _jb_yes: bool = int(act.get("dlg_ans", 1)) != 0
 		eng.custom_prompt = func(pc: int, text: String, yes: Callable, no := Callable(), _extra := {}) -> bool:
-			print("  JB PROMPT p%d '%s' -> %s" % [pc & 1, text.substr(0, 60), "YES" if _jb_yes else "NO"])
+			# A LIST PICK IS NOT A YES/NO (2026-12-29). ask_pick (custom_duel_ops.gd:8459) asks through ask_optional
+			# with _list_extra(): declare_mode "list", declare_options the labels, and declare_holder an Array the
+			# picker writes its row index into. Its yes callback reads holder[0] and, when it is -1, treats the
+			# answer as "closed without a pick" and RE-QUEUES the question - so a drive that answers every prompt
+			# with a boolean answers a pick with nothing and is asked again on the next tick. Measured 2026-12-29
+			# on 3075 Staunch Defender: eligible 1, activate 1, resolve 1, and "Choose the target" 185 times inside
+			# that single resolve. ANY CELL THAT PREVIOUSLY RAN THROUGH A ZONE PICKER MEASURED A DRIVE THAT
+			# ANSWERED YES TO A QUESTION ASKING FOR A ZONE. The row comes from the act's pick_row (default 0, the
+			# same first-legal-option policy the CPU seat uses), so a cell can say which option it took.
+			var _jb_pick_row: int = int(act.get("pick_row", 0))
+			var _jb_is_list: bool = str(_extra.get("declare_mode", "")) == "list"
+			if _jb_is_list:
+				var _jb_holder: Variant = _extra.get("declare_holder", null)
+				var _jb_opts: Array = _extra.get("declare_options", [])
+				if _jb_holder is Array:
+					var _jb_r: int = _jb_pick_row
+					if _jb_r < 0 or _jb_r >= _jb_opts.size(): _jb_r = 0
+					_jb_holder[0] = _jb_r
+				print("  JB PICK p%d row=%d of %d '%s'" % [pc & 1, _jb_pick_row, _jb_opts.size(), text.substr(0, 40)])
+			else:
+				print("  JB PROMPT p%d '%s' -> %s" % [pc & 1, text.substr(0, 60), "YES" if _jb_yes else "NO"])
 			if _jb_yes:
 				if yes.is_valid(): yes.call()
 			else:
