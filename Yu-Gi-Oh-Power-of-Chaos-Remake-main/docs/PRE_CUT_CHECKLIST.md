@@ -74,6 +74,16 @@ is why the stamp and the gate live in `build_apk.py` and not in the workflow.
    than finding it. A commit id you cannot resolve is unverified, not matching. Record the pinned SHA
    with the answers, because the question will be asked again after the build is out and the only
    cheap answer is one already written down.
+   **When the id is not an ancestor, do not call the fix out until you have looked at the content.**
+   A fix that came through a landing lane is re-cut on that lane's own base, so its commit id is not in
+   the tree even though its change is; `--is-ancestor` answers 0 only for a commit that was pushed, and a
+   branch nobody pushed answers non-zero for work that landed hours ago. On a non-zero exit, re-find the
+   lines the fix added in the pinned tree before saying it is out - `git show <fix> -- <path>` for the
+   added lines, then grep those lines in the pinned file, or compare the two blobs - and record which test
+   settled it, ancestry or content, next to the answer. Measured on this repo 2026-12-29: of one lane's ten
+   fixes, six answered by ancestry and four answered only to content, and a plain ancestry check called
+   all four of those OUT. A false OUT is the worse error here, because it sends somebody to correct him
+   about a fix that is already in the build.
 5. **Gates**, all of them, on the pinned worktree:
    - `python3 tools/ship_check.py --root <repo>`
    - `PYTHONPATH=tools python3 -m pytest tools/tests` (it needs `pocx` on the path and
