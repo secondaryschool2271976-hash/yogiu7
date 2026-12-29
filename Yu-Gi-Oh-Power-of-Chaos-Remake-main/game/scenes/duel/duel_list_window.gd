@@ -142,6 +142,20 @@ const TAP_LIFT_SLOP := 32
 ## the teardown if the animation has not.
 const CLOSE_FLOOR_SECONDS := 1.5
 const DRAG_STEP := 32
+## AN EMPTY STRIP MUST NOT HOLD THE DUEL (2026-12-29). slot_exists is true only when an entry yields a card
+## index, so a list with nothing drawable - count zero, as an empty Extra Deck gives, or every entry reading
+## zero - draws its full strip with nothing inside it and nothing closes it: measured on tests/zz_zero_list_cell,
+## the window stayed up in 300 of 300 frames with no slot drawable and the engine stuck at executed=3. After
+## this grace it closes through the path the back key already takes when it has nothing to close (_close(0)),
+## so nothing new is invented for the empty case and no list with a drawable row is touched.
+## THE GRACE IS THE POINT: _refresh_slots reads the engine every tick while the window is open, so a list that
+## gains a row a tick later resets the count and behaves exactly as it does today.
+const EMPTY_CLOSE_TICKS := 30
+var _empty_ticks := 0
+## THE EMPTY CLOSE RUNS ONCE. _close() does not set `closing` (that flag belongs to the pick-and-blink path), so
+## without this the guard re-fired every tick, reset t to -1 each time and never let _update() count the close
+## out - measured: t pinned at -1 for 120 frames with the window still up and the list never resolving.
+var _empty_closed := false
 var _press_held := false
 var _press_slot := -1
 var _press_at := Vector2i.ZERO
@@ -343,6 +357,22 @@ func _frame() -> void:
 	# is the only thing that says whether the window moved this scene frame; nothing else changes here.
 	_frames_done += 1
 	_refresh_slots()
+	# Nothing drawable in the strip: give it the grace, then close it the way the back key does.
+	if not closing and not _empty_closed:
+		var drawable := false
+		for i in SLOTS:
+			if slot_exists[i]:
+				drawable = true
+				break
+		if drawable:
+			_empty_ticks = 0
+		else:
+			_empty_ticks += 1
+			if _empty_ticks >= EMPTY_CLOSE_TICKS:
+				_empty_closed = true
+				CustomDuelOps.pick_trace_append("empty list: nothing drawable in %d ticks, closing with no selection" % _empty_ticks)
+				_close(0)
+				return
 	_pointer = Vector2i(PointerGlide.step(self, Vector2(_pointer)))
 	if scene != null and "_pointer_pos" in scene:
 		scene._pointer_pos = Vector2(_pointer)
