@@ -1212,7 +1212,13 @@ static func joey_trap_offer_step(duel, atk_p: int, atk_z: int, def_p: int, def_z
 		ad["asked"] = true
 		ad["open"] = false
 		ad["closed"] = true
-		ad["target"] = -1
+		# NOT EVERY TRAP NEGATES THE ATTACK (2026-12-29). Refusing unconditionally made every accepted Trap end the
+		# declaration, so a card whose job is to REDIRECT it (3075 Staunch Defender) killed the attack instead: the
+		# attacker and defender both lived and no damage landed. The card's own resolve is the authority - it sets
+		# ctx["negate_attack"] when it negates (2553, 3163) and it leaves the attacker off the field when it destroys
+		# it (2631). Anything else lets the declaration continue, which is what the card prints.
+		var _negated: bool = bool(ctx.get("negate_attack", false)) or zone_idx(duel, atk_p & 1, atk_z) == 0
+		ad["target"] = -1 if _negated else -2
 		print("  JOEY_TRAP_YES p%d z%d id=%d resolve=%s lp %d -> %d" % [def_p & 1, z, cid, str(_r1), _lp_b, _lp_m])
 		var w2: Dictionary = joey_trap_offer(duel)
 		w2["open"] = false
