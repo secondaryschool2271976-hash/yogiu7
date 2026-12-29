@@ -6787,7 +6787,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_declare_groups", "expect_fail", "expect_guards", "expect_guard_names", "expect_list_closed", "expect_list_pick_closed", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_prompt_rows", "expect_pump", "expect_plan_consumed", "expect_row_cards", "expect_marks", "expect_refused", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		# THE LIST IS DERIVED NOW (2026-12-29). It was hardcoded here and hardcoded AGAIN fourteen lines below, and the
+		# two copies drifted: expect_refused was blessed in this one and refused by the act-level one, so a cell that
+		# asserted correctly lost its verdict to bookkeeping. Before that, expect_declare, expect_pump, expect_a and
+		# expect_b were each added to this same list by hand after being falsely refused. _key_registry() already scans
+		# this file's own `.get("k")`/`.has("k")`/`x["k"]` calls, so the question "is this key read" has one answer and
+		# it is derived from the code that reads it. A typo is still refused because nothing reads it.
+		if str(ek).begins_with("expect") and not _key_registry().has(str(ek)) and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("  !! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			_guard_raise("harness-scenario-s-has-unread-key")
 			failures += 1
@@ -6795,7 +6801,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# `expect_phase` JOINED THIS LIST (2026-12-11): it is a live act reader (end_phase_tick) and ACT_KEYS_READ blesses it,
 		# so the hardcoded copy here called a real assertion a typo, stopped it, and then reported that it would never run -
 		# the exact defect the comment above describes for expect_declare/expect_pump/expect_a/expect_b.
-		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_action", "expect_no_action", "expect_f850", "expect_cid", "expect_phase"]:
+		# SAME RULE AS THE CELL-LEVEL GUARD ABOVE, and the same derived registry - this is the copy that refused
+		# expect_refused on an act that read it at :11016 (the R-AD branch), while the cell-level copy blessed it.
+		if str(eak).begins_with("expect") and not _key_registry().has(str(eak)):
 			printerr("  !! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
 			_guard_raise("harness-scenario-s-act-has-unread")
 			failures += 1
