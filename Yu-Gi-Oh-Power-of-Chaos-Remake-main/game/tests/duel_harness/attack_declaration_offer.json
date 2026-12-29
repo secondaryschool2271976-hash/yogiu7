@@ -1,0 +1,154 @@
+{
+ "_note": "THE ATTACK-DECLARATION OFFER, measured as a pair (2026-12-29). A: 2553 Draining Shield face down on p0 against the CPU's attack - the engine offers it, it activates, gains the attacker's ATK, negates the attack and leaves the field. B: 2521 Bottomless Trap Hole in the same zone on the identical board, driven by the same press - a card that does not answer an attack declaration gets nothing, so the press in A is an attempt and not an activation the op forced. READ THIS BEFORE REUSING THE SHAPE: the harness fills a declared hand to six cards with its own filler (2521/2522 alternating), so an undeclared hand lets the CPU use a filler card to take control of your defender and the attack you measure is a different attacker - measured here, an 800 gain where 2400 was declared. Both hands are five 1027 placeholders for that reason. The panel_cpu pump after the attack is what lets the chain unwind: the attack op returns at the end-of-battle state with chain_n=1 and the Trap still face up, and the card reaches the GY inside the pump. A cell that asserts grave.has without the pump measures the op's exit point, not the card. This pair measures the CORE route; the device route presents through the adapter and is unmeasured here.",
+ "scenarios": [
+  {
+   "name": "ATTACK OFFER A: 2553 Draining Shield face down on p0, CPU 81 attacks 3136 - offered, +2400, attack negated, card to GY",
+   "hand": [
+    [
+     1027,
+     1027,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     1027,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2553,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "allow_open_prompt": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 1200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "pick_i": 0,
+      "win_kinds": [
+       16
+      ],
+      "expect": {
+       "p0.lp": 10400,
+       "p0.field.0": 3136
+      }
+     },
+     {
+      "op": "panel_cpu",
+      "frames": 20,
+      "dlg_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2553": true
+   }
+  },
+  {
+   "name": "ATTACK OFFER B CONTROL CARD: 2521 Bottomless Trap Hole on the identical board, same press - NOT offered, 3136 destroyed, p0 6400",
+   "hand": [
+    [
+     1027,
+     1027,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     1027,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "allow_open_prompt": true,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 1200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "pick_i": 0,
+      "win_kinds": [
+       16
+      ],
+      "expect": {
+       "p0.lp": 6400,
+       "p0.field.0": 0
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2521": false
+   }
+  }
+ ]
+}
