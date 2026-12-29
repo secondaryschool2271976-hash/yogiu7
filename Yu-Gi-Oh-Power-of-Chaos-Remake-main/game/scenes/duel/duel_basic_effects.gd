@@ -550,6 +550,14 @@ static func _skip_unresolved_card(owner: Node2D, event: Dictionary) -> bool:
 	if not event.has("card"):
 		return false
 	var id := int(event.get("card", 0))
+	# THE SENTINEL IS NOT A CARD, so it is never drawn (2026-12-29). The cell for this guard was red for a
+	# fortnight and said so: with id 0xffff, by_id empty, id != CARD_ID_INVALID false and the span branch not
+	# entered, the function still returned false and a card_effect naming no card was drawn - the unknown-face
+	# panel the cell exists to prevent. An unconditional early return is the shortest statement of the rule and
+	# does not depend on which of the branches below was being reached. WHY the old code returned false is still
+	# UNPROVEN; this makes the sentinel correct, it does not explain the old behaviour.
+	if id == CARD_ID_INVALID:
+		return true
 	if not CardDB.by_id(id).is_empty():
 		return false
 	var duel: Duel = owner.get("_duel_ref") as Duel
