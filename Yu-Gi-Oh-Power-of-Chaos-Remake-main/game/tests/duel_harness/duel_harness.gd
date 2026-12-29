@@ -7619,6 +7619,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_ans_declared = _sup_a.size() + _plan_n_ans
 	_declared_any_key_n = _declared_any_key(sc) + _plan_n_decl   # before the pump drains the arrays it spends
 	_declared_mode_str = _declared_modes(sc)
+	# A `picks` DECLARATION ON A PATH THAT NEVER READS IT (2026-12-29). `act.has("picks")` is ONE site in this
+	# file, :12853 inside ai_battle; st_native takes its pick through list_picks (_answer_open_picker, :20726) and
+	# core_hand_action through the shared pump, and neither arm reads this key. It is accepted by every key table,
+	# so a cell can declare it and get nothing said back: measured 2026-12-29, 50 cells declare `picks`, 0 of them
+	# are on a path that reads it, and it is credited and charged nowhere. PRINT, NOT A REFUSAL: refusing would
+	# delete 50 verdicts over a naming problem, and the declaration is wrong about the key, not about the card.
+	var _pk_declared := false
+	if _sup_act.get("picks", null) != null:
+		_pk_declared = true
+	if not _pk_declared and sc.get("picks", null) != null:
+		_pk_declared = true
+	if not _pk_declared:
+		for _pkst in (_sup_act.get("steps", []) as Array):
+			if _pkst is Dictionary and (_pkst as Dictionary).get("picks", null) != null:
+				_pk_declared = true
+				break
+	if _pk_declared and _sc_kind != "ai_battle":
+		print("  !! PICKS ON A PATH THAT NEVER READS IT: this cell declares `picks` and its act kind is '%s'; the only reader is ai_battle (:12853), so this declaration answers nothing. A pick on this path is taken by list_picks (:20726) - name it there instead." % _sc_kind)
 	var _sup_lp: Array = sc.get("list_picks", _sup_act.get("list_picks", []))
 	var _sup_dp: Array = sc.get("declare_picks", _sup_act.get("declare_picks", []))
 	var _sup_dlg: String = str(sc.get("dlg_ans", _sup_act.get("dlg_ans", "-")))
