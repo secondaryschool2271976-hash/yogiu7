@@ -1,0 +1,96 @@
+{
+ "scenarios": [
+  {
+   "name": "2543 PAIR: hand [2543, 1027] - the Special Summon offer (0xc00) IS there on a legal board",
+   "hand_exact": true,
+   "hand": [
+    [
+     2543,
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 130,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 130,
+      "zone": 0
+     }
+    ]
+   ],
+   "lang": "e",
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "loc": "hand",
+    "steps": [
+     {
+      "op": "menu_pick_mask",
+      "card": 2543,
+      "action": 0,
+      "mask_has": 3072,
+      "mask_not": 0,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 130
+   },
+   "note": "WITNESS for the sentence in zz_2531_menu_pick.json's 2543 control: 'on hand [2543, 1027] the same op reads mask=0xc11 - 0xc00 among them'. Measured 2026-12-29 on /tmp/wt_land at 3c81af8a, log /workspace/aw_joey/logs/zz_2543_pair.log. Same op, same board as the control beside it, one extra card in hand: this cell prints MENU_PICK mask=0xc11, the control prints 0x11. UNMEASURED by the corpus rule for the same reason the control is - the mask keys credit coverage and move no key - so the evidence is the MENU_PICK line, not the verdict, and the pair exists so that line can be re-read instead of taken on trust."
+  },
+  {
+   "name": "2543 ALONE CONTROL: hand [2543] only - 0xc00 is withheld and the menu reads 0x11",
+   "hand_exact": true,
+   "hand": [
+    [
+     2543
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 130,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 130,
+      "zone": 0
+     }
+    ]
+   ],
+   "lang": "e",
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "loc": "hand",
+    "steps": [
+     {
+      "op": "menu_pick_mask",
+      "card": 2543,
+      "action": 0,
+      "mask_has": 1,
+      "mask_not": 3072,
+      "dlg_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2543": true,
+    "p0.field.0": 130
+   },
+   "note": "The control for the pair above: the same op on the same board with the discardable card removed. Reads MENU_PICK mask=0x11. Kept in the same file so the two readings sit in one log."
+  }
+ ]
+}
