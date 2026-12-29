@@ -903,15 +903,6 @@ static func _core_gy_exodia(duel, p: int) -> int:
 	return n
 
 
-## Ancient Chant (2507) desde el Cementerio: si el Ra Invocado ese turno, su ATK/DEF originales
-## son exactamente las de los monstruos ofrendados para su Invocacion.
-static func _ra_ancient_chant(duel, p: int, z: int) -> bool:
-	p &= 1
-	if int(CustomDuelOps.pflags(duel, p).get("ancient_chant_ra_buff_turn", -1)) != CustomDuelOps.turn_number(duel):
-		return false
-	return int(CustomDuelOps.zflags(duel, p, z).get("summoned_turn", -1)) == CustomDuelOps.turn_number(duel)
-
-
 ## Suma de los 3 ultimos monstruos que entraron al Cementerio, que son los ofrendados.
 ## Original ATK/DEF of the monsters Tributed for Ra's summon, summed, which is what its printed text says its
 ## own ATK/DEF are. last_tribute_ids is written before the Tributes reach the GY (duel_port_n:689,
@@ -937,18 +928,6 @@ static func _ra_tribute_sum(duel, p: int) -> Array:
 	return [atk, atk]
 
 
-static func _ra_tributed_stat(duel, p: int, use_def: bool) -> int:
-	var total: int = 0
-	var found: int = 0
-	var n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE)
-	for i in range(n - 1, -1, -1):
-		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
-		if CustomDuelOps.is_monster(duel, idx):
-			total += CustomDuelOps.base_def(duel, idx) if use_def else CustomDuelOps.base_atk(duel, idx)
-			found += 1
-			if found >= 3:
-				break
-	return total
 
 
 static func _core_top_gy_stat_sum(duel, p: int, count: int, use_def := false) -> int:
@@ -1144,14 +1123,16 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 			# were, and its 3000 floor gave a Ra summoned with three 400/400/500 monsters 3000/3000 instead of
 			# their 1300/1800. Measured on the same board before this change: zz_ra_stat.json read 3000/3000 RED;
 			# after it, 1300/1800 GREEN.
-			# Ancient Chant (2507) desde el Cementerio keeps its own rule: sin minimo, exactamente lo ofrendado.
-			if _ra_ancient_chant(duel, p, z):
-				m.set_u32(out + 4, _ra_tributed_stat(duel, p, false))
-				m.set_u32(out + 8, _ra_tributed_stat(duel, p, true))
-			else:
-				var ra_trib: Array = _ra_tribute_sum(duel, p)
-				m.set_u32(out + 4, int(ra_trib[0]))
-				m.set_u32(out + 8, int(ra_trib[1]))
+			# ANCIENT CHANT (2507) DOES NOT GET ITS OWN ROUTE (2026-12-29). Its GY clause reads "its original
+			# ATK/DEF become the combined original ATK/DEF of the monsters Tributed for its Summon" - the same rule
+			# as Ra's own text - so there is nothing for a second route to compute. The arm that used to live here
+			# summed the NEWEST THREE MONSTERS IN THE GY (_ra_tributed_stat), which agrees with the Tributes only
+			# while nothing else enters the GY, and the two numbers diverge the moment something does. Measured on
+			# zz_2507_rule.json, one board, banished 2507 and Armed Dragon LV3 (1200) sent to the GY after the
+			# summon: 15100 on the printed rule, 13900 through that arm - 1200 short, exactly the interloper.
+			var ra_trib: Array = _ra_tribute_sum(duel, p)
+			m.set_u32(out + 4, int(ra_trib[0]))
+			m.set_u32(out + 8, int(ra_trib[1]))
 		2505:
 			# Holactie the Creator of Light: printed 5000/5000 and the card text carries no LP clause -
 			# its stats are fixed. The LP-scaled stat above belongs to Ra (2501); this arm used to read
@@ -1627,13 +1608,11 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 			# 3000 floor and this one was not, so the same Ra read 3000/3000 in a Joey duel against a tribute set
 			# whose original stats sum to 1300/1800. MEASURED 2026-12-12 on main 1963e0fa, zz_ra_stat_joey.json,
 			# before this change: p1.atk.2 3000 and p1.def.2 3000 RED; after it, 1300/1800 GREEN.
-			if _ra_ancient_chant(duel, p, z):
-				m.set_u32(out + 4, _ra_tributed_stat(duel, p, false))
-				m.set_u32(out + 8, _ra_tributed_stat(duel, p, true))
-			else:
-				var ra_trib_j: Array = _ra_tribute_sum(duel, p)
-				m.set_u32(out + 4, int(ra_trib_j[0]))
-				m.set_u32(out + 8, int(ra_trib_j[1]))
+			# Ancient Chant (2507): the same route as the printed rule, for the same reason - the clause's text
+			# names the Tributes, not the Graveyard. See the Core arm for the measurement that moved this.
+			var ra_trib_j: Array = _ra_tribute_sum(duel, p)
+			m.set_u32(out + 4, int(ra_trib_j[0]))
+			m.set_u32(out + 8, int(ra_trib_j[1]))
 		2505:
 			# See the Core arm: printed 5000/5000, no LP clause on this card. Fixed, not LP-scaled.
 			m.set_u32(out + 4, 5000)

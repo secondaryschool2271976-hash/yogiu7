@@ -35,7 +35,7 @@
     ],
     []
    ],
-   "name": "ANCIENT CHANT 2507 RULE SWITCH (claim): banish 2507, Tribute Summon Ra with three 2400 Tributes, then a 1200 monster enters the GY - the GY-top-three rule gives 7900+6000=13900",
+   "name": "ANCIENT CHANT 2507 RULE SWITCH (claim): banish 2507, Tribute Summon Ra with three 2400 Tributes, then a 1200 monster enters the GY - the clause reads the Tributes, so 7900+7200=15100 (it read 13900 before the 29 Dec fix)",
    "act": {
     "kind": "st_native",
     "card": 2501,
@@ -86,7 +86,7 @@
    },
    "expect": {
     "p0.field.any:2501": true,
-    "p0.atk.0": 13900
+    "p0.atk.0": 15100
    },
    "note": "THE DISCRIMINATING BOARD. Three Red-Eyes (2400 each) are Tributed for Ra, then a fourth monster (Armed Dragon LV3 2510, 1200) is sent to the GY on top of them. The two rules now DISAGREE: the tribute-ids rule sums the three Tributes (7200), the GY-top-three rule sums the newest three monsters in the GY (1200+2400+2400 = 6000). Ra pays 7900 LP (8000 -> 100) on either board, so 13900 means the CLAUSE'S RULE is in force and 15100 means Ra's printed rule is. Measured 2026-12-25."
   },
@@ -209,7 +209,7 @@
     ],
     []
    ],
-   "name": "ANCIENT CHANT 2507 RULE SWITCH (mutant): the banished board claiming the printed rule's 15100 - MUST go RED",
+   "name": "ANCIENT CHANT 2507 RULE SWITCH (mutant): the banished board claiming the OLD 13900 - MUST go RED against the fixed 15100",
    "act": {
     "kind": "st_native",
     "card": 2501,
@@ -260,8 +260,9 @@
    },
    "expect": {
     "p0.field.any:2501": true,
-    "p0.atk.0": 15100
+    "p0.atk.0": 13900
    },
+  "control_keys": ["p0.atk.0"],
    "note": "The mutant: the same board and the same steps as arm A, claiming B's number. If this reads green then A's 13900 means nothing, because the cell would accept either rule.",
    "expect_fail": true,
    "role": "control",
