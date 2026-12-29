@@ -12618,6 +12618,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var tbl2 := ""
 		for hi in 12: tbl2 += "%d=0x%x " % [hi, eng.m.u32(0x5efa68 + hi * 4)]
 		print("  JB table ", tbl2)
+		# THE PROMPT HOOK (2026-12-29). The game's duel scene sets native.custom_prompt to its presentation
+		# adapter (scenes/duel/joey_presentation_adapter.gd:105) and this drive never did, so CustomDuelOps.
+		# ask_optional declined every question on the Joey route ("OPT_DECLINE reason=joey_no_hook") and returned
+		# false, which every caller reads as "nobody to ask". Any cell that measured a Joey prompt through this
+		# harness measured a drive with NO HOOK - true about the drive, silent about the game. This installs the
+		# same hook, answering from the act's own dlg_ans (non-zero = YES) or its declared no.
+		var _jb_yes: bool = int(act.get("dlg_ans", 1)) != 0
+		eng.custom_prompt = func(pc: int, text: String, yes: Callable, no := Callable(), _extra := {}) -> bool:
+			print("  JB PROMPT p%d '%s' -> %s" % [pc & 1, text.substr(0, 60), "YES" if _jb_yes else "NO"])
+			if _jb_yes:
+				if yes.is_valid(): yes.call()
+			else:
+				if no.is_valid(): no.call()
+			return true
 		var last := ""
 		for fr in int(act.get("frames", 200)):
 			if force_ans >= 0 and eng.m.u16(0xa558b4) == 0 and eng.m.u8(0xa53774) != 0:

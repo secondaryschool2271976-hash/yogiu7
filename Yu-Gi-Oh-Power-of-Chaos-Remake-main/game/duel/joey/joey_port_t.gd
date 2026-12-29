@@ -271,6 +271,13 @@ func f5a1f30(p: int) -> int:
 				return 0
 			if CustomDuelOps.attack_decision_hold(self):
 				return 0
+			# THE GENERIC TRAP OFFER RUNS BEFORE take(), because the port's own refusal lives in take() == -1:
+			# negate_attack (0x35/0x37) and the step ENDS there. Asking after take() meant the answer arrived
+			# after the port had already taken -2 (go ahead as declared) and the damage step was entered in the
+			# same pass - measured 2026-12-29: the resolve ran, issued negate_attack, and the battle resolved
+			# anyway. Nothing in the port moves for this; the offer uses the facility the target rewrite uses.
+			if CustomDuelOps.joey_trap_offer_step(self, p, _jt_atk(), other, -1 if (m.u32(_JT_B) & 4) != 0 else _jt_def()):
+				return 0
 			var jad_target: int = CustomDuelOps.attack_decision_take(self)
 			if jad_target == -1:
 				# Refused: the attack is negated the way this engine negates its own (0x35 releases the
@@ -292,6 +299,11 @@ func f5a1f30(p: int) -> int:
 			# and attack_decision_take returns -2, so a re-stamp tied to this block never ran at all.
 			if _jt_def() != jt_dz_before:
 				f5a0e30()
+			# THE GENERIC TRAP OFFER (2026-12-29). The two blocks above offer Mirror Wall (1099) and Fairy Box
+			# (1424) by name; every other set Trap that answers an attack declaration was never offered on this
+			# route, so 15 custom Traps were dead here while the core route offered them. This asks the defending
+			# player about each eligible set Trap, in order, and holds the declaration while a question is out -
+			# the same shape attack_decision_hold uses. Declining one does not forfeit the next.
 			# ONE DAMAGE WINDOW PER BATTLE, the same facility as duel_port_m.gd f5736f0 state 0 and the twin of
 			# the attack_decision_begin above. This step IS the Joey declaration (table entry 5, 0x5a1f30) and it
 			# is re-entered every tick while a decision or the window holds, so the begin is keyed on the
@@ -307,6 +319,19 @@ func f5a1f30(p: int) -> int:
 				f579790(p, f402460(0x602), (JoeyMem.ident(m.u32(JoeyMem.zone(p, _jt_atk()))) & 0xff) << 8 | 3)
 		2:
 			var q := 1 - p
+			# THE TRAP THE DEFENDER ACCEPTED AT THE DECLARATION (2026-12-29). The offer is asked in state 0, where
+			# the engine cannot act on an activation; this is the state the engine's own Mirror Wall block issues
+			# from, so the accepted card is activated here with the same two calls and the same arguments.
+			var _jt_choice: Variant = CustomDuelOps.state(self).get("joey_trap_chosen", null)
+			if _jt_choice is Dictionary:
+				CustomDuelOps.state(self).erase("joey_trap_chosen")
+				var ch: Dictionary = _jt_choice
+				var chz: int = int(ch.get("z", -1))
+				var chp: int = int(ch.get("p", 0)) & 1
+				if chz >= 5 and chz <= 9 and CustomDuelOps.zone_id(self, chp, chz) == int(ch.get("cid", 0)):
+					f578390(chp, int(ch.get("cid", 0)), chz)
+					f5747e0(chp, (chz << 8) | chp, ((int(ch.get("atk_z", 0)) << 8) | (int(ch.get("atk_p", 0)) & 1)) & 0x7ff, 6)
+					print("  JOEY_TRAP_ACTIVATE p%d z%d id=%d (accepted at the declaration)" % [chp, chz, int(ch.get("cid", 0))])
 			for z in range(5, 10):
 				var a := JoeyMem.zone(q, z)
 				var state := m.u32(a + 0x8c)

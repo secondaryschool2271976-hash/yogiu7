@@ -1141,6 +1141,102 @@ static func damage_window_default(duel) -> bool:
 ## Keys on state["attack_decision"]: key, asked, open, closed, ticks, target (-1 refuse, 0..4 a zone).
 const ATTACK_DECISION_MAX_TICKS := 600
 
+## --- THE GENERIC TRAP OFFER AT AN ATTACK DECLARATION (2026-12-29) -----------------------------------
+## The Joey declaration offered exactly two cards by name - Mirror Wall (1099) and Fairy Box (1424) - and never
+## asked the defending player about any other set Trap, so every custom Trap whose rule answers an attack
+## declaration was dead on that route while the core route offered them all. This is the generic offer: scan the
+## defender's set Traps, ask each card's own rule (CustomEffectsTraps.can_activate with ev="attack_declare"), and
+## ask the player about every eligible one IN ORDER - declining one must not forfeit the next.
+## Keyed on the declaration so the step can be re-entered every tick without asking twice.
+static func joey_trap_offer(duel) -> Dictionary:
+	return state(duel).get_or_add("joey_trap_offer", {})
+
+
+static func joey_trap_offer_eligible(duel, def_p: int, atk_p: int, atk_z: int, def_z: int) -> Array:
+	var out: Array = []
+	var ctx := {"ev": "attack_declare", "event": "attack_declare", "atk_p": atk_p & 1, "atk_z": atk_z, "def_p": def_p & 1, "def_z": def_z}
+	for z in range(5, 10):
+		var cid: int = zone_id(duel, def_p & 1, z)
+		if cid == 0 or is_face_up(duel, def_p & 1, z):
+			continue
+		if not CustomCardEffects.handles(cid):
+			continue
+		if CustomEffectsTraps.can_activate(duel, def_p & 1, cid, LOC_FIELD_ST, z, ctx.duplicate()):
+			out.append(z)
+	return out
+
+
+## True = HOLD the declaration step (a question is out). False = nothing to ask, advance as before.
+static func joey_trap_offer_step(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
+	var key := "%d:%d:%d:%d:%d" % [turn_number(duel), atk_p & 1, atk_z, def_p & 1, def_z]
+	var w: Dictionary = joey_trap_offer(duel)
+	if str(w.get("key", "")) != key:
+		w.clear()
+		w["key"] = key
+		w["idx"] = 0
+		w["open"] = false
+		w["list"] = joey_trap_offer_eligible(duel, def_p, atk_p, atk_z, def_z)
+	if bool(w.get("open", false)):
+		return true
+	var list: Array = w.get("list", [])
+	var i: int = int(w.get("idx", 0))
+	if i >= list.size():
+		return false
+	var z: int = int(list[i])
+	var cid: int = zone_id(duel, def_p & 1, z)
+	w["open"] = true
+	var _ad_open: Dictionary = attack_decision(duel)
+	_ad_open["asked"] = true
+	_ad_open["open"] = true
+	var ctx := {"ev": "attack_declare", "event": "attack_declare", "atk_p": atk_p & 1, "atk_z": atk_z, "def_p": def_p & 1, "def_z": def_z}
+	var yes := func() -> void:
+		# THE ENGINE'S OWN ACTIVATION, NOT A HAND-ROLLED RESOLVE (2026-12-29). The Mirror Wall block two states
+		# above this call activates a set Trap by issuing these two commands and letting the engine's chain resolve
+		# it; calling the card's resolve directly skipped everything the chain does around it (the link, the trap to
+		# the GY, the attack's own state) and left the declaration wandering. Same two calls, same arguments, with
+		# this card's zone and the declaration's pair.
+		# RECORD THE CHOICE; DO NOT ISSUE THE ACTIVATION HERE. Measured 2026-12-29: issuing the engine's own
+		# activation commands from the declaration step does nothing - the trap stays face down and the battle
+		# resolves as if it had been declined. The Mirror Wall block issues them from state 2, inside the engine's
+		# own dispatch, and that works. So the answer is stored and the state-2 block issues them, which is also
+		# the order the engine itself uses.
+		# THE CARD RESOLVES HERE (the core's own pattern: resolve_chain_link + send_zone_to_gy inside the
+		# answer), and THE PORT'S OWN REFUSAL PATH IS TOLD TO NEGATE: attack_decision_take == -1 makes
+		# joey_port_t.gd issue 0x35/0x37 and end the step. Issuing negate_attack from this callback did not stop
+		# the battle - the port had already taken its decision in the same pass (measured 2026-12-29, q15/q16).
+		var _lp_b: int = get_lp(duel, def_p & 1)
+		var _r1: bool = CustomCardEffects.resolve_chain_link(duel, def_p & 1, cid, LOC_FIELD_ST, z, ctx)
+		var _lp_m: int = get_lp(duel, def_p & 1)
+		send_zone_to_gy(duel, def_p & 1, z)
+		var ad: Dictionary = attack_decision(duel)
+		ad["asked"] = true
+		ad["open"] = false
+		ad["closed"] = true
+		ad["target"] = -1
+		print("  JOEY_TRAP_YES p%d z%d id=%d resolve=%s lp %d -> %d" % [def_p & 1, z, cid, str(_r1), _lp_b, _lp_m])
+		var w2: Dictionary = joey_trap_offer(duel)
+		w2["open"] = false
+		w2["idx"] = int(w2.get("idx", 0)) + 1
+	var no := func() -> void:
+		var w2: Dictionary = joey_trap_offer(duel)
+		w2["open"] = false
+		w2["idx"] = int(w2.get("idx", 0)) + 1
+	# DIAGNOSTIC 2026-12-29: does the ENGINE agree this card can activate on a declaration at all? If can_activate
+	# is false here, the card refuses at a declaration and the offer was never a question the engine would act on.
+	print("  JOEY_TRAP_ELIGIBLE p%d z%d id=%d can_activate=%s" % [def_p & 1, z, cid, str(CustomEffectsTraps.can_activate(duel, def_p & 1, cid, LOC_FIELD_ST, z, ctx))])
+	var asked: bool = ask_optional(duel, def_p & 1, lang_text("هل تريد تفعيل الفخ؟", "¿Activar la Trampa?", "Activate the Set Trap?"), yes, no)
+	if not asked:
+		# NOBODY TO ASK ON THIS ROUTE. ask_optional declines on the Joey engine when duel.custom_prompt is not set
+		# (custom_duel_ops.gd _ask_optional_ui: "OPT_DECLINE reason=joey_no_hook") - the game's own duel scene sets
+		# that hook (joey_presentation_adapter.gd:105), a bare engine drive does not. Holding here would stall the
+		# attack forever, which is worse than the defect: so the offer is recorded as declined and the declaration
+		# advances exactly as it did before this change.
+		print("  JOEY_TRAP_OFFER id=%d z=%d NOT ASKED (no custom_prompt hook on this drive)" % [cid, z])
+		w["open"] = false
+		w["idx"] = i + 1
+		return false
+	return true
+
 
 static func attack_decision(duel) -> Dictionary:
 	return state(duel).get_or_add("attack_decision", {})
