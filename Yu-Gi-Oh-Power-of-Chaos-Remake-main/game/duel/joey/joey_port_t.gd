@@ -319,19 +319,14 @@ func f5a1f30(p: int) -> int:
 				f579790(p, f402460(0x602), (JoeyMem.ident(m.u32(JoeyMem.zone(p, _jt_atk()))) & 0xff) << 8 | 3)
 		2:
 			var q := 1 - p
-			# THE TRAP THE DEFENDER ACCEPTED AT THE DECLARATION (2026-12-29). The offer is asked in state 0, where
-			# the engine cannot act on an activation; this is the state the engine's own Mirror Wall block issues
-			# from, so the accepted card is activated here with the same two calls and the same arguments.
-			var _jt_choice: Variant = CustomDuelOps.state(self).get("joey_trap_chosen", null)
-			if _jt_choice is Dictionary:
-				CustomDuelOps.state(self).erase("joey_trap_chosen")
-				var ch: Dictionary = _jt_choice
-				var chz: int = int(ch.get("z", -1))
-				var chp: int = int(ch.get("p", 0)) & 1
-				if chz >= 5 and chz <= 9 and CustomDuelOps.zone_id(self, chp, chz) == int(ch.get("cid", 0)):
-					f578390(chp, int(ch.get("cid", 0)), chz)
-					f5747e0(chp, (chz << 8) | chp, ((int(ch.get("atk_z", 0)) << 8) | (int(ch.get("atk_p", 0)) & 1)) & 0x7ff, 6)
-					print("  JOEY_TRAP_ACTIVATE p%d z%d id=%d (accepted at the declaration)" % [chp, chz, int(ch.get("cid", 0))])
+			# REMOVED 2026-12-29 (d9a55e70's own follow-up): a block stood here that read
+			# state["joey_trap_chosen"] and activated the accepted card from state 2. NOTHING EVER WROTE THAT KEY -
+			# not the offer, not the tree - so the block could never fire, and it read exactly like the path that
+			# does the work. The activation that works is the offer's own answer callback
+			# (CustomDuelOps.joey_trap_offer_step: resolve_chain_link + send_zone_to_gy), which is the core's
+			# pattern. Removed rather than left in place because a dead branch that looks live is the shape this
+			# project keeps paying for. The idea it encoded - activate from state 2, the state the engine's own
+			# Mirror Wall block issues from - is recorded here so it can be tried properly if a card ever needs it.
 			for z in range(5, 10):
 				var a := JoeyMem.zone(q, z)
 				var state := m.u32(a + 0x8c)
