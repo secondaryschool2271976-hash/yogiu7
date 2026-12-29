@@ -68,7 +68,13 @@ is why the stamp and the gate live in `build_apk.py` and not in the workflow.
 3. **Product diff against the last build he holds** (`448` = `2c739d39`):
    `git diff --name-only 2c739d39..<sha> -- . ':!game/tests' ':!docs' ':!rig-notes' ':!*.md'`
    Every name in that list is either intended for the notes or it is not cut.
-4. **Gates**, all of them, on the pinned worktree:
+4. **Re-verify every fix already promised to him.** For each fix you have told him is in this build,
+   run `git merge-base --is-ancestor <fix> <pinned sha>` and record the exit status. Exit 0 is in;
+   anything else is out, and he hears the correction in his own terms before the build goes out rather
+   than finding it. A commit id you cannot resolve is unverified, not matching. Record the pinned SHA
+   with the answers, because the question will be asked again after the build is out and the only
+   cheap answer is one already written down.
+5. **Gates**, all of them, on the pinned worktree:
    - `python3 tools/ship_check.py --root <repo>`
    - `PYTHONPATH=tools python3 -m pytest tools/tests` (it needs `pocx` on the path and
      `soundfile` installed; without them the run is a collection error, not a pass). Run it on
@@ -88,21 +94,21 @@ is why the stamp and the gate live in `build_apk.py` and not in the workflow.
    pinned worktree first and read the run as "no new failures against that baseline", never
    as green. One of the standing failures is a duplicate-id check in
    `custom_effects_traps.gd` (132 ids, 116 distinct).
-5. **Notes.** Both surfaces, in full: `RELEASE_NOTES.md` and `update_notes.txt`. A short
+6. **Notes.** Both surfaces, in full: `RELEASE_NOTES.md` and `update_notes.txt`. A short
    paragraph naming what is in it, then a separate and equally short list of what is NOT in
    it and is still open, then the known-red items by name. He reads the "not in it" list
    first. `update_notes.txt` is one Arabic line per item, card names in Latin. The
    `RELEASE_NOTES.md` heading must equal the version exactly (`tools/pocx/release_notes.py`
    checks this).
-6. **Push the pinned SHA to `main`.** One push, no tag.
-7. **Watch the run.** From the log take `versionName` and `versionCode`; record both with
+7. **Push the pinned SHA to `main`.** One push, no tag.
+8. **Watch the run.** From the log take `versionName` and `versionCode`; record both with
    the run id. If the run fails, the cut did not happen; nothing is published.
-8. **Check the artifact he will download.** The APK asset is `PowerOfChaos-Android.apk` on
+9. **Check the artifact he will download.** The APK asset is `PowerOfChaos-Android.apk` on
    the `latest-build` release. Install it and confirm the title-screen label equals the
-   `versionName` from step 7. That label is `BuildInfo` reading `build_version.txt`.
-9. **Publish the feed** with the new code (`tools/publish_update_feed.py`), so builds
+   `versionName` from step 8. That label is `BuildInfo` reading `build_version.txt`.
+10. **Publish the feed** with the new code (`tools/publish_update_feed.py`), so builds
    already installed see the update.
-10. **Report** the run id, the two numbers, and the APK asset URL.
+11. **Report** the run id, the two numbers, and the APK asset URL.
 
 ## The scene gate
 
