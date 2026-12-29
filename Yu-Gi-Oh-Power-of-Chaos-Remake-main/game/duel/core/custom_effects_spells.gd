@@ -4283,6 +4283,19 @@ static func on_standby_tick(duel, tp: int) -> void:
 		# with the "equip_from_opponent" flag. Both clauses are the OPPONENT's Standby Phase, which from the card's
 		# controller is pl != tp - the same reading Clock Tower Prison uses above.
 		if pl != tp:
+			# 1068 SNATCH STEAL HAS NO ARM HERE, BY MEASUREMENT AND BY ORDER (2026-12-28). The engine's own
+			# Standby pass pays this card: duel_port_m.gd:284-287, inside f5770d0, called from f577670 state 1,
+			# which the GAME reaches through the turn-state table at 0x5aa704 - state 4 -> 0x577670 -
+			# dispatched by duel_port_f.gd:1017 (invoke_original), not by name. This arm used to pay the same
+			# 1000 through heal(), so one physical Standby paid twice and his report was a single 2000 jump.
+			# The engine pass runs BEFORE this tick in the same frame (duel.gd:517-518), and this tick fires
+			# once per Standby (the whole PHASE_SP branch is inside prev_t/prev_ph), so the two cannot be the
+			# same payment read twice. The registration stays: this file's IDS entry also carries
+			# can_activate (:1868) and the resolve arm (:4157) that performs the control transfer.
+			# MEASURED: this arm alone paid 1000 before the removal and 0 after (standby_tick, 1068 in p0's
+			# S/T zone 5 with equip_from_opponent, turn_p 1, both 8000). NOT MEASURED: the engine half on a
+			# dealt board - no harness act runs the engine pass after the field is placed, so the sum is
+			# established by the caller read above and his own number, not by a cell.
 			for ez in range(5, 11):
 				if CustomDuelOps.zone_idx(duel, pl, ez) == 0:
 					continue
@@ -4298,23 +4311,6 @@ static func on_standby_tick(duel, tp: int) -> void:
 					var eq_tz: int = int(eq_tgt.get("target_z", -1))
 					if eq_tp >= 0 and eq_tp < 2 and eq_tz >= 0 and eq_tz < 5:
 						CustomDuelOps.add_stat_mod(duel, eq_tp, eq_tz, -300, 0, false)
-				elif eq_cid == 1068:
-					# THE ENGINE PAYS THIS ONE (2026-12-28). duel_port_m.gd:284-287, in the ported engine's own
-					# Standby pass (f577670), walks the opponent's S/T zones and pays 1000 for a face-up 0x42c
-					# (1068). This arm used to pay the same 1000 through heal(), so one physical Standby paid
-					# twice and his report was a single 2000 jump. The payment is gone; the registration stays,
-					# because this file's IDS entry also carries can_activate and the resolve arm that performs
-					# the control transfer.
-					#
-					# WHAT IS MEASURED AND WHAT IS NOT. Measured: this arm alone, same act and board
-					# (standby_tick, 1068 in p0's S/T zone 5 with equip_from_opponent, turn_p 1, both 8000) paid
-					# 1000 before this change and pays 0 after. The engine's row was read, not assumed: its scan
-					# reads the zone word and the face-up bit is set for a card our layer placed (zone_bytes,
-					# p1 z5 index 285 = id 1068, +6=0x2). THE SUM WAS NOT MEASURED: no harness act runs the
-					# engine pass on a dealt board - the state machine enters state 4 once, before the scenario
-					# field is placed, and never returns to it in 240 frames. So the two-payer total is
-					# established by that code, that read and his own number, not by a cell.
-					pass
 		if pl == tp: # Wave-Motion Cannon: each face-up copy counts its own Standby Phases
 			for wz in range(5, 11):
 				if CustomDuelOps.zone_idx(duel, pl, wz) != 0 and CustomDuelOps.is_face_up(duel, pl, wz) and CustomDuelOps.zone_id(duel, pl, wz) == 2679:
