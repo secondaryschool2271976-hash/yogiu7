@@ -76,13 +76,16 @@ is why the stamp and the gate live in `build_apk.py` and not in the workflow.
    cheap answer is one already written down.
    **When the id is not an ancestor, do not call the fix out until you have looked at the content.**
    A fix that came through a landing lane is a different commit - re-cut on that lane's base - so it is
-   not on the pinned SHA's path however far you fetch; `--is-ancestor` asks reachability, not whether the
-   change is there. On a non-zero exit, re-find the lines the fix added in the pinned tree before saying
-   it is out - `git show <fix> -- <path>` for the added lines, then grep those lines in the pinned file,
-   or compare the two blobs - and record which test settled it, ancestry or content, next to the answer.
-   Measured on this repo 2026-12-29: of one lane's ten fixes, six answered by ancestry and four answered
-   only to content, and a plain ancestry check called all four of those OUT. A false OUT is the worse
-   error here, because it sends somebody to correct him about a fix that is already in the build.
+   not on the pinned SHA's path however far you fetch, and it answers non-zero to `--is-ancestor` while
+   its change IS in the tree; that flag asks reachability, not whether the change is there. On a non-zero
+   exit, re-find the lines the fix added in the pinned tree before saying it is out - `git show <fix> --
+   <path>` for the added lines, then grep those lines in the pinned file, or compare the two blobs - and
+   record which test settled it, ancestry or content, next to the answer. Measured on this repo
+   2026-12-29, over eight distinct changes: six answered by ancestry and two only by content, and a plain
+   ancestry check called those two OUT. Both are lane commits that do not resolve in this repo at all
+   (exit 128, "not a valid object name") while their changes are in main as 40de6ce7 and f5537b15. A
+   false OUT is the worse error here, because it sends somebody to correct him about a fix that is
+   already in the build.
 5. **Gates**, all of them, on the pinned worktree:
    - `python3 tools/ship_check.py --root <repo>`
    - `PYTHONPATH=tools python3 -m pytest tools/tests` (it needs `pocx` on the path and
