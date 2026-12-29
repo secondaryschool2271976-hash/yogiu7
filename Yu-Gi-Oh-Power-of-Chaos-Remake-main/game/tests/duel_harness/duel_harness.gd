@@ -453,6 +453,12 @@ var _c_unconsumed_decl: int = 0
 var _c_wrong_window: int = 0               # this cell: ANSWER SPENT ON ANOTHER WINDOW charges
 var _c_credit_open: int = 0                # this cell: CREDITED BUT STILL OPEN charges
 var _refused_dropped: int = 0     # failure events given back because the cell was refused; printed on its line
+## SETUP vs ACT summon-hook firings (2026-12-28, the 44/45-cell row). The count itself lives on the PRODUCT's own
+## choke point - CustomCardEffects.on_summon_or_flip, which the engine calls from its own summon and flip paths and
+## which the harness cannot see from its own call sites (measured: instrumenting the harness's four sites read zero
+## on fourteen cells). The harness turns the counter on once, resets it per cell, and prints it here.
+var _soc_setup: int = 0
+var _soc_act: int = 0
 var _sc_refused_key: String = ""
 var _sc_refused_cn: String = ""  # R-CN: an expect_fail control that declares more than one expect key and does not nominate which one it inverts
 ## CELLS WHOSE STEPS ASSERT THE ACTION IS OFFERED (parent ruling 2026-12-15). A non-offer claim's delta is BETWEEN
@@ -4680,6 +4686,10 @@ func _run() -> void:
 		_c_decl_unused = 0
 		_c_pump_at_end = 0
 		_c_pump_in_act = 0
+		CustomCardEffects.soc_enabled = true
+		CustomCardEffects.soc_in_act = false
+		CustomCardEffects.soc_setup = 0
+		CustomCardEffects.soc_act = 0
 		_c_unconsumed_decl = 0
 		_c_wrong_window = 0
 		_c_credit_open = 0
@@ -6160,7 +6170,9 @@ func _run() -> void:
 		# THE DESTROY ATTEMPTS THIS CELL PRODUCED, in scenario player space, printed with the verdict so a reader can
 		# see whether a "protected" claim had anything aimed at it at all.
 		print("== DESTROY_ATTEMPTS p0=%d p1=%d" % [int(_cell_da[0]), int(_cell_da[1])])
-		print(("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d%s%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, (",pumped_in_act=%d" % _c_pump_in_act) if _c_pump_in_act > 0 else "", _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""]) + (" t_ms=%d" % Time.get_ticks_msec()))
+		_soc_setup = CustomCardEffects.soc_setup
+		_soc_act = CustomCardEffects.soc_act
+		print(("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d,soc_setup=%d,soc_act=%d%s%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _soc_setup, _soc_act, (",pumped_in_act=%d" % _c_pump_in_act) if _c_pump_in_act > 0 else "", _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""]) + (" t_ms=%d" % Time.get_ticks_msec()))
 		if _late_prompt_n > 0:
 			# NAMES THE CELL AND SAYS WHAT IT READ (parent order 2026-12-16). This used to print OUTSIDE the cell
 			# loop from a per-cell counter, so it described only the last processed cell, named none of them, and
@@ -8208,6 +8220,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	_sp["pre_act"] = Time.get_ticks_msec()
+	CustomCardEffects.soc_in_act = true   # everything from here on is the ACT
 	# PHASE AS A PRECONDITION (2026-12-08). Eight act kinds already write the phase register inside their own drive
 	# (fmenu, fmenu_zone, core_hand_action, set_activate_probe, menu_sweep, can_attack_target, can_attack_probe,
 	# standby), so none of them can set the phase for a DIFFERENT act, and the ui_driver cannot leave MP1 at all

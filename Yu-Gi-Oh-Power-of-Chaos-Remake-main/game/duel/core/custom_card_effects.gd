@@ -896,7 +896,21 @@ static func _card_is_flip_monster(cid: int) -> bool:
 	return bool(db.call("is_flip_monster", row))
 
 
+## SETUP vs ACT summon-hook counter (2026-12-28). HARNESS INSTRUMENTATION, INERT IN A REAL DUEL.
+## Placing a monster at setup performs a summon and the engine's own summon path calls this function, so the
+## trigger fires before a fixture's first step - a green produced by that firing was produced by an event the
+## cell never intended. The harness turns soc_enabled on once and resets the two counters per cell; with the flag
+## FALSE the entire cost of this counter is one boolean test per landing - no allocation, no string work, and no
+## branch on the summon itself. Printed by the harness on its per-cell line as soc_setup=/soc_act=.
+static var soc_enabled := false
+static var soc_in_act := false
+static var soc_setup := 0
+static var soc_act := 0
+
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand_synced := false) -> void:
+	if soc_enabled:
+		if soc_in_act: soc_act += 1
+		else: soc_setup += 1
 	# BASE-PACK TRAP WINDOW (2026-12-09): the engine asks the custom layer for a trap only when the card has no
 	# engine effect row (duel_port_h.gd f551a40, `row < 0`), so a base-pack trap that responds to a summon never
 	# reaches CustomEffectsTraps from the engine's own window. Opened here, at the one choke point every landing
