@@ -1038,6 +1038,7 @@ const STEP_OP_KEYS := {
 	"extra_mark": ["expect_summonable"],
 	"hand_activate": ["card", "expect_activate_bit", "expect_mask_set", "expect_refused", "force_activate", "force_set", "phase"],
 	"mask": ["card", "mask_has", "mask_not"],
+	"menu_pick_mask": ["action", "card", "dlg_ans", "dlg_answer", "mask_has", "mask_not", "p", "picks", "post_frames"],
 	"next_turn": ["dlg", "dlg_ans", "n", "phase"],
 	"normal_summon": ["allow_extra", "phase", "refuse"],
 	"ss_by_id": ["atk", "def", "def_v", "dlg_ans", "up"],
@@ -1124,6 +1125,7 @@ const STEP_OP_FALLS_THROUGH := {
 	"extra_mark": false,
 	"hand_activate": true,
 	"mask": false,
+	"menu_pick_mask": false,
 	"next_turn": false,
 	"normal_summon": false,
 	"ss_by_id": false,
@@ -15822,6 +15824,78 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# then `continue`d, so a step carrying both `mask_not` and an `expect` counted its assertion while
 				# the claim itself never ran: the cell read GREEN with "NEVER RAN [R-NR] declared=1 evaluated=0".
 				# Measured on alo_2697_summon_level's "No ALO Level 5 WATER cannot summon with no tribute".
+				_check_expect(eng, stp)
+				continue
+			elif sop == "menu_pick_mask":
+				# MENU PICK BY MASK (2026-12-29, the Cyber Dragon row). f570450's mask says which hand actions the
+				# engine OFFERS; it does not say which one to take, and it cannot tell action 10 from action 11
+				# (both are 0xc00, duel_port_l.gd:268-279). So the CELL declares the action it means and this op
+				# ASSERTS the mask carries that action's bit: the fixture states the intent, the harness checks the
+				# world, and neither infers the other. Action words are the engine's own (duel_port_f.gd:190):
+				# 0 Normal Summon, 3 activate, 4 Set, 10/11 Special Summon ATK/DEF.
+				# A MISSING BIT IS A REFUSAL, NOT A QUIET DIFFERENCE. If the declared bit is absent this op does NOT
+				# write the action word and pick anyway - a pick through a mask that never offered the action
+				# measures something other than the menu. It stops, names the bit, and the cell lands as REFUSED
+				# R-AD, the same predicate core_hand_action's guard uses: the engine does not offer this hand action.
+				var mpid: int = _id(stp.get("card", act.get("card", 0)))
+				var mpp: int = int(stp.get("p", spp))
+				var mpact: int = int(stp.get("action", 0))
+				var mph: int = CustomDuelOps.find_pile_index_by_id(eng, mpp, 11, mpid)
+				if mph < 0:
+					print("  !! MENU_PICK mask: card %d is not in player %d's hand" % [mpid, mpp])
+					_guard_raise("menu-pick-card-not-in-hand")
+					failures += 1
+					continue
+				var mpi: int = CustomDuelOps.pile_idx(eng, mpp, 11, mph)
+				var mpm: int = eng.f570450(mpp, mph, mpi)
+				var mpneed: int = int({0: 0x1, 3: 0x8, 4: 0x10, 10: 0xc00, 11: 0xc00}.get(mpact, 0))
+				print("  MENU_PICK id=%d action=%d mask=0x%x needs=0x%x" % [mpid, mpact, mpm, mpneed])
+				if mpneed == 0:
+					print("  !! MENU_PICK action %d has no mask bit this op knows, so it cannot assert the menu offered it (covers 0, 3, 4, 10, 11)" % mpact)
+					_guard_raise("menu-pick-unknown-action")
+					failures += 1
+					continue
+				if stp.has("mask_has"):
+					_cov_credit("act.mask_has")
+				if stp.has("mask_has") and (mpm & int(stp["mask_has"])) != int(stp["mask_has"]):
+					print("  !! MENU_PICK mask 0x%x is missing declared bits 0x%x" % [mpm, int(stp["mask_has"])])
+					failures += 1
+				if stp.has("mask_not"):
+					_cov_credit("act.mask_not")
+				if stp.has("mask_not") and (mpm & int(stp["mask_not"])) != 0:
+					print("  !! MENU_PICK mask 0x%x carries forbidden bits 0x%x" % [mpm, (mpm & int(stp["mask_not"]))])
+					failures += 1
+				if (mpm & mpneed) == 0:
+					print("== REFUSED [R-AD] menu_pick_mask action=%d id=%d mask=0x%x needs 0x%x: the engine does not offer this hand action, so nothing was picked" % [mpact, mpid, mpm, mpneed])
+					_act_refused = true
+					_sc_ok = true
+					continue
+				# THE PHASE IS A PRECONDITION, exactly as core_summon sets it: without it the drive runs in whatever
+				# phase the setup left and a normal summon's state machine never advances (measured 2026-12-29).
+				eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(stp.get("phase", 2)) << 1))
+				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (mpact << 2))
+				eng.m.set_u8(0xa1340f, (11 << 1) | (mpp & 1))
+				eng.m.set_u8(0xa13410, mph)
+				eng.m.set_u16(0xa13404, mpi)
+				eng.m.set_u8(0xa1340d, 0)
+				var mpret: int = eng.f53a400()
+				# THE SUMMON STATE MACHINE RUNS OVER FRAMES, NOT IN ONE CALL (measured 2026-12-29): 200 frames left a
+				# Level 4 normal summon still in hand with its prompt open, while the same drive in tribute_summon
+				# gets 3000. Same number here, so the two cannot drift.
+				_idle(duel, 3000)
+				# A PICK CAN OPEN MORE THAN ONE WINDOW, AND THE SECOND ONE IS WHERE A CELL QUIETLY LIES (2026-12-29).
+				# Measured on 2543: the menu offered 0x1, the pick opened the Tribute dialog, the answer was YES, and
+				# the summon then wanted a TRIBUTE PICK - a window this op did not answer, so the card stayed in hand
+				# and the cell read RED as if the card had failed. That is the same class as a fixture that fires a
+				# trigger it never intended: the instrument ran out and the verdict blamed the card. So the second
+				# window is answered by _tribute_pick_loop, the SAME loop core_hand_action runs - no new answer path,
+				# no second credit, nothing that can drift from the act's own behaviour.
+				if stp.has("picks") or stp.has("dlg_answer"):
+					_tribute_pick_loop(duel, eng, stp)
+				elif stp.has("dlg_ans"):
+					_answer(duel, int(stp["dlg_ans"]), "dlg_ans", false)
+					_idle(duel, 200)
+				print("  MENU_PICK f53a400 ret=%d -> %s" % [mpret, _state(eng)])
 				_check_expect(eng, stp)
 				continue
 			elif sop == "discard":

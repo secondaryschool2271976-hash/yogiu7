@@ -1,0 +1,90 @@
+{
+  "scenarios": [
+    {
+      "name": "2531 Cyber Dragon: the hand menu OFFERS the Special Summon (0xc00) and does not offer a Tribute Summon (0x1/0x10), and the pick performs it",
+      "hand_exact": true,
+      "hand": [
+        [
+          2531
+        ],
+        []
+      ],
+      "field": [
+        [],
+        [
+          {
+            "card": 130,
+            "zone": 0
+          }
+        ]
+      ],
+      "lang": "e",
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "loc": "hand",
+        "steps": [
+          {
+            "op": "menu_pick_mask",
+            "card": 2531,
+            "action": 10,
+            "mask_has": 3072,
+            "mask_not": 17
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.0": 2531,
+        "p0.hand.has:2531": false
+      },
+      "note": "BITE: revert the mask builder fix (3e5f7bb1) and this cell must fail - the menu then offers 0x1/0x10 and the pick refuses, naming the missing 0xc00."
+    },
+    {
+      "name": "2543 CONTROL (NOT YET MEASURED): the same op reads a DIFFERENT menu on a Level 6 with a Tribute available - 0x1 offered, 0xc00 NOT offered",
+      "hand_exact": true,
+      "hand": [
+        [
+          2543
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 130,
+            "zone": 0
+          }
+        ],
+        [
+          {
+            "card": 130,
+            "zone": 0
+          }
+        ]
+      ],
+      "lang": "e",
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "loc": "hand",
+        "steps": [
+          {
+            "op": "menu_pick_mask",
+            "card": 2543,
+            "action": 0,
+            "mask_has": 1,
+            "mask_not": 3072,
+            "dlg_ans": 1
+          }
+        ]
+      },
+      "expect": {
+        "p0.hand.has:2543": true,
+        "p0.field.0": 130
+      },
+      "note": "UNMEASURED BY DESIGN, AND THE REASON IS THE POINT: the mask assertions credit coverage and move no key, so the corpus rule reports this cell UNMEASURED ('no asserted key moved WHILE THE ACT RAN'). It is kept because it reads the OPPOSITE menu from the 2531 cell - 0x1 offered, 0xc00 absent - and that difference is visible in the log. The summon itself cannot complete here: the pick opens the Tribute dialog, the dialog answers, and the summon then wants a TRIBUTE PICK, a second window this op does not speak to (measured 2026-12-29). That second window is its own row, not a rider on this one."
+    }
+  ]
+}
