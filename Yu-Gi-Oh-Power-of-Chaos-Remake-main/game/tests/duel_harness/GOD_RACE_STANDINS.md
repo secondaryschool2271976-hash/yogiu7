@@ -73,3 +73,58 @@ Fixtures, both in this directory:
 2523, 2578 and 2601 are still accepted as material by the specs that read level or attribute. Five
 recipes were counted affected in the 2026-12-11 audit (NOTES.md, 11.120). No decision is attached to
 that, here or in the ledger.
+
+## The full matrix: all ten against every spec that can reach them (2026-12-29)
+
+The exclusion at `extra_card_effects.gd:326` covers the level/attribute token family 9004-9010;
+`:399` covers `SPEC_WARRIOR` (9002); `:409` covers `SPEC_SPELLCASTER` (9060); `:417` covers
+`SPEC_REDEYES_OR_DRAGON_EFFECT` (9061). Every other spec reads the card's stored race, attribute or
+level and never asks `GOD_STANDIN_IDS`, so a stand-in that passes those tests is still accepted.
+
+The ten rows, with the fields the specs read (from `assets/cards/extra_cards.json`):
+
+| id | card | stored race | attribute | level |
+| --- | --- | --- | --- | --- |
+| 2500 | Obelisk the Tormentor | Warrior (15) | divine | 10 |
+| 2501 | The Winged Dragon of Ra | Dragon (1) | divine | 10 |
+| 2502 | Slifer the Sky Dragon | Dragon (1) | divine | 10 |
+| 2503 | Ra - Sphere Mode | Dragon (1) | divine | 10 |
+| 2504 | Ra - Immortal Phoenix | Dragon (1) | divine | 10 |
+| 2505 | Holactie the Creator of Light | Warrior (15) | divine | 12 |
+| 2664 | Ra, Sun Boss form | Dragon (1) | divine | 10 |
+| 2523 | Brain Controller | Spellcaster (18) | DARK | 1 |
+| 2578 | Fiend Reflection of the Millennium | Spellcaster (18) | WIND | 4 |
+| 2601 | Maiden of the Millennium Moon | Spellcaster (18) | LIGHT | 4 |
+
+What each is still accepted as:
+
+| id | accepted by | why the exclusion misses it |
+| --- | --- | --- |
+| 2500, 2505 | nothing | race Warrior, and 9002 excludes them; attribute is divine, which no attribute spec matches |
+| 2501, 2502, 2503, 2504, 2664 | nothing | race Dragon, and 9004-9010 exclude them; attribute is divine |
+| 2523 Brain Controller | 9045 `SPEC_LV4_EFFECT`, 9049 `SPEC_DARK_EFFECT`, 9057 `SPEC_DARK` | race 18 and DARK are both real; Level 1 satisfies "Level 4 or lower" |
+| 2578 Fiend Reflection | 9045 `SPEC_LV4_EFFECT`, 9047 `SPEC_WIND` | race 18 and WIND are both real; Level 4 satisfies the Level test |
+| 2601 Maiden of the Moon | 9045 `SPEC_LV4_EFFECT`, 9055 `SPEC_LIGHT` | race 18 and LIGHT are both real; Level 4 satisfies the Level test |
+
+`SPEC_SPELLCASTER` (9060) would be the natural home for all three Spellcaster-race stand-ins, and it
+does exclude them - the three above are reached by the ATTRIBUTE and LEVEL tokens instead.
+
+The recipes those five specs are live in, so the exposure is a card a player can fuse, not a token:
+
+| recipe | card | slots |
+| --- | --- | --- |
+| 3262 | Elemental HERO Brave Neos | 2561 Neos + 9045 Level 4 or lower Effect Monster |
+| 3250 | Elemental HERO Great Tornado | 9001 HERO + 9047 WIND |
+| 3258 | Destiny HERO - Dangerous | 9040 Destiny HERO + 9049 DARK Effect Monster |
+| 3204 | Elemental HERO The Shining | 9001 HERO + 9055 LIGHT |
+| 3200 | Elemental HERO Escuridao | 9001 HERO + 9057 DARK |
+| 3985 | Earthbound Servant Geo Gremlina | 9063 Earthbound + 9057 DARK |
+
+So: 2523 can fill the second slot of Brave Neos, Dangerous and Escuridao; 2578 can fill Brave Neos
+and Great Tornado; 2601 can fill Brave Neos and The Shining. The seven Divine-attribute stand-ins are
+refused everywhere, which is why the owner's report named Ra, Obelisk and Slifer and not these three.
+
+Nothing here is a decision. The fix, if it is taken, is to add the stand-in test to the attribute and
+level tokens (or to the top of `spec_match` beside the `NO_FUSION_MATERIAL_IDS` refusal at :315, which
+is the same shape and the one place every spec passes through). That change alters what six recipes
+accept and needs its own measurement per recipe.
