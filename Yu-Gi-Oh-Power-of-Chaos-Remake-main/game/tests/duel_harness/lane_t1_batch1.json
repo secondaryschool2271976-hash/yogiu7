@@ -99,6 +99,7 @@
    "hand": [[1099], [2521]],
    "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
    "first": 0,
+   "note": "REFUSED BY DESIGN, AND HERE IS WHY (2026-12-29). Tried with win_kinds [1,16] and pick_i 0 on the attack step: the R-UA refusal goes away and the cell RUNS, but the two windows it then answers are DIALOGS - dlg:msg=230/type=1#1 and dlg:msg=258/type=1#2 - and the log's own ANSWERS SPENT line reads: win_kinds=? -> dlg:msg=258/type=1#2 'It is your opponent's turn.' The attack-declaration trap window (0xa16092 bit 0x40, kind in 0xa1608a) never opens on the st_native attack op, so Mirror Wall is never offered and the cell's 7600 claim fails with 6400 - a FALSE RED, which reads as the card not halving the attacker. A refusal says 'this did not run'; a red says 'the card is wrong', and this is the first. Also measured: win_auto=1 makes the PORT answer the windows itself (SCRIPTED_WINDOWS n=2 was that key, not the engine) - leave it unset when the drive should answer. The capability is a named limitation: st_native cannot open the declaration trap window.",
    "act": {"kind": "st_native", "p": 0, "card": 1099, "steps": [
      {"op": "set", "card": 1099},
      {"op": "expect_fd", "z": 5, "card": 1099},
