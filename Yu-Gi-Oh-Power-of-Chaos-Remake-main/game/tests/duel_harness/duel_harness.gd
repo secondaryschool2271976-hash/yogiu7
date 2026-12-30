@@ -209,6 +209,13 @@ var _jst_zone: Array = []
 ## now says which one it is reporting, on every read.
 var _sc_hand_exact: bool = false
 var _sc_hand_decl: Array = [[], []]
+## MISSING-Z (2026-12-30): cards whose COST LIST excludes the activating copy by identity, so the activation needs
+## the card's own position (`z`) to know which copy to skip. With no z the skip is -1 and the card counts itself
+## as a legal "other card": measured on lane_yubel8_4015_fieldcost before its repair, the picker offered
+## "Forbidden Droplet (hand)" beside the field card and row 0 sent the copy. The production callers always supply
+## z (duel_port_f.gd:276/:281, custom_duel_ops.gd:7044/:7046), so this is a FIXTURE trap, not a player one - a
+## warning and never a refusal, because the board is still the fixture's and the verdict is still the cell's.
+const SELF_COST_IDS: Array = [4015]
 ## R-GA (2026-12-10): a guard fired and NOT ONE assertion was checked. An assertion block sitting below a return
 ## reads exactly like this - the guards inside it still raise, and no claim is ever counted - so a green there is a
 ## green about nothing. Refused by name. A cell whose guards merely OUTNUMBER its arms is NOT refused: two assertions
@@ -8366,6 +8373,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var os_cid: int = int(os_e[1])
 				CustomDuelOps.mark_opd(duel, os_p, os_cid)
 				print("  OPD_SEED p%d (engine p%d) card %d -> canopd now %s" % [int(os_e[0]), os_p, os_cid, str(CustomDuelOps.can_opd(duel, os_p, os_cid))])
+	# MISSING-Z: a hand activation of a self-cost card with no declared position.
+	if str(act.get("kind", "")) == "activate" and str(act.get("loc", "")) == "hand" \
+			and not act.has("z") and int(act.get("card", 0)) in SELF_COST_IDS:
+		print("  !! MISSING-Z: '%s' activates card %d from the hand with no \"z\", and this card's cost list excludes the activating copy BY IDENTITY - with no position the skip is -1, so the card can be offered as its own cost (measured on 4015 before its repair). Add \"z\": <hand slot> to the act." % [name, int(act.get("card", 0))])
+		_guard_raise("missing-z-hand-activation-self-cost")
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	_sp["pre_act"] = Time.get_ticks_msec()
