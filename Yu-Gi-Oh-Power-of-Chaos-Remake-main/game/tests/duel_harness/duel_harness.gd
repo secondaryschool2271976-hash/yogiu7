@@ -461,6 +461,7 @@ var _soc_setup: int = 0
 var _soc_act: int = 0
 var _sc_refused_key: String = ""
 var _sc_refused_cn: String = ""  # R-CN: an expect_fail control that declares more than one expect key and does not nominate which one it inverts
+var _sc_refused_ma: String = ""  # R-MA: a cell that claims a change during resolution on joey_hand_action, whose steps only pump frames and carry no op
 ## CELLS WHOSE STEPS ASSERT THE ACTION IS OFFERED (parent ruling 2026-12-15). A non-offer claim's delta is BETWEEN
 ## boards, not within one, so it can only count when the cell names a control that differs by the one fact and is
 ## asserted offered. This holds the names seen so far IN THIS RUN, which is why the control has to run BEFORE the
@@ -4658,6 +4659,44 @@ func _run() -> void:
 		_aa_recorded_note = ""   # R-AA recorded into a record_only cell's body: per cell, same reason
 		_sc_refused_pw = ""
 		_sc_refused_uw = ""
+		_sc_refused_ma = ""   # R-MA likewise: per cell
+		# R-MA (2026-12-30): A MID-ACT CLAIM ON A ROUTE THAT CANNOT CHANGE ANYTHING MID-ACT. joey_hand_action's
+		# steps are a switch that pumps frames; they do not chain an op (the ops live in st_native's chain, :14917),
+		# so a Joey cell whose steps carry no op cannot change the board between the act starting and resolving.
+		# A cell whose own name or note claims that it does is measuring nothing about that claim, and the failure
+		# is silent: the board never changes, the expects pass, and the cell reads GREEN. This refuses it and names
+		# the phrase that made the claim. MEASURED on the corpus 2026-12-30: 36 joey_hand_action cells carry steps
+		# and every one of their steps has no op, and none of them positively claims a mid-act change - so this
+		# fires on nothing today. It is a tripwire for the next fixture written as if it could, and its must-fail
+		# arm lives in zz_midact_claim_check.json (one cell that claims and must refuse, one that claims nothing
+		# and must stay GREEN). A negation within 40 characters before the phrase suppresses it, so a note that
+		# says in terms that the cell does NOT do this is not accused of claiming it.
+		var _ma_act: Variant = sc.get("act", {})
+		if _ma_act is Dictionary and str((_ma_act as Dictionary).get("kind", "")) == "joey_hand_action":
+			var _ma_steps: Variant = (_ma_act as Dictionary).get("steps", [])
+			if _ma_steps is Array and not (_ma_steps as Array).is_empty():
+				var _ma_has_op := false
+				for _ma_s in (_ma_steps as Array):
+					if _ma_s is Dictionary and (_ma_s as Dictionary).has("op"):
+						_ma_has_op = true
+						break
+				if not _ma_has_op:
+					var _ma_text: String = (str(sc.get("name", "")) + " " + str(sc.get("note", ""))).to_lower()
+					for _ma_p in ["mid-act", "mid act", "during resolution", "while the act resolves", "while it resolves", "during the act", "changes during", "interloper", "sent to the gy after", "changes the board while", "putting a card in the gy"]:
+						var _ma_i: int = _ma_text.find(_ma_p)
+						if _ma_i < 0:
+							continue
+						var _ma_pre: String = _ma_text.substr(maxi(0, _ma_i - 40), mini(40, _ma_i))
+						var _ma_neg := false
+						for _ma_n in ["not ", "does not", "cannot", "never", "isn't", "without", "no "]:
+							if _ma_pre.contains(_ma_n):
+								_ma_neg = true
+								break
+						if _ma_neg:
+							continue
+						_sc_refused_ma = "the cell claims a change during resolution ('%s') but its act kind is joey_hand_action and not one of its steps carries an op - those steps only pump frames, so nothing could change between the act starting and resolving, and the claim is measured by nothing" % _ma_p
+						print("== REFUSED [R-MA] %s :: %s" % [_sc_name, _sc_refused_ma])
+						break
 		_win_open_n = 0
 		_win_ref = null
 		_win_sig_cur = ""
@@ -5789,6 +5828,11 @@ func _run() -> void:
 			_refused_cells[_sc_name] = "R-SEQ :: %s" % _sc_refused_seq
 		if _sc_refused_tg != "":
 			_refused_cells[_sc_name] = "R-TG :: %s" % _sc_refused_tg
+		if _sc_refused_ma != "":
+			# R-MA: registered with the other refusals so the bucket, the census and the exit code see it without a
+			# second mechanism. It is the most upstream fact about the cell - the premise it was written on cannot
+			# be expressed on the route it runs - so it is registered before the rules that describe what the act did.
+			_refused_cells[_sc_name] = "R-MA :: %s" % _sc_refused_ma
 		if _sc_refused_guard != "":
 			_refused_cells[_sc_name] = "R-GA :: %s" % _sc_refused_guard
 		if _sc_refused_decl != "":
@@ -6024,7 +6068,7 @@ func _run() -> void:
 			# cell that measured nothing, but this block ran first and read "no events" as "the cell passes" - so
 			# zz_known_reds_open_gaps 3273 (R-DU) and 3271 (R-UW) printed KNOWN RED CLOSED while the census in the
 			# same run said refused=2. A refused, unmeasured or setup cell neither closes nor confirms a mark.
-			var _kr_refused: bool = _engine_dead or _sc_unmeasured != "" or _sc_refused_noop != "" or _sc_refused_seq != "" or _sc_refused_ek != "" or _sc_refused_ab != "" or _sc_refused_ad != "" or _sc_refused_ua != "" or _sc_refused_uw != "" or _sc_refused_aa != "" or _sc_refused_sent != "" or _sc_refused_guard != "" or _sc_refused_decl != "" or _sc_refused_cov != "" or _sc_refused_pw != "" or _sc_refused_op != "" or _sc_refused_key != "" or _sc_refused_cn != "" or _sc_refused_kc != "" or _sc_refused_ac != ""
+			var _kr_refused: bool = _engine_dead or _sc_unmeasured != "" or _sc_refused_noop != "" or _sc_refused_seq != "" or _sc_refused_ek != "" or _sc_refused_ab != "" or _sc_refused_ad != "" or _sc_refused_ua != "" or _sc_refused_uw != "" or _sc_refused_aa != "" or _sc_refused_sent != "" or _sc_refused_guard != "" or _sc_refused_decl != "" or _sc_refused_cov != "" or _sc_refused_pw != "" or _sc_refused_op != "" or _sc_refused_key != "" or _sc_refused_cn != "" or _sc_refused_kc != "" or _sc_refused_ac != "" or _sc_refused_ma != ""
 			var _kr_want: Array = _kr_want_keys(_kr)
 			if _kr_refused:
 				print("  .. KNOWN RED HELD '%s': the cell was refused, so the mark is neither closed nor confirmed" % _sc_name)
@@ -6052,6 +6096,8 @@ func _run() -> void:
 				# no run-level sum to subtract later and nothing to double-subtract against another bucket.
 				failures = fail_before
 				_known_red_cells.append("%s (%s)" % [str(_kr.get("card", "?")), _sc_name])
+		elif _sc_refused_ma != "":
+			_cell_verdict = "REFUSED (R-MA: %s - neither a pass nor a card finding)" % _sc_refused_ma
 		elif _sc_refused_noop != "":
 			_cell_verdict = "REFUSED (R-NOOP: %s)" % _sc_refused_noop
 		elif _sc_refused_seq != "":
@@ -6565,12 +6611,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-AD": 0, "R-SEQ": 0, "R-TG": 0, "R-CN": 0}
+	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-AD": 0, "R-SEQ": 0, "R-TG": 0, "R-CN": 0, "R-MA": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d,R-TG:%d,R-CN:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"], _rbr["R-TG"], _rbr["R-CN"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d,R-TG:%d,R-CN:%d,R-MA:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"], _rbr["R-TG"], _rbr["R-CN"], _rbr["R-MA"]])
 	if not _missing_cells.is_empty():
 		if _exit_code == 0:
 			_exit_code = 4

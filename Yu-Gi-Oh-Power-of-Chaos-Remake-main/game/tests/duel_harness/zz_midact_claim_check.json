@@ -1,0 +1,106 @@
+{
+ "scenarios": [
+  {
+   "name": "MIDACT CLAIM must-fail arm: a card is sent to the GY mid-act while Ra's summon resolves, so the printed rule must read the tribute sum (15100) and not the newest three",
+   "hand": [
+    [],
+    [
+     2501
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "turn_no": 1,
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "set": 0,
+    "face": 1,
+    "zflags": true,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps frames and prints STEP lines."
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2501,
+    "p1.atk.0": 15100
+   },
+   "note": "MUST-FAIL ARM for R-MA. The board and the act are the working Joey twin's, unchanged; the only difference is the claim in this name. joey_hand_action's steps pump frames and chain no op, so nothing can change between the act starting and resolving - the claim cannot be measured by this cell, and R-MA must refuse it. If this cell reads GREEN the check is not biting."
+  },
+  {
+   "name": "MIDACT CONTROL (must stay GREEN): the same board and act, with nothing claimed about a change while it runs",
+   "hand": [
+    [],
+    [
+     2501
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "turn_no": 1,
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "set": 0,
+    "face": 1,
+    "zflags": true,
+    "steps": [
+     {
+      "pump": 40,
+      "why": "joey_hand_action reads steps as a switch: a non-empty list pumps frames and prints STEP lines."
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2501,
+    "p1.atk.0": 15100
+   },
+   "note": "CONTROL for R-MA. Identical board and act to the must-fail arm; its name and note claim nothing about a change while it runs, so R-MA must NOT fire and the cell must keep its own verdict. A check that refuses this cell is refusing on the board rather than on the claim."
+  }
+ ]
+}
