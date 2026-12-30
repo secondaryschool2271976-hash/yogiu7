@@ -7034,24 +7034,39 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var hx_hand: Array = [0, 0]
 		var hx_deck: Array = [0, 0]
 		var hx_removed: Array = [0, 0]
+		# THE TRIM READ IN ONE PLAYER SPACE AND WROTE IN ANOTHER, and on the Core the two are the same player so
+		# nothing showed. `pile_count`/`pile_idx`/`raw_id` go through the object they are handed, and a
+		# JoeyPresentationAdapter maps the scenario player to the engine's (`_native_player(p) = p ^ 1`,
+		# joey_presentation_adapter.gd:248) - so the READ below was correct on joey. `move_pile_card` reaches the
+		# engine directly and takes the player raw, so the WRITE landed on the other hand. Measured 2026-12-30 on
+		# zz_3008_gate_hand --game=joey, one probe printing both spaces for scenario p0 with hand [3008]:
+		#   duel(0)=[3008, 2521, 2521, 2522, 2521, 2521]  duel(1)=[2521, 2521, 2522, 2521, 2522]
+		#   eng(0)=[2521, 2521, 2522, 2521, 2522]         eng(1)=[3008, 2521, 2521, 2522, 2521, 2521]
+		# The trim therefore printed hands=[p0=1, p1=0] (its reads) while the board still dealt six to p0 and five
+		# to p1, and the cell refused. Both halves now use the engine with the same `1 - p` mapping every other
+		# placement key in this function uses (bd_gy at :7046, the seed_deck40 field split at :7061, grave/banish).
+		# After the mapping the same cell reads hands=[p0=1, p1=0] and the board reads P0 hand=[3008] - and the
+		# cell goes REFUSED (R-AC) -> GREEN.
+		var hx_eng = duel.engine if duel is JoeyPresentationAdapter else duel
 		for hp in 2:
+			var hx_e: int = hp if hx_eng == duel else 1 - hp
 			var hx_want: Array = []
 			hx_want.append_array(hands[hp])
 			var hx_slot := 0
-			while hx_slot < CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_HAND):
-				var hx_rid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, hp, CustomDuelOps.LOC_HAND, hx_slot))
+			while hx_slot < CustomDuelOps.pile_count(hx_eng, hx_e, CustomDuelOps.LOC_HAND):
+				var hx_rid: int = CustomDuelOps.raw_id(hx_eng, CustomDuelOps.pile_idx(hx_eng, hx_e, CustomDuelOps.LOC_HAND, hx_slot))
 				if hx_want.has(hx_rid):
 					hx_want.erase(hx_rid)
 					hx_slot += 1
 				else:
-					CustomDuelOps.move_pile_card(duel, hp, CustomDuelOps.LOC_HAND, hx_slot, hp, CustomDuelOps.LOC_DECK, true)
+					CustomDuelOps.move_pile_card(hx_eng, hx_e, CustomDuelOps.LOC_HAND, hx_slot, hx_e, CustomDuelOps.LOC_DECK, true)
 					hx_removed[hp] = int(hx_removed[hp]) + 1
 			if not hx_want.is_empty():
 				print("  !! HARNESS: hand_exact: declared card(s) %s are not in player %d's hand after the deal" % [str(hx_want), hp])
 				_guard_raise("harness-hand-exact-declared-card-s")
 				failures += 1
-			hx_hand[hp] = CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_HAND)
-			hx_deck[hp] = CustomDuelOps.pile_count(duel, hp, CustomDuelOps.LOC_DECK)
+			hx_hand[hp] = CustomDuelOps.pile_count(hx_eng, hx_e, CustomDuelOps.LOC_HAND)
+			hx_deck[hp] = CustomDuelOps.pile_count(hx_eng, hx_e, CustomDuelOps.LOC_DECK)
 		# Every player's hand size is printed, not only the one the cell declared: a cell that declares p0 and leaves
 		# p1 at zero passes any response-window assertion vacuously, and a reader must be able to see that from the log.
 		print("  HAND_EXACT hands=[p0=%d, p1=%d] decks=[p0=%d, p1=%d] removed=[p0=%d, p1=%d] (undeclared cards went to the bottom of the deck)" % [int(hx_hand[0]), int(hx_hand[1]), int(hx_deck[0]), int(hx_deck[1]), int(hx_removed[0]), int(hx_removed[1])])
