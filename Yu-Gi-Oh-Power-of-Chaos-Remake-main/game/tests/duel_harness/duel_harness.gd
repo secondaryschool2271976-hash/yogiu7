@@ -8373,6 +8373,29 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var os_cid: int = int(os_e[1])
 				CustomDuelOps.mark_opd(duel, os_p, os_cid)
 				print("  OPD_SEED p%d (engine p%d) card %d -> canopd now %s" % [int(os_e[0]), os_p, os_cid, str(CustomDuelOps.can_opd(duel, os_p, os_cid))])
+	# DOUBLE FIRE (2026-12-30): on Joey the scenario placement is a REAL Special Summon and the engine fires the
+	# on-summon hook for it; the cell's own summon_trigger then fires it again with kind "normal", and the dedupe
+	# key (p, z, cid, kind) differs by kind so both run. Measured on earthbound_4005_summon: two SOF dispatches,
+	# two prompts, on joey; one on the Core. It is why so many joey cells carry two declared answers for one act.
+	if CustomDuelOps.is_joey(_eng_probe):
+		var _df_cards: Array = []
+		if str(act.get("kind", "")) == "summon_trigger":
+			_df_cards.append(int(act.get("card", 0)))
+		for _dfs in (act.get("steps", []) if typeof(act.get("steps")) == TYPE_ARRAY else []):
+			if typeof(_dfs) == TYPE_DICTIONARY and str((_dfs as Dictionary).get("op", "")) == "summon_trigger":
+				_df_cards.append(int((_dfs as Dictionary).get("card", 0)))
+		var _df_hits: Array = []
+		for _dfc in _df_cards:
+			if _dfc == 0:
+				continue
+			for _dfp in 2:
+				for _dfe in sc.get("field", [[], []])[_dfp] if typeof(sc.get("field")) == TYPE_ARRAY else []:
+					if typeof(_dfe) == TYPE_DICTIONARY and int((_dfe as Dictionary).get("card", 0)) == _dfc \
+							and int((_dfe as Dictionary).get("zone", 0)) >= 0 and int((_dfe as Dictionary).get("zone", 0)) <= 4:
+						_df_hits.append(_dfc)
+		if not _df_hits.is_empty():
+			print("  !! DOUBLE FIRE: '%s' places card(s) %s on the field at setup AND calls summon_trigger for it, so on Joey the on-summon hook fires TWICE - once as a special summon from the placement and once as the act - and every answer count in this cell was tuned to that. The Core fires it once." % [name, str(_df_hits)])
+			_guard_raise("double-fire-setup-placement-plus-hook")
 	# MISSING-Z: a hand activation of a self-cost card with no declared position.
 	if str(act.get("kind", "")) == "activate" and str(act.get("loc", "")) == "hand" \
 			and not act.has("z") and int(act.get("card", 0)) in SELF_COST_IDS:
