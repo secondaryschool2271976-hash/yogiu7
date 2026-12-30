@@ -1102,30 +1102,48 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 			st["sent_gy_field_this_turn"] = {0: [], 1: []}
 			st["trib_log"] = []
 			st["battled_this_turn"] = []
-		if ph > CustomDuelOps.PHASE_BP:
-			CustomEffectsMonsters2.apply_bp_end_positions(duel)
-		# "At the end of your Battle Phase" (3910 Mischief of the Time Goddess): the transition OUT of the Battle Phase is
-		# the only tick that can witness it - an End Phase hook cannot see a Battle Phase that the turn left before the End
-		# Phase began, and this tree's engine never reaches the End Phase under the frame pump. prev_t == t keeps a phase
-		# left over from the previous turn's End Phase from reading as a Battle Phase that ended on this turn.
-		if prev_t == t and prev_ph == CustomDuelOps.PHASE_BP and ph > CustomDuelOps.PHASE_BP:
-			CustomEffectsSpells.on_battle_phase_end(duel, turn_p)
-		if ph == CustomDuelOps.PHASE_DP:
-			_prepare_draw_phase(duel, turn_p, t)
-		elif ph == CustomDuelOps.PHASE_SP:
-			_reconcile_skipped_draw(duel, turn_p)
-			CustomEffectsTraps.on_standby_tick(duel, turn_p)
-			CustomEffectsSpells.on_standby_tick(duel, turn_p)
-			CustomEffectsMonsters1.on_standby_tick(duel, turn_p)
-			CustomEffectsMonsters2.on_standby_tick(duel, turn_p)
-		elif ph == CustomDuelOps.PHASE_EP:
-			CustomEffectsTraps.on_end_phase(duel, turn_p)
-			CustomEffectsSpells.on_end_phase(duel, turn_p)
-			CustomEffectsMonsters1.on_end_phase(duel, turn_p)
-			CustomEffectsMonsters2.on_end_phase(duel, turn_p)
-			_expire_temp_stats(st, t)
-			_clear_turn_level_flags(st)
-			_destroy_battled_monsters(duel, t)
+		# THE PHASE ARMS FIRE ON A PHASE TRANSITION, NOT ON A COUNTER DELTA. The turn counter and the phase
+		# register are two separate words (custom_duel_ops.gd:392-397 vs :757-761) and five of the six counter
+		# writes leave the phase untouched (duel_port_n.gd:152, duel_port_f.gd:864, custom_duel_ops.gd:3042/3044/
+		# 7804). 2791 Pyro Clock of Destiny is the in-play route: custom_effects_traps.gd:1310-1311 reaches
+		# advance_turn_counter_net, the bare increment, and the card is not phase-gated, so activating it in your
+		# own Standby stepped the counter while 0xa133f2 still read SP. The old gate then re-ran the whole phase
+		# arm on the SAME physical Standby: four families of on_standby_tick, so every payer hanging off it paid
+		# twice. MEASURED on 2639 Silent Swordsman (+500 ATK per Standby pass, custom_effects_monsters_1.gd:3143):
+		# SP pass, counter 1 -> 2 with SP held, SP pass again read 2500 before this change and 2000 after, where
+		# one pass plus the setup pass is 2000 (zz_pc2791_gate.json). A REAL next turn still pays, because it
+		# arrives as SP -> DP -> SP and both moves are phase transitions: same file, 2500 before and after.
+		# The counter delta still updates last_turn_seen, still runs the per-turn resets above, and still runs
+		# _run_delayed_tasks below: a task scheduled for turn N has to fire when the count passes N, which is
+		# what Pyro Clock of Destiny is for.
+		# LIMIT: this assumes every physical phase, including a new turn's Standby, arrives as a phase-register
+		# transition. If a handover can reach SP without the register moving, that Standby stops paying here and
+		# the defect is at the handover, not at this gate.
+		if prev_ph != ph:
+			if ph > CustomDuelOps.PHASE_BP:
+				CustomEffectsMonsters2.apply_bp_end_positions(duel)
+			# "At the end of your Battle Phase" (3910 Mischief of the Time Goddess): the transition OUT of the Battle Phase is
+			# the only tick that can witness it - an End Phase hook cannot see a Battle Phase that the turn left before the End
+			# Phase began, and this tree's engine never reaches the End Phase under the frame pump. prev_t == t keeps a phase
+			# left over from the previous turn's End Phase from reading as a Battle Phase that ended on this turn.
+			if prev_t == t and prev_ph == CustomDuelOps.PHASE_BP and ph > CustomDuelOps.PHASE_BP:
+				CustomEffectsSpells.on_battle_phase_end(duel, turn_p)
+			if ph == CustomDuelOps.PHASE_DP:
+				_prepare_draw_phase(duel, turn_p, t)
+			elif ph == CustomDuelOps.PHASE_SP:
+				_reconcile_skipped_draw(duel, turn_p)
+				CustomEffectsTraps.on_standby_tick(duel, turn_p)
+				CustomEffectsSpells.on_standby_tick(duel, turn_p)
+				CustomEffectsMonsters1.on_standby_tick(duel, turn_p)
+				CustomEffectsMonsters2.on_standby_tick(duel, turn_p)
+			elif ph == CustomDuelOps.PHASE_EP:
+				CustomEffectsTraps.on_end_phase(duel, turn_p)
+				CustomEffectsSpells.on_end_phase(duel, turn_p)
+				CustomEffectsMonsters1.on_end_phase(duel, turn_p)
+				CustomEffectsMonsters2.on_end_phase(duel, turn_p)
+				_expire_temp_stats(st, t)
+				_clear_turn_level_flags(st)
+				_destroy_battled_monsters(duel, t)
 		_run_delayed_tasks(duel, t, ph, turn_p)
 	# Effect Veiler's timing is "during your opponent's Main Phase" and a quiet Main Phase opens no chain, so the
 	# window is opened here - once per phase per player, and only when the card is in that player's hand.

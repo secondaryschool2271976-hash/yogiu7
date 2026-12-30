@@ -1,0 +1,330 @@
+{
+ "file_note": "The phase-arm gate at custom_card_effects.gd:1093 and the counter delta. The counter and the phase register are separate words (custom_duel_ops.gd:392-397 vs :757-761) and five of the six counter writes leave the phase untouched; 2791 Pyro Clock of Destiny reaches the bare increment through advance_turn_counter_net (custom_effects_traps.gd:1310-1311) and is not phase-gated. PAYER: 2639 Silent Swordsman, +500 ATK in CustomEffectsMonsters1.on_standby_tick (custom_effects_monsters_1.gd:3143-3144), a payer that really does hang off the gate. NOT 1068 Snatch Steal: its custom standby arm was removed by order on 2026-12-28 (custom_effects_spells.gd:4286-4298) and the engine's own pass pays it, so the gate cannot double it any more. THE PHASE REGISTER IS SET TO SP (1) in every cell, and that is the whole point: the engine's own frame pump ticks on_phase_tick with the register's phase, so with SP in the register the ticks between the steps keep reading SP and the counter delta is the ONLY thing that can re-fire the arm. With the register at 2 the pump moves the phase between steps and the second payment is a real phase transition, which is why a first version of these cells read 2500 before and after the fix and proved nothing.",
+ "scenarios": [
+  {
+   "name": "2791 GATE DOUBLED MUTANT (must go RED): the same board and the same three steps, asserting 2500 - the number the counter delta produced BEFORE the fix.",
+   "note": "The witness the doubled cell needs: 2500 is exactly the doubled payment, so a board that reads it again has re-opened the defect.",
+   "expect_fail": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2639,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   }
+  },
+  {
+   "name": "2791 GATE DOUBLED: one SP pass, counter 1 -> 2 with SP held, SP pass again - one physical Standby, must pay once (2000).",
+   "note": "The defect measurement: base 1000 + the setup pass 500 + one arm run 500 = 2000, and the counter delta must add nothing. Before the fix the third step re-ran the whole SP arm on the same physical Standby and this read 2500.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2639,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "2791 GATE DOUBLED MUTANT (must go RED): the same board and the same three steps, asserting 2500 - the number the counter delta produced BEFORE the fix."
+  },
+  {
+   "name": "2791 GATE CONTROL MUTANT (must go RED): the same board and one SP pass, asserting 2500 - a number only a second payment could produce.",
+   "note": "The witness for the one-pass control: without the counter move there is no second payment, so 2500 must be absent.",
+   "expect_fail": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2639,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   }
+  },
+  {
+   "name": "2791 GATE CONTROL ONE PASS: the same board and the same first step, no counter move and no second pass - 1500, so the doubled cell's extra 500 is the second payment.",
+   "note": "Control: the same board and the same first step, no counter move and no second pass. 2000 = base 1000 + the setup pass 500 + one arm run 500, so the doubled cell's extra 500 is the counter delta's second payment and nothing else.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2639,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "2791 GATE CONTROL MUTANT (must go RED): the same board and one SP pass, asserting 2500 - a number only a second payment could produce."
+  },
+  {
+   "name": "2791 GATE REAL NEXT TURN: SP pass, counter 1 -> 2, then the new turn's DP -> SP - two physical Standbys, both pay (2000). Must stay 2000 after the fix.",
+   "note": "The part that must not break: the phase register moves SP -> DP -> SP across the turn change, so the new turn's Standby is a phase transition and pays once more. 2500 before and after the fix.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2639,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   }
+  },
+  {
+   "name": "1068 SNATCH MUTANT (must go RED): the same board and the same three steps, asserting p1.lp 9000 - the number the ENGINE's own pass produces, which a bare custom tick does not reach.",
+   "note": "The witness for the Snatch control: it keeps the board honest about why 8000 is the right number here.",
+   "expect_fail": true,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "phase": 1,
+   "allow_st_zone_monster": true,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 6,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 1,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1
+     },
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 9000
+   }
+  },
+  {
+   "name": "1068 SNATCH CONTROL: the board from the report, driven the same way - the engine's own Standby pass is what pays this card now, so this cell is here to keep the board honest, not to prove the gate.",
+   "note": "1068 has no custom standby payer since 2026-12-28 (custom_effects_spells.gd:4286-4298); a bare custom SP tick pays it nothing, which is why this board cannot show the gate's double.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1068,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "allow_st_zone_monster": true,
+   "phase": 1,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 6,
+     "flags": {
+      "equip_from_opponent": 1068
+     }
+    }
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 1,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1
+     },
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "allow_static_expect": true,
+   "static_expect_mutant": "1068 SNATCH MUTANT (must go RED): the same board and the same three steps, asserting p1.lp 9000 - the number the ENGINE's own pass produces, which a bare custom tick does not reach."
+  }
+ ]
+}
