@@ -202,6 +202,13 @@ var _sc_refused_stx: String = ""
 ## declaring player's hand declaration and taken out again by the engine's own set-from-pile, so the placement
 ## runs the engine path and nothing is written into a zone by hand. Reset per cell.
 var _jst_zone: Array = []
+## WHAT THE HAND COUNT MEANS FOR THIS CELL (2026-12-30). Without hand_exact the deal pads the hand to six, so a
+## declared hand of two reads six and the number says nothing about the fixture's claim; with hand_exact the
+## trim runs and the same key reads the declared count. `p0.hand.count` reported both as one number, which is
+## the "true number about the wrong thing" shape this morning has been about from four directions. The reader
+## now says which one it is reporting, on every read.
+var _sc_hand_exact: bool = false
+var _sc_hand_decl: Array = [[], []]
 ## R-GA (2026-12-10): a guard fired and NOT ONE assertion was checked. An assertion block sitting below a return
 ## reads exactly like this - the guards inside it still raise, and no claim is ever counted - so a green there is a
 ## green about nothing. Refused by name. A cell whose guards merely OUTNUMBER its arms is NOT refused: two assertions
@@ -6874,6 +6881,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_guard_raise("harness-scenario-s-act-has-unread")
 			failures += 1
 	var hands := [_ids(sc.get("hand", [[], []])[0]), _ids(sc.get("hand", [[], []])[1])]
+	_sc_hand_exact = bool(sc.get("hand_exact", false))
+	_sc_hand_decl = [hands[0].duplicate(), hands[1].duplicate()]
 	# "summon_post" / "gy_post": cards put on the field / in the GY after the deal through the
 	# effect ops. Works on the Joey engine too, whose scenario loader ignores field and grave.
 	var post_summon := [_ids(sc.get("summon_post", [[], []])[0]), _ids(sc.get("summon_post", [[], []])[1])]
@@ -22402,6 +22411,16 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	for hck in ex.keys():
 		if str(hck).find(".hand.count") >= 0:
 			_handcount_warns += 1
+			# THE NUMBER AND WHAT IT MEANS, TOGETHER (2026-12-30). Without hand_exact the deal pads the hand to six,
+			# so a declared hand of two reads six and the key says nothing about the fixture's claim; with hand_exact
+			# the trim runs and the same key reads the declared count. Both used to arrive as one number, which is
+			# the "true number about the wrong thing" shape. This line names which one it is, with the declaration
+			# beside it, on every hand.count assertion.
+			var _hcx_p: int = int(str(hck).substr(1, 1))
+			var _hcx_e: int = (1 - _hcx_p) if CustomDuelOps.is_joey(duel) else _hcx_p
+			print("  HAND.COUNT %s: live=%d, declared=%d, %s" % [str(hck), CustomDuelOps.pile_count(duel, _hcx_e, CustomDuelOps.LOC_HAND),
+				(_sc_hand_decl[_hcx_p] as Array).size(),
+				"TRIMMED - hand_exact ran, the live count IS the declaration" if _sc_hand_exact else "PADDED - hand_exact did NOT run, the live count is the deal's hand and NOT the declaration"])
 			print("  HARNESS WARNING hand.count assertion '%s': the hand is PADDED TO SIX: the declared cards sit at the front and fillers (2521/2522) fill the rest (4 declared arrives as 4 + 2 fillers, 5 as 5 + 1, 6 as 6 + 0 - measured 2026-12-11 with a hold act), so the count before the act is always 6 and after it 6 minus what the act spent, not 5 + declared. Assert the pile the card ends in (p0.grave.has:<id>, p0.banish.has:<id>), or p0.hand.has:<id> for an id the cell itself declared - never 2521 or 2522, which the opening draw puts in every hand before the act runs. Counted as handcount_warn in the trailer; not a failure." % str(hck))
 		if str(hck).find(".events.") >= 0:
 			_events_warns += 1
