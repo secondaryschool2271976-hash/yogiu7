@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "JOEY TWIN: Ra Tribute Summoned with three Red-Eyes (2400 each), Ancient Chant flag NOT set - the printed route gives 7900+7200=15100",
+   "name": "JOEY TWIN: Ra Tribute Summoned with three Red-Eyes (2400 each), Ancient Chant flag NOT set - the printed route gives 7900+7200=15100 (NON-DISCRIMINATING: no interloper, green under either rule)",
    "hand": [
     [],
     [
@@ -49,10 +49,10 @@
     "p1.field.0": 2501,
     "p1.atk.0": 15100
    },
-   "note": "The Joey half of zz_2507_rule.json. The flag is the only difference between this cell and the next one, and it is set with set_pflags rather than by driving 2507's banishment, because what this twin tests is the STAT PATH: whether the Ancient Chant arm goes live on Joey and reads the Tributes. It does NOT test the discriminator - putting a card in the GY after the summon needs send_gy, which is an st_native op, and joey_hand_action's steps do not chain ops."
+   "note": "The Joey half of zz_2507_rule.json. The flag is the only difference between this cell and the next one, and it is set with set_pflags rather than by driving 2507's banishment, because what this twin tests is the STAT PATH: whether the Ancient Chant arm goes live on Joey and reads the Tributes. It does NOT test the discriminator - putting a card in the GY after the summon needs send_gy, which is an st_native op, and joey_hand_action's steps do not chain ops. NON-DISCRIMINATING BY CONSTRUCTION: with no interloper in the GY the two rules agree, so this cell reads the same number under the printed rule (sum of the Tributes) and under the deleted route (the newest three in the GY). MEASURED 2026-12-30 on base 8cd8e530, where the wrong route was still live in the Joey arm at extra_card_effects.gd:1630: this cell read 15100 anyway, because the newest three in the GY were the Tributes themselves. A GREEN here is therefore NOT evidence about the Joey stat arm and must not be quoted as one; the discriminating measurement is zz_2507_rule.json's send_gy interloper on the Core."
   },
   {
-   "name": "JOEY TWIN: the same board with ancient_chant_ra_buff_turn set for this turn - the Ancient Chant arm must read the Tributes too, 15100",
+   "name": "JOEY TWIN: the same board with ancient_chant_ra_buff_turn set for this turn - the Ancient Chant arm must read the Tributes too, 15100 (NON-DISCRIMINATING: no interloper, green under either rule)",
    "hand": [
     [],
     [
@@ -100,7 +100,7 @@
     "p1.field.0": 2501,
     "p1.atk.0": 15100
    },
-   "note": "The arm goes live on Joey only if the pflag and Ra's summoned_turn both equal the turn number, so turn_no pins the turn to 1 and set_pflags writes the flag the effect writes. Same expectation as the cell above: after the 29 Dec fix both routes read last_tribute_ids, so the number must NOT move when the flag moves. If this cell reads 13900 or anything else, the Joey arm is live and reading something other than the Tributes.",
+   "note": "The arm goes live on Joey only if the pflag and Ra's summoned_turn both equal the turn number, so turn_no pins the turn to 1 and set_pflags writes the flag the effect writes. Same expectation as the cell above: after the 29 Dec fix both routes read last_tribute_ids, so the number must NOT move when the flag moves. If this cell reads 13900 or anything else, the Joey arm is live and reading something other than the Tributes. NON-DISCRIMINATING BY CONSTRUCTION: with no interloper in the GY the two rules agree, so this cell reads the same number under the printed rule (sum of the Tributes) and under the deleted route (the newest three in the GY). MEASURED 2026-12-30 on base 8cd8e530, where the wrong route was still live in the Joey arm at extra_card_effects.gd:1630: this cell read 15100 anyway, because the newest three in the GY were the Tributes themselves. A GREEN here is therefore NOT evidence about the Joey stat arm and must not be quoted as one; the discriminating measurement is zz_2507_rule.json's send_gy interloper on the Core.",
    "set_pflags": [
     {},
     {
