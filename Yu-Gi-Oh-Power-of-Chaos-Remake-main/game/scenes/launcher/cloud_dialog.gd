@@ -10,7 +10,18 @@ var _copied_code := ""
 var _tab := "github"
 var _editing_google := false
 
+## El cuerpo vive dentro de un area con scroll: la ventana puede ser mas corta que el contenido.
+## En una ventana de 1280x591 la vista de conflicto mide 665 de alto y sus dos botones quedaban
+## por debajo del borde inferior, donde no llega ni el toque ni el clic (reportado 2026-12-31).
+var _scroll := ScrollContainer.new()
+var _body := VBoxContainer.new()
+var _body_label := Label.new()
+## Margen que la ventana deja libre contra el borde de la pantalla, para que quepan el titulo
+## y el borde. El alto util del cuerpo es el alto del lienzo menos dos veces esto.
+const EDGE := 10
 var _box := VBoxContainer.new()
+## Ultimo lienzo medido, para recentrar cuando cambia de tamano.
+var _canvas := Vector2.ZERO
 var _banner := PanelContainer.new()
 var _banner_title := Label.new()
 var _banner_sub := Label.new()
@@ -37,6 +48,7 @@ func _ready() -> void:
 	CloudSync.changed.connect(_refresh)
 	custom_action.connect(_action)
 	about_to_popup.connect(_on_about_to_popup)
+	get_tree().root.size_changed.connect(_on_canvas_resized)
 
 
 func _build_controls() -> void:
@@ -123,7 +135,29 @@ func _build_controls() -> void:
 	_status_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
 	_box.add_child(_status_label)
 
-	add_child(_box)
+	# El texto de las vistas de estado y la vista de configuracion son excluyentes: comparten el
+	# cuerpo, asi que la ventana tiene un solo sitio que encoger y un solo scroll.
+	_body.add_theme_constant_override("separation", 0)
+	# Un hijo del ScrollContainer solo ocupa el ancho visible si pide expandirse: sin esto el cuerpo
+	# se queda con su ancho minimo (1 px de texto ajustado) y la etiqueta envuelve cada palabra.
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Mismo ajuste de linea que usaba la etiqueta propia del AcceptDialog (dialog_autowrap).
+	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_body_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body_label.visible = false
+	_body.add_child(_body_label)
+	_body.add_child(_box)
+	# El alto minimo de la etiqueta y de la vista de configuracion depende del ancho (el texto se
+	# ajusta), y ninguno de los dos avisa a su contenedor cuando eso cambia: sin este aviso el
+	# cuerpo se queda con el alto de un ancho que ya no tiene y la ventana miente.
+	_body_label.resized.connect(_on_body_child_resized)
+	_box.resized.connect(_on_body_child_resized)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.add_child(_body)
+	# AcceptDialog coloca y dimensiona solo a sus hijos Control directos (_update_child_rects):
+	# el area con scroll recibe asi el hueco entre el borde del panel y la fila de botones, y la
+	# fila de botones sigue anclada abajo, siempre visible.
+	add_child(_scroll)
 
 
 func _style_line_edit(edit: LineEdit) -> void:
@@ -152,6 +186,96 @@ func _on_about_to_popup() -> void:
 	if _gd_sec_edit.text == "" and str(cfg.get("desktop_secret", "")) != "":
 		_gd_sec_edit.text = str(cfg.get("desktop_secret", ""))
 	_refresh()
+	# Window::popup() emite about_to_popup ANTES de aplicar el tamano que le paso popup_centered()
+	# (window.cpp, popup(): emit_signal, luego set_size(screen_rect.size)), asi que un ajuste hecho
+	# aqui se pierde. El ajuste definitivo va diferido, al final del mismo fotograma.
+	_fit.call_deferred()
+
+
+## El texto del cuerpo. No va por dialog_text: esa etiqueta es la que hace crecer la ventana sin
+## limite, y es justo lo que dejaba los botones fuera de la pantalla.
+func _set_body(text: String) -> void:
+	dialog_text = ""
+	_body_label.text = text
+	_body_label.visible = text != ""
+	# Label no avisa a su contenedor cuando su alto minimo cambia al ajustar el texto (solo lo hace
+	# si recorta): sin esto el VBox se queda con el alto de la forma anterior y el scroll miente.
+	_body_label.update_minimum_size()
+
+
+func _on_body_child_resized() -> void:
+	_body.update_minimum_size()
+	if visible:
+		_fit.call_deferred()
+
+
+## Lo que la ventana necesita: el tamano natural de siempre, recortado a lo que cabe en pantalla.
+func _want_size() -> Vector2i:
+	if not is_inside_tree():
+		return size
+	var canvas: Vector2 = get_tree().root.get_visible_rect().size
+	if canvas.x <= 0.0 or canvas.y <= 0.0:
+		return size
+	var panel := get_theme_stylebox("panel", "AcceptDialog")
+	var h_margins: float = panel.get_margin(SIDE_LEFT) + panel.get_margin(SIDE_RIGHT)
+	var v_margins: float = panel.get_margin(SIDE_TOP) + panel.get_margin(SIDE_BOTTOM)
+	var bar: Control = get_ok_button().get_parent() as Control
+	var bar_size: Vector2 = bar.get_combined_minimum_size()
+	var body_w_min: float = _body.get_combined_minimum_size().x
+	var want_w: float = minf(maxf(maxf(float(min_size.x), bar_size.x + h_margins), body_w_min + h_margins),
+			canvas.x - 2.0 * EDGE)
+	# La etiqueta ajusta el texto, asi que su alto depende del ancho que va a tener: se mide a ese
+	# ancho, no al que tenia. get_minimum_size() vuelve a dar forma al texto al cambiar el ancho.
+	_body_label.size = Vector2(want_w - h_margins, _body_label.size.y)
+	_body_label.update_minimum_size()
+	var body_h := 0.0
+	var shown := 0
+	for child in _body.get_children():
+		var c := child as Control
+		if c == null or not c.visible:
+			continue
+		body_h += _body_label.get_minimum_size().y if c == _body_label else c.get_combined_minimum_size().y
+		shown += 1
+	body_h += float(_body.get_theme_constant("separation") * maxi(0, shown - 1))
+	var want_h: float = body_h + bar_size.y + float(get_theme_constant("buttons_separation", "AcceptDialog")) + v_margins
+	# La ventana dibuja su titulo por ENCIMA de su rect (el borde incrustado tiene margen de
+	# expansion): si no se reserva ese alto, la ventana cabe pero el titulo queda fuera de pantalla.
+	var border := get_theme_stylebox("embedded_border", "Window")
+	var above: float = border.expand_margin_top if border != null else 0.0
+	var below: float = border.expand_margin_bottom if border != null else 0.0
+	return Vector2i(int(ceil(want_w)), int(ceil(minf(want_h, canvas.y - above - below - 2.0 * EDGE))))
+
+
+## Ajusta la ventana al contenido sin pasarse nunca del lienzo. Se llama al refrescar y cuando el
+## lienzo cambia de tamano (rotar el telefono, redimensionar la ventana en el PC).
+func _fit() -> void:
+	if not is_inside_tree():
+		return
+	_canvas = get_tree().root.get_visible_rect().size
+	var want := _want_size()
+	var before := Vector2i(size)
+	if before == want:
+		return
+	size = want
+	# El titulo vive por encima del rect: la ventana nunca se pega al borde de arriba.
+	var border := get_theme_stylebox("embedded_border", "Window")
+	if border != null:
+		position.y = maxi(position.y, int(border.expand_margin_top + EDGE))
+	# popup_centered() centro el tamano que pedia el contenido, que puede ser mas alto que la
+	# pantalla: al recortarlo se corre media diferencia para seguir centrado en vez de colgar por
+	# encima del borde de arriba, donde no se ve el titulo ni se puede arrastrar la ventana.
+	position += (before - want) / 2
+
+
+## Un cambio de lienzo no es un cambio de contenido: la ventana tiene que seguir centrada en el
+## lienzo nuevo, no en el punto donde estaba.
+func _on_canvas_resized() -> void:
+	if not visible:
+		return
+	var before := _canvas
+	_fit()
+	if before.x > 0.0 and before.y > 0.0:
+		position += Vector2i((_canvas - before) / 2.0)
 
 
 func _tr(ar: String, es: String, en: String) -> String:
@@ -172,16 +296,16 @@ func _refresh() -> void:
 
 	if not CloudSync.available():
 		_box.visible = false
-		dialog_text = _tr(
+		_set_body(_tr(
 			"التخزين غير متاح للكتابة على هذا الجهاز.",
 			"El almacenamiento no está disponible en este dispositivo.",
-			"Storage is not writable on this device.")
-		reset_size()
+			"Storage is not writable on this device."))
+		_fit()
 		return
 
 	if CloudSync.state == "off":
 		_show_setup_view()
-		reset_size()
+		_fit()
 		return
 
 	_box.visible = false
@@ -248,12 +372,12 @@ func _refresh() -> void:
 						lines.append(CloudSync.detail)
 			_add(_tr("مزامنة الآن", "Sincronizar ahora", "Sync now"), "sync")
 			_add(_tr("فصل الحساب", "Desconectar", "Disconnect"), "unlink")
-	dialog_text = "\n".join(lines)
-	reset_size()
+	_set_body("\n".join(lines))
+	_fit()
 
 
 func _show_setup_view() -> void:
-	dialog_text = ""
+	_set_body("")
 	_box.visible = true
 	_banner_title.text = _tr("☁️ بوابة المزامنة السحابية للبطاقات والحفظ", "☁️ Sincronización en la Nube", "☁️ Cloud Save & Trunk Sync")
 	_banner_sub.text = _tr(
@@ -322,7 +446,7 @@ func _action(action: StringName) -> void:
 			if did == "" or dsec == "":
 				_status_label.visible = true
 				_status_label.text = _tr("أدخل كلاً من Client ID و Client Secret.", "Introduce Client ID y Client Secret.", "Enter both Client ID and Client Secret.")
-				reset_size()
+				_fit()
 				return
 			if CloudSync.save_google_config(did, dsec):
 				_editing_google = false
