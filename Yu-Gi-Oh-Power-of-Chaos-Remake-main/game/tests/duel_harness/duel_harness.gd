@@ -192,6 +192,12 @@ var _sc_refused_kc: String = ""
 ## was never there, and a green on it proves the handler runs when the event arrives and nothing about the card. Refused,
 ## with the reason saying FIXTURE so nobody reads it as a card finding.
 var _sc_refused_sent: String = ""
+## R-STX (2026-12-30): A DECLARED S/T FIELD ENTRY WAS NOT PLACED, so the board is not the board the fixture
+## declared. On Joey the `field` translation carries monsters (zones 0-4) only; a zone 5-9 entry used to print,
+## raise a guard and add a FAILURE, which reads as a card finding - the shape that sent this lane after 4015 on a
+## board that never had the card it was about. A cell whose declared board was not placed has not been measured,
+## so it is refused in the same voice as R-AA/R-SENT and appears in refused_by_rule.
+var _sc_refused_stx: String = ""
 ## R-GA (2026-12-10): a guard fired and NOT ONE assertion was checked. An assertion block sitting below a return
 ## reads exactly like this - the guards inside it still raise, and no claim is ever counted - so a green there is a
 ## green about nothing. Refused by name. A cell whose guards merely OUTNUMBER its arms is NOT refused: two assertions
@@ -4645,6 +4651,7 @@ func _run() -> void:
 		_sc_refused_aa = ""
 		_sc_refused_kc = ""
 		_sc_refused_sent = ""
+		_sc_refused_stx = ""
 		_sc_refused_guard = ""
 		_sc_refused_decl = ""
 		_sc_refused_cov = ""   # R-NR is per cell, like every other refusal flag
@@ -5818,6 +5825,10 @@ func _run() -> void:
 			# Same rule, different defect: an impossible board is not a measurement either. Registered in the same
 			# place, in the same voice, so == REFUSED cells=N and the exit code see it without a second mechanism.
 			_refused_cells[_sc_name] = "R-SENT :: %s" % _sc_refused_sent
+		if _sc_refused_stx != "":
+			# A board the harness could not build is not a measurement either. Registered with the other refusals so
+			# == REFUSED and the exit code see it, and so refused_by_rule counts it.
+			_refused_cells[_sc_name] = "R-STX :: %s" % _sc_refused_stx
 		if _sc_refused_noop != "":
 			# R-NOOP registered FIRST: a step naming an op that has no dispatch branch anywhere is the most specific
 			# fact about the cell, and any guard it raised on the way is a consequence of it, not a separate finding.
@@ -6120,6 +6131,8 @@ func _run() -> void:
 			_cell_verdict = "REFUSED (R-SENT: %s - neither a pass nor a card finding)" % _sc_refused_sent
 		elif _sc_refused_tg != "":
 			_cell_verdict = "REFUSED (R-TG: %s - neither a pass nor a card finding)" % _sc_refused_tg
+		elif _sc_refused_stx != "":
+			_cell_verdict = "REFUSED (R-STX: %s - neither a pass nor a card finding)" % _sc_refused_stx
 		elif _sc_refused_guard != "":
 			_cell_verdict = "REFUSED (R-GA: %s - neither a pass nor a card finding)" % _sc_refused_guard
 		elif _sc_refused_decl != "":
@@ -6611,12 +6624,12 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-AD": 0, "R-SEQ": 0, "R-TG": 0, "R-CN": 0, "R-MA": 0}
+	var _rbr: Dictionary = {"R-NOOP": 0, "R-AA": 0, "R-SENT": 0, "R-GA": 0, "R-DU": 0, "R-OP": 0, "R-KEY": 0, "R-UA": 0, "R-EK": 0, "R-AC": 0, "R-KC": 0, "R-AB": 0, "R-AD": 0, "R-SEQ": 0, "R-TG": 0, "R-CN": 0, "R-MA": 0, "R-STX": 0}
 	for _rk in _refused_cells.values():
 		var _rcode: String = str(_rk).split(" ::")[0]
 		if _rbr.has(_rcode):
 			_rbr[_rcode] = int(_rbr[_rcode]) + 1
-	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d,R-TG:%d,R-CN:%d,R-MA:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"], _rbr["R-TG"], _rbr["R-CN"], _rbr["R-MA"]])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d refused_by_rule=R-NOOP:%d,R-AA:%d,R-SENT:%d,R-GA:%d,R-DU:%d,R-OP:%d,R-KEY:%d,R-UA:%d,R-EK:%d,R-AC:%d,R-KC:%d,R-AB:%d,R-AD:%d,R-SEQ:%d,R-TG:%d,R-CN:%d,R-MA:%d,R-STX:%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size(), _rbr["R-NOOP"], _rbr["R-AA"], _rbr["R-SENT"], _rbr["R-GA"], _rbr["R-DU"], _rbr["R-OP"], _rbr["R-KEY"], _rbr["R-UA"], _rbr["R-EK"], _rbr["R-AC"], _rbr["R-KC"], _rbr["R-AB"], _rbr["R-AD"], _rbr["R-SEQ"], _rbr["R-TG"], _rbr["R-CN"], _rbr["R-MA"], _rbr["R-STX"]])
 	if not _missing_cells.is_empty():
 		if _exit_code == 0:
 			_exit_code = 4
@@ -6990,9 +7003,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		sc["jplace"] = tr_m
 		print("  FIELD->JOEY: %d monster(s) placed by zone (adapter p -> engine 1-p)" % tr_m.size())
 		if not tr_s.is_empty():
-			printerr("  !! HARNESS: '%s' has %d S/T field entr(ies): Joey S/T placement is not translated from `field` yet, use jst/jst_up for those" % [name, tr_s.size()])
+			var _stx_ids: Array = []
+			for _se4 in tr_s:
+				_stx_ids.append(str(_se4["card"]))
+			_sc_refused_stx = ("%d S/T field entr(ies) in zone 5-9 declared and NOT placed: card(s) %s :: on Joey the `field` translation carries monsters (zones 0-4) only, so the S/T zones this cell declares are empty and nothing it asserts about them is a measurement (use jst/jst_up, or `field` once the translation lands)" % [tr_s.size(), ", ".join(_stx_ids)])
+			print("== REFUSED [R-STX] %s :: %s" % [name, _sc_refused_stx])
 			_guard_raise("harness-s-has-d-s-t")
-			failures += 1
 	# R-ST (2026-12-14): SET SPELL/TRAP ENTRIES ARE PLACED AFTER THE OPENING SEQUENCE, NOT DURING IT.
 	# Measured with three byte reads on one probe (probe_face_kind.json): an S/T entry declared c != 0 in zone 5-9
 	# lands FACE-DOWN (u16@+6 = 0) about 20 frames after the placement gate opens and is FACE-UP (u16@+6 = 2) by
