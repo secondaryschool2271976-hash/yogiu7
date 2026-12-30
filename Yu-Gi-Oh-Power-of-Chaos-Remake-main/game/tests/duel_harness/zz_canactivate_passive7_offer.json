@@ -74,7 +74,7 @@
    }
   },
   {
-   "name": "OFFER 2597 Level Limit - Area B face-up in a Spell/Trap zone: Activate must not be offered",
+   "name": "OFFER 2597 Level Limit - Area B face-up in a Spell/Trap zone: Activate must not be offered [MASK ARTIFACT - the player's path DOES show bit 0x8 on this board (twin: 0x28); this mask_not 8 passes only because the op's own call reads 0x0, so a GREEN is not evidence that Activate is refused]",
    "field": [
     [
      {
@@ -95,10 +95,11 @@
       "mask_not": 8
      }
     ]
-   }
+   },
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x0 on this board while the zone_tap twin (zz_canactivate_passive7_offer_twins.json, cell '1') read 0x28 on the same board and moment. The cell passes mask_not 8 on a board where the player offers Activate. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_zz_canactivate_passive7_offer.log and twins_zz_canactivate_passive7_offer_twins.json.log."
   },
   {
-   "name": "OFFER 2604 Marshmallon Glasses face-up: Activate must not be offered",
+   "name": "OFFER 2604 Marshmallon Glasses face-up: Activate must not be offered [MASK ARTIFACT - the player's path DOES show bit 0x8 on this board (twin: 0x28); this mask_not 8 passes only because the op's own call reads 0x0, so a GREEN is not evidence that Activate is refused]",
    "field": [
     [
      {
@@ -119,10 +120,11 @@
       "mask_not": 8
      }
     ]
-   }
+   },
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x0 on this board while the zone_tap twin (zz_canactivate_passive7_offer_twins.json, cell '2') read 0x28 on the same board and moment. The cell passes mask_not 8 on a board where the player offers Activate. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_zz_canactivate_passive7_offer.log and twins_zz_canactivate_passive7_offer_twins.json.log."
   },
   {
-   "name": "OFFER 2788 Spiritual Energy Settle Machine face-up: Activate must not be offered",
+   "name": "OFFER 2788 Spiritual Energy Settle Machine face-up: Activate must not be offered [MASK ARTIFACT - the player's path DOES show bit 0x8 on this board (twin: 0x28); this mask_not 8 passes only because the op's own call reads 0x0, so a GREEN is not evidence that Activate is refused]",
    "field": [
     [
      {
@@ -143,10 +145,11 @@
       "mask_not": 8
      }
     ]
-   }
+   },
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x0 on this board while the zone_tap twin (zz_canactivate_passive7_offer_twins.json, cell '3') read 0x28 on the same board and moment. The cell passes mask_not 8 on a board where the player offers Activate. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_zz_canactivate_passive7_offer.log and twins_zz_canactivate_passive7_offer_twins.json.log."
   },
   {
-   "name": "OFFER 2838 Mirage of Nightmare face-up: Activate must not be offered",
+   "name": "OFFER 2838 Mirage of Nightmare face-up: Activate must not be offered [MASK ARTIFACT - the player's path DOES show bit 0x8 on this board (twin: 0x28); this mask_not 8 passes only because the op's own call reads 0x0, so a GREEN is not evidence that Activate is refused]",
    "field": [
     [
      {
@@ -167,10 +170,11 @@
       "mask_not": 8
      }
     ]
-   }
+   },
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x0 on this board while the zone_tap twin (zz_canactivate_passive7_offer_twins.json, cell '4') read 0x28 on the same board and moment. The cell passes mask_not 8 on a board where the player offers Activate. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_zz_canactivate_passive7_offer.log and twins_zz_canactivate_passive7_offer_twins.json.log."
   },
   {
-   "name": "OFFER 2845 Dark Snake Syndrome face-up: Activate must not be offered",
+   "name": "OFFER 2845 Dark Snake Syndrome face-up: Activate must not be offered [MASK ARTIFACT - the player's path DOES show bit 0x8 on this board (twin: 0x28); this mask_not 8 passes only because the op's own call reads 0x0, so a GREEN is not evidence that Activate is refused]",
    "field": [
     [
      {
@@ -191,10 +195,11 @@
       "mask_not": 8
      }
     ]
-   }
+   },
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x0 on this board while the zone_tap twin (zz_canactivate_passive7_offer_twins.json, cell '5') read 0x28 on the same board and moment. The cell passes mask_not 8 on a board where the player offers Activate. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_zz_canactivate_passive7_offer.log and twins_zz_canactivate_passive7_offer_twins.json.log."
   },
   {
-   "name": "OFFER 2948 Senri Eye face-up: Activate must not be offered (its Standby-Phase prompt is allowed to open here)",
+   "name": "OFFER 2948 Senri Eye face-up: Activate must not be offered (its Standby-Phase prompt is allowed to open here) [MASK ARTIFACT - the player's path DOES show bit 0x8 on this board (twin: 0x28); this mask_not 8 passes only because the op's own call reads 0x0, so a GREEN is not evidence that Activate is refused]",
    "field": [
     [
      {
@@ -216,7 +221,8 @@
      }
     ]
    },
-   "allow_open_prompt": true
+   "allow_open_prompt": true,
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x0 on this board while the zone_tap twin (zz_canactivate_passive7_offer_twins.json, cell '6') read 0x28 on the same board and moment. The cell passes mask_not 8 on a board where the player offers Activate. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_zz_canactivate_passive7_offer.log and twins_zz_canactivate_passive7_offer_twins.json.log."
   },
   {
    "name": "OFFER 3292 Neo Space face-up in the Field Zone: Activate must not be offered",

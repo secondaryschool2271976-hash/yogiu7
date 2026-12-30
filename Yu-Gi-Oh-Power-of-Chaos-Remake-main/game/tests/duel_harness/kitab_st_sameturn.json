@@ -51,7 +51,7 @@
    }
   },
   {
-   "name": "CORE custom Normal Spell 2830 set (opp has fd monster): Activate offered on the set turn (engine arms Normal Spells at Set; rules allow) and after turn start",
+   "name": "CORE custom Normal Spell 2830 set (opp has fd monster): Activate offered on the set turn (engine arms Normal Spells at Set; rules allow) and after turn start [MASK ARTIFACT - the player's path never showed bit 0x8 on this board (twin: 0x22 (turn 1)); the mask_has 8 here is the op's own call, so a GREEN is not evidence that Activate is offered]",
    "hand": [
     [
      2830
@@ -101,7 +101,8 @@
    },
    "expect": {
     "p0.field.0": 0
-   }
+   },
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x8 (turn 1) on this board while the zone_tap twin (kitab_st_sameturn_twins.json, cell '2830 set spell (twin)') read 0x22 (turn 1) on the same board and moment. The cell goes GREEN on a bit the player never sees; its turn-2 twin tap found no card and printed no reading. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_kitab_st_sameturn.log and twins_kitab_st_sameturn_twins.json.log."
   }
  ]
 }

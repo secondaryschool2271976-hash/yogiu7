@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "kc_set_trap_activatable_same_turn_native",
+   "name": "kc_set_trap_activatable_same_turn_native [MASK ARTIFACT - the player's path never showed bit 0x8 on this board (twin: 0x0); the mask_has 8 here is the op's own call, so a GREEN is not evidence that Activate is offered]",
    "phase": 2,
    "field": [
     [
@@ -53,7 +53,8 @@
    },
    "expect": {
     "p0.field.5": 2529
-   }
+   },
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x8 on this board while the zone_tap twin (leg_kc_twins.json, cell 'kc_set_trap_activatable_same_turn_native (twin)') read 0x0 on the same board and moment. The cell goes GREEN on a bit the player never sees. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_leg_kc.log and twins_leg_kc_twins.json.log."
   }
  ]
 }

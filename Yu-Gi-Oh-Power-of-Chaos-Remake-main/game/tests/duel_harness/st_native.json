@@ -268,7 +268,7 @@
    }
   },
   {
-   "name": "st_native same-turn 1306: set turn menu mask has no activation bit (0x8), next turn it does",
+   "name": "st_native same-turn 1306: set turn menu mask has no activation bit (0x8), next turn it does [MASK ARTIFACT - the player's path never showed bit 0x8 on this board (twin: 0x0 (turn 2)); the mask_has 8 here is the op's own call, so a GREEN is not evidence that Activate is offered]",
    "hand": [
     [
      1306
@@ -311,10 +311,11 @@
       "z": 5
      }
     ]
-   }
+   },
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x8 (turn 2, face-down) on this board while the zone_tap twin (st_native_twins.json, cell '1306 same-turn (twin)') read 0x0 (turn 2) on the same board and moment. The cell goes GREEN on a bit the player never sees. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_st_native.log and twins_st_native_twins.json.log."
   },
   {
-   "name": "RECORD st_native same-turn 1026: records the set-turn menu mask (no activation bit 0x8) and the next turn's",
+   "name": "RECORD st_native same-turn 1026: records the set-turn menu mask (no activation bit 0x8) and the next turn's [MASK ARTIFACT - the player's path never showed bit 0x8 on this board (twin: 0x0 (turn 2)); the mask_has 8 here is the op's own call, so a GREEN is not evidence that Activate is offered]",
    "hand": [
     [
      1026
@@ -345,7 +346,8 @@
       "mask_has": 8
      }
     ]
-   }
+   },
+   "note": "MASK ARTIFACT, measured 2026-12-30 at harness fe02b71dd383f5af5d96a3459f7fe644 (tree f9c56383, --game=yugi): the st_menu op's own call read 0x8 (turn 2) on this board while the zone_tap twin (st_native_twins.json, cell '1026 same-turn (twin)') read 0x0 (turn 2) on the same board and moment. The cell goes GREEN on a bit the player never sees. See /workspace/rablast/ST_MENU-TWINS-BASE-AT-TIP.md; logs orig_st_native.log and twins_st_native_twins.json.log."
   },
   {
    "name": "RECORD st_native same-turn CONTROL false-expect 1306: records whether activation is offered on the set turn",
