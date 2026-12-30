@@ -55,7 +55,7 @@ desktop_client_secret=""
 
 [online_duel]
 
-relay_url="https://poc-online-relay.onrender.com"
+relay_url="https://poc-relay.abdulrahman-anime.workers.dev"
 
 [debug]
 

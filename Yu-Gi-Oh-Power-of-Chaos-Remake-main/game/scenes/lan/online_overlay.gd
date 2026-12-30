@@ -482,6 +482,13 @@ func _save_prefs(player_name: String, relay_url: String, last_ip := "") -> void:
 		lan_cfg["last_ip"] = last_ip
 	SaveData.data["lan"] = lan_cfg
 	SaveData.save()
+	# The field is the only way a player can type an address, so it must also be the way the running
+	# session adopts one: without this the hub keeps the address it booted with until the next launch,
+	# and a room created here talks to a different relay than the hub does. Online.set_server_url also
+	# writes SaveData, so the two files agree. See core/relay_address.gd for how a saved address is
+	# read back at boot.
+	if relay_url != "" and is_instance_valid(Online):
+		Online.set_server_url(relay_url)
 	if _sync_name_cb.is_valid() and player_name != "":
 		_sync_name_cb.call(player_name)
 

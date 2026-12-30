@@ -30,7 +30,11 @@ signal reports_login_changed(ok: bool, code: String)
 ## carries banned/until/permanent/reason so a screen can say how long instead of "you cannot".
 signal ban_changed(info: Dictionary)
 
-const DEFAULT_SERVER_URL := "https://poc-online-relay.onrender.com"
+## Where the client dials for the relay, and the migration that carries an install still holding an
+## old address over to it, live in core/relay_address.gd - one rule, one place, and a test that does
+## not need a booted game (tests/relay_address_test.gd).
+const RelayAddress := preload("res://core/relay_address.gd")
+const DEFAULT_SERVER_URL := "https://poc-relay.abdulrahman-anime.workers.dev"
 ## Per-account local saves and the remembered account list. See core/account_switcher.gd.
 const AccountSwitcher := preload("res://core/account_switcher.gd")
 const SESSION_FILE := "online_account.cfg"
@@ -216,31 +220,38 @@ func pool_label(pool: String) -> String:
 	return "Deck Testing" if p == "sandbox" else "Competitive Mode"
 
 
+## Resolves the address from all three places it can be written - the build's own setting, SaveData
+## lan.relay_url and the account session - in one rule (core/relay_address.gd). An install still
+## holding the old default is migrated here, on every boot, without a reinstall and without typing
+## anything; an address a player chose is kept.
 func _load_server_url() -> void:
-	var configured: String = Lan.default_relay_url()
-	if configured == "":
-		configured = DEFAULT_SERVER_URL
-	var lan_cfg: Variant = SaveData.data.get("lan", {}) if is_instance_valid(SaveData) else {}
+	server_url = RelayAddress.resolve(Lan.default_relay_url(), _saved_lan_relay_url(), _saved_session_relay_url())
+
+
+## SaveData lan.relay_url: what the classic LAN screen's field writes. Empty when nothing was saved.
+func _saved_lan_relay_url() -> String:
+	if not is_instance_valid(SaveData) or SaveData.data.is_empty():
+		return ""
+	var lan_cfg: Variant = SaveData.data.get("lan", {})
 	if lan_cfg is Dictionary:
-		var custom: String = str((lan_cfg as Dictionary).get("relay_url", "")).strip_edges()
-		if custom != "":
-			configured = custom
-	server_url = _normalize_http_url(configured)
+		return str((lan_cfg as Dictionary).get("relay_url", ""))
+	return ""
+
+
+## The account session's own copy of server_url. Read here and NOT applied in _load_session: the
+## session records what server_url was at the last save, so letting it win is exactly what silently
+## reverted the address a new build ships with on the next launch. It is honoured only when it is a
+## deliberate address (see core/relay_address.gd).
+func _saved_session_relay_url() -> String:
+	var cfg := ConfigFile.new()
+	if cfg.load(_session_path()) != OK:
+		return ""
+	return str(cfg.get_value("session", "server_url", ""))
 
 
 static func _normalize_http_url(raw: String) -> String:
-	var url: String = raw.strip_edges()
-	if url == "":
-		return DEFAULT_SERVER_URL
-	if url.begins_with("wss://"):
-		url = "https://" + url.substr(6)
-	elif url.begins_with("ws://"):
-		url = "http://" + url.substr(5)
-	elif not url.begins_with("https://") and not url.begins_with("http://"):
-		url = "https://" + url
-	while url.ends_with("/"):
-		url = url.substr(0, url.length() - 1)
-	return url
+	var url: String = RelayAddress.normalize(raw)
+	return DEFAULT_SERVER_URL if url == "" else url
 
 
 func set_server_url(raw: String) -> void:
@@ -270,9 +281,9 @@ func _load_session() -> void:
 		_cloud_hash = str(cfg.get_value("session", "cloud_hash", ""))
 		var saved_pool: String = str(cfg.get_value("session", "online_pool", "competitive")).strip_edges().to_lower()
 		online_pool = "sandbox" if saved_pool == "sandbox" else "competitive"
-		var saved_url: String = str(cfg.get_value("session", "server_url", "")).strip_edges()
-		if saved_url != "":
-			server_url = _normalize_http_url(saved_url)
+		# server_url is deliberately NOT read from here any more: _load_server_url already resolved it
+		# from this file and from SaveData together, and re-applying the session's copy afterwards is
+		# what reverted a newly set address on the next launch. See _saved_session_relay_url.
 	# A session restored from disk means this install's live save belongs to that account.
 	if player_id != "" and AccountSwitcher.last_id() != player_id:
 		AccountSwitcher.set_last(player_id)
