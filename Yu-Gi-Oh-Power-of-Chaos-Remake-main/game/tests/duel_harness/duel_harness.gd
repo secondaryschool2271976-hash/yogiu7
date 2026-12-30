@@ -198,6 +198,10 @@ var _sc_refused_sent: String = ""
 ## board that never had the card it was about. A cell whose declared board was not placed has not been measured,
 ## so it is refused in the same voice as R-AA/R-SENT and appears in refused_by_rule.
 var _sc_refused_stx: String = ""
+## S/T ENTRIES TRANSLATED FROM `field` ON JOEY, placed after the deal (2026-12-30). The card is seeded into the
+## declaring player's hand declaration and taken out again by the engine's own set-from-pile, so the placement
+## runs the engine path and nothing is written into a zone by hand. Reset per cell.
+var _jst_zone: Array = []
 ## R-GA (2026-12-10): a guard fired and NOT ONE assertion was checked. An assertion block sitting below a return
 ## reads exactly like this - the guards inside it still raise, and no claim is ever counted - so a green there is a
 ## green about nothing. Refused by name. A cell whose guards merely OUTNUMBER its arms is NOT refused: two assertions
@@ -4652,6 +4656,7 @@ func _run() -> void:
 		_sc_refused_kc = ""
 		_sc_refused_sent = ""
 		_sc_refused_stx = ""
+		_jst_zone.clear()
 		_sc_refused_guard = ""
 		_sc_refused_decl = ""
 		_sc_refused_cov = ""   # R-NR is per cell, like every other refusal flag
@@ -6978,7 +6983,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# FIELD -> JOEY translation. A Core-shaped `field` fixture is translated into Joey placement here, so a lane
 	# keeps the one scenario key it already uses and never maps a player index by hand: the adapter's player p is
 	# the engine's player 1-p, and this block does that flip itself. Monsters (zone 0-4) are summoned into the
-	# requested zone; S/T (zone 5-9) are set from the hand and are NOT translated yet (named as a guard below).
+	# requested zone; S/T (zone 5-9) are seeded into the declaring player's hand and placed by the engine's own
+	# set-from-pile after the deal, in the zone the fixture declared - or refused, if the engine would pick another.
 	if CustomDuelOps.is_joey(_eng_probe) and _core_field.any(func(x): return (x as Array).size() > 0) \
 			and not (sc.has("jfield") or sc.has("jst") or sc.has("jplace") or sc.has("jst_up")):
 		var tr_m: Array = []
@@ -6987,14 +6993,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for fe3 in _core_field[tp3]:
 				var fz3: int = int((fe3 as Dictionary).get("zone", 0))
 				var fc3: int = int((fe3 as Dictionary).get("c", 0))
-				if fc3 != 0:
+				if fc3 != 0 and fz3 < 5:
 					# jplace special-summons face-up in attack position and carries no position key, so a declared c=1
 					# (defense) or c=11 (face-down) is dropped by this translation: the cell would measure a board it
 					# did not declare. Use jfield with "down": true, or jplace plus your own position write.
 					print("  !! HARNESS: '%s' field entry card=%d zone=%d declares c=%d (defense/face-down) and the Joey translation places every monster face-up in attack position - the fixture would measure a board it did not declare" % [name, _id((fe3 as Dictionary)["card"]), fz3, fc3])
 					_guard_raise("harness-s-field-entry-card-d")
 					if _strict: failures += 1
-				var rec3: Dictionary = {"p": tp3, "card": _id((fe3 as Dictionary)["card"]), "zone": fz3}
+				var rec3: Dictionary = {"p": tp3, "card": _id((fe3 as Dictionary)["card"]), "zone": fz3, "c": fc3}
 				if fz3 < 5:
 					tr_m.append(rec3)
 				else:
@@ -7003,12 +7009,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		sc["jplace"] = tr_m
 		print("  FIELD->JOEY: %d monster(s) placed by zone (adapter p -> engine 1-p)" % tr_m.size())
 		if not tr_s.is_empty():
-			var _stx_ids: Array = []
+			# S/T PLACEMENT FROM `field` (2026-12-30). The card is SEEDED INTO THE DECLARING PLAYER'S HAND so the
+			# engine's own set-from-pile can take it from a pile - nothing is written into a zone by hand. The face
+			# state follows the R-ST note below: c == 0 is face-up, anything else is Set. The zone is checked at
+			# placement time and a mismatch REFUSES before the board is touched (see the _jst_zone loop).
 			for _se4 in tr_s:
-				_stx_ids.append(str(_se4["card"]))
-			_sc_refused_stx = ("%d S/T field entr(ies) in zone 5-9 declared and NOT placed: card(s) %s :: on Joey the `field` translation carries monsters (zones 0-4) only, so the S/T zones this cell declares are empty and nothing it asserts about them is a measurement (use jst/jst_up, or `field` once the translation lands)" % [tr_s.size(), ", ".join(_stx_ids)])
-			print("== REFUSED [R-STX] %s :: %s" % [name, _sc_refused_stx])
-			_guard_raise("harness-s-has-d-s-t")
+				var _s4p: int = int(_se4["p"])
+				hands[_s4p].append(int(_se4["card"]))
+				_jst_zone.append({"p": _s4p, "card": int(_se4["card"]), "zone": int(_se4["zone"]),
+					"face_up": int(_se4.get("c", 0)) == 0})
+			print("  FIELD->JOEY: %d S/T entr(ies) seeded into the declaring player's hand for placement by zone" % tr_s.size())
 	# R-ST (2026-12-14): SET SPELL/TRAP ENTRIES ARE PLACED AFTER THE OPENING SEQUENCE, NOT DURING IT.
 	# Measured with three byte reads on one probe (probe_face_kind.json): an S/T entry declared c != 0 in zone 5-9
 	# lands FACE-DOWN (u16@+6 = 0) about 20 frames after the placement gate opens and is FACE-UP (u16@+6 = 2) by
@@ -7464,6 +7474,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! jgy card %s did not reach the GY (send_zone_to_gy false), so a pN.grave.has:%d expect below measures nothing" % [str(jg["card"]), _id(jg["card"])])
 				_guard_raise("jgy-card-s-did-not-reach")
 				failures += 1
+		# S/T ENTRIES TRANSLATED FROM `field`: placed here, after the deal, from the hand the card was seeded into.
+		# THE ZONE IS CHECKED BEFORE THE PLACEMENT: set_st_from_pile takes free_st_zone (or zone 10 for a Field
+		# Spell), so asking first means a mismatch refuses with the board untouched - a refusal that has already
+		# moved a card is a worse instrument than one that has not, even though the verdict is the same.
+		for _jz in _jst_zone:
+			var _jzp: int = 1 - int(_jz["p"])
+			var _jzi: int = CustomDuelOps.find_pile_index_by_id(eng, _jzp, 11, int(_jz["card"]))
+			if _jzi < 0:
+				_sc_refused_stx = ("S/T field entry card %d (zone %d) was seeded into scenario p%d's hand and is not there after the deal, so it cannot be placed" % [int(_jz["card"]), int(_jz["zone"]), int(_jz["p"])])
+				print("== REFUSED [R-STX] %s :: %s" % [name, _sc_refused_stx])
+				continue
+			var _jzidx: int = CustomDuelOps.pile_idx(eng, _jzp, 11, _jzi)
+			var _jzfield: bool = CustomDuelOps.ctype(eng, _jzidx) == 0x16 and CustomDuelOps.csub(eng, _jzidx) == 2
+			var _jzwould: int = 10 if _jzfield else CustomDuelOps.free_st_zone(eng, _jzp)
+			if _jzwould != int(_jz["zone"]):
+				_sc_refused_stx = ("S/T field entry card %d declares zone %d and the engine's set-from-pile would place it in zone %d (free_st_zone, or 10 for a Field Spell), so the board would not be the one this cell declares; refused BEFORE the placement" % [int(_jz["card"]), int(_jz["zone"]), _jzwould])
+				print("== REFUSED [R-STX] %s :: %s" % [name, _sc_refused_stx])
+				continue
+			var _jztz: int = CustomDuelOps.set_st_from_pile(eng, _jzp, 11, _jzi, _jzp, bool(_jz["face_up"]))
+			_idle(duel, 2000)
+			if _jztz < 0:
+				_sc_refused_stx = ("S/T field entry card %d declares zone %d and set_st_from_pile returned %d, so nothing was placed" % [int(_jz["card"]), int(_jz["zone"]), _jztz])
+				print("== REFUSED [R-STX] %s :: %s" % [name, _sc_refused_stx])
+				continue
+			print("  S/T FROM `field`: card %d -> zone %d (%s) for engine p%d (declared zone %d)" % [int(_jz["card"]), _jztz, "face-up" if bool(_jz["face_up"]) else "set", _jzp, int(_jz["zone"])])
 		for jt in sc.get("jst", []):
 			var tp: int = 1 - int(jt.get("p", 0))
 			print("  jst FLIP: scenario p=%d -> engine player %d (jst writes the ENGINE side on Joey)" % [int(jt.get("p", 0)), tp])
