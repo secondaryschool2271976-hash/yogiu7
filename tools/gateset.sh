@@ -131,7 +131,7 @@ buckets() {
   # is visible on the face of the line; no corrected number is computed here.
   echo "refused=$r unmeasured=$u buckets=$((r+u)) executed=${e:-0}"
 }
-xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --no-patch-update --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(CELLS)
 echo "CELLS rc=$rc $(buckets "$OUT/cells.log") $(grep -E '== CHUNK' "$OUT/cells.log" | tail -1)" | tee -a "$OUT/timings.txt"
 # HARD STOP WHEN THE DUEL NEVER CAME UP (26 Dec). The harness says it in plain words in the log when the
@@ -146,14 +146,14 @@ if grep -q 'the duel engine never came up' "$OUT/cells.log"; then
   echo "GATES RED ${RED[*]} ENGINEDOWN"
   exit 3
 fi
-xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/ritual_tribute_choice.json > "$OUT/ritualcells.log" 2>&1
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --no-patch-update --scenarios=res://tests/duel_harness/ritual_tribute_choice.json > "$OUT/ritualcells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(RITUALCELLS)
 echo "RITUALCELLS rc=$rc $(buckets "$OUT/ritualcells.log") $(grep -E '== CHUNK' "$OUT/ritualcells.log" | tail -1)" | tee -a "$OUT/timings.txt"
 # COLOSSEUM: Kaiser Colosseum 2930's placement gate - the claim, the count-mutant that proves the gate reads
 # the COUNT and not the card's presence, and a no-card control, all in one file. Added 26 Dec: this gate named
 # only two harness fixtures and 2930's only measurement anywhere sat outside it. rc=0 means every cell that ran
 # was measured and passed (duel_harness exits 0 only for that).
-xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --scenarios=res://tests/duel_harness/zz_2930_colosseum.json > "$OUT/colosseum.log" 2>&1
+xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --no-patch-update --scenarios=res://tests/duel_harness/zz_2930_colosseum.json > "$OUT/colosseum.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(COLOSSEUM)
 echo "COLOSSEUM rc=$rc $(buckets "$OUT/colosseum.log") $(grep -E '== CHUNK' "$OUT/colosseum.log" | tail -1)" | tee -a "$OUT/timings.txt"
 # PREFLIGHT: fixture rejects only. The harness has no walk-only mode (duel_harness.gd:547 walks, then
