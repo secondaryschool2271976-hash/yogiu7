@@ -1,0 +1,56 @@
+{
+ "file_note": "1081 Painful Choice ON THE ADAPTER ROUTE (joey), driven through the ENGINE'S OWN HAND MENU. The earlier version of this file used act kind joey_hand_action, which writes the action words and drives the command layer directly and NEVER calls f5b8c60 - so it measured the harness, not the game (four negative probes, 30 Dec). joey_hand_window (duel_harness.gd:11568) drives the shipped menu: set_frame_input -> adapter ui_press -> f5a00c0 -> f5b8910 -> commit -> f5b8c00 -> f5b8c60, with the card found by cards.id_of in the engine's own hand piles (on Joey fixture p0 is ENGINE p1).",
+ "scenarios": [
+  {
+   "name": "1081 JOEY ROUTE (real hand menu): the card is activated through f5b8c60, its five-mark window is marked by the pump, and the marked five are the ones split",
+   "note": "Marks are list rows 0,1,2,3,5, so row-4 (2589) is not marked and must stay in the Deck while 2521 leaves it. The log's HANDWINDOW / HWTABLE / HWARMED lines say which arm of f5b8c60 the route reached. The opponent's choice (ask_pick over the five revealed, custom_effects_spells.gd:676) is declared here as answers [0], so the split's take() callback runs: the kept card to the activator's hand, the other four to the Graveyard, 1081 itself to the Graveyard. The opponent's choice is declared through `plan` (the ordered queue: the marks window takes its own list_marks, then the ask_pick question takes answers 0), so the split's take() runs: row 0 of the revealed (2624) to the activator's hand, the other four to the Graveyard, 1081 itself to the Graveyard. CLAIM: the seat, not the card's destination. On the fixed route the CPU seat answers its own pick and the split executes - 2624 to the hand, 2521 to the GY, 2624 out of the Deck. The card's OWN destination is NOT asserted here: on the cast route the resolved Spell stays in S/T zone 5 and never reaches either GY even at 2000x6 drain, while the Core route sends it at activation. That is a separate defect with its own population, owned by todo-01MB5XKQ0EKHR1NRV9X0XBCA29, and its assert comes back into this cell when that lands. A red for it here would be indistinguishable from a real one, which is why the cell claims three ids and names the row.",
+   "hand": [
+    [
+     1081
+    ],
+    []
+   ],
+   "hand_exact": true,
+   "deck_only": [
+    [
+     2624,
+     2677,
+     2525,
+     2594,
+     2589,
+     2521
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "joey_hand_window",
+    "card": 1081,
+    "drive": "input",
+    "code": 3,
+    "phase": 2
+   },
+   "expect": {
+    "p0.hand.has:2624": true,
+    "p0.grave.has:2521": true,
+    "p0.deck.has:2624": false
+   },
+   "list_marks": [
+    0,
+    1,
+    2,
+    3,
+    5
+   ],
+   "drain_frames": 400,
+   "drain_rounds": 3
+  }
+ ]
+}
