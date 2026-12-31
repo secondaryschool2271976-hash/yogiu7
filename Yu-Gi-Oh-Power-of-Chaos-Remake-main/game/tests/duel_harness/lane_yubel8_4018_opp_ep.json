@@ -136,6 +136,49 @@
     "p1.hand.has:4018"
    ],
    "note": "Same board, same act, the opposite expectation on the key the claim beside it asserts."
+  },
+  {
+   "name": "4018 clause (b) REAL EP, the LOCAL player's GY (the case a player meets): 4018 and the LIGHT Warrior in MY GY, the opponent as turn player - the clause fires in an End Phase the act actually entered, and both of its questions are answered",
+   "note": "WHY THIS CELL EXISTS. The other four cover 'clause mechanics with windows, in a phase the engine never entered' (cells 0 and 1) and a real End Phase with no window, because the clause belongs to the non-active player (cells 2 and 3). Nothing covered the case a player meets: a real End Phase with the clause in the LOCAL player's GY, which is the only one that raises its two asks in the phase the card names. THE ENGINE'S HAND-LIMIT DISCARD IS DECLARED, NOT AVOIDED. With the default filler deck the End Phase raises 'Discard from your hand.' (TYPE-8, pack dlg 235) after the clause resolves. That window has no buttons: the card is chosen by a board click, so the cell names the card by id - discard_pick 2522, one of the filler duplicates in hand - and the window is then answered 1. answers [1,1] covers the clause's 'you can' and the discard window's answer; the card itself is the discard_pick declaration. Shrinking the deck was tried first and it changed the phase entry itself: at four cards a side the act printed reached=false and the cell only looked green because nothing ran. MEASURED 2026-12-31: GREEN on the default deck, EP ENTER reached=true, choices_seen [\"list:0\",\"dialog:1:Activate the effect of Joker's Straight?\",\"dialog:1:\"], TYPE8 discard p0 card 2522 at hand slot 5.",
+   "field": [
+    [
+     {
+      "card": 40,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     4018,
+     3947
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "end_phase_tick",
+    "p": 0,
+    "frames": 200,
+    "turn_seed": 1,
+    "list_picks": [
+     0
+    ],
+    "answers": [
+     1,
+     1
+    ],
+    "discard_pick": 2522
+   },
+   "expect": {
+    "p0.hand.has:4018": true,
+    "p0.deck.has:3947": true
+   }
   }
  ]
 }
