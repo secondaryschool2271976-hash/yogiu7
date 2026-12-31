@@ -7585,9 +7585,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if _jg3 != _jw3 and int(_jw3) != _setup_consumes:
 					print("  !! FIELD ENTRY LOST AT SETUP (checked after the joey placement) '%s': player %d zone %d declared %d (%s), board now holds %d" % [name, _jp3, _jz3, _jw3, _name_of(_jw3), _jg3])
 					_lost_j.append(_jw3)
-		if not _lost_j.is_empty():
-			_guard_raise("field-entry-lost-at-setup-s")
-			failures += 1
+		# AN ASSERTION, NOT A CHARGE (2026-12-31). This branch used to raise a guard AND charge failures += 1, which
+		# reads as a card finding when the truth is the premise never reached the board. It is now an assertion for a
+		# measured reason: THE BRANCH IS UNREACHABLE IN THE CORPUS. Reachability measured 2026-12-31 on main
+		# (harness f1ccd1de): the loop above iterates `sc.get("field")`, and exactly ONE joey-routed cell in the whole
+		# tree declares a non-empty `field` - zz_pf31_control.json - and PF31 REFUSES it at preflight by name
+		# ("field declared on a joey_net cell ... the Joey adapter's apply_scenario IGNORES field"), declared=1
+		# executed=0. The one cell known to have printed this line, lane_yubel8_4015_fieldcost, stopped printing it
+		# when the field translation (:7497-7515) and R-STX (:7501/:7508/:7514) learned to place the entry or refuse
+		# BEFORE the placement, so what is left for this branch is only "a card was placed and then vanished during
+		# setup". Zero occurrences across the harness lane's 124 run logs.
+		# WHY AN ASSERTION AND NOT A DELETION: the two behave identically while the branch is unreachable, and this one
+		# documents itself the moment a future adapter change drops an entry again. A guard that nothing can reach is
+		# not a guard, and the honest repair of one is to make it scream if it ever does fire, not to wire a refusal
+		# into a branch nobody reaches. If this fires, do NOT read it as a card defect: the board the cell declared was
+		# not placed, so the cell has not been measured.
+		assert(_lost_j.is_empty(), "FIELD ENTRY LOST AT SETUP after the joey placement: %s - the declared board was not placed, so this cell has NOT been measured (unreachable when measured 2026-12-31; if you are reading this, the adapter changed)" % str(_lost_j))
 
 	# Joey: the jfield/jst placement leaves the engine in MP1, and the scenario-level "phase" only writes the
 	# Core global. Re-apply it on the Joey turn word so battle-phase gates see the scenario phase.
