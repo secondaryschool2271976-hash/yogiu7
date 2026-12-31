@@ -56,6 +56,22 @@ on:
         description: "publish the patch and manifest to update-feed"
         type: boolean
         default: false
+      publish_targets:
+        # THE PER-CODE ROUTE (2026-12-31). The client already asks patch_manifest-<code>.json first
+        # (patch_fetch.gd:193-200, shipped since 18 Dec) and falls back to the generic name ONLY on a
+        # confirmed 404, so a per-code file is a way to serve one base without touching what every
+        # other base reads. single is the old behaviour and stays the default: it writes
+        # patch_manifest.json, and check_feed_base.py still refuses it unless the feed's base, the
+        # published APK and the declared base are the same number. per-code writes ONLY
+        # patch_manifest-<base_apk_version_code>.json, and the publish step proves the generic
+        # manifest is byte-identical to origin/update-feed before it commits.
+        description: "which manifest this run may write: single = patch_manifest.json (the base it already serves); per-code = patch_manifest-<base code>.json only, generic manifest untouched"
+        required: true
+        default: "single"
+        type: choice
+        options:
+          - single
+          - per-code
 
 permissions:
   contents: write
@@ -117,6 +133,7 @@ jobs:
             --apk "$RUNNER_TEMP/baseapk/PowerOfChaos-Android.apk" \
             --release-json "$RUNNER_TEMP/baseapk/ANDROID_RELEASE.json" \
             --manifest-url "https://raw.githubusercontent.com/${{ github.repository }}/update-feed/patch_manifest.json" \
+            --publish-target "${{ inputs.publish_targets }}" \
             --declared "${{ inputs.base_apk_version_code }}"
 
       - name: Install Godot 4.7.2 and its export templates
@@ -321,6 +338,8 @@ jobs:
         run: |
           set -euo pipefail
           version="${{ inputs.patch_version }}"
+          code="${{ inputs.base_apk_version_code }}"
+          mode="${{ inputs.publish_targets }}"
           patch="$RUNNER_TEMP/out/patch-${version}.pck"
           manifest="$RUNNER_TEMP/out/patch-${version}.pck.json"
           url="https://raw.githubusercontent.com/${{ github.repository }}/update-feed/patch-${version}.pck"
@@ -336,9 +355,46 @@ jobs:
           git config user.email "instinct@local"
           git fetch origin update-feed
           git worktree add --detach "$RUNNER_TEMP/feed" origin/update-feed
-          cp "$patch" "$RUNNER_TEMP/feed/patch-${version}.pck"
-          cp "$manifest" "$RUNNER_TEMP/feed/patch_manifest.json"
           cd "$RUNNER_TEMP/feed"
-          git add "patch-${version}.pck" patch_manifest.json
-          git commit -m "patch ${version}: $(python3 -c "import json;print(json.load(open('patch_manifest.json'))['patch_size_bytes'])") bytes"
+
+          # WHAT THE GENERIC MANIFEST SAYS BEFORE ANYTHING IS WRITTEN. In per-code mode this file is
+          # not ours to touch, so the proof that it did not move is printed here and checked below
+          # with a diff against origin/update-feed, not left to the reader to trust.
+          show_generic() {
+            python3 -c 'import json,sys; m=json.load(open("patch_manifest.json")); print("generic patch_manifest.json %s: base_apk_version=%s patch_version=%s" % (sys.argv[1], m.get("base_apk_version"), m.get("patch_version")))' "$1"
+          }
+          show_generic BEFORE
+
+          cp "$patch" "patch-${version}.pck"
+          git add "patch-${version}.pck"
+          if [ "$mode" = "per-code" ]; then
+            cp "$manifest" "patch_manifest-${code}.json"
+            git add "patch_manifest-${code}.json"
+            echo "wrote per-code manifest patch_manifest-${code}.json for base ${code}"
+          else
+            cp "$manifest" patch_manifest.json
+            git add patch_manifest.json
+            echo "wrote the generic patch_manifest.json for base ${code}"
+          fi
+          show_generic AFTER
+
+          if [ "$mode" = "per-code" ]; then
+            # THE HARD GUARD. check_feed_base.py already refused a dispatch that would take a name
+            # owned by another base; this is the mechanical half: the generic manifest this branch
+            # serves to every other base must be byte-identical to what origin has.
+            if ! git diff --quiet origin/update-feed -- patch_manifest.json; then
+              echo "::error::per-code mode changed patch_manifest.json, which every other base reads. Refusing to publish."
+              git diff origin/update-feed -- patch_manifest.json
+              exit 1
+            fi
+            echo "generic manifest untouched: $(git rev-parse origin/update-feed:patch_manifest.json) is still the tree's"
+          fi
+
+          if [ "$mode" = "per-code" ]; then
+            mfile="patch_manifest-${code}.json"
+          else
+            mfile="patch_manifest.json"
+          fi
+          size="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["patch_size_bytes"])' "$mfile")"
+          git commit -m "patch ${version} (${mode}): ${size} bytes for base ${code}"
           git push origin HEAD:update-feed

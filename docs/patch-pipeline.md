@@ -98,6 +98,23 @@ all of them compiled scripts, which is what the reference's 82 compiled scripts 
    as proof that the served pack is the pack you tested. A real build-identity hash would have to be
    a content digest over sorted `(path, sha256)` pairs, which the manifest does not carry today.
 
+10. **A patch for a new base gets its own name; the generic manifest stays on the base it already
+   serves** (2026-12-31). The client asks `patch_manifest-<code>.json` first and falls back to
+   `patch_manifest.json` ONLY on a confirmed 404 (`patch_fetch.gd:126-132, 184-235`), so a per-code
+   file is the way to serve one base without moving what every other base reads. Before this rule,
+   the only way to publish a patch was to overwrite `patch_manifest.json`, which moves the base for
+   every player at once - and `check_feed_base.py` refuses a dispatch whose declared base is not
+   already the feed's, so a new base could not be served at all without that move.
+   `patch-release.yml` now takes `publish_targets`: `single` (the old behaviour, generic manifest,
+   the base-agreement rule unchanged) or `per-code` (writes only
+   `patch_manifest-<base_apk_version_code>.json`, and its publish step proves the generic manifest is
+   byte-identical to `origin/update-feed` before it commits).
+   What this costs the reader: a published per-code file is AUTHORITATIVE for that one base with no
+   fallback afterwards - a per-code manifest that is malformed, wrongly based or stale stops that
+   base from being offered anything else, silently, because a rejected manifest looks exactly like
+   "no update" in the UI. Publish per-code files only from the run that cut them, never by hand, and
+   remember the number is per base: the same patch number on two bases is two different deliveries.
+
 ## Client side: `game/autoload/patch_boot.gd`
 
 - **First autoload in `project.godot`**, and it mounts in `_init`, not `_ready`. Measured
