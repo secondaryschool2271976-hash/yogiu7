@@ -20,6 +20,9 @@ const IDS: Array[int] = [
 	# 24 Dec 2026, the Yubel-deck batch: 4018 Joker's Straight. Registered for its Spell effect; its GY End Phase
 	# clause is a NAMED GAP on the arm below.
 	4018,
+	# 2027-01-01 batch: 4019 Allure of Darkness. Its two halves are 'banish' and 'send', neither of which is a
+	# discard, so neither goes through discard_hand_slot and no discard trigger fires from this card.
+	4019,
 	4013,
 	4011, # Super Polymerization: discard 1, Fusion Summon using monsters from EITHER field
 	4015,
@@ -1929,6 +1932,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# activated - it is not a resolution that fizzles.
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 1 \
 				and not CustomDuelOps.collect_matching_zones(duel, func(_d, _pl, zz, _idx): return zz < 5).is_empty()
+	if cid == 4019: # Allure of Darkness: a Normal Spell with no condition on the activation. The hand it sends is
+		# whatever is in it AFTER the two draws, so a gate that counted the hand at activation would be reading a
+		# different hand than the card reads (see the resolver).
+		return loc == CustomDuelOps.LOC_HAND
 	return false
 
 
@@ -3683,6 +3690,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.draw(duel, p & 1, 1)
 			CustomDuelOps.draw(duel, 1 - (p & 1), 1)
 			CustomDuelOps.odop_begin(duel)
+			return true
+		4019: # Allure of Darkness: "Draw 2 cards, then banish 1 DARK monster from your hand, or, if you do not
+			# have any in your hand, send your entire hand to the GY." The DARK monster is CHOSEN when the hand holds
+			# one; the whole-hand branch is the print's "or, if you do not have any", read after the draws, not before
+			# them. Both moves are sends, not discards: move_pile_card, never discard_hand_slot.
+			CustomDuelOps.draw(duel, p & 1, 2)
+			var ad_flt := func(d, idx, _s): return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 2
+			if CustomDuelOps.choose_pile_card(duel, p & 1, CustomDuelOps.LOC_HAND, ad_flt, true) >= 0:
+				CustomDuelOps.choose_pile_then(duel, p & 1, CustomDuelOps.LOC_HAND, ad_flt, true, func(ad_i: int) -> void:
+					CustomDuelOps.banish_from_pile(duel, p & 1, CustomDuelOps.LOC_HAND, ad_i))
+			else:
+				while CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND) > 0:
+					CustomDuelOps.move_pile_card(duel, p & 1, CustomDuelOps.LOC_HAND, 0, p & 1, CustomDuelOps.LOC_GRAVE)
 			return true
 		2830: # Book of Taiyou
 			var taiyou_run := func(tgt) -> void:

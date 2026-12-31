@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "name": "4019 Allure of Darkness: draw 2, then banish the DARK monster from the hand",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     4019,
+     123
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 4019,
+      "p": 0,
+      "frames": 260
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:4019": true,
+    "p0.banish.has:123": true,
+    "p0.banish.count": 1
+   },
+   "note": "Printed text: 'Draw 2 cards, then banish 1 DARK monster from your hand, or, if you do not have any in your hand, send your entire hand to the GY.' Card 123 (Ancient Tool) is a DARK monster and is the only monster in the declared hand; the two fillers (2521 trap, 2522 spell) are not monsters. The banish is a send, not a discard: the key asserted is the banish pile, not the grave."
+  },
+  {
+   "name": "4019 Allure of Darkness, the no-DARK branch: with no DARK monster in hand the whole hand goes to the GY and nothing is banished",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     4019
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 4019,
+      "p": 0,
+      "frames": 260
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:4019": true,
+    "p0.banish.count": 0
+   },
+   "note": "The hand here holds no monster at all (fillers are 2521 and 2522), so the print's 'or, if you do not have any in your hand' applies: everything is sent to the GY and the banish pile stays empty. banish.count 0 is the discriminating key - the twin cell above reads 1 on the same act. Hand-count keys are NOT asserted because the harness pads every hand to six."
+  }
+ ]
+}

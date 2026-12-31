@@ -48785,6 +48785,338 @@
    "custom_effect": false,
    "ara_source": "arab-duelists.com card page (Arabic translation); name from his Telegram print",
    "_note": "24 Dec batch (Telegram 18:37, Yubel deck missing cards). Row and art added; effect handler not registered yet."
+  },
+  {
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "authored (English print translated to Arabic in the pool's phrasing)",
+   "index": 2134,
+   "internal_id": 4019,
+   "password": "1475311",
+   "names": {
+    "eng": "Allure of Darkness",
+    "ara": "إغراء الظلام"
+   },
+   "descriptions": {
+    "eng": "Draw 2 cards, then banish 1 DARK monster from your hand, or, if you do not have any in your hand, send your entire hand to the GY.",
+    "ara": "اسحب بطاقتين، ثم انفِ وحش ظلام 1 من يدك، أو، إذا لم يكن لديك أي منها في يدك، أرسل كل بطاقات يدك إلى المقبرة."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "prop": 23068672,
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "subcategory": "normal"
+  },
+  {
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "authored (English print translated to Arabic in the pool's phrasing)",
+   "index": 2135,
+   "internal_id": 4020,
+   "password": "14778250",
+   "names": {
+    "eng": "The Tricky",
+    "ara": "المخادع"
+   },
+   "descriptions": {
+    "eng": "You can Special Summon this card (from your hand) by discarding 1 card.",
+    "ara": "يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك) بإرمي بطاقة 1."
+   },
+   "atk": 2000,
+   "defense": 1200,
+   "level": 5,
+   "attribute": "wind",
+   "type_id": 18,
+   "kind_bits": 1,
+   "category": "monster",
+   "prop": 3408105592,
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "subcategory": "normal",
+   "monster_kind": "effect"
+  },
+  {
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "authored (English print translated to Arabic in the pool's phrasing)",
+   "index": 2136,
+   "internal_id": 4021,
+   "password": "30461781",
+   "names": {
+    "eng": "Legacy of Yata-Garasu",
+    "ara": "إرث ياتا-غاراسو"
+   },
+   "descriptions": {
+    "eng": "Activate 1 of these effects:\n● Draw 1 card.\n● Activate only if your opponent controls a face-up Spirit monster. Draw 2 cards.",
+    "ara": "فعِّل 1 من هذه التأثيرات:\n● اسحب بطاقة 1.\n● فعِّلها فقط إذا كان خصمك يتحكم بوحش روح 1 مكشوف. اسحب بطاقتين."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "trap",
+   "type_id": 21,
+   "kind_bits": 0,
+   "category": "trap",
+   "prop": 22020096,
+   "frame_type": "trap",
+   "card_shape": "trap_normal",
+   "subcategory": "normal"
+  },
+  {
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "authored (English print translated to Arabic in the pool's phrasing)",
+   "index": 2137,
+   "internal_id": 4022,
+   "password": "93816465",
+   "names": {
+    "eng": "Zero Gardna",
+    "ara": "الحارس صفر"
+   },
+   "descriptions": {
+    "eng": "You can Tribute this card to activate its effect. If you do, monsters you control cannot be destroyed by battle, and you take no Battle Damage, during this turn. This effect can be activated during either player's turn.",
+    "ara": "يمكنك التضحية بهذه البطاقة لتفعيل تأثيرها. إذا فعلت، لا يمكن تدمير الوحوش التي تتحكم بها في معركة، ولا تتلقى أي ضرر معركة، خلال هذا الدور. يمكن تفعيل هذا التأثير خلال دور أي من اللاعبين."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 4,
+   "attribute": "earth",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "prop": 2834432000,
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "subcategory": "normal",
+   "monster_kind": "effect"
+  },
+  {
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "authored (English print translated to Arabic in the pool's phrasing)",
+   "index": 2138,
+   "internal_id": 4023,
+   "password": "98273947",
+   "names": {
+    "eng": "Graceful Revival",
+    "ara": "الإحياء الجميل"
+   },
+   "descriptions": {
+    "eng": "Activate this card by targeting 1 Level 2 or lower monster in your Graveyard; Special Summon that target in Attack Position. When this card leaves the field, destroy that monster. When that monster leaves the field, destroy this card.",
+    "ara": "فعِّل هذه البطاقة باستهداف وحش 1 من المستوى 2 أو أقل في مقبرتك؛ استدعِ ذلك الهدف بشكل خاص في وضعية الهجوم. عندما تغادر هذه البطاقة الملعب، دمِّر ذلك الوحش. عندما يغادر ذلك الوحش الملعب، دمِّر هذه البطاقة."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "trap",
+   "type_id": 21,
+   "kind_bits": 0,
+   "category": "trap",
+   "prop": 22544384,
+   "frame_type": "trap",
+   "card_shape": "trap_continuous",
+   "subcategory": "continuous"
+  },
+  {
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_75043725.webp",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "arab-duelists.com face supplied by the user (passcode 75043725 printed on it)",
+   "index": 2139,
+   "internal_id": 4024,
+   "password": "75043725",
+   "names": {
+    "eng": "Emissary of the Afterlife",
+    "ara": "موفد الأطياف"
+   },
+   "descriptions": {
+    "eng": "When this card is sent from the field to the Graveyard: Each player adds 1 Level 3 or lower Normal Monster from their Deck to their hand.",
+    "ara": "عند إرسال هذه البطاقة من الملعب إلى المقبرة: يضيف كل لاعب 1 من المستوى 3 أو أقل من الوحوش العادية من مجموعته إلى يده."
+   },
+   "atk": 1600,
+   "defense": 600,
+   "level": 4,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "prop": 1211318332,
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "subcategory": "normal",
+   "monster_kind": "effect"
+  },
+  {
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "authored (English print translated to Arabic in the pool's phrasing)",
+   "index": 2140,
+   "internal_id": 4025,
+   "password": "17573739",
+   "names": {
+    "eng": "Alector, Sovereign of Birds",
+    "ara": "أليكتور، ملك الطيور"
+   },
+   "descriptions": {
+    "eng": "If your opponent controls 2 or more face-up monsters of the same Attribute, you can Special Summon this card (from your hand). Once per turn: You can target 1 face-up card on the field; that target's effects are negated during this turn. There can only be 1 face-up \"Alector, Sovereign of Birds\" on the field.",
+    "ara": "إذا كان خصمك يتحكم بوحشين مكشوفين أو أكثر من نفس السمة، يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك). مرة واحدة في الدور: يمكنك استهداف بطاقة 1 مكشوفة على الملعب؛ يتم إلغاء تأثيرات ذلك الهدف خلال هذا الدور. لا يمكن أن يكون هناك إلا 1 \"أليكتور، ملك الطيور\" مكشوف على الملعب."
+   },
+   "atk": 2400,
+   "defense": 2000,
+   "level": 6,
+   "attribute": "wind",
+   "type_id": 16,
+   "kind_bits": 1,
+   "category": "monster",
+   "prop": 3439583432,
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "subcategory": "normal",
+   "monster_kind": "effect"
+  },
+  {
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "custom_effect": true,
+   "ara_source": "authored (English print translated to Arabic in the pool's phrasing)",
+   "index": 2141,
+   "internal_id": 4026,
+   "password": "98444741",
+   "names": {
+    "eng": "Accumulated Fortune",
+    "ara": "الحظ المتراكم"
+   },
+   "descriptions": {
+    "eng": "Activate only as Chain Link 4 or higher. Draw 2 cards. You cannot activate this card if multiple cards/effects with the same name are in that Chain.",
+    "ara": "فعِّلها فقط كحلقة سلسلة 4 أو أعلى. اسحب بطاقتين. لا يمكنك تفعيل هذه البطاقة إذا كانت هناك عدة بطاقات/تأثيرات بنفس الاسم في تلك السلسلة."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "trap",
+   "type_id": 21,
+   "kind_bits": 0,
+   "category": "trap",
+   "prop": 22020096,
+   "frame_type": "trap",
+   "card_shape": "trap_normal",
+   "subcategory": "normal"
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
