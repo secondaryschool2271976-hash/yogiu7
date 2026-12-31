@@ -8449,6 +8449,33 @@ static func ask_declare_race(duel, p: int, title: String, on_pick: Callable) -> 
 ## hot_seat, so ask_optional returns false without asking) - so ask_pick has to answer the pick itself or the effect
 ## that asked is dropped. Never true for p0, and never true for hot_seat, where the pick is a human's.
 static func _cpu_seat_answers_pick(duel, p: int) -> bool:
+	# THE JOEY ROUTE ANSWERS BY CAPABILITY, NOT BY CLASS (2026-12-31). The `duel is Duel` test below excluded the whole
+	# adapter route by type, so on Joey this returned false for EVERY seat: ask_pick fell through to ask_optional, that
+	# declined, and a mandatory pick was dropped with no window and no queue - a card in Joey's mode stopped at its own
+	# question (1081 Painful Choice: marks applied, split never ran).
+	# THE LOCAL SEAT LIVES ON THE PRESENTATION OWNER, NOT ON THE OBJECT THE HARNESS CALLS `duel`. Measured 2026-12-31
+	# with a probe on zz_jn_off_1081_marks --game=joey: `duel` is the raw port-chain engine (class RefCounted, no
+	# local_native_player, no hot_seat, net_local_player 0), while `recording_owner` holds the presentation adapter and
+	# that object is what _ui_owner hands the pump. So the local seat and hot_seat are read off the owner when there is
+	# one, and off the duel otherwise. int(null) == 0 would silently compare every seat against player 0, which is the
+	# mistake this comment exists to stop.
+	if is_joey(duel):
+		var own = duel.get("recording_owner")
+		var ow = own.get_ref() if own is WeakRef else own
+		var loc_p: int = -1
+		var hot: bool = bool(duel.get("hot_seat")) if duel.get("hot_seat") != null else false
+		if ow != null:
+			if ow.get("local_native_player") != null:
+				loc_p = int(ow.get("local_native_player"))
+			if ow.get("hot_seat") != null:
+				hot = bool(ow.get("hot_seat"))
+		if loc_p < 0 and duel.get("net_local_player") != null:
+			loc_p = int(duel.get("net_local_player"))
+		if hot:
+			return false
+		if loc_p >= 0 and (p & 1) == loc_p:
+			return false
+		return net_role(duel, p) == ""
 	if not (duel is Duel):
 		return false
 	if (p & 1) == 0 or bool(duel.hot_seat):
