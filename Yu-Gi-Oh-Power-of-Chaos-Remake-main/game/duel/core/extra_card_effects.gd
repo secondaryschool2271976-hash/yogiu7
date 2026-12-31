@@ -313,6 +313,16 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	# A card that prints "Cannot be used as Fusion Material" never fills a slot, whatever the spec asks for.
 	if raw_id in NO_FUSION_MATERIAL_IDS:
 		return 0
+	# A god-card stand-in is a stand-in RACE, not a material: its pool row carries whatever race/attribute/level the
+	# engine could express for a Divine card it has no token for (GOD_STANDIN_IDS above), so every generic slot that
+	# tests attribute, level, type or archetype accepts it as a real material. ONE site, above every branch. The four
+	# per-branch tests this replaces (the SPEC_DRAGON..SPEC_WATER_LV10 range, SPEC_WARRIOR, SPEC_SPELLCASTER,
+	# SPEC_REDEYES_OR_DRAGON_EFFECT) were this same rule scattered where someone had already been bitten, which left
+	# the other generic slots - SPEC_HERO, SPEC_LV4_EFFECT, SPEC_DARK and the rest - open.
+	# An explicit-id material is NOT affected: match_spec resolves a raw id itself and only a 0 from here refuses it,
+	# while every spec token is 9001+ and no card id is, so the owner's by-design God fusion on explicit ids still runs.
+	if spec >= 9000 and raw_id in GOD_STANDIN_IDS:
+		return 0
 	if spec == 2561:
 		return 1 if raw_id == 2561 or (raw_id == 2562 and on_field) else 0
 	if spec == SPEC_YUBEL:
@@ -323,9 +333,6 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in OJAMA_MONSTER_IDS else 0
 	if spec >= SPEC_DRAGON and spec <= SPEC_WATER_LV10:
 		var t: int = (prop >> 20) & 0x1f
-		# A stand-in race is not a recipe race: see GOD_STANDIN_IDS above.
-		if raw_id in GOD_STANDIN_IDS:
-			return 0
 		if not (t > 0 and t < 0x15 or t == 0x18):
 			return 0
 		match spec:
@@ -396,7 +403,7 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_HERO_NORMAL:
 		return 1 if raw_id in HERO_IDS and ((prop >> 18) & 3) == 0 else 0
 	if spec == SPEC_WARRIOR:
-		return 1 if ((prop >> 20) & 0x1f) == 15 and not (raw_id in GOD_STANDIN_IDS) else 0
+		return 1 if ((prop >> 20) & 0x1f) == 15 else 0
 	if spec == SPEC_DARK_MAGICIAN:
 		# 3950 Dark Magician the Dragon Knight's name becomes "Dark Magician" while on the field, so it satisfies this
 		# token there. The qualifier is the card's: it does NOT satisfy it in the hand, which is why on_field is part of
@@ -406,7 +413,7 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_DARK_MAGICIAN_OR_GIRL:
 		return 1 if raw_id in DARK_MAGICIAN_IDS or raw_id == 759 or (raw_id == 3950 and on_field) else 0
 	if spec == SPEC_SPELLCASTER:
-		return 1 if ((prop >> 20) & 0x1f) == 18 and not (raw_id in GOD_STANDIN_IDS) else 0
+		return 1 if ((prop >> 20) & 0x1f) == 18 else 0
 	if spec == SPEC_EARTHBOUND:
 		return 1 if raw_id in EARTHBOUND_IDS else 0
 	if spec == SPEC_ULTIMATE_CRYSTAL:
@@ -414,8 +421,6 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	if spec == SPEC_REDEYES_OR_DRAGON_EFFECT:
 		if raw_id == REDEYES_B_DRAGON_ID:
 			return 1
-		if raw_id in GOD_STANDIN_IDS:
-			return 0
 		return 1 if ((prop >> 20) & 0x1f) == 1 and ((prop >> 18) & 3) == 1 else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:
 		# "HERO" is every subtype, so this asks the one predicate. SPEC_HERO_NORMAL above stays narrow on purpose:
