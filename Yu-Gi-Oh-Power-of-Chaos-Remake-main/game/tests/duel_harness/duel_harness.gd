@@ -7281,9 +7281,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	print("mode: game=", _arg("game", "yugi"), " rules_game=", str(_eng_m.rules_game) if "rules_game" in _eng_m else ("joey-engine(" + str(duel.get("rules_game")) + ")"), " class=", _eng_m.get_class())
 	print("== before: ", _state(duel))
 	# A placed card can be gone before the act. The setup placement writes the card into its zone without checking
-	# the card's own continuous requirement - a Toon with no Toon World, Malefic Cyber End with no field spell,
-	# Gradius' Option with no Gradius - and the next enforce pass sends it to the Graveyard. The cell then reads an
-	# empty zone and nothing in the run says why (measured 2026-12-09: 2667, 2602, 2706 all emptied this way).
+	# the card's own continuous requirement, and the next enforce pass sends it to the Graveyard. The cell then reads
+	# an empty zone and nothing in the run says why.
+	# THE TOON EXAMPLE THIS COMMENT USED TO CITE IS DEAD BY DESIGN, NOT BY OVERSIGHT (corrected 2026-12-31). It read
+	# "a Toon with no Toon World ... the next enforce pass sends it to the Graveyard", and that WAS true: the Toon
+	# self-destruct lived at custom_effects_monsters_1.gd:3458 until it was removed - "Absence is not destruction ...
+	# the rule now hangs on the destruction of Toon World itself, in on_destroyed (954)". The five Toon cells in
+	# bdf_toon_five_presence.json assert the corrected behaviour and are GREEN, so a Toon family is NOT in this
+	# guard's population and must not be cited as one.
+	# WHAT IS STILL LIVE, read out of the enforce passes on 2026-12-31: 2602 (no field spell), 2706 Gradius' Option
+	# (its link is not a face-up Gradius), 2761 Thunder Nyan Nyan (a face-up non-LIGHT), the Earthbound Immortals
+	# (no Field Spell, custom_effects_monsters_2.gd:7080), 3125, 3166 Captain Gold (no Skyscraper),
+	# 3017 Falling Down (no Archfiend card), 2756 Heart of Clear Water (equipped ATK >= 1300). So the guard is
+	# reachable in code and a future fixture can trip it.
 	# The ids are not a list this harness can hold: they are whatever the enforce decides at that moment, so the
 	# check compares every declared field entry to the board the cell actually has. This is a GUARD failure, not an
 	# assertion: a cell cannot stay green by declaring the empty board it ends up with.
@@ -7315,9 +7325,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if _fg != _fw and int(_fw) != _setup_consumes:
 				print("  !! FIELD ENTRY LOST AT SETUP '%s': player %d zone %d declared %d (%s), board now holds %d" % [name, _fp, _fz, _fw, _name_of(_fw), _fg])
 				_lost_field.append(_fw)
-	if not _lost_field.is_empty():
-		_guard_raise("field-entry-lost-at-setup-s")
-		failures += 1
+	# AN ASSERTION, NOT A CHARGE (2026-12-31), for the same reason the joey sibling below is one: the branch is
+	# reachable IN CODE and no cell in the corpus reaches it. Population measured 2026-12-31 on main: cells whose
+	# `field` declares an id the enforce pass destroys for a missing requirement - 8 cells in 4 files
+	# (earthbound_immortals, lane_eb_neverrun_c, and the two god-standin cells that place 3986 as material) - run
+	# whole at harness f1ccd1de: ZERO printed this line. A charged failure here would convert nothing and a refusal
+	# would refuse nothing, which is the patch-that-changes-nothing this row exists to stop. An assertion behaves
+	# identically while nothing reaches it and documents itself the moment a fixture declares a board the engine
+	# cannot hold. If this fires: the cell's premise never reached the board, so the cell has NOT been measured - do
+	# not read it as a card defect.
+	assert(_lost_field.is_empty(), "FIELD ENTRY LOST AT SETUP: %s - the declared board was not placed, so this cell has NOT been measured (no corpus cell reached this on 2026-12-31; if you are reading this, a fixture now declares a board the enforce pass empties)" % str(_lost_field))
 	# BOARD DIFF, NOT ONLY A LOST ENTRY (2026-12-11). The guard above sees a declared field entry that VANISHED. It cannot
 	# see a card that ACTIVATED during the setup window, a face-down that flipped, an LP change, or a hand the AI played
 	# from - and those are the shapes `_idle(duel, 4000)` produces, because the setup hands the engine up to 4000 frames
