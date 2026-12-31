@@ -8786,6 +8786,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# when it delivered the tick, which is the only thing this act can witness; the phase afterwards is the game's next
 		# step and not a claim of the cell.
 		var ep_phase_at_tick: int = int(CustomDuelOps.phase(duel))
+		# THE TICK IS DELIVERED ONLY IN THE PHASE IT NAMES (2026-12-31). The by-hand delivery below was a deliberate
+		# design when the engine could not reach the End Phase under the frame pump - the block at the top of this
+		# handler says so ("A HANDLER TICK, NOT A PHASE TRANSITION, and the name says so"). The 2026-12-11 order then
+		# added the real panel entry and named the defect it fixed: "this act used to call the EP hook while the game
+		# sat in Main Phase 1, so a card whose clause re-checks the phase could never pass and a card that does not
+		# re-check passed for the wrong reason". But it left this call unconditional, so a cell whose entry failed
+		# still got the pre-order behaviour, silently, under a name that says End Phase. Measured 2026-12-31: of the
+		# 54 end_phase_tick cells that declare no turn_seed, 20 print reached=false and were measured in Main Phase 1.
+		# A cell that genuinely wants the old shape - "does the product handler do the right thing when the tick
+		# arrives", with no claim about a phase transition - says so with tick_without_phase: true, which is now the
+		# only way to get it. It must not be reachable by accident.
+		if not ep_reached and not bool(act.get("tick_without_phase", false)):
+			_sc_refused_key = "the act never reached the End Phase (EP ENTER reached=false), so the tick is not delivered: a clause ticked in Main Phase 1 can neither pass nor fail for the reason its name claims. Declare act.turn_seed or start the board in M2 to enter EP for real, or act.tick_without_phase: true to test the handler with no phase claim"
+			print("== REFUSED [R-EP] %s :: %s" % [_sc_cur, _sc_refused_key])
+			_sc_ok = true
+			return
 		CustomCardEffects.on_phase_tick(duel, ep_p, CustomDuelOps.PHASE_EP)
 		# Sample the phase every frame while the act idles, so every entry into EP the engine makes on its own is counted
 		# rather than inferred. _idle(duel, 1) in a loop is the same 400 frames the act used to take in one call.
