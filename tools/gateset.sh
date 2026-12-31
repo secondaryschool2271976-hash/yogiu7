@@ -45,6 +45,21 @@ BASE=${GATE_BASE:-/tmp/wbase/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game}
 mkdir -p "$OUT"
 cd "$ROOT" || exit 1
 RED=()
+NOVERDICT=()
+# A HARNESS STEP'S EXIT CODE IS A VERDICT OR IT IS NOTHING (parent order 2026-12-31). The harness
+# exits 0 (every cell that ran was measured and passed), 1 (a judged claim failed), 4 (NOT
+# MEASURED) or 5 (a record-only oddity). Anything else - 3 the process guard refused to start,
+# 124 a timeout, 137 an OOM kill - means the step did not run to a verdict. That is not "not red":
+# it is this gate NOT KNOWING whether the tree is good, so it is named in its own line and the
+# gate exits 2, distinct from the 1 that means a step ran and found something.
+harness_rc() { # name rc
+  local n="$1" r="$2"
+  case "$r" in
+    0) ;;
+    1|4|5) RED+=("$n") ;;
+    *) NOVERDICT+=("$n(rc=$r)"); RED+=("$n") ;;
+  esac
+}
 echo "TIP $(git log --oneline -1)" | tee "$OUT/timings.txt"
 python3 "$GAME/tools/version_scheme.py" --selftest > "$OUT/version.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(VERSION)
@@ -132,7 +147,7 @@ buckets() {
   echo "refused=$r unmeasured=$u buckets=$((r+u)) executed=${e:-0}"
 }
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --no-patch-update --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
-rc=$?; [ $rc -ne 0 ] && RED+=(CELLS)
+rc=$?; harness_rc CELLS $rc
 echo "CELLS rc=$rc $(buckets "$OUT/cells.log") $(grep -E '== CHUNK' "$OUT/cells.log" | tail -1)" | tee -a "$OUT/timings.txt"
 # HARD STOP WHEN THE DUEL NEVER CAME UP (26 Dec). The harness says it in plain words in the log when the
 # pack it was pointed at is not a game data folder: "the duel engine never came up, so every cell in this run
@@ -147,14 +162,14 @@ if grep -q 'the duel engine never came up' "$OUT/cells.log"; then
   exit 3
 fi
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --no-patch-update --scenarios=res://tests/duel_harness/ritual_tribute_choice.json > "$OUT/ritualcells.log" 2>&1
-rc=$?; [ $rc -ne 0 ] && RED+=(RITUALCELLS)
+rc=$?; harness_rc RITUALCELLS $rc
 echo "RITUALCELLS rc=$rc $(buckets "$OUT/ritualcells.log") $(grep -E '== CHUNK' "$OUT/ritualcells.log" | tail -1)" | tee -a "$OUT/timings.txt"
 # COLOSSEUM: Kaiser Colosseum 2930's placement gate - the claim, the count-mutant that proves the gate reads
 # the COUNT and not the card's presence, and a no-card control, all in one file. Added 26 Dec: this gate named
 # only two harness fixtures and 2930's only measurement anywhere sat outside it. rc=0 means every cell that ran
 # was measured and passed (duel_harness exits 0 only for that).
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=$DATA --no-patch-update --scenarios=res://tests/duel_harness/zz_2930_colosseum.json > "$OUT/colosseum.log" 2>&1
-rc=$?; [ $rc -ne 0 ] && RED+=(COLOSSEUM)
+rc=$?; harness_rc COLOSSEUM $rc
 echo "COLOSSEUM rc=$rc $(buckets "$OUT/colosseum.log") $(grep -E '== CHUNK' "$OUT/colosseum.log" | tail -1)" | tee -a "$OUT/timings.txt"
 # PREFLIGHT: fixture rejects only. The harness has no walk-only mode (duel_harness.gd:547 walks, then
 # refuses rc=2 on a reject and otherwise falls through to running the default scenarios), so the reject
@@ -221,6 +236,10 @@ if [ $rc -ne 0 ]; then grep -E '  FAIL |  WARN ' "$OUT/pool.log" | sed 's/^/POOL
 python3 "$ROOT/Yu-Gi-Oh-Power-of-Chaos-Remake-main/tools/build_windows.py" --audit > "$OUT/windows.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(WINDOWS)
 echo "WINDOWS rc=$rc $(tail -1 "$OUT/windows.log")" | tee -a "$OUT/timings.txt"
+if [ ${#NOVERDICT[@]} -ne 0 ]; then
+  echo "GATES NO-VERDICT ${NOVERDICT[*]} - a harness step returned an exit code that is not a verdict (0 ran and passed, 1 a claim failed, 4 not measured, 5 a record oddity). This gate does NOT know whether the tree is good: nothing above may be read as 'not red'. Re-run with no other Godot running and with memory to spare." | tee -a "$OUT/timings.txt"
+  exit 2
+fi
 if [ ${#RED[@]} -eq 0 ]; then
   echo "GATES GREEN all steps" | tee -a "$OUT/timings.txt"
 else
