@@ -1,0 +1,202 @@
+{
+ "scenarios": [
+  {
+   "name": "3262 CONTROL Brave Neos: a genuine material in the same slot must still fuse",
+   "note": "Same board, same act, same slot as the CLAIM WITNESS beside it, with a genuine 2561 Neos + 9045 (Level 4 or lower Effect Monster) material (2524): the activate bit must be set and the fusion must arrive. If this cell stops fusing, the refusal is refusing the board and not the stand-in.",
+   "hand": [
+    [
+     1003,
+     2524
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": true,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3262,
+    "p0.hand.has:2524": false
+   },
+   "fusion": [
+    [
+     3262
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "3250 CONTROL Great Tornado: a genuine material in the same slot must still fuse",
+   "note": "Same board, same act, same slot as the CLAIM WITNESS beside it, with a genuine 9001 Elemental HERO + 9047 (WIND) material (2510): the activate bit must be set and the fusion must arrive. If this cell stops fusing, the refusal is refusing the board and not the stand-in.",
+   "hand": [
+    [
+     1003,
+     2510
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": true,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3250,
+    "p0.hand.has:2510": false
+   },
+   "fusion": [
+    [
+     3250
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "3258 CONTROL Dangerous: a genuine material in the same slot must still fuse",
+   "note": "Same board, same act, same slot as the CLAIM WITNESS beside it, with a genuine 9048 Destiny HERO + 9049 (DARK Effect Monster) material (2524): the activate bit must be set and the fusion must arrive. If this cell stops fusing, the refusal is refusing the board and not the stand-in.",
+   "hand": [
+    [
+     1003,
+     2524
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3633,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": true,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3258,
+    "p0.hand.has:2524": false
+   },
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  }
+ ]
+}

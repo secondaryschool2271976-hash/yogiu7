@@ -1,0 +1,136 @@
+{
+ "scenarios": [
+  {
+   "name": "3262 CLAIM Brave Neos: the god stand-in 2523 fills the 2561 Neos + 9045 (Level 4 or lower Effect Monster) slot, so Polymerization must not be offered",
+   "note": "A god-card stand-in is a stand-in RACE, not a material. The claim is the OFFER and it is read on the mask: with the stand-in as the only partner Brave Neos has no legal material, so the activate bit 0x8 must be clear and the activation refused. There is no board expect on purpose - a refused act moves nothing, and a static expect beside it would be unmeasured. On the pre-fix tree this same cell is the before reading: the bit was SET and the fusion arrived with the stand-in inside it.",
+   "hand": [
+    [
+     1003,
+     2523
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": false,
+      "expect_refused": true,
+      "frames": 420
+     }
+    ]
+   },
+   "fusion": [
+    [
+     3262
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3250 CLAIM Great Tornado: the god stand-in 2578 fills the 9001 Elemental HERO + 9047 (WIND) slot, so Polymerization must not be offered",
+   "note": "A god-card stand-in is a stand-in RACE, not a material. The claim is the OFFER and it is read on the mask: with the stand-in as the only partner Great Tornado has no legal material, so the activate bit 0x8 must be clear and the activation refused. There is no board expect on purpose - a refused act moves nothing, and a static expect beside it would be unmeasured. On the pre-fix tree this same cell is the before reading: the bit was SET and the fusion arrived with the stand-in inside it.",
+   "hand": [
+    [
+     1003,
+     2578
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": false,
+      "expect_refused": true,
+      "frames": 420
+     }
+    ]
+   },
+   "fusion": [
+    [
+     3250
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3258 CLAIM Dangerous: the god stand-in 2523 fills the 9048 Destiny HERO + 9049 (DARK Effect Monster) slot, so Polymerization must not be offered",
+   "note": "A god-card stand-in is a stand-in RACE, not a material. The claim is the OFFER and it is read on the mask: with the stand-in as the only partner Dangerous has no legal material, so the activate bit 0x8 must be clear and the activation refused. There is no board expect on purpose - a refused act moves nothing, and a static expect beside it would be unmeasured. On the pre-fix tree this same cell is the before reading: the bit was SET and the fusion arrived with the stand-in inside it.",
+   "hand": [
+    [
+     1003,
+     2523
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3633,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": false,
+      "expect_refused": true,
+      "frames": 420
+     }
+    ]
+   },
+   "fusion": [
+    [
+     3258
+    ],
+    []
+   ]
+  }
+ ]
+}

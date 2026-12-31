@@ -1,0 +1,202 @@
+{
+ "scenarios": [
+  {
+   "name": "3204 CONTROL The Shining: a genuine material in the same slot must still fuse",
+   "note": "Same board, same act, same slot as the CLAIM WITNESS beside it, with a genuine 9001 Elemental HERO + 9055 (LIGHT) material (2533): the activate bit must be set and the fusion must arrive. If this cell stops fusing, the refusal is refusing the board and not the stand-in.",
+   "hand": [
+    [
+     1003,
+     2533
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": true,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3204,
+    "p0.hand.has:2533": false
+   },
+   "fusion": [
+    [
+     3204
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "3200 CONTROL Escuridao: a genuine material in the same slot must still fuse",
+   "note": "Same board, same act, same slot as the CLAIM WITNESS beside it, with a genuine 9001 Elemental HERO + 9057 (DARK) material (2524): the activate bit must be set and the fusion must arrive. If this cell stops fusing, the refusal is refusing the board and not the stand-in.",
+   "hand": [
+    [
+     1003,
+     2524
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": true,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3200,
+    "p0.hand.has:2524": false
+   },
+   "fusion": [
+    [
+     3200
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  },
+  {
+   "name": "3985 CONTROL Geo Gremlina: a genuine material in the same slot must still fuse",
+   "note": "Same board, same act, same slot as the CLAIM WITNESS beside it, with a genuine 9063 Earthbound + 9057 (DARK) material (2524): the activate bit must be set and the fusion must arrive. If this cell stops fusing, the refusal is refusing the board and not the stand-in.",
+   "hand": [
+    [
+     1003,
+     2524
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3986,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": true,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 420,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 0,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3985,
+    "p0.hand.has:2524": false
+   },
+   "fusion": [
+    [
+     3985
+    ],
+    []
+   ],
+   "list_picks": [
+    0
+   ],
+   "list_close_capture": true
+  }
+ ]
+}

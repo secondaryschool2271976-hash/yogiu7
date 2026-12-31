@@ -1,0 +1,136 @@
+{
+ "scenarios": [
+  {
+   "name": "3204 CLAIM The Shining: the god stand-in 2601 fills the 9001 Elemental HERO + 9055 (LIGHT) slot, so Polymerization must not be offered",
+   "note": "A god-card stand-in is a stand-in RACE, not a material. The claim is the OFFER and it is read on the mask: with the stand-in as the only partner The Shining has no legal material, so the activate bit 0x8 must be clear and the activation refused. There is no board expect on purpose - a refused act moves nothing, and a static expect beside it would be unmeasured. On the pre-fix tree this same cell is the before reading: the bit was SET and the fusion arrived with the stand-in inside it.",
+   "hand": [
+    [
+     1003,
+     2601
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": false,
+      "expect_refused": true,
+      "frames": 420
+     }
+    ]
+   },
+   "fusion": [
+    [
+     3204
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3200 CLAIM Escuridao: the god stand-in 2523 fills the 9001 Elemental HERO + 9057 (DARK) slot, so Polymerization must not be offered",
+   "note": "A god-card stand-in is a stand-in RACE, not a material. The claim is the OFFER and it is read on the mask: with the stand-in as the only partner Escuridao has no legal material, so the activate bit 0x8 must be clear and the activation refused. There is no board expect on purpose - a refused act moves nothing, and a static expect beside it would be unmeasured. On the pre-fix tree this same cell is the before reading: the bit was SET and the fusion arrived with the stand-in inside it.",
+   "hand": [
+    [
+     1003,
+     2523
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": false,
+      "expect_refused": true,
+      "frames": 420
+     }
+    ]
+   },
+   "fusion": [
+    [
+     3200
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3985 CLAIM Geo Gremlina: the god stand-in 2523 fills the 9063 Earthbound + 9057 (DARK) slot, so Polymerization must not be offered",
+   "note": "A god-card stand-in is a stand-in RACE, not a material. The claim is the OFFER and it is read on the mask: with the stand-in as the only partner Geo Gremlina has no legal material, so the activate bit 0x8 must be clear and the activation refused. There is no board expect on purpose - a refused act moves nothing, and a static expect beside it would be unmeasured. On the pre-fix tree this same cell is the before reading: the bit was SET and the fusion arrived with the stand-in inside it.",
+   "hand": [
+    [
+     1003,
+     2523
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3986,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "expect_activate_bit": false,
+      "expect_refused": true,
+      "frames": 420
+     }
+    ]
+   },
+   "fusion": [
+    [
+     3985
+    ],
+    []
+   ]
+  }
+ ]
+}
