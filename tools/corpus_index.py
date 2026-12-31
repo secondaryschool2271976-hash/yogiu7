@@ -40,6 +40,11 @@ SEC_PER_CELL = 10.0                    # measured 7.3-16.7 s/cell on this box, 1
 TOKEN_RE = re.compile(r'(?<![\w.])(\d{3,4})(?![\w])')
 LINE_REF_RE = re.compile(r'[\w./-]+\.(?:gd|json|md):(\d{3,4})')
 KIND_RE = re.compile(r'"(?:kind|act)"\s*:\s*"([a-z0-9_]+)"')
+# A FALLBACK IS NOT A CHOICE (parent, 2026-12-31). The count alone reads like a decision, so the
+# line says what the diff is: it has no card scope, and the full set is the only honest answer.
+NO_SCOPE = ("THIS DIFF HAS NO CARD SCOPE - it touches no fixture and no card id, so the corpus "
+            "cannot be scoped to it and the full set is the only honest answer. A tooling or "
+            "harness change lands on the gate alone; the corpus is not run.")
 
 
 def is_year(n):
@@ -155,9 +160,9 @@ def select(files, names, text, harness_name="duel_harness.gd"):
         if years:
             notes.append(f"ignored as dates: {', '.join(str(y) for y in sorted(years))}")
         if not chosen:
-            return set(files), notes + ["nothing resolved - falling back to the full set"]
+            return set(files), notes + [NO_SCOPE]
     if not chosen:
-        return set(files), notes + ["nothing resolved - falling back to the full set"]
+        return set(files), notes + [NO_SCOPE]
     return chosen, notes
 
 
