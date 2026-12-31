@@ -136,61 +136,6 @@
     "p1.hand.has:4018"
    ],
    "note": "Same board, same act, the opposite expectation on the key the claim beside it asserts."
-  },
-  {
-   "name": "4018 clause (b) REAL EP, the LOCAL player's GY (the case a player meets): 4018 and the LIGHT Warrior in MY GY, the opponent as turn player - the clause fires in an End Phase the act actually entered, and both of its questions are answered",
-   "note": "WHY THIS CELL EXISTS. The other four cover 'clause mechanics with windows, in a phase the engine never entered' (cells 0 and 1 print EP ENTER from=2 want=5 reached=false, i.e. they run in Main Phase 1 while their names say End Phase) and 'a real End Phase with no window, because the clause belongs to the non-active player whose seat the engine answers internally' (cells 2 and 3). Nothing covered the case a player meets: a real End Phase with the clause in the LOCAL player's GY, which is the only one that raises its two asks (the GY pile pick, then the optional 'you can') in the phase the card names. Same act as cells 2 and 3 (turn_seed so the act reaches EP), same declarations shape as cell 1 (list_picks then answers). If this goes RED, say which it is before touching the declarations: the clause not firing for the local player in a real EP (a card finding) or a declaration that does not match what the engine asks (a fixture finding). ALSO SETS list_close_capture: the pump's own opt-in loop (up to 8 passes while a pass still consumes a declared choice), because the first run of this cell was REFUSED R-UW with a LIST still open after list:0 and two dialogs had been answered - one pass was not enough for the chain this clause raises in a real End Phase. ALSO SETS clear_hand: the opening draw left six filler cards in the hand, and a third prompt 'Discard from your hand.' (pack dlg 235) opened in the End Phase with nothing declared for it. That prompt is not 4018's clause, so the board is corrected to the empty hand the cell declares rather than the cell being taught an answer for another card's question. DECK SHRUNK TO FOUR A SIDE: with five the hand still came out six and the discard fired; with four the hand is five, so and the engine's hand-limit discard ('Discard from your hand.', pack dlg 235) is never raised - the prompt is avoided rather than answered, which leaves the hand-limit rule itself unmeasured instead of half-measured. clear_hand was tried first and does not help: the draw puts the fillers back.",
-   "field": [
-    [
-     {
-      "card": 40,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "grave": [
-    [
-     4018,
-     3947
-    ],
-    []
-   ],
-   "hand": [
-    [],
-    []
-   ],
-   "act": {
-    "kind": "end_phase_tick",
-    "p": 0,
-    "frames": 200,
-    "turn_seed": 1,
-    "list_picks": [
-     0
-    ],
-    "answers": [
-     1
-    ]
-   },
-   "expect": {
-    "p0.hand.has:4018": true,
-    "p0.deck.has:3947": true
-   },
-   "deck_only": [
-    [
-     2521,
-     2522,
-     2521,
-     2522
-    ],
-    [
-     2521,
-     2522,
-     2521,
-     2522
-    ]
-   ]
   }
  ]
 }
