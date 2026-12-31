@@ -11664,6 +11664,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for hw_k in int(act.get("settle", 180)):
 				duel.set_frame_input(0, 0, {}, -1)
 				duel.frame()
+			# THE ACT DRIVES ITS OWN CARD TO RESOLUTION (2026-12-31). The frame loop above stops the moment the
+			# card leaves the hand, and every window the effect opens AFTER that - a list the card's own effect
+			# asks for, then the seat question behind it - used to be answered only by the post-act drain. The
+			# harness refuses to credit a delta that lands after the act (LATE MOVER / NO DELTA), so a cell whose
+			# effect opens a window on activation could never be measured on this act kind at all: its split read
+			# UNMEASURED however many frames it was given, because settle frames set no input and answer nothing.
+			# These passes answer through the same pump the drain uses, so the act resolves the card the way the
+			# real game does and the delta is the act's. Two passes, because a list answered on the first can open
+			# the seat question behind it; a pass with nothing declared is a no-op, so this costs a cell nothing.
+			for hw_p in 2:
+				_pump_choices_once(duel, sc)
+				for hw_k2 in int(act.get("settle", 180)):
+					duel.set_frame_input(0, 0, {}, -1)
+					duel.frame()
 		print("  HWRESULT codes_seen=%s cmds=%d hand_n=%d | %s" % [str(hw_seen), eng.recorded.size(), CustomDuelOps.pile_count(eng, hw_ep, 11), _state(eng).substr(0, 320)])
 		for hw_c4 in eng.recorded.slice(0, 10):
 			print("    hw cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [hw_c4[0], hw_c4[1], hw_c4[2], hw_c4[3]])
