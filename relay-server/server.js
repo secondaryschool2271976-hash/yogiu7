@@ -835,7 +835,7 @@ function verifyReportsPasscode(passcode) {
  */
 const reportsAuthWindow = new Map();
 function checkReportsLoginRateLimit(req) {
-  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+  const ip = clientBucketKey(req);
   const now = Date.now();
   const windowMs = 5 * 60 * 1000;
   const entries = (reportsAuthWindow.get(ip) || []).filter((t) => now - t < windowMs);
@@ -1124,8 +1124,43 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
   return out;
 }
 
+/**
+ * Which bucket a request is counted in.
+ *
+ * x-forwarded-for is a client-supplied header and Render passes it straight through: measured
+ * 2026-12-31 against the live service, forty-one attempts at /api/admin/login carrying one made-up
+ * value gave forty 401s and then 429, and the next attempt carrying a different made-up value got a
+ * fresh bucket. So anyone dialling the service directly could pick his own bucket and the per-address
+ * limiter never fired. (The global counter above still stopped him; this is what makes the per-address
+ * one real again.)
+ *
+ * The forwarded address is believed ONLY when the Cloudflare Worker in front of the relay vouched for
+ * it with the shared secret. Everything else is bucketed by the address of the socket that actually
+ * reached us, which a caller cannot invent. With RELAY_PROXY_SECRET unset the forwarded address is
+ * ignored too: the safe answer is the one that cannot be steered, even though it costs the
+ * per-player buckets that Worker traffic used to get. Set the secret in the same deploy as this code,
+ * after the Worker starts sending it - not before.
+ */
+const PROXY_SECRET = (process.env.RELAY_PROXY_SECRET || "").trim();
+const PROXY_SECRET_HEADER = "x-relay-proxy-secret";
+
+function secretsMatch(given, expected) {
+  if (typeof given !== "string" || expected.length === 0) return false;
+  const a = crypto.createHash("sha256").update(given, "utf8").digest();
+  const b = crypto.createHash("sha256").update(expected, "utf8").digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function clientBucketKey(req) {
+  if (PROXY_SECRET.length > 0 && secretsMatch(String(req.headers[PROXY_SECRET_HEADER] || ""), PROXY_SECRET)) {
+    const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    if (forwarded) return "fwd:" + forwarded;
+  }
+  return "sock:" + (req.socket.remoteAddress || "unknown");
+}
+
 function checkRateLimit(req) {
-  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+  const ip = clientBucketKey(req);
   const now = Date.now();
   const windowMs = 5 * 60 * 1000;
   const entries = (authRateWindow.get(ip) || []).filter((t) => now - t < windowMs);
@@ -1736,6 +1771,7 @@ async function handleHttp(req, res) {
         adminConfigured: adminStatus.configured,
         reportsConfigured: reportsConfigured(),
         adminLockedUntil: adminLockUntil > Date.now() ? adminLockUntil : 0,
+        authBuckets: PROXY_SECRET.length > 0 ? "proxy-secret" : "socket-only",
         registeredPlayers: totalAccounts,
         onlinePlayers: onlineSockets.size,
         rooms: rooms.size,
@@ -3734,6 +3770,13 @@ process.on("SIGINT", shutdown);
 
 (async () => {
   store = await createStore();
+  if (PROXY_SECRET.length === 0) {
+    console.warn(
+      "[poc-online-relay] RELAY_PROXY_SECRET is not set: rate-limit buckets use the socket address " +
+        "only, so every player behind the Worker shares the Worker's address as one bucket. Set it in " +
+        "the same deploy as the Worker change that sends " + PROXY_SECRET_HEADER + "."
+    );
+  }
   if (!sessionSecret) {
     sessionSecret = await store.getOrCreateMeta("session_secret", () => crypto.randomBytes(32).toString("hex"));
   }
