@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "4021 Legacy of Yata-Garasu: with no Spirit monster on the opponent's field the card draws 1 and resolves",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 4021,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 4021,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:4021": true
+   },
+   "note": "The Trap is SET in zone 5 and activated from there - a Trap cannot be activated from the hand, and a cell that puts it there is refused. The opponent controls no Spirit monster, so only the first bullet is legal and the card resolves as draw 1; the card reaching the GY is what proves the activation resolved."
+  },
+  {
+   "name": "4026 Accumulated Fortune: at Chain Link 1 the engine refuses the activation",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 4026,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 4026,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": false,
+   "note": "Printed condition: 'Activate only as Chain Link 4 or higher.' The cell asks the engine whether the card can be activated at chain depth 0 - it is link 1 - and requires the answer NO. This is the refusing half of the gate. The positive half needs a chain of four links and is not in this file. The same-name-in-chain restriction is a NAMED GAP in the code: the chain's own card ids are not readable from the effect layer."
+  }
+ ]
+}

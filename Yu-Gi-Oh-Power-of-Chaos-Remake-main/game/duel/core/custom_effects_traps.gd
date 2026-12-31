@@ -41,7 +41,9 @@ const IDS: Array[int] = [
 	3283, 3286, 3288, 3289, 3291, 3297, 3313, 3684, 3914, 3940,
 	FINAL_GEAS,
 	# 25 Dec 2026, the Yubel-deck batch: 4014 Joker's Wild (copy a Spell that names all three Knights).
-	4014
+	4014,
+	# 2027-01-01 batch: 4021 Legacy of Yata-Garasu, 4023 Graceful Revival, 4026 Accumulated Fortune.
+	4021, 4023, 4026
 ]
 
 ## Final Geas. THE NUMBER IS THE PACK ALLOCATION AT THE TIME OF WRITING, NOT A PERMANENT FACT: it was 3978 on
@@ -356,6 +358,16 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			return (ev == "summon" or ev == "normal_summon" or ev == "special_summon") \
 					and int(ctx.get("summon_p", -1)) == opp and int(ctx.get("summon_atk", 0)) <= 2000 \
 					and _cd_copies(duel, opp, int(ctx.get("summon_z", -1))) > 0
+		4021: # Legacy of Yata-Garasu: a Normal Trap with no condition on the activation - the second bullet's
+			# "activate only if your opponent controls a face-up Spirit monster" is a condition on THAT bullet, so it is
+			# asked in the resolver where the player picks which of the two effects to use, not here where it would
+			# refuse the card outright and take the first bullet with it.
+			return true
+		4026: # Accumulated Fortune: "Activate only as Chain Link 4 or higher." chain_depth() is the number of links
+			# ALREADY on the chain, so this activation becomes link depth+1 and the condition is depth >= 3. The second
+			# printed restriction - no two cards with the same name in that chain - has NO facility here: the chain's
+			# own card ids are not readable from this layer. NAMED GAP, not measured.
+			return CustomDuelOps.chain_depth(duel) >= 3
 		2521: # Bottomless Trap Hole
 			return (ev == "summon" or ev == "normal_summon") and int(ctx.get("summon_p", -1)) == opp and int(ctx.get("summon_atk", 0)) >= 1500
 		2529: # Compulsory Evacuation Device
@@ -887,6 +899,29 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						cd_n += 1
 					cd_i -= 1
 			print("  CHAIN DESTRUCTION 969: %d same-name cop%s of %d destroyed from the summoner's hand/Deck" % [cd_n, "y" if cd_n == 1 else "ies", cd_id])
+			return true
+		4021: # Legacy of Yata-Garasu: "Activate 1 of these effects: Draw 1 card. / Activate only if your opponent
+			# controls a face-up Spirit monster. Draw 2 cards." The bullet is chosen by the player; when the second one
+			# is not legal the first is the only offer, which is what optional_one_of's single-option path does.
+			var yg_spirit: bool = false
+			for yg_z in 5:
+				if CustomDuelOps.zone_idx(duel, opp, yg_z) != 0 and CustomDuelOps.is_face_up(duel, opp, yg_z) and CustomEffectsMonsters1.is_spirit(CustomDuelOps.zone_id(duel, opp, yg_z)):
+					yg_spirit = true
+					break
+			var yg_one := func() -> void:
+				CustomDuelOps.draw(duel, p & 1, 1)
+			var yg_two := func() -> void:
+				CustomDuelOps.draw(duel, p & 1, 2)
+			if yg_spirit:
+				CustomDuelOps.optional_one_of(duel, p, [
+					CustomDuelOps.lang_text("اسحب بطاقة 1", "Roba 1 carta", "Draw 1 card"),
+					CustomDuelOps.lang_text("اسحب بطاقتين (وحش روح للخصم)", "Roba 2 cartas (Espiritu del rival)", "Draw 2 cards (opponent's Spirit monster)")], [yg_one, yg_two], 0)
+			else:
+				yg_one.call()
+			return true
+		4026: # Accumulated Fortune: draw 2. The link-4 gate is the activation condition and is measured there; the
+			# same-name-in-chain restriction is the NAMED GAP recorded at the gate.
+			CustomDuelOps.draw(duel, p & 1, 2)
 			return true
 		2521: # Bottomless Trap Hole: primero destruye, luego destierra (asi dispara los "cuando es destruido").
 			var sz := int(ctx.get("summon_z", -1))
