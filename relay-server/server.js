@@ -1138,6 +1138,104 @@ function checkRateLimit(req) {
   return true;
 }
 
+/**
+ * The admin door's global cap, on top of the per-address one. The admin panel has exactly one
+ * legitimate user, so a hard stop costs him a wait and costs a guesser everything: 150 failures
+ * across all callers in an hour lock /api/admin/login and /api/admin/setup for fifteen minutes.
+ *
+ * This is what stands between a stranger and the passcode on its own, without any help from the
+ * edge: a caller who rotates his address - or his x-forwarded-for, which the limiter used to key on
+ * - still runs out of attempts, because this counter does not look at the address at all.
+ *
+ * The lock is written to server_meta, because the in-memory window dies with the process and a
+ * restart must not be a way to get a clean slate.
+ */
+const ADMIN_FAILURE_WINDOW_MS = 60 * 60 * 1000;
+const ADMIN_FAILURE_MAX = 150;
+const ADMIN_LOCK_MS = 15 * 60 * 1000;
+const ADMIN_LOCK_META_KEY = "admin_auth_lock_until";
+let adminFailureTimes = [];
+let adminLockUntil = 0;
+let adminLockLoaded = false;
+
+async function loadAdminLock() {
+  if (adminLockLoaded) return;
+  adminLockLoaded = true;
+  try {
+    const stored = Number.parseInt(String((await store.getMeta(ADMIN_LOCK_META_KEY)) || "0"), 10);
+    if (Number.isFinite(stored) && stored > adminLockUntil) adminLockUntil = stored;
+  } catch {
+    // A store that cannot answer does not open the door: the in-memory lock still applies.
+  }
+}
+
+async function adminAuthGate() {
+  await loadAdminLock();
+  const now = Date.now();
+  if (adminLockUntil > now) {
+    return { allowed: false, retryAfterSec: Math.ceil((adminLockUntil - now) / 1000) };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+async function noteAdminAuthFailure() {
+  const now = Date.now();
+  adminFailureTimes = adminFailureTimes.filter((t) => now - t < ADMIN_FAILURE_WINDOW_MS);
+  adminFailureTimes.push(now);
+  if (adminFailureTimes.length >= ADMIN_FAILURE_MAX && adminLockUntil <= now) {
+    // The list is NOT cleared here. It is the rolling hour, and clearing it would hand the caller a
+    // fresh budget the moment a lock expired: 150 guesses, wait fifteen minutes, 150 more, for ever.
+    // Kept, the door stays shut until the failures that filled the window age out of it, which is
+    // what turns "150 then a pause" into "150 an hour, however he rotates his addresses".
+    adminLockUntil = now + ADMIN_LOCK_MS;
+    try {
+      await store.setMeta(ADMIN_LOCK_META_KEY, String(adminLockUntil));
+    } catch {
+      // The lock still holds in this process; a failed write only weakens the restart guarantee.
+    }
+  }
+}
+
+/**
+ * A failed password for one player account, counted per account rather than globally. A global cap
+ * on player logins would hand anyone a way to lock every player out with a few hundred cheap
+ * requests, which is worse than the guessing it would stop; per-account is what stops guessing
+ * without giving that away. Ten failures in fifteen minutes closes that username until the window
+ * rolls, and a good password clears it.
+ */
+const LOGIN_FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_FAILURE_MAX = 10;
+const LOGIN_FAILURE_KEYS_MAX = 5000;
+const loginFailureTimes = new Map();
+
+function loginAccountAllowed(username) {
+  const key = String(username || "").toLowerCase();
+  const now = Date.now();
+  const times = (loginFailureTimes.get(key) || []).filter((t) => now - t < LOGIN_FAILURE_WINDOW_MS);
+  if (times.length >= LOGIN_FAILURE_MAX) {
+    loginFailureTimes.set(key, times);
+    return false;
+  }
+  return true;
+}
+
+function noteLoginAccountFailure(username) {
+  const key = String(username || "").toLowerCase();
+  if (key.length === 0) return;
+  const now = Date.now();
+  const times = (loginFailureTimes.get(key) || []).filter((t) => now - t < LOGIN_FAILURE_WINDOW_MS);
+  times.push(now);
+  loginFailureTimes.set(key, times);
+  if (loginFailureTimes.size > LOGIN_FAILURE_KEYS_MAX) {
+    const oldest = loginFailureTimes.keys().next().value;
+    if (oldest !== undefined) loginFailureTimes.delete(oldest);
+  }
+}
+
+function clearLoginAccountFailures(username) {
+  loginFailureTimes.delete(String(username || "").toLowerCase());
+}
+
 function writeJson(res, status, payload) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -1637,6 +1735,7 @@ async function handleHttp(req, res) {
         giftCodesEnabled: true,
         adminConfigured: adminStatus.configured,
         reportsConfigured: reportsConfigured(),
+        adminLockedUntil: adminLockUntil > Date.now() ? adminLockUntil : 0,
         registeredPlayers: totalAccounts,
         onlinePlayers: onlineSockets.size,
         rooms: rooms.size,
@@ -1728,11 +1827,17 @@ async function handleHttp(req, res) {
         writeJson(res, 400, { ok: false, error: "invalid_credentials" });
         return;
       }
+      if (!loginAccountAllowed(username)) {
+        writeJson(res, 429, { ok: false, error: "too_many_attempts" });
+        return;
+      }
       const player = await store.getPlayerByUsername(username);
       if (!player || !verifyPassword(password, player.passwordHash)) {
+        noteLoginAccountFailure(username);
         writeJson(res, 401, { ok: false, error: "invalid_credentials" });
         return;
       }
+      clearLoginAccountFailures(username);
       await store.touchLastSeen(player.playerId);
       const token = signToken(player.playerId);
       writeJson(res, 200, { ok: true, token, player: publicPlayerSummary(player, true, "self") });
@@ -1881,6 +1986,11 @@ async function handleHttp(req, res) {
         writeJson(res, 429, { ok: false, error: "rate_limited" });
         return;
       }
+      const gate = await adminAuthGate();
+      if (!gate.allowed) {
+        writeJson(res, 429, { ok: false, error: "locked_out", retryAfterSec: gate.retryAfterSec });
+        return;
+      }
       const st = await getAdminConfigStatus();
       if (st.configured) {
         writeJson(res, 409, { ok: false, error: "already_configured" });
@@ -1889,6 +1999,7 @@ async function handleHttp(req, res) {
       const body = await readJsonBody(req);
       const passcode = typeof body.passcode === "string" ? body.passcode : "";
       if (passcode.length < 8 || passcode.length > 128) {
+        await noteAdminAuthFailure();
         writeJson(res, 400, { ok: false, error: "invalid_passcode" });
         return;
       }
@@ -1906,6 +2017,11 @@ async function handleHttp(req, res) {
         writeJson(res, 429, { ok: false, error: "rate_limited" });
         return;
       }
+      const gate = await adminAuthGate();
+      if (!gate.allowed) {
+        writeJson(res, 429, { ok: false, error: "locked_out", retryAfterSec: gate.retryAfterSec });
+        return;
+      }
       const st = await getAdminConfigStatus();
       if (!st.configured) {
         writeJson(res, 503, { ok: false, error: "admin_not_configured" });
@@ -1915,6 +2031,7 @@ async function handleHttp(req, res) {
       const passcode = typeof body.passcode === "string" ? body.passcode : "";
       const valid = await verifyAdminPasscode(passcode);
       if (!valid) {
+        await noteAdminAuthFailure();
         writeJson(res, 401, { ok: false, error: "invalid_passcode" });
         return;
       }
@@ -2207,12 +2324,23 @@ async function handleHttp(req, res) {
         writeJson(res, 429, { ok: false, error: "rate_limited" });
         return;
       }
+      // The reports panel opens with the admin passcode unless REPORTS_PASSCODE overrides it, so
+      // this door checks the same secret and has to answer to the same global counter. Its own
+      // 20-in-five-minutes keys on an address like the other one, and without this line a caller
+      // who rotates that address could guess the admin passcode here for ever and then walk in
+      // through /api/admin/login with the answer.
+      const gate = await adminAuthGate();
+      if (!gate.allowed) {
+        writeJson(res, 429, { ok: false, error: "locked_out", retryAfterSec: gate.retryAfterSec });
+        return;
+      }
       if (!reportsConfigured()) {
         writeJson(res, 503, { ok: false, error: "reports_not_configured" });
         return;
       }
       const body = await readJsonBody(req);
       if (!verifyReportsPasscode(typeof body.passcode === "string" ? body.passcode : "")) {
+        await noteAdminAuthFailure();
         writeJson(res, 401, { ok: false, error: "invalid_passcode" });
         return;
       }

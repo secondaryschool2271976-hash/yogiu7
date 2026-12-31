@@ -114,6 +114,12 @@ class JsonStore {
     return true;
   }
 
+  async setMeta(key, value) {
+    this.state.meta[key] = String(value);
+    this._persist();
+    return true;
+  }
+
   async getOrCreateMeta(key, generator) {
     if (typeof this.state.meta[key] === "string" && this.state.meta[key].length > 0) {
       return this.state.meta[key];
@@ -920,6 +926,14 @@ class PostgresStore {
       [key, String(value)]
     );
     return res.rowCount > 0;
+  }
+
+  async setMeta(key, value) {
+    await this.pool.query(
+      "INSERT INTO server_meta (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+      [key, String(value)]
+    );
+    return true;
   }
 
   async getOrCreateMeta(key, generator) {
