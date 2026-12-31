@@ -491,22 +491,16 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if rs_r != 0:
 				return -1
 			return _summon_after_cost(duel, p, loc, slot, cid)
-		4020: # The Tricky: discard 1 card, then this card arrives from the hand. Same bookkeeping as 2535/2543 -
-			# the discarded slot shifts the hand, so the index is adjusted before the summon. The cost is ANY card, so
-			# the predicate is the slot, not a race or a type.
-			var t_pred := func(_d, _idx, s): return s != slot
-			var ti: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, t_pred, false)
-			if ti < 0:
-				return -1
-			var t_done := func(pick: int) -> void:
-				if pick < 0:
+		4020: # The Tricky: "You can Special Summon this card (from your hand) by discarding 1 card." The discard
+			# is the engine's own discard COST helper, which asks the local player which card to pay with and pays with a
+			# legal candidate when nobody is owed the question - never with the card itself (exclude_cid). The Tricky is
+			# then found by id rather than by slot, because paying the cost shifts the hand.
+			var t_then := func() -> void:
+				var t_slot: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, cid)
+				if t_slot < 0:
 					return
-				var t_slot: int = slot - 1 if pick < slot else slot
-				CustomDuelOps.discard_hand_slot(duel, p, pick, 1)
 				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, t_slot, p, true, false)
-			if CustomDuelOps.ask_hand_pick(duel, p, CustomDuelOps.lang_text("اختر البطاقة التي ستتخلص منها", "Elige la carta que descartar", "Choose the card to discard"), t_pred, t_done):
-				return -1
-			t_done.call(ti)
+			CustomDuelOps.discard_cost(duel, p, t_then, 1, false, cid)
 			return -1
 		2535: # Nachster
 			var n_pred := func(d, idx, s): return s != slot and CustomDuelOps.is_monster(d, idx)
