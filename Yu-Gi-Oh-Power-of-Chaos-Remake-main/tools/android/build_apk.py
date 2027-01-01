@@ -271,7 +271,8 @@ def install_ads_plugin(stage: Path, template: Path) -> None:
         raise RuntimeError("--android-template is required: the Android export runs a gradle build now and "
                            "needs Godot's android_source.zip, which tools/build_android.py passes from the engine cache")
     if not template.is_file():
-        raise RuntimeError(f"missing Android build template: {template}")    build = stage / "android/build"
+        raise RuntimeError(f"missing Android build template: {template}")
+    build = stage / "android/build"
     if build.exists():
         raise RuntimeError(f"{build} already exists: the template is unpacked once per build")
     with zipfile.ZipFile(template) as archive:
