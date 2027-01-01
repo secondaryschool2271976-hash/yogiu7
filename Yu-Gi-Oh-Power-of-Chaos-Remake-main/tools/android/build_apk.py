@@ -13,6 +13,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import threading
 import zipfile
 
 # Windows CI stdout is cp1252. A version label the player chose can carry characters it cannot
@@ -172,16 +173,29 @@ def run(command, log, cwd=None, bootstrap=False):
     chunks = []
     with (OUT / log).open("w", encoding="utf8", newline="\n") as handle:
         process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        for raw in process.stdout:
-            try:
-                line = raw.decode("utf8")
-            except UnicodeDecodeError:
-                line = raw.decode("cp1252")
-            chunks.append(line)
-            handle.write(line)
-            handle.flush()
-            print(line, end="", flush=True)
+        # READ IN A THREAD, WAIT ON THE PROCESS (2027-01-01). Run 53185284314's gradle build FAILED
+        # at 19:11:00 and the job still ran to its 75-minute limit, because the gradle DAEMON
+        # inherits the pipe and keeps it open after gradle exits: reading stdout to EOF waits for a
+        # process that is no longer the one we are building. The reader thread drains the pipe; the
+        # wait is on the child we actually started, so a failed build returns when it fails.
+        def pump():
+            for raw in process.stdout:
+                try:
+                    line = raw.decode("utf8")
+                except UnicodeDecodeError:
+                    line = raw.decode("cp1252")
+                chunks.append(line)
+                handle.write(line)
+                handle.flush()
+                print(line, end="", flush=True)
+        reader = threading.Thread(target=pump, daemon=True)
+        reader.start()
         process.wait()
+        reader.join(15)
+        try:
+            process.stdout.close()
+        except OSError:
+            pass
     text = "".join(chunks)
     problems = [] if bootstrap else log_problems(text)
     if process.returncode or problems:
@@ -377,6 +391,16 @@ def main():
     parser.add_argument("--content-only", action="store_true", help="export private content PCK, without building/signing an APK")
     parser.add_argument("--content-output", type=Path)
     args = parser.parse_args()
+    # ONE SDK PATH (2027-01-01). The windows-latest image sets ANDROID_HOME and ANDROID_SDK_ROOT to
+    # two different directories, and AGP refuses to configure the build when they disagree:
+    #   "Several environment variables and/or system properties contain different paths to the SDK.
+    #    ANDROID_HOME: C:\Program Files (x86)\Android\android-sdk
+    #    ANDROID_SDK_ROOT: C:\Android\android-sdk"
+    # (run 53185284314). The SDK this build resolved with --sdk is the one that must win, so both
+    # variables are pinned to it before anything spawns gradle. Godot passes its own SDK through as
+    # well, and the editor settings this script's caller writes already point at the same one.
+    os.environ["ANDROID_HOME"] = str(args.sdk)
+    os.environ["ANDROID_SDK_ROOT"] = str(args.sdk)
     # Los valores históricos siguen siendo los predeterminados del flujo Android.
     data = args.data.resolve()
     work = args.work.resolve() if args.work else OUT
