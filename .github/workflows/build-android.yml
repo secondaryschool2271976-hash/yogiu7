@@ -31,7 +31,12 @@ jobs:
   build-android:
     name: Build Android APK
     runs-on: windows-latest
-    timeout-minutes: 30
+    # 75, NOT 30 (2027-01-01). A gradle build is not a prebuilt-template export: it downloads the
+    # gradle distribution and the SDK dependencies, may fetch the NDK config.gradle pins, compiles
+    # the Java, then dexes a 150 MB app. Run 53180101238 was cancelled at the 30-minute limit while
+    # still inside the export, with no failure to read. The limit exists to stop a hung job, not to
+    # bound a slow one.
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: Yu-Gi-Oh-Power-of-Chaos-Remake-main
@@ -116,7 +121,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.tool_cache }}/poc-godot-4.7.2
-          key: godot-windows-4.7.2-verified-v2
+          key: godot-windows-4.7.2-verified-v3
       - name: Configure optional Google Drive OAuth client
         env:
           GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}

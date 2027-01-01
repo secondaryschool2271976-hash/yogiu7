@@ -160,14 +160,31 @@ def log_problems(text):
 
 
 def run(command, log, cwd=None, bootstrap=False):
-    result = subprocess.run(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    try:
-        text = result.stdout.decode("utf8")
-    except UnicodeDecodeError:
-        text = result.stdout.decode("cp1252")
-    (OUT / log).write_text(text, encoding="utf8")
+    """Run one build command, streaming its output into the log AS IT HAPPENS.
+
+    WHY IT STREAMS (2027-01-01). Run 53180101238 spent 27 minutes inside one export and the job
+    hit its 30-minute limit with nothing in the log after "PASS v98827977-import.log" - the old
+    shape captured stdout and wrote the file only when the process exited, so a slow or hung
+    gradle build was indistinguishable from a silent one. A build log that only appears at the
+    end cannot say where the build is, which is the one thing it is for on the first gradle run
+    this repository has ever done.
+    """
+    chunks = []
+    with (OUT / log).open("w", encoding="utf8", newline="\n") as handle:
+        process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        for raw in process.stdout:
+            try:
+                line = raw.decode("utf8")
+            except UnicodeDecodeError:
+                line = raw.decode("cp1252")
+            chunks.append(line)
+            handle.write(line)
+            handle.flush()
+            print(line, end="", flush=True)
+        process.wait()
+    text = "".join(chunks)
     problems = [] if bootstrap else log_problems(text)
-    if result.returncode or problems:
+    if process.returncode or problems:
         detail = "".join(f"{line}\n" for line in problems[-20:])
         raise RuntimeError(f"{log}: {detail}{text[-5000:]}")
     print("PASS", log, flush=True)
