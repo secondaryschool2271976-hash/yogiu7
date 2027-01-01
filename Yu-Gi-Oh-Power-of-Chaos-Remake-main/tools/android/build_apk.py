@@ -305,8 +305,16 @@ def install_ads_plugin(stage: Path, template: Path, godot: str) -> None:
         raise RuntimeError(f"{build} already exists: the template is unpacked once per build")
     with zipfile.ZipFile(template) as archive:
         archive.extractall(build)
-    # The template's own version stamp, the one the editor writes when a human installs it.
-    (build / ".build_version").write_text(engine_config_version(godot) + "\n", encoding="utf8", newline="\n")
+    # TWO FILES THE EDITOR WOULD HAVE WRITTEN, and the export refuses without the first.
+    # Godot 4.7.2 checks res://android/.build_version - the PARENT of the build directory, not the
+    # build directory itself (export_plugin.cpp: "gradle_build_directory.get_base_dir().path_join(
+    # \".build_version\")"), and compares it with GODOT_VERSION_FULL_CONFIG, or with the source
+    # template's path and md5 when one is configured. Measured the hard way in run 53176141800:
+    # the file was written inside android/build and the export failed with the same "no version
+    # info" error. The second is the empty .gdignore the editor drops in android/build so the
+    # project scan skips 214 MB of gradle template.
+    (stage / "android/.build_version").write_text(engine_config_version(godot) + "\n", encoding="utf8", newline="\n")
+    (build / ".gdignore").write_text("", encoding="utf8", newline="\n")
     ads = stage / "android/ads"
     shutil.copytree(ads / "java", build / "src/main/java", dirs_exist_ok=True)
     manifest = build / "src/main/AndroidManifest.xml"
