@@ -1,0 +1,120 @@
+{
+ "scenarios": [
+  {
+   "name": "4026 Accumulated Fortune: at Chain Link 4 the card is activated and draws 2",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 4026,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "chain_entry",
+      "p": 1,
+      "z": 0,
+      "card": 2521,
+      "idx": 0
+     },
+     {
+      "op": "chain_entry",
+      "p": 1,
+      "z": 1,
+      "card": 2521,
+      "idx": 1
+     },
+     {
+      "op": "chain_entry",
+      "p": 0,
+      "z": 6,
+      "card": 2522,
+      "idx": 2
+     },
+     {
+      "op": "activate",
+      "p": 0,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.deck.count": 33
+   },
+   "note": "Three chain links are written with the harness's own chain_entry op, which writes link N the way the engine's activation does and sets the chain count, then reads both back. The Trap is then activated from zone 5 as link 4. The claim is the DECK: it starts at 35 and loses exactly the two cards the card draws. A hand claim is not usable here - the hand is padded to six and the engine's own AI plays during the chain_entry steps' frames."
+  },
+  {
+   "name": "4026 Accumulated Fortune CONTROL: the same four-link chain with a draw-1 Trap draws 1, not 3",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 4021,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "chain_entry",
+      "p": 1,
+      "z": 0,
+      "card": 2521,
+      "idx": 0
+     },
+     {
+      "op": "chain_entry",
+      "p": 1,
+      "z": 1,
+      "card": 2521,
+      "idx": 1
+     },
+     {
+      "op": "chain_entry",
+      "p": 0,
+      "z": 6,
+      "card": 2522,
+      "idx": 2
+     },
+     {
+      "op": "activate",
+      "p": 0,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.deck.count": 34
+   },
+   "note": "Control for the cell above: the identical four-link chain and the identical activation route, and only the Trap in zone 5 differs. 4021 draws 1, so the deck loses one card and not three: the chain itself draws nothing and the two the cell above reads are 4026's own."
+  }
+ ]
+}
