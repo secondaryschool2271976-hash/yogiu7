@@ -39,6 +39,10 @@ DEV_ONLY = (
     # no .gd, .py or .json in the tree names it - it is read by whoever runs a release.
     "docs/RELEASE-DAY.md",
     "docs/rig-notes/2026-12-07-hero-fusion-effects.md",
+    # The 1 Jan 2027 eight-card batch record. Same class and the same answer to the DEV_ONLY
+    # question: no .gd, .py or .json in the tree names it, and it is read by whoever picks up the
+    # next card batch.
+    "docs/rig-notes/2027-01-01-eight-card-batch.md",
     "docs/update-feed-cut.md",
     # Build-time scripts. They run on a developer machine or a runner, never in the game.
     "tools/publish_update_feed.py",
