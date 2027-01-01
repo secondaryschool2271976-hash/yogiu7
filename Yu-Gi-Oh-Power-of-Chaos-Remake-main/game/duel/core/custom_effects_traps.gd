@@ -363,6 +363,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			# asked in the resolver where the player picks which of the two effects to use, not here where it would
 			# refuse the card outright and take the first bullet with it.
 			return true
+		4023: # Graceful Revival: "Activate this card by targeting 1 Level 2 or lower monster in your Graveyard."
+			# The target is fixed at activation, so the gate needs one to exist and a zone for it to arrive in.
+			return CustomDuelOps.free_monster_zone(duel, p) >= 0 \
+				and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) <= 2, true) >= 0
 		4026: # Accumulated Fortune: "Activate only as Chain Link 4 or higher." chain_depth() is the number of links
 			# ALREADY on the chain, so this activation becomes link depth+1 and the condition is depth >= 3. The second
 			# printed restriction - no two cards with the same name in that chain - has NO facility here: the chain's
@@ -918,6 +922,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.lang_text("اسحب بطاقتين (وحش روح للخصم)", "Roba 2 cartas (Espiritu del rival)", "Draw 2 cards (opponent's Spirit monster)")], [yg_one, yg_two], 0)
 			else:
 				yg_one.call()
+			return true
+		4023: # Graceful Revival: revive the Level 2 or lower monster in Attack Position and remember the pair, so the
+			# two-way destroy link can be enforced on the field pass. The link is stored on BOTH sides: the monster
+			# carries the trap's zone, the trap carries the monster's zone. One side alone cannot answer "did the other
+			# leave?" once it has left itself.
+			var gr_flt := func(d, idx, _s) -> bool: return idx != 0 and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) <= 2
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, gr_flt, true, func(gr_i: int) -> void:
+				var gr_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gr_i, p, true, false)
+				if gr_z >= 0 and z >= 0 and z < 10:
+					CustomDuelOps.set_zflag_net(duel, p, gr_z, "graceful_trap_z", z)
+					CustomDuelOps.set_zflag_net(duel, p, z, "graceful_mon_z", gr_z))
 			return true
 		4026: # Accumulated Fortune: draw 2. The link-4 gate is the activation condition and is measured there; the
 			# same-name-in-chain restriction is the NAMED GAP recorded at the gate.
@@ -2026,7 +2041,34 @@ static func on_end_phase(duel, tp: int) -> void:
 							CustomDuelOps.destroy_zone(duel, side, zz)
 
 
+## Graceful Revival (4023): "When this card leaves the field, destroy that monster. When that monster leaves the
+## field, destroy this card." Both directions are read from the field, not from a callback: the trap carries the
+## zone of the monster it revived and the monster carries the zone of the trap, so whichever one is missing
+## destroys the other. A trap that is no longer face-up in its zone is treated as gone, which covers a bounce, a
+## destruction and a Set-again without needing a hook on each.
+static func _enforce_graceful_revival(duel) -> void:
+	for gp in 2:
+		for gz in range(5, 10):
+			if CustomDuelOps.zone_idx(duel, gp, gz) != 0 and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, gp, gz)) == 4023 \
+					and CustomDuelOps.is_face_up(duel, gp, gz):
+				var gm: int = int(CustomDuelOps.zflags(duel, gp, gz).get("graceful_mon_z", -1))
+				if gm < 0 or gm > 4 or CustomDuelOps.zone_idx(duel, gp, gm) == 0:
+					CustomDuelOps.destroy_zone(duel, gp, gz)
+		for gmz in 5:
+			var gmi: int = CustomDuelOps.zone_idx(duel, gp, gmz)
+			if gmi == 0:
+				continue
+			var gtz: int = int(CustomDuelOps.zflags(duel, gp, gmz).get("graceful_trap_z", -1))
+			if gtz < 0:
+				continue
+			var gok: bool = gtz >= 5 and gtz <= 9 and CustomDuelOps.zone_idx(duel, gp, gtz) != 0 \
+				and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, gp, gtz)) == 4023 and CustomDuelOps.is_face_up(duel, gp, gtz)
+			if not gok:
+				CustomDuelOps.destroy_zone(duel, gp, gmz)
+
+
 static func on_continuous_enforce(duel) -> void:
+	_enforce_graceful_revival(duel)
 	if CustomDuelOps.has_faceup_id(duel, 0, 2979) or CustomDuelOps.has_faceup_id(duel, 1, 2979): # Rivalry of Warlords
 		_enforce_rivalry(duel)
 	if CustomDuelOps.has_faceup_id(duel, 0, 3037) or CustomDuelOps.has_faceup_id(duel, 1, 3037): # Final Attack Orders
