@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "field": [
+    [
+     {
+      "card": 50,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "hand_exact": true,
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "name": "2601 Maiden of the Millennium Moon MUTANT: a 1500-ATK monster with no such clause dies to the same attack",
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "turns": 2,
+    "frames": 2400,
+    "dlg_ans": 1,
+    "watch_p": 0,
+    "watch_z": 0
+   },
+   "expect": {
+    "p0.field.0": 50,
+    "p0.lp": 8000
+   },
+   "expect_fail": true,
+   "control_keys": [
+    "p0.field.0",
+    "p0.lp"
+   ],
+   "note": "Witness: Armored Lizard, ATK 1500 like the Maiden, no battle clause. It must die and p0 must pay 800."
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 2601,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "hand_exact": true,
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "name": "2601 Maiden of the Millennium Moon: the card's own damage-calc stamp saves the monster",
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "turns": 2,
+    "frames": 2400,
+    "dlg_ans": 1,
+    "watch_p": 0,
+    "watch_z": 0
+   },
+   "expect": {
+    "p0.field.0": 2601,
+    "p0.lp": 7200
+   },
+   "note": "Maiden of the Millennium Moon writes indest_battle as turn_number(duel) from the engine's own on_damage_calc, with no act and no prompt - this is the card-written TURN-NUMBER stamp, not a seeded bool. It survives the 2300 while p0 still pays the 800 battle damage, which is exactly what its clause says: neither monster is destroyed by this battle, and nothing protects the LP. The pair proves the stamp form is honoured at the gate.",
+   "static_expect_mutant": "2601 Maiden of the Millennium Moon MUTANT: a 1500-ATK monster with no such clause dies to the same attack"
+  }
+ ]
+}
