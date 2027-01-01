@@ -242,7 +242,35 @@ def signing_key_digest(keystore):
     return hashlib.sha256(exported.stdout).hexdigest()
 
 
-def install_ads_plugin(stage: Path, template: Path) -> None:
+def engine_config_version(godot: str) -> str:
+    """The engine's VERSION_FULL_CONFIG, as `godot --version` reports it ("4.7.2.stable").
+
+    Godot refuses to export from a gradle build template unless res://android/build/.build_version
+    holds exactly this string: "Trying to build from a gradle built template, but no version info
+    for it exists. Please reinstall from the 'Project' menu" (run 53171566922). The editor writes
+    that file when a human installs the template; unpacking the template ourselves means we write
+    it, and it is derived from the engine doing the export rather than typed here, so a bump of
+    GODOT_VERSION cannot leave a stale stamp behind.
+    """
+    result = subprocess.run([godot, "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    text = result.stdout.decode("utf8", "replace").strip()
+    first = text.splitlines()[0].strip() if text else ""
+    # "4.7.2.stable.official.ed1daf0bf" -> "4.7.2.stable": the leading numeric components are the
+    # version, the first non-numeric one is the status. Splitting on dots and taking [0] and [1]
+    # gives "4.7", which the export refuses with the same message - measured here before pushing.
+    parts = first.split(".")
+    numeric = []
+    index = 0
+    while index < len(parts) and parts[index].isdigit():
+        numeric.append(parts[index])
+        index += 1
+    status = parts[index] if index < len(parts) else "stable"
+    if result.returncode or not numeric:
+        raise RuntimeError(f"could not read the engine version from {godot}: {first!r}")
+    return ".".join(numeric) + "." + status
+
+
+def install_ads_plugin(stage: Path, template: Path, godot: str) -> None:
     """Unpack Godot's Android gradle build template and install the rewarded-ads plugin in it.
 
     WHY A GRADLE BUILD AT ALL (2027-01-01). A Godot 4 Android plugin is native code (Java or
@@ -277,6 +305,8 @@ def install_ads_plugin(stage: Path, template: Path) -> None:
         raise RuntimeError(f"{build} already exists: the template is unpacked once per build")
     with zipfile.ZipFile(template) as archive:
         archive.extractall(build)
+    # The template's own version stamp, the one the editor writes when a human installs it.
+    (build / ".build_version").write_text(engine_config_version(godot) + "\n", encoding="utf8", newline="\n")
     ads = stage / "android/ads"
     shutil.copytree(ads / "java", build / "src/main/java", dirs_exist_ok=True)
     manifest = build / "src/main/AndroidManifest.xml"
@@ -374,7 +404,7 @@ def main():
     shutil.copytree(ROOT / "game", STAGE, ignore=shutil.ignore_patterns(
         ".godot", "tests", "temp", "artifacts", "unused", "*.uid", "share_smoke.gd"))
     # The rewarded-ads plugin needs the gradle path, so the template goes in before the export.
-    install_ads_plugin(STAGE, args.android_template)
+    install_ads_plugin(STAGE, args.android_template, args.godot)
     if os.environ.get("CARD_FACES", "").strip() == "1":
         # Opt-in: split the card faces out of arabic_cards.zip into assets/cards/faces/*.webpbin.
         # OFF by default so the normal APK path builds exactly what it built before. On is the
