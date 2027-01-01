@@ -270,7 +270,12 @@ func load_db() -> void:
 			# of them; the six it does not are 65535 (a sentinel row, not a card), 1903 (no text in either language, no
 			# image, no pack - nothing reaches it) and the four tokens 1920-1923 (summoned, never owned).
 			var orow: Variant = _original_rows.get(art_key, null)
-			if orow is Dictionary and int(card.get("pack", 0)) == 0 and card.get("image", null) == null:
+			# A ROW HELD OUT OF THE PACKS ON PURPOSE IS NOT A ROW THAT LOST ITS PACK (2027-01-01). A held row carries
+			# INCOMPLETE_KEY and pack 0, so this restore could hand it its pack back the moment someone emptied its image
+			# field - a hold that undoes itself quietly, for a reason nobody would connect to the hold. The marker is the
+			# row saying "this is deliberate", so the restore skips it. A row without the marker restores exactly as before.
+			if orow is Dictionary and int(card.get("pack", 0)) == 0 and card.get("image", null) == null \
+					and not card.has(INCOMPLETE_KEY):
 				card["pack"] = int(orow.get("pack", 0))
 				card["image"] = str(orow.get("image", ""))
 			if _orig_art_map.has(art_key):
