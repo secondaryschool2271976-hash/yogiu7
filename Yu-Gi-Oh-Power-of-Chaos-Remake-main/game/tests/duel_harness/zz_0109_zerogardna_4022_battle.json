@@ -1,0 +1,173 @@
+{
+ "scenarios": [
+  {
+   "field": [
+    [
+     {
+      "card": 2946,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "hand_exact": true,
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "name": "4022 Zero Gardna MUTANT: no protection flags, the same AI attack kills the 400 and costs 1900",
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "turns": 2,
+    "frames": 2400,
+    "dlg_ans": 1,
+    "watch_p": 0,
+    "watch_z": 0
+   },
+   "expect": {
+    "p0.field.0": 2946,
+    "p0.lp": 8000
+   },
+   "expect_fail": true,
+   "note": "The mutant twin for the protected cell below: identical board, identical AI turn, and the protection flags REMOVED. It must go RED - the monster dies and p0 pays 1900 - and the protected cell names it as its witness.",
+   "control_keys": [
+    "p0.field.0",
+    "p0.lp"
+   ]
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 2946,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "hand_exact": true,
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "name": "4022 Zero Gardna: with the protection flags the AI's 2300 kills nothing and costs no LP",
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "turns": 2,
+    "frames": 2400,
+    "dlg_ans": 1,
+    "watch_p": 0,
+    "watch_z": 0
+   },
+   "set_pflags": [
+    {
+     "no_battle_damage_turn": 1
+    },
+    {}
+   ],
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 0,
+     "flags": {
+      "indest_battle": true
+     }
+    }
+   ],
+   "allow_static_expect": true,
+   "expect": {
+    "p0.field.0": 2946,
+    "p0.lp": 8000
+   },
+   "note": "Both flags 4022's resolution writes are seeded here, because the Tribute is its own cell in zz_0104 and a cell cannot chain two acts. The battle is the engine's own: hand_exact empties both hands and deck_top gives the AI a Trap for its draw, so its 2300 must attack my 400. LIMIT: indest_battle is seeded as the BOOL true (the permanent form several cards use), not as the turn-number stamp 4022 itself writes - the turn-number form seeded through set_zflags did not hold at the battle (measured, probe_4022_battle8.log), so the turn-scoping of that flag is NOT what this cell measures.",
+   "static_expect_mutant": "4022 Zero Gardna MUTANT: no protection flags, the same AI attack kills the 400 and costs 1900"
+  },
+  {
+   "field": [
+    [
+     {
+      "card": 2946,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "hand_exact": true,
+   "deck_top": [
+    [],
+    [
+     2521
+    ]
+   ],
+   "name": "4022 Zero Gardna CONTROL: no protection flags, the same AI attack kills the 400 and costs 1900",
+   "act": {
+    "kind": "auto_turn",
+    "p": 0,
+    "turns": 2,
+    "frames": 2400,
+    "dlg_ans": 1,
+    "watch_p": 0,
+    "watch_z": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 6100
+   },
+   "note": "The same board and turn with no flags, asserted as a delta: the monster dies and the LP moves by exactly 2300-400."
+  }
+ ]
+}
