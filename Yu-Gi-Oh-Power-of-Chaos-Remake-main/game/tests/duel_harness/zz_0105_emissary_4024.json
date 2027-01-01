@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "4024 Emissary of the Afterlife: sent from the field to the GY, BOTH players add a Level 3 or lower Normal Monster from their Deck",
+   "field": [
+    [
+     {
+      "card": 4024,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     171
+    ],
+    [
+     445
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 4024,
+    "loc": "field",
+    "kind": "native_destroy",
+    "z": 0
+   },
+   "expect": {
+    "p0.grave.has:4024": true,
+    "p0.hand.has:171": true,
+    "p1.hand.has:445": true
+   },
+   "note": "Printed text: 'When this card is sent from the field to the Graveyard: Each player adds 1 Level 3 or lower Normal Monster from their Deck to their hand.' 171 Armaill and 445 Aqua Snake are Level 3 Normal Monsters seeded on each player's deck top. The claim asserts BOTH hands - the clause is not 'you add', and a cell that only checked my own hand would pass on half the card."
+  },
+  {
+   "name": "4024 Emissary: the search takes the Level 3 NORMAL Monster and leaves the Level 3 EFFECT Monster in the Deck",
+   "field": [
+    [
+     {
+      "card": 4024,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     171,
+     1330
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 4024,
+    "loc": "field",
+    "kind": "native_destroy",
+    "z": 0
+   },
+   "expect": {
+    "p0.hand.has:171": true,
+    "p0.hand.has:1330": false,
+    "p0.deck.has:1330": true
+   },
+   "note": "The predicate cell: 171 Armaill (Level 3 NORMAL) and 1330 Bite Shoes (Level 3 EFFECT) are both on the deck top. The effect must take Armaill and leave Bite Shoes in the Deck. The delta is the added Armaill; the Bite Shoes assertions ride on the same act, so a predicate that read Level alone goes RED here. A must-fail cell on 'Bite Shoes was added' reads UNMEASURED because nothing about it changes, which is why this is written as one claim over both cards."
+  }
+ ]
+}

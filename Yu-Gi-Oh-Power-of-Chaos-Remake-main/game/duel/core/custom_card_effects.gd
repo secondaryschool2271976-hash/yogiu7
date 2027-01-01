@@ -1721,6 +1721,20 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect := f
 		# "You can": the player is asked, and the once-per-turn mark is taken only inside the resolution (a No takes nothing).
 		CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text('امحهم!!!: هل تضيف وحش 1 "المحظور" أو بطاقة "إكسوديا" من مقبرتك إلى يدك؟', "¡¡¡Obliterar!!!: ¿añadir 1 monstruo del Prohibido o 1 carta Exodia de tu Cementerio a tu mano?", "Obliterate!!!: add 1 Forbidden One monster or Exodia card from your GY to your hand?"), func() -> void:
 			resolve_chain_link(duel, p, 2621, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy": true}))
+	# Emissary of the Afterlife (4024): "When this card is sent from the field to the Graveyard: Each player adds 1
+	# Level 3 or lower Normal Monster from their Deck to their hand." MANDATORY - no "you can" - so nothing is asked
+	# and each player takes the scoring pick for their own Deck. "Normal Monster" is is_normal_monster, which reads
+	# the printed kind, so an Effect Monster of the same Level does not qualify. The search happens for BOTH players
+	# on the same trigger, and each Deck is shuffled afterwards.
+	if cid == 4024 and from_loc == CustomDuelOps.LOC_FIELD_MONSTER and not CustomDuelOps.net_remote_owner(duel, p):
+		var em_flt := func(d, idx, _s) -> bool:
+			return idx != 0 and CustomDuelOps.is_monster(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx) \
+				and CustomDuelOps.is_normal_monster(d, idx) and CustomDuelOps.monster_level(d, idx) <= 3
+		for em_p in 2:
+			var em_i: int = CustomDuelOps.choose_pile_card(duel, em_p, CustomDuelOps.LOC_DECK, em_flt, true)
+			if em_i >= 0:
+				CustomDuelOps.move_pile_card(duel, em_p, CustomDuelOps.LOC_DECK, em_i, em_p, CustomDuelOps.LOC_HAND)
+			CustomDuelOps.shuffle_deck(duel, em_p)
 	# Fuhma Shuriken (3096): "When this card is sent from the field to the Graveyard: inflict 700 damage to
 	# your opponent." The trigger is mandatory, so the damage is applied without a prompt.
 	if cid == 3096 and (from_loc == CustomDuelOps.LOC_FIELD_MONSTER or from_loc == CustomDuelOps.LOC_FIELD_ST) \
