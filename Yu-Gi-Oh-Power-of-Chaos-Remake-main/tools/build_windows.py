@@ -44,6 +44,12 @@ DEV_ONLY = (
     # next card batch.
     "docs/rig-notes/2027-01-01-eight-card-batch.md",
     "docs/update-feed-cut.md",
+    # The rewarded-ads runbook (2027-01-01). DEV_ONLY question answered the same way: no .gd, .py
+    # or .json in the tree opens it, and prepare_public.allowed() returns False for docs/, so it is
+    # already outside the snapshot. The only mention of it is a comment in
+    # game/android/ads/build_gradle_ads.gradle, which is a pointer for whoever sets up AdMob, not a
+    # file the game reads.
+    "docs/rewarded-ads.md",
     # Build-time scripts. They run on a developer machine or a runner, never in the game.
     "tools/publish_update_feed.py",
     "tools/scene_load_gate.py",
