@@ -38,6 +38,168 @@
     "p0.field.5": 4023
    },
    "note": "Printed text: 'Activate this card by targeting 1 Level 2 or lower monster in your Graveyard; Special Summon that target in Attack Position.' 2946 Oppressed People is Level 1, so it qualifies and arrives in zone 0; the Trap stays face-up in zone 5, which is what makes the two-way destroy link meaningful. The target is named by card id (pick_ids). CORRECTED 2027-01-01: the earlier note here said 4023 could not be placed and the card was renumbered - that was wrong. The row was placed and then destroyed by this card's own continuous-enforce branch, which treated a face-up 4023 with no recorded link as a broken link. The branch now skips when no link was ever recorded, and the row stays internal_id 4023."
+  },
+  {
+   "name": "4023 Graceful Revival: the Trap leaving the field destroys the monster it revived",
+   "field": [
+    [
+     {
+      "card": 2946,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 4023,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 5,
+     "flags": {
+      "graceful_mon_z": 0
+     }
+    },
+    {
+     "p": 0,
+     "z": 0,
+     "flags": {
+      "graceful_trap_z": 5
+     }
+    }
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.5": 0,
+    "p0.grave.has:2946": true
+   },
+   "note": "The link is the pair of zone flags the activation writes (graceful_mon_z on the Trap, graceful_trap_z on the monster). Here they are set directly so the enforce pass is measured without the Graveyard prompt, which zz_0107's first cell already covers. The destroy goes through CustomDuelOps.destroy_zone, the engine's own route. Asserted: the monster is gone from zone 0 and IS in the Graveyard. The Trap's own arrival in the Graveyard is not asserted - the harness refuses that claim on an activated Trap (R-TG)."
+  },
+  {
+   "name": "4023 Graceful Revival: the revived monster leaving the field destroys the Trap",
+   "field": [
+    [
+     {
+      "card": 2946,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 4023,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "set_zflags": [
+    {
+     "p": 0,
+     "z": 5,
+     "flags": {
+      "graceful_mon_z": 0
+     }
+    },
+    {
+     "p": 0,
+     "z": 0,
+     "flags": {
+      "graceful_trap_z": 5
+     }
+    }
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 0,
+    "p0.field.0": 0
+   },
+   "note": "Reverse direction, same link: destroying the monster destroys the Trap. Asserted on the board only (p0.field.5 empty), for the same R-TG reason."
+  },
+  {
+   "name": "4023 Graceful Revival CONTROL: no link, the Trap destroyed, the monster survives",
+   "field": [
+    [
+     {
+      "card": 2946,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 4023,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2946,
+    "p0.field.5": 0
+   },
+   "note": "Control for the cell above it: the SAME destroy of the Trap, with no link recorded, must leave the monster alone. Without this arm the first cell's monster death could be the destroy op rather than the link."
   }
  ]
 }
