@@ -49036,7 +49036,7 @@
    "monster_kind": "effect"
   },
   {
-   "pack": 7,
+   "pack": 0,
    "games": [
     "yugi",
     "kaiba",
@@ -49076,10 +49076,12 @@
    "frame_type": "effect",
    "card_shape": "effect",
    "subcategory": "normal",
-   "monster_kind": "effect"
+   "monster_kind": "effect",
+   "release": "incomplete",
+   "_note": "Held out of the packs: the printed third clause (\"There can only be 1 face-up 'Alector, Sovereign of Birds' on the field\") is NOT enforced - the effect layer cannot count copies by name. Its summon and once-per-turn negate ARE measured (zz_0106). Remove release/pack when that clause lands."
   },
   {
-   "pack": 7,
+   "pack": 0,
    "games": [
     "yugi",
     "kaiba",
@@ -49116,7 +49118,9 @@
    "prop": 22020096,
    "frame_type": "trap",
    "card_shape": "trap_normal",
-   "subcategory": "normal"
+   "subcategory": "normal",
+   "release": "incomplete",
+   "_note": "Held out of the packs: the printed same-name-in-chain restriction (\"you cannot activate this card if multiple cards with the same name are in that Chain\") is NOT enforced - the chain's own card ids are not readable from the effect layer. The Chain Link 4 gate IS measured (zz_0103, zz_0108). Remove release/pack when that clause lands."
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
